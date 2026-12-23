@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ скасувати   ⌃ закріпити";
 
 "voice_recording_release_to_cancel" = "Відпустіть, щоб скасувати";
+"voice_recording_title" = "Запис голосового повідомлення";
+"voice_recording_locked" = "Запис закріплено: натисніть кнопку, щоб надіслати";
 
 "global_search_no_results" = "Нічого не знайдено";
 

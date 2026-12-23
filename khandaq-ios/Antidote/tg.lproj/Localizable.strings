@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ бекор   ⌃ қулф";
 
 "voice_recording_release_to_cancel" = "Барои бекор кардан раҳо кунед";
+"voice_recording_title" = "Паёми овозӣ сабт мешавад";
+"voice_recording_locked" = "Сабт қулф шуд: барои фиристодан тугмаро пахш кунед";
 
 "global_search_no_results" = "Ҳеҷ чиз ёфт нашуд";
 

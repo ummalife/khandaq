@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ ləğv   ⌃ kilid";
 
 "voice_recording_release_to_cancel" = "Ləğv etmək üçün buraxın";
+"voice_recording_title" = "Səsli mesaj yazılır";
+"voice_recording_locked" = "Yazı kilidləndi: göndərmək üçün düyməyə toxunun";
 
 "global_search_no_results" = "Heç nə tapılmadı";
 

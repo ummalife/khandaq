@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ ýatyr   ⌃ gulpla";
 
 "voice_recording_release_to_cancel" = "Ýatyrmak üçin goýberiň";
+"voice_recording_title" = "Sesli habar ýazga alynýar";
+"voice_recording_locked" = "Ýazgy gulplandy: ibermek üçin düwmä basyň";
 
 "global_search_no_results" = "Hiç zat tapylmady";
 

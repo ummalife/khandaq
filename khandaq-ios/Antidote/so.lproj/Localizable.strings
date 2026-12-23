@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ jooji   ⌃ quful";
 
 "voice_recording_release_to_cancel" = "Sii daa si aad u joojiso";
+"voice_recording_title" = "Fariin cod ah ayaa la duubayaa";
+"voice_recording_locked" = "Duubista waa la qufulay: taabo badhanka si aad u dirto";
 
 "global_search_no_results" = "Waxba lama helin";
 

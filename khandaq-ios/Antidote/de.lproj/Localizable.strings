@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ abbrechen   ⌃ fixieren";
 
 "voice_recording_release_to_cancel" = "Zum Abbrechen loslassen";
+"voice_recording_title" = "Sprachnachricht wird aufgenommen";
+"voice_recording_locked" = "Aufnahme fixiert: Tippen Sie auf die Taste, um zu senden";
 
 "global_search_no_results" = "Nichts gefunden";
 

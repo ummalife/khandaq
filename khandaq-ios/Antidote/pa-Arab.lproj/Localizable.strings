@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ رد کرو   ⌃ لاک کرو";
 
 "voice_recording_release_to_cancel" = "رد کرن لئی چھڈ دیو";
+"voice_recording_title" = "آواز سنیہا ریکارڈ ہو رہیا اے";
+"voice_recording_locked" = "ریکارڈنگ لاک ہو گئی: گھلݨ لئی بٹن دباؤ";
 
 "global_search_no_results" = "کجھ نہیں لبھیا";
 

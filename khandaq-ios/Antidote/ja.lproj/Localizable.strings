@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ キャンセル   ⌃ ロック";
 
 "voice_recording_release_to_cancel" = "指を離してキャンセル";
+"voice_recording_title" = "ボイスメッセージを録音中";
+"voice_recording_locked" = "録音をロックしました。ボタンをタップすると送信します";
 
 "global_search_no_results" = "見つかりませんでした";
 

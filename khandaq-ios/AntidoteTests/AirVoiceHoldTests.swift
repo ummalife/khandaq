@@ -69,6 +69,32 @@ private final class RecordingSteps: ChatInputViewDelegate {
     }
 }
 
+/// A screen reader as the field tells it where to go (ChatInputView.post and isFocused): its focus goes where a layout
+/// change takes it, as VoiceOver's does.
+private final class ScreenReader {
+    /// The view the focus stands on; nil for somewhere out of the field.
+    var focused: UIView?
+    /// The views layout changes took the focus to, in order.
+    private(set) var moves: [UIView?] = []
+    /// What the field posted that is no layout change: an announcement, a change of the screen.
+    private(set) var others: [String] = []
+
+    func hear(_ notification: UIAccessibilityNotifications, _ argument: Any?) {
+        guard notification == UIAccessibilityLayoutChangedNotification else {
+            others.append("\(notification): \(String(describing: argument))")
+            return
+        }
+        let view = argument as? UIView
+        moves.append(view)
+        focused = view
+    }
+
+    /// The moves after the first `count`.
+    func moves(after count: Int) -> [UIView?] {
+        return Array(moves.dropFirst(count))
+    }
+}
+
 /// KHANDAQ (UX-1, MED-05): the microphone of the field is one gesture in a person's and in a group's conversation, as
 /// on Android and in design/DESIGN.md ("Recording"). A tap records hands-free, locked; a hold lifted at 0.7 s or later
 /// sends, one lifted earlier is dropped with a hint; 90 points toward the start edge cancel, to the right in a
@@ -81,8 +107,17 @@ final class AirVoiceHoldTests: XCTestCase {
     private var directories: [URL] = []
     private var window: UIWindow?
     private var now = Date(timeIntervalSince1970: 1_764_604_800)
+    /// The field's own ways to a screen reader, kept while a test listens (listen()).
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var isFocusedBefore: ((UIView) -> Bool)?
 
     override func tearDown() {
+        if let post = postBefore, let isFocused = isFocusedBefore {
+            ChatInputView.post = post
+            ChatInputView.isFocused = isFocused
+        }
+        postBefore = nil
+        isFocusedBefore = nil
         window?.isHidden = true
         window = nil
         screens.removeAll()
@@ -315,7 +350,173 @@ final class AirVoiceHoldTests: XCTestCase {
         }
     }
 
+    // MARK: - A screen reader and the bar (accessibility I-09, I-37)
+
+    /// KHANDAQ (accessibility I-09, 23.12.2026; docs/SPOKEN.md section 4): a recording the person starts from the
+    /// microphone under a screen reader's focus, by its activation or by a hold, takes the focus on the time of the
+    /// bar, which says the bar's words; the microphone it stood on goes. Nothing is announced.
+    func testARecordingStartedFromTheMicrophoneTakesItsFocusOnTheTimeOfTheBar() throws {
+        for way in ["activation", "hold"] {
+            let (input, told, _) = try composer()
+            let reader = listen()
+            let microphone = try XCTUnwrap(find("air.chat.voice", in: input))
+            reader.focused = microphone
+            if way == "activation" {
+                XCTAssertTrue(microphone.accessibilityActivate(), way)
+            }
+            else {
+                try play(input, .began, x: 360, y: 20)
+            }
+            XCTAssertEqual(told.steps, ["start"], way)
+            let time = try XCTUnwrap(find("air.chat.recording.time", in: input), way)
+            XCTAssertEqual(reader.moves.map { $0 === time }, [true], "\(way): the focus did not go to the time")
+            XCTAssertEqual(reader.others, [], way)
+            input.abortActiveRecordingIfNeeded()
+            window?.isHidden = true
+        }
+    }
+
+    /// KHANDAQ (accessibility I-09): a focus that stands elsewhere stays there as the bar comes and as it goes.
+    func testAFocusElsewhereStaysWhereItIsAsTheBarComesAndGoes() throws {
+        let (input, told, host) = try composer()
+        let reader = listen()
+        let elsewhere = UILabel()
+        host.addSubview(elsewhere)
+        reader.focused = elsewhere
+        input.voiceButtonTapped()
+        XCTAssertEqual(told.steps, ["start"])
+        XCTAssertEqual(reader.moves.count, 0, "the bar took a focus that stood elsewhere")
+        try XCTUnwrap(find("air.chat.recording.send", in: input) as? UIButton).sendActions(for: .touchUpInside)
+        XCTAssertEqual(told.steps, ["start", "send"])
+        XCTAssertEqual(reader.moves.count, 0, "the bar's end moved a focus that stood elsewhere")
+        XCTAssertTrue(reader.focused === elsewhere)
+        XCTAssertEqual(reader.others, [])
+    }
+
+    /// KHANDAQ (accessibility I-09): as a held voice note locks, the row over the field goes: a focus on its Lock goes
+    /// to Pause, which takes Lock's place as on Android, and one on its Cancel to the bar's Cancel.
+    func testLockGivesItsFocusToPauseAndTheRowsCancelToTheBarsCancel() throws {
+        for (from, to) in [("air.chat.recording.lock", "air.chat.recording.pause"),
+                           ("air.chat.recording.hint.cancel", "air.chat.recording.cancel")] {
+            let (input, _, _) = try composer()
+            let reader = listen()
+            try play(input, .began, x: 360, y: 20)
+            let before = reader.moves.count
+            let held = try XCTUnwrap(find(from, in: input) as? UIButton, from)
+            reader.focused = held
+            if from == "air.chat.recording.lock" {
+                held.sendActions(for: .touchUpInside)
+            }
+            else {
+                try play(input, .changed, x: 330, y: -61)
+            }
+            XCTAssertTrue(input.isRecordingLocked, from)
+            let target = try XCTUnwrap(find(to, in: input), to)
+            XCTAssertFalse(target.isHidden, to)
+            XCTAssertEqual(reader.moves(after: before).map { $0 === target }, [true],
+                           "\(from): its focus did not go to \(to)")
+            XCTAssertEqual(reader.others, [], from)
+            input.abortActiveRecordingIfNeeded()
+            window?.isHidden = true
+        }
+    }
+
+    /// KHANDAQ (accessibility I-09): a focus in the bar or in the row goes back to the microphone as they go, whatever
+    /// ends the recording: Send, Cancel, a hold lifted, the conversation left.
+    func testAFocusInTheBarGoesBackToTheMicrophoneAsTheBarGoes() throws {
+        for end in ["send", "cancel", "lift", "leave"] {
+            let (input, told, _) = try composer()
+            let reader = listen()
+            if end == "lift" {
+                try play(input, .began, x: 360, y: 20)
+            }
+            else {
+                input.voiceButtonTapped()
+            }
+            let before = reader.moves.count
+            let standsOn = ["send": "air.chat.recording.send", "cancel": "air.chat.recording.pause",
+                            "lift": "air.chat.recording.lock", "leave": "air.chat.recording.time"][end] ?? ""
+            reader.focused = try XCTUnwrap(find(standsOn, in: input), standsOn)
+            switch end {
+                case "send", "cancel":
+                    let control = "air.chat.recording.\(end)"
+                    try XCTUnwrap(find(control, in: input) as? UIButton, control).sendActions(for: .touchUpInside)
+                case "lift":
+                    now += 1
+                    try play(input, .ended, x: 360, y: 20)
+                default:
+                    input.abortActiveRecordingIfNeeded()
+            }
+            XCTAssertEqual(told.steps.count, 2, "\(end): the recording did not end")
+            let microphone = try XCTUnwrap(find("air.chat.voice", in: input))
+            XCTAssertFalse(microphone.isHidden, end)
+            XCTAssertEqual(reader.moves(after: before).map { $0 === microphone }, [true],
+                           "\(end): the focus on \(standsOn) did not go back to the microphone")
+            XCTAssertEqual(reader.others, [], end)
+            window?.isHidden = true
+        }
+    }
+
+    /// KHANDAQ (accessibility I-37, 23.12.2026): the time of the bar says the bar's words before the time, as the title
+    /// of Android's bar: "Recording a voice message" while held, "Recording locked: tap the button to send" once locked
+    /// or started hands-free, "Video message" for a circle; its value is the time as it goes, read again as it changes.
+    func testTheTimeSaysTheWordsOfTheBarAndTheTimeAsItGoes() throws {
+        let (input, _, _) = try composer()
+        try play(input, .began, x: 360, y: 20)
+        let time = try XCTUnwrap(find("air.chat.recording.time", in: input) as? UILabel)
+        XCTAssertEqual(time.accessibilityLabel, String(localized: "voice_recording_title"))
+        XCTAssertEqual(time.accessibilityValue, time.text)
+        XCTAssertNotEqual(time.accessibilityTraits & UIAccessibilityTraitUpdatesFrequently, 0, "not read again")
+        try play(input, .changed, x: 330, y: -61)
+        XCTAssertEqual(time.accessibilityLabel, String(localized: "voice_recording_locked"))
+        // The time goes on the timer's tick, every 0.2 s on the main run loop: wait for its first second, at most 5 s.
+        let start = time.text
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while time.text == start, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertNotEqual(time.text, start, "the time did not go")
+        XCTAssertEqual(time.accessibilityValue, time.text, "the value stayed behind the time")
+        input.abortActiveRecordingIfNeeded()
+        // Started hands-free: locked at once.
+        input.voiceButtonTapped()
+        XCTAssertEqual(time.accessibilityLabel, String(localized: "voice_recording_locked"))
+        input.abortActiveRecordingIfNeeded()
+        // A circle. Its recorder is the conversation's, the field's delegate, which RecordingSteps stands in for:
+        // nothing captures a picture or a sound, and nothing asks for the camera or the microphone.
+        let (askCamera, askMicrophone) = (VideoMessageAccess.askCamera, VideoMessageAccess.askMicrophone)
+        var asked: [String] = []
+        VideoMessageAccess.askCamera = { _ in asked.append("camera") }
+        VideoMessageAccess.askMicrophone = { _ in asked.append("microphone") }
+        defer {
+            VideoMessageAccess.askCamera = askCamera
+            VideoMessageAccess.askMicrophone = askMicrophone
+        }
+        input.beginLockedRecording(video: true)
+        XCTAssertTrue(input.recordingIsVideo)
+        XCTAssertEqual(time.accessibilityLabel, String(localized: "video_message_label"))
+        input.abortActiveRecordingIfNeeded()
+        XCTAssertEqual(asked, [], "a circle asked for the camera or the microphone")
+    }
+
     // MARK: - Helpers
+
+    /// A screen reader the field tells where its focus goes, standing nowhere yet.
+    private func listen() -> ScreenReader {
+        if postBefore == nil {
+            postBefore = ChatInputView.post
+            isFocusedBefore = ChatInputView.isFocused
+        }
+        let reader = ScreenReader()
+        ChatInputView.post = { notification, argument in
+            reader.hear(notification, argument)
+        }
+        ChatInputView.isFocused = { view in
+            return view === reader.focused
+        }
+        kept.append(reader)
+        return reader
+    }
 
     /// The composer of a conversation at the bottom of a screen of its own, told of its recording by `RecordingSteps`.
     private func composer(rightToLeft: Bool = false,

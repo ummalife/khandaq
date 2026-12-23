@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ ghairi   ⌃ funga";
 
 "voice_recording_release_to_cancel" = "Achilia ili kughairi";
+"voice_recording_title" = "Inarekodi ujumbe wa sauti";
+"voice_recording_locked" = "Kurekodi kumefungwa: gusa kitufe ili kutuma";
 
 "global_search_no_results" = "Hakuna kilichopatikana";
 

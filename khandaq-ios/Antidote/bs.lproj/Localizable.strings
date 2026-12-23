@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ otkaži   ⌃ zaključaj";
 
 "voice_recording_release_to_cancel" = "Pustite za otkazivanje";
+"voice_recording_title" = "Snimanje glasovne poruke";
+"voice_recording_locked" = "Snimanje je zaključano: dodirnite dugme za slanje";
 
 "global_search_no_results" = "Ništa nije pronađeno";
 

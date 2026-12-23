@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ বাতিল   ⌃ লক";
 
 "voice_recording_release_to_cancel" = "বাতিল করতে ছেড়ে দিন";
+"voice_recording_title" = "ভয়েস মেসেজ রেকর্ড হচ্ছে";
+"voice_recording_locked" = "রেকর্ডিং লক করা: পাঠাতে বোতামে ট্যাপ করুন";
 
 "global_search_no_results" = "কিছু পাওয়া যায়নি";
 

@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ anulo   ⌃ kyç";
 
 "voice_recording_release_to_cancel" = "Lëshojeni për të anuluar";
+"voice_recording_title" = "Po regjistrohet një mesazh zanor";
+"voice_recording_locked" = "Regjistrimi u kyç: prekni butonin për ta dërguar";
 
 "global_search_no_results" = "Nuk u gjet asgjë";
 

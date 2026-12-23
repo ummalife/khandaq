@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ bekor qilish   ⌃ qulflash";
 
 "voice_recording_release_to_cancel" = "Bekor qilish uchun qo‘yib yuboring";
+"voice_recording_title" = "Ovozli xabar yozilmoqda";
+"voice_recording_locked" = "Yozish qulflandi: yuborish uchun tugmani bosing";
 
 "global_search_no_results" = "Hech narsa topilmadi";
 

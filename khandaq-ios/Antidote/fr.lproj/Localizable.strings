@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ annuler   ⌃ verrouiller";
 
 "voice_recording_release_to_cancel" = "Relâchez pour annuler";
+"voice_recording_title" = "Enregistrement d’un message vocal";
+"voice_recording_locked" = "Enregistrement verrouillé : appuyez sur le bouton pour envoyer";
 
 "global_search_no_results" = "Aucun résultat";
 

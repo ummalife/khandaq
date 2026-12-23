@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ ይቅር   ⌃ ቆልፍ";
 
 "voice_recording_release_to_cancel" = "ለመሰረዝ ይልቀቁ";
+"voice_recording_title" = "የድምፅ መልእክት በመቅረጽ ላይ";
+"voice_recording_locked" = "ቀረጻው ተቆልፏል፦ ለመላክ አዝራሩን ይንኩ";
 
 "global_search_no_results" = "ምንም አልተገኘም";
 

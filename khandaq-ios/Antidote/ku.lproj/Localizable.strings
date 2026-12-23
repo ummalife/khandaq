@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ betal   ⌃ kilît";
 
 "voice_recording_release_to_cancel" = "Ji bo betalkirinê berdin";
+"voice_recording_title" = "Peyameke dengî tê tomarkirin";
+"voice_recording_locked" = "Tomarkirin kilît bû: ji bo şandinê li bişkokê bitikînin";
 
 "global_search_no_results" = "Tiştek nehat dîtin";
 

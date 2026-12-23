@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ بىكار قىلىش   ⌃ قۇلۇپلاش";
 
 "voice_recording_release_to_cancel" = "بىكار قىلىش ئۈچۈن قويۇپ بېرىڭ";
+"voice_recording_title" = "ئاۋازلىق ئۇچۇر خاتىرىلىنىۋاتىدۇ";
+"voice_recording_locked" = "خاتىرىلەش قۇلۇپلاندى: يوللاش ئۈچۈن كۇنۇپكىنى چېكىڭ";
 
 "global_search_no_results" = "ھېچنېمە تېپىلمىدى";
 

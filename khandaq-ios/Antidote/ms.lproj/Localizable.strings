@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ batal   ⌃ kunci";
 
 "voice_recording_release_to_cancel" = "Lepaskan untuk batal";
+"voice_recording_title" = "Merakam mesej suara";
+"voice_recording_locked" = "Rakaman dikunci: ketik butang untuk menghantar";
 
 "global_search_no_results" = "Tiada apa-apa ditemui";
 

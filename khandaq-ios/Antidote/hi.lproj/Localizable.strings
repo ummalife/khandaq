@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ रद्द करें   ⌃ लॉक करें";
 
 "voice_recording_release_to_cancel" = "रद्द करने के लिए छोड़ दें";
+"voice_recording_title" = "वॉइस मैसेज रिकॉर्ड हो रहा है";
+"voice_recording_locked" = "रिकॉर्डिंग लॉक है: भेजने के लिए बटन पर टैप करें";
 
 "global_search_no_results" = "कुछ नहीं मिला";
 

@@ -6031,18 +6031,23 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
         NSString *selfHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
         // KHANDAQ (inbox #74): or a key we had in the group before: a text of ours the history brought back.
+        // KHANDAQ (23.12.2026): never a private message of the group, which takes no reaction: one that names it
+        // (from another client, or a build before the rule) changes nothing and tells nobody, as an edit that names
+        // one.
         if ((selfHex.length > 0 && [selfHex caseInsensitiveCompare:authorHex] == NSOrderedSame)
             || [self isOwnGroupKeyHex:authorHex inChat:chat]) {
             // reaction targets an OWN (outgoing) message
             NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId == 0",
+                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId == 0"
+                                      @" AND groupPrivateMessage == NO",
                                       chat.uniqueIdentifier, (int32_t)messageId];
             found = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate] firstObject];
         }
         else {
             // KHANDAQ (inbox #73): a member's text, by its id and the key its row kept of its author.
             NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSystemMessage == NO",
+                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSystemMessage == NO"
+                                      @" AND groupPrivateMessage == NO",
                                       chat.uniqueIdentifier, (int32_t)messageId];
             found = [self groupTextRowForReactionInResults:[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
                                                  authorHex:authorHex
@@ -6122,6 +6127,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 {
     if (! message || (! message.messageText && ! message.messageFile) || emoji.length == 0
         || [emoji lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > 16 || ! chat) {
+        return;
+    }
+    // KHANDAQ (23.12.2026): a private message of the group takes no reaction, as a reaction goes to the whole group
+    // (the menu offers none on one): the row stays as it is and nothing goes, whoever asks.
+    if (message.groupPrivateMessage) {
         return;
     }
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -7411,6 +7421,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (! message || ! chat || message.groupSenderPeerId != 0 || message.groupHistorySync || message.messageText == nil) {
         return; // own outgoing text only
     }
+    // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1): a private message of the group has no edit, whoever
+    // asks for one, since the edit goes to the whole group: the row stays as it is and nothing goes, as for the
+    // retraction.
+    if (message.groupPrivateMessage) {
+        return;
+    }
     int32_t messageId = (int32_t)message.messageText.messageId;
     if (messageId == 0) {
         return; // pending send has no shared id yet
@@ -7496,8 +7512,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (peerName.length == 0 && senderPubkey.length == 0) {
         return YES;
     }
+    // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1): never a private message of the group, which has no
+    // edit: an edit that names one (from another client, or a build before the rule) changes nothing, as a 0x42 that
+    // names one.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId != 0",
+                              @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId != 0"
+                              @" AND groupPrivateMessage == NO",
                               chat.uniqueIdentifier, (int32_t)messageId];
     OCTMessageAbstract *found = [self groupTextRowForRetractionInResults:[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
                                                             senderPubkey:senderPubkey

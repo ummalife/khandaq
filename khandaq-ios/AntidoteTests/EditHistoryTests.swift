@@ -135,6 +135,35 @@ final class EditHistoryTests: XCTestCase {
         XCTAssertEqual(versions(of: theirs).map { $0.isFirst }, [true, false])
     }
 
+    /// A private message of a group has no edit (docs/MESSAGE-TIME-AND-EDITS.md 3.1), as the edit goes to the whole
+    /// group: ours stays as it is when an edit is asked for, and a member's edit that names theirs (from another
+    /// client, or a build before the rule) changes nothing. A text of the group under another id takes the same
+    /// member's edit.
+    func testAPrivateMessageOfAGroupTakesNoEdit() throws {
+        let world = try groupWorld()
+        let ours = try store("Only between us", id: 0x71, in: world)
+        let theirs = try store("Between us too", id: 0x72, key: authorKey, peer: authorPeer, in: world)
+        let counterpartyKey = authorKey.lowercased()
+        try write(in: world.bed.realmManager) {
+            ours.groupPrivateMessage = true
+            ours.groupPrivatePeerPubkey = counterpartyKey
+            theirs.groupPrivateMessage = true
+        }
+
+        world.groups.editGroupMessage(ours, in: world.bed.chat, newText: "Changed by us")
+        edit(0x72, to: "Changed by them", at: sent + 60, from: authorPeer, in: world)
+
+        for (row, words) in [(ours, "Only between us"), (theirs, "Between us too")] {
+            XCTAssertEqual(row.messageText?.text, words, "a private message of the group was edited")
+            XCTAssertFalse(row.edited)
+            XCTAssertNil(row.earlierVersionsJSON)
+        }
+
+        let open = try store("Open to all", id: 0x73, key: authorKey, peer: authorPeer, in: world)
+        edit(0x73, to: "Open to all, changed", at: sent + 60, from: authorPeer, in: world)
+        XCTAssertEqual(open.messageText?.text, "Open to all, changed")
+    }
+
     /// A text changed before it left was seen by nobody: no mark, no history.
     func testATextChangedBeforeItLeftKeepsNothing() throws {
         let world = try groupWorld()

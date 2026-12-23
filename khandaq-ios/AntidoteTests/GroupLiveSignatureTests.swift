@@ -241,7 +241,8 @@ final class GroupLiveSignatureTests: XCTestCase {
     }
 
     /// After an edit of ours its signature goes again, of the new words, with the id and the time as they were. A private
-    /// message of ours gets none, edited or not.
+    /// message of ours has no edit (docs/MESSAGE-TIME-AND-EDITS.md 3.1): asked for one, it stays as it is, and
+    /// neither an edit nor a signature goes.
     func testAnEditOfOursGoesWithTheSignatureOfTheNewWords() throws {
         let world = try start()
         let words = "Edited by us 6"
@@ -259,13 +260,19 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertEqual(second.timestamp, first.timestamp)
         try assertOurs(second, words: newWords, in: world.bed)
 
-        let ours = world.bed.realmManager.addGroupPrivateMessage(withText: "Private of ours 6", type: .normal,
-                                                                 chat: world.bed.chat, peerId: 0, peerName: "This phone",
-                                                                 counterpartyId: Self.authorPeer,
-                                                                 counterpartyPubkey: Self.authorKey,
-                                                                 messageId: 0x0A1B_0606, isOutgoing: true)
-        world.api.editGroupMessage(try XCTUnwrap(ours), in: world.bed.chat, newText: "Private of ours, edited 6")
+        let realmManager = world.bed.realmManager
+        let ours = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: "Private of ours 6", type: .normal,
+                                                                     chat: world.bed.chat, peerId: 0,
+                                                                     peerName: "This phone",
+                                                                     counterpartyId: Self.authorPeer,
+                                                                     counterpartyPubkey: Self.authorKey,
+                                                                     messageId: 0x0A1B_0606, isOutgoing: true))
+        world.api.editGroupMessage(ours, in: world.bed.chat, newText: "Private of ours, edited 6")
         XCTAssertEqual(world.tox.signatures.count, 2, "a private message of ours went with a signature")
+        XCTAssertEqual(world.tox.wire, ["text \(words)", "02 51", "01 41", "02 51"],
+                       "the edit of a private message went to the group")
+        XCTAssertEqual(ours.messageText?.text, "Private of ours 6")
+        XCTAssertFalse(ours.edited)
     }
 
     // MARK: - A member's signature (rule 2)

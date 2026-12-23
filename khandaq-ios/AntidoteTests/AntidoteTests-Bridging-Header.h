@@ -1613,6 +1613,19 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @property (nonatomic, strong, readonly, nullable) OCTNewMemberHistoryServer *memberHistoryServer;
 @end
 
+// 23.12.2026 (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): the signed history the groups submanager
+// sets up at its start, which says whether a row of the history names its author, and the proof of such a text by its
+// author's live copy, as a live text from the author's peer gives it (ContactIdTests). objcTox is unchanged by these
+// declarations.
+@interface OCTSubmanagerGroupsImpl (RowsNobodyConfirmed)
+- (void)setupSignedHistoryIfNeeded;
+- (void)proveRelayedGroupTextInChat:(nonnull OCTChat *)chat
+                          messageId:(uint32_t)messageId
+                               text:(nonnull NSString *)text
+                       authorKeyHex:(nullable NSString *)authorKeyHex
+    NS_SWIFT_NAME(proveRelayedGroupText(in:messageId:text:authorKeyHex:));
+@end
+
 // 23.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12): a member's file in the history before its bytes:
 // what its author signs (OCTGroupFileSignature.h) and its record, 02 53 (OCTGroupFileRecord.h), which
 // GroupFileSignatureTests, GroupFileRecordTests and GroupFileRecordClientTests run. objcTox is unchanged by these

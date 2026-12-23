@@ -673,6 +673,9 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * toxcore lists now, the members it keeps by key (knownMembersForChat:), the authors of its messages and files and the
  * other side of its private messages (the name kept with their newest message), and our offers to them. An empty string for a member known
  * without a name; nil for you, and for a key no member of the group had.
+ * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row of the history nobody confirmed
+ * (-isGroupMessageAttributable:inChat:) is no message of the key it names: it makes nobody a member here, and the name
+ * it came with names nobody.
  */
 - (nullable NSString *)knownMemberNameForPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 

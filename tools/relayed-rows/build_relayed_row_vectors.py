@@ -73,7 +73,8 @@ IOS_TESTS = "khandaq-ios/AntidoteTests/"
 TEST_FILES = {
     "android": [ANDROID_TESTS + "GroupRelayedRowLineTest.java", ANDROID_TESTS + "GroupRelayedHistoryTest.java",
                 ANDROID_TESTS + "GroupHiddenListTest.java"],
-    "ios": [IOS_TESTS + "GroupRelayedRowLineTests.swift", IOS_TESTS + "AirConversationModelTests.swift"],
+    "ios": [IOS_TESTS + "GroupRelayedRowLineTests.swift", IOS_TESTS + "AirConversationModelTests.swift",
+            IOS_TESTS + "ContactIdTests.swift"],
 }
 TESTS = {
     "android": ["every_case_of_the_relayed_row_line", "the_words_are_those_of_the_vectors",
@@ -102,6 +103,9 @@ TESTS = {
             "testTheGalleryNamesNobodyForAFileNobodyConfirmedAndNamesAProvedOnesAuthor",
             "testTheNotesOfAFileNobodyConfirmedSayItsSenderAndThoseOfAProvedOneNameItsAuthor",
             "testTheNotesThatNameNobodyAreInEveryLanguage",
+            "testAKeyOnlyRowsNobodyConfirmedNameIsNoMember",
+            "testAMemberWhoLeftIsFoundByTheirOwnRowsAndNamedByThemNeverByOneNobodyConfirmed",
+            "testAMemberInTheGroupIsNamedAsToxcoreNamesThemWhateverARowNobodyConfirmedSays",
             "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"],
 }
 

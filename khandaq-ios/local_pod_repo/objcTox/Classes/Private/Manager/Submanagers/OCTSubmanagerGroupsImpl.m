@@ -4179,13 +4179,20 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     // The authors of the group's messages and files, and the other side of its private messages: the name kept with
     // their newest message. On an incoming row groupPrivatePeerPubkey is its author's key; on one of ours it is the
     // member we wrote to, and the name on it is our own, so it tells only that they are a member.
+    // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row of the history nobody confirmed
+    // is not one of theirs here. The key it names is what the member who relayed it put there, so a key only such rows
+    // name is nobody's (DESIGN-contact-ids.md section 3, case 4), and the name it came with names nobody.
     NSPredicate *theirs = [NSPredicate predicateWithFormat:
                            @"chatUniqueIdentifier == %@ AND (messageText.groupSenderPubkey ==[c] %@ OR messageFile.groupSenderPubkey ==[c] %@ OR groupPrivatePeerPubkey ==[c] %@)",
                            chat.uniqueIdentifier, memberKey, memberKey, memberKey];
     RLMResults<OCTMessageAbstract *> *messages = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:theirs]
                                                   sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
-    BOOL inHistory = messages.count > 0;
+    BOOL inHistory = NO;
     for (OCTMessageAbstract *message in messages) {
+        if (message.groupHistorySync && ! [self isGroupMessageAttributable:message inChat:chat]) {
+            continue;
+        }
+        inHistory = YES;
         if ([message isOutgoing]) {
             continue;
         }

@@ -22,7 +22,9 @@ and "keys" the names the strings have in both phones. "always" is what holds for
 "notConfirmedVia" and "notConfirmed": no tone, the plain tile, a tap opens nothing, a run of its own, the list of chats
 says "notConfirmed", no notification, the head of a reply and a forward name nobody; the gallery of the chat says
 "notConfirmed" for its item, the notes of its file name nobody ("its sender"), and a search that names who wrote what it
-found says "notConfirmed" (23 Dec 2026).
+found says "notConfirmed" (23 Dec 2026). "departedMember": the key it claims, when only such rows name it, is of nobody
+this device knows for New contact, which finds a member who left among the authors of a group's history (case 4 of
+section 3 of DESIGN-contact-ids.md), and the group names it by the label of the key (23 Dec 2026).
 
 "tests" names the tests that hold each client to the cases, in the files of "testFiles": none in a client that has no
 port of the rule yet. The words a client already says must be these, and so must a new one once it is there.
@@ -60,7 +62,7 @@ KEYS = {"claimedVia": "air_group_author_claimed_via", "notConfirmedVia": "air_gr
         "notConfirmedViaSpoken": "air_group_author_unconfirmed_via_spoken"}
 ALWAYS = {"tone": False, "tile": "plain", "opens": "nothing", "run": "alone", "chatList": "notConfirmed",
           "notifies": False, "replyHead": "nobody", "forward": "nobody", "gallery": "notConfirmed",
-          "fileNotes": "nobody", "search": "notConfirmed"}
+          "fileNotes": "nobody", "search": "notConfirmed", "departedMember": "unknown"}
 ANDROID_RES = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
 IOS_STRINGS = ROOT / "khandaq-ios/Antidote"
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
@@ -80,6 +82,10 @@ TESTS = {
                 "the_notes_of_a_file_nobody_confirmed_say_its_sender_and_those_of_a_proved_one_name_its_author",
                 "a_search_names_nobody_for_a_text_nobody_confirmed_in_a_group_without_its_name",
                 "the_notes_that_name_nobody_are_in_every_language_and_the_gallery_and_a_search_take_them",
+                "a_key_only_rows_nobody_confirmed_name_is_no_member_and_has_its_label",
+                "a_member_who_left_is_found_by_their_own_rows_and_named_by_them_never_by_one_nobody_confirmed",
+                "a_member_in_the_group_is_named_as_toxcore_names_them_whatever_a_row_nobody_confirmed_says",
+                "a_file_nobody_confirmed_puts_its_key_in_the_list_of_members_only_while_the_group_lists_it",
                 "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"],
     "ios": ["testEveryCaseOfTheRelayedRowLine", "testTheWordsAreThoseOfTheVectors",
             "testARowItsAuthorRelayedIsTheirsAndOneKeptBefore0512StillNamesNobody",

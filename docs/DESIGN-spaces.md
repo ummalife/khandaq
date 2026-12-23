@@ -852,6 +852,9 @@ until Forgot PIN with the password is taken again; biometrics open with the slot
 not checked against the vault, and every way of the lock keeps that copy right (Change the PIN, another format and a
 recovery key keep the space key; the password and turning the lock off turn biometrics off).
 
+iOS since 23.12.2026: likewise, a new key that could not be written is tried again by the PIN in force; before, its
+next right answer opened New PIN, a change of the PIN, and no key came (`AirLockSettingsTests`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

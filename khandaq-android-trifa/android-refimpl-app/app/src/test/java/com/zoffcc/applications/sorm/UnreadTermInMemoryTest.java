@@ -14,7 +14,8 @@ import static org.junit.Assert.assertEquals;
  * {@code is_new + 0=1}, a number written in it. The database in memory of the unit tests and of testOldAndroid
  * (InMemoryOrma) reads it as is_newEq(true): the same rows, of every chat the rows hold and of one no row holds, and
  * the same count, received and sent; else the list's count would throw, as the newest messages' term did
- * (NewestTermsInMemoryTest).
+ * (NewestTermsInMemoryTest). The read mark of a chat's log, which clears the flags by it, clears there what it
+ * cleared by is_newEq(true).
  */
 public class UnreadTermInMemoryTest
 {
@@ -75,6 +76,62 @@ public class UnreadTermInMemoryTest
         orma.selectFromGroupMessage().group_identifierEq(GROUP_IDS.get(0)).is_newUnread().toList();
         assertEquals("the read as a test sees it", "group_identifier=" + GROUP_IDS.get(0) + " and is_new=1 |  | ",
                      orma.groupMessageReads.get(orma.groupMessageReads.size() - 1));
+    }
+
+    /**
+     * The read mark of a chat's log (MessageListFragment.read_front, GroupMessageListFragment.read_log) clears by the
+     * term the flags of the chat's unread rows, as by is_newEq(true): those, and none of another chat.
+     */
+    @Test
+    public void a_chats_read_mark_clears_what_the_flag_cleared()
+    {
+        final List<String> byFlag = readMarks(false);
+        assertEquals(byFlag, readMarks(true));
+        // Of each chat but the first of each table, its 4 unread of 8 stay.
+        assertEquals(2 * 2 * 4, byFlag.stream().filter(row -> row.endsWith(" true")).count());
+    }
+
+    /** The flags of every row once the first chat of each table is marked read, by the term or by the flag. */
+    private static List<String> readMarks(final boolean term)
+    {
+        final InMemoryOrma orma = new InMemoryOrma();
+        for (int i = 0; i < 8; i++)
+        {
+            for (final String key : PERSON_KEYS)
+            {
+                final Message m = new Message();
+                m.tox_friendpubkey = key;
+                m.is_new = i % 2 == 0;
+                orma.insertIntoMessage(m);
+            }
+            for (final String id : GROUP_IDS)
+            {
+                final GroupMessage m = new GroupMessage();
+                m.group_identifier = id;
+                m.is_new = i % 2 == 0;
+                orma.insertIntoGroupMessage(m);
+            }
+        }
+        final Message person = orma.updateMessage().tox_friendpubkeyEq(PERSON_KEYS.get(0));
+        (term ? person.is_newUnread() : person.is_newEq(true)).is_new(false).execute();
+        final GroupMessage group = orma.updateGroupMessage().group_identifierEq(GROUP_IDS.get(0));
+        (term ? group.is_newUnread() : group.is_newEq(true)).is_new(false).execute();
+        final List<String> rows = new ArrayList<>();
+        for (final String key : PERSON_KEYS)
+        {
+            for (final Message m : orma.selectFromMessage().tox_friendpubkeyEq(key).orderByIdAsc().toList())
+            {
+                rows.add("p " + key + " " + m.id + " " + m.is_new);
+            }
+        }
+        for (final String id : GROUP_IDS)
+        {
+            for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(id).orderByIdAsc().toList())
+            {
+                rows.add("g " + id + " " + m.id + " " + m.is_new);
+            }
+        }
+        return rows;
     }
 
     private static List<String> withAbsent(final List<String> ids)

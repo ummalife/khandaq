@@ -152,7 +152,10 @@ final class FavoritesChatHelper
         }
         try
         {
-            return orma.selectFromMessage().tox_friendpubkeyEq(CHAT_ID).is_newEq(true).count();
+            // KHANDAQ (task 48, PWR-03): by index_unread_on_Message, the unread rows of Saved Messages, not those of
+            // every chat, as the chat list's count of a person (Message.is_newUnread); Air's list reads it at each of
+            // its refreshes (AirRepository).
+            return orma.selectFromMessage().tox_friendpubkeyEq(CHAT_ID).is_newUnread().count();
         }
         catch (Exception ignored)
         {

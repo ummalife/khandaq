@@ -1250,8 +1250,11 @@ public class FriendListFragment extends Fragment
                 try
                 {
                     // KHANDAQ (task 31): without the unread messages past their end.
+                    // KHANDAQ (task 48, PWR-03): by index_unread_on_Message, the unread rows of the person, not those
+                    // of every chat, as the chat list's count (Message.is_newUnread); a read of this list counts each
+                    // chat twice, here and below.
                     int new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,
-                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newEq(true)
+                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newUnread()
                                 .count());
                     if (new_messages_count > 0)
                     {
@@ -1311,8 +1314,10 @@ public class FriendListFragment extends Fragment
                 try
                 {
                     // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+                    // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not
+                    // those of every chat (GroupMessage.is_newUnread).
                     int new_messages_count = AutoDeleteGroup.unread(n.group_identifier, orma.selectFromGroupMessage().
-                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count());
+                            group_identifierEq(n.group_identifier.toLowerCase()).is_newUnread().count());
                     if (new_messages_count > 0)
                     {
                         CombinedFriendsAndConferences cfac = new CombinedFriendsAndConferences();
@@ -1348,8 +1353,9 @@ public class FriendListFragment extends Fragment
                 try
                 {
                     // KHANDAQ (task 31): without the unread messages past their end.
+                    // KHANDAQ (task 48, PWR-03): by index_unread_on_Message (Message.is_newUnread), as above.
                     new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,
-                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newEq(true)
+                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newUnread()
                                 .count());
                 }
                 catch (Exception ignored)
@@ -1413,8 +1419,9 @@ public class FriendListFragment extends Fragment
                 try
                 {
                     // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+                    // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage (GroupMessage.is_newUnread), as above.
                     new_messages_count = AutoDeleteGroup.unread(n.group_identifier, orma.selectFromGroupMessage().
-                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count());
+                            group_identifierEq(n.group_identifier.toLowerCase()).is_newUnread().count());
                 }
                 catch (Exception ignored)
                 {

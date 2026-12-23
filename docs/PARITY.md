@@ -468,9 +468,10 @@ release. Nothing is listed as tested without a run.
 
 ## Not tested
 
-- MSG-03, the edit of a private message of a group (23.12.2026, MESSAGE-TIME-AND-EDITS.md section 3.1): on Android
-  by its JVM tests only (GroupPrivateMessageEditTest), not with a second client. The desktop was not checked: its
-  menu offers no Edit on such a message (Air::editWay), and what an edit that names one does there was not read.
+- MSG-03 and MSG-07, the edit and a reaction of a private message of a group (23.12.2026, MESSAGE-TIME-AND-EDITS.md
+  section 3.1): on Android by its JVM tests only (GroupPrivateMessageEditTest, GroupPrivateMessageReactionTest), not
+  with a second client. The desktop was not checked: its menu offers no Edit on such a message (Air::editWay), and
+  what an edit or a reaction that names one does there was not read.
 - SEC-01 on iOS, the PIN with a hardware keyboard and a screen reader (23.12.2026, DESIGN-spaces.md 7.4): by its unit
   tests on the simulator only (PinKeyboardSpeechTests), which send the PIN screens' key commands as UIKit sends a
   command and hear what the screens post for a screen reader. No key of a real keyboard was pressed: how UIKit matches

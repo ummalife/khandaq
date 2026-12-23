@@ -954,6 +954,13 @@ public class HelperMessageReaction
                 // reactions never create state for unknown originals — silent drop
                 return;
             }
+            // KHANDAQ (23.12.2026): a private message of the group takes no reaction from the group, as none goes for
+            // one from here (groupRowAddressable): a reaction that names one (from another client, or a build before
+            // the rule) changes nothing and tells nobody, as an edit or a delete for everyone that names one.
+            if (gm.private_message != 0)
+            {
+                return;
+            }
 
             final String actor = senderPubkey.toUpperCase(Locale.ENGLISH);
             final String oldJson = gm.reactions;

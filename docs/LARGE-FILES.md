@@ -554,6 +554,10 @@ A file of theirs that stopped coming says why, by the first that holds, and offe
 | Otherwise: nothing came from its sender for the time the client waits (a minute) | Nothing came from %1 for a minute. | `silence` |
 
 - `%1` is the sender as this device names them (docs/NAMES.md), isolated.
+- A file of a group's history whose author nobody confirmed names nobody (DESIGN-ngc-signed-history-sync.md section 13,
+  rule 5): its notes say "its sender" in place of `%1` ("Its sender is offline. Download it again when they are
+  back.", "Nothing came from its sender for a minute.", "Its sender did not send it again. It may no longer be on
+  their device."), and so does a tap on it in the gallery.
 - A sender whose presence is approximate (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8) counts as one who is not
   offline: a group's file of theirs that stopped says `silence` and one that waits says "Waiting for the connection",
   and a person's file says no "Sender is offline" (Android and iOS since 22.12.2026).

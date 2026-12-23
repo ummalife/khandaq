@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">د نښلون په تمه</string>
     <string name="air_file_cancelled_there">لېږونکي لغوه کړ</string>
     <string name="air_file_not_sent_again_format">%s بیا ونه لېږه. کېدای شي نور د هغوی په وسیله کې نه وي.</string>
+    <string name="air_file_not_sent_again">لېږونکي بیا ونه لېږه. کېدای شي نور د هغوی په وسیله کې نه وي.</string>
     <string name="air_file_stopped_by_you">تاسو ډاونلوډ ودراوه.</string>
     <string name="air_file_stopped_app_closed">کله چې Khandaq بند شو، ډاونلوډ ودرېد.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آفلاین دي. کله چې بېرته راشي، بیا یې ډاونلوډ کړئ.</string>
     <string name="air_file_stopped_silence_format">یوه دقیقه له %1$s څخه هېڅ رانغلل.</string>
+    <string name="air_file_stopped_sender_offline">لېږونکی آفلاین دی. کله چې بېرته راشي، بیا یې ډاونلوډ کړئ.</string>
+    <string name="air_file_stopped_silence">یوه دقیقه له لېږونکي څخه هېڅ رانغلل.</string>
     <string name="air_file_video_downloaded">د ویډیو ډاونلوډ بشپړ شو</string>
     <string name="air_file_send_title">فایل ولېږل شي؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>

@@ -63,12 +63,12 @@ public class GroupFileNotSentAgainTest
         final int stopped = entry.indexOf("e.state=State.FAILED;sayFailed(context,e);");
         final int why = entry.indexOf("e.note=stoppedText(context,LargeFileRules.stoppedNote(", stopped);
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender approximate, as of one online.
+        // KHANDAQ (GRP-29, rule 5): both by "its sender" for a row nobody confirmed (GroupRelayedHistoryTest).
         final int named = entry.indexOf("AirPresence.offeredAsOnline(HelperGroup.is_group_message_sender_online(m),"
-                                        + "approximate)),groupSenderInSentence(context,m));", why);
+                                        + "approximate)),groupSenderNamed(context,m));", why);
         final int notSentAgain = entry.indexOf("if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,"
-                                               + "m.msg_id_hash)){e.note=context.getString("
-                                               + "R.string.air_file_not_sent_again_format,"
-                                               + "groupSenderInSentence(context,m));}", named);
+                                               + "m.msg_id_hash)){e.note=notSentAgainText(context,"
+                                               + "groupSenderNamed(context,m));}", named);
         assertTrue(stopped >= 0 && why > stopped && named > why && notSentAgain > named);
         assertEquals(1, entry.split("GroupFileNotSentAgain.says\\(", -1).length - 1);
     }

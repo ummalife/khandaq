@@ -107,7 +107,11 @@ public class ChatGalleryInPlaceTest
         assertTrue("a member's file only while its sender is online",
                    download.indexOf("HelperGroup.is_group_message_sender_online(g)")
                    < download.indexOf("ChatTransferProgressHelper.groupCallbacks(this,g,false).onRetry();"));
-        assertTrue(download.contains("LargeFileRules.StoppedNote.SENDER_OFFLINE"));
+        assertTrue(download.contains("sayOver(senderOfflineWords(this,g));"));
+        // KHANDAQ (GRP-29, rule 5): those words are the note of its entry, by "its sender" for a row of the history
+        // whose author nobody confirmed (GroupRelayedHistoryTest).
+        assertTrue(ChatPinsTest.body(screen, "staticStringsenderOfflineWords(finalContextcontext,finalGroupMessageg)")
+                               .contains("LargeFileRules.StoppedNote.SENDER_OFFLINE"));
         assertTrue(download.contains("HelperFiletransfer.accept_incoming_filetransfer_by_person(m)"));
         assertTrue(download.contains("ChatTransferProgressHelper.directCallbacks(this,list,m,false).onRetry();"));
         assertTrue(download.contains("sayOver(getString(R.string.air_file_waits_connection));"));

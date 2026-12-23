@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Bağlantı bekleniyor</string>
     <string name="air_file_cancelled_there">Gönderen iptal etti</string>
     <string name="air_file_not_sent_again_format">%s dosyayı yeniden göndermedi. Dosya artık onun cihazında olmayabilir.</string>
+    <string name="air_file_not_sent_again">Gönderen dosyayı yeniden göndermedi. Dosya artık onun cihazında olmayabilir.</string>
     <string name="air_file_stopped_by_you">İndirmeyi siz durdurdunuz.</string>
     <string name="air_file_stopped_app_closed">Khandaq kapatıldığında indirme durdu.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s çevrimdışı. Geri geldiğinde yeniden indirin.</string>
     <string name="air_file_stopped_silence_format">%1$s bir dakikadır hiçbir şey göndermedi.</string>
+    <string name="air_file_stopped_sender_offline">Gönderen çevrimdışı. Geri geldiğinde yeniden indirin.</string>
+    <string name="air_file_stopped_silence">Gönderen bir dakikadır hiçbir şey göndermedi.</string>
     <string name="air_file_video_downloaded">Video indirildi</string>
     <string name="air_file_send_title">Dosya gönderilsin mi?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

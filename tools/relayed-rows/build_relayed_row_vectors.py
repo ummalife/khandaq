@@ -20,7 +20,9 @@ digits, in capitals (docs/NAMES.md 5.2).
 "words" are the English and the Russian of section 13, rule 7 (%1 and %2 the names, in the client's own placeholders),
 and "keys" the names the strings have in both phones. "always" is what holds for every row of "claimedVia",
 "notConfirmedVia" and "notConfirmed": no tone, the plain tile, a tap opens nothing, a run of its own, the list of chats
-says "notConfirmed", no notification, the head of a reply and a forward name nobody.
+says "notConfirmed", no notification, the head of a reply and a forward name nobody; the gallery of the chat says
+"notConfirmed" for its item, the notes of its file name nobody ("its sender"), and a search that names who wrote what it
+found says "notConfirmed" (23 Dec 2026).
 
 "tests" names the tests that hold each client to the cases, in the files of "testFiles": none in a client that has no
 port of the rule yet. The words a client already says must be these, and so must a new one once it is there.
@@ -57,7 +59,8 @@ KEYS = {"claimedVia": "air_group_author_claimed_via", "notConfirmedVia": "air_gr
         "notConfirmed": "air_group_author_unconfirmed", "claimedViaSpoken": "air_group_author_claimed_via_spoken",
         "notConfirmedViaSpoken": "air_group_author_unconfirmed_via_spoken"}
 ALWAYS = {"tone": False, "tile": "plain", "opens": "nothing", "run": "alone", "chatList": "notConfirmed",
-          "notifies": False, "replyHead": "nobody", "forward": "nobody"}
+          "notifies": False, "replyHead": "nobody", "forward": "nobody", "gallery": "notConfirmed",
+          "fileNotes": "nobody", "search": "notConfirmed"}
 ANDROID_RES = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
 IOS_STRINGS = ROOT / "khandaq-ios/Antidote"
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
@@ -73,6 +76,10 @@ TESTS = {
                 "the_line_over_its_bubble_names_whom_it_claims_and_who_relayed_it_and_nothing_else_does",
                 "a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody",
                 "the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either",
+                "the_gallery_says_author_not_confirmed_for_a_file_nobody_confirmed_and_names_a_proved_ones_author",
+                "the_notes_of_a_file_nobody_confirmed_say_its_sender_and_those_of_a_proved_one_name_its_author",
+                "a_search_names_nobody_for_a_text_nobody_confirmed_in_a_group_without_its_name",
+                "the_notes_that_name_nobody_are_in_every_language_and_the_gallery_and_a_search_take_them",
                 "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"],
     "ios": ["testEveryCaseOfTheRelayedRowLine", "testTheWordsAreThoseOfTheVectors",
             "testARowItsAuthorRelayedIsTheirsAndOneKeptBefore0512StillNamesNobody",

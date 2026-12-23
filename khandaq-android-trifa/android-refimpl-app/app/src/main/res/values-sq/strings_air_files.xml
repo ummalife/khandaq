@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Në pritje të lidhjes</string>
     <string name="air_file_cancelled_there">Dërguesi e anuloi</string>
     <string name="air_file_not_sent_again_format">%s nuk e dërgoi sërish. Ndoshta nuk ndodhet më në pajisjen e tij.</string>
+    <string name="air_file_not_sent_again">Dërguesi nuk e dërgoi sërish. Ndoshta nuk ndodhet më në pajisjen e tij.</string>
     <string name="air_file_stopped_by_you">E ndalët shkarkimin.</string>
     <string name="air_file_stopped_app_closed">Shkarkimi u ndal kur u mbyll Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s është jashtë linje. Shkarkojeni sërish kur të kthehet.</string>
     <string name="air_file_stopped_silence_format">Prej një minute nuk ka ardhur asgjë nga %1$s.</string>
+    <string name="air_file_stopped_sender_offline">Dërguesi është jashtë linje. Shkarkojeni sërish kur të kthehet.</string>
+    <string name="air_file_stopped_silence">Prej një minute nuk ka ardhur asgjë nga dërguesi.</string>
     <string name="air_file_video_downloaded">Videoja u shkarkua</string>
     <string name="air_file_send_title">Të dërgohet skedari?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

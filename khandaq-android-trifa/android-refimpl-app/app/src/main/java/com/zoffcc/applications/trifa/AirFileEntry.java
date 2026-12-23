@@ -659,13 +659,12 @@ final class AirFileEntry
                         e.note = stoppedText(context, LargeFileRules.stoppedNote(
                                 HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash), false,
                                 AirPresence.offeredAsOnline(HelperGroup.is_group_message_sender_online(m),
-                                                            approximate)), groupSenderInSentence(context, m));
+                                                            approximate)), groupSenderNamed(context, m));
                     }
                     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a tap asked for it and nothing came.
                     if (!outgoing && GroupFileNotSentAgain.says(m.group_identifier, m.msg_id_hash))
                     {
-                        e.note = context.getString(R.string.air_file_not_sent_again_format,
-                                                   groupSenderInSentence(context, m));
+                        e.note = notSentAgainText(context, groupSenderNamed(context, m));
                     }
                     e.retry = view -> calls.onRetry();
                 }
@@ -792,9 +791,11 @@ final class AirFileEntry
 
     /**
      * KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): the words of why a file of theirs stopped; {@code sender} is
-     * the sender as a sentence names them, cleaned and isolated already (groupSenderInSentence).
+     * the sender as a sentence names them, cleaned and isolated already (groupSenderInSentence), or null for a sender
+     * the words name nobody for, who is "its sender" (groupSenderNamed).
      */
-    static String stoppedText(final Context context, final LargeFileRules.StoppedNote note, final String sender)
+    static String stoppedText(final Context context, final LargeFileRules.StoppedNote note,
+                              @Nullable final String sender)
     {
         switch (note)
         {
@@ -803,11 +804,23 @@ final class AirFileEntry
             case APP_CLOSED:
                 return context.getString(R.string.air_file_stopped_app_closed);
             case SENDER_OFFLINE:
-                return context.getString(R.string.air_file_stopped_sender_offline_format, sender);
+                return (sender == null) ? context.getString(R.string.air_file_stopped_sender_offline)
+                                        : context.getString(R.string.air_file_stopped_sender_offline_format, sender);
             case SILENCE:
             default:
-                return context.getString(R.string.air_file_stopped_silence_format, sender);
+                return (sender == null) ? context.getString(R.string.air_file_stopped_silence)
+                                        : context.getString(R.string.air_file_stopped_silence_format, sender);
         }
+    }
+
+    /**
+     * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): the words of a member's file a tap asked for that its
+     * sender did not send again, by {@code sender} as in stoppedText, or for "its sender" when it is null.
+     */
+    static String notSentAgainText(final Context context, @Nullable final String sender)
+    {
+        return (sender == null) ? context.getString(R.string.air_file_not_sent_again)
+                                : context.getString(R.string.air_file_not_sent_again_format, sender);
     }
 
     private static void sayFailed(final Context context, final Entry e)
@@ -894,6 +907,18 @@ final class AirFileEntry
         final String shown = named != null ? AirConversationModel.shortName(named)
                                            : HelperGroup.group_entry_author_label(null, key);
         return NameRules.isolate(shown != null ? shown : context.getString(R.string.air_group_author_unknown));
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): the member a file of the group is from,
+     * as the notes of its entry and of the gallery name them (groupSenderInSentence), or null for a row of the history
+     * whose author nobody confirmed: outside its bubble such a row names nobody, so its notes say "its sender".
+     */
+    @Nullable
+    static String groupSenderNamed(final Context context, final GroupMessage m)
+    {
+        return GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m) ? null
+               : groupSenderInSentence(context, m);
     }
 
     @Nullable

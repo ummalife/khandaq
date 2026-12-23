@@ -230,11 +230,7 @@ public class GlobalSearchActivity extends KqActivity
                     {
                         continue;
                     }
-                    String name = groupNames.get(gm.group_identifier);
-                    if (name == null || name.isEmpty())
-                    {
-                        name = HelperGroup.clean_group_peer_name(gm.tox_group_peername, gm.tox_group_peer_pubkey);
-                    }
+                    final String name = groupMessageTitle(this, groupNames.get(gm.group_identifier), gm);
                     messageHits.add(Row.message(name, oneLine(gm.text), gm.group_identifier, true, gm.sent_timestamp));
                     added++;
                 }
@@ -287,6 +283,25 @@ public class GlobalSearchActivity extends KqActivity
             }
             FriendListHolder.show_messagelist_acticvity_for_friend(this, row.targetId);
         }
+    }
+
+    /**
+     * The title of a group's message found: the name of its group, else (a group that is not active or has no name)
+     * the name of its author as the message kept it, cleaned. KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md
+     * section 13, rule 5): a row of the history whose author nobody confirmed names nobody outside its bubble, so it is
+     * "Author not confirmed" there, as the list of chats says it.
+     */
+    static String groupMessageTitle(final Context context, final String groupName, final GroupMessage gm)
+    {
+        if (groupName != null && !groupName.isEmpty())
+        {
+            return groupName;
+        }
+        if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, gm))
+        {
+            return context.getString(R.string.air_group_author_unconfirmed);
+        }
+        return HelperGroup.clean_group_peer_name(gm.tox_group_peername, gm.tox_group_peer_pubkey);
     }
 
     private static String safe(final String s)

@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">En attente de la connexion</string>
     <string name="air_file_cancelled_there">L’expéditeur l’a annulé</string>
     <string name="air_file_not_sent_again_format">%s ne l’a pas renvoyé. Il n’est peut-être plus sur son appareil.</string>
+    <string name="air_file_not_sent_again">L’expéditeur ne l’a pas renvoyé. Il n’est peut-être plus sur son appareil.</string>
     <string name="air_file_stopped_by_you">Vous avez arrêté le téléchargement.</string>
     <string name="air_file_stopped_app_closed">Le téléchargement s’est arrêté à la fermeture de Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s est hors ligne. Téléchargez-le à nouveau à son retour.</string>
     <string name="air_file_stopped_silence_format">Rien n’est arrivé de %1$s depuis une minute.</string>
+    <string name="air_file_stopped_sender_offline">L’expéditeur est hors ligne. Téléchargez-le à nouveau à son retour.</string>
+    <string name="air_file_stopped_silence">Rien n’est arrivé de l’expéditeur depuis une minute.</string>
     <string name="air_file_video_downloaded">Vidéo téléchargée</string>
     <string name="air_file_send_title">Envoyer le fichier ?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

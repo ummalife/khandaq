@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Čeka vezu</string>
     <string name="air_file_cancelled_there">Pošiljalac je otkazao slanje</string>
     <string name="air_file_not_sent_again_format">%s: datoteka nije ponovo poslana. Možda više nije na uređaju te osobe.</string>
+    <string name="air_file_not_sent_again">Datoteka nije ponovo poslana. Možda više nije na uređaju pošiljaoca.</string>
     <string name="air_file_stopped_by_you">Zaustavili ste preuzimanje.</string>
     <string name="air_file_stopped_app_closed">Preuzimanje je prekinuto kad je Khandaq zatvoren.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s nije na mreži. Ponovo preuzmite datoteku kad se vrati.</string>
     <string name="air_file_stopped_silence_format">%1$s: ništa nije stiglo cijelu minutu.</string>
+    <string name="air_file_stopped_sender_offline">Pošiljalac nije na mreži. Ponovo preuzmite datoteku kad se vrati.</string>
+    <string name="air_file_stopped_silence">Od pošiljaoca ništa nije stiglo cijelu minutu.</string>
     <string name="air_file_video_downloaded">Video je preuzet</string>
     <string name="air_file_send_title">Poslati datoteku?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

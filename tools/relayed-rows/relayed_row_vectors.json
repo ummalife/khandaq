@@ -33,7 +33,10 @@
   "chatList": "notConfirmed",
   "notifies": false,
   "replyHead": "nobody",
-  "forward": "nobody"
+  "forward": "nobody",
+  "gallery": "notConfirmed",
+  "fileNotes": "nobody",
+  "search": "notConfirmed"
  },
  "cases": [
   {
@@ -501,6 +504,10 @@
    "the_line_over_its_bubble_names_whom_it_claims_and_who_relayed_it_and_nothing_else_does",
    "a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody",
    "the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either",
+   "the_gallery_says_author_not_confirmed_for_a_file_nobody_confirmed_and_names_a_proved_ones_author",
+   "the_notes_of_a_file_nobody_confirmed_say_its_sender_and_those_of_a_proved_one_name_its_author",
+   "a_search_names_nobody_for_a_text_nobody_confirmed_in_a_group_without_its_name",
+   "the_notes_that_name_nobody_are_in_every_language_and_the_gallery_and_a_search_take_them",
    "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"
   ],
   "ios": [

@@ -3,6 +3,11 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -43,6 +48,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -624,6 +630,100 @@ public class GroupRelayedHistoryTest
         assertEquals(AppStrings.value("air_group_author_unconfirmed"), line.spoken);
     }
 
+    // ---- GRP-29, rule 5 (23.12.2026): the gallery of the chat, the notes of a file and a search name nobody ----
+
+    @Test
+    public void the_gallery_says_author_not_confirmed_for_a_file_nobody_confirmed_and_names_a_proved_ones_author()
+    {
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final GroupMessage relayed = file(AUTHOR_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        final GroupMessage proved = file(LEGACY_KEY, "Bilal", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
+        final long now = System.currentTimeMillis();
+        final Map<Long, ChatGalleryRead.Item> items = new HashMap<>();
+        for (final List<ChatGallery.Section<ChatGalleryRead.Item>> tab : ChatGalleryRead.read(
+                context, group, true, now, noonAt(now), new HashSet<>()).tabs)
+        {
+            for (final ChatGallery.Section<ChatGalleryRead.Item> section : tab)
+            {
+                for (final ChatGalleryRead.Item item : section.items)
+                {
+                    items.put(item.id, item);
+                }
+            }
+        }
+        assertEquals(2, items.size());
+        // What its item shows and what TalkBack says of it, both its author (ChatMediaGalleryActivity): never the one
+        // the row claims, whom the group knows by that key, but the words of the list of chats.
+        assertEquals(AppStrings.value("air_group_author_unconfirmed"), items.get(relayed.id).author);
+        // The item of a file whose author is proved names them as the group knows them by key, as before.
+        assertEquals(NameRules.isolate("Bilal"), items.get(proved.id).author);
+    }
+
+    @Test
+    public void the_notes_of_a_file_nobody_confirmed_say_its_sender_and_those_of_a_proved_one_name_its_author()
+    {
+        final Context context = TheirFileBeforeBytesTest.appResources(RuntimeEnvironment.getApplication());
+        final GroupMessage relayed = file(AUTHOR_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        final GroupMessage proved = file(LEGACY_KEY, "Bilal", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
+        final String bilal = NameRules.isolate("Bilal");
+        // Part of each came, then it stopped with its sender offline (no member is online here): the entry says why,
+        // by the member's name, or by "its sender" for the row that names nobody (docs/LARGE-FILES.md section 11.2).
+        assertEquals(AppStrings.value("air_file_stopped_sender_offline"), noteOf(context, relayed));
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), bilal),
+                     noteOf(context, proved));
+        // A tap asked for each again and nothing came (docs/LARGE-FILES.md section 10).
+        try
+        {
+            GroupFileNotSentAgain.givenUp(group, relayed.msg_id_hash, true, 0L);
+            GroupFileNotSentAgain.givenUp(group, proved.msg_id_hash, true, 0L);
+            assertEquals(AppStrings.value("air_file_not_sent_again"), noteOf(context, relayed));
+            assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_not_sent_again_format"), bilal),
+                         noteOf(context, proved));
+        }
+        finally
+        {
+            GroupFileNotSentAgain.askedAgain(group, relayed.msg_id_hash);
+            GroupFileNotSentAgain.askedAgain(group, proved.msg_id_hash);
+        }
+        // Nothing came for a minute from a sender online: the same sender.
+        assertEquals(AppStrings.value("air_file_stopped_silence"),
+                     AirFileEntry.stoppedText(context, LargeFileRules.StoppedNote.SILENCE,
+                                              AirFileEntry.groupSenderNamed(context, relayed)));
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_silence_format"), bilal),
+                     AirFileEntry.stoppedText(context, LargeFileRules.StoppedNote.SILENCE,
+                                              AirFileEntry.groupSenderNamed(context, proved)));
+        // A tap in the gallery on such a file while its sender is offline says what its entry says.
+        assertEquals(AppStrings.value("air_file_stopped_sender_offline"),
+                     ChatMediaGalleryActivity.senderOfflineWords(context, relayed));
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), bilal),
+                     ChatMediaGalleryActivity.senderOfflineWords(context, proved));
+    }
+
+    @Test
+    public void a_search_names_nobody_for_a_text_nobody_confirmed_in_a_group_without_its_name()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final GroupMessage relayed = only(TEXT_ID);
+        final GroupMessage own = only(LEGACY_TEXT_ID);
+        assertEquals(UNATTRIBUTED, relayed.TRIFA_SYNC_TYPE);
+        assertEquals(ATTRIBUTED, own.TRIFA_SYNC_TYPE);
+        // A message found stands under the name of its group, whoever wrote it.
+        for (final GroupMessage row : new GroupMessage[]{relayed, own})
+        {
+            assertEquals("Study circle", GlobalSearchActivity.groupMessageTitle(context, "Study circle", row));
+        }
+        // Of a group that is not active or has no name it stands under its author: nobody, for the row nobody
+        // confirmed, never the name it came with.
+        for (final String none : new String[]{null, ""})
+        {
+            assertEquals(AppStrings.value("air_group_author_unconfirmed"),
+                         GlobalSearchActivity.groupMessageTitle(context, none, relayed));
+            assertEquals("Bilal", GlobalSearchActivity.groupMessageTitle(context, none, own));
+        }
+    }
+
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----
 
     @Test
@@ -1087,6 +1187,53 @@ public class GroupRelayedHistoryTest
         m.sent_timestamp = tsSeconds * 1000L;
         m.rcvd_timestamp = m.sent_timestamp;
         return m;
+    }
+
+    /**
+     * A file of the group that the history brought, stored as the phone keeps one: the key of the author it claims and
+     * the name it came with, the member whose packet stored it, whether its author is proved; none of its bytes here,
+     * and no path for them (the encrypted store of the phone is not in these JVM tests).
+     */
+    private GroupMessage file(final String authorKey, final String name, final String relayerKey, final int syncType,
+                              final String fileName, final String hashByte)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.tox_group_peer_pubkey = authorKey;
+        m.tox_group_peername = name;
+        m.tox_group_peer_pubkey_syncer_01 = relayerKey;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.TRIFA_SYNC_TYPE = syncType;
+        m.was_synced = true;
+        m.msg_id_hash = key(hashByte);
+        m.file_name = fileName;
+        m.text = fileName;
+        m.filesize = 232_458L;
+        m.sent_timestamp = ts * 1000L;
+        m.rcvd_timestamp = m.sent_timestamp;
+        m.id = db.insertIntoGroupMessage(m);
+        return m;
+    }
+
+    /** The note of the entry of a member's file of which part came before it stopped (AirFileEntry.applyGroupState). */
+    private static String noteOf(final Context context, final GroupMessage m)
+    {
+        final FrameLayout row = new FrameLayout(context);
+        final LinearLayout body = new LinearLayout(context);
+        body.setId(R.id.air_file_body);
+        final TextView note = new TextView(context);
+        note.setId(R.id.ft_file_progress_detail);
+        // The glyph of an earlier note stands, so none is read: the drawables are not in the resources of these JVM
+        // tests.
+        final ColorDrawable glyph = new ColorDrawable(Color.BLACK);
+        glyph.setBounds(0, 0, 1, 1);
+        note.setCompoundDrawablesRelative(glyph, null, null, null);
+        body.addView(note);
+        row.addView(body);
+        AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                ChatTransferProgressHelper.Phase.FAILED, 36_952L, m.filesize, 15, 0f, false, true));
+        return String.valueOf(note.getText());
     }
 
     /** A zone in which this moment is noon, so that a minute before it is the same day whenever the test runs. */

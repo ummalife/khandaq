@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">در انتظار اتصال</string>
     <string name="air_file_cancelled_there">فرستنده آن را لغو کرد</string>
     <string name="air_file_not_sent_again_format">%s آن را دوباره ارسال نکرد. شاید دیگر روی دستگاهش نباشد.</string>
+    <string name="air_file_not_sent_again">فرستنده آن را دوباره ارسال نکرد. شاید دیگر روی دستگاهش نباشد.</string>
     <string name="air_file_stopped_by_you">شما دانلود را متوقف کردید.</string>
     <string name="air_file_stopped_app_closed">دانلود هنگام بسته شدن Khandaq متوقف شد.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آفلاین است. وقتی آنلاین شد، دوباره دانلود کنید.</string>
     <string name="air_file_stopped_silence_format">یک دقیقه هیچ داده‌ای از %1$s نرسید.</string>
+    <string name="air_file_stopped_sender_offline">فرستنده آفلاین است. وقتی آنلاین شد، دوباره دانلود کنید.</string>
+    <string name="air_file_stopped_silence">یک دقیقه هیچ داده‌ای از فرستنده نرسید.</string>
     <string name="air_file_video_downloaded">ویدیو دانلود شد</string>
     <string name="air_file_send_title">فایل ارسال شود؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>

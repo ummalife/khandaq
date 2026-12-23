@@ -636,10 +636,7 @@ final class ChatGalleryRead
         }
         else
         {
-            final String named = HelperGroup.group_entry_author_name(g.group_identifier, g.tox_group_peer_pubkey,
-                                                                     g.tox_group_peername);
-            b.author = (named != null) ? NameRules.isolate(named)
-                                       : HelperGroup.group_entry_author_label(null, g.tox_group_peer_pubkey);
+            b.author = groupAuthor(context, g);
             b.preview = NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(context), g.group_identifier,
                                                         g.msg_id_hash);
         }
@@ -649,6 +646,24 @@ final class ChatGalleryRead
             fileText(context, b, fileName, g.filesize);
         }
         return new Item(b);
+    }
+
+    /**
+     * Who an item of another member is from, as the gallery shows and speaks it: the name the group knows them by,
+     * isolated, else the label of their key. KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a
+     * row of the history whose author nobody confirmed names nobody outside its bubble, so it is "Author not
+     * confirmed", as the list of chats says it.
+     */
+    static String groupAuthor(final Context context, final GroupMessage g)
+    {
+        if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, g))
+        {
+            return context.getString(R.string.air_group_author_unconfirmed);
+        }
+        final String named = HelperGroup.group_entry_author_name(g.group_identifier, g.tox_group_peer_pubkey,
+                                                                 g.tox_group_peername);
+        return (named != null) ? NameRules.isolate(named)
+                               : HelperGroup.group_entry_author_label(null, g.tox_group_peer_pubkey);
     }
 
     /**

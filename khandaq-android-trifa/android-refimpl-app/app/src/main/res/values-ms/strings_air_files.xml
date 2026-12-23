@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Menunggu sambungan</string>
     <string name="air_file_cancelled_there">Penghantar membatalkannya</string>
     <string name="air_file_not_sent_again_format">%s tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.</string>
+    <string name="air_file_not_sent_again">Penghantar tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.</string>
     <string name="air_file_stopped_by_you">Anda telah menghentikan muat turun.</string>
     <string name="air_file_stopped_app_closed">Muat turun terhenti apabila Khandaq ditutup.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s di luar talian. Muat turun semula apabila mereka kembali.</string>
     <string name="air_file_stopped_silence_format">Tiada apa-apa diterima daripada %1$s selama seminit.</string>
+    <string name="air_file_stopped_sender_offline">Penghantar di luar talian. Muat turun semula apabila mereka kembali.</string>
+    <string name="air_file_stopped_silence">Tiada apa-apa diterima daripada penghantar selama seminit.</string>
     <string name="air_file_video_downloaded">Video telah dimuat turun</string>
     <string name="air_file_send_title">Hantar fail ini?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

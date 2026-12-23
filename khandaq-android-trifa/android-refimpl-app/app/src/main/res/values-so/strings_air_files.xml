@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Xiriirka ayuu sugayaa</string>
     <string name="air_file_cancelled_there">Soo diraha ayaa joojiyay</string>
     <string name="air_file_not_sent_again_format">%s mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.</string>
+    <string name="air_file_not_sent_again">Soo diruhu mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.</string>
     <string name="air_file_stopped_by_you">Adiga ayaa joojiyay soo dejinta.</string>
     <string name="air_file_stopped_app_closed">Soo dejintu way istaagtay markii Khandaq la xiray.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s khadka kama jiro. Mar kale soo deji marka uu soo laabto.</string>
     <string name="air_file_stopped_silence_format">Daqiiqo ayaan waxba ka iman %1$s.</string>
+    <string name="air_file_stopped_sender_offline">Soo diruhu khadka kama jiro. Mar kale soo deji marka uu soo laabto.</string>
+    <string name="air_file_stopped_silence">Daqiiqo ayaan waxba ka iman soo diraha.</string>
     <string name="air_file_video_downloaded">Fiidiyowga waa la soo dejiyay</string>
     <string name="air_file_send_title">Ma dirtaa faylka?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

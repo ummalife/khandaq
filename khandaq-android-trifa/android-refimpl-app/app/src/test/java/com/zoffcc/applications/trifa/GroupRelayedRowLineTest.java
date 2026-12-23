@@ -180,6 +180,59 @@ public class GroupRelayedRowLineTest
         }
     }
 
+    /**
+     * KHANDAQ (GRP-29, rule 5, 23.12.2026): the notes of a file that name nobody are in every language of the app,
+     * each in its own words and with no place for a name; the gallery, a tap in it and a search take the author and the
+     * sender that name nobody (what each says: GroupRelayedHistoryTest).
+     */
+    @Test
+    public void the_notes_that_name_nobody_are_in_every_language_and_the_gallery_and_a_search_take_them()
+    {
+        final String[] keys = {"air_file_stopped_sender_offline", "air_file_stopped_silence",
+                               "air_file_not_sent_again"};
+        final Map<String, String> english = strings("en");
+        assertEquals("Its sender is offline. Download it again when they are back.", english.get(keys[0]));
+        assertEquals("Nothing came from its sender for a minute.", english.get(keys[1]));
+        assertEquals("Its sender did not send it again. It may no longer be on their device.", english.get(keys[2]));
+        final Map<String, String> russian = strings("ru");
+        assertEquals("Отправитель не в сети. Скачайте снова, когда он вернётся в сеть.", russian.get(keys[0]));
+        assertEquals("От отправителя ничего не приходило целую минуту.", russian.get(keys[1]));
+        assertEquals("Отправитель не прислал файл снова. Возможно, его уже нет на устройстве.", russian.get(keys[2]));
+        int languages = 0;
+        for (final File folder : folders())
+        {
+            final String name = folder.getName();
+            final Map<String, String> strings = AirNamesIsolatedTest.strings(name);
+            for (final String key : keys)
+            {
+                final String said = strings.get(key);
+                assertNotNull(name + " " + key, said);
+                assertFalse(name + " " + key, said.contains("%"));
+                // Its own words, not the English a language without them falls back to, nor those by name.
+                assertTrue(name + " " + key, "values".equals(name) || !said.equals(english.get(key)));
+                assertFalse(name + " " + key, said.equals(strings.get(key + "_format")));
+            }
+            languages++;
+        }
+        assertEquals(37, languages);
+
+        // The gallery: the author of an item, which it shows and TalkBack says, and a tap on a file whose sender is
+        // offline.
+        assertTrue(body(code("ChatGalleryRead.java"), "private static Item groupItem(")
+                           .contains(bare("b.author = groupAuthor(context, g);")));
+        final String gallery = code("ChatMediaGalleryActivity.java");
+        assertTrue(gallery.contains(bare("row.setContentDescription(join(SpokenJoin.of(row.getContext()), "
+                                         + "kindWords(item), stateWords(item), file ? item.kindAndSize : length, "
+                                         + "entry.day, item.time, item.author));")));
+        final String download = body(gallery, "private void download(");
+        assertTrue(branch(download, "if (!HelperGroup.is_group_message_sender_online(g))")
+                           .contains(bare("sayOver(senderOfflineWords(this, g));")));
+        // A search: the title of a group's message found.
+        assertTrue(body(code("GlobalSearchActivity.java"), "private List<Row> buildResults(")
+                           .contains(bare("final String name = groupMessageTitle(this, "
+                                          + "groupNames.get(gm.group_identifier), gm);")));
+    }
+
     // ---- helpers ----
 
     private static JsonObject vectors() throws IOException

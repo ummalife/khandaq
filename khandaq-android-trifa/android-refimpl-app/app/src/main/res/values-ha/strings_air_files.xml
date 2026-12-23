@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Ana jiran haɗi</string>
     <string name="air_file_cancelled_there">Mai aikawa ya soke shi</string>
     <string name="air_file_not_sent_again_format">%s bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.</string>
+    <string name="air_file_not_sent_again">Mai aikawa bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.</string>
     <string name="air_file_stopped_by_you">Kun dakatar da saukewa.</string>
     <string name="air_file_stopped_app_closed">Saukewa ta tsaya lokacin da aka rufe Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ba ya kan layi. Ku sake sauke shi idan ya dawo.</string>
     <string name="air_file_stopped_silence_format">Babu abin da ya zo daga %1$s tsawon minti ɗaya.</string>
+    <string name="air_file_stopped_sender_offline">Mai aikawa ba ya kan layi. Ku sake sauke shi idan ya dawo.</string>
+    <string name="air_file_stopped_silence">Babu abin da ya zo daga mai aikawa tsawon minti ɗaya.</string>
     <string name="air_file_video_downloaded">An sauke bidiyon</string>
     <string name="air_file_send_title">A aika fayil ɗin?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

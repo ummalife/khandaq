@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Menunggu koneksi</string>
     <string name="air_file_cancelled_there">Pengirim membatalkannya</string>
     <string name="air_file_not_sent_again_format">%s tidak mengirimnya lagi. Mungkin file itu sudah tidak ada di perangkatnya.</string>
+    <string name="air_file_not_sent_again">Pengirim tidak mengirimnya lagi. Mungkin file itu sudah tidak ada di perangkatnya.</string>
     <string name="air_file_stopped_by_you">Anda menghentikan unduhan.</string>
     <string name="air_file_stopped_app_closed">Unduhan terhenti saat Khandaq ditutup.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s sedang offline. Unduh lagi saat ia kembali online.</string>
     <string name="air_file_stopped_silence_format">Tidak ada data dari %1$s selama satu menit.</string>
+    <string name="air_file_stopped_sender_offline">Pengirim sedang offline. Unduh lagi saat ia kembali online.</string>
+    <string name="air_file_stopped_silence">Tidak ada data dari pengirim selama satu menit.</string>
     <string name="air_file_video_downloaded">Video sudah diunduh</string>
     <string name="air_file_send_title">Kirim file?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

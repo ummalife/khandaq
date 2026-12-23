@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Wachten op verbinding</string>
     <string name="air_file_cancelled_there">De afzender heeft het geannuleerd</string>
     <string name="air_file_not_sent_again_format">%s heeft het niet opnieuw verstuurd. Misschien staat het niet meer op diens apparaat.</string>
+    <string name="air_file_not_sent_again">De afzender heeft het niet opnieuw verstuurd. Misschien staat het niet meer op diens apparaat.</string>
     <string name="air_file_stopped_by_you">Je hebt de download gestopt.</string>
     <string name="air_file_stopped_app_closed">De download is gestopt toen Khandaq werd gesloten.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s is offline. Download het opnieuw zodra die persoon terug is.</string>
     <string name="air_file_stopped_silence_format">Er kwam een minuut lang niets van %1$s.</string>
+    <string name="air_file_stopped_sender_offline">De afzender is offline. Download het opnieuw zodra die persoon terug is.</string>
+    <string name="air_file_stopped_silence">Er kwam een minuut lang niets van de afzender.</string>
     <string name="air_file_video_downloaded">Video gedownload</string>
     <string name="air_file_send_title">Het bestand versturen?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

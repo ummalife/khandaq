@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Inasubiri muunganisho</string>
     <string name="air_file_cancelled_there">Mtumaji ameighairi</string>
     <string name="air_file_not_sent_again_format">%s hakuituma tena. Huenda haipo tena kwenye kifaa chake.</string>
+    <string name="air_file_not_sent_again">Mtumaji hakuituma tena. Huenda haipo tena kwenye kifaa chake.</string>
     <string name="air_file_stopped_by_you">Ulisimamisha upakuaji.</string>
     <string name="air_file_stopped_app_closed">Upakuaji ulisimama Khandaq ilipofungwa.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s yuko nje ya mtandao. Ipakue tena atakaporudi.</string>
     <string name="air_file_stopped_silence_format">Hakuna kilichofika kutoka kwa %1$s kwa dakika moja.</string>
+    <string name="air_file_stopped_sender_offline">Mtumaji yuko nje ya mtandao. Ipakue tena atakaporudi.</string>
+    <string name="air_file_stopped_silence">Hakuna kilichofika kutoka kwa mtumaji kwa dakika moja.</string>
     <string name="air_file_video_downloaded">Video imepakuliwa</string>
     <string name="air_file_send_title">Ungependa kutuma faili?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

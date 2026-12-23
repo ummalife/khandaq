@@ -180,6 +180,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, strong) OCTGroupLiveSignature *liveSignatures;
 // Each write of the kept signatures scheduled bumps it, so only the latest one runs. Main thread.
 @property (nonatomic, assign) NSUInteger liveSignatureWriteGeneration;
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the offers of members' files that wait for
+// their 02 52, with the ones that verified. Made with the first offer (-noteGroupFileOffer:...). Main thread.
+@property (nonatomic, strong) OCTGroupFileOffers *groupFileOffers;
+// KHANDAQ (GRP-28, rule 2): the hash of each file of ours, by its id in lower case, as its row keeps it or as the queue
+// that sent it read it: a file is read for it once. Guarded by the dictionary.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *ownFileHashes;
 // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photos of the groups: their asks, answers, joins and our changes. Made when
 // first asked for (-groupPhotos).
 @property (nonatomic, strong) OCTGroupPhotos *groupPhotos;
@@ -367,6 +373,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // KHANDAQ (task 19A, PWR-02): here, so the reads of a storm of joins are gathered on a submanager never configured too.
     _groupPeerRefreshTimes = [NSMutableDictionary dictionary];
     _pendingGroupPeerRefreshes = [NSMutableSet set];
+    // KHANDAQ (GRP-28): here, as the queues that send read it.
+    _ownFileHashes = [NSMutableDictionary dictionary];
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
 #endif
@@ -2120,6 +2128,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
     };
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): it goes with its signature.
+    [self prepareOwnFileSignatureOfRow:message groupNumber:groupNumber];
     // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): its packets say the time of its row.
     [self.fileTransfer sendFileAtPath:filePath
                           groupNumber:groupNumber
@@ -7905,6 +7915,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rule 3): the signature a member sent right after its
+    // file's offer (02 52), first hand from its author, by either path. A wrong one is dropped here.
+    if ([OCTGroupFileSignature isFileSignaturePacket:data]) {
+        [self takeFileSignaturePacket:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     // KHANDAQ (audit #2 finding 1, step 3): history-signing-key announcement, protocol version
     // 0x02. Checked before everything else because it is an exact-length packet whose test is three
     // fields deep (magic, version, pktid), so it cannot be confused with any of the 0x01 traffic —
@@ -7949,6 +7966,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rule 3): a BEGIN of v1 or a 01 11 of a member waits for
+    // the 02 52 its author sends right after it.
+    [self noteGroupFileOffer:data groupNumber:groupNumber fromKey:peerPublicKeyHex];
     [self.fileTransfer handleIncomingPacketWithGroupNumber:groupNumber
                                                     peerId:peerId
                                           peerPublicKeyHex:peerPublicKeyHex
@@ -8001,6 +8021,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-28, section 12, rules 2 and 3): the 02 52 of a file whose BEGIN came to us alone comes so too.
+    if ([OCTGroupFileSignature isFileSignaturePacket:data]) {
+        [self takeFileSignaturePacket:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     // KHANDAQ (inbox #137): the history for new members, 02 60 to 02 66 (docs/DESIGN-history-new-members.md), before every
     // other handler and any size check of theirs: a preview (02 62) is up to 37,077 bytes.
     if ([OCTNewMemberHistory isNewMemberHistoryPacket:data]) {
@@ -8050,6 +8076,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, section 12, rule 3): as on the public path.
+    [self noteGroupFileOffer:data groupNumber:groupNumber fromKey:peerPublicKeyHex];
     [self.fileTransfer handleIncomingPacketWithGroupNumber:groupNumber
                                                     peerId:peerId
                                           peerPublicKeyHex:peerPublicKeyHex
@@ -9167,6 +9195,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // before a restart, maybe. On the main thread, where the Realm lives.
     self.fileTransfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
         __strong typeof(weakSelf) self = weakSelf;
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): and goes with its signature.
+        [self prepareOwnFileSignatureOfRow:[self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex]
+                               groupNumber:groupNumber];
         reply(self ? [self sentGroupFilePathForGroupNumber:groupNumber msgIdHex:msgIdHex] : nil);
     };
     // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): and when it went, which its BEGIN says again.
@@ -9329,6 +9360,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             [weakSelf sendGroupFileReplyForMsgIdHex:msgIdHex groupNumber:groupNumber privatelyTo:@(peerId)];
             [weakSelf sendAutoDeleteEndOfOwnGroupFile:msgIdHex groupNumber:groupNumber privatelyTo:@(peerId)];
         });
+    };
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of a file of ours, made on the
+    // queue that sends it, before its offer goes.
+    self.fileTransfer.ownFileSignatureBlock = ^NSData *(uint32_t groupNumber, NSString *msgIdHex, NSString *filePath,
+                                                       NSData *offer, BOOL (^stop)(void)) {
+        __strong typeof(weakSelf) self = weakSelf;
+        return [self ownFileSignatureOfOffer:offer groupNumber:groupNumber msgIdHex:msgIdHex filePath:filePath stop:stop];
     };
 }
 
@@ -10866,9 +10904,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (peerId != UINT32_MAX) {
             [self nameGroupFileRow:existing byBeginFromKey:senderPublicKeyHex fileName:fileName fileSize:fileSize inChat:chat];
         }
-        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row that keeps its author's signature
-        // asks the author alone for the chunks it misses, when the author's BEGIN opened its transfer too.
-        if (existing.messageFile.fileSig.length == kOCTNgcHistSigSignatureSize) {
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps its
+        // author's signature asks the author alone for the chunks it misses, when the author's BEGIN opened its transfer
+        // too. A row whose author's BEGIN came live asks as before, its 02 52 kept or not (rule 3).
+        if (existing.groupHistorySync && existing.messageFile.fileSig.length == kOCTNgcHistSigSignatureSize) {
             [self.fileTransfer askSenderAloneForIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
         }
         // KHANDAQ (15.12.2026, MED-18): a fetch (a tap, fetchGroupFileForMessage:) opens the assembly with no peer
@@ -10886,6 +10925,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                           senderPublicKeyHex:senderPublicKeyHex
                                         chat:chat];
         [self takeWaitingGroupFileReplyForMessage:existing];
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the 02 52 of this BEGIN, if it came first.
+        [self takeHeldFileSignatureForRow:existing inChat:chat fromKey:senderPublicKeyHex];
         return;
     }
 
@@ -10918,6 +10959,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
     [self takeWaitingGroupFileReplyForMessage:beginMessage];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the 02 52 of its BEGIN, which came first.
+    [self takeHeldFileSignatureForRow:beginMessage inChat:chat fromKey:senderPublicKeyHex];
     // KHANDAQ (task 31): the end its author sent with its BEGIN, if one waits.
     [[self autoDeleteBook] judgeGroupMessage:beginMessage inChat:chat authorKey:nil];
 }
@@ -11099,13 +11142,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         f.groupTransferProgress = 0.0f;
     }];
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps its author's
-    // signature asks the author alone for its bytes, never the whole group; any other row asks the group, as before.
+    // signature asks the author alone for its bytes, never the whole group; any other row asks the group, as before, a
+    // live one that keeps the 02 52 of its author's BEGIN too (rule 3).
     [self.fileTransfer fetchIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
                                      senderPublicKeyHex:file.groupSenderPubkey
                                                fileName:file.fileName ?: @""
                                                fileSize:(uint64_t)file.fileSize
                                                msgIdHex:file.groupMsgIdHashHex
-                                        fromSenderAlone:(file.fileSig.length == kOCTNgcHistSigSignatureSize)];
+                                        fromSenderAlone:(message.groupHistorySync
+                                                         && file.fileSig.length == kOCTNgcHistSigSignatureSize)];
     return YES;
 }
 
@@ -11275,6 +11320,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
     [self takeWaitingGroupFileReplyForMessage:completeMessage];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the 02 52 of its 01 11 or BEGIN, which came
+    // before its row: kept, and its bytes, all here, read for the signed hash.
+    [self takeHeldFileSignatureForRow:completeMessage inChat:chat fromKey:senderPublicKeyHex];
     [[self autoDeleteBook] judgeGroupMessage:completeMessage inChat:chat authorKey:nil];
 }
 
@@ -11837,6 +11885,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     [self.groupFileSendsInFlight addObject:msgIdHex];
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): it goes with its signature.
+    [self prepareOwnFileSignatureOfRow:pendingMessage groupNumber:groupNumber];
 
     __weak typeof(self) weakSelf = self;
 
@@ -14681,10 +14731,15 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
         }
 
         NSString *rowId = row.uniqueIdentifier;
+        BOOL (^rowGone)(void) = [self stopOnceGroupRowIsGone:rowId];
         dispatch_async(OCTGroupFileSignatureChecks(), ^{
-            if (! [[OCTGroupFileSignature sha256OfStoredFileAtPath:path] isEqualToData:record.fileSha256]) {
-                OCTLogInfo(@"NGC group file %@: its bytes here are not the ones its author signed: not named",
-                           [record.fileIdHex substringToIndex:8]);
+            NSData *sha256 = [OCTGroupFileSignature sha256OfStoredFileAtPath:path stop:rowGone];
+            if (! [sha256 isEqualToData:record.fileSha256]) {
+                // None when the read stopped, its row or its file gone.
+                if (sha256) {
+                    OCTLogInfo(@"NGC group file %@: its bytes here are not the ones its author signed: not named",
+                               [record.fileIdHex substringToIndex:8]);
+                }
                 return;
             }
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -14938,7 +14993,8 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
 /**
  * Rules 3 and 6: a row that keeps its author's signature reads its file off the main thread, and a hash other than the
  * signed one drops the signature; the file stays as it is, the author's, as it came from the author's peer (Android's
- * GroupFileSignature.afterComplete).
+ * GroupFileSignature.afterComplete). A read stopped by its row or its file gone says nothing of the bytes (main,
+ * 23.12.2026: a row or a file deleted ends the read of its file).
  */
 - (void)checkSignedHashOfGroupFileRow:(nullable OCTMessageAbstract *)row
 {
@@ -14952,8 +15008,11 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
     }
 
     __weak typeof(self) weakSelf = self;
+    BOOL (^rowGone)(void) = [self stopOnceGroupRowIsGone:rowId];
     dispatch_async(OCTGroupFileSignatureChecks(), ^{
-        if ([[OCTGroupFileSignature sha256OfStoredFileAtPath:path] isEqualToData:signedHash]) {
+        NSData *sha256 = [OCTGroupFileSignature sha256OfStoredFileAtPath:path stop:rowGone];
+        // The row gone is looked up again below.
+        if ([sha256 isEqualToData:signedHash] || (! sha256 && ! [[NSFileManager defaultManager] fileExistsAtPath:path])) {
             return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -14973,6 +15032,286 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
             }];
         });
     });
+}
+
+/// A stop for the read of the file of the row `rowId` (OCTGroupFileSignature sha256OfStoredFileAtPath:stop:): YES once the
+/// row is gone, as the main thread finds it at most once a second.
+- (BOOL (^)(void))stopOnceGroupRowIsGone:(NSString *)rowId
+{
+    __weak typeof(self) weakSelf = self;
+    return [OCTGroupFileSignature stopAskingMainQueue:^BOOL {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTMessageAbstract *row = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:rowId
+                                                                                                 class:[OCTMessageAbstract class]];
+        return ! row || row.isInvalidated;
+    }];
+}
+
+#pragma mark - KHANDAQ (GRP-28) a file's signature right after its offer (DESIGN-ngc-signed-history-sync.md 12, 2 and 3)
+
+/// The hashes of files of ours kept for their next sends (ownFileHashes), at most.
+static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
+
+/// Rule 2: the key that signs a file of ours, ready before its send starts (the queue that sends reads only a key
+/// prepared before), and the hash its row keeps from a send before, so its file is not read for it again. Main thread.
+- (void)prepareOwnFileSignatureOfRow:(nullable OCTMessageAbstract *)row groupNumber:(uint32_t)groupNumber
+{
+    [self setupSignedHistoryIfNeeded];
+    [self.signedHistory prepareKeyForGroupNumber:groupNumber];
+
+    OCTMessageFile *file = row.isInvalidated ? nil : row.messageFile;
+    if (file.groupMsgIdHashHex.length > 0 && file.fileSha256.length == kOCTGroupFileSignatureHashLength) {
+        [self keepOwnFileHash:file.fileSha256 msgIdHex:file.groupMsgIdHashHex];
+    }
+}
+
+- (void)keepOwnFileHash:(NSData *)sha256 msgIdHex:(NSString *)msgIdHex
+{
+    NSMutableDictionary<NSString *, NSData *> *hashes = self.ownFileHashes;
+    @synchronized (hashes) {
+        hashes[msgIdHex.lowercaseString] = sha256;
+        while (hashes.count > kOCTGroupOwnFileHashesMost) {
+            [hashes removeObjectForKey:hashes.allKeys.firstObject];
+        }
+    }
+}
+
+/**
+ * Rule 2: the 02 52 of the offer of a file of ours (ownFileSignatureBlock), on the queue that sends it: our signing key's
+ * signature over the pre-image of rule 1 of the offer, its time and the hash of the whole file. A 01 11 carries its
+ * bytes; a file in chunks is read for its hash once (ownFileHashOfPath:...). Nil for an offer of v2, in a group with no
+ * key prepared, or when the file cannot be read. Our row keeps what was signed, for the records of the file (rule 4).
+ */
+- (nullable NSData *)ownFileSignatureOfOffer:(NSData *)offerPacket
+                                 groupNumber:(uint32_t)groupNumber
+                                    msgIdHex:(NSString *)msgIdHex
+                                    filePath:(NSString *)filePath
+                                        stop:(BOOL (^)(void))stop
+{
+    OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:offerPacket];
+    OCTNgcSignedHistory *signedHistory = self.signedHistory;
+
+    if (! offer || ! signedHistory || [offer.fileIdHex caseInsensitiveCompare:msgIdHex] != NSOrderedSame) {
+        return nil;
+    }
+
+    __block NSString *groupIdHex = nil;
+    __block NSString *selfKey = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        groupIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+        selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    }];
+    NSData *groupId = [OCTNgcHskStore dataFromHex:groupIdHex];
+    NSData *authorKey = [OCTNgcHskStore dataFromHex:selfKey];
+
+    if (groupId.length != kOCTNgcHistSigGroupIdSize || authorKey.length != kOCTNgcHistSigPubKeySize) {
+        return nil;
+    }
+
+    NSData *sha256 = offer.dataSha256 ?: [self ownFileHashOfPath:filePath groupNumber:groupNumber msgIdHex:msgIdHex stop:stop];
+    NSData *preimage = sha256 ? [OCTGroupFileSignature preimageWithGroupId:groupId
+                                                                 authorKey:authorKey
+                                                                     offer:offer
+                                                                 timestamp:offer.created
+                                                                fileSha256:sha256]
+                              : nil;
+    NSData *signature = [signedHistory ownFileSignatureOfPreimage:preimage groupIdHex:groupIdHex];
+    NSData *packet = signature ? [OCTGroupFileSignature packetWithFileId:offer.fileId
+                                                               timestamp:offer.created
+                                                              fileSha256:sha256
+                                                               signature:signature]
+                               : nil;
+    OCTGroupFileSignaturePacket *signedPacket = packet ? [OCTGroupFileSignature readPacket:packet] : nil;
+
+    if (! signedPacket) {
+        return nil;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+        [self keepFileSignature:signedPacket offer:offer onRow:[self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex]];
+    });
+    return packet;
+}
+
+/**
+ * Rule 2: the hash of a file of ours in chunks: the one kept, or its file read for it on the queue that sends it, never on
+ * the main thread, a piece at a time (OCTGroupFileSignature sha256OfStoredFileAtPath:stop:). The read stops once the
+ * file is cancelled, once its row is gone and once the file is (main, 23.12.2026).
+ */
+- (nullable NSData *)ownFileHashOfPath:(NSString *)filePath
+                           groupNumber:(uint32_t)groupNumber
+                              msgIdHex:(NSString *)msgIdHex
+                                  stop:(BOOL (^)(void))stop
+{
+    NSMutableDictionary<NSString *, NSData *> *hashes = self.ownFileHashes;
+    NSData *kept = nil;
+    @synchronized (hashes) {
+        kept = hashes[msgIdHex.lowercaseString];
+    }
+    if (kept) {
+        return kept;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    BOOL (^rowGone)(void) = [OCTGroupFileSignature stopAskingMainQueue:^BOOL {
+        __strong typeof(weakSelf) self = weakSelf;
+        return ! [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
+    }];
+    NSData *sha256 = [OCTGroupFileSignature sha256OfStoredFileAtPath:filePath stop:^BOOL {
+        return (stop && stop()) || rowGone();
+    }];
+
+    if (sha256) {
+        [self keepOwnFileHash:sha256 msgIdHex:msgIdHex];
+    }
+    return sha256;
+}
+
+/// Rules 2 and 3: a row keeps the signature of its file and what it covers: the time and the hash its 02 52 says, the
+/// signature, the hash of the tail of the offer and that tail (none for a 01 11). YES when it did not keep them so yet.
+- (BOOL)keepFileSignature:(OCTGroupFileSignaturePacket *)packet
+                    offer:(OCTGroupFileOffer *)offer
+                    onRow:(nullable OCTMessageAbstract *)row
+{
+    OCTMessageFile *file = row.isInvalidated ? nil : row.messageFile;
+    NSData *tailSha256 = OCTNgcHistSigSha256(offer.tail);
+
+    if (! file || ! packet || tailSha256.length != kOCTGroupFileSignatureHashLength) {
+        return NO;
+    }
+    if ((uint64_t)file.fileSigTs == packet.timestamp && [file.fileSha256 isEqualToData:packet.fileSha256]
+        && [file.fileSig isEqualToData:packet.signature] && [file.fileTailSha256 isEqualToData:tailSha256]) {
+        return NO;
+    }
+    [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *theFile) {
+        theFile.fileSigTs = (int64_t)packet.timestamp;
+        theFile.fileSha256 = packet.fileSha256;
+        theFile.fileSig = packet.signature;
+        theFile.fileTailSha256 = tailSha256;
+        theFile.fileTail = offer.tail.length > 0 ? offer.tail : nil;
+    }];
+    return YES;
+}
+
+/// Rule 3: a BEGIN of v1 or a 01 11 of a member, from the peer of `fromKey`, waits for the 02 52 its author sends right
+/// after it. The bytes of a 01 11, at most 36,701, are hashed as they came, never read from a file.
+- (void)noteGroupFileOffer:(NSData *)data groupNumber:(uint32_t)groupNumber fromKey:(nullable NSString *)fromKey
+{
+    OCTGroupFileOffer *offer = fromKey.length > 0 ? [OCTGroupFileSignature offerOfPacket:data] : nil;
+    OCTChat *chat = offer ? [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] : nil;
+
+    if (! chat) {
+        return;
+    }
+    if (! self.groupFileOffers) {
+        self.groupFileOffers = [OCTGroupFileOffers new];
+    }
+    [self.groupFileOffers noteOffer:offer fromKey:fromKey groupKey:chat.uniqueIdentifier nowMs:OCTGroupWrittenNowMs()];
+}
+
+/**
+ * Rule 3: a 02 52 of a member, the peer toxcore names. It is kept with that member's rows of the file when the BEGIN or
+ * the 01 11 of the file came from the same peer less than kOCTGroupFileSignatureOfferKeptMs ago, this device learned the
+ * member's signing key live, it verifies over the pre-image of that offer with its time and hash, and the bytes of a
+ * 01 11 have that hash; it stays with the offer for a row of the file made after it. Otherwise nothing is kept, and
+ * nothing is said.
+ */
+- (void)takeFileSignaturePacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    OCTGroupFileSignaturePacket *packet = self.groupFileOffers ? [OCTGroupFileSignature readPacket:data] : nil;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = packet ? [realmManager chatWithGroupNumber:groupNumber] : nil;
+
+    if (! chat) {
+        return;
+    }
+
+    __block NSString *senderKey = nil;
+    __block NSString *groupIdHex = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        senderKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+        // The group's id as toxcore says it, as the author's own 02 52 takes it (ownFileSignatureOfOffer:...).
+        groupIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+    }];
+    OCTGroupFileOffer *offer = senderKey.length == 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE
+        ? [self.groupFileOffers offerOfFileIdHex:packet.fileIdHex
+                                         fromKey:senderKey
+                                        groupKey:chat.uniqueIdentifier
+                                           nowMs:OCTGroupWrittenNowMs()]
+        : nil;
+
+    // The bytes of a 01 11 came with it: a hash other than theirs is not of the file it offered.
+    if (! offer || (offer.dataSha256 && ! [offer.dataSha256 isEqualToData:packet.fileSha256])) {
+        return;
+    }
+
+    [self setupSignedHistoryIfNeeded];
+    NSData *signingKey = [self.signedHistory learnedSigningKeyForGroupNumber:groupNumber authorPubHex:senderKey];
+    NSData *preimage = signingKey ? [OCTGroupFileSignature preimageWithGroupId:[OCTNgcHskStore dataFromHex:groupIdHex] ?: [NSData data]
+                                                                     authorKey:[OCTNgcHskStore dataFromHex:senderKey] ?: [NSData data]
+                                                                         offer:offer
+                                                                     timestamp:packet.timestamp
+                                                                    fileSha256:packet.fileSha256]
+                                  : nil;
+
+    if (! preimage || ! OCTNgcHistSigVerify(preimage, packet.signature, signingKey)) {
+        return;
+    }
+
+    [self.groupFileOffers holdPacket:packet ofOffer:offer fromKey:senderKey groupKey:chat.uniqueIdentifier];
+
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@ "
+                              @"AND messageFile.groupSenderPubkey ==[c] %@",
+                              chat.uniqueIdentifier, packet.fileIdHex, senderKey];
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    for (OCTMessageAbstract *row in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]) {
+        [rows addObject:row];
+    }
+    for (OCTMessageAbstract *row in rows) {
+        [self keepFileSignature:packet offer:offer onMembersRow:row inChat:chat];
+    }
+}
+
+/// Rule 3: a member's row of a file made after the 02 52 of its offer came keeps the one that verified.
+- (void)takeHeldFileSignatureForRow:(nullable OCTMessageAbstract *)row
+                             inChat:(OCTChat *)chat
+                            fromKey:(nullable NSString *)fromKey
+{
+    NSString *fileIdHex = row.isInvalidated ? nil : row.messageFile.groupMsgIdHashHex;
+
+    if (! self.groupFileOffers || fileIdHex.length == 0 || fromKey.length == 0 || ! chat || chat.isInvalidated) {
+        return;
+    }
+
+    const int64_t nowMs = OCTGroupWrittenNowMs();
+    OCTGroupFileSignaturePacket *packet = [self.groupFileOffers heldPacketOfFileIdHex:fileIdHex
+                                                                              fromKey:fromKey
+                                                                             groupKey:chat.uniqueIdentifier
+                                                                                nowMs:nowMs];
+    OCTGroupFileOffer *offer = packet ? [self.groupFileOffers offerOfFileIdHex:fileIdHex
+                                                                       fromKey:fromKey
+                                                                      groupKey:chat.uniqueIdentifier
+                                                                         nowMs:nowMs]
+                                      : nil;
+    if (offer) {
+        [self keepFileSignature:packet offer:offer onMembersRow:row inChat:chat];
+    }
+}
+
+/// Rule 3: a member's row keeps a 02 52 that verified, and its bytes, once all here, are read for the signed hash off the
+/// main thread (checkSignedHashOfGroupFileRow:); a preview of a new member's session is not its bytes.
+- (void)keepFileSignature:(OCTGroupFileSignaturePacket *)packet
+                    offer:(OCTGroupFileOffer *)offer
+             onMembersRow:(OCTMessageAbstract *)row
+                   inChat:(OCTChat *)chat
+{
+    if ([self keepFileSignature:packet offer:offer onRow:row]
+        && ! [self isNewMemberHistoryPreviewInChat:chat msgIdHex:row.messageFile.groupMsgIdHashHex]) {
+        [self checkSignedHashOfGroupFileRow:row];
+    }
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

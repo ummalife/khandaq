@@ -146,6 +146,13 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// KHANDAQ (28.11.2026): the BEGIN of a file this device sent the group went to the member `peerId` alone, which
 /// asked for the whole file (sendPrivatePacketBlock). Called on the queues that send, never on the main one.
 @property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex);
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of the file of ours of v1 at
+/// `filePath` whose offer is `offer` (its 01 11 or its BEGIN), to go right after each offer of it, to the members that
+/// offer goes to; nil for none. A file in chunks is read for its hash here: `stop` says YES once its send is cancelled.
+/// Called on the queues that send, before the offer goes, never on the main one; made once for a file in chunks and
+/// kept with what this transfer keeps of it. Without it no file of ours goes with its signature.
+@property (atomic, copy, nullable) NSData *_Nullable (^ownFileSignatureBlock)
+    (uint32_t groupNumber, NSString *msgIdHex, NSString *filePath, NSData *offer, BOOL (^stop)(void));
 
 /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): whether a file of ours over 200 MiB goes, as v2. Off, as
 /// the app's LargeFileRules.groupV2Send, nothing over 200 MiB leaves, by a send, Send again or a member's request.

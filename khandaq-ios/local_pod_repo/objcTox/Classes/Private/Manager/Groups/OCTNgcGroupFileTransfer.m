@@ -177,6 +177,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version its packets go in, 2 for a file over 200 MiB:
 // its BEGIN, its chunks and every resend; a REQUEST is answered only in it.
 @property (nonatomic, assign) uint8_t version;
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 that goes right after each BEGIN of
+// it, made once (ownFileSignatureBlock); none for a file of v2. Guarded by the object.
+@property (nonatomic, copy, nullable) NSData *signaturePacket;
 @end
 
 @implementation OCTNgcSentChunkedFile
@@ -853,8 +856,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     [self appendFilename:fileName toData:packet];
     [packet appendData:fileData];
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): its 02 52, made from the bytes it carries,
+    // goes right after it to the group; the file went whether it goes or not.
+    NSData *signature = [self ownFileSignatureOfOffer:packet filePath:filePath groupNumber:groupNumber msgIdHex:msgIdHex];
+
     if (! [self sendPacedPacket:packet groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return NO;
+    }
+
+    if (signature) {
+        [self sendPacedPacket:signature groupNumber:groupNumber msgIdHex:msgIdHex error:nil];
     }
 
     // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): kept for a member who asks for it (a tap in Khandaq Community, where
@@ -947,8 +958,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     };
     [self keepSentContext:sentContext msgIdHex:msgIdHex];
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of a BEGIN of v1, made before the
+    // BEGIN goes (the file is read for its hash), goes right after it to the group; the file goes whether it goes or not.
+    NSData *signature = [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
+
     if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return endUpload(NO);
+    }
+
+    if (signature) {
+        [self sendPacedPacket:signature groupNumber:groupNumber msgIdHex:msgIdHex error:nil];
     }
 
     // KHANDAQ (task 14, part 2): the notice for old members, as an ordinary text right after the first BEGIN of v2 that
@@ -2524,6 +2543,52 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 }
 
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of `offer`, the 01 11 or the BEGIN of
+/// a file of ours (ownFileSignatureBlock); nil for none. Its read of the file stops once the file is cancelled.
+- (nullable NSData *)ownFileSignatureOfOffer:(NSData *)offer
+                                    filePath:(NSString *)filePath
+                                 groupNumber:(uint32_t)groupNumber
+                                    msgIdHex:(NSString *)msgIdHex
+{
+    NSData *_Nullable (^sign)(uint32_t, NSString *, NSString *, NSData *, BOOL (^)(void)) = self.ownFileSignatureBlock;
+
+    if (! sign || offer.length == 0 || msgIdHex.length == 0) {
+        return nil;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    return sign(groupNumber, msgIdHex, filePath ?: @"", offer, ^BOOL {
+        __strong typeof(weakSelf) self = weakSelf;
+        return ! self || [self isSendCancelledForMsgIdHex:msgIdHex];
+    });
+}
+
+/// KHANDAQ (GRP-28, rule 2): the 02 52 of the BEGIN of `context`, made once and kept with it; nil for a file of v2, and
+/// when none is made. On the queues that send.
+- (nullable NSData *)signatureOfSentContext:(OCTNgcSentChunkedFile *)context msgIdHex:(NSString *)msgIdHex
+{
+    if (context.version != kOCTLargeFileVersionV1) {
+        return nil;
+    }
+
+    @synchronized (context) {
+        if (context.signaturePacket) {
+            return context.signaturePacket;
+        }
+    }
+
+    NSData *signature = [self ownFileSignatureOfOffer:context.beginPacket
+                                             filePath:context.filePath
+                                          groupNumber:context.groupNumber
+                                             msgIdHex:msgIdHex];
+    if (signature) {
+        @synchronized (context) {
+            context.signaturePacket = signature;
+        }
+    }
+    return signature;
+}
+
 /// A request of `peerId` for `msgIdHex`, a file this transfer does not hold: whether to ask the app (Ask), to wait for
 /// the answer it is asked for already (Wait: the request waits with it), or to drop it (a file not ours, lately).
 - (OCTNgcSentFileLookupStep)sentFileLookupStepForMsgIdHex:(NSString *)msgIdHex
@@ -2972,8 +3037,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of its BEGIN, made once, right
+    // after the BEGIN to that member alone too.
+    NSData *signature = context.beginPacket.length > 0 ? [self signatureOfSentContext:context msgIdHex:msgIdHex] : nil;
     BOOL stopped = (context.beginPacket.length == 0) ||
                    ! [self sendPacedPacket:context.beginPacket groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex];
+
+    if (! stopped && signature) {
+        [self sendPacedPacket:signature groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex];
+    }
 
     void (^privateOfferSent)(uint32_t, uint32_t, NSString *) = self.privateOfferSentBlock;
     if (! stopped && privateOfferSent) {

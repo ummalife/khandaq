@@ -106,7 +106,9 @@
  * signed (the 8 bytes of the record, as Android keeps them in a long), the hash of the whole file, the 64 bytes of the
  * signature, the hash of the tail of the file's BEGIN, and that tail as it came (nil when the record withheld it or the
  * file has none). Bytes of the file that come later go into the row only with that hash and the size it signed.
- * fileSha256, fileSig and fileTailSha256 are nil, fileTail nil and fileSigTs 0, on every other row.
+ * KHANDAQ (GRP-28, rules 2 and 3): the same on a file of ours, as its 02 52 signed it, and on a member's file whose BEGIN
+ * or 01 11 came live with a 02 52 that verified, with the tail of that BEGIN; bytes of such a file with another hash
+ * drop it. fileSha256, fileSig and fileTailSha256 are nil, fileTail nil and fileSigTs 0, on every other row.
  */
 @property int64_t fileSigTs;
 @property (nullable) NSData *fileSha256;

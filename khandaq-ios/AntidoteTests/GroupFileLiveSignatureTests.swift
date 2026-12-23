@@ -1,0 +1,782 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import CryptoKit
+import UIKit
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 2 and 3): the signature of a file of the group
+ right after its offer (02 52), as the groups submanager of objcTox sends it and takes it, with a profile of the test's
+ own (GroupTestBed) and a stand-in for Tox that keeps every packet it is handed. A file of ours goes with its 02 52 right
+ after its 01 11 or each BEGIN, to the group or to the member alone that asked for the whole file: our signature over
+ what that offer says, its time and the hash of the whole file. Our row keeps what it signed. A member's 02 52 is kept
+ with the row of its file only from the peer its offer came from, with the key this device learned live for it, when it
+ verifies over what that offer said and the bytes of a 01 11 have its hash: before the row of the file or after it, by
+ either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of it. The members'
+ signing keys are CryptoKit's, made for one run.
+ */
+final class GroupFileLiveSignatureTests: XCTestCase {
+    // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
+    private static let authorKey = String(repeating: "A17A", count: 16)
+    private static let otherKey = String(repeating: "B2B2", count: 16)
+    /// A member whose signing key this device never learned.
+    private static let writerKey = String(repeating: "D4D4", count: 16)
+    private static let authorPeer: UInt32 = 9
+    private static let otherPeer: UInt32 = 11
+    private static let writerPeer: UInt32 = 13
+    /// The bytes of a chunk of a file of v1 (OCTNgcGroupFileTransfer).
+    private static let chunkPayload = 37000 - 48
+    /// A file in chunks: two whole chunks and a part.
+    private static let chunked = 2 * chunkPayload + 77
+
+    /// The history-signing keys of the members, made for this run and never written anywhere.
+    private let authorSigner = Curve25519.Signing.PrivateKey()
+    private let otherSigner = Curve25519.Signing.PrivateKey()
+    private let writerSigner = Curve25519.Signing.PrivateKey()
+
+    private var beds: [GroupTestBed] = []
+    /// The submanagers and their data sources, which they hold weakly.
+    private var kept: [AnyObject] = []
+
+    override func tearDown() {
+        kept = []
+        beds.forEach { $0.remove() }
+        beds = []
+        super.tearDown()
+    }
+
+    // MARK: - A file of ours (rule 2)
+
+    /// A file of ours in one packet goes with its 02 52 right after its 01 11, to the group: our signature over what the
+    /// 01 11 says, the time it says and the hash of its bytes. Our row keeps what it signed.
+    func testOurFileInOnePacketGoesWithItsSignatureRightAfterIt() throws {
+        let world = try start()
+        let bytes = Self.bytes(1_000, seed: 0x31)
+        world.api.sendFile(atPath: try Self.ourFile("note.bin", bytes: bytes, in: world.bed), to: world.bed.chat,
+                           moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+
+        let packets = world.tox.toGroup(ofFile: fileId)
+        XCTAssertEqual(Self.kinds(packets), ["01 11", "02 52"], "the 02 52 did not go right after the 01 11")
+        XCTAssertTrue(world.tox.toMembers(ofFile: fileId).isEmpty, "a packet of the file went to a member alone")
+        guard packets.count == 2 else {
+            return
+        }
+        let offer = try XCTUnwrap(OCTGroupFileSignature.offer(of: packets[0]))
+        let sent = try XCTUnwrap(OCTGroupFileSignature.read(packets[1]))
+        XCTAssertEqual(sent.fileId, fileId)
+        XCTAssertEqual(sent.timestamp, offer.created, "the 02 52 does not say the time of its 01 11")
+        XCTAssertEqual(sent.fileSha256, GroupFileVectors.sha256(bytes), "the 02 52 does not say the hash of the bytes")
+        try assertOurs(sent, over: offer, in: world.bed)
+        try assertKept(sent, tail: Data(), on: row, what: "our row")
+    }
+
+    /// A file of ours in chunks goes with its 02 52 right after its BEGIN, before its chunks: our signature over what the
+    /// BEGIN says, its tail among it, the time it says and the hash of the whole file. Our row keeps what it signed, the
+    /// tail with it.
+    func testOurFileInChunksGoesWithItsSignatureRightAfterItsBegin() throws {
+        let world = try start()
+        let bytes = Self.photo(count: 100_000, seed: 0x32)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: bytes, in: world.bed), to: world.bed.chat,
+                           moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+
+        let packets = world.tox.toGroup(ofFile: fileId)
+        XCTAssertEqual(Self.kinds(packets), ["01 12", "02 52", "01 13", "01 13", "01 13"],
+                       "the 02 52 did not go right after the BEGIN, before the chunks")
+        guard packets.count == 5 else {
+            return
+        }
+        let offer = try XCTUnwrap(OCTGroupFileSignature.offer(of: packets[0]))
+        XCTAssertFalse(offer.tail.isEmpty, "the BEGIN of the photo carries no tail")
+        XCTAssertEqual(offer.size, UInt64(bytes.count))
+        XCTAssertEqual(offer.name, Data("photo.jpg".utf8))
+        let sent = try XCTUnwrap(OCTGroupFileSignature.read(packets[1]))
+        XCTAssertEqual(sent.timestamp, offer.created, "the 02 52 does not say the time of its BEGIN")
+        XCTAssertEqual(sent.fileSha256, GroupFileVectors.sha256(bytes), "the 02 52 does not say the hash of the file")
+        try assertOurs(sent, over: offer, in: world.bed)
+        try assertKept(sent, tail: offer.tail, on: row, what: "our row")
+    }
+
+    /// A member asks for the whole of a file of ours in one packet (a REQUEST of no chunk): it goes to that member alone
+    /// as a BEGIN and its chunk, and its 02 52 right after that BEGIN, over what the BEGIN says: the tail made from the
+    /// photo too, which its 01 11 does not carry.
+    func testAMemberThatAsksForTheWholeFileGetsItsSignatureRightAfterItsBegin() throws {
+        let world = try start()
+        let bytes = Self.photo(count: 20_000, seed: 0x33)
+        world.api.sendFile(atPath: try Self.ourFile("small.jpg", bytes: bytes, in: world.bed), to: world.bed.chat,
+                           moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+        let toGroup = world.tox.toGroup(ofFile: fileId)
+        XCTAssertEqual(Self.kinds(toGroup), ["01 11", "02 52"], "the 02 52 did not go right after the 01 11")
+
+        var request = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x14])
+        request.append(fileId)
+        request.append(Data(count: 4))
+        world.groups.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: Self.otherPeer,
+                         data: request)
+        XCTAssertTrue(Self.within(seconds: 20) { world.tox.toMember(Self.otherPeer, ofFile: fileId).count >= 3 },
+                      "the whole file did not go to the member that asked for it")
+        let alone = world.tox.toMember(Self.otherPeer, ofFile: fileId)
+        XCTAssertEqual(Self.kinds(alone), ["01 12", "02 52", "01 13"],
+                       "the 02 52 did not go to the member right after the BEGIN, before the chunk")
+        guard alone.count == 3, toGroup.count == 2 else {
+            return
+        }
+        let begin = try XCTUnwrap(OCTGroupFileSignature.offer(of: alone[0]))
+        XCTAssertFalse(begin.tail.isEmpty, "the BEGIN of the photo carries no tail")
+        let sent = try XCTUnwrap(OCTGroupFileSignature.read(alone[1]))
+        XCTAssertEqual(sent.timestamp, begin.created, "the 02 52 does not say the time of its BEGIN")
+        XCTAssertEqual(sent.fileSha256, GroupFileVectors.sha256(bytes), "the 02 52 does not say the hash of the file")
+        try assertOurs(sent, over: begin, in: world.bed)
+        XCTAssertNotEqual(alone[1], toGroup[1], "the 02 52 of the 01 11 went with the BEGIN")
+    }
+
+    // MARK: - A member's file (rule 3)
+
+    /// A member's 02 52 that came right after the BEGIN of its file, before the row of the file was made, is kept with that
+    /// row: the time and the hash it says, the signature, the tail of the BEGIN and its hash. The signed bytes keep it.
+    func testAMembersSignatureThatCameBeforeTheRowOfItsFileIsKeptWithIt() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let shared = Self.file(0x4A, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let created = Self.recently()
+        let packets = Self.packets(of: shared, created: created)
+        let signature = try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed)
+
+        // The row of a BEGIN is made on the main queue once the transfer took the BEGIN: after both packets here.
+        deliver(packets[0], from: Self.authorPeer, in: world)
+        deliver(signature, from: Self.authorPeer, in: world)
+        XCTAssertNil(rowOf(shared, in: world), "the row of the BEGIN was made with it")
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world)?.messageFile?.fileSig != nil },
+                      "the 02 52 that came before the row of its file was not kept with it")
+        let row = try XCTUnwrap(rowOf(shared, in: world))
+        let sent = try XCTUnwrap(OCTGroupFileSignature.read(signature))
+        try assertKept(sent, tail: shared.tail, on: row, what: "the member's row")
+
+        for chunk in packets.dropFirst() {
+            deliver(chunk, from: Self.authorPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { row.messageFile?.fileType == .ready }, "the bytes did not come")
+        try waitForTheChecks(in: world, tag: 0x4B)
+        XCTAssertEqual(row.messageFile?.fileSig, sent.signature, "the signed bytes dropped the signature")
+    }
+
+    /// A member's 02 52 that came once the row of its file was there is kept with it at once: a file in chunks that waits
+    /// for a tap, whose row its BEGIN made, and a file in one packet that came whole.
+    func testAMembersSignatureThatCameAfterTheRowOfItsFileIsKeptWithIt() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let created = Self.recently()
+
+        downloads(false, in: world)
+        let waiting = Self.file(0x4C, name: "film.mp4", count: Self.chunked, tail: GroupFileVectors.videoTail)
+        deliver(Self.packets(of: waiting, created: created)[0], from: Self.authorPeer, in: world)
+        let waits = try XCTUnwrap(rowOf(waiting, in: world), "the BEGIN of a file that waits for a tap made no row")
+        XCTAssertNil(waits.messageFile?.fileSig)
+        let waitingSignature = try signaturePacket(of: waiting, created: created, signer: authorSigner, in: world.bed)
+        deliver(waitingSignature, from: Self.authorPeer, in: world)
+        XCTAssertNotNil(waits.messageFile?.fileSig, "the 02 52 was not kept with the row of its file at once")
+        try assertKept(try XCTUnwrap(OCTGroupFileSignature.read(waitingSignature)), tail: waiting.tail, on: waits,
+                       what: "the row that waits for a tap")
+
+        downloads(true, in: world)
+        let voice = Self.file(0x4D, name: "voice.m4a", count: 900)
+        deliver(Self.single(of: voice, created: created), from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(voice, in: world)?.messageFile?.fileType == .ready },
+                      "the file in one packet did not come")
+        let voiceRow = try XCTUnwrap(rowOf(voice, in: world))
+        XCTAssertNil(voiceRow.messageFile?.fileSig)
+        let voiceSignature = try signaturePacket(of: voice, created: created, signer: authorSigner, in: world.bed)
+        deliver(voiceSignature, from: Self.authorPeer, in: world)
+        XCTAssertNotNil(voiceRow.messageFile?.fileSig, "the 02 52 was not kept with the row of its file at once")
+        try assertKept(try XCTUnwrap(OCTGroupFileSignature.read(voiceSignature)), tail: Data(), on: voiceRow,
+                       what: "the row of the file in one packet")
+    }
+
+    /// A 02 52 from another peer than the one the offer of its file came from is not kept, whoever signed it: here the
+    /// other member signs the author's file as its own right after the author's BEGIN, before the row of the file.
+    func testASignatureFromAnotherPeerThanItsOffersIsNotKept() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.otherKey, signer: otherSigner.publicKey, in: world.bed)
+        let shared = Self.file(0x5A, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let created = Self.recently()
+        let signature = try signaturePacket(of: shared, created: created, signer: otherSigner, in: world.bed,
+                                            author: Self.otherKey)
+
+        deliver(Self.packets(of: shared, created: created)[0], from: Self.authorPeer, in: world)
+        deliver(signature, from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world) != nil }, "the BEGIN made no row")
+        XCTAssertNil(rowOf(shared, in: world)?.messageFile?.fileSig, "another peer's 02 52 was kept with the author's file")
+    }
+
+    /// A 02 52 is not kept when it does not verify over what the offer of its file said with the key this device learned
+    /// for its peer, when that peer's key was never learned, when it says another hash than the bytes of its 01 11, nor
+    /// when it came before the offer of its file.
+    func testASignatureThatDoesNotProveTheOfferOfItsFileIsNotKept() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.otherKey, signer: otherSigner.publicKey, in: world.bed)
+        // Each file waits for a tap: its offer makes its row at once.
+        downloads(false, in: world)
+        let created = Self.recently()
+
+        let anotherKey = Self.file(0x5B, name: "a.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let anotherKeySignature = try signaturePacket(of: anotherKey, created: created, signer: otherSigner, in: world.bed)
+        let anotherTime = Self.file(0x5C, name: "b.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let anotherTimeSignature = try signaturePacket(of: anotherTime, created: created, signer: authorSigner,
+                                                       in: world.bed, said: UInt64(created) + 1)
+        let unlearned = Self.file(0x5D, name: "c.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let unlearnedSignature = try signaturePacket(of: unlearned, created: created, signer: writerSigner, in: world.bed,
+                                                     author: Self.writerKey)
+        let anotherHash = Self.file(0x5E, name: "d.m4a", count: 900)
+        let anotherHashSignature = try signaturePacket(of: anotherHash, created: created, signer: authorSigner,
+                                                       in: world.bed, hash: Data(repeating: 0x5A, count: 32))
+        let cases: [(what: String, file: SharedFile, peer: UInt32, offer: Data, signature: Data)] = [
+            ("signed with another key", anotherKey, Self.authorPeer, Self.packets(of: anotherKey, created: created)[0],
+             anotherKeySignature),
+            ("that says another time than it signed", anotherTime, Self.authorPeer,
+             Self.packets(of: anotherTime, created: created)[0], anotherTimeSignature),
+            ("of a member whose key was never learned", unlearned, Self.writerPeer,
+             Self.packets(of: unlearned, created: created)[0], unlearnedSignature),
+            ("that says another hash than the bytes of its 01 11", anotherHash, Self.authorPeer,
+             Self.single(of: anotherHash, created: created), anotherHashSignature),
+        ]
+        for item in cases {
+            deliver(item.offer, from: item.peer, in: world)
+            let row = try XCTUnwrap(rowOf(item.file, in: world), "the offer made no row: \(item.what)")
+            deliver(item.signature, from: item.peer, in: world)
+            XCTAssertNil(row.messageFile?.fileSig, "a 02 52 \(item.what) was kept")
+        }
+
+        let early = Self.file(0x5F, name: "e.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        deliver(try signaturePacket(of: early, created: created, signer: authorSigner, in: world.bed), from: Self.authorPeer,
+                in: world)
+        deliver(Self.packets(of: early, created: created)[0], from: Self.authorPeer, in: world)
+        let row = try XCTUnwrap(rowOf(early, in: world), "the BEGIN made no row")
+        XCTAssertNil(row.messageFile?.fileSig, "a 02 52 that came before the offer of its file was kept")
+    }
+
+    /// The bytes of a member's file in chunks with another hash than its 02 52 said drop the signature its row kept, and
+    /// the file stays as it came.
+    func testBytesWithAnotherHashThanTheSignatureSaidDropIt() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let shared = Self.file(0x6A, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let other = SharedFile(fileId: shared.fileId, name: shared.name, bytes: Data(shared.bytes.reversed()),
+                               tail: shared.tail)
+        let created = Self.recently()
+        let packets = Self.packets(of: other, created: created)
+
+        deliver(packets[0], from: Self.authorPeer, in: world)
+        deliver(try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed), from: Self.authorPeer,
+                in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world)?.messageFile?.fileSig != nil },
+                      "the 02 52 was not kept")
+        let row = try XCTUnwrap(rowOf(shared, in: world))
+        for chunk in packets.dropFirst() {
+            deliver(chunk, from: Self.authorPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { row.messageFile?.fileType == .ready }, "the bytes did not come")
+        XCTAssertTrue(Self.within(seconds: 15) { row.messageFile?.fileSig == nil },
+                      "bytes with another hash than the signed one kept the signature")
+        XCTAssertNil(row.messageFile?.fileSha256)
+        XCTAssertEqual(row.messageFile?.fileSigTs, 0)
+        XCTAssertNil(row.messageFile?.fileTailSha256)
+        XCTAssertNil(row.messageFile?.fileTail)
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(row.messageFile?.filePath())), other.bytes,
+                       "the file did not stay as it came")
+    }
+
+    /// A 02 52 that comes once the file of its row is gone from the device is kept: a file that cannot be read says
+    /// nothing of the signature (a row or a file deleted ends the read of its file).
+    func testASignatureThatComesOnceItsFileIsGoneIsKept() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let shared = Self.file(0x6B, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let created = Self.recently()
+        for packet in Self.packets(of: shared, created: created) {
+            deliver(packet, from: Self.authorPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { self.rowOf(shared, in: world)?.messageFile?.fileType == .ready },
+                      "the file did not come")
+        let row = try XCTUnwrap(rowOf(shared, in: world))
+        try FileManager.default.removeItem(atPath: try XCTUnwrap(row.messageFile?.filePath()))
+
+        let signature = try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed)
+        deliver(signature, from: Self.authorPeer, in: world)
+        try assertKept(try XCTUnwrap(OCTGroupFileSignature.read(signature)), tail: shared.tail, on: row,
+                       what: "the row whose file is gone")
+        try waitForTheChecks(in: world, tag: 0x6C)
+        XCTAssertNotNil(row.messageFile?.fileSig, "a file gone dropped the signature")
+    }
+
+    /// A 02 52 that comes to us alone right after a BEGIN that came so, as the answer to a REQUEST goes, is kept as well.
+    func testASignatureThatCameToUsAloneIsKept() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let shared = Self.file(0x6D, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let created = Self.recently()
+        let signature = try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed)
+
+        serve(Self.packets(of: shared, created: created)[0], from: Self.authorPeer, in: world)
+        serve(signature, from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world)?.messageFile?.fileSig != nil },
+                      "the 02 52 that came to us alone was not kept")
+        try assertKept(try XCTUnwrap(OCTGroupFileSignature.read(signature)), tail: shared.tail,
+                       on: try XCTUnwrap(rowOf(shared, in: world)), what: "the member's row")
+    }
+
+    // MARK: - Helpers
+
+    /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
+    /// and a member whose key this device never learns.
+    private struct World {
+        let bed: GroupTestBed
+        let tox: LiveFileTox
+        let groups: OCTSubmanagerGroupsImpl
+
+        var api: OCTSubmanagerGroups {
+            // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
+            return groups as AnyObject as! OCTSubmanagerGroups
+        }
+    }
+
+    /// A member's file: its id, its name, its bytes and the tail of its BEGIN.
+    private struct SharedFile {
+        let fileId: Data
+        let name: String
+        let bytes: Data
+        let tail: Data
+
+        /// Upper case, as a row keeps it.
+        var idHex: String {
+            return fileId.map { String(format: "%02X", $0) }.joined()
+        }
+    }
+
+    private func start() throws -> World {
+        let bed = try GroupTestBed(peerName: "This phone")
+        beds.append(bed)
+        let members = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group),
+                                 peers: [
+                                     MembersTox.Peer(peerId: Self.authorPeer, key: Self.authorKey, name: "Author",
+                                                     role: .user, online: true),
+                                     MembersTox.Peer(peerId: Self.otherPeer, key: Self.otherKey, name: "Other",
+                                                     role: .user, online: true),
+                                     MembersTox.Peer(peerId: Self.writerPeer, key: Self.writerKey, name: "Writer",
+                                                     role: .user, online: true),
+                                 ])
+        let tox = LiveFileTox(members: members)
+        let source = LiveFileSource(tox: tox, realmManager: bed.realmManager, folder: bed.directory.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(source, forKey: "dataSource")
+        kept.append(source)
+        kept.append(groups)
+        return World(bed: bed, tox: tox, groups: groups)
+    }
+
+    /// The downloads setting as the app hands it to objcTox: whether a member's file comes by itself now.
+    private func downloads(_ comes: Bool, in world: World) {
+        let api = world.api
+        api.groupFileComesByItself = { _, _, _ in comes }
+    }
+
+    /// This device saw `key` announce `signer` as its signing key in the bed's group a moment ago, as the directory of
+    /// keys keeps it (OCTNgcHskDirectory).
+    private func learnSigningKey(of key: String, signer: Curve25519.Signing.PublicKey, in bed: GroupTestBed) throws {
+        let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
+        let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        let record = recordClass.init(hskPub: signer.rawRepresentation, firstSeenMs: now - 60_000, lastSeenMs: now - 1_000)
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let rowKey = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: key))
+        let value = try XCTUnwrap(directoryClass.encodeRecord(record))
+        XCTAssertTrue(bed.realmManager.setNgcValue(value, forKey: rowKey))
+    }
+
+    /// Our own signing key in the bed's group, which the submanager minted into the profile (OCTNgcHskStore).
+    private func ownSigningKey(in bed: GroupTestBed) throws -> Curve25519.Signing.PublicKey {
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let owner = String(bed.tox.userAddress.prefix(64)).lowercased()
+        let realmManager = bed.realmManager
+        let store = try GroupTestBed.appClass("OCTNgcHskStore", as: OCTNgcHskStore.Type.self)
+        var pub: NSData?
+        var sec: NSData?
+        XCTAssertTrue(store.ensureKeypair(groupId: groupId, ownerToxPub: owner,
+                                          get: { realmManager.ngcValue(forKey: $0) },
+                                          set: { realmManager.setNgcValue($1, forKey: $0) },
+                                          pub: &pub, sec: &sec), "the profile has no signing key of ours")
+        return try Curve25519.Signing.PublicKey(rawRepresentation: try XCTUnwrap(pub, "no signing key of ours") as Data)
+    }
+
+    /// A 02 52 of ours: our signing key's signature over the pre-image of rule 1 of what `offer` says, with the time and
+    /// the hash the packet says, and over nothing else: another time, another hash, a BEGIN without its tail.
+    private func assertOurs(_ sent: OCTGroupFileSignaturePacket, over offer: OCTGroupFileOffer, in bed: GroupTestBed,
+                            file: StaticString = #filePath, line: UInt = #line) throws {
+        let ownKey = try ownSigningKey(in: bed)
+        let groupId = Data(Self.hexBytes(try bed.tox.groupChatIdHex(forGroupNumber: bed.group)))
+        let selfKey = Data(Self.hexBytes(try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group)))
+        func preimage(ts: UInt64? = nil, sha: Data? = nil, tail: Data? = nil) throws -> Data {
+            return try XCTUnwrap(OCTGroupFileSignature.preimage(groupId: groupId, authorKey: selfKey, fileId: offer.fileId,
+                                                                timestamp: ts ?? sent.timestamp, size: offer.size,
+                                                                fileSha256: sha ?? sent.fileSha256, name: offer.name,
+                                                                tail: tail ?? offer.tail),
+                                 file: file, line: line)
+        }
+        XCTAssertTrue(ownKey.isValidSignature(sent.signature, for: try preimage()),
+                      "our 02 52 does not verify over what its offer says", file: file, line: line)
+        XCTAssertFalse(ownKey.isValidSignature(sent.signature, for: try preimage(ts: sent.timestamp + 1)),
+                       "our 02 52 verifies over another time", file: file, line: line)
+        XCTAssertFalse(ownKey.isValidSignature(sent.signature, for: try preimage(sha: Data(repeating: 0x5A, count: 32))),
+                       "our 02 52 verifies over another hash", file: file, line: line)
+        if !offer.tail.isEmpty {
+            XCTAssertFalse(ownKey.isValidSignature(sent.signature, for: try preimage(tail: Data())),
+                           "our 02 52 verifies over its BEGIN without the tail", file: file, line: line)
+        }
+    }
+
+    /// The row keeps what `sent` signed: the time, the hash of the file, the signature, and the tail of the offer and its
+    /// hash.
+    private func assertKept(_ sent: OCTGroupFileSignaturePacket, tail: Data, on row: OCTMessageAbstract, what: String,
+                            file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertTrue(Self.within(seconds: 5) { row.messageFile?.fileSig == sent.signature },
+                      "\(what) does not keep the signature", file: file, line: line)
+        let kept = try XCTUnwrap(row.messageFile, file: file, line: line)
+        XCTAssertEqual(kept.fileSigTs, Int64(sent.timestamp), "\(what): the time", file: file, line: line)
+        XCTAssertEqual(kept.fileSha256, sent.fileSha256, "\(what): the hash of the file", file: file, line: line)
+        XCTAssertEqual(kept.fileTailSha256, GroupFileVectors.sha256(tail), "\(what): the hash of the tail",
+                       file: file, line: line)
+        XCTAssertEqual(kept.fileTail, tail.isEmpty ? nil : tail, "\(what): the tail", file: file, line: line)
+    }
+
+    /// Our row of the one file of the group of `world`, once the file went whole.
+    private func ourRowOnceSent(in world: World) throws -> OCTMessageAbstract {
+        XCTAssertTrue(Self.within(seconds: 10) { ((try? self.fileRows(in: world.bed)) ?? []).count == 1 },
+                      "the file has no row")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the file did not go")
+        return row
+    }
+
+    /// Waits until the checks of the bytes of the files that kept a signature so far have run: they run one at a time,
+    /// in the order they came, and a file in chunks whose bytes are not the signed ones, checked after them, loses its
+    /// signature last.
+    private func waitForTheChecks(in world: World, tag: UInt8) throws {
+        let shared = Self.file(tag, name: "last.bin", count: Self.chunked)
+        let other = SharedFile(fileId: shared.fileId, name: shared.name, bytes: Data(shared.bytes.reversed()),
+                               tail: shared.tail)
+        let created = Self.recently()
+        let packets = Self.packets(of: other, created: created)
+        deliver(packets[0], from: Self.authorPeer, in: world)
+        deliver(try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed), from: Self.authorPeer,
+                in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world)?.messageFile?.fileSig != nil },
+                      "the last file did not keep its 02 52")
+        for chunk in packets.dropFirst() {
+            deliver(chunk, from: Self.authorPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 20) {
+            let file = self.rowOf(shared, in: world)?.messageFile
+            return file?.fileType == .ready && file?.fileSig == nil
+        }, "the checks of the bytes did not run")
+    }
+
+    /// The 02 52 of `shared` by `author`, signed by `signer` over the pre-image of rule 1 in the bed's group at `created`
+    /// with what its BEGIN or its 01 11 says, the hash `hash` in place of the hash of its bytes; saying `said` in place of
+    /// the time it signed.
+    private func signaturePacket(of shared: SharedFile, created: UInt32, signer: Curve25519.Signing.PrivateKey,
+                                 in bed: GroupTestBed, author: String = GroupFileLiveSignatureTests.authorKey,
+                                 hash: Data? = nil, said: UInt64? = nil) throws -> Data {
+        let groupId = Data(Self.hexBytes(try bed.tox.groupChatIdHex(forGroupNumber: bed.group)))
+        let sha = hash ?? GroupFileVectors.sha256(shared.bytes)
+        let preimage = try XCTUnwrap(OCTGroupFileSignature.preimage(groupId: groupId, authorKey: Data(Self.hexBytes(author)),
+                                                                    fileId: shared.fileId, timestamp: UInt64(created),
+                                                                    size: UInt64(shared.bytes.count), fileSha256: sha,
+                                                                    name: Data(shared.name.utf8), tail: shared.tail))
+        return try XCTUnwrap(OCTGroupFileSignature.packet(fileId: shared.fileId, timestamp: said ?? UInt64(created),
+                                                          fileSha256: sha, signature: try signer.signature(for: preimage)))
+    }
+
+    /// A packet of `peer` to the group, as toxcore hands it to the submanager.
+    private func deliver(_ packet: Data, from peer: UInt32, in world: World) {
+        world.groups.tox(world.tox, groupCustomPacketWithGroupNumber: world.bed.group, peerId: peer, data: packet)
+    }
+
+    /// A packet of `peer` to us alone, as toxcore hands it to the submanager.
+    private func serve(_ packet: Data, from peer: UInt32, in world: World) {
+        world.groups.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: peer, data: packet)
+    }
+
+    /// The rows of files of the group of `bed`, of the app's copy of the class (OwnCaptionOrderTests says why).
+    private func fileRows(in bed: GroupTestBed) throws -> [OCTMessageAbstract] {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", bed.chat.uniqueIdentifier)
+        let files = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: predicate))
+        return (0 ..< files.count).map { unsafeBitCast(files.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    /// The row of `shared` in the group of `world`; nil for none.
+    private func rowOf(_ shared: SharedFile, in world: World) -> OCTMessageAbstract? {
+        let rows = (try? fileRows(in: world.bed)) ?? []
+        return rows.first { $0.messageFile?.groupMsgIdHashHex?.uppercased() == shared.idHex }
+    }
+
+    /// A member's file of `count` bytes whose id starts with `tag`.
+    private static func file(_ tag: UInt8, name: String, count: Int, tail: Data = Data()) -> SharedFile {
+        var id: [UInt8] = [tag]
+        id += (1 ... 31).map { UInt8(truncatingIfNeeded: $0 * 7 + Int(tag)) }
+        let bytes = Data((0 ..< count).map { UInt8(truncatingIfNeeded: ($0 * 31 + Int(tag)) % 251) })
+        return SharedFile(fileId: Data(id), name: name, bytes: bytes, tail: tail)
+    }
+
+    /// The packets the author's peer sends of `shared` (OCTNgcGroupFileTransfer): its BEGIN (01 12), which says `created`,
+    /// with its tail after its first 315 bytes, then its chunks (01 13), each with the id of the file.
+    private static func packets(of shared: SharedFile, created: UInt32) -> [Data] {
+        let count = (shared.bytes.count + chunkPayload - 1) / chunkPayload
+        var begin = head(0x12, of: shared, created: created)
+        begin.append(Data(GroupFileVectors.bigEndian(UInt64(shared.bytes.count))))
+        begin.append(Data(GroupFileVectors.bigEndian(UInt32(chunkPayload))))
+        begin.append(Data(GroupFileVectors.bigEndian(UInt32(count))))
+        begin.append(shared.tail)
+        var packets = [begin]
+        for index in 0 ..< count {
+            let part = shared.bytes.subdata(in: index * chunkPayload ..< min(shared.bytes.count, (index + 1) * chunkPayload))
+            var chunk = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x13])
+            chunk.append(shared.fileId)
+            chunk.append(Data(GroupFileVectors.bigEndian(UInt32(index))))
+            chunk.append(Data(GroupFileVectors.bigEndian(UInt32(part.count))))
+            chunk.append(part)
+            packets.append(chunk)
+        }
+        return packets
+    }
+
+    /// The file `shared` in one packet (01 11), which says `created`.
+    private static func single(of shared: SharedFile, created: UInt32) -> Data {
+        var packet = head(0x11, of: shared, created: created)
+        packet.append(shared.bytes)
+        return packet
+    }
+
+    /// The first 299 bytes of a 01 11 or a BEGIN of `shared`: magic, version 1, `type`, the id, `created` and the name.
+    private static func head(_ type: UInt8, of shared: SharedFile, created: UInt32) -> Data {
+        var head = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, type])
+        head.append(shared.fileId)
+        head.append(Data(GroupFileVectors.bigEndian(created)))
+        var name = Data(shared.name.utf8.prefix(254))
+        name.append(Data(count: 255 - name.count))
+        head.append(name)
+        return head
+    }
+
+    /// A time half a minute ago, in whole seconds, as a BEGIN says it.
+    private static func recently() -> UInt32 {
+        return UInt32(Date().timeIntervalSince1970) - 30
+    }
+
+    /// A file of ours with `bytes`, in the bed's folder.
+    private static func ourFile(_ name: String, bytes: Data, in bed: GroupTestBed) throws -> String {
+        let url = bed.directory.appendingPathComponent(name)
+        try bytes.write(to: url)
+        return url.path
+    }
+
+    private static func bytes(_ count: Int, seed: UInt8) -> Data {
+        return Data((0 ..< count).map { UInt8(truncatingIfNeeded: $0 * 13 + Int(seed)) })
+    }
+
+    /// A photo of `count` bytes: a small JPEG, which the tail of its BEGIN is made from, then bytes after its end, which a
+    /// reader of the picture passes over.
+    private static func photo(count: Int, seed: UInt8) -> Data {
+        let size = CGSize(width: 64, height: 48)
+        var jpeg = UIGraphicsImageRenderer(size: size).jpegData(withCompressionQuality: 0.9) { context in
+            UIColor(red: CGFloat(seed) / 255, green: 0.5, blue: 0.3, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        jpeg.append(bytes(max(0, count - jpeg.count), seed: seed))
+        return jpeg
+    }
+
+    /// The 32 bytes of the id of the file of `row`.
+    private static func fileId(of row: OCTMessageAbstract) throws -> Data {
+        let hex = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
+        XCTAssertEqual(hex.count, 64, "the id of the file is not of 32 bytes")
+        return Data(hexBytes(hex))
+    }
+
+    /// The version and the id of each packet, as "01 12".
+    private static func kinds(_ packets: [Data]) -> [String] {
+        return packets.map { packet in
+            let bytes = [UInt8](packet)
+            return bytes.count >= 8 ? String(format: "%02X %02X", bytes[6], bytes[7]) : "?"
+        }
+    }
+
+    private static func within(seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition() {
+            if Date() >= deadline {
+                return false
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        return true
+    }
+
+    private static func hexBytes(_ hex: String) -> [UInt8] {
+        var bytes = [UInt8]()
+        var index = hex.startIndex
+        while index < hex.endIndex, let next = hex.index(index, offsetBy: 2, limitedBy: hex.endIndex) {
+            bytes.append(UInt8(hex[index ..< next], radix: 16) ?? 0)
+            index = next
+        }
+        return bytes
+    }
+}
+
+/// Stands in for OCTTox: the members (MembersTox), a group that is connected, and every custom packet handed to toxcore,
+/// to the group or to one member alone, kept in order with its bytes. Sent from the transfer's queues: locked.
+private final class LiveFileTox: NSObject {
+    private let members: MembersTox
+    private let lock = NSLock()
+    private var sentToGroup: [Data] = []
+    private var sentToMembers: [(peer: UInt32, data: Data)] = []
+
+    init(members: MembersTox) {
+        self.members = members
+        super.init()
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        return members
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || members.responds(to: aSelector)
+    }
+
+    /// The packets of the file `fileId` that went to the group, in order.
+    func toGroup(ofFile fileId: Data) -> [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return sentToGroup.filter { Self.packet($0, isOfFile: fileId) }
+    }
+
+    /// The packets of the file `fileId` that went to the member `peer` alone, in order.
+    func toMember(_ peer: UInt32, ofFile fileId: Data) -> [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return sentToMembers.filter { $0.peer == peer && Self.packet($0.data, isOfFile: fileId) }.map { $0.data }
+    }
+
+    /// The packets of the file `fileId` that went to any member alone.
+    func toMembers(ofFile fileId: Data) -> [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return sentToMembers.filter { Self.packet($0.data, isOfFile: fileId) }.map { $0.data }
+    }
+
+    @objc(groupConnectionStatusForGroupNumber:error:)
+    func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
+        return 1
+    }
+
+    @objc(groupSendCustomPacket:groupNumber:lossless:error:)
+    func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        lock.lock()
+        sentToGroup.append(data)
+        lock.unlock()
+        return true
+    }
+
+    @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
+    func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
+                                      error: NSErrorPointer) -> Bool {
+        lock.lock()
+        sentToMembers.append((peer: peerId, data: data))
+        lock.unlock()
+        return true
+    }
+
+    /// Whether `data` is a packet of Khandaq that names the file `fileId` at 8, as each packet of a file and its 02 52 do.
+    private static func packet(_ data: Data, isOfFile fileId: Data) -> Bool {
+        let bytes = [UInt8](data)
+        return bytes.count >= 40 && Array(bytes[0 ..< 6]) == [0x66, 0x77, 0x88, 0x11, 0x34, 0x35]
+            && Data(bytes[8 ..< 40]) == fileId
+    }
+}
+
+/// What the groups submanager asks its manager for (OCTSubmanagerDataSource): the stand-in for Tox, a profile, our own
+/// node online, and a folder of the test's own for the files of the group (OCTFileStorageProtocol).
+private final class LiveFileSource: NSObject {
+    private let tox: LiveFileTox
+    private let realmManager: OCTRealmManager
+    private let folder: String
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: LiveFileTox, realmManager: OCTRealmManager, folder: String) {
+        self.tox = tox
+        self.realmManager = realmManager
+        self.folder = folder
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return true
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject {
+        return self
+    }
+
+    @objc var pathForDownloadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForUploadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForTemporaryFilesDirectory: String {
+        return folder
+    }
+}

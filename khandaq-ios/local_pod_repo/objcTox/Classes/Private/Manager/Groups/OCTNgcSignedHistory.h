@@ -114,6 +114,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                             text:(nullable NSString *)text;
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): our signing key's signature of the pre-image of
+ * rule 1 of a file of ours in the group `groupIdHex`; nil while -prepareKeyForGroupNumber: found no key for the group.
+ * It reads only the key prepared before, never the store, so any thread calls it: a file is signed on the queue that
+ * sends it, once that queue read it for its hash.
+ */
+- (nullable NSData *)ownFileSignatureOfPreimage:(nullable NSData *)preimage groupIdHex:(nullable NSString *)groupIdHex;
+
+/**
  * KHANDAQ (GRP-27, rule 2): the signing key the member of `authorPubHex` announced in the group, as this device learned it
  * live (OCTNgcHskDirectory, section 4.2); nil when it never learned one.
  */

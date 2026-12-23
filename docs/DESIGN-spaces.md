@@ -861,6 +861,11 @@ each says "Nothing was written. Try again." Before, the lock was written first a
 a new lock without a key, which Set a PIN turned on without a word and Forgot PIN left under those words
 (`AirLockSettingsTests`, `LockRecoveryTests`).
 
+iOS since 23.12.2026: after a recovery key, the new PIN and the space's new key are one write too, as on Android. When
+it is refused, the PIN and the key the person had still open, and the page says "Nothing was written. Try again."
+Before, the new PIN was written first and its key after: a key refused left the new PIN in force under those words
+(`LockRecoveryTests`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

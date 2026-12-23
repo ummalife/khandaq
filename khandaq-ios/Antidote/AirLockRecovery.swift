@@ -458,9 +458,16 @@ final class LockForgotFlow: NSObject {
         let round = self.round
         PinAuthorizationCoordinator.work.async { [weak self] in
             var key: Data?
-            if let opened = step.opened, session.setPinAfterRecovery(opened, to: pin) {
-                key = session.newRecoveryKey(opened)
-            } else if step.opened == nil {
+            if let opened = step.opened {
+                // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the new PIN and the space's new key in one write, as
+                // Android's remake: a write refused leaves the PIN and the key of before, and the page's "Nothing was
+                // written" is true. Before, the PIN was written first and its key after, so a key refused left the new
+                // PIN in force under those words.
+                let fresh = session.newRecoveryKeyBytes()
+                if session.setPinAfterRecovery(opened, to: pin, recoveryKey: fresh) {
+                    key = fresh
+                }
+            } else {
                 let levelTwo = session.levelTwo
                 // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the lock made anew at the level in force with its
                 // new key in one write, as Android's remake: a write refused leaves the lock as it was, and the page's

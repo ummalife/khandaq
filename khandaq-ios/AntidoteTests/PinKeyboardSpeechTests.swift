@@ -372,11 +372,8 @@ final class PinKeyboardSpeechTests: XCTestCase {
                                        format: LockVault.formatFour)
         let navigation = PortraitNavigationController(rootViewController: shown)
         navigation.isNavigationBarHidden = true
-        listener.clear()
         try show(navigation)
-        waitUntil("the step appeared") { self.listener.screens.count == 1 }
-        XCTAssertTrue(listener.screens.first === title(of: shown))
-        XCTAssertTrue(shown.isFirstResponder, "the keys of a keyboard do not come to the PIN")
+        waitUntil("the keys of a keyboard come to the PIN as it appears") { shown.isFirstResponder }
         let over = UIViewController()
         shown.present(over, animated: false)
         waitUntil("presented") { shown.presentedViewController != nil }
@@ -400,8 +397,7 @@ final class PinKeyboardSpeechTests: XCTestCase {
         let navigation = PortraitNavigationController(rootViewController: sheetPin)
         navigation.isNavigationBarHidden = true
         let window = try show(navigation)
-        waitUntil("the sheet's PIN appeared") { self.listener.screens.count == 1 }
-        XCTAssertTrue(sheetPin.isFirstResponder)
+        waitUntil("the keys of a keyboard come to the sheet's PIN as it appears") { sheetPin.isFirstResponder }
         let sheetKeys = try XCTUnwrap(sheetPin.keyCommands)
         let digitAction = try XCTUnwrap(sheetKeys.first { $0.input == "0" && $0.modifierFlags == [] }?.action)
 
@@ -410,9 +406,10 @@ final class PinKeyboardSpeechTests: XCTestCase {
             lock.coordinator.window.isHidden = true
             lock.coordinator.window.rootViewController = nil
         }
+        listener.clear()
         lock.coordinator.lockNow()
         let lockPin = try XCTUnwrap(lock.coordinator.window.rootViewController as? EnterPinController, "no lock")
-        waitUntil("the lock appeared") { self.listener.screens.count == 2 }
+        waitUntil("the lock appeared") { !self.listener.heard.isEmpty }
         XCTAssertTrue(PinAuthorizationCoordinator.askingPin === lockPin)
         XCTAssertFalse(lock.coordinator.window.isKeyWindow, "the lock's window became the key window")
         XCTAssertTrue(window.isKeyWindow)

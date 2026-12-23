@@ -16,6 +16,7 @@
 #import "OCTMessageText.h"
 #import "OCTMessageFile.h"
 #import "OCTFileTools.h"
+#import "OCTNgcHistoryCatchUp.h"
 #import <toxcore/tox.h>
 
 static const uint8_t kOCTNgcHistMagic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
@@ -393,6 +394,26 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     }
 
     return memcmp(data.bytes, kOCTNgcHistMagic, kOCTNgcHistMagicLength) == 0;
+}
+
+/// The clock in Unix seconds, 0 before 1970.
+static uint64_t OCTNgcHistNow(void)
+{
+    return (uint64_t)MAX(0.0, [[NSDate date] timeIntervalSince1970]);
+}
+
+/// KHANDAQ (docs/NETWORK.md C6 rule 38): whether the author's signed copy (02 02) of this text, its id and its words,
+/// verified here before it: the verdict the anti-downgrade gate reads as AcceptVerified.
+- (BOOL)isTextProvedInGroupNumber:(uint32_t)groupNumber
+                     authorPubHex:(NSString *)authorPubHex
+                        messageId:(uint32_t)messageId
+                             text:(NSString *)text
+{
+    return self.signedHistory != nil
+        && [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
+                                                  authorPubHex:authorPubHex
+                                                     messageId:messageId
+                                                          text:text] == OCTNgcDowngradeDecisionAcceptVerified;
 }
 
 - (BOOL)isTimestampValid:(uint32_t)timestamp
@@ -886,8 +907,13 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     // the session's window in place of the 200 minutes; any other row keeps them.
     const OCTNewMemberHistoryAccept window = [self sessionWindowForGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
     const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
+    // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up, older than 200 minutes, is taken back to 24
+    // hours and 5 minutes when its author's signed copy (02 02) verified before it, checked once its text is read.
+    const BOOL catchUpRow = ! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:timestamp now:OCTNgcHistNow()]
+        == OCTNgcHistoryCatchUpAgeProved;
 
-    if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! [self isTimestampValid:timestamp])) {
+    if (window == OCTNewMemberHistoryAcceptDrop
+        || (! sessionRow && ! catchUpRow && ! [self isTimestampValid:timestamp])) {
         return;
     }
 
@@ -901,6 +927,14 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     NSString *text = [[NSString alloc] initWithData:textData encoding:NSUTF8StringEncoding];
 
     if (text.length == 0 || textData.length > 37000) {
+        return;
+    }
+
+    // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up only with its author's signature.
+    if (catchUpRow && ! [self isTextProvedInGroupNumber:groupNumber authorPubHex:senderPubkeyHex messageId:messageId
+                                                    text:text]) {
+        OCTLogInfo(@"histSync: a row older than 200 minutes that no signature proves, group %u msgid %u", groupNumber,
+                   messageId);
         return;
     }
 
@@ -1356,12 +1390,22 @@ static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
                                                                      timestamp:record.timestamp];
     const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
     const uint64_t now = (uint64_t)MAX(0.0, [[NSDate date] timeIntervalSince1970]);
+    // KHANDAQ (docs/NETWORK.md C6 rule 38): a record of the long catch-up, older than 200 minutes, is taken back to 24
+    // hours and 5 minutes when it is signed and its signature verifies with the key this device learned for its author.
+    const BOOL catchUpRow = ! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:record.timestamp now:now]
+        == OCTNgcHistoryCatchUpAgeProved;
 
-    if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! OCTNgcHistRecordInWindow(record.timestamp, now))) {
+    if (window == OCTNewMemberHistoryAcceptDrop
+        || (! sessionRow && ! catchUpRow && ! OCTNgcHistRecordInWindow(record.timestamp, now))) {
         return;
     }
 
     if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
+        return;
+    }
+
+    if (catchUpRow
+        && [self.signedHistory proofOfFileRecord:record groupNumber:groupNumber] != OCTGroupFileRecordProofProved) {
         return;
     }
 

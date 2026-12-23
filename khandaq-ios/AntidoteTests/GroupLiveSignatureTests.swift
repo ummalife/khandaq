@@ -679,6 +679,49 @@ final class GroupLiveSignatureTests: XCTestCase {
         try assertSignedCopy(packets[0], of: packets[1], id: id, ts: ts, words: words, sent: packet, in: world.bed)
     }
 
+    // MARK: - The long catch-up (docs/NETWORK.md C6 rule 38)
+
+    /// A row of the history older than 200 minutes is taken back to a day and 5 minutes once its author's signed copy
+    /// (02 02) verified before it: not without one, not after one that does not verify or signs other words, not past
+    /// the day. A row within the 200 minutes needs none, as before.
+    func testARowOlderThan200MinutesIsTakenOnlyOnceItsAuthorsSignedCopyProvedIt() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let fiveHours = now - 5 * 3600
+        let pastTheDay = now - 24 * 3600 - 6 * 60
+        let withinTheDay = now - 24 * 3600 - 4 * 60
+
+        func row(_ id: UInt32, at ts: UInt64, _ words: String) {
+            serve(Self.historyPacket(id: id, author: Self.authorKey, at: UInt32(ts), name: "Author", text: words),
+                  from: Self.relayPeer, in: world)
+        }
+        func copy(_ id: UInt32, at ts: UInt64, _ words: String, by signer: Curve25519.Signing.PrivateKey) throws {
+            serve(try signedCopy(by: signer, author: Self.authorKey, id: id, ts: ts, words: words, in: world.bed),
+                  from: Self.relayPeer, in: world)
+        }
+
+        row(0x0C6A_0001, at: fiveHours, "No copy C6 1")
+        try copy(0x0C6A_0002, at: fiveHours, "Another key C6 2", by: otherSigner)
+        row(0x0C6A_0002, at: fiveHours, "Another key C6 2")
+        try copy(0x0C6A_0003, at: fiveHours, "Other words C6 3", by: authorSigner)
+        row(0x0C6A_0003, at: fiveHours, "Its words C6 3")
+        try copy(0x0C6A_0004, at: pastTheDay, "Past the day C6 4", by: authorSigner)
+        row(0x0C6A_0004, at: pastTheDay, "Past the day C6 4")
+        try copy(0x0C6A_0005, at: fiveHours, "Proved C6 5", by: authorSigner)
+        row(0x0C6A_0005, at: fiveHours, "Proved C6 5")
+        try copy(0x0C6A_0006, at: withinTheDay, "A day and 4 minutes C6 6", by: authorSigner)
+        row(0x0C6A_0006, at: withinTheDay, "A day and 4 minutes C6 6")
+        row(0x0C6A_0007, at: now - 199 * 60, "199 minutes C6 7")
+
+        let stored = Set(try rows(in: world.bed.realmManager, chat: world.bed.chat).compactMap { $0.messageText?.text })
+        XCTAssertEqual(stored.filter { $0.contains(" C6 ") },
+                       ["Proved C6 5", "A day and 4 minutes C6 6", "199 minutes C6 7"])
+        let proved = try storedRow("Proved C6 5", in: world.bed.realmManager, chat: world.bed.chat)
+        XCTAssertTrue(proved.groupHistorySync)
+        XCTAssertEqual(proved.dateInterval, TimeInterval(fiveHours))
+    }
+
     // MARK: - The profile (rule 9)
 
     /// A profile the app before wrote (schema 54) opens at the schema of today with its rows as they were, none with a
@@ -872,6 +915,24 @@ final class GroupLiveSignatureTests: XCTestCase {
                            words: String, in bed: GroupTestBed) throws -> Data {
         let signed = try signer.signature(for: try preimage(author: author, id: id, ts: ts, words: words, in: bed))
         return try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: id, timestamp: ts, signature: signed))
+    }
+
+    /// The author's signed copy (02 02) of the text `id` of `author` with `words` at `ts`, signed by `signer` over the
+    /// pre-image of section 4.3: magic, 02 02, the id, the author's key, the time in 8 bytes, the name in 25, the
+    /// length of the words in 4, the words and the signature (OCTNgcHistSigBuildSignedText).
+    private func signedCopy(by signer: Curve25519.Signing.PrivateKey, author: String, id: UInt32, ts: UInt64,
+                            words: String, in bed: GroupTestBed) throws -> Data {
+        let signed = try signer.signature(for: try preimage(author: author, id: id, ts: ts, words: words, in: bed))
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x02]
+        bytes += Self.bigEndian(id)
+        bytes += Self.hexBytes(author)
+        bytes += (0 ..< 8).map { UInt8(truncatingIfNeeded: ts >> UInt64(56 - 8 * $0)) }
+        let name = Array("Author".utf8)
+        bytes += name + [UInt8](repeating: 0, count: 25 - name.count)
+        bytes += Self.bigEndian(UInt32(words.utf8.count))
+        bytes += Array(words.utf8)
+        bytes += [UInt8](signed)
+        return Data(bytes)
     }
 
     private func preimage(author: String, id: UInt32, ts: UInt64, words: String, in bed: GroupTestBed) throws -> Data {

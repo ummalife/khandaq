@@ -1616,3 +1616,7 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // declarations.
 #import <objcTox/OCTGroupFileSignature.h>
 #import <objcTox/OCTGroupFileRecord.h>
+
+// 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
+// (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs.
+#import <objcTox/OCTNgcHistoryCatchUp.h>

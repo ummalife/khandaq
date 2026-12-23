@@ -507,6 +507,39 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(try fileRows(in: closed.bed).count, 0, "a record in a group that is not public made a row")
     }
 
+    /// docs/NETWORK.md C6 rule 38: a record older than 200 minutes makes the row of its file back to a day and 5
+    /// minutes when its author's signature verifies with the key this device learned; unsigned, signed by an author
+    /// whose key it never learned, or past the day, it makes none.
+    func testARecordOlderThan200MinutesMakesItsRowOnlyWhenItsSignatureVerifies() throws {
+        let world = try start()
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let dropped: [(String, Data)] = [
+            ("unsigned, 5 hours old", try record(of: Self.file(0xC1, name: "c6-1.jpg", count: 3_000),
+                                                 ts: now - 5 * 3600, signer: nil, in: world.bed)),
+            ("signed by an author whose key was never learned",
+             try record(of: Self.file(0xC2, name: "c6-2.jpg", count: 3_000), author: Self.writerKey,
+                        ts: now - 5 * 3600, signer: otherSigner, in: world.bed)),
+            ("signed, a day and 6 minutes old", try record(of: Self.file(0xC3, name: "c6-3.jpg", count: 3_000),
+                                                           ts: now - 24 * 3600 - 6 * 60, signer: authorSigner,
+                                                           in: world.bed)),
+        ]
+        for (what, packet) in dropped {
+            serve(packet, from: Self.relayPeer, in: world)
+            XCTAssertEqual(try fileRows(in: world.bed).count, 0, what)
+        }
+
+        let proved = Self.file(0xC4, name: "c6-4.jpg", count: 3_000)
+        serve(try record(of: proved, ts: now - 23 * 3600, signer: authorSigner, in: world.bed), from: Self.relayPeer,
+              in: world)
+        let rows = try rowsById(in: world.bed)
+        XCTAssertEqual(rows.count, 1)
+        let row = try XCTUnwrap(rows[proved.idHex], "a record of 23 hours its author's signature proves made no row")
+        XCTAssertEqual(row.dateInterval, TimeInterval(now - 23 * 3600))
+        XCTAssertEqual(row.messageFile?.fileSigTs, Int64(now - 23 * 3600))
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another

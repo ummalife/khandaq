@@ -35,13 +35,14 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 48, PWR-03): the chat list's unread count of a chat, and its reads of the chat's unread albums and
- * forwarded files (ChatListUiHelper, MediaAlbumUi, ForwardLineUi), are read by the two indexes of schema step 10262
- * (MainActivity), which hold only the unread rows, on a database made by every step of the app's schema. Their term
- * (is_newUnread) gives the rows is_newEq(true) gave, on rows of every kind, with the indexes and without them (a
- * profile whose step has not run); each of the 10 reads takes the new index, without statistics and after ANALYZE
- * (MaintenanceActivity makes them); no other statement of GroupMessage or Message in the app changes its plan with
- * them, and no read of a chat by its id and one more term of equality takes them; the step made again, or on a profile
- * of the step before with its rows, changes nothing else.
+ * forwarded files (ChatListUiHelper, MediaAlbumUi, ForwardLineUi), and the counts of the hidden list of chats as it is
+ * read again (FriendListFragment), are read by the two indexes of schema step 10262 (MainActivity), which hold only the
+ * unread rows, on a database made by every step of the app's schema. Their term (is_newUnread) gives the rows
+ * is_newEq(true) gave, on rows of every kind, with the indexes and without them (a profile whose step has not run);
+ * each statement of it takes the new index, without statistics and after ANALYZE (MaintenanceActivity makes them), and
+ * each count of a chat by it is the one checked on rows of every kind; no other statement of GroupMessage or Message in
+ * the app changes its plan with them, and no read of a chat by its id and one more term of equality takes them; the
+ * step made again, or on a profile of the step before with its rows, changes nothing else.
  *
  * <p>The SQLite of Android (NATIVE), as NewestIndexTest: Robolectric's LEGACY one, its default on Windows, makes no
  * index on an expression.
@@ -434,12 +435,12 @@ public class UnreadIndexTest
     }
 
     /**
-     * The statements of the app's sources that write the term: the two counts of the chat list and the reads of the
-     * unread albums and forwarded files, 10 in all; each takes the new index of its table on the term and the chat's
-     * id, and sorts nothing, without statistics and after ANALYZE.
+     * The statements of the app's sources that write the term: the two counts of the chat list, the reads of the
+     * unread albums and forwarded files, and the four counts of the hidden list's read, 14 in all; each takes the new
+     * index of its table on the term and the chat's id, and sorts nothing, without statistics and after ANALYZE.
      */
     @Test
-    public void the_chat_lists_unread_reads_take_the_new_indexes()
+    public void the_unread_statements_take_the_new_indexes()
     {
         history();
         for (final boolean analyzed : new boolean[]{false, true})
@@ -473,11 +474,50 @@ public class UnreadIndexTest
                 }
             }
             // Of ChatListUiHelper a person's count and a group's; of MediaAlbumUi and of ForwardLineUi two reads of a
-            // person's and two of a group's.
+            // person's and two of a group's; of FriendListFragment two counts of a person's and two of a group's.
             assertEquals(files.toString(), Map.of("ChatListUiHelper.java", 2, "ForwardLineUi.java", 4,
-                                                  "MediaAlbumUi.java", 4), files);
-            assertEquals(10, places);
+                                                  "FriendListFragment.java", 4, "MediaAlbumUi.java", 4), files);
+            assertEquals(14, places);
         }
+    }
+
+    /**
+     * Each count of a chat's unread rows by the term in the app's sources is the one statement of its table that
+     * the_unread_of_a_chat_are_the_rows_they_were and a_profile_of_the_step_before_takes_the_step_and_its_counts_stay
+     * count on rows of every kind against is_newEq(true): of each table, the chat list's count (ChatListUiHelper) and
+     * the two of the hidden list's read (FriendListFragment).
+     */
+    @Test
+    public void each_count_of_a_chats_unread_by_the_term_is_the_one_checked_on_rows_of_every_kind()
+    {
+        assertEquals(Map.of("ChatListUiHelper.java", 1, "FriendListFragment.java", 2),
+                     countsByTheTerm("Message", SormQueriesForTest.sql(
+                             personSelect().tox_friendpubkeyEq(PERSON).is_newUnread(), "Message", true)));
+        assertEquals(Map.of("ChatListUiHelper.java", 1, "FriendListFragment.java", 2),
+                     countsByTheTerm("GroupMessage", SormQueriesForTest.sql(
+                             groupSelect().group_identifierEq(GROUP).is_newUnread(), "GroupMessage", true)));
+    }
+
+    /**
+     * The places of {@code checked} among the statements of {@code table} in the app's sources, by file; and no other
+     * count by the term there.
+     */
+    private static Map<String, Integer> countsByTheTerm(final String table, final String checked)
+    {
+        final Map<String, Integer> files = new TreeMap<>();
+        for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf(table).entrySet())
+        {
+            if (!query.getKey().contains(UNREAD) || !query.getKey().startsWith("SELECT count(*)"))
+            {
+                continue;
+            }
+            assertEquals(query.getValue(), checked, query.getKey());
+            for (final String at : query.getValue().split(", "))
+            {
+                files.merge(at.replaceFirst(":\\d+$", ""), 1, Integer::sum);
+            }
+        }
+        return files;
     }
 
     /**
@@ -539,7 +579,7 @@ public class UnreadIndexTest
                     final String sql = query.getKey();
                     if (sql.contains(UNREAD))
                     {
-                        unread++; // the chat list's (the_chat_lists_unread_reads_take_the_new_indexes)
+                        unread++; // the_unread_statements_take_the_new_indexes
                         continue;
                     }
                     final String plan = with.get(sql);

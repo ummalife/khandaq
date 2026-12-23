@@ -1,0 +1,1305 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import CryptoKit
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11): another member's text with its author's signature. The
+ packet 02 51 against the vectors of ngc_histsync_vectors.py, and the signatures that wait for their texts and the ones
+ kept that wait for their write (OCTGroupLiveSignature); then the groups submanager of objcTox with a profile of the
+ test's own (GroupTestBed) and a stand-in for Tox. A text of ours goes with its signature, and so do a text that waited
+ and an edit. A member's signature is kept with the text that member sent live, only when it verifies over its words
+ with the key this device learned for that member; it is written in one write a window (main, 23.12.2026), at once as
+ the app leaves, and an edit of the words drops it. A serve sends it as the author's 02 02 before the row, and a member
+ who knows the author's key takes the row as the author's. A row of the history keeps the member who relayed it, and a
+ profile of schema 54 opens with neither. The members' signing keys are CryptoKit's, made for one run.
+ */
+final class GroupLiveSignatureTests: XCTestCase {
+    // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
+    private static let authorKey = String(repeating: "A17A", count: 16)
+    private static let otherKey = String(repeating: "B2B2", count: 16)
+    private static let relayKey = String(repeating: "C3C3", count: 16)
+    /// An author whose signing key this device never learned.
+    private static let writerKey = String(repeating: "D4D4", count: 16)
+    private static let authorPeer: UInt32 = 9
+    private static let otherPeer: UInt32 = 11
+    /// The member that serves the history.
+    private static let relayPeer: UInt32 = 7
+    /// A peer toxcore does not list: it has no key.
+    private static let unknownPeer: UInt32 = 13
+    /// The signature of the packet vectors: the bytes 0x40 to 0x7F.
+    private static let pattern = Data((0x40 ..< 0x80).map { UInt8($0) })
+    /// Posted once a verdict is stored (OCTNgcSignedHistory.h): the chat draws its rows again.
+    private static let verdictStored = Notification.Name("kOCTNgcSignedHistoryVerdictStoredNotification")
+
+    /// The history-signing keys of the author and of another member, made for this run and never written anywhere.
+    private let authorSigner = Curve25519.Signing.PrivateKey()
+    private let otherSigner = Curve25519.Signing.PrivateKey()
+
+    private var beds: [GroupTestBed] = []
+    /// The submanagers, their data sources (which they hold weakly) and a second profile.
+    private var kept: [AnyObject] = []
+    private var writes: RealmWrites?
+
+    override func tearDown() {
+        writes?.remove()
+        writes = nil
+        kept = []
+        beds.forEach { $0.remove() }
+        beds = []
+        super.tearDown()
+    }
+
+    // MARK: - The packet (rule 1) and the vectors of section 9
+
+    /// live-signature-basic and live-signature-ts-32-bit, byte for byte, and read back: the time takes all 8 bytes.
+    func testThePacketIsMadeAndReadAsTheVectorsSay() throws {
+        let basic = try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: 0xDEAD_BEEF, timestamp: 1_754_870_400,
+                                                               signature: Self.pattern))
+        let wide = try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: 0, timestamp: 0x0000_0001_0000_0001,
+                                                              signature: Self.pattern))
+        let vectors = try String(contentsOf: Self.repositoryRoot.appendingPathComponent("ngc_histsync_vectors.py"),
+                                 encoding: .utf8)
+        let cases: [(String, Data, String)] = [
+            ("live-signature-basic", basic, "1e914b038a3e3ab389dc9b02d582b7b78519a70d59ce0b91d55bfdc52bcf5bf2"),
+            ("live-signature-ts-32-bit", wide, "577243e4e7081b14dc423a6f6922ab1dea368a94e3f4eec2be519adb03c6e9ae"),
+        ]
+        for (name, packet, digest) in cases {
+            XCTAssertEqual(packet.count, Int(kOCTGroupLiveSignaturePacketLength), name)
+            XCTAssertEqual(Self.sha256Hex(packet), digest, name)
+            XCTAssertTrue(vectors.contains("\"\(name)\": \"\(digest)\""), "\(name) is not in ngc_histsync_vectors.py")
+            XCTAssertTrue(OCTGroupLiveSignature.isLiveSignature(packet), name)
+        }
+        XCTAssertEqual([UInt8](basic.prefix(8)), [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x51])
+
+        let read = try XCTUnwrap(OCTGroupLiveSignature.read(basic))
+        XCTAssertEqual(read.messageId, 0xDEAD_BEEF)
+        XCTAssertEqual(read.timestamp, 1_754_870_400)
+        XCTAssertEqual(read.signature, Self.pattern)
+        let readWide = try XCTUnwrap(OCTGroupLiveSignature.read(wide))
+        XCTAssertEqual(readWide.messageId, 0)
+        XCTAssertEqual(readWide.timestamp, 0x0000_0001_0000_0001)
+        XCTAssertEqual(readWide.signature, Self.pattern)
+    }
+
+    /// Another length is dropped without a word, though it is a 02 51 (it goes to no other reader); another magic,
+    /// version or id is no 02 51 (rule 6); a signature of another length makes no packet. The numbers of the contract.
+    func testAPacketOfAnotherShapeIsDropped() throws {
+        let made = try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: 0xDEAD_BEEF, timestamp: 1_754_870_400,
+                                                              signature: Self.pattern))
+        XCTAssertNil(OCTGroupLiveSignature.read(made.prefix(83)))
+        XCTAssertNil(OCTGroupLiveSignature.read(made + Data([0])))
+        XCTAssertTrue(OCTGroupLiveSignature.isLiveSignature(made.prefix(83)))
+        XCTAssertTrue(OCTGroupLiveSignature.isLiveSignature(made + Data([0])))
+        XCTAssertTrue(OCTGroupLiveSignature.isLiveSignature(made.prefix(8)))
+        XCTAssertFalse(OCTGroupLiveSignature.isLiveSignature(made.prefix(7)))
+        let changes: [(Int, UInt8)] = [(0, 0x67), (6, 0x01), (7, 0x52)]
+        for (index, byte) in changes {
+            var other = made
+            other[index] = byte
+            XCTAssertNil(OCTGroupLiveSignature.read(other), "byte \(index)")
+            XCTAssertFalse(OCTGroupLiveSignature.isLiveSignature(other), "byte \(index)")
+        }
+        XCTAssertNil(OCTGroupLiveSignature.packet(messageId: 1, timestamp: 1, signature: Self.pattern.prefix(63)))
+        XCTAssertNil(OCTGroupLiveSignature.packet(messageId: 1, timestamp: 1, signature: Self.pattern + Data([0])))
+
+        XCTAssertEqual(kOCTGroupLiveSignaturePacketId, 0x51)
+        XCTAssertEqual(kOCTGroupLiveSignatureSignatureLength, 64)
+        XCTAssertEqual(kOCTGroupLiveSignatureHoldMs, 60_000)
+        XCTAssertEqual(kOCTGroupLiveSignatureHeldMost, 64)
+        XCTAssertEqual(kOCTGroupLiveSignatureRowsMost, 8)
+        XCTAssertEqual(kOCTGroupLiveSignatureWriteWindow, 1.0)
+    }
+
+    /// The pre-image of section 4.3 that this test signs is the one of the vectors, so what the submanager verifies below
+    /// is what every client signs.
+    func testThePreImageTheTestSignsIsTheOneOfTheVectors() {
+        let group = Data((0 ..< 32).map { UInt8($0) })
+        let author = Data(repeating: 0xAA, count: 32)
+        let cases: [(String, UInt64, String)] = [
+            ("33599061b75b2c487120a845450367ee880c931d6c00095960f8c3828f3457ed", 1_754_870_400, "hello"),
+            // utf8-multibyte: "Privet, mir" in Cyrillic and a waving hand.
+            ("752e856237a501d9bb3c278d97b445b2d428375f54edf0692ffbb80818dafd49", 1_754_870_400,
+             "\u{41F}\u{440}\u{438}\u{432}\u{435}\u{442}, \u{43C}\u{438}\u{440} \u{1F44B}"),
+            ("b16b06ed10ce4bec25661e486350f2b8b4018014b9ddcb8cbcc35ca51779507d", 0x0000_0001_0000_0001, "x"),
+        ]
+        for (digest, ts, words) in cases {
+            let preimage = Self.preimage(groupId: group, author: author, id: 0xDEAD_BEEF, ts: ts, words: words)
+            XCTAssertEqual(preimage.count, 121)
+            XCTAssertEqual(Self.sha256Hex(preimage), digest, words)
+        }
+    }
+
+    // MARK: - What waits (rule 2)
+
+    /// A signature that came before its text waits for it 60 s, at most 64 a group, the oldest going first; its text never
+    /// comes: it is gone. Only its own author's text of its id in its group finds it, and it stays until taken.
+    func testASignatureBeforeItsTextWaitsAMinuteAndNoMoreThanSixtyFour() {
+        let waiting = OCTGroupLiveSignature()
+        let at: Int64 = 1_797_262_560_000
+        let group = "GROUP-A"
+        let packet = OCTGroupLiveSignaturePacket(messageId: 0x0A1B_2C3D, timestamp: 1_797_262_380, signature: Self.pattern)
+        waiting.hold(packet, fromKey: Self.authorKey, groupKey: group, nowMs: at)
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + kOCTGroupLiveSignatureHoldMs), 1)
+        XCTAssertTrue(waiting.packets(authorKey: Self.otherKey, messageId: 0x0A1B_2C3D, groupKey: group, nowMs: at).isEmpty)
+        XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 0x0A1B_2C3E, groupKey: group, nowMs: at).isEmpty)
+        XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 0x0A1B_2C3D, groupKey: "GROUP-B",
+                                      nowMs: at).isEmpty)
+        let found = Self.objects(waiting.packets(authorKey: Self.authorKey.lowercased(), messageId: 0x0A1B_2C3D,
+                                                 groupKey: group.lowercased(), nowMs: at + kOCTGroupLiveSignatureHoldMs),
+                                 as: OCTGroupLiveSignaturePacket.self)
+        XCTAssertEqual(found.count, 1)
+        XCTAssertTrue(found.first === packet)
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + 1000), 1, "a signature found went before it was taken")
+        waiting.take(packet, groupKey: group.lowercased())
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + 1000), 0)
+
+        waiting.hold(packet, fromKey: Self.authorKey, groupKey: group, nowMs: at)
+        XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 0x0A1B_2C3D, groupKey: group,
+                                      nowMs: at + kOCTGroupLiveSignatureHoldMs + 1).isEmpty)
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + kOCTGroupLiveSignatureHoldMs + 1), 0)
+
+        for id in UInt32(1) ... 1000 {
+            waiting.hold(OCTGroupLiveSignaturePacket(messageId: id, timestamp: 1_797_262_380, signature: Self.pattern),
+                         fromKey: Self.authorKey, groupKey: group, nowMs: at)
+        }
+        waiting.hold(packet, fromKey: Self.authorKey, groupKey: "GROUP-B", nowMs: at)
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at), kOCTGroupLiveSignatureHeldMost)
+        XCTAssertEqual(waiting.held(groupKey: "GROUP-B", nowMs: at), 1, "the signatures of a group pushed out another's")
+        XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 936, groupKey: group, nowMs: at).isEmpty)
+        XCTAssertEqual(waiting.packets(authorKey: Self.authorKey, messageId: 937, groupKey: group, nowMs: at).count, 1)
+        XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + kOCTGroupLiveSignatureHoldMs + 1), 0)
+    }
+
+    /// A signature kept for a row waits for the next write, one a row (the newest takes the place of one that waits); the
+    /// first that waits asks for the write, and the write takes them all.
+    func testAKeptSignatureWaitsForTheWriteOneARow() {
+        let store = OCTGroupLiveSignature()
+        let first = OCTGroupLiveSignaturePacket(messageId: 1, timestamp: 10, signature: Self.pattern)
+        let later = OCTGroupLiveSignaturePacket(messageId: 1, timestamp: 70, signature: Self.pattern)
+        XCTAssertEqual(store.keptCount(), 0)
+        XCTAssertTrue(store.keep(first, rowId: "row-1", words: "Salam"))
+        XCTAssertFalse(store.keep(later, rowId: "row-1", words: "Salam"))
+        XCTAssertEqual(store.keptCount(), 1)
+        XCTAssertFalse(store.keep(first, rowId: "row-2", words: "Peace"))
+        XCTAssertFalse(store.keep(first, rowId: "", words: "Nobody's"))
+        XCTAssertEqual(store.keptCount(), 2)
+
+        let taken = Self.objects(store.takeKept(), as: OCTGroupLiveSignatureKept.self).sorted { $0.rowId < $1.rowId }
+        XCTAssertEqual(taken.map { $0.rowId }, ["row-1", "row-2"])
+        XCTAssertEqual(taken.map { $0.words }, ["Salam", "Peace"])
+        XCTAssertTrue(taken.first?.packet === later)
+        XCTAssertEqual(store.keptCount(), 0)
+        XCTAssertTrue(store.takeKept().isEmpty)
+        XCTAssertTrue(store.keep(first, rowId: "row-3", words: "Again"), "the first after a write did not ask for one")
+    }
+
+    // MARK: - A text of ours (rule 1)
+
+    /// A text of ours goes with its signature right after it: the id toxcore gave it, the time its row holds in whole
+    /// seconds, our signing key's signature over our key in the group, that id, that time and its words.
+    func testATextOfOursGoesWithItsSignatureRightAfterIt() throws {
+        let world = try start()
+        let words = "Signed by us 4"
+        world.api.sendMessage(to: world.bed.chat, text: words, type: .normal, successBlock: nil, failureBlock: nil)
+        waitForWire(1, of: "02 51", on: world.tox)
+        XCTAssertEqual(world.tox.wire, ["text \(words)", "02 51"])
+
+        let row = try textRow(words, in: world.bed)
+        let sent = try XCTUnwrap(OCTGroupLiveSignature.read(try XCTUnwrap(world.tox.signatures.last)))
+        XCTAssertEqual(sent.messageId, world.tox.lastMessageId)
+        XCTAssertEqual(UInt32(bitPattern: row.messageText?.messageId ?? 0), sent.messageId)
+        XCTAssertEqual(sent.timestamp, UInt64(row.dateInterval))
+        try assertOurs(sent, words: words, in: world.bed)
+    }
+
+    /// A text of ours that waited for the group goes with the time its row holds, when it was written, and the id
+    /// toxcore gave it now, right after its 02 69. Nothing goes while it waits.
+    func testATextOfOursThatWaitedGoesWithTheTimeItWasWritten() throws {
+        let world = try start(memberThere: false)
+        let words = "Written alone 5"
+        world.api.sendMessage(to: world.bed.chat, text: words, type: .normal, successBlock: nil, failureBlock: nil)
+        let waited = try textRow(words, in: world.bed)
+        XCTAssertTrue(waited.groupPendingSend, "the text does not wait for the group")
+        XCTAssertEqual(world.tox.wire, [], "something went while the text waited")
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        waited.dateInterval -= 180
+        try realm.commitWriteTransaction()
+        let written = UInt64(waited.dateInterval)
+
+        world.tox.memberThere = true
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertEqual(world.tox.wire, ["text \(words)", "02 69", "02 51"])
+        let sent = try XCTUnwrap(OCTGroupLiveSignature.read(try XCTUnwrap(world.tox.signatures.last)))
+        XCTAssertEqual(sent.messageId, world.tox.lastMessageId)
+        XCTAssertEqual(sent.timestamp, written, "the signature does not carry the time the row holds")
+        try assertOurs(sent, words: words, in: world.bed)
+    }
+
+    /// After an edit of ours its signature goes again, of the new words, with the id and the time as they were. A private
+    /// message of ours gets none, edited or not.
+    func testAnEditOfOursGoesWithTheSignatureOfTheNewWords() throws {
+        let world = try start()
+        let words = "Edited by us 6"
+        world.api.sendMessage(to: world.bed.chat, text: words, type: .normal, successBlock: nil, failureBlock: nil)
+        waitForWire(1, of: "02 51", on: world.tox)
+        let row = try textRow(words, in: world.bed)
+        let first = try XCTUnwrap(OCTGroupLiveSignature.read(try XCTUnwrap(world.tox.signatures.last)))
+
+        let newWords = "Edited by us, the new words 6"
+        world.api.editGroupMessage(row, in: world.bed.chat, newText: newWords)
+        waitForWire(2, of: "02 51", on: world.tox)
+        XCTAssertEqual(world.tox.wire, ["text \(words)", "02 51", "01 41", "02 51"])
+        let second = try XCTUnwrap(OCTGroupLiveSignature.read(try XCTUnwrap(world.tox.signatures.last)))
+        XCTAssertEqual(second.messageId, first.messageId)
+        XCTAssertEqual(second.timestamp, first.timestamp)
+        try assertOurs(second, words: newWords, in: world.bed)
+
+        let ours = world.bed.realmManager.addGroupPrivateMessage(withText: "Private of ours 6", type: .normal,
+                                                                 chat: world.bed.chat, peerId: 0, peerName: "This phone",
+                                                                 counterpartyId: Self.authorPeer,
+                                                                 counterpartyPubkey: Self.authorKey,
+                                                                 messageId: 0x0A1B_0606, isOutgoing: true)
+        world.api.editGroupMessage(try XCTUnwrap(ours), in: world.bed.chat, newText: "Private of ours, edited 6")
+        XCTAssertEqual(world.tox.signatures.count, 2, "a private message of ours went with a signature")
+    }
+
+    // MARK: - A member's signature (rule 2)
+
+    /// Kept only with the text that member sent live with that id, when it verifies over its words with the key this
+    /// device learned for that member, and written within the window, not at once. A key never learned, other words,
+    /// another time, a changed signature, another id, another member, a private message and a row of the history keep
+    /// nothing. A row keeps one signature: a later one takes its place.
+    func testAMembersSignatureIsKeptWithTheirLiveTextOnlyWhenItVerifies() throws {
+        let world = try start()
+        let words = "Signed by the author 7"
+        let id: UInt32 = 0x0A1B_0007
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 30
+        let good = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: words, in: world.bed)
+        let goodSignature = try XCTUnwrap(OCTGroupLiveSignature.read(good)).signature
+
+        deliver(good, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "kept with a key this device never learned")
+        XCTAssertEqual(heldCount(world), 0)
+
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        var changed = goodSignature
+        changed[0] ^= 0x01
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: "Other words 7",
+                              in: world.bed), from: Self.authorPeer, in: world)
+        deliver(try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: id, timestamp: ts + 1, signature: goodSignature)),
+                from: Self.authorPeer, in: world)
+        deliver(try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: id, timestamp: ts, signature: changed)),
+                from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "kept a signature that does not verify")
+        XCTAssertEqual(heldCount(world), 0)
+
+        // Another id: no text of the author's with it here yet, so it waits for one.
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id + 1, ts: ts, words: words, in: world.bed),
+                from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0)
+        XCTAssertEqual(heldCount(world), 1)
+
+        // Another member's own signature over the author's id and words is theirs: it waits for a text of theirs.
+        try learnSigningKey(of: Self.otherKey, signer: otherSigner.publicKey, in: world.bed)
+        deliver(try signature(by: otherSigner, author: Self.otherKey, id: id, ts: ts, words: words, in: world.bed),
+                from: Self.otherPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "another member's signature was kept with the author's text")
+        XCTAssertEqual(heldCount(world), 2)
+
+        // The author's packet from a member this device took the author's key for is not the author's either.
+        try learnSigningKey(of: Self.relayKey, signer: authorSigner.publicKey, in: world.bed)
+        deliver(good, from: Self.relayPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "the author's signature from another member was kept")
+        XCTAssertEqual(heldCount(world), 3)
+        flush(world)
+        XCTAssertNil(row.messageText?.authorSig)
+        XCTAssertEqual(row.messageText?.authorSigTs, 0)
+
+        deliver(good, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        XCTAssertNil(row.messageText?.authorSig, "the signature was written at once")
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+        XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts))
+        XCTAssertEqual(row.messageText?.authorSig, goodSignature)
+
+        let later = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts + 60, words: words, in: world.bed)
+        deliver(later, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        flush(world)
+        XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts + 60))
+        XCTAssertEqual(row.messageText?.authorSig, OCTGroupLiveSignature.read(later)?.signature)
+        deliver(later, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "the signature the row holds was kept again")
+
+        // Never with a private message of the author's, never with a row of the history (the text that came live only).
+        let privately = "Private to us 7"
+        let privateRow = try XCTUnwrap(world.bed.realmManager.addGroupPrivateMessage(
+            withText: privately, type: .normal, chat: world.bed.chat, peerId: Self.authorPeer, peerName: "Author",
+            counterpartyId: Self.authorPeer, counterpartyPubkey: Self.authorKey,
+            messageId: OCTToxMessageId(id + 2), isOutgoing: false))
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id + 2, ts: ts, words: privately, in: world.bed),
+                from: Self.authorPeer, in: world)
+        let relayedWords = "Relayed for the author 7"
+        serve(Self.historyPacket(id: id + 3, author: Self.authorKey, at: UInt32(ts), name: "Author", text: relayedWords),
+              from: Self.relayPeer, in: world)
+        let relayed = try storedRow(relayedWords, in: world.bed.realmManager, chat: world.bed.chat)
+        XCTAssertTrue(relayed.groupHistorySync)
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id + 3, ts: ts, words: relayedWords,
+                              in: world.bed), from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0)
+        flush(world)
+        XCTAssertNil(privateRow.messageText?.authorSig, "a private message kept a signature")
+        XCTAssertNil(relayed.messageText?.authorSig, "a row of the history kept a signature")
+    }
+
+    /// Of two texts the author sent live under one id, the signature is kept with the one whose words it verifies over.
+    func testOfTwoTextsUnderOneIdOnlyTheSignedWordsKeepTheSignature() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let id: UInt32 = 0x0A1B_0008
+        let first = try live("The first under the id 8", id: id, from: Self.authorPeer, in: world)
+        let second = try live("The second under the id 8", id: id, from: Self.authorPeer, in: world)
+        let packet = try signature(by: authorSigner, author: Self.authorKey, id: id,
+                                   ts: UInt64(Date().timeIntervalSince1970) - 10, words: "The first under the id 8",
+                                   in: world.bed)
+        deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        flush(world)
+        XCTAssertEqual(first.messageText?.authorSig, OCTGroupLiveSignature.read(packet)?.signature)
+        XCTAssertNil(second.messageText?.authorSig, "the signature was kept with other words")
+    }
+
+    /// A signature that came before its text waits for it: another member's text under its id and the author's text with
+    /// other words leave it waiting; its own text takes it.
+    func testASignatureThatCameBeforeItsTextIsKeptWhenItsTextComes() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let words = "Its signature came first 9"
+        let id: UInt32 = 0x0A1B_0009
+        let packet = try signature(by: authorSigner, author: Self.authorKey, id: id,
+                                   ts: UInt64(Date().timeIntervalSince1970) - 10, words: words, in: world.bed)
+        deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertEqual(heldCount(world), 1)
+        XCTAssertEqual(keptCount(world), 0)
+
+        let others = try live("Another member under the id 9", id: id, from: Self.otherPeer, in: world)
+        let otherWords = try live("The author's other words 9", id: id, from: Self.authorPeer, in: world)
+        XCTAssertEqual(heldCount(world), 1, "the signature stopped waiting for its text")
+        XCTAssertEqual(keptCount(world), 0)
+
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        XCTAssertEqual(heldCount(world), 0)
+        XCTAssertEqual(keptCount(world), 1)
+        flush(world)
+        XCTAssertEqual(row.messageText?.authorSig, OCTGroupLiveSignature.read(packet)?.signature)
+        XCTAssertNil(others.messageText?.authorSig)
+        XCTAssertNil(otherWords.messageText?.authorSig)
+    }
+
+    /// An edit that keeps the words keeps the signature; one that changes them drops it, and the author's signature of the
+    /// new words, with the id and the time as they were, is kept again. A signature kept for words that an edit changed
+    /// before its write is not written.
+    func testAnEditOfTheWordsDropsTheSignatureUntilTheAuthorSignsTheNewOnes() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let words = "Before the edit 10"
+        let id: UInt32 = 0x0A1B_0010
+        let ts = UInt64(Date().timeIntervalSince1970) - 40
+        let edited = UInt32(Date().timeIntervalSince1970)
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let before = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: words, in: world.bed)
+        deliver(before, from: Self.authorPeer, in: world)
+        flush(world)
+        XCTAssertNotNil(row.messageText?.authorSig)
+
+        edit(id, to: words, at: edited, from: Self.authorPeer, in: world)
+        XCTAssertTrue(row.edited)
+        XCTAssertEqual(row.messageText?.authorSig, OCTGroupLiveSignature.read(before)?.signature,
+                       "an edit that kept the words dropped their signature")
+
+        let newWords = "After the edit 10"
+        edit(id, to: newWords, at: edited + 1, from: Self.authorPeer, in: world)
+        XCTAssertEqual(row.messageText?.text, newWords)
+        XCTAssertNil(row.messageText?.authorSig, "an edit of the words kept the signature of the words before")
+        XCTAssertEqual(row.messageText?.authorSigTs, 0)
+        deliver(before, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 0, "the signature of the words before was kept again")
+
+        let after = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: newWords, in: world.bed)
+        deliver(after, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        flush(world)
+        XCTAssertEqual(row.messageText?.authorSig, OCTGroupLiveSignature.read(after)?.signature)
+        XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts))
+
+        let third = "Edited again 10"
+        edit(id, to: third, at: edited + 2, from: Self.authorPeer, in: world)
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: third, in: world.bed),
+                from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        edit(id, to: "Edited a third time 10", at: edited + 3, from: Self.authorPeer, in: world)
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+        XCTAssertNil(row.messageText?.authorSig, "a signature of words an edit changed before its write was written")
+    }
+
+    // MARK: - The write (main, 23.12.2026)
+
+    /// Signatures that come one after another go into the profile in one write a window, never one write each: no more
+    /// writes than the windows their time spans. The profile then holds, row by row, what verified.
+    func testSignaturesOneAfterAnotherGoIntoTheProfileInAWriteAWindow() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let ts = UInt64(Date().timeIntervalSince1970) - 50
+        var rows: [OCTMessageAbstract] = []
+        var packets: [Data] = []
+        for index in 0 ..< 24 {
+            let words = "Batch \(index) of the window 11"
+            let id = 0x0A1B_1100 + UInt32(index)
+            rows.append(try live(words, id: id, from: Self.authorPeer, in: world))
+            packets.append(try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: words,
+                                         in: world.bed))
+        }
+        settle(2)
+
+        let writes = try XCTUnwrap(RealmWrites(), "the writes of the profile cannot be counted")
+        self.writes = writes
+        let began = Date()
+        for (index, packet) in packets.enumerated() {
+            deliver(packet, from: Self.authorPeer, in: world)
+            if index == 0 {
+                XCTAssertEqual(writes.count, 0, "a signature was written at once")
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.08))
+        }
+        let deadline = Date().addingTimeInterval(10)
+        while keptCount(world) > 0, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let elapsed = Date().timeIntervalSince(began)
+        let written = writes.count
+        writes.remove()
+        self.writes = nil
+
+        XCTAssertEqual(keptCount(world), 0, "the signatures kept were not written")
+        let windows = Int((elapsed / kOCTGroupLiveSignatureWriteWindow).rounded(.up))
+        print("GRP-27 ios writes: signatures=\(packets.count) elapsed=\(String(format: "%.2f", elapsed))s writes=\(written)")
+        XCTAssertGreaterThanOrEqual(written, 1)
+        XCTAssertLessThanOrEqual(written, windows, "\(written) writes in \(elapsed) s")
+        XCTAssertLessThan(written, packets.count)
+
+        let stored = try onDisk(rows.map { $0.uniqueIdentifier }, of: world.bed.realmManager)
+        XCTAssertEqual(stored.count, rows.count)
+        for (index, row) in rows.enumerated() {
+            let sent = try XCTUnwrap(OCTGroupLiveSignature.read(packets[index]))
+            let held = try XCTUnwrap(stored[row.uniqueIdentifier], "row \(index)")
+            let signed = try preimage(author: Self.authorKey, id: sent.messageId, ts: ts,
+                                      words: "Batch \(index) of the window 11", in: world.bed)
+            XCTAssertEqual(held.ts, Int64(ts), "row \(index)")
+            XCTAssertEqual(held.signature, sent.signature, "row \(index)")
+            let heldSignature = try XCTUnwrap(held.signature, "row \(index)")
+            XCTAssertTrue(authorSigner.publicKey.isValidSignature(heldSignature, for: signed), "row \(index)")
+        }
+    }
+
+    /// What is kept is written at once as the app leaves the screen or goes to the background.
+    func testWhatIsKeptIsWrittenAtOnceAsTheAppLeaves() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let names = [Notification.Name.UIApplicationWillResignActive, Notification.Name.UIApplicationDidEnterBackground]
+        for (index, name) in names.enumerated() {
+            let words = "Kept as the app leaves \(index) 12"
+            let id = 0x0A1B_1200 + UInt32(index)
+            let row = try live(words, id: id, from: Self.authorPeer, in: world)
+            let packet = try signature(by: authorSigner, author: Self.authorKey, id: id,
+                                       ts: UInt64(Date().timeIntervalSince1970) - 10, words: words, in: world.bed)
+            deliver(packet, from: Self.authorPeer, in: world)
+            XCTAssertEqual(keptCount(world), 1, name.rawValue)
+            XCTAssertNil(row.messageText?.authorSig, name.rawValue)
+
+            NotificationCenter.default.post(name: name, object: nil)
+            let leaving = keptCount(world)
+            let writtenSignature = row.messageText?.authorSig
+            NotificationCenter.default.post(name: .UIApplicationWillEnterForeground, object: nil)
+            NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
+            XCTAssertEqual(leaving, 0, "\(name.rawValue) did not write what was kept")
+            XCTAssertEqual(writtenSignature, OCTGroupLiveSignature.read(packet)?.signature, name.rawValue)
+        }
+    }
+
+    // MARK: - The paths
+
+    /// Rule 2: a 02 51 goes to the group: the private path of a member takes none.
+    func testASignatureOnThePrivatePathIsDropped() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let words = "Not by the private path 13"
+        let id: UInt32 = 0x0A1B_0013
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let packet = try signature(by: authorSigner, author: Self.authorKey, id: id,
+                                   ts: UInt64(Date().timeIntervalSince1970) - 10, words: words, in: world.bed)
+        world.groups.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: Self.authorPeer,
+                         data: packet)
+        XCTAssertEqual(keptCount(world), 0, "a signature came by the private path")
+        XCTAssertEqual(heldCount(world), 0)
+        flush(world)
+        XCTAssertNil(row.messageText?.authorSig)
+
+        deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+    }
+
+    /// Rule 5: a row of the history, a text or a file, keeps the key of the member whose packet stored it, in upper case;
+    /// nobody's when toxcore names no key for that member. A text that came live names no relayer.
+    func testARowOfTheHistoryKeepsTheMemberWhoRelayedIt() throws {
+        let world = try start()
+        let at = UInt32(Date().timeIntervalSince1970 - 600)
+        serve(Self.historyPacket(id: 0x0A1B_1401, author: Self.writerKey, at: at, name: "Writer",
+                                 text: "Relayed by a member 14"), from: Self.relayPeer, in: world)
+        serve(Self.historyPacket(id: 0x0A1B_1402, author: Self.writerKey, at: at + 1, name: "Writer",
+                                 text: "Relayed by a peer with no key 14"), from: Self.unknownPeer, in: world)
+        serve(Self.historyFilePacket(hash: String(repeating: "F14E", count: 16), author: Self.writerKey, at: at + 2,
+                                     name: "Writer", fileName: "salam-14.txt"), from: Self.relayPeer, in: world)
+
+        let relayed = try storedRow("Relayed by a member 14", in: world.bed.realmManager, chat: world.bed.chat)
+        XCTAssertTrue(relayed.groupHistorySync)
+        XCTAssertEqual(relayed.groupRelayerPubkey, Self.relayKey.uppercased())
+        let nobodys = try storedRow("Relayed by a peer with no key 14", in: world.bed.realmManager, chat: world.bed.chat)
+        XCTAssertNil(nobodys.groupRelayerPubkey)
+        let file = try XCTUnwrap(try rows(in: world.bed.realmManager, chat: world.bed.chat).first { $0.messageFile != nil },
+                                 "the relayed file was not stored")
+        XCTAssertEqual(file.groupRelayerPubkey, Self.relayKey.uppercased())
+
+        let came = try live("Came live 14", id: 0x0A1B_1404, from: Self.authorPeer, in: world)
+        XCTAssertFalse(came.groupHistorySync)
+        XCTAssertNil(came.groupRelayerPubkey)
+    }
+
+    // MARK: - The serves (rule 3) and a member who takes them (rule 4)
+
+    /// The serve of the 130 minutes writes what was kept first, then sends the author's signature of a member's row as
+    /// the author's 02 02 right before its 01 02: the author's key, the id, the kept time and signature, the name and the
+    /// words of the 01 02. A member who knows the author's key takes the row the relay serves as the author's; without
+    /// the 02 02 the same relay's row names nobody.
+    func testTheHistoryServesAKeptSignatureAsTheAuthorsSignedCopyBeforeTheRow() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let words = "Served with its signature 15"
+        let id: UInt32 = 0x0A1B_0015
+        let ts = UInt64(Date().timeIntervalSince1970) - 20
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let packet = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: words, in: world.bed)
+        deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+        XCTAssertNil(row.messageText?.authorSig)
+
+        world.groups.setupHistSyncIfNeeded()
+        let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
+        let packets = historyServe(world.bed.group)
+        XCTAssertEqual(keptCount(world), 0, "the serve did not write the signature kept before it")
+        XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts))
+        XCTAssertEqual(packets.filter { Self.signedCopy($0) != nil }.count, 1)
+        let copyAt = try XCTUnwrap(packets.firstIndex { Self.signedCopy($0) != nil }, "the serve sent no signed copy")
+        let rowAt = try XCTUnwrap(packets.firstIndex { Self.historyRow($0)?.words == words }, "the serve sent no row")
+        XCTAssertLessThan(copyAt, rowAt, "the signed copy went after its row")
+        try assertSignedCopy(packets[copyAt], of: packets[rowAt], id: id, ts: ts, words: words, sent: packet,
+                             in: world.bed)
+
+        // Another member's phone, which learned the author's key, takes what the relay serves.
+        let receiver = try secondDevice(of: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed,
+                            profile: receiver.realmManager)
+        receiver.groups.setupHistSyncIfNeeded()
+        let groupId = try world.bed.tox.groupChatIdHex(forGroupNumber: world.bed.group)
+        let redrawn = expectation(forNotification: Self.verdictStored, object: nil) { note in
+            return (note.object as? String)?.caseInsensitiveCompare(groupId) == .orderedSame
+        }
+        for served in packets {
+            receiver.groups.histSync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: Self.relayPeer,
+                                                                 data: served)
+        }
+        wait(for: [redrawn], timeout: 5)
+        let relayed = try storedRow(words, in: receiver.realmManager, chat: receiver.chat)
+        XCTAssertTrue(relayed.groupHistorySync)
+        XCTAssertEqual(relayed.groupRelayerPubkey, Self.relayKey.uppercased())
+        XCTAssertTrue(receiver.api.isGroupMessageAttributable(relayed, in: receiver.chat),
+                      "the author's signature did not name the row another member relayed")
+
+        let bare = "Served without a signature 15"
+        receiver.groups.histSync.handleIncomingPrivatePacket(
+            withGroupNumber: world.bed.group, peerId: Self.relayPeer,
+            data: Self.historyPacket(id: id + 1, author: Self.authorKey, at: UInt32(ts), name: "Author", text: bare))
+        let unsigned = try storedRow(bare, in: receiver.realmManager, chat: receiver.chat)
+        XCTAssertFalse(receiver.api.isGroupMessageAttributable(unsigned, in: receiver.chat),
+                       "a row another member relayed without the author's signature named the author")
+    }
+
+    /// The serve to a new member (docs/DESIGN-history-new-members.md rule 9) writes what was kept first, and sends the
+    /// author's signed copy of a member's row right before its 01 02.
+    func testTheServeOfANewMemberSendsAKeptSignatureRightBeforeTheRow() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let words = "For a new member 16"
+        let id: UInt32 = 0x0A1B_0016
+        let ts = UInt64(Date().timeIntervalSince1970) - 20
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let packet = try signature(by: authorSigner, author: Self.authorKey, id: id, ts: ts, words: words, in: world.bed)
+        deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertEqual(keptCount(world), 1)
+
+        world.groups.setupHistSyncIfNeeded()
+        world.groups.setupNewMemberHistoryIfNeeded()
+        let server = try XCTUnwrap(world.groups.memberHistoryServer)
+        try XCTUnwrap(server.prepareBlock)(world.bed.group)
+        XCTAssertEqual(keptCount(world), 0, "the serve did not write the signature kept before it")
+        XCTAssertEqual(row.messageText?.authorSig, OCTGroupLiveSignature.read(packet)?.signature)
+
+        let item = OCTNewMemberHistoryServeItem()
+        item.messageId = row.uniqueIdentifier
+        let packets = try XCTUnwrap(server.packetsBlock)(world.bed.group, item)
+        guard packets.count == 2 else {
+            return XCTFail("the serve sent \(packets.count) packets for the row, not its signed copy and the row")
+        }
+        XCTAssertNotNil(Self.signedCopy(packets[0]), "the signed copy did not go first")
+        XCTAssertEqual(Self.historyRow(packets[1])?.words, words)
+        try assertSignedCopy(packets[0], of: packets[1], id: id, ts: ts, words: words, sent: packet, in: world.bed)
+    }
+
+    // MARK: - The profile (rule 9)
+
+    /// A profile the app before wrote (schema 54) opens at the schema of today with its rows as they were, none with a
+    /// signature or a relayer; a row keeps them from then on.
+    func testAProfileOfSchema54OpensWithNoSignatureAndNoRelayer() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("live-signature-54-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("schema54.realm")
+        try writeSchema54Profile(at: url) { realm in
+            let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+            chat.uniqueIdentifier = "chat-54"
+            chat.isGroup = true
+            realm.add(chat)
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = "Relayed before 55"
+            text.messageId = 0x0A1B_0054
+            text.groupSenderPubkey = Self.authorKey
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.uniqueIdentifier = "row-54"
+            message.chatUniqueIdentifier = "chat-54"
+            message.dateInterval = 1_766_400_000
+            message.groupHistorySync = true
+            message.messageText = text
+            realm.add(message)
+        }
+
+        let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: url, encryptionKey: nil))
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 55)
+        let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
+        let found = try XCTUnwrap(manager.objects(with: messageClass,
+                                                  predicate: NSPredicate(format: "uniqueIdentifier == %@", "row-54")))
+        guard found.count == 1 else {
+            return XCTFail("the row of the profile of schema 54 is gone")
+        }
+        let row = unsafeBitCast(found.object(at: 0) as AnyObject, to: OCTMessageAbstract.self)
+        XCTAssertEqual(row.messageText?.text, "Relayed before 55")
+        XCTAssertTrue(row.groupHistorySync)
+        XCTAssertEqual(row.messageText?.authorSigTs, 0)
+        XCTAssertNil(row.messageText?.authorSig)
+        XCTAssertNil(row.groupRelayerPubkey)
+
+        let realm: RLMRealm = manager.realm
+        realm.beginWriteTransaction()
+        row.messageText?.authorSigTs = 1_766_400_000
+        row.messageText?.authorSig = Self.pattern
+        row.groupRelayerPubkey = Self.relayKey
+        try realm.commitWriteTransaction()
+        XCTAssertEqual(row.messageText?.authorSigTs, 1_766_400_000)
+        XCTAssertEqual(row.messageText?.authorSig, Self.pattern)
+        XCTAssertEqual(row.groupRelayerPubkey, Self.relayKey)
+    }
+
+    // MARK: - Helpers
+
+    /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another
+    /// member and the relay, in a public group (the history sync is for public groups only).
+    private struct World {
+        let bed: GroupTestBed
+        let tox: SignatureTox
+        let groups: OCTSubmanagerGroupsImpl
+
+        var api: OCTSubmanagerGroups {
+            // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
+            return groups as AnyObject as! OCTSubmanagerGroups
+        }
+    }
+
+    /// Another member's phone in the same group: a profile of its own and a submanager over it.
+    private struct Device {
+        let realmManager: OCTRealmManager
+        let chat: OCTChat
+        let groups: OCTSubmanagerGroupsImpl
+
+        var api: OCTSubmanagerGroups {
+            return groups as AnyObject as! OCTSubmanagerGroups
+        }
+    }
+
+    private func start(memberThere: Bool = true) throws -> World {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: .public)
+        beds.append(bed)
+        let members = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group),
+                                 peers: [
+                                     MembersTox.Peer(peerId: Self.authorPeer, key: Self.authorKey, name: "Author",
+                                                     role: .user, online: true),
+                                     MembersTox.Peer(peerId: Self.otherPeer, key: Self.otherKey, name: "Other",
+                                                     role: .user, online: true),
+                                     MembersTox.Peer(peerId: Self.relayPeer, key: Self.relayKey, name: "Relay",
+                                                     role: .user, online: true),
+                                 ])
+        let tox = SignatureTox(members: members)
+        tox.memberThere = memberThere
+        let groups = try submanager(over: tox, realmManager: bed.realmManager, folder: bed.directory)
+        return World(bed: bed, tox: tox, groups: groups)
+    }
+
+    /// The same group over the same Tox (the pre-image names the group), with a profile of its own.
+    private func secondDevice(of world: World) throws -> Device {
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(
+            databaseFileURL: world.bed.directory.appendingPathComponent("receiver.realm"), encryptionKey: nil))
+        kept.append(realmManager)
+        let chatIdHex = try world.bed.tox.groupChatIdHex(forGroupNumber: world.bed.group).uppercased()
+        let chat = realmManager.getOrCreateGroupChat(withGroupNumber: world.bed.group, chatIdHex: chatIdHex,
+                                                     groupName: "Tester 21.11", privacyState: .public)
+        let groups = try submanager(over: world.tox, realmManager: realmManager, folder: world.bed.directory)
+        return Device(realmManager: realmManager, chat: try XCTUnwrap(chat), groups: groups)
+    }
+
+    /// A groups submanager over `tox` and a profile. Its data source is weak: the test keeps it.
+    private func submanager(over tox: SignatureTox, realmManager: OCTRealmManager,
+                            folder: URL) throws -> OCTSubmanagerGroupsImpl {
+        let source = SignatureSource(tox: tox, realmManager: realmManager, folder: folder.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(source, forKey: "dataSource")
+        kept.append(source)
+        kept.append(groups)
+        return groups
+    }
+
+    /// This device saw `key` announce `signer` as its signing key in the bed's group a moment ago, as the directory of
+    /// keys keeps it (OCTNgcHskDirectory): in the bed's profile, or in `profile`.
+    private func learnSigningKey(of key: String, signer: Curve25519.Signing.PublicKey, in bed: GroupTestBed,
+                                 profile: OCTRealmManager? = nil) throws {
+        let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
+        let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        let record = recordClass.init(hskPub: signer.rawRepresentation, firstSeenMs: now - 60_000, lastSeenMs: now - 1_000)
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let rowKey = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: key))
+        let value = try XCTUnwrap(directoryClass.encodeRecord(record))
+        XCTAssertTrue((profile ?? bed.realmManager).setNgcValue(value, forKey: rowKey))
+    }
+
+    /// Our own signing key in the bed's group, which the submanager minted into the profile (OCTNgcHskStore).
+    private func ownSigningKey(in bed: GroupTestBed) throws -> Curve25519.Signing.PublicKey {
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let owner = String(bed.tox.userAddress.prefix(64)).lowercased()
+        let realmManager = bed.realmManager
+        let store = try GroupTestBed.appClass("OCTNgcHskStore", as: OCTNgcHskStore.Type.self)
+        var pub: NSData?
+        var sec: NSData?
+        XCTAssertTrue(store.ensureKeypair(groupId: groupId, ownerToxPub: owner,
+                                          get: { realmManager.ngcValue(forKey: $0) },
+                                          set: { realmManager.setNgcValue($1, forKey: $0) },
+                                          pub: &pub, sec: &sec), "the profile has no signing key of ours")
+        return try Curve25519.Signing.PublicKey(rawRepresentation: try XCTUnwrap(pub, "no signing key of ours") as Data)
+    }
+
+    /// A 02 51 of ours: our signature over our key in the group, its id, its time and `words`, and over nothing else.
+    private func assertOurs(_ sent: OCTGroupLiveSignaturePacket, words: String, in bed: GroupTestBed,
+                            file: StaticString = #filePath, line: UInt = #line) throws {
+        let ownKey = try ownSigningKey(in: bed)
+        let selfKey = try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group)
+        let signed = try preimage(author: selfKey, id: sent.messageId, ts: sent.timestamp, words: words, in: bed)
+        let anotherTime = try preimage(author: selfKey, id: sent.messageId, ts: sent.timestamp + 1, words: words, in: bed)
+        let otherWords = try preimage(author: selfKey, id: sent.messageId, ts: sent.timestamp, words: words + ".", in: bed)
+        XCTAssertTrue(ownKey.isValidSignature(sent.signature, for: signed), "our signature does not verify over our words",
+                      file: file, line: line)
+        XCTAssertFalse(ownKey.isValidSignature(sent.signature, for: anotherTime), "our signature verifies over another time",
+                       file: file, line: line)
+        XCTAssertFalse(ownKey.isValidSignature(sent.signature, for: otherWords), "our signature verifies over other words",
+                       file: file, line: line)
+    }
+
+    /// The author's signed copy a serve sent of the row `row`: the 02 02 of rule 3, which verifies under the author's key.
+    private func assertSignedCopy(_ packet: Data, of row: Data, id: UInt32, ts: UInt64, words: String, sent: Data,
+                                  in bed: GroupTestBed) throws {
+        let copy = try XCTUnwrap(Self.signedCopy(packet), "no signed copy")
+        let served = try XCTUnwrap(Self.historyRow(row), "no row of the history")
+        XCTAssertEqual(copy.id, id)
+        XCTAssertEqual(copy.author, Data(Self.hexBytes(Self.authorKey)))
+        XCTAssertEqual(copy.ts, ts)
+        XCTAssertEqual(copy.words, words)
+        XCTAssertEqual(copy.signature, OCTGroupLiveSignature.read(sent)?.signature)
+        XCTAssertEqual(served.id, id)
+        XCTAssertEqual(served.author, copy.author)
+        XCTAssertEqual(served.name, copy.name)
+        XCTAssertEqual(served.words, copy.words)
+        let signed = try preimage(author: Self.authorKey, id: copy.id, ts: copy.ts, words: copy.words, in: bed)
+        XCTAssertTrue(authorSigner.publicKey.isValidSignature(copy.signature, for: signed),
+                      "the signed copy does not verify under the author's key")
+    }
+
+    /// The packet 02 51 `signer` makes of the text `id` of `author` with `words`, its own row of it at `ts`.
+    private func signature(by signer: Curve25519.Signing.PrivateKey, author: String, id: UInt32, ts: UInt64,
+                           words: String, in bed: GroupTestBed) throws -> Data {
+        let signed = try signer.signature(for: try preimage(author: author, id: id, ts: ts, words: words, in: bed))
+        return try XCTUnwrap(OCTGroupLiveSignature.packet(messageId: id, timestamp: ts, signature: signed))
+    }
+
+    private func preimage(author: String, id: UInt32, ts: UInt64, words: String, in bed: GroupTestBed) throws -> Data {
+        let groupId = Data(Self.hexBytes(try bed.tox.groupChatIdHex(forGroupNumber: bed.group)))
+        return Self.preimage(groupId: groupId, author: Data(Self.hexBytes(author)), id: id, ts: ts, words: words)
+    }
+
+    /// Section 4.3: "KQ-HISTSYNC-1", the group's id, the author's key in the group, the message id, the time in 8 bytes
+    /// (all big-endian) and the SHA-256 of the words in UTF-8.
+    private static func preimage(groupId: Data, author: Data, id: UInt32, ts: UInt64, words: String) -> Data {
+        var bytes = [UInt8]("KQ-HISTSYNC-1".utf8)
+        bytes += [UInt8](groupId)
+        bytes += [UInt8](author)
+        bytes += bigEndian(id)
+        bytes += (0 ..< 8).map { UInt8(truncatingIfNeeded: ts >> UInt64(56 - 8 * $0)) }
+        bytes += [UInt8](SHA256.hash(data: Data(words.utf8)))
+        return Data(bytes)
+    }
+
+    /// A packet of `peer` to the group, as toxcore hands one to the submanager.
+    private func deliver(_ packet: Data, from peer: UInt32, in world: World) {
+        world.groups.tox(world.tox, groupCustomPacketWithGroupNumber: world.bed.group, peerId: peer, data: packet)
+    }
+
+    /// A text of `peer` to the group, as toxcore hands one to the submanager, and its row once it is there.
+    @discardableResult
+    private func live(_ words: String, id: UInt32, from peer: UInt32, in world: World) throws -> OCTMessageAbstract {
+        world.groups.tox(world.tox, groupMessage: words, type: .normal, groupNumber: world.bed.group, peerId: peer,
+                         messageId: id)
+        return try textRow(words, in: world.bed)
+    }
+
+    /// A packet of the history sync from `peer`, as the private path hands it to the sync the submanager sets up.
+    private func serve(_ packet: Data, from peer: UInt32, in world: World) {
+        world.groups.setupHistSyncIfNeeded()
+        world.groups.histSync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: peer, data: packet)
+    }
+
+    /// A 0x41 of the member with that peer number, as toxcore hands it to the submanager.
+    private func edit(_ id: UInt32, to words: String, at time: UInt32, from peer: UInt32, in world: World) {
+        let packet: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x41] + Self.bigEndian(id) + Self.bigEndian(time)
+            + Array(words.utf8)
+        XCTAssertTrue(world.groups.handleIncomingGroupEditPacket(withGroupNumber: world.bed.group, peerId: peer,
+                                                                 data: Data(packet)))
+    }
+
+    /// What is kept goes into the profile now, as the end of its window writes it.
+    private func flush(_ world: World) {
+        world.groups.writeKeptLiveSignatures()
+    }
+
+    private func keptCount(_ world: World) -> Int {
+        // NSUInteger of objcTox comes into Swift as UInt.
+        return Int(world.groups.liveSignatures?.keptCount() ?? 0)
+    }
+
+    private func heldCount(_ world: World) -> Int {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        return Int(world.groups.liveSignatures?.held(groupKey: world.bed.chat.uniqueIdentifier, nowMs: now) ?? 0)
+    }
+
+    private func waitForWire(_ count: Int, of entry: String, on tox: SignatureTox) {
+        let deadline = Date().addingTimeInterval(10)
+        while tox.wire.filter({ $0 == entry }).count < count, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 60)
+    }
+
+    /// The row of `text` in the bed's group, once it is there (the submanager writes it from its queues).
+    private func textRow(_ text: String, in bed: GroupTestBed) throws -> OCTMessageAbstract {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.text == %@",
+                                    bed.chat.uniqueIdentifier, text)
+        let deadline = Date().addingTimeInterval(10)
+        while true {
+            let rows = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: predicate))
+            if rows.count > 0 {
+                // The row is of the app's class: the test sees it through its own.
+                return unsafeBitCast(rows.object(at: rows.count - 1) as AnyObject, to: OCTMessageAbstract.self)
+            }
+            guard Date() < deadline else {
+                return try XCTUnwrap(nil as OCTMessageAbstract?, "no row of \(text)")
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
+    /// The messages of a group's chat in a profile, system lines left out.
+    private func rows(in realmManager: OCTRealmManager, chat: OCTChat) throws -> [OCTMessageAbstract] {
+        let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
+        let results = try XCTUnwrap(realmManager.objects(with: messageClass, predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO", chat.uniqueIdentifier)))
+        return (0 ..< results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    private func storedRow(_ words: String, in realmManager: OCTRealmManager, chat: OCTChat) throws -> OCTMessageAbstract {
+        return try XCTUnwrap(try rows(in: realmManager, chat: chat).first { $0.messageText?.text == words },
+                             "no row of \(words)")
+    }
+
+    /// What the profile's file holds of the rows: read by a Realm of another thread, which sees only what was committed.
+    private func onDisk(_ ids: [String],
+                        of realmManager: OCTRealmManager) throws -> [String: (ts: Int64, signature: Data?)] {
+        let configuration = realmManager.realm.configuration
+        let realmClass: AnyClass = try XCTUnwrap(NSClassFromString("RLMRealm"))
+        let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
+        let predicate = NSPredicate(format: "uniqueIdentifier IN %@", ids)
+        var read: [String: (ts: Int64, signature: Data?)] = [:]
+        let done = DispatchSemaphore(value: 0)
+        let reader = Thread {
+            autoreleasepool {
+                if let opened = (realmClass as AnyObject).perform(NSSelectorFromString("realmWithConfiguration:error:"),
+                                                                  with: configuration, with: nil)?.takeUnretainedValue(),
+                   let found = (messageClass as AnyObject).perform(NSSelectorFromString("objectsInRealm:withPredicate:"),
+                                                                   with: opened, with: predicate)?.takeUnretainedValue() {
+                    let results = unsafeBitCast(found, to: RLMResults<AnyObject>.self)
+                    for index in 0 ..< results.count {
+                        let row = unsafeBitCast(results.object(at: index) as AnyObject, to: OCTMessageAbstract.self)
+                        read[row.uniqueIdentifier] = (row.messageText?.authorSigTs ?? 0, row.messageText?.authorSig)
+                    }
+                }
+            }
+            done.signal()
+        }
+        reader.start()
+        XCTAssertEqual(done.wait(timeout: .now() + 30), .success, "the profile was not read from another thread")
+        return read
+    }
+
+    /// A profile as the app before wrote it (schema 54): today's classes without the author's signature on a text and
+    /// without the relayer on a row.
+    private func writeSchema54Profile(at url: URL, rows: (RLMRealm) throws -> Void) throws {
+        let todayURL = url.deletingLastPathComponent().appendingPathComponent("today.realm")
+        let today = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: todayURL, encryptionKey: nil))
+        let schema = today.realm.schema.copy() as AnyObject
+        let objectSchemas = try XCTUnwrap(schema.value(forKey: "objectSchema") as? [AnyObject])
+        let added: [(String, [String])] = [("OCTMessageText", ["authorSigTs", "authorSig"]),
+                                           ("OCTMessageAbstract", ["groupRelayerPubkey"])]
+        for (className, names) in added {
+            let objectSchema = try XCTUnwrap(objectSchemas.first {
+                ($0.value(forKey: "className") as? String) == className
+            })
+            let properties = try XCTUnwrap(objectSchema.value(forKey: "properties") as? [AnyObject])
+            let before = properties.filter { !names.contains(($0.value(forKey: "name") as? String) ?? "") }
+            XCTAssertEqual(before.count, properties.count - names.count, "today's \(className) has no \(names)")
+            objectSchema.setValue(before, forKey: "properties")
+        }
+
+        let configuration = try GroupTestBed.appClass("RLMRealmConfiguration", as: RLMRealmConfiguration.Type.self).default()
+        configuration.fileURL = url
+        configuration.schemaVersion = 54
+        configuration.deleteRealmIfMigrationNeeded = false
+        configuration.migrationBlock = nil
+        (configuration as AnyObject).setValue(schema, forKey: "customSchema")
+        let realmClass: AnyClass = try XCTUnwrap(NSClassFromString("RLMRealm"))
+        try autoreleasepool {
+            let opened = (realmClass as AnyObject).perform(NSSelectorFromString("realmWithConfiguration:error:"),
+                                                           with: configuration, with: nil)
+            let realm = unsafeBitCast(try XCTUnwrap(opened?.takeUnretainedValue(), "the profile of schema 54 did not open"),
+                                      to: RLMRealm.self)
+            realm.beginWriteTransaction()
+            do {
+                try rows(realm)
+            }
+            catch {
+                realm.cancelWriteTransaction()
+                throw error
+            }
+            try realm.commitWriteTransaction()
+        }
+    }
+
+    /// A message of the history sync (OCTNgcGroupHistSync, type 0x02): magic, layer 1, type 2, the message id, the
+    /// author's key, the time it was sent, the author's name in 25 bytes, the text.
+    private static func historyPacket(id: UInt32, author: String, at time: UInt32, name: String, text: String) -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02]
+        bytes += bigEndian(id)
+        bytes += hexBytes(author)
+        bytes += bigEndian(time)
+        let nameBytes = Array(name.utf8.prefix(25))
+        bytes += nameBytes + [UInt8](repeating: 0, count: 25 - nameBytes.count)
+        bytes += Array(text.utf8)
+        return Data(bytes)
+    }
+
+    /// A file of the history sync (type 0x03): magic, layer 1, type 3, the file's message id hash (32 bytes), the
+    /// author's key, the time it was sent, the author's name in 25 bytes, the file's name in 255, the file.
+    private static func historyFilePacket(hash: String, author: String, at time: UInt32, name: String,
+                                          fileName: String) -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x03]
+        bytes += hexBytes(hash)
+        bytes += hexBytes(author)
+        bytes += bigEndian(time)
+        let nameBytes = Array(name.utf8.prefix(25))
+        bytes += nameBytes + [UInt8](repeating: 0, count: 25 - nameBytes.count)
+        let fileNameBytes = Array(fileName.utf8.prefix(255))
+        bytes += fileNameBytes + [UInt8](repeating: 0, count: 255 - fileNameBytes.count)
+        bytes += Array("Peace be upon you".utf8)
+        return Data(bytes)
+    }
+
+    /// A row of the history as a serve sends it (01 02): its id, its author's key, its time, the name and the words.
+    private static func historyRow(_ packet: Data) -> (id: UInt32, author: Data, ts: UInt32, name: String,
+                                                       words: String)? {
+        let bytes = [UInt8](packet)
+        guard bytes.count > 73, bytes[0 ..< 8].elementsEqual([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02]) else {
+            return nil
+        }
+        return (id: number(bytes[8 ..< 12]), author: Data(bytes[12 ..< 44]), ts: number(bytes[44 ..< 48]),
+                name: name(bytes[48 ..< 73]), words: String(decoding: bytes[73...], as: UTF8.self))
+    }
+
+    /// An author's signed copy as a serve sends it (02 02): magic, 02 02, the id, the author's key, the time in 8 bytes,
+    /// the name in 25, the length of the words in 4, the words, the signature.
+    private static func signedCopy(_ packet: Data) -> (id: UInt32, author: Data, ts: UInt64, name: String, words: String,
+                                                       signature: Data)? {
+        let bytes = [UInt8](packet)
+        guard bytes.count >= 81 + 64, bytes[0 ..< 8].elementsEqual([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x02]) else {
+            return nil
+        }
+        let length = Int(number(bytes[77 ..< 81]))
+        guard bytes.count == 81 + length + 64 else {
+            return nil
+        }
+        let ts = bytes[44 ..< 52].reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        return (id: number(bytes[8 ..< 12]), author: Data(bytes[12 ..< 44]), ts: ts, name: name(bytes[52 ..< 77]),
+                words: String(decoding: bytes[81 ..< 81 + length], as: UTF8.self),
+                signature: Data(bytes[(81 + length)...]))
+    }
+
+    private static func number(_ bytes: ArraySlice<UInt8>) -> UInt32 {
+        return bytes.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+    }
+
+    private static func name(_ field: ArraySlice<UInt8>) -> String {
+        return String(decoding: field.prefix { $0 != 0 }, as: UTF8.self)
+    }
+
+    private static var repositoryRoot: URL {
+        return URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+    }
+
+    private static func sha256Hex(_ data: Data) -> String {
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// An array objcTox hands over, read through NSArray. Its objects can be of the app's copy of their class (objcTox
+    /// is in the test bundle as well, GroupTestBed.appClass), which a Swift array of the test's copy does not take: the
+    /// test stopped at its first element ("NSArray element failed to match the Swift Array Element type").
+    private static func objects<T: AnyObject>(_ array: [T], as type: T.Type) -> [T] {
+        let raw = array as NSArray
+        return (0 ..< raw.count).map { unsafeBitCast(raw.object(at: $0) as AnyObject, to: type) }
+    }
+
+    private static func bigEndian(_ value: UInt32) -> [UInt8] {
+        return [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)]
+    }
+
+    private static func hexBytes(_ hex: String) -> [UInt8] {
+        var bytes = [UInt8]()
+        var index = hex.startIndex
+        while index < hex.endIndex, let next = hex.index(index, offsetBy: 2, limitedBy: hex.endIndex) {
+            bytes.append(UInt8(hex[index ..< next], radix: 16) ?? 0)
+            index = next
+        }
+        return bytes
+    }
+}
+
+/// Stands in for OCTTox: the members (MembersTox), a group that is connected and reaches somebody while the member is
+/// there, and what goes to it: the texts toxcore takes, with the ids it gives them, and the packets 02 69, 01 41 and
+/// 02 51, the last kept for the test to read. Read from the tox queue: locked.
+private final class SignatureTox: NSObject {
+    private let members: MembersTox
+    private let lock = NSLock()
+    private var there = true
+    private var sent: [String] = []
+    private var signed: [Data] = []
+    private var lastId: UInt32 = 0x0BEE_0000
+
+    init(members: MembersTox) {
+        self.members = members
+        super.init()
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        return members
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || members.responds(to: aSelector)
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    var memberThere: Bool {
+        get { return locked { there } }
+        set { locked { there = newValue } }
+    }
+
+    var wire: [String] {
+        return locked { sent }
+    }
+
+    var signatures: [Data] {
+        return locked { signed }
+    }
+
+    var lastMessageId: UInt32 {
+        return locked { lastId }
+    }
+
+    @objc(groupConnectionStatusForGroupNumber:error:)
+    func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
+        return 1
+    }
+
+    /// You, and the three members while they are there.
+    @objc(groupPeerCountForGroupNumber:error:)
+    func groupPeerCount(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
+        return locked { there ? 4 : 1 }
+    }
+
+    @objc(groupSendMessage:type:groupNumber:messageId:error:)
+    func groupSendMessage(_ message: String,
+                          type: OCTToxMessageType,
+                          groupNumber: OCTToxGroupNumber,
+                          messageId: UnsafeMutablePointer<UInt32>?,
+                          error: NSErrorPointer) -> Bool {
+        let id: UInt32 = locked {
+            lastId += 1
+            sent.append("text \(message)")
+            return lastId
+        }
+        messageId?.pointee = id
+        return true
+    }
+
+    @objc(groupSendCustomPacket:groupNumber:lossless:error:)
+    func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        let bytes = [UInt8](data)
+        if OCTGroupLiveSignature.isLiveSignature(data) {
+            locked {
+                sent.append("02 51")
+                signed.append(data)
+            }
+        }
+        else if OCTGroupWrittenTime.isWrittenTime(data) {
+            locked { sent.append("02 69") }
+        }
+        else if bytes.count >= 8, bytes[6] == 0x01, bytes[7] == 0x41 {
+            locked { sent.append("01 41") }
+        }
+        return true
+    }
+}
+
+/// What the groups submanager asks its manager for (OCTSubmanagerDataSource): the stand-in for Tox, a profile, our own
+/// node online, and a folder of the test's own for the files the history brings (OCTFileStorageProtocol).
+private final class SignatureSource: NSObject {
+    private let tox: SignatureTox
+    private let realmManager: OCTRealmManager
+    private let folder: String
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: SignatureTox, realmManager: OCTRealmManager, folder: String) {
+        self.tox = tox
+        self.realmManager = realmManager
+        self.folder = folder
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return true
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject {
+        return self
+    }
+
+    @objc var pathForDownloadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForUploadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForTemporaryFilesDirectory: String {
+        return folder
+    }
+}

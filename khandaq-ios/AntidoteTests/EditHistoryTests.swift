@@ -325,8 +325,9 @@ final class EditHistoryTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        // 54 since a contact and a member keep whether they ask not to be shown online (OnlineSeenVectorsTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 54)
+        // 54 since a contact and a member keep whether they ask not to be shown online (OnlineSeenVectorsTests), 55 since a
+        // member's text keeps its author's signature and a row of the history who relayed it (GroupLiveSignatureTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 55)
         let rows = try messages(in: manager).sorted { $0.uniqueIdentifier < $1.uniqueIdentifier }
         XCTAssertEqual(rows.map { $0.messageText?.text }, ["Words 0", "Words 1"])
         XCTAssertEqual(rows.map { $0.edited }, [true, false])

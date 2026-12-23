@@ -87,6 +87,18 @@
 @property (nullable) NSString *groupSyncPeerKey2;
 @property (nullable) NSString *groupSyncPeerKey3;
 
+/**
+ * KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rules 2 and 9; schema 55): on a member's text that came
+ * live, the signature its author sent right after it (02 51), kept when it verified over these words with the key this
+ * device learned for that member (OCTNgcHskDirectory): the time the author's own row of the text holds, in whole
+ * seconds (the 8 bytes of the packet as they came, as Android keeps them in a long), and the 64 bytes of the signature.
+ * A serve of the row sends them as the author's 02 02 (rule 3). authorSig is nil, and authorSigTs 0, on every other row,
+ * and from an edit that changed the words until the author's signature of the new words comes
+ * (-[OCTMessageAbstract applyEditWithText:editedAt:]).
+ */
+@property int64_t authorSigTs;
+@property (nullable) NSData *authorSig;
+
 @end
 
 RLM_ARRAY_TYPE(OCTMessageText)

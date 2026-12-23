@@ -88,6 +88,13 @@ static NSString *const kVersionFirst = @"o";
         [self keepEarlierVersion:replaced];
     }
 
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 2): new words drop the signature their author
+    // sent of the old ones; the author's signature of the new words, right after the edit, is kept again.
+    if (! [replaced isEqualToString:text]) {
+        self.messageText.authorSigTs = 0;
+        self.messageText.authorSig = nil;
+    }
+
     self.messageText.text = text;
     self.edited = YES;
     self.editedTimestamp = editedAt;

@@ -1278,7 +1278,7 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
         return NO;
     } insertSyncedMessageBlock:^OCTMessageAbstract *(OCTChat *theChat, NSString *text, OCTToxMessageType type, uint32_t peerId,
                                                      NSString *peerName, NSString *senderPubkeyHex, uint32_t messageId,
-                                                     NSTimeInterval dateInterval) {
+                                                     NSTimeInterval dateInterval, NSString *relayerPubkeyHex) {
         return [realmManager addGroupSyncedMessageWithText:text
                                                       type:type
                                                       chat:theChat
@@ -1286,10 +1286,12 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
                                                   peerName:peerName
                                            senderPubkeyHex:senderPubkeyHex
                                                  messageId:(OCTToxMessageId)messageId
-                                              dateInterval:dateInterval];
+                                              dateInterval:dateInterval
+                                          relayerPubkeyHex:relayerPubkeyHex];
     } insertSyncedFileBlock:^OCTMessageAbstract *(OCTChat *theChat, NSString *fileName, NSString *filePath, uint64_t fileSize,
                                                   NSString *fileUTI, uint32_t peerId, NSString *peerName,
-                                                  NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval) {
+                                                  NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval,
+                                                  NSString *relayerPubkeyHex) {
         return [realmManager addGroupSyncedMessageWithFileName:fileName
                                                       fileSize:fileSize
                                                       filePath:filePath
@@ -1300,7 +1302,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
                                                senderPubkeyHex:senderPubkeyHex
                                                        fileUTI:fileUTI
                                              groupMsgIdHashHex:msgIdHashHex
-                                                  dateInterval:dateInterval];
+                                                  dateInterval:dateInterval
+                                              relayerPubkeyHex:relayerPubkeyHex];
     } incomingFilesDirectoryBlock:^NSString *(uint32_t groupNumber) {
         return directory;
     } fileUTIBlock:^NSString *(NSString *fileName) {
@@ -1382,11 +1385,12 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
         return NO;
     } insertSyncedMessageBlock:^OCTMessageAbstract *(OCTChat *theChat, NSString *text, OCTToxMessageType type, uint32_t peerId,
                                                      NSString *peerName, NSString *senderPubkeyHex, uint32_t messageId,
-                                                     NSTimeInterval dateInterval) {
+                                                     NSTimeInterval dateInterval, NSString *relayerPubkeyHex) {
         return nil;
     } insertSyncedFileBlock:^OCTMessageAbstract *(OCTChat *theChat, NSString *fileName, NSString *filePath, uint64_t fileSize,
                                                   NSString *fileUTI, uint32_t peerId, NSString *peerName,
-                                                  NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval) {
+                                                  NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval,
+                                                  NSString *relayerPubkeyHex) {
         return nil;
     } incomingFilesDirectoryBlock:^NSString *(uint32_t groupNumber) {
         return @"";

@@ -847,8 +847,9 @@ final class ContactIdTests: XCTestCase {
         // since the marks of the chat list (ChatBadgesTests), 50 since a row a backup restored is marked
         // (ProfileBackupHistoryTests), 51 since a message keeps its end (AutoDeleteEngineTests), 52 since a group keeps its
         // photo (GroupPhotoStoreTests), 53 since a message keeps the words its edits replaced (EditHistoryTests), 54 since
-        // a contact and a member keep whether they ask not to be shown online (OnlineSeenVectorsTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 54)
+        // a contact and a member keep whether they ask not to be shown online (OnlineSeenVectorsTests), 55 since a member's
+        // text keeps its author's signature and a row of the history who relayed it (GroupLiveSignatureTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 55)
         let row = try XCTUnwrap(contactRow(vectorKey, in: manager), "the contact of the profile of schema 46 is gone")
         XCTAssertEqual(row.value(forKey: "uniqueIdentifier") as? String, "friend-46")
         XCTAssertEqual(row.value(forKey: "nickname") as? String, "Amina")

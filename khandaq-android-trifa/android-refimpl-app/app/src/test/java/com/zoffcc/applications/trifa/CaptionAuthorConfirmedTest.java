@@ -11,6 +11,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.zoffcc.applications.trifa.MediaAlbumTest.ALBUM;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.item;
@@ -21,6 +22,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_S
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -32,6 +34,8 @@ import static org.junit.Assert.assertTrue;
 public class CaptionAuthorConfirmedTest
 {
     private static final String MEMBER = "0B7A";
+    /** The member that relayed rows of the history (GRP-29). */
+    private static final String RELAYER = "D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4";
     private static final long T0 = 1_795_000_000_000L; // 2026-11-18, milliseconds
     /** Past the 90 s an album waits for its items. */
     private static final long NOW = T0 + 600_000L;
@@ -114,6 +118,42 @@ public class CaptionAuthorConfirmedTest
         assertEquals(1, whole.grids.size());
         assertEquals(2, whole.grids.get(0).cells.size());
         assertEquals(-1L, whole.grids.get(0).caption);
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): rows that name nobody are one album, and
+     * take the words after it as its caption, when one member relayed them all, whatever the case of the key it was
+     * kept in. A key that is no key keeps no member: such words are no caption, as before.
+     */
+    @Test
+    public void rows_that_name_nobody_are_one_through_the_member_that_relayed_them_all()
+    {
+        final int nobody = TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        final GroupMessage first = via(photo(0, nobody), RELAYER.toLowerCase(Locale.ROOT));
+        final GroupMessage words = via(words(nobody), RELAYER);
+        final MediaAlbum.Assembly one = albums(first, via(photo(1, nobody), RELAYER), words);
+        assertEquals(1, one.grids.size());
+        assertEquals(2, one.grids.get(0).cells.size());
+        assertEquals(words.id, one.grids.get(0).caption);
+        assertEquals(RELAYER, ChatCaptionHelper.relayer_of(first));
+        assertTrue(ChatCaptionHelper.same_proof(first, words));
+
+        final GroupMessage broken = via(words(nobody), "-1");
+        assertNull(ChatCaptionHelper.relayer_of(broken));
+        assertFalse(ChatCaptionHelper.same_proof(first, broken));
+        final MediaAlbum.Assembly without =
+                albums(via(photo(0, nobody), RELAYER), via(photo(1, nobody), RELAYER), broken);
+        assertEquals(1, without.grids.size());
+        assertEquals(-1L, without.grids.get(0).caption);
+
+        // A row of its author for certain claims them through nobody, whoever relayed it.
+        assertNull(ChatCaptionHelper.relayer_of(via(words(TRIFA_SYNC_TYPE_NGC_PEERS.value), RELAYER)));
+    }
+
+    private static GroupMessage via(final GroupMessage m, final String relayer)
+    {
+        m.tox_group_peer_pubkey_syncer_01 = relayer;
+        return m;
     }
 
     @Test

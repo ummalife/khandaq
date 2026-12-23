@@ -56,6 +56,9 @@ public class ReplyCaptionTest
     private static final long T0 = 1_795_000_000_000L; // 2026-11-18, milliseconds
     private static final String A = key("A1");
     private static final String B = key("B2");
+    /** Members who relayed rows of the history ("via" of the cases of "relayed"). */
+    private static final String Z = key("D4");
+    private static final String W = key("E5");
     static final String ME = key("C3");
     static final String SEA = "The sea this morning";
 
@@ -123,6 +126,18 @@ public class ReplyCaptionTest
     public void every_case_of_the_late_captions() throws Exception
     {
         everyCase("late");
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): rows the history of a group brought, each
+     * with the member that relayed it: a picture and its words that nobody confirmed are one when they claim one
+     * author through one member, and so are the items of an album; a row that names its author and one that names
+     * nobody never are, and two that name their author are one whoever relayed them.
+     */
+    @Test
+    public void every_case_of_the_relayed_rows() throws Exception
+    {
+        everyCase("relayed");
     }
 
     /**
@@ -208,7 +223,7 @@ public class ReplyCaptionTest
                 final String said = chat.reply(id).previewText;
                 if (ask.get("quotes").isJsonNull())
                 {
-                    assertEquals(says + " Row " + id, chat.label(id), said);
+                    assertEquals(says + " Row " + id, chat.label(id, shownBy), said);
                 }
                 else
                 {
@@ -441,8 +456,11 @@ public class ReplyCaptionTest
             return begun;
         }
 
-        /** What a quote says of a file that has no caption. */
-        String label(final long id)
+        /**
+         * What a quote says of a file that has no caption: the label of its album when the case shows its items as one
+         * ("shownBy": the items of an album that nobody confirmed, through two members, are photos of their own).
+         */
+        String label(final long id, final Map<Long, Long> shownBy)
         {
             final JsonObject row = row(id);
             if (row.has("album"))
@@ -451,7 +469,8 @@ public class ReplyCaptionTest
                 for (final JsonElement e : log)
                 {
                     final JsonObject other = e.getAsJsonObject();
-                    items += (!"text".equals(other.get("kind").getAsString()) && other.has("album")) ? 1 : 0;
+                    final boolean item = !"text".equals(other.get("kind").getAsString()) && other.has("album");
+                    items += (item && shownBy.get(number(other, "row")).equals(shownBy.get(id))) ? 1 : 0;
                 }
                 if (items > 1)
                 {
@@ -514,6 +533,11 @@ public class ReplyCaptionTest
         if (!row.get("confirmed").getAsBoolean())
         {
             m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        }
+        // KHANDAQ (GRP-29): the member that relayed a row of the history, as the phone keeps it; null for none kept.
+        if (row.has("via") && !row.get("via").isJsonNull())
+        {
+            m.tox_group_peer_pubkey_syncer_01 = keyOf(row.get("via").getAsString());
         }
         if (row.has("album") && !text)
         {
@@ -609,7 +633,19 @@ public class ReplyCaptionTest
 
     private static String keyOf(final String author)
     {
-        return "me".equals(author) ? ME : "A".equals(author) ? A : B;
+        switch (author)
+        {
+            case "me":
+                return ME;
+            case "A":
+                return A;
+            case "Z":
+                return Z;
+            case "W":
+                return W;
+            default:
+                return B;
+        }
     }
 
     private static String key(final String pair)

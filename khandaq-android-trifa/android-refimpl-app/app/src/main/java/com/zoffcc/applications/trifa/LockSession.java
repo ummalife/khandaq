@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 
@@ -1029,6 +1030,17 @@ final class LockSession
         {
             return false;
         }
-        return next.renameTo(target);
+        // KHANDAQ (lock, 23.12.2026): an atomic move is rename(2) on Android, as File.renameTo was, and replaces
+        // the file there; on Windows renameTo replaces none, so the JVM tests there could not write it twice.
+        try
+        {
+            Files.move(next.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                       StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
     }
 }

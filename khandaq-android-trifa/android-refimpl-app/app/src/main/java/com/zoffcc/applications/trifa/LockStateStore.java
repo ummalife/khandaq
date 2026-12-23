@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.Key;
 import java.security.KeyStore;
 
@@ -148,7 +149,18 @@ final class LockStateStore
         {
             return false;
         }
-        return next.renameTo(file);
+        // KHANDAQ (lock, 23.12.2026): an atomic move is rename(2) on Android, as File.renameTo was, and replaces
+        // the file there; on Windows renameTo replaces none, so the JVM tests there could not write it twice.
+        try
+        {
+            Files.move(next.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                       StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
     }
 
     // ---- this phone's clocks (section 6) ----

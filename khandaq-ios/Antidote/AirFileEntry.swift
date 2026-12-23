@@ -789,7 +789,7 @@ final class AirFileRowView: UIView {
         if let spokenNote = spokenNote, !spokenNote.isEmpty {
             parts.append(spokenNote)
         }
-        return parts.joined(separator: ", ")
+        return parts.joined(separator: SpokenJoin.current.parts)
     }
 
     private func isGlyph(_ action: AirFileAction) -> Bool {

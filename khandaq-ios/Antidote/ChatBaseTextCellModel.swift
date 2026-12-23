@@ -99,7 +99,7 @@ struct AirReactionChip: Equatable {
             return text
         }
         let names = faces.map { $0.isYou ? String(localized: "air_you") : NameDisplay.spokenName($0.name) }
-        return ([emoji] + names).joined(separator: ", ")
+        return ([emoji] + names).joined(separator: SpokenJoin.current.parts)
     }
 
     /// KHANDAQ (inbox #172): the words on the chip: the emoji alone where the faces stand in place of the count.

@@ -701,7 +701,7 @@ final class AirSettingRow: UIControl {
         accessibilityLabel = titleLabel.text
         let count = counter?.countText
         accessibilityValue = [valueLabel.text, count, detailLabel.text].compactMap { $0 }.filter { !$0.isEmpty }
-            .joined(separator: ", ")
+            .joined(separator: SpokenJoin.current.parts)
     }
 }
 

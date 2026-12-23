@@ -715,7 +715,7 @@ final class AirEntryTextCell: ChatBaseTextCell {
         if let spoken = entry.status.spokenText, entry.isOutgoing {
             value.append(spoken)
         }
-        spokenValue = value.joined(separator: ", ")
+        spokenValue = value.joined(separator: SpokenJoin.current.parts)
     }
 
     override func prepareForReuse() {

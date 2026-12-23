@@ -279,7 +279,7 @@ extension ChatListCell {
         get {
             var label = nicknameLabel.text ?? ""
             if let presence = presenceLabel.text, !presence.isEmpty {
-                label += ", " + presence
+                label += SpokenJoin.current.parts + presence
             }
 
             return label
@@ -297,7 +297,7 @@ extension ChatListCell {
             if !atFlag.isHidden, let model = shownModel {
                 parts.append(String(localized: "air_badge_mentions_a11y", model.mentionCount))
             }
-            return parts.joined(separator: ", ")
+            return parts.joined(separator: SpokenJoin.current.parts)
         }
         set {}
     }

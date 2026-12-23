@@ -348,7 +348,7 @@ final class AirSettingsProfileCard: UIView {
 
     private func updateAccessibility() {
         owner.accessibilityLabel = [AirSelfView.spokenYou(name), stateLabel.text ?? ""].filter { !$0.isEmpty }
-            .joined(separator: ", ")
+            .joined(separator: SpokenJoin.current.parts)
     }
 
     @objc private func ownerTapped() {

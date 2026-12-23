@@ -513,8 +513,9 @@ final class MediaAlbumTileView: UIControl {
     }
 
     private func refreshSpokenText() {
+        let join = SpokenJoin.current
         let what = String(localized: model.isVideo ? "media_label_video" : "media_label_photo")
-        accessibilityLabel = model.isEmpty ? place : what + ", " + place
+        accessibilityLabel = model.isEmpty ? place : what + join.parts + place
         let note: String?
         switch model.state {
             case _ where model.isEmpty:
@@ -531,7 +532,7 @@ final class MediaAlbumTileView: UIControl {
                 note = nil
         }
         let spoken = [note, model.isEmpty ? nil : model.previewOnlyNote].compactMap { $0 }
-        accessibilityValue = spoken.isEmpty ? nil : spoken.joined(separator: ", ")
+        accessibilityValue = spoken.isEmpty ? nil : spoken.joined(separator: join.parts)
         accessibilityTraits = model.isEmpty ? UIAccessibilityTraitNone : UIAccessibilityTraitButton
         // Its mark of Send again may stand under a plate (the line, the time); VoiceOver offers it all the same.
         if model.state == .cancelled, model.retryHandle != nil {

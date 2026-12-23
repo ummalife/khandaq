@@ -1387,7 +1387,8 @@ final class AirContactRow: UIControl {
         }
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
-        accessibilityLabel = words.isEmpty ? NameDisplay.isolate(person.name) : NameDisplay.isolate(person.name) + ", " + words
+        accessibilityLabel = words.isEmpty ? NameDisplay.isolate(person.name)
+            : NameDisplay.isolate(person.name) + SpokenJoin.current.parts + words
         accessibilityIdentifier = "air.contacts.person"
     }
 

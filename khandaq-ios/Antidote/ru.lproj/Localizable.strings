@@ -1248,6 +1248,10 @@
 "air_voice_position" = "Позиция воспроизведения";
 "air_voice_position_format" = "%1$@ из %2$@";
 "air_tray_file_format" = "%1$@, %2$@";
+/* KHANDAQ (accessibility B, APP-12, docs/SPOKEN.md): what VoiceOver hears between the parts of one text of the app, taken from these formats as the text between their two places (SpokenJoin): between the parts of a list ("Amina, online"), between a label and what it labels ("Pinned: See you at five"), and between two sentences. Each language writes them with its own punctuation, as it writes its other formats of two parts. */
+"air_spoken_parts_format" = "%1$@, %2$@";
+"air_spoken_label_format" = "%1$@: %2$@";
+"air_spoken_sentences_format" = "%1$@. %2$@";
 
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Звонок, %@";

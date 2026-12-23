@@ -31,7 +31,7 @@ final class ChatCircleCell: ChatGenericFileCell {
     override var ownAttachmentSpokenText: String? {
         var words = VideoMessageWords.spoken(lengthMs: lengthMs, from: incoming ? spokenFrom : nil)
         if circleView.unread {
-            words += ", " + String(localized: "video_message_not_played")
+            words += SpokenJoin.current.parts + String(localized: "video_message_not_played")
         }
         return words
     }

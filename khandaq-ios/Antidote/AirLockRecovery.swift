@@ -41,7 +41,7 @@ final class AirRecoveryKeyController: AirScrollController {
         // Read out group by group, each character on its own.
         key.accessibilityLabel = String(localized: "air_lock_recovery_title")
         key.accessibilityValue = text.split(separator: "-").map { $0.map(String.init).joined(separator: " ") }
-            .joined(separator: ", ")
+            .joined(separator: SpokenJoin.current.parts)
         let kept = AirButton(style: .ink, title: String(localized: "air_lock_recovery_kept"))
         kept.accessibilityIdentifier = "air.lock.recovery.kept"
         kept.onTap { [weak self] in

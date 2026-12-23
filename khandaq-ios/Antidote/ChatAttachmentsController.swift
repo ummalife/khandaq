@@ -856,7 +856,7 @@ final class ChatGalleryTitleView: UIView {
     override var accessibilityLabel: String? {
         get {
             let lines = [title.text, subtitle.text].compactMap { $0 }.filter { !$0.isEmpty }
-            return lines.isEmpty ? nil : lines.joined(separator: ", ")
+            return lines.isEmpty ? nil : lines.joined(separator: SpokenJoin.current.parts)
         }
         set {}
     }

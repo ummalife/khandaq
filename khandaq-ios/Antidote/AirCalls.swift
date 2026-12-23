@@ -1424,7 +1424,8 @@ class AirCallEntryCell: ChatMovableDateCell {
         canBeCopied = false
         canBeReacted = false
         accessibilityLabel = AirBubbleEntry.spokenLabel(model)
-        accessibilityValue = [transcriptMarksSpoken, words].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityValue = [transcriptMarksSpoken, words].compactMap { $0 }.filter { !$0.isEmpty }
+            .joined(separator: SpokenJoin.current.parts)
     }
 
     override func createViews() {

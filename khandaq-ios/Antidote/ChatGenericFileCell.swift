@@ -802,7 +802,7 @@ private extension ChatGenericFileCell {
             value.append(spoken)
         }
         summaryElement.accessibilityLabel = AirBubbleEntry.spokenLabel(model)
-        summaryElement.accessibilityValue = value.filter { !$0.isEmpty }.joined(separator: ", ")
+        summaryElement.accessibilityValue = value.filter { !$0.isEmpty }.joined(separator: SpokenJoin.current.parts)
         summaryElement.accessibilityTraits = state == .done && !model.isVoiceMessage ? UIAccessibilityTraitButton : UIAccessibilityTraitNone
     }
 }

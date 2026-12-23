@@ -153,10 +153,11 @@ enum AirCallsHistoryRows {
 
     /// What VoiceOver says of a row, in reading order: the name isolated (docs/NAMES.md 6.2), the words, the length,
     /// the time; an empty part is left out.
-    static func spoken(name: String?, words: String, length: String?, time: String) -> String {
+    static func spoken(name: String?, words: String, length: String?, time: String,
+                       join: SpokenJoin = .current) -> String {
         return [NameDisplay.spokenName(name), words, length ?? "", time]
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .joined(separator: ", ")
+            .joined(separator: join.parts)
     }
 
     /// What the tab says while it has no entry.

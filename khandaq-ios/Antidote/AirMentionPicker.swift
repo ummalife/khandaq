@@ -233,7 +233,8 @@ final class AirMentionRow: UIControl {
         nameLabel.text = member.name
         handleLabel.text = handle
         accessibilityLabel = member.name
-        accessibilityValue = member.showsOnline ? handle + ", " + String(localized: "air_reach_live") : handle
+        accessibilityValue = member.showsOnline
+            ? handle + SpokenJoin.current.parts + String(localized: "air_reach_live") : handle
     }
 }
 

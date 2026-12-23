@@ -78,7 +78,8 @@ final class AppDigitsTests: XCTestCase {
 
         let section = AirSectionHeaderView(reuseIdentifier: nil)
         section.configure(kind: .live, title: "Online", count: 12, animated: false)
-        XCTAssertEqual(section.accessibilityLabel, "Online, ١٢")
+        // The title and its count with the comma of Arabic (docs/SPOKEN.md).
+        XCTAssertEqual(section.accessibilityLabel, "Online\u{060C} ١٢")
     }
 
     /// What comes into our words as text stays as it is: a name, a file name, a code; a member's stand-in name keeps its

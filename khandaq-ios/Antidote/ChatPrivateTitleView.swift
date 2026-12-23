@@ -592,7 +592,7 @@ final class ChatPrivateTitleView: UIControl {
         accessibilityLabel = name
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): "Auto-delete: 1 week" after the presence.
         let spoken = autoDeletePeriod > 0 ? AutoDeleteWords.spoken(autoDeletePeriod) : ""
-        let value = [presence, spoken].filter { !$0.isEmpty }.joined(separator: ", ")
+        let value = [presence, spoken].filter { !$0.isEmpty }.joined(separator: SpokenJoin.current.parts)
         accessibilityValue = value.isEmpty ? nil : value
         nameTraits = opensDossier ? UIAccessibilityTraitButton : UIAccessibilityTraitHeader
         // While the way back stands the title is only the container of "Back" and the name (TitleNameElement), which has

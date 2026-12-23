@@ -895,9 +895,9 @@ enum AirInviteList {
 
     /// What VoiceOver hears after the name: the line under it, and "online" where that line says something else of a
     /// contact with the online dot (a member of the group).
-    static func spokenNote(for candidate: AirInviteCandidate) -> String? {
+    static func spokenNote(for candidate: AirInviteCandidate, join: SpokenJoin = .current) -> String? {
         let words = [note(for: candidate), candidate.isOnline ? String(localized: "air_reach_live") : nil].compactMap { $0 }
-        return words.isEmpty ? nil : words.joined(separator: ", ")
+        return words.isEmpty ? nil : words.joined(separator: join.parts)
     }
 }
 

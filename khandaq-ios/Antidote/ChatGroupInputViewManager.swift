@@ -42,6 +42,9 @@ class ChatGroupInputViewManager: NSObject {
         return session
     }()
     fileprivate var voiceHold = VoiceHoldGate()
+    /// KHANDAQ (task 48): the draft is written once the field rests, as in a chat with a person (ChatTypingPause), not
+    /// at each character.
+    fileprivate let typingPause = ChatTypingPause()
 
     var outgoingTextComposer: ((String) -> String)?
     /// KHANDAQ (28.11.2026): the caption of media: the block of the members it mentions, never a reply's header, which
@@ -91,6 +94,28 @@ class ChatGroupInputViewManager: NSObject {
         inputView.onPasteImages = { [weak self] images in
             self?.presentMediaPreview(items: images.map { .image($0, fileName: nil) })
         }
+    }
+
+    deinit {
+        // KHANDAQ (task 48): a draft typed less than the pause ago is written as the field goes.
+        if typingPause.isWaiting {
+            saveEnteredText()
+        }
+    }
+
+    /// The draft of the group, what the field holds, written now: once the field rests (ChatTypingPause), as the screen
+    /// leaves (ChatGroupController), after a send. Nothing waits for the pause after it.
+    func saveEnteredText() {
+        typingPause.stop()
+        // KHANDAQ (task 48): written once the field rests, the draft may come after the group was left or deleted, or
+        // after the profile's managers or the field went (all held weakly): a field gone leaves the draft written
+        // before it, as in a chat with a person.
+        // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
+        guard let submanagerObjects = submanagerObjects, !chat.isInvalidated,
+              let text = messageEditor?.draftWhileEditing ?? inputView?.text else {
+            return
+        }
+        submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 }
 
@@ -266,7 +291,10 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewTextDidChange(_ view: ChatInputView) {
-        saveEnteredText()
+        // KHANDAQ (task 48): written once the field rests (saveEnteredText), not at each character.
+        typingPause.restart { [weak self] in
+            self?.saveEnteredText()
+        }
     }
 }
 
@@ -956,12 +984,6 @@ private extension ChatGroupInputViewManager {
                 completion(granted)
             }
         }
-    }
-
-    func saveEnteredText() {
-        // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
-        let text = messageEditor?.draftWhileEditing ?? inputView?.text ?? ""
-        submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 }
 

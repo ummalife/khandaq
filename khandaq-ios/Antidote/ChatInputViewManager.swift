@@ -10,8 +10,62 @@ import PhotosUI
 import UIKit
 import os
 
-fileprivate struct Constants {
-    static let inactivityTimeout = 4.0
+/// KHANDAQ (task 48): the pause in typing after which the draft of a chat's field is written, and "not typing" goes in
+/// a chat with a person: 4 s after the field last changed, or as soon as the app leaves the screen, as it may be ended
+/// while away. A send and the screen leaving write the draft themselves and stop the pause. A group wrote its draft at
+/// every character, a write of the profile each, and every write of an encrypted profile keeps more of its file
+/// decrypted in the app's memory. Main thread.
+final class ChatTypingPause {
+    /// How long the field stays as it is before its draft is written.
+    static let seconds: TimeInterval = 4
+
+    private var timer: Timer?
+    private var ended: (() -> Void)?
+    private var observers: [NSObjectProtocol] = []
+
+    init() {
+        let center = NotificationCenter.default
+        for name in [Notification.Name.UIApplicationWillResignActive, .UIApplicationDidEnterBackground] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.endNow()
+            })
+        }
+    }
+
+    deinit {
+        timer?.invalidate()
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    /// Whether the field changed since the pause last ended or stopped: its draft is not written yet.
+    var isWaiting: Bool {
+        return ended != nil
+    }
+
+    /// The field changed: `ended` runs once it stays as it is for `seconds`, or as the app leaves the screen.
+    func restart(_ ended: @escaping () -> Void) {
+        timer?.invalidate()
+        self.ended = ended
+        timer = Timer.scheduledTimer(timeInterval: ChatTypingPause.seconds, closure: { [weak self] _ in
+            self?.endNow()
+        }, repeats: false)
+    }
+
+    /// What waits for the pause runs now, once.
+    func endNow() {
+        guard let ended = ended else {
+            return
+        }
+        stop()
+        ended()
+    }
+
+    /// Nothing waits for the pause any more.
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        ended = nil
+    }
 }
 
 fileprivate let videoSendQueue = DispatchQueue(label: "khandaq.video.send", qos: .userInitiated)
@@ -39,7 +93,7 @@ class ChatInputViewManager: NSObject {
 
     fileprivate weak var presentingViewController: UIViewController!
 
-    fileprivate var inactivityTimer: Timer?
+    fileprivate let typingPause = ChatTypingPause()
     /// KHANDAQ (review 0.2.56): the video this chat prepares, by its entry (VideoPreparationBoard, MED-14) and its
     /// preparation. The preprocessor and the board serve every chat: this one stops and takes away only its own.
     fileprivate var videoSend: (banner: Int, preparation: Int)?
@@ -283,11 +337,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
            AirTypingGate.mayAnnounce(typingOn: UserDefaultsManager().sendTypingIndicator, isSaved: chat.isSavedMessages) {
             try? submanagerChats.setIsTyping(true, in: chat)
         }
-        inactivityTimer?.invalidate()
-
-        inactivityTimer = Timer.scheduledTimer(timeInterval: Constants.inactivityTimeout, closure: {[weak self] _ -> Void in
+        typingPause.restart { [weak self] in
             self?.endUserInteraction()
-        }, repeats: false)
+        }
     }
 
     // KHANDAQ (#15): hold-to-record voice for 1:1 chats (mirrors the group input bar).
@@ -488,7 +540,7 @@ extension ChatInputViewManager: PHPickerViewControllerDelegate {
 
 extension ChatInputViewManager {
     func endUserInteraction() {
-        inactivityTimer?.invalidate()
+        typingPause.stop()
         // After the contact is removed from the conversation the chat is gone from Realm.
         guard !chat.isInvalidated else {
             return

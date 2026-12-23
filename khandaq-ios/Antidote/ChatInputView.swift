@@ -251,7 +251,7 @@ class ChatInputView: UIView {
     fileprivate var topBorder: UIView!
     fileprivate var emojiButton: UIButton!
     fileprivate var cameraButton: UIButton!
-    fileprivate var voiceButton: UIButton!
+    fileprivate var voiceButton: ChatVoiceButton!
     fileprivate var textView: UITextView!
     fileprivate var sendButton: UIButton!
     fileprivate var recordingBar: UIView!
@@ -515,14 +515,29 @@ extension ChatInputView {
     /// KHANDAQ (UX-1, MED-05): a tap on the microphone, shorter than the hold, records hands-free, as a slide up
     /// does: the bar's Send, Pause and Cancel finish it. It used to say only that the button is to be held.
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): where circles can be recorded, the tap switches the button
-    /// between the microphone and the camera, with a light tick; a screen reader's double tap records at once, locked,
-    /// and its action switches.
+    /// between the microphone and the camera, with a light tick. KHANDAQ (accessibility I-01, 23.12.2026): this is a
+    /// touch, a finger's or one a tool makes; an activation through accessibility, no touch, records
+    /// (recordByActivation).
     @objc func voiceButtonTapped() {
-        guard videoMessagesEnabled, !UIAccessibilityIsVoiceOverRunning() else {
+        guard videoMessagesEnabled else {
             beginLockedRecording()
             return
         }
         switchRecordingKind()
+    }
+
+    /// KHANDAQ (accessibility I-01, 23.12.2026; docs/VIDEO-MESSAGES.md section 1): an activation of the button through
+    /// accessibility, no touch (accessibilityActivate: VoiceOver's double tap, and the assistive technologies that
+    /// activate a control through it), records at once, locked, what the button shows, as a click that is no touch
+    /// does on Android and Enter, Space and a screen reader do on the desktop; an action of the button records the
+    /// kind it names (`video`). Before, only VoiceOver's double tap recorded: another activation switched the button
+    /// and recorded nothing without a hold. A button that is hidden or takes nothing records nothing: false.
+    fileprivate func recordByActivation(video: Bool? = nil) -> Bool {
+        guard voiceButton.isEnabled, !voiceButton.isHidden else {
+            return false
+        }
+        beginLockedRecording(video: video)
+        return true
     }
 
     /// The button records the other kind now, and keeps it on this device.
@@ -557,7 +572,16 @@ extension ChatInputView {
         }
         voiceButton.accessibilityLabel = voiceButtonLabel
         let switchName = String(localized: recordsVideo ? "video_message_switch_to_voice" : "video_message_switch_to_video")
+        // KHANDAQ (accessibility I-01, 23.12.2026): each kind is recorded at once, locked, by an action of its own,
+        // whatever the button shows, for the assistive technologies that offer a control's actions (VoiceOver's
+        // Actions rotor among them); the last switches the button.
         voiceButton.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: String(localized: "voice_message_record")) { [weak self] _ in
+                return self?.recordByActivation(video: false) ?? false
+            },
+            UIAccessibilityCustomAction(name: String(localized: "video_message_record")) { [weak self] _ in
+                return self?.recordByActivation(video: true) ?? false
+            },
             UIAccessibilityCustomAction(name: switchName, target: self, selector: #selector(ChatInputView.switchRecordingKindAction)),
         ]
         if voiceButton.showsLargeContentViewer {
@@ -894,7 +918,10 @@ private extension ChatInputView {
         cameraButton.isHidden = true
         addSubview(cameraButton)
 
-        voiceButton = UIButton()
+        voiceButton = ChatVoiceButton()
+        voiceButton.activates = { [weak self] in
+            return self?.recordByActivation() ?? false
+        }
         if #available(iOS 13.0, *) {
             voiceButton.setImage(UIImage(systemName: "mic.fill"), for: .normal)
         } else {
@@ -1880,5 +1907,19 @@ final class AirSendPlateView: UIView {
             $0.size.equalTo(KQSize.control)
         }
         return plate
+    }
+}
+
+/// KHANDAQ (accessibility I-01, 23.12.2026): the microphone of the field, whose activation through accessibility, no
+/// touch, is the field's to answer (ChatInputView.recordByActivation); a touch stays the button's own.
+final class ChatVoiceButton: UIButton {
+    /// What an activation through accessibility does; true when it was done. Otherwise, or without it, UIKit's.
+    var activates: (() -> Bool)?
+
+    override func accessibilityActivate() -> Bool {
+        if let activates = activates, activates() {
+            return true
+        }
+        return super.accessibilityActivate()
     }
 }

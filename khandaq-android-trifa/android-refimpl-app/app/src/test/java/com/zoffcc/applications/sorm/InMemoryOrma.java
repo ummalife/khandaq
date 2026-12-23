@@ -35,6 +35,12 @@ public class InMemoryOrma extends OrmaDatabase
     public final Rows<FileDB> files = new Rows<>(FileDB.class, "id");
     /** The where clause of every read of Message, as sorm wrote it, in their order: for a test of how it reads. */
     public final List<String> messageReads = Collections.synchronizedList(new ArrayList<>());
+    /**
+     * Every read of GroupMessage in their order, each term with its value, then its order and its limit
+     * ({@code group_identifier=... and sent_timestamp>... | order by sent_timestamp DESC | limit 9}): for a test of
+     * what a read asks of the database.
+     */
+    public final List<String> groupMessageReads = Collections.synchronizedList(new ArrayList<>());
 
     public InMemoryOrma()
     {
@@ -60,6 +66,7 @@ public class InMemoryOrma extends OrmaDatabase
         @Override
         public List<GroupMessage> toList()
         {
+            groupMessageReads.add(groupMessages.describe(sql_where, bind_where_vars, sql_orderby, sql_limit));
             return groupMessages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
@@ -613,6 +620,20 @@ public class InMemoryOrma extends OrmaDatabase
                 out.add(copy(found.get(i)));
             }
             return out;
+        }
+
+        /** A read as {@link #groupMessageReads} lists it. */
+        String describe(final String where, final List<OrmaBindvar> whereVars, final String orderBy, final String limit)
+        {
+            final StringBuilder out = new StringBuilder();
+            for (final Term t : terms(where, whereVars))
+            {
+                out.append(out.length() == 0 ? "" : " and ").append(t.column.getName())
+                   .append(t.op.startsWith("IS") || t.op.endsWith("LIKE") ? " " + t.op + " " : t.op)
+                   .append(t.value == null ? "" : String.valueOf(t.value));
+            }
+            return out + " | " + ((orderBy == null) ? "" : orderBy.trim().replaceAll("\\s+", " ")) + " | "
+                   + ((limit == null) ? "" : limit.trim().replaceAll("\\s+", " "));
         }
 
         synchronized void execute(final Mode mode, final String where, final List<OrmaBindvar> whereVars,

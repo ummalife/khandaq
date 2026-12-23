@@ -75,20 +75,22 @@ final class NgcHistoryRequestPolicy
      */
     static boolean allowRequest(final String groupIdentifier, final String peerPubkey, final long nowMs)
     {
-        return claim(LAST_SERVED_MS, REQUEST_COOLDOWN_MS, groupIdentifier, peerPubkey, nowMs);
+        return claim(LAST_SERVED_MS, REQUEST_COOLDOWN_MS, groupIdentifier, peerPubkey, nowMs, true);
     }
 
     /**
      * KHANDAQ (docs/NETWORK.md C6 rule 36): claims the right to send one long part of a serve, as
      * {@link #allowRequest} claims a serve; a long request within the 20 s gets its long part alone.
+     * A full map is not cleared here, which would give every member tracked another long part at once:
+     * those whose 30 minutes are over make room, and while none are, a member not tracked gets none.
      */
     static boolean allowLongPart(final String groupIdentifier, final String peerPubkey, final long nowMs)
     {
-        return claim(LAST_LONG_PART_MS, LONG_PART_GAP_MS, groupIdentifier, peerPubkey, nowMs);
+        return claim(LAST_LONG_PART_MS, LONG_PART_GAP_MS, groupIdentifier, peerPubkey, nowMs, false);
     }
 
     private static boolean claim(final Map<String, Long> lastMs, final long gapMs, final String groupIdentifier,
-                                 final String peerPubkey, final long nowMs)
+                                 final String peerPubkey, final long nowMs, final boolean clearWhenFull)
     {
         final String k = key(groupIdentifier, peerPubkey);
         if (k == null)
@@ -112,7 +114,18 @@ final class NgcHistoryRequestPolicy
 
         if (lastMs.size() >= MAX_TRACKED_REQUESTERS && !lastMs.containsKey(k))
         {
-            lastMs.clear();
+            if (clearWhenFull)
+            {
+                lastMs.clear();
+            }
+            else
+            {
+                lastMs.values().removeIf(v -> v == null || nowMs - v < 0L || nowMs - v >= gapMs);
+                if (lastMs.size() >= MAX_TRACKED_REQUESTERS)
+                {
+                    return false;
+                }
+            }
         }
         lastMs.put(k, nowMs);
         return true;

@@ -14068,13 +14068,28 @@ public class HelperGroup
                     // minutes, written after this device first saw the member.
                     final GroupPeerDB asker_row = serves_long
                             ? lookup_group_peer_by_pubkey(group_identifier, peer_pubkey) : null;
-                    final NgcHistoryCatchUp.LongPart long_part = (asker_row == null) ? NgcHistoryCatchUp.LongPart.NONE
+                    // Read only when they can be there: none of a member never seen, or seen first within the 130
+                    // minutes. The database gives the newest rows of text and file after the later of since and the
+                    // first sight, first-hand, not the member's own, NgcHistoryCatchUp.LONG_PART_READ of them at most;
+                    // longPart checks each row again.
+                    final long long_from = (asker_row == null) ? 0L
+                            : Math.max(long_since * 1000L, asker_row.first_join_timestamp);
+                    final NgcHistoryCatchUp.LongPart long_part =
+                            (asker_row == null || asker_row.first_join_timestamp <= 0L || long_from >= sync_from_ts)
+                            ? NgcHistoryCatchUp.LongPart.NONE
                             : NgcHistoryCatchUp.longPart(orma.selectFromGroupMessage()
                                                                  .group_identifierEq(group_identifier)
                                                                  .private_messageEq(0)
                                                                  .tox_group_peer_pubkeyNotEq("-1")
-                                                                 .sent_timestampGt(long_since * 1000L)
+                                                                 .tox_group_peer_pubkeyNotEq(peer_pubkey)
+                                                                 .was_syncedEq(false)
+                                                                 .TRIFA_MESSAGE_TYPEGe(TRIFA_MSG_TYPE_TEXT.value)
+                                                                 .TRIFA_MESSAGE_TYPELe(TRIFA_MSG_FILE.value)
+                                                                 .sent_timestampGt(long_from)
                                                                  .sent_timestampLe(sync_from_ts)
+                                                                 .orderBySent_timestampDesc()
+                                                                 .orderByIdDesc()
+                                                                 .limit(NgcHistoryCatchUp.LONG_PART_READ)
                                                                  .toList(),
                                                          long_since, serve_ms, asker_row.first_join_timestamp,
                                                          peer_pubkey, NgcHistoryCatchUp.APP);

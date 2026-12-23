@@ -109,6 +109,31 @@ public class NgcHistoryRequestPolicyTest
         assertFalse(NgcHistoryRequestPolicy.allowRequest(GROUP, "fresh-peer", T0 + 1));
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 36): a full map of long parts is not cleared, which would give each member
+     * in it another long part at once; those whose 30 minutes are over make room, and while none are, a member not
+     * in it gets none.
+     */
+    @Test
+    public void aFullMapOfLongPartsGivesNoneAgainWithinTheirThirtyMinutes()
+    {
+        assertTrue(NgcHistoryRequestPolicy.allowLongPart(GROUP, PEER_A, T0));
+        for (int i = 1; i < NgcHistoryRequestPolicy.MAX_TRACKED_REQUESTERS; i++)
+        {
+            assertTrue(NgcHistoryRequestPolicy.allowLongPart(GROUP, "peer" + i, T0 + 60_000L));
+        }
+        assertFalse(NgcHistoryRequestPolicy.allowLongPart(GROUP, "fresh-peer", T0 + 120_000L));
+        assertFalse(NgcHistoryRequestPolicy.allowLongPart(GROUP, PEER_A, T0 + 120_000L));
+        assertFalse(NgcHistoryRequestPolicy.allowLongPart(GROUP, "peer1", T0 + 120_000L));
+        // The 30 minutes of the first are over: its place goes to the next member, and none to another.
+        final long later = T0 + NgcHistoryRequestPolicy.LONG_PART_GAP_MS;
+        assertTrue(NgcHistoryRequestPolicy.allowLongPart(GROUP, "fresh-peer", later));
+        assertFalse(NgcHistoryRequestPolicy.allowLongPart(GROUP, PEER_B, later));
+        assertFalse(NgcHistoryRequestPolicy.allowLongPart(GROUP, "peer1", later));
+        // The serve's own map is apart from it.
+        assertTrue(NgcHistoryRequestPolicy.allowRequest(GROUP, PEER_B, later));
+    }
+
     @Test
     public void pruningRemovesOnlyExpiredEntries()
     {

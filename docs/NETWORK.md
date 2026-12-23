@@ -694,7 +694,14 @@ signed:
     request in `ngc_histsync_vectors.py` (DESIGN-ngc-signed-history-sync.md section 9, 23.12.2026).
     Known: Android set `first_join_timestamp` also when a member was muted, or taken from toxcore's
     saved peers, before this device ever saw it; from 23.12.2026 such a member keeps 0 until it is
-    seen. A time set that way cannot be told from a seen one and is kept.
+    seen. A time set that way cannot be told from a seen one and is kept. Known too: for a long part
+    Android reads nothing of a member never seen or seen first within the 130 minutes, and else at
+    most the 2000 newest rows of text and file after the later of `since` and the member's first
+    sight, first-hand and not the asker's own (`NgcHistoryCatchUp.LONG_PART_READ`, 4 times its 500
+    texts); of a day with more such rows, those before them do not go, even when the rows these 2000
+    leave fill neither the 500 texts nor the 512 KiB. Android keeps the time of the last long part
+    for at most 2000 members, once per group each; while all 2000 are within their 30 minutes, any
+    other member gets no long part.
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |

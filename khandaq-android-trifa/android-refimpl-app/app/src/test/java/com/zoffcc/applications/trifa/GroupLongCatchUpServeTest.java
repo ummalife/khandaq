@@ -13,6 +13,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,12 +28,13 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (docs/NETWORK.md C6 rules 35 and 36): the long part of a serve as HelperGroup.sync_group_message_history sends
- * it, its database included (InMemoryOrma), with toxcore the stand-in GroupHistoryPrivacyTest.Tox. After the 130
+ * KHANDAQ (docs/NETWORK.md C6 rules 35 and 36): the long part of a serve as HelperGroup.sync_group_message_history
+ * sends it, its database included (InMemoryOrma), with toxcore the stand-in GroupHistoryPrivacyTest.Tox. After the 130
  * minutes, the rows the member missed, newest first: a text with its 02 02 right before its 01 02, a file as its signed
  * record alone; nothing unsigned, edited, private, of the member's own, or written before this device first saw it, and
- * nothing to a member it never saw. One long part in 30 minutes, alone within the 20 s of the last serve. Which rows a
- * long part holds, case by case, is NgcHistoryCatchUpTest's.
+ * nothing to a member it never saw. One long part in 30 minutes, alone within the 20 s of the last serve. Its rows are
+ * read only when there can be some, and at most the 2000 newest that it may hold. Which rows a long part holds, case by
+ * case, is NgcHistoryCatchUpTest's.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupHistoryPrivacyTest.Tox.class})
@@ -205,6 +207,88 @@ public class GroupLongCatchUpServeTest
     }
 
     @Test
+    public void a_long_part_is_not_read_for_a_member_never_seen() throws Exception
+    {
+        seen(0L);
+        askLong();
+        assertEquals(Arrays.asList("01 02 " + id(RECENT)), served(1));
+        assertEquals(Collections.emptyList(), longPartReads());
+    }
+
+    @Test
+    public void a_long_part_is_not_read_for_a_member_first_seen_within_the_130_minutes() throws Exception
+    {
+        seen(now - HOUR_MS);
+        askLong();
+        assertEquals(Arrays.asList("01 02 " + id(RECENT)), served(1));
+        assertEquals(Collections.emptyList(), longPartReads());
+    }
+
+    @Test
+    public void a_long_part_is_not_read_for_a_since_within_the_130_minutes() throws Exception
+    {
+        seen(now - 2L * DAY_MS);
+        HelperGroup.sync_group_message_history(GroupHistoryPrivacyTest.Tox.group, ASKER, (now - HOUR_MS) / 1000L);
+        assertEquals(Arrays.asList("01 02 " + id(RECENT)), served(1));
+        assertEquals(Collections.emptyList(), longPartReads());
+    }
+
+    @Test
+    public void a_long_part_reads_from_since_the_2000_newest_rows_of_text_and_file_first_hand_not_the_asker_s()
+            throws Exception
+    {
+        seen(now - 2L * DAY_MS);
+        askLong();
+        served(4);
+        final List<String> reads = longPartReads();
+        assertEquals(1, reads.size());
+        final String read = reads.get(0);
+        assertTrue(read, read.contains(" and tox_group_peer_pubkey<>-1 and tox_group_peer_pubkey<>" + ASKER_KEY
+                                       + " and was_synced=false and TRIFA_MESSAGE_TYPE>=0 and TRIFA_MESSAGE_TYPE<=1"
+                                       + " and sent_timestamp>" + (now / 1000L - DAY_MS / 1000L) * 1000L
+                                       + " and sent_timestamp<="));
+        assertTrue(read, read.endsWith(" | order by sent_timestamp DESC , id DESC | limit 2000"));
+        assertEquals(2000, NgcHistoryCatchUp.LONG_PART_READ);
+    }
+
+    @Test
+    public void a_long_part_reads_from_the_first_sight_when_it_is_later_than_since() throws Exception
+    {
+        final long firstSeen = now - 3L * HOUR_MS - 15L * MINUTE_MS;
+        seen(firstSeen);
+        askLong();
+        served(3);
+        final List<String> reads = longPartReads();
+        assertEquals(1, reads.size());
+        assertTrue(reads.get(0), reads.get(0).contains(" and sent_timestamp>" + firstSeen + " and sent_timestamp<="));
+    }
+
+    @Test
+    public void the_rows_its_read_leaves_out_take_no_place_of_the_2000() throws Exception
+    {
+        seen(now - 2L * DAY_MS);
+        // Newer than the long part's text: as many rows as it reads each of the asker's own, second-hand, and of
+        // neither text nor file; older: as many texts nobody signed, which it reads and leaves out.
+        for (int i = 0; i < NgcHistoryCatchUp.LONG_PART_READ; i++)
+        {
+            final long newer = 2L * HOUR_MS + 30L * MINUTE_MS + i;
+            db.insertIntoGroupMessage(text(0x0D000000 + i, ASKER_KEY, newer, true));
+            final GroupMessage relayed = text(0x0E000000 + i, AUTHOR_KEY, newer, true);
+            relayed.was_synced = true;
+            db.insertIntoGroupMessage(relayed);
+            final GroupMessage other = text(0x0F000000 + i, AUTHOR_KEY, newer, true);
+            other.TRIFA_MESSAGE_TYPE = 2;
+            db.insertIntoGroupMessage(other);
+            db.insertIntoGroupMessage(text(0x0B000000 + i, AUTHOR_KEY, 10L * HOUR_MS + i, false));
+        }
+        askLong();
+        assertEquals(Arrays.asList("01 02 " + id(RECENT),
+                                   "02 02 " + id(THREE_HOURS), "01 02 " + id(THREE_HOURS),
+                                   "02 53 signed 33"),
+                     served(4));
+    }
+
+    @Test
     public void a_plain_request_gets_the_130_minutes_alone() throws Exception
     {
         seen(now - 2L * DAY_MS);
@@ -250,6 +334,23 @@ public class GroupLongCatchUpServeTest
     private void askLong()
     {
         HelperGroup.sync_group_message_history(GroupHistoryPrivacyTest.Tox.group, ASKER, now / 1000L - DAY_MS / 1000L);
+    }
+
+    /** The reads of the database for a long part: the only ones bounded by the 130 minutes from above. */
+    private List<String> longPartReads()
+    {
+        final List<String> out = new ArrayList<>();
+        synchronized (db.groupMessageReads)
+        {
+            for (final String read : db.groupMessageReads)
+            {
+                if (read.contains(" and sent_timestamp<="))
+                {
+                    out.add(read);
+                }
+            }
+        }
+        return out;
     }
 
     /** When this device first saw the asker in the group, 0 for never. */

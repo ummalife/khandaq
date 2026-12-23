@@ -70,6 +70,12 @@ final class NgcHistoryCatchUp
     /** The texts of a long part, and the bytes of their 01 02 and 02 02 (rule 36). */
     static final int LONG_ROWS = 500;
     static final long LONG_BYTES = 512L * 1024L;
+    /**
+     * The rows a server reads for a long part, newest first: 4 times its texts, for them, the records of at most 64
+     * files (GroupFileRecordServer.ofServe, with the 130 minutes) and the rows its checks leave out (unsigned, edited,
+     * ending). Of a busier day the rows before them do not go (rule 36, known).
+     */
+    static final int LONG_PART_READ = 4 * LONG_ROWS;
     /** The bytes of a 01 02 before its text (HelperGroup.send_ngch_syncmsg). */
     static final int TEXT_RECORD_HEADER = 6 + 1 + 1 + 4 + 32 + 4 + 25;
 

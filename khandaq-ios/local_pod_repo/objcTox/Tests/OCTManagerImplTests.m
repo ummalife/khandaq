@@ -68,7 +68,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 @interface OCTManagerImplTests : XCTestCase
 
 @property (strong, nonatomic) OCTManagerImpl *manager;
-@property (nonatomic, assign) id mockedCallManager;
+@property (strong, nonatomic) id mockedCallManager;
 @property (strong, nonatomic) id tox;
 @property (strong, nonatomic) id toxAV;
 
@@ -90,7 +90,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                attributes:nil
                                                     error:nil];
 
+    // KHANDAQ (pod tests, 23.12.2026): no manager of these tests makes a calls submanager (+alloc gives nil): a real
+    // one looks for the camera when it is set up and deactivates the audio session when it goes. Only createManager
+    // stubbed it before.
     self.mockedCallManager = OCMClassMock([OCTSubmanagerCallsImpl class]);
+    OCMStub([self.mockedCallManager alloc]).andReturn(nil);
 
     self.tox = OCMClassMock([OCTTox class]);
     OCMStub([self.tox alloc]).andReturn(self.tox);
@@ -102,21 +106,27 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCMStub([self.toxAV alloc]).andReturn(self.toxAV);
     OCMStub([self.toxAV initWithTox:[OCMArg any] error:[OCMArg anyObjectRef]]).andReturn(self.toxAV);
 
-    id data = OCMClassMock([NSData class]);
-
-    OCMStub([data writeToFile:[OCMArg any] options:NSDataWritingAtomic error:[OCMArg anyObjectRef]]).andReturn(YES);
-    OCMStub([self.tox save]).andReturn(data);
+    // KHANDAQ (pod tests, 23.12.2026): NSData is not class-mocked any more. Its -save stub never answered (OCMock takes
+    // the first stub that matches, the one above), and the mock, kept by the tox mock and never stopped, left NSData's
+    // metaclass swapped for the rest of the process and swapped it again at every setUp, while the queues of earlier
+    // managers still sent NSData class messages: the likely cause of the "no class for metaclass" that stopped the run
+    // in testToxEncryption.
 }
 
 - (void)tearDown
 {
+    // KHANDAQ (pod tests, 23.12.2026): the manager is let go of before any mock stops. The tox mock keeps it (it holds
+    // the arguments of the calls it saw, the manager as the tox's delegate among them), so it goes inside the mock's
+    // stopMocking, while the mock still answers the -stop of its dealloc. Stopped first, the mock threw in that
+    // dealloc, which failed the test and leaked the manager, its submanagers and the mocks into the tests after it.
+    self.manager = nil;
+
     [self.tox stopMocking];
     self.tox = nil;
 
     [self.toxAV stopMocking];
     self.toxAV = nil;
 
-    self.manager = nil;
     [self.mockedCallManager stopMocking];
     self.mockedCallManager = nil;
 
@@ -159,8 +169,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     [self.tox stopMocking];
     self.tox = nil;
 
-    OCTManagerConfiguration *configuration = [OCTManagerConfiguration defaultConfiguration];
-    configuration.fileStorage = [self temporaryFileStorage];
+    OCTManagerConfiguration *configuration = [self heldNetworkConfiguration];
     __block NSString *userAddress;
 
     {
@@ -262,8 +271,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     [self.tox stopMocking];
     self.tox = nil;
 
-    OCTManagerConfiguration *configuration = [OCTManagerConfiguration defaultConfiguration];
-    configuration.fileStorage = [self temporaryFileStorage];
+    OCTManagerConfiguration *configuration = [self heldNetworkConfiguration];
 
     XCTestExpectation *expectation = [self expectationWithDescription:@"expectation"];
 
@@ -514,7 +522,6 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
 - (void)createManager
 {
-    OCMStub([[self.mockedCallManager alloc] initWithTox:[OCMArg anyPointer]]).andReturn(nil);
     OCTManagerConfiguration *configuration = [OCTManagerConfiguration defaultConfiguration];
 
     configuration.fileStorage = [self temporaryFileStorage];
@@ -528,6 +535,21 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     } failureBlock:nil];
 
     [self waitForExpectationsWithTimeout:2.0 handler:nil];
+}
+
+/// KHANDAQ (pod tests, 23.12.2026): for a manager over a real tox. Not a packet leaves: UDP, the local network and hole
+/// punching are off (toxcore opens no socket and looks for no peer on the LAN), and the network is held (its loop never
+/// runs and no bootstrap pass is made), as OCTManagerConfiguration asks networkHeld to be set.
+- (OCTManagerConfiguration *)heldNetworkConfiguration
+{
+    OCTManagerConfiguration *configuration = [OCTManagerConfiguration defaultConfiguration];
+    configuration.fileStorage = [self temporaryFileStorage];
+    configuration.options.udpEnabled = NO;
+    configuration.options.localDiscoveryEnabled = NO;
+    configuration.options.holePunchingEnabled = NO;
+    configuration.networkHeld = YES;
+
+    return configuration;
 }
 
 - (OCTDefaultFileStorage *)temporaryFileStorage

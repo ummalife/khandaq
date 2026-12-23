@@ -96,6 +96,8 @@ static NSData *OCTResumeTestsContent(void)
 /// The id passed with each offer of a data file, NSNull for none.
 - (NSArray *)offeredIds;
 - (NSArray<NSData *> *)sentChunks;
+/// The lossless packets to the friend (the asks to offer a file again): kept here, as no toxcore is under this tox.
+- (NSArray<NSData *> *)sentPackets;
 
 @end
 
@@ -105,6 +107,7 @@ static NSData *OCTResumeTestsContent(void)
     NSMutableArray<NSString *> *_events;
     NSMutableArray *_offeredIds;
     NSMutableArray<NSData *> *_sentChunks;
+    NSMutableArray<NSData *> *_sentPackets;
     OCTToxFileNumber _nextFileNumber;
 }
 
@@ -119,6 +122,7 @@ static NSData *OCTResumeTestsContent(void)
     _events = [NSMutableArray new];
     _offeredIds = [NSMutableArray new];
     _sentChunks = [NSMutableArray new];
+    _sentPackets = [NSMutableArray new];
     return self;
 }
 
@@ -150,6 +154,13 @@ static NSData *OCTResumeTestsContent(void)
     }
 }
 
+- (NSArray<NSData *> *)sentPackets
+{
+    @synchronized(self) {
+        return [_sentPackets copy];
+    }
+}
+
 - (void)record:(NSString *)event
 {
     @synchronized(self) {
@@ -165,6 +176,19 @@ static NSData *OCTResumeTestsContent(void)
 - (OCTToxConnectionStatus)friendConnectionStatusWithFriendNumber:(OCTToxFriendNumber)friendNumber error:(NSError **)error
 {
     return self.friendStatus;
+}
+
+// KHANDAQ (pod tests, 23.12.2026): Download again on a file of theirs asks them to offer it again with a lossless
+// packet (docs/LARGE-FILES.md section 10). The real method hands it to toxcore, which this tox does not have.
+- (BOOL)sendLosslessPacketWithFriendNumber:(OCTToxFriendNumber)friendNumber bytes:(NSData *)bytes error:(NSError **)error
+{
+    if (friendNumber != kResumeTestsFriendNumber || self.friendStatus == OCTToxConnectionStatusNone) {
+        return NO;
+    }
+    @synchronized(self) {
+        [_sentPackets addObject:[bytes copy] ?: [NSData data]];
+    }
+    return YES;
 }
 
 - (OCTToxFileNumber)fileSendWithFriendNumber:(OCTToxFriendNumber)friendNumber
@@ -1386,7 +1410,7 @@ static NSData *OCTResumeTestsContent(void)
 
 #pragma mark - A profile of schema 43
 
-- (void)testAProfileOfSchema43OpensAt44AndKeepsItsFiles
+- (void)testAProfileOfSchema43OpensAtTheCurrentSchemaAndKeepsItsFiles
 {
     NSURL *url = [NSURL fileURLWithPath:[self.root stringByAppendingPathComponent:@"schema43.realm"]];
     NSString *fileMessageId = [[NSUUID UUID] UUIDString];
@@ -1395,15 +1419,18 @@ static NSData *OCTResumeTestsContent(void)
     [self writeSchema43ProfileAtURL:url fileMessageId:fileMessageId textMessageId:textMessageId fileIdHex:fileIdHex];
     XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], 43u);
 
-    // Another profile is open in this process first, as after switching profiles or logging in again.
-    XCTAssertNotNil([[OCTRealmManager alloc] initWithDatabaseFileURL:[NSURL fileURLWithPath:[self.root stringByAppendingPathComponent:@"other.realm"]]
-                                                       encryptionKey:nil]);
+    // Another profile is open in this process first, as after switching profiles or logging in again. Made new, it is
+    // at the current schema, the one the old profile must reach (44 brought the columns of the file resume).
+    NSURL *otherURL = [NSURL fileURLWithPath:[self.root stringByAppendingPathComponent:@"other.realm"]];
+    XCTAssertNotNil([[OCTRealmManager alloc] initWithDatabaseFileURL:otherURL encryptionKey:nil]);
+    const uint64_t currentSchema = [RLMRealm schemaVersionAtURL:otherURL encryptionKey:nil error:nil];
+    XCTAssertGreaterThanOrEqual(currentSchema, 44u);
 
     __weak RLMRealm *migratedRealm = nil;
     @autoreleasepool {
         OCTRealmManager *manager = [[OCTRealmManager alloc] initWithDatabaseFileURL:url encryptionKey:nil];
         migratedRealm = manager.realm;
-        XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], 44u);
+        XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], currentSchema);
 
         OCTFriend *friend = [manager friendWithPublicKey:self.tox.friendKey];
         XCTAssertNotNil(friend, @"the profile was emptied instead of migrated");

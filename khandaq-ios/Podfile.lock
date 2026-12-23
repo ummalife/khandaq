@@ -77,6 +77,14 @@ PODS:
     - Realm (= 10.36.0)
     - toxcore (~> 0.2.19)
     - TPCircularBuffer (~> 0.0.1)
+  - objcTox/Tests (0.9.18):
+    - CocoaLumberjack (= 1.9.2)
+    - Firebase/Messaging (~> 8.15.0)
+    - OCMock (~> 3.9)
+    - Realm (= 10.36.0)
+    - toxcore (~> 0.2.19)
+    - TPCircularBuffer (~> 0.0.1)
+  - OCMock (3.9.4)
   - PromisesObjC (2.4.0)
   - RBBAnimation (0.4.0)
   - Realm (10.36.0):
@@ -105,6 +113,7 @@ DEPENDENCIES:
   - libsodium (from `local_pod_repo/libsodium/libsodium.podspec`)
   - LNNotificationsUI (from `https://github.com/LeoNatan/LNNotificationsUI.git`, commit `3f75043fc6e77b4180b76cb6cfff4faa506ab9fc`)
   - objcTox (from `local_pod_repo/objcTox/`)
+  - objcTox/Tests (from `local_pod_repo/objcTox/`)
   - SDCAlertView (~> 2.5.4)
   - SnapKit (~> 5.6.0)
   - TOCropViewController (~> 2.7)
@@ -125,6 +134,7 @@ SPEC REPOS:
     - GoogleUtilities
     - JGProgressHUD
     - nanopb
+    - OCMock
     - PromisesObjC
     - RBBAnimation
     - Realm
@@ -172,7 +182,8 @@ SPEC CHECKSUMS:
   libsodium: 416093225d9d842687ec03fbff8019321bb284f9
   LNNotificationsUI: 6a091898a701a5d6dbe2edda6657c9d28c100647
   nanopb: a0ba3315591a9ae0a16a309ee504766e90db0c96
-  objcTox: 31fde098f8a28a69da0bbab1dc231d0cad84a711
+  objcTox: 8ed234c83e3a05c90237f7dc22ede9393b3f6e6a
+  OCMock: 589f2c84dacb1f5aaf6e4cec1f292551fe748e74
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
   RBBAnimation: 4b2d66f6d993febce63cd564da934985313b9c59
   Realm: 3fd136cb4c83a927482a7f1612496d37beed3cf5
@@ -185,6 +196,6 @@ SPEC CHECKSUMS:
   "UITextView+Placeholder": a6fc3e0378f3870036ec562a7537cbf6dbae4bf6
   Yaml: 52831fc1d9ac2db4ddf6d7562993457127256ca6
 
-PODFILE CHECKSUM: 62d0bc4153550a2dcd4f300eb257ae4bf87184df
+PODFILE CHECKSUM: c1149b9ebc4cb413f2745e28762e9e81642817c0
 
 COCOAPODS: 1.16.2

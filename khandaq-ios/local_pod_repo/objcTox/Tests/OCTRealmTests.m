@@ -19,8 +19,15 @@
     [super setUp];
     // Put setup code here. This method is called before the invocation of each test method in the class.
 
+    // KHANDAQ (pod tests, 23.12.2026): a test whose tearDown threw leaves its class mock of RLMRealm on, and that mock
+    // hands out that test's Realm, rows and all. Making a class mock stops the one left on (OCMock keeps one per class),
+    // and stopping it at once opens this test's Realm through Realm itself.
+    [OCMClassMock([RLMRealm class]) stopMocking];
+
+    // KHANDAQ (pod tests, 23.12.2026): an in-memory Realm of its own for each test: rows another test left, or a Realm
+    // it leaked keeps alive, never show up in this one.
     RLMRealmConfiguration *configuration = [RLMRealmConfiguration defaultConfiguration];
-    configuration.inMemoryIdentifier = @"OCTRealmTests";
+    configuration.inMemoryIdentifier = [[NSUUID UUID] UUIDString];
 
     RLMRealm *realRealm = [RLMRealm realmWithConfiguration:configuration error:nil];
 

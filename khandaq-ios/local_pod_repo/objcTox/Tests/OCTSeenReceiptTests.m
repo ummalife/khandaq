@@ -618,16 +618,19 @@ static NSString *const kSeenTestsFileVector = @"BD 4B 51 01 02 FF FF FF FF FF FF
     NSString *messageId = [self writeSchema42ProfileAtURL:url];
     XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], 42u);
 
-    // Another profile is open in this process first, as after switching profiles or logging in again.
-    XCTAssertNotNil([[OCTRealmManager alloc] initWithDatabaseFileURL:[NSURL fileURLWithPath:[self.root stringByAppendingPathComponent:@"other.realm"]]
-                                                       encryptionKey:nil]);
+    // Another profile is open in this process first, as after switching profiles or logging in again. Made new, it is
+    // at the current schema.
+    NSURL *otherURL = [NSURL fileURLWithPath:[self.root stringByAppendingPathComponent:@"other.realm"]];
+    XCTAssertNotNil([[OCTRealmManager alloc] initWithDatabaseFileURL:otherURL encryptionKey:nil]);
+    const uint64_t currentSchema = [RLMRealm schemaVersionAtURL:otherURL encryptionKey:nil error:nil];
+    XCTAssertGreaterThan(currentSchema, 42u);
 
     __weak RLMRealm *migratedRealm = nil;
     @autoreleasepool {
         OCTRealmManager *manager = [[OCTRealmManager alloc] initWithDatabaseFileURL:url encryptionKey:nil];
         migratedRealm = manager.realm;
-        // Straight to the current schema: 44 came after the columns of 43 (OCTFileResumeTests).
-        XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], 44u);
+        // Straight to the current schema, over every version between.
+        XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], currentSchema);
         XCTAssertFalse([[NSFileManager defaultManager] fileExistsAtPath:[url.path stringByAppendingPathExtension:@"corrupt"]]);
 
         OCTFriend *friend = [manager friendWithPublicKey:self.friendKey];

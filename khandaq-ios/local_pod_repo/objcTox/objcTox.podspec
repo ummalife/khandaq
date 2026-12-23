@@ -38,4 +38,29 @@ Pod::Spec.new do |s|
   s.resource_bundle = {
       'objcTox' => 'Classes/Public/Manager/nodes.json'
   }
+
+  # KHANDAQ (pod tests, 23.12.2026): objcTox's own tests, built and run as a target of their own (objcTox-Unit-Tests),
+  # which the app's Podfile asks for in AntidoteTests only. OCMock is theirs: neither the app nor AntidoteTests links
+  # it. Each file left out says why.
+  s.test_spec 'Tests' do |t|
+    t.source_files = 'Tests/**/*.{h,m}'
+    t.exclude_files = [
+      'Tests/OCTToxGroupDualIntegrationTests.m',         # two tox instances meet over the public DHT: the network
+      'Tests/OCTNgcSignedHistoryDualIntegrationTests.m', # the same, for the signed history: the network
+      # The microphone, the speaker and the camera: these start the audio and video units of the device, which their
+      # mocks do not replace (OCTAudioEngine starts the voice processing unit itself). Not run until a test shows that
+      # every call of theirs into CoreAudio and AVFoundation stays in a fake.
+      'Tests/OCTAudioEngineTests.m',
+      'Tests/OCTAudioQueueTests.m',
+      'Tests/OCTVideoEngineTests.m',
+      'Tests/OCTSubmanagerCallsImplTests.m',
+      'Tests/OCTToxAVTests.m',                           # toxav: each test stops the test host as it starts; not read yet
+    ]
+    t.resources = 'Tests/unencrypted-database.realm'
+    t.dependency 'OCMock', '~> 3.9'
+    # The chats and the friends of objcTox call Firebase when its headers are there (__has_include), as in the
+    # app, which links it itself; the tests link it here, under the Podfile's constraint, so the very pod the app
+    # links. No test configures Firebase: each such call stops at [FIRApp defaultApp] == nil before FIRMessaging.
+    t.dependency 'Firebase/Messaging', '~> 8.15.0'
+  end
 end

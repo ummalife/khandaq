@@ -484,6 +484,10 @@ release. Nothing is listed as tested without a run.
 - MSG-03 and MSG-07 on iOS, the edit and a reaction of a private message of a group (23.12.2026,
   MESSAGE-TIME-AND-EDITS.md section 3.1): by its unit tests on the simulator only (EditHistoryTests,
   GroupLiveSignatureTests, GroupPacketCopiesTests), not with a second client.
+- A group's file whose message is here whole but whose file went from the disk, offered again by its member
+  (23.12.2026, docs/LARGE-FILES.md, inbox #106): iOS keeps the message as it is and takes no copy, as for a file here
+  whole (takesIncomingGroupFileWithGroupNumber, OCTGroupRealmTests). A candidate: such a message takes the copy that
+  comes again. What Android and the desktop do then was not read; it is read before anything changes.
 - CNT-12 on the Contacts tab of the phones (inbox #242, 23.12.2026): by unit tests only (Android in the JVM:
   AirContactsPageTest, AirContactsRowMenuTest, ChatRowMenuOrderTest; iOS on the simulator: ChatOwnWallpaperTests),
   not by hand: the long press on a person there, the menu, its questions and what they do were not seen on an

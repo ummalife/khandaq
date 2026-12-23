@@ -5,9 +5,15 @@ platform :ios, '15.0'
 # ignore all warnings from all pods
 inhibit_all_warnings!
 
-def common_pods
+# KHANDAQ (pod tests, 23.12.2026): AntidoteTests asks for objcTox with its test spec, which CocoaPods builds as a
+# target of its own (objcTox-Unit-Tests) with OCMock; no target here links either.
+def common_pods(objctox_tests: false)
     pod 'libopus-static', :path => 'local_pod_repo/libopus-static'
-    pod 'objcTox', :path => 'local_pod_repo/objcTox/'
+    if objctox_tests
+        pod 'objcTox', :path => 'local_pod_repo/objcTox/', :testspecs => ['Tests']
+    else
+        pod 'objcTox', :path => 'local_pod_repo/objcTox/'
+    end
     pod "cmp", :path => 'local_pod_repo/cmp'
     pod "toxcore", :path => 'local_pod_repo/toxcore'
     # KHANDAQ (task 18, I1): libsodium 1.0.18 from github.com at the commit Android builds; the trunk stops at 1.0.12.
@@ -29,7 +35,7 @@ target :Antidote do
 end
 
 target :AntidoteTests do
-    common_pods
+    common_pods(objctox_tests: true)
     pod 'FBSnapshotTestCase/Core'
 end
 

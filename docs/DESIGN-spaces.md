@@ -24,7 +24,7 @@ the clients stand is rows SEC-01 and SEC-03 to SEC-07 of [PARITY.md](PARITY.md) 
 | D11 | Push | Each space has its own push identity. No push address given to contacts carries the device token: every space of every client moves to relay route ids, in stages; the second space registers push only through them (10, F10). |
 | D12 | Forgotten PIN | The profile password (main space), a recovery key per space, or Erase everything. Nothing on the lock screen names a space (11, F8). |
 | D13 | Moving chats | No move. A contact re-added from the other space learns that both IDs are yours (12). |
-| D14 | A second space from the main one | At most one. Creating one, turning the lock off or changing the input format erases any earlier second space, and the warning says what is erased every time, whether a second space exists or not (13.3, F11). |
+| D14 | A second space from the main one | At most one. Creating one, turning the lock off or changing the input format erases any earlier second space, and the warning says what is erased every time, whether a second space exists or not (13.3, F11). Forgot PIN erases none: the space it opens takes its new PIN and key, and the other's slots stay (11). |
 | D15 | Existing users | Opt-in. An existing PIN moves into the vault at its first unlock after the update, with its length and interval (14). |
 | D16 | One rule, three ports | A reference and vectors in `tools/spaces/`, as `tools/updates/` (15). |
 | D17 | Switching on Android | An automatic process restart that the person sees as a short transition; nobody is asked to restart the app. A switch in one process waits for a re-entrant TRIfA core, a project of its own (3.3, F14). |
@@ -873,6 +873,13 @@ key now gives a PIN that opens; `key.bin`, and the Face ID copy where there is o
 Before, the new PIN was sealed under the binding that stayed behind, and every try said "Nothing was written. Try
 again." With a second space the header stays, as before (`LockRecoveryTests`).
 
+iOS since 23.12.2026: after the profile's password a second space stays (D14): the main space takes its new key, PIN
+and recovery key under the header in force, and the second space's slots, folder, PIN and key stay as they were.
+While they are kept, a new PIN after Forgot PIN that opens the other space is refused with the words of a weak one
+(7.2), after a recovery key too. Before, the password made the lock anew and erased the second space, and the new PIN
+after a recovery key could be the other space's (`LockRecoveryTests`). Android still makes its lock anew there and
+erases the second space: its next step. The second space is off in every client's build, so no one sees either yet.
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 
@@ -896,7 +903,14 @@ typed by someone still there. The PIN opens the lock (Android) or the profile at
 asks nothing for it. On iOS, at the lock of the open profile, a leave in the moment the new key's page is still coming
 up may leave it up after the return (by reading): its way on opens nothing, and the key stays kept for the PIN of its
 space. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap, and its
-session starts without the PIN; one with a password asks the password, which stands for the PIN.
+session starts without the PIN; one with a password asks the password, which stands for the PIN. The new PIN after
+Forgot PIN, with a second space kept, stays under the header in force (iOS, the desktop): a binding key that was lost
+(iOS) or a pepper DPAPI no longer gives back (the desktop, 5.5) is not made again there, so that PIN is not written,
+while the recovery key still opens. On iOS a binding key whose Keychain item is still there but no longer opens in the
+Secure Enclave is not made again at all (by reading; assumed after a phone is erased and restored from its own
+backup): a new key cannot be added beside the item, so the new PIN after Forgot PIN is never written ("Nothing was
+written. Try again."). Android makes a new binding key beside the one in use and lets it take over only once the
+vault is written (5.1).
 
 ## 12. Moving chats between spaces
 
@@ -1032,6 +1046,9 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   current space is not touched." Making one when slot 1 holds a space erases that space: its slot is overwritten,
   which takes its key, and every folder under `spaces/` is deleted (F11).
 - **Change the PIN** of the open space: its slot is re-wrapped under the same salt.
+- **Forgot PIN** (11): the space a recovery key opened, or the main space after its password, takes a new PIN and a
+  new recovery key in one write; the other space's slots stay as they are, and a new PIN that opens them is refused
+  (7.2). With no second space the lock is made anew. Nothing of a space is erased.
 - **Change the input format** (main space): every slot needs its PIN again, and the main space cannot ask for the
   second's, so it erases any second space, with the same warning shown every time.
 - **Turn the lock off** (main space): the same; the vault, the binding and biometric keys go, and main returns to

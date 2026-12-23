@@ -100,7 +100,7 @@ final class LockSession {
     let passes: UInt32
     let memoryKiB: UInt32
     /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the spaces' folders, whose being there says a second space is
-    /// kept when the main space's lock is set again after its recovery key; the tests give folders of their own.
+    /// kept when Forgot PIN sets the main space's new PIN (keepsSecondSpace); the tests give folders of their own.
     let spaceFolders: SpaceFolders
 
     init(vaultURL: URL, state: LockStateStore, primitives: LockVaultPrimitives, binding: LockSessionBinding,
@@ -577,6 +577,28 @@ final class LockSession {
     }
 
     /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11, 13.3, D14): a second space to keep when Forgot PIN sets the main
+     space's new PIN: spaces on and a folder of one there, as the desktop's LockSetup::renew asks Spaces::present.
+     Without one, the lock is made anew.
+     */
+    var keepsSecondSpace: Bool {
+        return LockSession.spacesOn && !spaceFolders.ids().isEmpty
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 7.2, 11): why `next` may not become the new PIN after Forgot PIN, of
+     the space a recovery key opened (`slotIndex`) or of the main space after the profile's password (0): as
+     changeRefusal while the other space's slots are kept, so that the PIN of one space never opens the other. Nil when
+     the lock is made anew, which keeps no other slot: no Argon2id is spent then.
+     */
+    func forgotRefusal(_ next: String, slotIndex: Int) -> String? {
+        guard slotIndex == 1 || keepsSecondSpace else {
+            return nil
+        }
+        return changeRefusal(next, slotIndex: slotIndex)
+    }
+
+    /**
      A new PIN for the space a recovery key opened, the PIN of before not known: the unlock slot sealed again under the
      same salt and the space's key, its level kept. As changePin, without asking the PIN in force. KHANDAQ (lock,
      23.12.2026; DESIGN-spaces.md 11): with `recoveryKey` (newRecoveryKeyBytes), the space's recovery slot is sealed
@@ -601,7 +623,7 @@ final class LockSession {
         // of one), the lock is made anew around the space's key, as the desktop's LockSetup::renew: a new salt and a
         // binding key that answers, made again where the key store lost it (the vault restored on another phone), at
         // the level key.bin says. Under the header in force, a binding key lost refused every new PIN.
-        if !second, !LockSession.spacesOn || spaceFolders.ids().isEmpty {
+        if !second, !keepsSecondSpace {
             return make(next, format: header.format, level: levelTwo ? 2 : 1, recoveryKey: key, sk: opened.sk) != nil
         }
         let head = Data(vault.prefix(LockVault.headerSize))
@@ -621,6 +643,39 @@ final class LockSession {
         let slots: [Data?] = second ? [kept(vault, unlock: 0), slot, kept(vault, recovery: 0), recovery]
                                     : [slot, other(vault, unlock: 1), recovery, other(vault, recovery: 1)]
         return write(LockVault.buildVault(primitives, header: head, slots: slots))
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11, 13.3, D14): the main space's new PIN after the profile's password,
+     which opens no slot: a new space key at `level`, its recovery slot under `recoveryKey` in the same write. With no
+     second space to keep (keepsSecondSpace), or no vault to keep it in, the lock is made anew (make); with one, only
+     the main space's slots are sealed again, under the header in force, as the desktop's LockSetup::renew, and the
+     second space's stay as they are, so its PIN and its key still open it: Forgot PIN erases no space. The caller asks
+     forgotRefusal first. The slot that opens now, or nil when the input, the level, the key, the Secure Enclave or the
+     file refuses: nothing is written then.
+     */
+    func setPinAfterPassword(_ next: String, format: UInt8, level: UInt8, recoveryKey: Data) -> LockVault.Slot? {
+        guard keepsSecondSpace, let vault = vault() else {
+            return make(next, format: format, level: level, recoveryKey: recoveryKey)
+        }
+        guard level == 1 || level == 2, recoveryKey.count == LockVault.recoveryKeySize,
+              let header = LockVault.readHeader(vault), header.format == format,
+              let input = LockVault.normalizeInput(next, format: format) else {
+            return nil
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        let made = LockVault.Slot(index: 0, kind: LockVault.kindMain, level: level,
+                                  spaceId: Data(count: LockVault.spaceIdSize), sk: primitives.random(LockVault.keySize))
+        let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: level, spaceId: made.spaceId, sk: made.sk)
+        guard let slot = sealMain(header: head, input: input, binder: binding.binder, sk: made.sk, level: level),
+              let recovery = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery, index: 0,
+                                                key: LockVault.recoverySlotKey(recoveryKey, index: 0),
+                                                nonce: primitives.random(LockVault.nonceSize), plain: plain) else {
+            return nil
+        }
+        // Both slots of the main space in one write; the second space's as they are.
+        let slots: [Data?] = [slot, kept(vault, unlock: 1), recovery, kept(vault, recovery: 1)]
+        return write(LockVault.buildVault(primitives, header: head, slots: slots)) ? made : nil
     }
 
     // MARK: - The second space (task 18, I9; DESIGN-spaces.md 3.1, 5.4, 13.3)

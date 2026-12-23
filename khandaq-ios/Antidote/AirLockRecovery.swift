@@ -153,10 +153,11 @@ final class AirEraseController: AirScrollController {
  KHANDAQ (task 18, I11; docs/DESIGN-spaces.md 11): Forgot PIN on a lock screen: a recovery key, the profile's password
  where it has one, or Erase everything. Opened without the PIN, a new PIN is set at once, then a new recovery key is
  shown, and only then the lock opens. A recovery key gives the space's key, so the lock is made anew around it, or with
- a second space its slot is sealed again, and level 2 keeps its key.bin; the password gives none, so a new lock is made,
- and at level 2 key.bin is written under the new key from the secret held in memory (LockLevelTwo). The lock of the
- open profile and the start of a profile at level 2 both use it, each with its own check of the password and its own
- way on.
+ a second space its slot is sealed again, and level 2 keeps its key.bin; the password gives none, so the main space
+ gets a new one, in a lock made anew or with a second space in the main space's slots alone, and at level 2 key.bin is
+ written under the new key from the secret held in memory (LockLevelTwo). A second space is never erased here, and
+ while its slots are kept a new PIN that opens the other space is refused (7.2). The lock of the open profile and the
+ start of a profile at level 2 both use it, each with its own check of the password and its own way on.
  */
 final class LockForgotFlow: NSObject {
     /// No answer to a password comes before this long after it was sent (DESIGN-spaces.md 7.3).
@@ -459,7 +460,12 @@ final class LockForgotFlow: NSObject {
         let round = self.round
         PinAuthorizationCoordinator.work.async { [weak self] in
             var key: Data?
-            if let opened = step.opened {
+            // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 7.2, 11): while the other space's slots are kept, a new PIN
+            // that opens them is refused with the words of a weak one.
+            let refused = session.forgotRefusal(pin, slotIndex: step.opened?.index ?? 0) != nil
+            if refused {
+                // Nothing is written; the new PIN is asked again.
+            } else if let opened = step.opened {
                 // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the new PIN and the space's new key in one write, as
                 // Android's remake: a write refused leaves the PIN and the key of before, and the page's "Nothing was
                 // written" is true. Before, the PIN was written first and its key after, so a key refused left the new
@@ -476,14 +482,12 @@ final class LockForgotFlow: NSObject {
                 // key refused left the new lock without one under those words.
                 let fresh = session.newRecoveryKeyBytes()
                 let level: UInt8 = levelTwo && held != nil ? 2 : 1
-                if let main = session.make(pin, format: format, level: level, recoveryKey: fresh) {
+                // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 13.3, D14): a second space stays, with its folder, its
+                // PIN and its key: only the main space's slots are sealed again then (setPinAfterPassword). Before,
+                // the lock was made anew and the second space erased.
+                if let main = session.setPinAfterPassword(pin, format: format, level: level, recoveryKey: fresh) {
                     // The PIN record of the builds before, if the lock was still that one, goes with the new vault.
                     session.oldPin.clear()
-                    // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): a new vault has no slot of a second space any more,
-                    // so its folder goes too, as when the lock is made again.
-                    if LockSession.spacesOn {
-                        SpaceFolders.app.removeAll()
-                    }
                     if levelTwo, let secret = held {
                         _ = session.writeProfileSecret(main, secret: secret)
                     }
@@ -505,8 +509,11 @@ final class LockForgotFlow: NSObject {
                 }
                 guard let recoveryKey = written else {
                     self.setNewPin(after: step.opened)
-                    (self.window.rootViewController as? EnterPinController)?
-                        .refuse(String(localized: "air_lock_not_written"))
+                    // A PIN refused (7.2) gets the words of a weak one; a write refused, that nothing was written.
+                    let words = refused ? String(localized: format == LockVault.formatPassword
+                                                     ? "air_lock_cannot_use_password" : "air_lock_cannot_use_pin")
+                                        : String(localized: "air_lock_not_written")
+                    (self.window.rootViewController as? EnterPinController)?.refuse(words)
                     return
                 }
                 self.newPin = nil

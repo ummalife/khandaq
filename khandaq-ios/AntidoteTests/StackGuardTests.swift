@@ -90,23 +90,23 @@ final class StackGuardTests: XCTestCase {
     }
 
     /// A pop and a push asked for together (a screen put in the place of another) are taken in their order: the screen
-    /// on top goes, the new one comes over the one under it, and the one that went is let go.
+    /// on top goes, the new one comes over the one under it, and the one that went is let go. The test holds it in a
+    /// pool of its own, gone with what UIKit left in it on the way, so only the stack could hold it after.
     func testAPopAndAPushTogetherPutTheNewScreenInThePlaceOfTheOld() throws {
-        let root = Screen("root")
-        let card = Screen("card")
         weak var gone: Screen?
-        let stack: KhandaqNavigationController
-        do {
+        try autoreleasepool {
+            let root = Screen("root")
             let chat = Screen("chat")
+            let card = Screen("card")
             gone = chat
-            stack = try host([root, chat])
+            let stack = try host([root, chat])
+            try act {
+                _ = stack.popViewController(animated: true)
+                stack.pushViewController(card, animated: true)
+            }
+            try settle(stack)
+            XCTAssertEqual(stack.viewControllers, [root, card])
         }
-        try act {
-            _ = stack.popViewController(animated: true)
-            stack.pushViewController(card, animated: true)
-        }
-        try settle(stack)
-        XCTAssertEqual(stack.viewControllers, [root, card])
         XCTAssertTrue(try turn(until: { gone == nil }), "the stack keeps the screen that went")
     }
 
@@ -218,9 +218,10 @@ final class StackGuardTests: XCTestCase {
 
     // MARK: - What the stack keeps
 
-    /// A stack that goes while a push waits keeps neither itself nor the screen it was to push: nothing it waited with
-    /// holds them. With animations off UIKit ends its own transition at once, and holds nothing for it; the stack counts
-    /// the push in flight all the same until it has looked again.
+    /// A stack that goes while a push waits keeps neither itself nor the screen it was to push. Its window goes as UIKit
+    /// ends the push before (in the completion of its transition, which then holds nothing more), while the card still
+    /// waits; the stack takes the card out of the window, and once the test lets go of it nothing holds the stack or its
+    /// screens.
     func testAStackThatGoesWhileAPushWaitsKeepsNothing() throws {
         weak var goneStack: KhandaqNavigationController?
         weak var goneCard: Screen?
@@ -229,40 +230,70 @@ final class StackGuardTests: XCTestCase {
             let card = Screen("card")
             goneStack = stack
             goneCard = card
-            UIView.setAnimationsEnabled(false)
-            var waited = false
+            var started: UIViewControllerTransitionCoordinator?
             try act {
                 stack.pushViewController(Screen("chat"), animated: true)
                 stack.pushViewController(card, animated: true)
-                waited = !stack.viewControllers.contains(card)
+                started = stack.transitionCoordinator
+            }
+            XCTAssertFalse(stack.viewControllers.contains(card), "the card does not wait")
+            if started == nil {
+                // UIKit may start the push at the next layout pass.
+                _ = try turn(until: { stack.transitionCoordinator != nil })
+                started = autoreleasepool { stack.transitionCoordinator }
+            }
+            let transition = try XCTUnwrap(started, "UIKit has no transition of the push")
+            started = nil
+            var waitedAsItWent = false
+            transition.animate(alongsideTransition: nil) { _ in
+                // UIKit ends the push of the chat here; the stack takes the card on a later turn.
+                waitedAsItWent = stack.isChangingStack && !stack.viewControllers.contains(card)
                 self.window?.rootViewController = nil
                 self.window?.isHidden = true
             }
-            XCTAssertTrue(waited, "the card does not wait")
+            XCTAssertTrue(try turn(until: { stack.viewIfLoaded?.window == nil && !stack.isChangingStack }),
+                          "the stack out of its window did not take the push that waited")
+            XCTAssertTrue(waitedAsItWent, "the card did not wait as the window went")
+            XCTAssertTrue(stack.viewControllers.last === card, "the push that waited was not taken")
             window = nil
         }
-        XCTAssertTrue(try turn(until: { goneStack == nil && goneCard == nil }),
-                      "the stack or the card it waited with stays")
+        let released = try turn(until: { goneStack == nil && goneCard == nil })
+        XCTAssertTrue(released, "the stack or the card it waited with stays: " + state(of: goneStack, card: goneCard))
     }
 
     // MARK: - Helpers
 
+    /// What still holds on in a stack that was to go, for the message of a failure.
+    private func state(of stack: KhandaqNavigationController?, card: UIViewController?) -> String {
+        return autoreleasepool {
+            guard let stack = stack else {
+                return "the stack went, the card " + (card == nil ? "went" : "stays")
+            }
+            let transition = stack.transitionCoordinator == nil ? "no transition" : "a transition of UIKit"
+            let changing = stack.isChangingStack ? "a change on its way" : "no change on its way"
+            return "the stack stays with \(stack.viewControllers.count) screens, \(changing), \(transition)"
+        }
+    }
+
     /// `screens` as the stack of a window of the app's scene (a window of no scene never shows, and its screens never
-    /// appear), come whole.
+    /// appear), come whole. What UIKit leaves to the pool on the way goes in a pool of its own, not in the one of the
+    /// test, which goes only after it: there it would hold the screens as long as the test runs.
     private func host(_ screens: [UIViewController]) throws -> KhandaqNavigationController {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
-                                  "the app has no scene")
-        let root = try XCTUnwrap(screens.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        let stack = KhandaqNavigationController(rootViewController: root)
-        stack.setViewControllers(screens, animated: false)
-        window.rootViewController = stack
-        window.isHidden = false
-        window.layoutIfNeeded()
-        self.window = window
-        try settle(stack)
-        return stack
+        return try autoreleasepool {
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                      "the app has no scene")
+            let root = try XCTUnwrap(screens.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            let stack = KhandaqNavigationController(rootViewController: root)
+            stack.setViewControllers(screens, animated: false)
+            window.rootViewController = stack
+            window.isHidden = false
+            window.layoutIfNeeded()
+            self.window = window
+            try settle(stack)
+            return stack
+        }
     }
 
     /// A window presented over the stack, come whole.
@@ -280,7 +311,7 @@ final class StackGuardTests: XCTestCase {
     private func settle(_ stack: KhandaqNavigationController, file: StaticString = #filePath, line: UInt = #line) throws {
         let still = { !stack.isChangingStack && stack.transitionCoordinator == nil }
         var settled = false
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(Self.patience)
         while !settled && Date() < deadline {
             guard try turn(file: file, line: line, until: still) else {
                 break
@@ -288,15 +319,19 @@ final class StackGuardTests: XCTestCase {
             try act(file: file, line: line) {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.1))
             }
-            settled = still()
+            settled = autoreleasepool(invoking: still)
         }
         XCTAssertTrue(settled, "the stack did not settle", file: file, line: line)
     }
 
-    /// Turns the main run loop until `done`, 5 seconds at most.
+    /// How long a wait may take: a run on a busy machine gets its time, and a passing test takes none of it.
+    private static let patience: TimeInterval = 10
+
+    /// Turns the main run loop until `done`, `patience` at most. `done` is asked in a pool of its own: what UIKit
+    /// leaves to the pool as it answers (a transition, the screens it holds) goes at once.
     private func turn(file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) throws -> Bool {
-        let deadline = Date().addingTimeInterval(5)
-        while !done() {
+        let deadline = Date().addingTimeInterval(Self.patience)
+        while !autoreleasepool(invoking: done) {
             guard Date() < deadline else {
                 return false
             }

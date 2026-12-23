@@ -710,12 +710,15 @@ final class ContactIdTests: XCTestCase {
         groups.refreshPeers(for: world.chat)
         XCTAssertEqual(groups.knownMemberName(forPublicKeyHex: bilalKey, in: world.chat), "Bilal", "the member kept by key")
 
-        // An author of the group's history, by the name of their newest message.
+        // An author of the group's history, by the name of their newest message: rows their own live copy proved
+        // (GRP-29, rule 5 of section 13 of DESIGN-ngc-signed-history-sync.md: a row nobody confirmed is nobody's).
         let realmManager = world.realmManager
         _ = realmManager.addGroupSyncedMessage(withText: "Salam", type: .normal, chat: world.chat, peerId: 0, peerName: "Dana",
                                                senderPubkeyHex: danaKey, messageId: 1, dateInterval: now() - 120)
         _ = realmManager.addGroupSyncedMessage(withText: "Salam again", type: .normal, chat: world.chat, peerId: 0, peerName: "Dana K",
                                                senderPubkeyHex: danaKey, messageId: 2, dateInterval: now() - 60)
+        world.impl.proveRelayedGroupText(in: world.chat, messageId: 1, text: "Salam", authorKeyHex: danaKey)
+        world.impl.proveRelayedGroupText(in: world.chat, messageId: 2, text: "Salam again", authorKeyHex: danaKey)
         XCTAssertEqual(groups.knownMemberName(forPublicKeyHex: danaKey, in: world.chat), "Dana K")
 
         // A member we only wrote to privately is known by their key alone: a name on our own message is ours.
@@ -730,6 +733,58 @@ final class ContactIdTests: XCTestCase {
         // You are no member to yourself, and nobody else is known.
         XCTAssertNil(groups.knownMemberName(forPublicKeyHex: ownGroupKey, in: world.chat))
         XCTAssertNil(groups.knownMemberName(forPublicKeyHex: String(repeating: "F1", count: 32), in: world.chat))
+    }
+
+    // MARK: - A row nobody confirmed (GRP-29, rule 5 of section 13 of DESIGN-ngc-signed-history-sync.md)
+
+    // The key such a row names is what the member who relayed it put there. The signed history is set up as the
+    // submanager sets it up at its start; it says whether a row of the history names its author.
+
+    /// A key that only rows nobody confirmed name, a text and a file, is no member: New contact finds nobody by it, and
+    /// the name those rows came with names nobody.
+    func testAKeyOnlyRowsNobodyConfirmedNameIsNoMember() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.impl.setupSignedHistoryIfNeeded()
+        let realmManager = world.realmManager
+        _ = realmManager.addGroupSyncedMessage(withText: "Salam", type: .normal, chat: world.chat, peerId: 0,
+                                               peerName: "Amina", senderPubkeyHex: chenKey, messageId: 11,
+                                               dateInterval: now() - 120)
+        _ = realmManager.addGroupSyncedMessage(withFileName: "garden.jpg", fileSize: 3, filePath: "garden.jpg",
+                                               fileType: .ready, chat: world.chat, peerId: 0, peerName: "Amina",
+                                               senderPubkeyHex: chenKey, fileUTI: "public.jpeg",
+                                               groupMsgIdHashHex: String(repeating: "A7", count: 32),
+                                               dateInterval: now() - 60)
+
+        XCTAssertNil(world.groups.knownMemberName(forPublicKeyHex: chenKey, in: world.chat))
+    }
+
+    /// A member who left is found by their own rows, and named by the newest of them that names its author: never by a
+    /// newer row nobody confirmed under their key.
+    func testAMemberWhoLeftIsFoundByTheirOwnRowsAndNamedByThemNeverByOneNobodyConfirmed() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.impl.setupSignedHistoryIfNeeded()
+        let realmManager = world.realmManager
+        _ = realmManager.addGroupSyncedMessage(withText: "Salam", type: .normal, chat: world.chat, peerId: 0,
+                                               peerName: "Dana", senderPubkeyHex: danaKey, messageId: 21,
+                                               dateInterval: now() - 600)
+        world.impl.proveRelayedGroupText(in: world.chat, messageId: 21, text: "Salam", authorKeyHex: danaKey)
+        _ = realmManager.addGroupSyncedMessage(withText: "Meet at six", type: .normal, chat: world.chat, peerId: 0,
+                                               peerName: "Karim", senderPubkeyHex: danaKey, messageId: 22,
+                                               dateInterval: now() - 60)
+
+        XCTAssertEqual(world.groups.knownMemberName(forPublicKeyHex: danaKey, in: world.chat), "Dana")
+    }
+
+    /// A member toxcore lists is named as toxcore names them, whatever a row nobody confirmed under their key says.
+    func testAMemberInTheGroupIsNamedAsToxcoreNamesThemWhateverARowNobodyConfirmedSays() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.impl.setupSignedHistoryIfNeeded()
+        world.groups.refreshPeers(for: world.chat)
+        _ = world.realmManager.addGroupSyncedMessage(withText: "Meet at six", type: .normal, chat: world.chat,
+                                                     peerId: 0, peerName: "Karim", senderPubkeyHex: bilalKey,
+                                                     messageId: 31, dateInterval: now() - 60)
+
+        XCTAssertEqual(world.groups.knownMemberName(forPublicKeyHex: bilalKey, in: world.chat), "Bilal")
     }
 
     // MARK: - A member who is a contact already (inbox #90)

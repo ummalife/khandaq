@@ -530,6 +530,9 @@
    "testTheGalleryNamesNobodyForAFileNobodyConfirmedAndNamesAProvedOnesAuthor",
    "testTheNotesOfAFileNobodyConfirmedSayItsSenderAndThoseOfAProvedOneNameItsAuthor",
    "testTheNotesThatNameNobodyAreInEveryLanguage",
+   "testAKeyOnlyRowsNobodyConfirmedNameIsNoMember",
+   "testAMemberWhoLeftIsFoundByTheirOwnRowsAndNamedByThemNeverByOneNobodyConfirmed",
+   "testAMemberInTheGroupIsNamedAsToxcoreNamesThemWhateverARowNobodyConfirmedSays",
    "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"
   ]
  },
@@ -541,7 +544,8 @@
   ],
   "ios": [
    "khandaq-ios/AntidoteTests/GroupRelayedRowLineTests.swift",
-   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift",
+   "khandaq-ios/AntidoteTests/ContactIdTests.swift"
   ]
  }
 }

@@ -69,6 +69,9 @@ python3 -W error "$ROOT/scripts/test_build_site_languages.py"
 # The changelog (task 21): every release and change has its Russian text, and the generator's tests.
 python3 "$ROOT/scripts/generate-changelog.py" --check
 python3 -W error "$ROOT/scripts/test_generate_changelog.py"
+# A walk on an emulator (scripts/android-walk-ui.py): the node it taps and its verdict, never PASS while a step is
+# NOT COMPARED, on dumps written by hand.
+python3 -W error "$ROOT/scripts/test_android_walk_ui.py"
 # The apps in the languages of the site (task 25, docs/APP-LANGUAGES.md): a warning, one line a client, until the
 # translations land, except the gate: a language a client offers must be whole there; the checker's own cases must pass.
 python3 -I "$ROOT/tools/app-languages/check_app_languages.py" --warn --summary

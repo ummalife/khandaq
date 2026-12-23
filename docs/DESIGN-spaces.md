@@ -866,6 +866,13 @@ it is refused, the PIN and the key the person had still open, and the page says 
 Before, the new PIN was written first and its key after: a key refused left the new PIN in force under those words
 (`LockRecoveryTests`).
 
+iOS since 23.12.2026: with no second space, the new PIN after a recovery key makes the lock anew around the space's
+key, as the desktop does: a new salt and a binding key that answers, the level `key.bin` says, and the new key in the
+same write. On a phone the vault came to in a backup (5.4), or whose key store lost the binding's key, the recovery
+key now gives a PIN that opens; `key.bin`, and the Face ID copy where there is one, still open with the space's key.
+Before, the new PIN was sealed under the binding that stayed behind, and every try said "Nothing was written. Try
+again." With a second space the header stays, as before (`LockRecoveryTests`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

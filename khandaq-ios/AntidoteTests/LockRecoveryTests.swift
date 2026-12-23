@@ -11,8 +11,9 @@ import XCTest
  everything. A recovery key opens its space without Argon2id and without the binding, also once the binding's key is
  gone; a new one makes the one before open nothing; a change of the PIN or of the level keeps it; it counts as a right
  PIN; a lock made new comes with its key in one write, or is not made, and a new PIN after the key with its new key,
- or neither. Forgot PIN stands on the lock, and on the start of a profile at level 2. Erase everything takes the lock
- first, then every profile with its keys, and the marker last; a start that finds the marker finishes it.
+ or neither; with no second space that new PIN makes the lock anew, also once the binding's key is gone. Forgot PIN
+ stands on the lock, and on the start of a profile at level 2. Erase everything takes the lock first, then every
+ profile with its keys, and the marker last; a start that finds the marker finishes it.
 
  Folders, a software binding and a Keychain of the tests' own: nothing here reaches the app the tests run in.
  */
@@ -182,9 +183,13 @@ final class LockRecoveryTests: XCTestCase {
                          primitives: LockVaultPrimitives = SodiumLockPrimitives()) -> LockSession {
         let state = LockStateStore(recordURL: folder.appendingPathComponent("support/lock/state"), copy: copy,
                                    signer: LockTriesTests.signer(4), eraseOn: false)
+        // The spaces' folders beside the lock's, as in the app.
+        let spaces = SpaceFolders(support: folder.appendingPathComponent("support", isDirectory: true),
+                                  temporary: folder.appendingPathComponent("tmp", isDirectory: true))
         return LockSession(vaultURL: folder.appendingPathComponent("support/lock/vault.bin"), state: state,
                            primitives: primitives, binding: binding, clock: clock,
-                           oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64, biometric: biometric)
+                           oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64, biometric: biometric,
+                           spaceFolders: spaces)
     }
 
     /// The lock's folder read-only, and every file in it, so that no way of writing them takes (refuse); or all as
@@ -274,8 +279,9 @@ final class LockRecoveryTests: XCTestCase {
     }
 
     /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): after a recovery key the new PIN comes with the space's new key
-    /// in one write, at the space's level, for the main space and for the second, the other space's slots kept; a write
-    /// refused leaves the PIN and the key of before, and a key that is not one is not taken.
+    /// in one write, at the space's level, for the main space and for the second, the other space's slots kept while a
+    /// second space is there; a write refused leaves the PIN and the key of before, and a key that is not one is not
+    /// taken.
     func testAfterTheKeyTheNewPinAndItsKeyAreOneWrite() throws {
         let spacesBefore = LockSession.spacesOn
         LockSession.spacesOn = true
@@ -287,6 +293,7 @@ final class LockRecoveryTests: XCTestCase {
         let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix, level: 2))
         let mainKey = try XCTUnwrap(lock.newRecoveryKey(main))
         let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
         let opened = try XCTUnwrap(lock.recover(LockVault.recoveryText(mainKey)))
         let vault = try Data(contentsOf: lock.vaultURL)
         XCTAssertFalse(lock.setPinAfterRecovery(opened, to: "864213", recoveryKey: Data(count: 15)),
@@ -337,6 +344,76 @@ final class LockRecoveryTests: XCTestCase {
         XCTAssertEqual(lock.attempt("864213").opened?.sk, main.sk, "the main space's PIN lost its space")
         XCTAssertEqual(lock.recover(LockVault.recoveryText(mainNew))?.sk, main.sk,
                        "the main space's key lost its space")
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 5.4, 11): with no second space, the new PIN after a recovery key makes
+     the lock anew around the space's key, as the desktop does: a new salt and a binding key that answers, so a binding
+     key the key store lost (the vault restored on another phone) no longer refuses the new PIN. The space's key stays,
+     at the level key.bin says, key.bin opens, the key shown opens, and the PIN and the key of before open nothing; a
+     write refused leaves the lock as it was. Before, the PIN was sealed under the header in force, and every try of a
+     new PIN said "Nothing was written. Try again."
+     */
+    func testAfterTheKeyALockWhoseBindingKeyIsGoneIsMadeAnew() throws {
+        try makesTheLockAnewAfterTheKey()
+    }
+
+    /// The same with spaces on and no second space there: a second space to keep counts, not the switch.
+    func testWithSpacesOnAndNoSecondSpaceTheLockIsMadeAnewToo() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        try makesTheLockAnewAfterTheKey()
+    }
+
+    /// A lock at level 2 whose key's slot still says level 1, as a level changed without a new key leaves it, and its
+    /// binding's key then lost: the new PIN after the key, the write refused once, then written.
+    private func makesTheLockAnewAfterTheKey() throws {
+        let primitives = HookedPrimitives()
+        let lock = session(primitives: primitives)
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        XCTAssertTrue(lock.setLevel(main, typed: "246813", level: 2))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let before = try XCTUnwrap(LockVault.readHeader(try Data(contentsOf: lock.vaultURL)))
+        binding.key = nil
+        XCTAssertTrue(lock.attempt("246813").noAnswer, "the PIN opened without the binding's key")
+        let opened = try XCTUnwrap(lock.recover(LockVault.recoveryText(key)), "the key opens nothing")
+        XCTAssertEqual(opened.level, 1, "the key's slot moved with the level")
+
+        // From the moment the new key's slot is sealed, the lock's folder takes no write.
+        let vault = try Data(contentsOf: lock.vaultURL)
+        addTeardownBlock { [unowned self] in
+            _ = try? self.refuseWrites(false, of: lock)
+        }
+        primitives.beforeRecoverySeal = { [unowned self] in
+            _ = try? self.refuseWrites(true, of: lock)
+        }
+        XCTAssertFalse(lock.setPinAfterRecovery(opened, to: "864213", recoveryKey: lock.newRecoveryKeyBytes()),
+                       "a write refused was taken")
+        try refuseWrites(false, of: lock)
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL), vault, "the lock changed")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(key))?.sk, main.sk, "the key the person had went")
+
+        // Written: a new salt; the same space at the level key.bin says, with its new key; nothing of before opens.
+        let fresh = lock.newRecoveryKeyBytes()
+        XCTAssertTrue(lock.setPinAfterRecovery(opened, to: "864213", recoveryKey: fresh), "the new PIN was not written")
+        let after = try XCTUnwrap(LockVault.readHeader(try Data(contentsOf: lock.vaultURL)))
+        XCTAssertNotEqual(after.salt, before.salt, "the lock kept its salt")
+        let reopened = try XCTUnwrap(lock.attempt("864213").opened, "the new PIN opens nothing")
+        XCTAssertEqual(reopened.index, 0)
+        XCTAssertEqual(reopened.sk, main.sk, "the space's key changed")
+        XCTAssertEqual(reopened.level, 2, "the level is not the one key.bin says")
+        XCTAssertEqual(lock.profileSecret(reopened), Data("pw-of-the-profile".utf8), "key.bin no longer opens")
+        let recovered = try XCTUnwrap(lock.recover(LockVault.recoveryText(fresh)), "the new key opens nothing")
+        XCTAssertEqual(recovered.sk, main.sk)
+        XCTAssertEqual(recovered.level, 2, "the new key's slot is not at the level key.bin says")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opens")
+        let old = lock.attempt("246813")
+        XCTAssertFalse(old.noAnswer, "the binding's key gives no answer")
+        XCTAssertNil(old.opened, "the PIN before still opens")
     }
 
     // MARK: Forgot PIN
@@ -763,7 +840,8 @@ final class LockRecoveryTests: XCTestCase {
         let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
         XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
         let key = try XCTUnwrap(lock.newRecoveryKey(main))
-        XCTAssertNotNil(lock.makeSecond("135792"), "no second space")
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
         var opened = 0
         let (start, window, center) = levelTwoStart(lock) {
             opened += 1

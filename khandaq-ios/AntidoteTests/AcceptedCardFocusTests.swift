@@ -105,7 +105,9 @@ private final class AcceptWorld {
 /// Android's (AcceptedCardFocusTest, A-19). The cards are the app's (AirRequestCell) in the app's list
 /// (AirListDataSource) over a profile of the test's own; Accept is the card's own button; what the screen reader is
 /// told is heard through AirListDataSource.post and AirToast.post, and where its focus stands is the test's
-/// (AirListDataSource.isFocused).
+/// (AirListDataSource.isFocused). Decline beside it (accessibility I-64, 23.12.2026): its focus goes the same way as
+/// the list is built without the card, and the toast's words and Undo wait for what VoiceOver says there; Undo taken
+/// with VoiceOver's focus on it gives the focus to the card back. As Android's (DeclinedCardFocusTest, A-61).
 final class AcceptedCardFocusTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var windows: [UIWindow] = []
@@ -317,6 +319,104 @@ final class AcceptedCardFocusTests: XCTestCase {
         XCTAssertEqual(reader.log, [], "nothing said when the list comes back")
     }
 
+    // MARK: - Decline (accessibility I-64)
+
+    /// VoiceOver's focus on Decline of the first card goes, as the list is built without the card, to the first
+    /// element of the card in its place; then "Request declined" and its Undo, queued after it.
+    func testVoiceOversFocusOnDeclineGoesToTheNextCardThenRequestDeclinedIsSaid() throws {
+        let world = try AcceptWorld()
+        try world.addRequests(["A", "B", "C"])
+        let (_, table, _) = try shownList(of: world)
+        let reader = listen()
+
+        let decline = try declineButton(of: "A", in: table)
+        reader.focused = decline
+        decline.sendActions(for: .touchUpInside)
+
+        XCTAssertNil(card("A", in: table), "card A gone")
+        let first = try firstElement(of: "B", in: table)
+        XCTAssertEqual(reader.log, ["focus", "said queued: " + declinedWords])
+        XCTAssertTrue(firstMove(of: reader) === first,
+                      "the first element of card B, in A's place: \(String(describing: reader.moves))")
+    }
+
+    /// Under the filter Requests nothing stands after the last card: the card before it takes the focus.
+    func testTheLastCardDeclinedGivesItToTheCardBefore() throws {
+        AirFilter.current = .requests
+        let world = try AcceptWorld()
+        try world.addRequests(["A", "B", "C"])
+        let (_, table, _) = try shownList(of: world)
+        let reader = listen()
+
+        let decline = try declineButton(of: "C", in: table)
+        reader.focused = decline
+        decline.sendActions(for: .touchUpInside)
+
+        XCTAssertNil(card("C", in: table), "card C gone")
+        let first = try firstElement(of: "B", in: table)
+        XCTAssertEqual(reader.log, ["focus", "said queued: " + declinedWords])
+        XCTAssertTrue(firstMove(of: reader) === first, "card B's first: \(String(describing: reader.moves))")
+    }
+
+    /// Decline pressed with VoiceOver's focus elsewhere (a switch, Voice Control): the focus stays where it stood, and
+    /// the toast speaks at once, as before.
+    func testAFocusThatStoodElsewhereStaysAsACardIsDeclined() throws {
+        let world = try AcceptWorld()
+        try world.addRequests(["A", "B", "C"])
+        let (_, table, _) = try shownList(of: world)
+        let reader = listen()
+
+        let elsewhere = try cardTitle(of: "C", in: table)
+        reader.focused = elsewhere
+        try declineButton(of: "A", in: table).sendActions(for: .touchUpInside)
+
+        XCTAssertNil(card("A", in: table), "card A gone")
+        XCTAssertEqual(reader.log, ["said at once: " + declinedWords])
+        XCTAssertTrue(reader.focused === elsewhere, "the focus stays on card C's title")
+    }
+
+    /// Undo taken with VoiceOver's focus on it brings the card back with the focus, on what VoiceOver comes to first
+    /// in the card: the focus went with the toast.
+    func testUndoTakenWithVoiceOversFocusBringsTheCardBackWithIt() throws {
+        let world = try AcceptWorld()
+        try world.addRequests(["A", "B", "C"])
+        let (_, table, holder) = try shownList(of: world)
+        let reader = listen()
+        let decline = try declineButton(of: "A", in: table)
+        reader.focused = decline
+        decline.sendActions(for: .touchUpInside)
+        XCTAssertNil(card("A", in: table), "card A gone")
+
+        let undo = try undoButton(in: holder.view)
+        reader.focused = undo
+        undo.sendActions(for: .touchUpInside)
+
+        let first = try firstElement(of: "A", in: table)
+        XCTAssertEqual(reader.log, ["focus", "said queued: " + declinedWords, "focus"])
+        XCTAssertTrue(reader.moves.last.flatMap { $0 } === first,
+                      "card A's first, the card back: \(String(describing: reader.moves))")
+    }
+
+    /// Undo taken with the focus elsewhere (a finger, Voice Control): the card comes back, and nothing moves.
+    func testUndoTakenWithTheFocusElsewhereMovesNothing() throws {
+        let world = try AcceptWorld()
+        try world.addRequests(["A", "B", "C"])
+        let (_, table, holder) = try shownList(of: world)
+        let reader = listen()
+        let decline = try declineButton(of: "A", in: table)
+        reader.focused = decline
+        decline.sendActions(for: .touchUpInside)
+
+        let undo = try undoButton(in: holder.view)
+        let elsewhere = try cardTitle(of: "C", in: table)
+        reader.focused = elsewhere
+        undo.sendActions(for: .touchUpInside)
+
+        XCTAssertNotNil(card("A", in: table), "card A back")
+        XCTAssertEqual(reader.log, ["focus", "said queued: " + declinedWords], "nothing more")
+        XCTAssertTrue(reader.focused === elsewhere, "the focus stays on card C's title")
+    }
+
     /// What a screen reader comes to in the list, in its order: each section's heading where it has one (not the
     /// pinned rows, not the cards), then its rows.
     func testTheStopsOfTheListAreEachHeadingThenItsRows() {
@@ -443,6 +543,23 @@ final class AcceptedCardFocusTests: XCTestCase {
     private func acceptButton(of letter: String, in table: UITableView) throws -> UIControl {
         let card = try XCTUnwrap(self.card(letter, in: table), "card \(letter)")
         return try XCTUnwrap(view(in: card, identifier: "air.request.accept") as? UIControl, "Accept of card \(letter)")
+    }
+
+    private func declineButton(of letter: String, in table: UITableView) throws -> UIControl {
+        let card = try XCTUnwrap(self.card(letter, in: table), "card \(letter)")
+        return try XCTUnwrap(view(in: card, identifier: "air.request.decline") as? UIControl,
+                             "Decline of card \(letter)")
+    }
+
+    /// Undo of the toast that shows over the list.
+    private func undoButton(in host: UIView) throws -> UIControl {
+        return try XCTUnwrap(view(in: host, identifier: "air.toast.action") as? UIControl, "Undo of the toast")
+    }
+
+    /// What the toast of a declined request says: its words, then its action, as AirToast joins them.
+    private var declinedWords: String {
+        return [String(localized: "air_request_declined"), String(localized: "air_undo")]
+            .joined(separator: SpokenJoin.current.sentences)
     }
 
     /// The title of the card of `letter`: a view in the card where a screen reader's focus may stand.

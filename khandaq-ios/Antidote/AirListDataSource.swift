@@ -1141,15 +1141,34 @@ private extension AirListDataSource {
         guard tableView.window != nil else {
             return
         }
-        var moved = false
-        if let place = answer.place {
-            tableView.layoutIfNeeded()
-            if let element = firstElement(atStop: place) {
-                AirListDataSource.post(UIAccessibilityLayoutChangedNotification, element)
-                moved = true
+        let moved = answer.place.map { focus(atStop: $0) } ?? false
+        AirToast.show(String(localized: "air_nc_accepted_title"), in: tableView.superview ?? tableView, queued: moved)
+    }
+
+    /// KHANDAQ (accessibility I-56 and I-64): a screen reader's focus, by a layout change, on what the list reads at
+    /// the stop `place` (firstElement(atStop:)) once the table is laid out; whether it moved.
+    @discardableResult
+    func focus(atStop place: Int) -> Bool {
+        tableView.layoutIfNeeded()
+        guard let element = firstElement(atStop: place) else {
+            return false
+        }
+        AirListDataSource.post(UIAccessibilityLayoutChangedNotification, element)
+        return true
+    }
+
+    /// KHANDAQ (accessibility I-64): a screen reader's focus on the row of the item `id` where the list shows it, read
+    /// as the list reads it (focus(atStop:)).
+    func focus(onRow id: String) {
+        guard tableView.window != nil else {
+            return
+        }
+        for (place, stop) in snapshot.stops.enumerated() {
+            if case .row(let indexPath) = stop, snapshot.item(at: indexPath)?.id == id {
+                focus(atStop: place)
+                return
             }
         }
-        AirToast.show(String(localized: "air_nc_accepted_title"), in: tableView.superview ?? tableView, queued: moved)
     }
 
     /// KHANDAQ (accessibility I-56): what a screen reader comes to first at the stop `place` of the list, or at the
@@ -1387,7 +1406,11 @@ private extension AirListDataSource {
     }
 
     /// No question first (E12): the card leaves at once and a toast offers "Undo" for five seconds.
-    /// The request or invitation is removed only when the toast goes without it.
+    /// The request or invitation is removed only when the toast goes without it. KHANDAQ (accessibility I-64,
+    /// 23.12.2026; docs/SPOKEN.md sections 4 and 5): a screen reader's focus, where it stood in the card, goes to what
+    /// the list reads in the card's place once the list is built without it, and the toast's words wait for what is
+    /// said there, as Accept's answer (I-56); Undo taken with the focus on it gives the focus to the card back. The
+    /// focus went with the card, and with the toast at Undo.
     func decline(_ card: AirRequest) {
         let isInvite: Bool
         if case .group = card.kind {
@@ -1400,23 +1423,38 @@ private extension AirListDataSource {
             }
         }
         let id = card.id
+        let row = AirItem.request(card).id
+        // Where a screen reader's focus stands in the card, before the card goes.
+        let place = spokenPlace(of: row)
         declining.insert(id)
         rebuild(animated: true, force: true)
+        var moved = false
+        if let place = place, tableView.window != nil,
+           !snapshot.sections.contains(where: { $0.items.contains { $0.id == row } }) {
+            moved = focus(atStop: place)
+        }
         let host: UIView = tableView.superview ?? tableView
-        AirToast.show(String(localized: isInvite ? "air_invite_declined" : "air_request_declined"),
-                      actionTitle: String(localized: "air_undo"),
-                      seconds: 5,
-                      in: host,
-                      action: { [weak self] in
-                          guard let self = self else {
-                              return
-                          }
-                          self.declining.remove(id)
-                          self.rebuild(animated: true, force: true)
-                      },
-                      expired: { [weak self] in
-                          self?.finishDecline(id: id, isInvite: isInvite)
-                      })
+        weak var shown: AirToast?
+        shown = AirToast.show(String(localized: isInvite ? "air_invite_declined" : "air_request_declined"),
+                              actionTitle: String(localized: "air_undo"),
+                              seconds: 5,
+                              in: host,
+                              action: { [weak self] in
+                                  guard let self = self else {
+                                      return
+                                  }
+                                  // Where the focus stood as Undo was taken, before the card is back.
+                                  let spoken = shown.map { AirListDataSource.spokenIn($0) } ?? false
+                                  self.declining.remove(id)
+                                  self.rebuild(animated: true, force: true)
+                                  if spoken {
+                                      self.focus(onRow: row)
+                                  }
+                              },
+                              expired: { [weak self] in
+                                  self?.finishDecline(id: id, isInvite: isInvite)
+                              },
+                              queued: moved)
     }
 
     func finishDecline(id: String, isInvite: Bool) {

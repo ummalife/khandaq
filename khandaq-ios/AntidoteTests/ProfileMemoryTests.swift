@@ -864,7 +864,7 @@ final class ProfileMemoryTests: XCTestCase {
      The copies of a text are found as before: by their exact words, in their own chat, public or private as asked, by
      id, by time and the sender's name, and by the author's key in any case. The words are now compared on the rows the
      other conditions of the lookup leave, no longer by Realm; this holds both ways. Also reported: whether a row 20 s
-     after the time asked for is within a window of 45 s (the bounds go to the predicate as %f).
+     after the time asked for is within a window of 45 s (it was not while the bounds went to the predicate as %f).
      */
     func testTheCopiesOfATextAreFoundAsBefore() throws {
         let profile = try makeProfile("copies")
@@ -879,7 +879,7 @@ final class ProfileMemoryTests: XCTestCase {
         chatKeys += [chat.uniqueIdentifier, other.uniqueIdentifier]
         let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
         let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
-        // Times the predicate's %f keeps as they are (multiples of 128 s).
+        // Times a float keeps as they are (multiples of 128 s), as the bounds once went to the predicate as %f.
         let live = 1_766_400_000.0
         let relayed = 1_766_272_000.0
         let author = String(repeating: "AB12", count: 16)
@@ -992,7 +992,7 @@ final class ProfileMemoryTests: XCTestCase {
         chatKeys.append(chat.uniqueIdentifier)
         let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
         let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
-        // A time the predicate's %f keeps as it is (a multiple of 128 s).
+        // A time a float keeps as it is (a multiple of 128 s), as the bounds once went to the predicate as %f.
         let time = 1_766_400_000.0
         let flood = 1_500
         func row(_ words: String, id: Int, at date: Double, name: String) -> OCTMessageAbstract {
@@ -1145,9 +1145,10 @@ final class ProfileMemoryTests: XCTestCase {
     /// as it goes to Realm, its bounds given as there.
     private func windowPredicate(chatId: String, around time: Double, seconds: Double) -> NSPredicate {
         return NSPredicate(format: "chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil"
-                           + " AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0"
-                           + " AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                           chatId, time - seconds, time + seconds, time - seconds, time + seconds)
+                           + " AND ((dateInterval >= %@ AND dateInterval <= %@) OR (groupSyncDedupTimestamp > 0"
+                           + " AND groupSyncDedupTimestamp >= %@ AND groupSyncDedupTimestamp <= %@))",
+                           chatId, NSNumber(value: time - seconds), NSNumber(value: time + seconds),
+                           NSNumber(value: time - seconds), NSNumber(value: time + seconds))
     }
 
     private func windowRows(_ realmManager: OCTRealmManager, chatId: String, around time: Double,

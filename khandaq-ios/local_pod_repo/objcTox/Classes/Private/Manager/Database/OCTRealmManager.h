@@ -348,10 +348,25 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                    fileName:(NSString *)fileName
                                    fileSize:(uint64_t)fileSize;
 
+/// KHANDAQ (23.12.2026): the same as of `now` (Unix seconds); the one above uses the current moment.
+- (BOOL)groupReadyFileDuplicateExistsInChat:(OCTChat *)chat
+                                   fileName:(NSString *)fileName
+                                   fileSize:(uint64_t)fileSize
+                                        now:(NSTimeInterval)now;
+
 - (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat;
+
+/// KHANDAQ (23.12.2026): the rows of the 130 minutes before `now` (Unix seconds); the one above uses the current moment.
+- (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat now:(NSTimeInterval)now;
 
 - (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
                                          packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
+
+/// KHANDAQ (23.12.2026): the packets of the 130 minutes before `now` (Unix seconds); the one above uses the current
+/// moment.
+- (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
+                                                         now:(NSTimeInterval)now
+                                           packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
 
 /**
  * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md): the text and file rows of the group from `since` on (Unix

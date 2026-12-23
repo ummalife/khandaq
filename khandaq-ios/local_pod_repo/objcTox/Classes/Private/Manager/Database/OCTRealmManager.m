@@ -2600,6 +2600,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
 - (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat
 {
+    return [self groupMessagesForHistorySyncInChat:chat now:[[NSDate date] timeIntervalSince1970]];
+}
+
+- (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat now:(NSTimeInterval)now
+{
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
@@ -2608,7 +2613,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     dispatch_sync(self.queue, ^{
         static const NSTimeInterval kHistoryWindowSeconds = 130 * 60;
         static const uint64_t kMaxSyncFileBytes = 36701;
-        NSTimeInterval since = [[NSDate date] timeIntervalSince1970] - kHistoryWindowSeconds;
+        NSTimeInterval since = now - kHistoryWindowSeconds;
         // KHANDAQ (audit): history sync serves the GROUP timeline only. A private member-to-member
         // message lives in the same chat row set (groupPrivateMessage == YES) and was matched here, so
         // asking us for history handed out other people's 1:1 threads to the whole group. System lines
@@ -2618,14 +2623,16 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         // goes live once somebody is there, and its id, 0 until then, is what every receiver tells copies
         // apart by. The first member to join a group got each text its founder wrote alone twice, the
         // synced copy at the time it was written and the live one when it came, so out of order too.
+        // KHANDAQ (23.12.2026): the moment goes as an NSNumber. NSPredicate keeps a %f as a float, whose steps are
+        // 128 s at today's times: rows up to a minute older than the 130 minutes went, or rows up to a minute in did not.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND restoredFromBackup == NO AND "
+                                  @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND restoredFromBackup == NO AND "
                                   @"groupPrivateMessage == NO AND groupSystemMessage == NO AND groupPendingSend == NO AND "
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
-                                  chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
+                                  chat.uniqueIdentifier, @(since), (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
-        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]];
+        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(now * 1000.0)]];
         // KHANDAQ (0.2.56): in the order the chat shows them, ties included (+chatOrderSortDescriptorsAscending:).
         RLMResults *sorted = [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 
@@ -2644,6 +2651,15 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 - (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
                                          packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock
 {
+    return [self groupHistorySyncPacketsForGroupNumber:groupNumber
+                                                   now:[[NSDate date] timeIntervalSince1970]
+                                     packetFromMessage:packetBlock];
+}
+
+- (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
+                                                         now:(NSTimeInterval)now
+                                           packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock
+{
     NSParameterAssert(packetBlock);
 
     __block NSMutableArray<NSData *> *packets = [NSMutableArray new];
@@ -2657,20 +2673,21 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
         static const NSTimeInterval kHistoryWindowSeconds = 130 * 60;
         static const uint64_t kMaxSyncFileBytes = 36701;
-        NSTimeInterval since = [[NSDate date] timeIntervalSince1970] - kHistoryWindowSeconds;
+        NSTimeInterval since = now - kHistoryWindowSeconds;
         // KHANDAQ (audit): this is the predicate history sync actually serves from — keep it identical
         // to groupMessagesForHistorySyncInChat above, private and system rows excluded. A private DM
         // (text AND its attached file payload) must never leave this device towards the group; the
         // builder in OCTNgcGroupHistSync refuses one too, so neither layer alone can leak it.
         // KHANDAQ (0.2.56): and no row still waiting in the outbox, see above.
+        // KHANDAQ (23.12.2026): the moment as an NSNumber, see above.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND restoredFromBackup == NO AND "
+                                  @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND restoredFromBackup == NO AND "
                                   @"groupPrivateMessage == NO AND groupSystemMessage == NO AND groupPendingSend == NO AND "
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
-                                  chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
+                                  chat.uniqueIdentifier, @(since), (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
-        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]];
+        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(now * 1000.0)]];
         // KHANDAQ (0.2.56): in the order the chat shows them, ties included (+chatOrderSortDescriptorsAscending:).
         RLMResults *sorted = [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 
@@ -2974,9 +2991,12 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
     // KHANDAQ (task 48): the words compared on the rows of the window, see
     // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
+    // KHANDAQ (23.12.2026): the bounds go as NSNumbers. NSPredicate keeps a %f as a float, whose steps are 128 s at
+    // today's times: a window of 3 or 45 s shrank to a single moment, and a copy stayed (#42, #88), or it grew to
+    // 128 s, and the same words written again within about two minutes were taken for a copy.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, lower, upper, lower, upper];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %@ AND dateInterval <= %@) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %@ AND groupSyncDedupTimestamp <= %@))",
+                              chat.uniqueIdentifier, @(lower), @(upper), @(lower), @(upper)];
 
     return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:nil] != nil;
 }
@@ -3007,9 +3027,10 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
     // KHANDAQ (task 48): the words and the name compared on the rows of the window, see
     // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
+    // KHANDAQ (23.12.2026): the bounds as NSNumbers, see the unscoped variant.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, lower, upper, lower, upper];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %@ AND dateInterval <= %@) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %@ AND groupSyncDedupTimestamp <= %@))",
+                              chat.uniqueIdentifier, @(lower), @(upper), @(lower), @(upper)];
 
     return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:senderName] != nil;
 }
@@ -3575,6 +3596,17 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                                    fileName:(NSString *)fileName
                                    fileSize:(uint64_t)fileSize
 {
+    return [self groupReadyFileDuplicateExistsInChat:chat
+                                            fileName:fileName
+                                            fileSize:fileSize
+                                                 now:[[NSDate date] timeIntervalSince1970]];
+}
+
+- (BOOL)groupReadyFileDuplicateExistsInChat:(OCTChat *)chat
+                                   fileName:(NSString *)fileName
+                                   fileSize:(uint64_t)fileSize
+                                        now:(NSTimeInterval)now
+{
     if (chat.uniqueIdentifier.length == 0 || fileName.length == 0 || fileSize == 0) {
         return NO;
     }
@@ -3587,15 +3619,17 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
 
     // 24h window: NGC group files are tiny (<=36KB); the same size + same base name arriving twice
     // within a day is a sync/re-broadcast duplicate, not a deliberate re-send of an old file.
-    NSTimeInterval windowStart = [[NSDate date] timeIntervalSince1970] - 24.0 * 60.0 * 60.0;
+    NSTimeInterval windowStart = now - 24.0 * 60.0 * 60.0;
 
     __block BOOL exists = NO;
 
     dispatch_sync(self.queue, ^{
+        // KHANDAQ (23.12.2026): the moment as an NSNumber. NSPredicate keeps a %f as a float, whose steps are 128 s at
+        // today's times: a file up to a minute older than a day was a copy, or one up to a minute younger was none.
         RLMResults *candidates = [OCTMessageAbstract
             objectsInRealm:self.realm
-                     where:@"chatUniqueIdentifier == %@ AND messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize == %llu AND dateInterval > %f",
-            chat.uniqueIdentifier, (int)OCTMessageFileTypeReady, fileSize, windowStart];
+                     where:@"chatUniqueIdentifier == %@ AND messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize == %llu AND dateInterval > %@",
+            chat.uniqueIdentifier, (int)OCTMessageFileTypeReady, fileSize, @(windowStart)];
 
         for (OCTMessageAbstract *candidate in candidates) {
             if ([OCTGroupFileBaseName(candidate.messageFile.fileName) caseInsensitiveCompare:baseName] == NSOrderedSame) {

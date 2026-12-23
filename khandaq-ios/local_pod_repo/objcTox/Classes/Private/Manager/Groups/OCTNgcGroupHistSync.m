@@ -632,7 +632,7 @@ static uint64_t OCTNgcHistNow(void)
             return;
         }
 
-        NSArray<NSData *> *packets = recent ? self.historySyncPacketsForGroupBlock(groupNumber) : @[];
+        NSArray<NSData *> *packets = recent ? self.historySyncPacketsForGroupBlock(groupNumber, peerId) : @[];
 
         if (longSince >= 0 && askerPubHex.length > 0 && self.historyLongPartPacketsForGroupBlock) {
             const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -974,15 +974,8 @@ static uint64_t OCTNgcHistNow(void)
     bytes[74] = (uint8_t)((timestamp >> 8) & 0xFF);
     bytes[75] = (uint8_t)(timestamp & 0xFF);
 
-    // KHANDAQ (0.2.63): under the name frozen on the row when it came (#82), as a text goes; it was the name of
-    // whoever holds the row's peer number now, the author's own only until NGC gave that number to another.
-    NSString *peerName = messageFile.groupPeerName.length > 0
-        ? messageFile.groupPeerName
-        : [self peerNameForKeptPubkeyHex:messageFile.groupSenderPubkey senderPeerId:senderPeerId groupNumber:groupNumber];
-    [self writePaddedUTF8String:peerName
-                         maxBytes:kOCTNgcHistMaxPeerNameBytes
-                          atOffset:76
-                         inBuffer:bytes];
+    NSData *peerName = [self fileAuthorNameOfMessage:message groupNumber:groupNumber];
+    memcpy(bytes + 76, peerName.bytes, MIN(peerName.length, kOCTNgcHistMaxPeerNameBytes));
 
     // KHANDAQ (0.2.57): on whole characters, its extension kept (OCTToxFileNameBytes): cut in the middle of a letter,
     // the name did not read back as UTF-8 and came as "file".
@@ -993,6 +986,27 @@ static uint64_t OCTNgcHistNow(void)
     memcpy(bytes + kOCTNgcHistSyncFileHeader, fileData.bytes, fileData.length);
 
     return packet;
+}
+
+- (NSData *)fileAuthorNameOfMessage:(OCTMessageAbstract *)message groupNumber:(uint32_t)groupNumber
+{
+    OCTMessageFile *messageFile = message.messageFile;
+    // KHANDAQ (0.2.63): under the name frozen on the row when it came (#82), as a text goes; it was the name of
+    // whoever holds the row's peer number now, the author's own only until NGC gave that number to another.
+    NSString *peerName = messageFile.groupPeerName.length > 0
+        ? messageFile.groupPeerName
+        : [self peerNameForKeptPubkeyHex:messageFile.groupSenderPubkey
+                            senderPeerId:(uint32_t)message.groupSenderPeerId
+                             groupNumber:groupNumber];
+    NSMutableData *field = [NSMutableData dataWithLength:kOCTNgcHistMaxPeerNameBytes];
+    [self writePaddedUTF8String:peerName maxBytes:kOCTNgcHistMaxPeerNameBytes atOffset:0 inBuffer:field.mutableBytes];
+    const uint8_t *bytes = field.bytes;
+    NSUInteger length = field.length;
+    while (length > 0 && bytes[length - 1] == 0) {
+        length--;
+    }
+    field.length = length;
+    return field;
 }
 
 - (void)handleIncomingSyncMessageWithGroupNumber:(uint32_t)groupNumber

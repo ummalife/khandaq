@@ -9,6 +9,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class OCTGroupFileRecordFile;
+@class OCTGroupFileRecordPlan;
+
 /// KHANDAQ (inbox #137): a row of the group as a serve sends it, read out of the profile before the serve starts: the
 /// tag of each OCTNewMemberHistoryRow the server is given.
 @interface OCTNewMemberHistoryServeItem : NSObject
@@ -23,6 +26,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) uint64_t fileSize;
 /// The 32-byte id of the group file, upper-case hex.
 @property (nonatomic, copy, nullable) NSString *msgIdHex;
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): its file as a record (02 53) may name it; nil
+/// for a row a record never names.
+@property (nonatomic, strong, nullable) OCTGroupFileRecordFile *recordFile;
+/// Where its row stands among the rows of the serve, as the server was given them; the server sets it.
+@property (nonatomic, assign) NSUInteger order;
 @end
 
 /// KHANDAQ (inbox #137): what the battery says when a member is asked (rule 22).
@@ -64,6 +72,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// The packets of a text or of a file up to 36,701 bytes, as history sync sends them today: its signed twin first when
 /// there is one, the record last. Empty when the row is gone or cannot go.
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^packetsBlock)(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item);
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4; rule 9 there): after prepareBlock, the records of
+/// the files of the window of the serve to the member `asker` (OCTGroupFileRecordPlan, every tail withheld), which go
+/// before the row after them, each after its end. Nil, or nil for a serve, sends none.
+@property (nonatomic, copy, nullable) OCTGroupFileRecordPlan *_Nullable (^recordsBlock)(uint32_t groupNumber, NSString *asker, NSArray<OCTGroupFileRecordFile *> *files);
 /// The blocks below are asked on the queues of the server: they reach toxcore, never the Realm.
 /// A private lossless packet to the member of that key, one try; NO when toxcore did not take it.
 @property (nonatomic, copy, nullable) BOOL (^sendBlock)(NSString *chatIdHex, NSString *peerKey, NSData *packet);

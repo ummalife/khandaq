@@ -89,8 +89,8 @@ final class GroupLongCatchUpTests: XCTestCase {
     }
 
     /// catchup-serve: a long part to a member first seen two days ago (nil: never), from a day back, unless it says,
-    /// and the texts it holds, newest first. iOS serves no record of a file (02 53) yet: the files of the cases do not
-    /// go, and take no place of a text.
+    /// and the texts it holds, newest first. A long part of iOS sends no record of a file (02 53) yet: the files of
+    /// the cases do not go, and take no place of a text.
     private static let serveCases: [(name: String, rows: [Row], sinceAgo: UInt64, firstSeenAgo: UInt64?,
                                      want: [String])] = [
         ("catchup-serve-newest-first",

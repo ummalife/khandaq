@@ -29,6 +29,38 @@ FOUNDATION_EXPORT const uint8_t kOCTGroupFileRecordFlagHolds;
 FOUNDATION_EXPORT const uint8_t kOCTGroupFileRecordFlagWithheld;
 /// One serve carries at most this many records (rule 4); a new member's session takes no more from its server.
 FOUNDATION_EXPORT const NSUInteger kOCTGroupFileRecordsAServe;
+/// The tails of the records of one serve stay within this many bytes, 512 KiB (rule 4).
+FOUNDATION_EXPORT const NSUInteger kOCTGroupFileRecordTailsAServe;
+
+/// What one file of a serve gets (rule 4): no record, a record of a file without a tail, one with its tail, or one that
+/// withholds it.
+typedef NS_ENUM(NSInteger, OCTGroupFileRecordServed) {
+    OCTGroupFileRecordServedNone = 0,
+    OCTGroupFileRecordServedBare = 1,
+    OCTGroupFileRecordServedTail = 2,
+    OCTGroupFileRecordServedWithheld = 3,
+};
+
+/// A file a serve may give a record, as the cap of rule 4 weighs it.
+@interface OCTGroupFileRecordCandidate : NSObject
+
+/// The ts of its record.
+@property (nonatomic, assign, readonly) uint64_t timestamp;
+/// The length of the tail of its BEGIN the record would send, 0 for none.
+@property (nonatomic, assign, readonly) NSUInteger tailLength;
+@property (nonatomic, assign, readonly) BOOL isSigned;
+/// Of the long catch-up of docs/NETWORK.md C6, which sends signed records only. iOS has no long catch-up yet; the
+/// serve-cap cases have one.
+@property (nonatomic, assign, readonly) BOOL longCatchUp;
+
+- (instancetype)initWithTimestamp:(uint64_t)timestamp
+                       tailLength:(NSUInteger)tailLength
+                         isSigned:(BOOL)isSigned
+                      longCatchUp:(BOOL)longCatchUp NS_DESIGNATED_INITIALIZER;
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
+@end
 
 /// What a record proves of its author (rule 5; section 4.4, rule 2).
 typedef NS_ENUM(NSInteger, OCTGroupFileRecordProof) {
@@ -110,6 +142,16 @@ typedef NS_ENUM(NSInteger, OCTGroupFileRecordProof) {
 
 /// Whether a record says a size a file of v1 can have (rule 5): 1 byte to 200 MiB.
 + (BOOL)takesSize:(uint64_t)size NS_SWIFT_NAME(takesSize(_:));
+
+/**
+ * What each file of one serve gets, in the order given, as OCTGroupFileRecordServed numbers (rule 4, the serve-cap cases
+ * of section 9): the newest 64 by ts get a record, those of the same ts in the order given, of which those of the long
+ * catch-up only when signed. The newest of them carry their tails while all the tails of the serve stay within 512 KiB;
+ * from the first whose tail would pass that, every older one withholds its tail. A new member's session (`session`)
+ * withholds every tail. A file without a tail is bare and spends nothing. Android's GroupFileRecord.ofServe.
+ */
++ (NSArray<NSNumber *> *)servedOfCandidates:(NSArray<OCTGroupFileRecordCandidate *> *)candidates
+                                    session:(BOOL)session NS_SWIFT_NAME(served(_:session:));
 
 @end
 

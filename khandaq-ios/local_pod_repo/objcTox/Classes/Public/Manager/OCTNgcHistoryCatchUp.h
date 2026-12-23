@@ -201,8 +201,9 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
  * The long part of one serve to one member (rule 36), its texts offered newest first: those dated after the later of
  * since and the time this device first saw the member, and 130 minutes old or older; never the member's own, an edited
  * one, or one the serve does not send (private, second-hand, ending); only with its 02 02, at most 500 texts and 512
- * KiB of their 01 02 and 02 02: the texts stop at the first that would pass either. iOS serves no record of a file
- * (02 53) yet: a long part of iOS holds texts alone.
+ * KiB of their 01 02 and 02 02: the texts stop at the first that would pass either. iOS sends the records of files
+ * (02 53) in the 130 minutes and in a new member's session, not yet in a long part: a long part of iOS holds texts
+ * alone.
  */
 @interface OCTNgcHistoryLongPart : NSObject
 

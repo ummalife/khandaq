@@ -168,7 +168,9 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 /// KHANDAQ (inbox #137): the sessions of a new member; nil keeps every row to the 200 minutes, as before.
 @property (nonatomic, weak, nullable) id<OCTNgcGroupHistSyncSessionWindow> sessionWindow;
 
-@property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
+/// The packets of a serve of the 130 minutes to the member `peerId`. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md
+/// section 12 rule 4): the member, whose own files get no record.
+@property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber, uint32_t peerId);
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve to the member with the key `askerPubHex`, of its long
@@ -335,6 +337,13 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 - (nullable NSData *)buildSyncPacketForMessage:(OCTMessageAbstract *)message
                                     groupNumber:(uint32_t)groupNumber
                                      signedTwin:(NSData **)signedTwin;
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the author's name the 01 03 of the file of
+ * `message` goes under, as its 25 bytes carry it without the zeros after it; the record of the file (02 53) carries the
+ * same. It reads the message and asks toxcore, never the profile's realm, so the realm's own queue calls it.
+ */
+- (NSData *)fileAuthorNameOfMessage:(OCTMessageAbstract *)message groupNumber:(uint32_t)groupNumber;
 
 @end
 

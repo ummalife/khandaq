@@ -45,6 +45,8 @@ public class OpenChatRowAddsTest
     private static final long WAIT_MS = 20_000L;
     /** Rows given up at once are given up well within this; one waiting its 40 turns takes 8 s. */
     private static final long AT_ONCE_MS = 4_000L;
+    /** The id of a row no test stores, which the thread of the adds is asked to read last when it is let go. */
+    private static final long MARKER = 987_654_321L;
 
     /** The chat's list: the rows it is handed, in their order, and the threads that hand them; they wait for go. */
     private static final class ChatLog extends MessageListFragment
@@ -77,11 +79,10 @@ public class OpenChatRowAddsTest
     public void open() throws InterruptedException
     {
         ormaBefore = TrifaToxService.orma;
-        orma = new InMemoryOrma();
-        TrifaToxService.orma = orma;
         shownBefore = MainActivity.message_list_fragment;
         drain();
-        orma.messageReads.clear();
+        orma = new InMemoryOrma();
+        TrifaToxService.orma = orma;
     }
 
     @After
@@ -92,16 +93,48 @@ public class OpenChatRowAddsTest
         TrifaToxService.orma = ormaBefore;
     }
 
-    /** What waits on the thread of the adds, of an earlier test too, goes to a list that takes it, up to our row. */
-    private void drain() throws InterruptedException
+    /**
+     * What waits on the thread of the adds, of an earlier test too, is let go, and the thread is free: a list is on the
+     * screen, so no row waits for one, and the thread reads a row no other asks for, last, from a database of its own;
+     * a row stored before is read from that database too, which holds none. A row of the test's own database, as the
+     * drain read it before, could be asked for by a row stored in an earlier test with the same id, and seen too soon.
+     */
+    private static void drain() throws InterruptedException
     {
+        final Asked none = new Asked();
+        TrifaToxService.orma = none;
         final ChatLog drain = new ChatLog();
         drain.go.countDown();
         MainActivity.message_list_fragment = drain;
-        final long marker = line();
-        HelperMessage.add_single_message_from_messge_id(marker, true);
-        waitFor(() -> drain.rows.contains(marker), WAIT_MS);
-        assertTrue("the thread of the adds is free", drain.rows.contains(marker));
+        HelperMessage.add_single_message_from_messge_id(MARKER, true);
+        waitFor(() -> none.ids.contains(MARKER), WAIT_MS);
+        assertTrue("the thread of the adds is free", none.ids.contains(MARKER));
+    }
+
+    /** A database that holds no row and keeps the ids of the rows it is asked for. */
+    private static final class Asked extends InMemoryOrma
+    {
+        final Set<Long> ids = ConcurrentHashMap.newKeySet();
+
+        @Override
+        public Message selectFromMessage()
+        {
+            return new Message()
+            {
+                @Override
+                public Message idEq(final long id)
+                {
+                    ids.add(id);
+                    return this;
+                }
+
+                @Override
+                public List<Message> toList()
+                {
+                    return new ArrayList<>();
+                }
+            };
+        }
     }
 
     @Test(timeout = 60_000L)

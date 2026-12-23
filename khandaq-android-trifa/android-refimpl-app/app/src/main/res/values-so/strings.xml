@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Liiska xiriirrada ka dhig mid cufan, haddii aad leedahay xiriirro badan</string>
     <string name="pref_title_notification_show_content">Muuji nuxurka ogeysiiska</string>
     <string name="pref_description_notification_show_content">Ku muuji qoraalka fariinta iyo soo diraha ogeysiisyada</string>
-    <string name="pref_title_custom_bootstrap_nodes">Isticmaal node-yo bootstrap oo gaar ah</string>
     <string name="pref_title_U_keep_nospam">hay NoSpam</string>
     <string name="pref_description_U_keep_nospam">hay qiimaha NoSpam. Tani ammaan ma aha, shid oo keliya haddii aad garanayso waxa aad samaynayso!</string>
     <string name="pref_title_speakerphone_tweak">Hagaajinta sameecadda wicitaannada</string>

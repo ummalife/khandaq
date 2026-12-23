@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">که د اړیکو لوی لېست لرئ، لېست ګڼ کړئ</string>
     <string name="pref_title_notification_show_content">د خبرتیا منځپانګه ښودل</string>
     <string name="pref_description_notification_show_content">په خبرتیاوو کې د پیغام متن او لېږونکی ښودل</string>
-    <string name="pref_title_custom_bootstrap_nodes">خپل غوره کړي bootstrap نوډونه کارول</string>
     <string name="pref_title_U_keep_nospam">NoSpam ساتل</string>
     <string name="pref_description_U_keep_nospam">د NoSpam ارزښت ساتل. دا خوندي نه دی، یوازې هغه وخت یې فعال کړئ چې پوهېږئ څه کوئ.</string>
     <string name="pref_title_speakerphone_tweak">د زنګونو لپاره د سپیکر اصلاح</string>

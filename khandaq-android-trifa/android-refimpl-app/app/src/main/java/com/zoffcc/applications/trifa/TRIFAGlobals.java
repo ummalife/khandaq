@@ -257,12 +257,8 @@ public class TRIFAGlobals
 
     static String PREF__DB_secrect_key__user_hash = "";
 
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP = "custom_bootstrap_udp_ip";
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT = "custom_bootstrap_udp_port";
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX = "custom_bootstrap_udp_keyhex";
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP = "custom_bootstrap_tcp_ip";
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT = "custom_bootstrap_tcp_port";
-    static String PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX = "custom_bootstrap_tcp_keyhex";
+    // KHANDAQ (task 45, docs/NETWORK.md rule 61): the keys of the debug builds' own node are
+    // OwnBootstrapNodes.OLD_UDP_KEYS and OLD_TCP_KEYS, moved into the list at every start.
 
     static final long UPDATE_MESSAGE_PROGRESS_AFTER_BYTES =
             300L * MAX_FILE_DATA_SIZE; // update FT and progress bars every XX bytes

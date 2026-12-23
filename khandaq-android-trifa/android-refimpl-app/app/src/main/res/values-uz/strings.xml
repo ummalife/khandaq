@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Kontaktlaringiz ko‘p bo‘lsa, ro‘yxatni ixchamroq qilish</string>
     <string name="pref_title_notification_show_content">Bildirishnoma mazmunini ko‘rsatish</string>
     <string name="pref_description_notification_show_content">Bildirishnomalarda xabar matni va yuboruvchini ko‘rsatish</string>
-    <string name="pref_title_custom_bootstrap_nodes">O‘z bootstrap tugunlaridan foydalanish</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ni saqlash</string>
     <string name="pref_description_U_keep_nospam">NoSpam qiymatini saqlash. Bu xavfsiz emas, nima qilayotganingizni bilsangizgina yoqing!</string>
     <string name="pref_title_speakerphone_tweak">Qo‘ng‘iroqlarda dinamik uchun tuzatish</string>

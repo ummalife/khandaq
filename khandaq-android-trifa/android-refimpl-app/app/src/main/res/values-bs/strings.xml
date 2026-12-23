@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Prikazuje spisak prijatelja zbijenije ako imate mnogo prijatelja</string>
     <string name="pref_title_notification_show_content">Prikazuj sadržaj obavještenja</string>
     <string name="pref_description_notification_show_content">Prikazuje tekst poruke i pošiljaoca u obavještenjima</string>
-    <string name="pref_title_custom_bootstrap_nodes">Koristi vlastite bootstrap čvorove</string>
     <string name="pref_title_U_keep_nospam">zadrži NoSpam</string>
     <string name="pref_description_U_keep_nospam">zadržava vrijednost NoSpam. Ovo nije sigurno, uključite samo ako znate šta radite!</string>
     <string name="pref_title_speakerphone_tweak">Popravka zvučnika za pozive</string>

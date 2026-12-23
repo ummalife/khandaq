@@ -136,7 +136,6 @@
     <string name="title_activity_grouppeerinfo">Сведения за участниците в групата</string>
     <string name="layout___add_friend">Добавяне на контакт</string>
     <string name="pref_title_notification_show_content">Пиказване съдържанието на известията</string>
-    <string name="pref_title_custom_bootstrap_nodes">Използване на собствени начални възли</string>
     <string name="pref_description_notification_show_content">Показване на изпращача и съдържанието в известията</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Превключване на известия</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Желаете ли да превключите известията за този контакт?</string>

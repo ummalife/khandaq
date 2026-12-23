@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">جے تہاڈے بہت سارے رابطے نیں، تاں رابطیاں دی لسٹ نوں سنگھݨا کرو</string>
     <string name="pref_title_notification_show_content">اطلاع دا مواد وکھاؤ</string>
     <string name="pref_description_notification_show_content">اطلاعاں وچ سنیہے دی لکھت تے گھلݨ والا وکھاؤ</string>
-    <string name="pref_title_custom_bootstrap_nodes">اپݨے بوٹ سٹریپ نوڈ ورتو</string>
     <string name="pref_title_U_keep_nospam">NoSpam رکھو</string>
     <string name="pref_description_U_keep_nospam">NoSpam دی ویلیو رکھو۔ ایہہ محفوظ نہیں، صرف تاں چالو کرو جے تہانوں پتہ اے کہ تسیں کی کر رہے او!</string>
     <string name="pref_title_speakerphone_tweak">کالاں لئی سپیکر دا حل</string>

@@ -174,7 +174,6 @@
 \n
 \nهل تريد أن ترى كيف يمكنك إعداد إشعارات الدفع الآن؟</string>
     <string name="layout___add_friend">أضف صديق</string>
-    <string name="pref_title_custom_bootstrap_nodes">استخدم عقد Bootstrap المخصصة</string>
     <string name="add_group_activity_help">قم بإنشاء مجموعة خاصة جديدة (بدعوة فقط) باسم مجموعة محدد.</string>
     <string name="add_public_group_activity_help">أنشئ مجموعة عامة جديدة باسم مجموعة محدد.</string>
     <string name="add_group_activity_add">إنشاء مجموعة</string>

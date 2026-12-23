@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">ብዙ እውቂያዎች ካሉዎት የእውቂያዎችን ዝርዝር የበለጠ የታመቀ ያደርገዋል</string>
     <string name="pref_title_notification_show_content">የማሳወቂያ ይዘት አሳይ</string>
     <string name="pref_description_notification_show_content">የመልእክቱን ጽሑፍ እና ላኪውን በማሳወቂያዎች ውስጥ ያሳያል</string>
-    <string name="pref_title_custom_bootstrap_nodes">ብጁ የመነሻ ኖዶችን ተጠቀም</string>
     <string name="pref_title_U_keep_nospam">NoSpamን አቆይ</string>
     <string name="pref_description_U_keep_nospam">የNoSpam እሴትን ያቆያል። ይህ ደህንነቱ የተጠበቀ አይደለም፤ የሚያደርጉትን የሚያውቁ ከሆነ ብቻ ያብሩት!</string>
     <string name="pref_title_speakerphone_tweak">ለጥሪዎች የድምፅ ማጉያ ማስተካከያ</string>

@@ -159,7 +159,6 @@
     <string name="group_create_private_password">Neprivalomas grupės slaptažodis</string>
 
     <string name="add_private_group_success">Sukūrėte privačią grupę</string>
-    <string name="pref_title_custom_bootstrap_nodes">Naudoti pasirinktinius įkrovos mazgus</string>
     <string name="layout___add_friend">Pridėti draugą</string>
     <string name="add_friend_success">Pridėjote naują draugą</string>
     <string name="add_friend_failed">pridėti draugo nepavyko</string>

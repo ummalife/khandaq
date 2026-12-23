@@ -124,7 +124,6 @@
     <string name="layout___delete">Διαγραφή</string>
     <string name="layout___leave">Αποχώρηση</string>
     <string name="group_message_list_activity_name">Ομάδα</string>
-    <string name="pref_title_custom_bootstrap_nodes">Χρησιμοποιήστε προσαρμοσμένους κόμβους bootstrap</string>
     <string name="MainActivity_setup_push_tip_text">Δεν έχετε εγκαταστήσει και ρυθμίσει την εφαρμογή ειδοποιήσεων Push. Το TΡΙfΑ θα λειτουργήσει πλήρως χωρίς ειδοποίηση ώθησης, αλλά πρέπει να είναι συνεχώς σε απευθείας σύνδεση για να λαμβάνετε μηνύματα. Με την προώθηση ειδοποίησης μπορείτε να βελτιώσετε την χρηση μπαταρίας και το internet bandwidth.
 \n
 \nΘέλετε να δείτε πώς μπορείτε να ρυθμίσετε την ειδοποίηση ώθησης τώρα;</string>

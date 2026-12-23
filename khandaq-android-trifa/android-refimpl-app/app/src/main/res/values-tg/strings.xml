@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Агар мухотабони зиёд дошта бошед, рӯйхати мухотабонро фишурдатар кунед</string>
     <string name="pref_title_notification_show_content">Нишон додани мундариҷаи огоҳиномаҳо</string>
     <string name="pref_description_notification_show_content">Матни паём ва фиристандаро дар огоҳиномаҳо нишон додан</string>
-    <string name="pref_title_custom_bootstrap_nodes">Истифодаи гиреҳҳои ибтидоии фармоишӣ</string>
     <string name="pref_title_U_keep_nospam">нигоҳ доштани NoSpam</string>
     <string name="pref_description_U_keep_nospam">қимати NoSpam-ро нигоҳ доштан. Ин бехатар нест, танҳо агар донед, ки чӣ кор мекунед, фаъол кунед!</string>
     <string name="pref_title_speakerphone_tweak">Ислоҳи баландгӯяк барои зангҳо</string>

@@ -81,8 +81,6 @@ public class AirDialogsOnlyTest
                         + "one: MainActivity.main_activity_s is null there and the call never gets in");
         UNREACHABLE.put("ProfileContentFragment.bindProfileViews",
                         "Log out and the photo's remove, in profile_legacy_block, gone and never shown");
-        UNREACHABLE.put("SettingsActivity.onCreate",
-                        "the custom bootstrap nodes, in Settings' Debugging section, which only a debug build has");
     }
 
     @Test

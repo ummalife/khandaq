@@ -128,6 +128,10 @@ final class NetworkDiagnosticsReport
         String proxy = "none";
         /** RestrictedNetworkMode.summary (C5). */
         String restricted = "no";
+        /** KHANDAQ (task 45, docs/NETWORK.md rule 59): how many nodes of the person's own; never an address. */
+        int ownNodes;
+        /** KHANDAQ (task 45, rule 59): Only my nodes. */
+        boolean onlyMine;
         int reconnectAttempt;
         List<Relay> relays = new ArrayList<>();
         List<Pass> passes = new ArrayList<>();
@@ -273,6 +277,8 @@ final class NetworkDiagnosticsReport
         line(out, "validated", yesNo(s.validated));
         line(out, "ipv6", s.ipv6 && s.ipv6Only ? "only" : yesNo(s.ipv6));
         line(out, "proxy", s.proxy);
+        out.append("own_nodes=").append(s.ownNodes).append(" only_mine=").append(s.onlyMine ? "on" : "off")
+           .append('\n');
         line(out, "restricted", s.restricted);
         line(out, "reconnect_attempt", String.valueOf(s.reconnectAttempt));
 

@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Maak de contactenlijst compacter als je veel contacten hebt</string>
     <string name="pref_title_notification_show_content">Inhoud van meldingen tonen</string>
     <string name="pref_description_notification_show_content">Berichttekst en afzender in meldingen tonen</string>
-    <string name="pref_title_custom_bootstrap_nodes">Eigen bootstrapknooppunten gebruiken</string>
     <string name="pref_title_U_keep_nospam">NoSpam behouden</string>
     <string name="pref_description_U_keep_nospam">NoSpam-waarde behouden. Dit is niet veilig, zet het alleen aan als je weet wat je doet!</string>
     <string name="pref_title_speakerphone_tweak">Luidsprekerfix voor gesprekken</string>

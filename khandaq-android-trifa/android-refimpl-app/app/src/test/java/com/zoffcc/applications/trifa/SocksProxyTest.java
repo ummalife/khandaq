@@ -307,7 +307,8 @@ public class SocksProxyTest
 
         final String settings = bare(AntispamOnRequestTest.code(source("SettingsActivity.java")));
         assertTrue(settings.contains("\"orbot_enabled\",SocksProxy.PREF_OWN_ENABLED,SocksProxy.PREF_OWN_TYPE,"
-                                     + "SocksProxy.PREF_OWN_HOST,SocksProxy.PREF_OWN_PORT,\"network_diagnostics\"}"));
+                                     + "SocksProxy.PREF_OWN_HOST,SocksProxy.PREF_OWN_PORT,OWN_NODES_KEY,"
+                                     + "\"network_diagnostics\"}"));
         // NET-03: Direct connections only counts while it acts, with Use UDP on (SettingsActivity.inEffect).
         assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),inEffect(prefDirectOnly),"
                                      + "prefOwnProxyHost.getText(),prefOwnProxyPort.getText());"));
@@ -333,7 +334,7 @@ public class SocksProxyTest
     public void the_network_screen_shows_the_proxy_and_asks_it_off_the_main_thread() throws IOException
     {
         final String screen = bare(AntispamOnRequestTest.code(source("AirNetworkActivity.java")));
-        assertTrue(screen.contains("AirScreenKit.plateOf(this,internetRow,linkRow,proxyRow)"));
+        assertTrue(screen.contains("AirScreenKit.plateOf(this,internetRow,linkRow,proxyRow,ownNodesRow)"));
         assertTrue(screen.contains("handler.removeCallbacks(probe);handler.post(probe);}"));
         assertTrue(body(screen, "protectedvoidonPause()").contains("handler.removeCallbacks(probe);"));
         final String probe = body(screen, "privatevoidprobeProxy()");

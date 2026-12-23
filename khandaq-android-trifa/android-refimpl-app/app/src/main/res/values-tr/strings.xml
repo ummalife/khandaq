@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Uzun bir kişi listeniz varsa listeyi daha kompakt yapın</string>
     <string name="pref_title_notification_show_content">Bildirim içeriğini göster</string>
     <string name="pref_description_notification_show_content">Bildirimlerde mesaj metnini ve göndereni göster</string>
-    <string name="pref_title_custom_bootstrap_nodes">Özel başlangıç düğümleri kullan</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ı koru</string>
     <string name="pref_description_U_keep_nospam">NoSpam değerini korur. Bu güvenli değildir, yalnızca ne yaptığınızı biliyorsanız açın!</string>
     <string name="pref_title_speakerphone_tweak">Aramalar için hoparlör düzeltmesi</string>

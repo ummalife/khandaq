@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -189,6 +190,30 @@ public class TcpRelayStallsTest
                                                           true);
         assertEquals(0, rested.resting);
         assertEquals(Arrays.asList("198.51.100.1:443", "198.51.100.3:443"), addresses(rested.relays));
+        assertTrue(log.toString(), log.isEmpty());
+    }
+
+    @Test
+    public void a_relay_of_the_persons_own_nodes_is_said_as_custom_and_never_by_its_key()
+    {
+        // KHANDAQ (task 45, docs/NETWORK.md rule 59): a node of the tier custom in the pass, or a key of the person's
+        // list a pass could not take (a name not found yet): no digit of its key goes into the log.
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        final Toxcore toxcore = new Toxcore();
+        final List<String> log = new ArrayList<>();
+        final TcpRelayStalls stalls = stalls(planner, toxcore, log);
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(
+                null, null, NONE, NONE, NONE,
+                Collections.singletonList(new BootstrapPlanner.Row("192.0.2.7", 443, FIRST)), V4);
+        assertEquals(BootstrapPlanner.TIER_CUSTOM, nodes.get(0).tier);
+        toxcore.drops = Arrays.asList(FIRST, SECOND, FRIENDS);
+        final TcpRelayStalls.Dropped dropped = stalls.drop(false, nodes,
+                                                           Collections.singleton(SECOND.toLowerCase(Locale.ROOT)),
+                                                           1_000L);
+        assertEquals(Arrays.asList("custom", "custom", "0F1E2D3C"), dropped.keys);
+        // Without the list's keys, a node of the tier custom still goes unnamed.
+        toxcore.drops = Collections.singletonList(FIRST);
+        assertEquals(Collections.singletonList("custom"), stalls.drop(false, nodes, 2_000L).keys);
         assertTrue(log.toString(), log.isEmpty());
     }
 
@@ -401,7 +426,7 @@ public class TcpRelayStallsTest
         assertTrue(pass, pass.contains("last_bootstrap_nodes=nodes;"
                                        + "finalbooleanonline=global_self_connection_status!=TOX_CONNECTION_NONE.value;"
                                        + "finalTcpRelayStalls.Droppeddropped=tcp_relay_stalls.drop(online,nodes,"
-                                       + "started_ms);Stringreport=null;"
+                                       + "own_node_keys(),started_ms);Stringreport=null;"
                                        + "try{report=MainActivity.tox_get_all_tcp_relays();}"));
         final String before = pass.substring(0, pass.indexOf("tcp_relay_stalls.drop("));
         // And the hold of the network (NET-02), first: no pass at all.

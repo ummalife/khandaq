@@ -316,8 +316,8 @@ public class BootstrapNodeEntryDB extends com.zoffcc.applications.sorm.Bootstrap
     /**
      * KHANDAQ (RU 2026-11, docs/NETWORK.md): the tables used to be seeded once, so an install kept the list it was
      * first given. Tables that hold another DEFAULTS_VERSION, or none, are seeded again, both at once, once per
-     * process. The user's own bootstrap node (PREF_KEY_CUSTOM_BOOTSTRAP_*) lives in the preferences, not in these
-     * tables, and stays as it is.
+     * process. The person's own bootstrap nodes (OwnBootstrapNodesStore, task 45) live in the preferences, not in
+     * these tables, and stay as they are.
      */
     static void reseed_defaults_if_stale()
     {

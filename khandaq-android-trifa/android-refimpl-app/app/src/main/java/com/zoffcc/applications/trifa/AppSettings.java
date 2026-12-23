@@ -99,6 +99,9 @@ final class AppSettings
         PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
         PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
         PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
+        // KHANDAQ (task 45, docs/NETWORK.md rule 61): the node and the relay of the debug builds move into the list of
+        // the person's own nodes, every start, before a pass or create_tox reads it.
+        OwnBootstrapNodesStore.moveOldKeys(settings);
         // KHANDAQ (NET-03, NET-04, batch 0.2.112): Use UDP, Use IPv6 and Find contacts on the local network, read by
         // create_tox (jni-c-toxcore.c) as the core starts. Until this batch the library ran with UDP and the local
         // network whenever no proxy was on, whatever the switches said; NetworkDefaults.takeSwitchesOnce puts both on

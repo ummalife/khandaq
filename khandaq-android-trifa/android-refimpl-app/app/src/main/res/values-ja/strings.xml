@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">友だちが多い場合に、友だちリストをコンパクトに表示します</string>
     <string name="pref_title_notification_show_content">通知の内容を表示</string>
     <string name="pref_description_notification_show_content">通知にメッセージの本文と送信者を表示</string>
-    <string name="pref_title_custom_bootstrap_nodes">カスタムのブートストラップノードを使用</string>
     <string name="pref_title_U_keep_nospam">NoSpamを維持</string>
     <string name="pref_description_U_keep_nospam">NoSpamの値を維持します。安全ではないため、内容を理解している場合にのみ有効にしてください！</string>
     <string name="pref_title_speakerphone_tweak">通話時のスピーカー修正</string>

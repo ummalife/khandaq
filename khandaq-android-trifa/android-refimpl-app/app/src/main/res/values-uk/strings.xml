@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Зробити список друзів компактнішим, якщо у вас багато друзів</string>
     <string name="pref_title_notification_show_content">Показувати вміст сповіщень</string>
     <string name="pref_description_notification_show_content">Показувати текст повідомлення й відправника в сповіщеннях</string>
-    <string name="pref_title_custom_bootstrap_nodes">Використовувати власні bootstrap-вузли</string>
     <string name="pref_title_U_keep_nospam">зберігати NoSpam</string>
     <string name="pref_description_U_keep_nospam">зберігати значення NoSpam. Це небезпечно, вмикайте, лише якщо знаєте, що робите!</string>
     <string name="pref_title_speakerphone_tweak">Виправлення динаміка для дзвінків</string>

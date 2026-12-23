@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">جيڪڏهن اوهان جي رابطن جي لسٽ وڏي آهي، ته ان کي وڌيڪ سوڙهو ڪريو</string>
     <string name="pref_title_notification_show_content">نوٽيفڪيشن جو مواد ڏيکاريو</string>
     <string name="pref_description_notification_show_content">نوٽيفڪيشن ۾ پيغام جي لکت ۽ موڪليندڙ ڏيکاريو</string>
-    <string name="pref_title_custom_bootstrap_nodes">پنهنجا شروعاتي نوڊ استعمال ڪريو</string>
     <string name="pref_title_U_keep_nospam">اسپام کان بچاءُ برقرار رکو</string>
     <string name="pref_description_U_keep_nospam">اسپام کان بچاءُ جي قدر برقرار رکو. هي محفوظ ناهي، صرف تڏهن چالو ڪريو جڏهن اوهان کي خبر هجي ته ڇا ڪري رهيا آهيو!</string>
     <string name="pref_title_speakerphone_tweak">ڪالن لاءِ اسپيڪر جو حل</string>

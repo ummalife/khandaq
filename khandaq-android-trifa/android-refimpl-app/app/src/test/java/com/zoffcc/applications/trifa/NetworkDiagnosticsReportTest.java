@@ -122,7 +122,8 @@ public class NetworkDiagnosticsReportTest
         assertTrue(said, said.contains("\nuptime=1h02m\n"));
         assertTrue(said, said.contains("\n--- network ---\nself_connection=tcp\nonline_for=3m05s\ninternet=yes\n"
                                        + "default_network_lost=no\ntransport=cellular\nvalidated=no\nipv6=no\n"
-                                       + "proxy=none\nrestricted=yes for=4m10s episodes=1 pace=slow"
+                                       + "proxy=none\nown_nodes=0 only_mine=off\n"
+                                       + "restricted=yes for=4m10s episodes=1 pace=slow"
                                        + " next_pass_in=1m30s\nreconnect_attempt=2\n"));
         assertTrue(said, said.contains("\n--- relays ---\nrelays=4\n"
                                        + "relay tier=ru port=3389 fast=yes use=node+groups\n"
@@ -239,6 +240,49 @@ public class NetworkDiagnosticsReportTest
         final String text = NetworkDiagnosticsReport.format(s, UTC);
         assertTrue(text, text.contains("\nproxy=own local=no port=1080 answer=unusable\n"));
         assertFalse(text, text.contains("203.0.113.9"));
+    }
+
+    @Test
+    public void the_persons_own_nodes_are_counted_and_their_relays_said_as_custom_with_no_address()
+    {
+        // KHANDAQ (task 45, docs/NETWORK.md rule 59): how many, and Only my nodes; a relay of theirs by its tier.
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.ownNodes = 2;
+        s.onlyMine = true;
+        s.relays = NetworkDiagnosticsReport.relays("FRS:=================\nport= 3389 ip=192.0.2.7\nFRS:NUM:1\n",
+                                                   Collections.singletonList(new BootstrapPlanner.Node(
+                                                           "D4", BootstrapPlanner.TIER_CUSTOM, "", true,
+                                                           Collections.singletonList(at("192.0.2.7", 33445, "D4")),
+                                                           Collections.singletonList(at("192.0.2.7", 3389, "D4")))));
+        final String said = NetworkDiagnosticsReport.format(s, UTC);
+        assertTrue(said, said.contains("\nproxy=none\nown_nodes=2 only_mine=on\nrestricted="));
+        assertTrue(said, said.contains("\nrelays=1\nrelay tier=custom port=3389 fast=yes use=node\n"));
+        assertFalse(said, said.contains("192.0.2.7"));
+    }
+
+    @Test
+    public void the_log_for_support_says_custom_for_every_address_of_the_persons_own_nodes() throws IOException
+    {
+        // KHANDAQ (task 45, rule 59): toxcore's three lists name every node by its address, on the screen and in the
+        // file the log shares: the person's own nodes, and what their names were found to stand for, go as "custom".
+        final String collector = bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java")));
+        final String collect = body(collector, "staticsynchronizedStringcollect(finalContextcontext)");
+        assertTrue(collect, collect.contains("finalList<String>own=TrifaToxService.own_node_addresses();"
+                                             + "sb.append(\"\\n---TCPrelays---\\n\").append(OwnBootstrapPass.redact("
+                                             + "tox_get_all_tcp_relays(),own))"));
+        assertTrue(collect, collect.contains(".append(OwnBootstrapPass.redact("
+                                             + "MainActivity.tox_get_all_udp_connections(),own))"));
+        assertTrue(collect, collect.contains(".append(OwnBootstrapPass.redact(get_network_connections(),own))"));
+        assertEquals(3, collect.split("OwnBootstrapPass\\.redact\\(", -1).length - 1);
+        assertEquals(1, collector.split("tox_get_all_udp_connections\\(", -1).length - 1);
+        final String report = body(collector, "staticStringreport(finalContextcontext)");
+        assertTrue(report, report.contains("s.ownNodes=OwnBootstrapNodesStore.nodes(settings).size();"
+                                           + "s.onlyMine=OwnBootstrapNodesStore.onlyMine(settings);"));
+        // Every address a pass can take of theirs: the address, and what a name stands for, found so far.
+        final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
+        assertTrue(body(service, "staticList<String>own_node_addresses()").contains(
+                "for(finalOwnBootstrapNodes.Noden:own_nodes()){out.add(n.address);"
+                + "out.addAll(OwnBootstrapPass.addresses(n,true,bootstrap_hosts::known));}"));
     }
 
     @Test

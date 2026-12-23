@@ -57,7 +57,11 @@ public class SettingsNetworkRestoreTest
             assertTrue(key, editor.values.containsKey(key));
             assertEquals(key, defaultOf(preferences, key), String.valueOf(editor.values.get(key)));
         }
-        assertEquals(8, editor.values.size());
+        // KHANDAQ (task 45, docs/NETWORK.md rule 54): Only my nodes goes off, and the list of the person's own nodes
+        // stays: it is no value of a new profile to go back to.
+        assertEquals(Boolean.FALSE, editor.values.get(OwnBootstrapNodesStore.ONLY_MINE));
+        assertFalse(editor.values.containsKey(OwnBootstrapNodesStore.NODES));
+        assertEquals(9, editor.values.size());
     }
 
     @Test

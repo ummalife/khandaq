@@ -589,7 +589,6 @@
     <string name="layout___friends_pushurl">Дружественная PUSH ссылка:</string>
     <string name="pref_title_notification_show_content">Показывать содержимое уведомлений</string>
     <string name="pref_description_notification_show_content">Отображать текст и отправителя сообщения в уведомлениях</string>
-    <string name="pref_title_custom_bootstrap_nodes">Использовать пользовательские начальные узлы</string>
     <string name="title_activity_export">Экспорт</string>
     <string name="join_public_group_activity_warning">Введите 64-символьный ID группы. Подключение может занять несколько секунд.</string>
     <string name="group_send_observer_role">Вы наблюдатель в этой группе и не можете отправлять сообщения. Попросите модератора сменить вашу роль на «Участник».</string>

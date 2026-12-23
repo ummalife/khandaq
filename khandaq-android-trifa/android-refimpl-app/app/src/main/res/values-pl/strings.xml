@@ -168,7 +168,6 @@
     <string name="layout___add_friend">Dodaj Znajomych</string>
     <string name="pref_description_speakerphone_tweak">Włącz opcję, jeżeli podczas rozmowy Aplikacja nie przełącza się automatycznie na Głośnik.</string>
     <string name="wrong_credentials_error">Błąd Uwierzytelnienia</string>
-    <string name="pref_title_custom_bootstrap_nodes">Użyj Własnych węzłów Startowych</string>
     <string name="MainActivity_setup_push_tip_text">Brak zainstalowanej i skonfigurowanej aplikacji dla powiadomień Push. TRIfA działa poprawnie bez powiadomień Push, jednak żeby otrzymywać wiadomości w czasie rzeczywistym TRIfA musi być cały czas online. Opcja może zmniejszyć wykorzystanie sieci oraz użycie baterii.
 \n
 \nCzy chcesz się teraz dowiedzieć jak skonfigurować powiadomienia Push\?</string>

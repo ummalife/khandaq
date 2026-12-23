@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -34,6 +35,8 @@ import java.util.function.Function;
 import static com.zoffcc.applications.trifa.PinActivityDeviceTest.type;
 import static com.zoffcc.applications.trifa.PinActivityDeviceTest.waitForWords;
 import static com.zoffcc.applications.trifa.PinActivityDeviceTest.waitUntilClosed;
+import static com.zoffcc.applications.trifa.SpokenLineDeviceTest.READER;
+import static com.zoffcc.applications.trifa.SpokenLineDeviceTest.caughtUp;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -42,9 +45,9 @@ import static org.junit.Assert.fail;
 /**
  * KHANDAQ (accessibility, 22.12.2026; docs/DESIGN-spaces.md 7.4): the PIN screen on a device with a hardware keyboard
  * and with a screen reader. The keyboard's keys come through the window's input out of touch mode, as after a PIN typed
- * on a keyboard before; the screen reader is the test's own UiAutomation, which hears what the app announces and the
- * new titles of its panes, the way a step is said since accessibility A (docs/SPOKEN.md section 4). Each test makes a
- * lock of six digits and ends without a lock.
+ * on a keyboard before; the screen reader is the test's own UiAutomation, which hears what the app announces, the new
+ * titles of its panes and the changes of its live regions, the ways a change is said since accessibility A
+ * (docs/SPOKEN.md section 4). Each test makes a lock of six digits and ends without a lock.
  */
 @RunWith(AndroidJUnit4.class)
 public class PinKeyboardDeviceTest
@@ -144,8 +147,37 @@ public class PinKeyboardDeviceTest
             type("907316");
             assertEquals(Activity.RESULT_OK, change.getResult().getResultCode());
         }
+        caughtUp(instrumentation);
         assertEquals("each step once: " + saidSoFar(), 1, heard(fresh));
         assertEquals("each step once: " + saidSoFar(), 1, heard(repeat));
+    }
+
+    /**
+     * The refusal under the keys says its words once each time it shows them, by the line itself (AirUi.sayOnLine),
+     * and the same words the second time too: a live region is silent when its text stays as it was. Before, the
+     * line was announced and changed as a live region besides, the words twice and more each time.
+     */
+    @Test
+    public void a_wrong_pin_twice_is_said_once_each_time()
+    {
+        listen();
+        final String wrong = context.getString(R.string.air_pin_wrong);
+        try (ActivityScenario<PinActivity> lock = ActivityScenario.launch(screen(PinActivity.MODE_UNLOCK)))
+        {
+            for (int shown = 1; shown <= 2; shown++)
+            {
+                type("000000");
+                waitForWords(R.string.air_pin_wrong);
+                final int times = shown;
+                waitUntil(5_000L, "'" + wrong + "' said after wrong try " + shown, () -> heard(wrong) >= times);
+                // All that is told of a show has come once the line has said its words.
+                SystemClock.sleep(SpokenOnce.SAYING_MS + 1_000L);
+                caughtUp(instrumentation);
+                assertEquals("once each time it shows: " + saidSoFar(), shown, heard(wrong));
+                // The answer of a try comes 600 ms after its last key at the earliest; the keys wait for it.
+                SystemClock.sleep(PinActivity.ANSWER_FLOOR_MS + 400);
+            }
+        }
     }
 
     @Test
@@ -235,8 +267,10 @@ public class PinKeyboardDeviceTest
     }
 
     /**
-     * The test hears the app's announcements and the new titles of its panes as a screen reader does; the app knows
-     * that one listens.
+     * The test hears the app's announcements, the new titles of its panes and the changes of its live regions as a
+     * screen reader does, a live region by its words then (its description, else its text): the words of the line
+     * under the input are said by the line itself (AirUi.sayOnLine). Its nodes are read off the main thread, all in
+     * the order they come (SpokenLineDeviceTest.READER). The app knows that one listens.
      */
     private void listen()
     {
@@ -246,17 +280,39 @@ public class PinKeyboardDeviceTest
                                  && ((event.getContentChangeTypes()
                                       & (AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED
                                          | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE)) != 0);
-            if ((event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) || pane)
+            final boolean live = event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED;
+            if ((event.getEventType() != AccessibilityEvent.TYPE_ANNOUNCEMENT) && !pane && !live)
             {
-                synchronized (said)
-                {
-                    said.add(TextUtils.join("", event.getText()));
-                }
+                return;
             }
+            final AccessibilityEvent heard = AccessibilityEvent.obtain(event);
+            READER.execute(() -> {
+                final String words = live ? liveWords(heard.getSource()) : TextUtils.join("", heard.getText());
+                if (words != null)
+                {
+                    synchronized (said)
+                    {
+                        said.add(words);
+                    }
+                }
+            });
         });
         final AccessibilityManager manager = (AccessibilityManager) context.getSystemService(
                 Context.ACCESSIBILITY_SERVICE);
         waitUntil(5_000L, "accessibility on for the app", manager::isEnabled);
+    }
+
+    /** The words of a live region as a screen reader reads it on its change: its description, else its text. */
+    @Nullable
+    private static String liveWords(@Nullable final AccessibilityNodeInfo node)
+    {
+        if ((node == null) || (node.getLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_NONE))
+        {
+            return null;
+        }
+        final CharSequence words = TextUtils.isEmpty(node.getContentDescription()) ? node.getText()
+                                                                                   : node.getContentDescription();
+        return TextUtils.isEmpty(words) ? null : words.toString();
     }
 
     private int heard(final String words)

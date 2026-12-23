@@ -13,7 +13,9 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewPropertyAnimator;
 import android.view.Window;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -111,7 +113,7 @@ final class AirUi
     /**
      * E21: the words of a refusal or a failure on the line they stand on: a failure in the danger
      * colour, a rule in the second ink. They fade in with a 4 dp rise, at once with reduced motion, and
-     * are spoken.
+     * are spoken: by the line, once it shows them (docs/SPOKEN.md section 4).
      */
     static void sayOnLine(final TextView line, final CharSequence text, final boolean failed)
     {
@@ -127,8 +129,11 @@ final class AirUi
     {
         final Context context = line.getContext();
         final String details = failed ? code : null;
-        line.setText(AirErrorDetails.words(context, text, details));
-        AirErrorDetails.attach(line, details);
+        final CharSequence words = AirErrorDetails.words(context, text, details);
+        // Accessibility A (docs/SPOKEN.md sections 4 and 6): nothing of the line is told on its way into sight, its
+        // Details either: it says the words once it shows them.
+        final SpokenOnce spoken = heldForWords(line, details);
+        line.setText(words);
         line.setTextColor(color(context, failed ? R.color.kq_danger : R.color.kq_ink_2));
         line.setVisibility(View.VISIBLE);
         line.animate().cancel();
@@ -136,19 +141,99 @@ final class AirUi
         {
             line.setAlpha(1f);
             line.setTranslationY(0f);
+            if (spoken != null)
+            {
+                spoken.say(words);
+            }
         }
         else
         {
             line.setAlpha(0f);
             line.setTranslationY(4f * context.getResources().getDisplayMetrics().density);
-            line.animate().alpha(1f).translationY(0f).setDuration(duration(context, R.integer.kq_dur_state)).start();
+            final ViewPropertyAnimator fade = line.animate().alpha(1f).translationY(0f)
+                    .setDuration(duration(context, R.integer.kq_dur_state));
+            if (spoken != null)
+            {
+                // Only at the fade's end: a fade cut short by other words or by the line's end says nothing.
+                fade.withEndAction(() -> spoken.say(words));
+            }
+            fade.start();
         }
-        line.announceForAccessibility(text);
+        if (spoken == null)
+        {
+            // Kept (section 6): a line a screen reader does not reach, which its row reads (the composer's), and a
+            // plain line that opens a code for support, a button, which a live region would read with its role.
+            line.announceForAccessibility(text);
+        }
+    }
+
+    /**
+     * Whether a line of {@link #sayOnLine} says its words itself, through {@link SpokenOnce}: one a screen reader
+     * reaches, but a plain line that opens a code for support (AirErrorDetails). A field note (AirStepKit.fieldNote) is
+     * a live region of its own, which reads its role anyway: it says them itself, with Details or without.
+     */
+    private static boolean saysItself(final TextView line, @Nullable final String details)
+    {
+        return line.isImportantForAccessibility()
+               && ((details == null) || details.isEmpty()
+                   || (line.getAccessibilityLiveRegion() != View.ACCESSIBILITY_LIVE_REGION_NONE));
+    }
+
+    /**
+     * The line made ready for new words of {@link #sayOnLine}: the words before end, said or not, and their Details
+     * with them; these get theirs, if any. A line that says its words itself (SpokenOnce) holds back its changes from
+     * before that Details goes until it says them: a click taken off or put on is a change, which a live region of its
+     * own (a field note) tells at once. Its SpokenOnce, the line's accessibility delegate from then on, is made the
+     * first time once that Details has gone, which puts back the delegate the line had before it.
+     *
+     * @return how the line says the words, held; null for a line whose words are announced
+     */
+    @Nullable
+    static SpokenOnce heldForWords(final TextView line, @Nullable final String details)
+    {
+        endSaying(line);
+        if (!saysItself(line, details))
+        {
+            AirErrorDetails.attach(line, null);
+            AirErrorDetails.attach(line, details);
+            return null;
+        }
+        final Object tag = line.getTag(R.id.air_line_spoken);
+        final SpokenOnce spoken;
+        if (tag instanceof SpokenOnce)
+        {
+            spoken = (SpokenOnce) tag;
+            spoken.hold();
+            AirErrorDetails.attach(line, null);
+        }
+        else
+        {
+            AirErrorDetails.attach(line, null);
+            spoken = new SpokenOnce(line);
+            line.setTag(R.id.air_line_spoken, spoken);
+            spoken.hold();
+        }
+        AirErrorDetails.attach(line, details);
+        return spoken;
+    }
+
+    /**
+     * The end of the words the line is saying, or waits to say, if any: before other words or none take their place
+     * (AirStepKit.showHint).
+     */
+    static void endSaying(final TextView line)
+    {
+        final Object tag = line.getTag(R.id.air_line_spoken);
+        if (tag instanceof SpokenOnce)
+        {
+            ((SpokenOnce) tag).end();
+        }
     }
 
     /** Takes such words away: the line goes, with nothing left halfway through its fade. */
     static void endLine(final TextView line)
     {
+        endSaying(line);
         AirErrorDetails.attach(line, null);
         line.animate().cancel();
         line.setAlpha(1f);
@@ -251,6 +336,16 @@ final class AirUi
      */
     static void markAsButton(final View view, @Nullable final CharSequence hint)
     {
+        markAsButton(view, hint, null);
+    }
+
+    /**
+     * {@link #markAsButton(View, CharSequence)} whose events go out as {@code events} sends them, when it is given: the
+     * delegate the view had, which may hold some back (SpokenOnce, under the Details of AirErrorDetails).
+     */
+    static void markAsButton(final View view, @Nullable final CharSequence hint,
+                             @Nullable final AccessibilityDelegateCompat events)
+    {
         ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat()
         {
             @Override
@@ -262,6 +357,17 @@ final class AirUi
                 {
                     info.setHintText(hint);
                 }
+            }
+
+            @Override
+            public void sendAccessibilityEventUnchecked(final View host, final AccessibilityEvent event)
+            {
+                if (events == null)
+                {
+                    super.sendAccessibilityEventUnchecked(host, event);
+                    return;
+                }
+                events.sendAccessibilityEventUnchecked(host, event);
             }
         });
     }

@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Build;
 import android.os.Looper;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
@@ -34,6 +35,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -287,6 +289,219 @@ public class SpokenOnceTest
         assertNull("after them the words have nothing to read",
                    words.createAccessibilityNodeInfo().getContentDescription());
         assertNoAnnouncement();
+    }
+
+    /**
+     * A line comes into sight with its words (AirUi.sayOnLine): its text, its fade from nothing and its rise are held
+     * back, and the words go out once, when it says them.
+     */
+    @Test
+    public void nothing_of_its_way_into_sight_is_told()
+    {
+        final SpokenOnce spoken = new SpokenOnce(line);
+        mark();
+        spoken.hold();
+        comeIntoSight(WORDS);
+        assertEquals("nothing told on its way: " + since(), 0, of(line, since()).size());
+        assertTrue("its end waits", spoken.waiting());
+        spoken.say(WORDS);
+        idle(SpokenOnce.SAYING_MS + 100L);
+        final List<Sent> out = of(line, since());
+        assertEquals("the words once: " + out, 1, told(out));
+        assertEquals("and nothing else said: " + out, 1, live(out));
+        assertEquals(NONE, line.getAccessibilityLiveRegion());
+        assertNull(line.getContentDescription());
+        assertNoAnnouncement();
+    }
+
+    /**
+     * Why a field note's words go out by its description: its text set again the same is no change of its live region
+     * from Android 13, and the same refusal twice would be said once.
+     */
+    @Test
+    public void the_same_text_again_is_no_change_from_android_13()
+    {
+        line.setAccessibilityLiveRegion(POLITE);
+        line.setText(WORDS);
+        idle(200L);
+        mark();
+        line.setText(WORDS);
+        idle(200L);
+        assertEquals(since().toString(), (Build.VERSION.SDK_INT >= 33) ? 0 : 1, live(of(line, since())));
+    }
+
+    /**
+     * A field note (AirStepKit.fieldNote) is a polite live region of its own and stays one, as it is: only its
+     * description tells the words. The same words shown on it again are said again, once each time.
+     */
+    @Test
+    public void a_live_region_of_its_own_says_the_same_words_once_each_time_they_come()
+    {
+        line.setAccessibilityLiveRegion(POLITE);
+        final SpokenOnce spoken = new SpokenOnce(line);
+        for (int time = 1; time <= 2; time++)
+        {
+            mark();
+            spoken.hold();
+            comeIntoSight(WORDS);
+            spoken.say(WORDS);
+            assertEquals("its live region as it was", POLITE, line.getAccessibilityLiveRegion());
+            idle(SpokenOnce.SAYING_MS + 100L);
+            final List<Sent> out = of(line, since());
+            assertEquals("said once, time " + time + ": " + out, 1, live(out));
+            assertEquals(1, told(out));
+        }
+        assertEquals("its live region stays", POLITE, line.getAccessibilityLiveRegion());
+        assertNull(line.getContentDescription());
+        mark();
+        line.setText("1 / 3");
+        assertEquals("its own changes are told again: " + since(), 1, live(of(line, since())));
+        assertNoAnnouncement();
+    }
+
+    /** A wait of the PIN takes the live region of its line off right after the words: it stays off after them. */
+    @Test
+    public void a_live_region_of_its_own_changed_meanwhile_is_left_as_it_is()
+    {
+        line.setAccessibilityLiveRegion(POLITE);
+        final SpokenOnce spoken = new SpokenOnce(line);
+        spoken.hold();
+        line.setText(WORDS);
+        spoken.say(WORDS);
+        mark();
+        line.setAccessibilityLiveRegion(NONE);
+        line.setText("Try again in 29 s");
+        idle(SpokenOnce.SAYING_MS + 100L);
+        assertFalse(spoken.saying());
+        assertEquals(NONE, line.getAccessibilityLiveRegion());
+        assertNull(line.getContentDescription());
+        assertEquals("nothing told: " + since(), 0, live(of(line, since())));
+    }
+
+    @Test
+    public void a_hold_with_no_words_ends_by_itself()
+    {
+        line.setAccessibilityLiveRegion(POLITE);
+        final SpokenOnce spoken = new SpokenOnce(line);
+        spoken.hold();
+        mark();
+        line.setText("2 / 3");
+        idle(SpokenOnce.SAYING_MS / 2);
+        assertEquals(since().toString(), 0, of(line, since()).size());
+        idle(SpokenOnce.SAYING_MS);
+        assertFalse(spoken.waiting());
+        assertFalse(spoken.saying());
+        mark();
+        line.setText("3 / 3");
+        assertEquals("told again: " + since(), 1, live(of(line, since())));
+        assertEquals(POLITE, line.getAccessibilityLiveRegion());
+        assertNull(line.getContentDescription());
+    }
+
+    /**
+     * A failure's Details make a button of a field note (AirErrorDetails, AirUi.sayOnLine): its events still go out
+     * through SpokenOnce, held back but the words, and after Details as before them.
+     */
+    @Test
+    public void under_details_it_still_holds_back_and_says_the_words_once()
+    {
+        final String words = WORDS + "  Details";
+        line.setAccessibilityLiveRegion(POLITE);
+        final SpokenOnce spoken = new SpokenOnce(line);
+        AirErrorDetails.attach(line, "E-104");
+        assertEquals("a button", Button.class.getName(),
+                     String.valueOf(line.createAccessibilityNodeInfo().getClassName()));
+        for (int time = 1; time <= 2; time++)
+        {
+            mark();
+            spoken.hold();
+            comeIntoSight(words);
+            spoken.say(words);
+            idle(SpokenOnce.SAYING_MS + 100L);
+            final List<Sent> out = of(line, since());
+            assertEquals("said once, time " + time + ": " + out, 1, live(out));
+            assertEquals(1, told(out));
+            assertEquals(words, out.get(0).description);
+        }
+        AirErrorDetails.attach(line, null);
+        assertEquals("no button", TextView.class.getName(),
+                     String.valueOf(line.createAccessibilityNodeInfo().getClassName()));
+        mark();
+        spoken.hold();
+        line.setText("2 / 3");
+        assertEquals("held back as before Details: " + since(), 0, of(line, since()).size());
+        spoken.end();
+    }
+
+    /**
+     * A field note's failure with Details shown twice (AirUi.sayOnLine): a click taken off or put on is a change, which
+     * a live region of its own tells at once, so the line is held from before its Details goes and comes
+     * (AirUi.heldForWords). Each time the words are all it tells, once. Before, it told the click put on before the
+     * words, and the second time the click taken off as well.
+     */
+    @Test
+    public void a_field_note_tells_nothing_of_its_details_going_and_coming()
+    {
+        final String words = WORDS + "  Details";
+        line.setAccessibilityLiveRegion(POLITE);
+        for (int time = 1; time <= 2; time++)
+        {
+            mark();
+            final SpokenOnce spoken = AirUi.heldForWords(line, "E-104");
+            assertNotNull("said by the line", spoken);
+            comeIntoSight(words);
+            assertEquals("nothing told before the words, time " + time + ": " + since(), 0, live(of(line, since())));
+            spoken.say(words);
+            idle(SpokenOnce.SAYING_MS + 100L);
+            final List<Sent> out = of(line, since());
+            assertEquals("said once, time " + time + ": " + out, 1, live(out));
+            assertEquals(1, told(out));
+            // Made clickable, the line takes the focus of a window out of touch mode (the first time): no change.
+            for (final Sent one : out)
+            {
+                assertTrue("the words: " + out, !one.tells() || words.equals(one.description));
+            }
+        }
+        assertEquals("a button", Button.class.getName(),
+                     String.valueOf(line.createAccessibilityNodeInfo().getClassName()));
+        assertNoAnnouncement();
+    }
+
+    /**
+     * A plain line whose failure with Details was announced (AirUi.sayOnLine) says its next words itself, held on its
+     * way into sight: its SpokenOnce is made once that Details has gone, which puts back the delegate the line had
+     * before it, and SpokenOnce's with it if it were made before.
+     */
+    @Test
+    public void a_plain_line_after_announced_details_holds_its_next_words_itself()
+    {
+        assertNull("a plain line with Details is announced", AirUi.heldForWords(line, "E-104"));
+        final SpokenOnce spoken = AirUi.heldForWords(line, null);
+        assertNotNull("its next words said by the line", spoken);
+        assertEquals("no button", TextView.class.getName(),
+                     String.valueOf(line.createAccessibilityNodeInfo().getClassName()));
+        mark();
+        comeIntoSight(WORDS);
+        assertEquals("nothing of its way into sight goes out: " + since(), 0, of(line, since()).size());
+        spoken.say(WORDS);
+        idle(SpokenOnce.SAYING_MS + 100L);
+        final List<Sent> out = of(line, since());
+        assertEquals("the words once: " + out, 1, told(out));
+        assertEquals("and nothing else said: " + out, 1, live(out));
+        assertNoAnnouncement();
+    }
+
+    /** What AirUi.sayOnLine does to the line as it shows the words: the text, then a fade from nothing with a rise. */
+    private void comeIntoSight(final CharSequence words)
+    {
+        line.setText(words);
+        line.setAlpha(0f);
+        line.setTranslationY(4f);
+        idle(120L);
+        line.setAlpha(0.5f);
+        idle(120L);
+        line.setAlpha(1f);
+        line.setTranslationY(0f);
     }
 
     private void mark()

@@ -123,6 +123,46 @@ public class SpokenWiringTest
         assertFalse("no delegate of its own", speech.contains("AccessibilityDelegate"));
     }
 
+    /**
+     * The line of AirUi.sayOnLine (52 places) says its words once its fade ends, at once with reduced motion, and
+     * nothing of its way there; a field note the same, its live region its own; the announcement stays for a line no
+     * screen reader reaches and for a plain line with a failure's Details (docs/SPOKEN.md section 6).
+     */
+    @Test
+    public void the_line_of_a_refusal_says_its_words_once_it_shows_them()
+    {
+        final String ui = source("AirUi.java");
+        final String say = body(ui, "staticvoidsayOnLine(finalTextViewline,finalCharSequencetext,finalbooleanfailed,"
+                                    + "@NullablefinalStringcode)");
+        assertInOrder(say, "finalSpokenOncespoken=heldForWords(line,details);line.setText(words);",
+                      "if(reducedMotion()){line.setAlpha(1f);line.setTranslationY(0f);if(spoken!=null){"
+                      + "spoken.say(words);}}",
+                      "if(spoken!=null){fade.withEndAction(()->spoken.say(words));}fade.start();}",
+                      "if(spoken==null){line.announceForAccessibility(text);}");
+        assertEquals("the words said one way", 1, count(say, "announceForAccessibility"));
+        assertEquals("at the fade's end, or at once", 2, count(say, "spoken.say(words)"));
+        assertTrue(body(ui, "privatestaticbooleansaysItself(finalTextViewline,@NullablefinalStringdetails)").contains(
+                "returnline.isImportantForAccessibility()&&((details==null)||details.isEmpty()"
+                + "||(line.getAccessibilityLiveRegion()!=View.ACCESSIBILITY_LIVE_REGION_NONE));"));
+        // Held before its Details goes and comes, which a field note tells at once (SpokenOnceTest).
+        assertInOrder(body(ui, "staticSpokenOnceheldForWords(finalTextViewline,@NullablefinalStringdetails)"),
+                      "{endSaying(line);if(!saysItself(line,details)){AirErrorDetails.attach(line,null);"
+                      + "AirErrorDetails.attach(line,details);returnnull;}",
+                      "if(taginstanceofSpokenOnce){spoken=(SpokenOnce)tag;spoken.hold();"
+                      + "AirErrorDetails.attach(line,null);}",
+                      "else{AirErrorDetails.attach(line,null);spoken=newSpokenOnce(line);"
+                      + "line.setTag(R.id.air_line_spoken,spoken);spoken.hold();}",
+                      "AirErrorDetails.attach(line,details);returnspoken;}");
+        assertTrue("the words end with the line", body(ui, "staticvoidendLine(finalTextViewline)").startsWith(
+                "{endSaying(line);"));
+        assertTrue("and with the hint of a field note", body(source("AirStepKit.java"),
+                "staticvoidshowHint(finalTextViewnote,@NullablefinalCharSequencehint)").startsWith(
+                "{AirUi.endSaying(note);"));
+        assertTrue("Details leave the line's events to SpokenOnce", body(source("AirErrorDetails.java"),
+                "staticvoidattach(finalViewview,@NullablefinalStringcode)").contains(
+                "AirUi.markAsButton(view,null,before.delegate);"));
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

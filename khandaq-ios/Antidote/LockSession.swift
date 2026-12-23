@@ -99,10 +99,14 @@ final class LockSession {
     /// The KDF's parameters of a vault made here (5.2): the vault's defaults, smaller in the tests.
     let passes: UInt32
     let memoryKiB: UInt32
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the spaces' folders, whose being there says a second space is
+    /// kept when the main space's lock is set again after its recovery key; the tests give folders of their own.
+    let spaceFolders: SpaceFolders
 
     init(vaultURL: URL, state: LockStateStore, primitives: LockVaultPrimitives, binding: LockSessionBinding,
          clock: LockSessionClock, oldPin: LockOldPin, vaultOn: Bool, passes: UInt32 = LockVault.defaultPasses,
-         memoryKiB: UInt32 = LockVault.defaultMemoryKiB, biometric: LockBiometricStore? = nil) {
+         memoryKiB: UInt32 = LockVault.defaultMemoryKiB, biometric: LockBiometricStore? = nil,
+         spaceFolders: SpaceFolders = .app) {
         self.vaultURL = vaultURL
         self.state = state
         self.primitives = primitives
@@ -113,6 +117,7 @@ final class LockSession {
         self.passes = passes
         self.memoryKiB = memoryKiB
         self.biometric = biometric
+        self.spaceFolders = spaceFolders
     }
 
     /// The folder of the vault and lock/state: `Application Support/lock`.
@@ -258,12 +263,16 @@ final class LockSession {
      A new lock for the main space at `level` (1, but for the lock Forgot PIN makes anew at level 2): its space key, a
      salt, the binding's key, the main unlock slot under typed; the other slots random. KHANDAQ (lock, 23.12.2026;
      DESIGN-spaces.md 11): with `recoveryKey` (newRecoveryKeyBytes), recovery slot 0 holds the space under it in the
-     same write, as Android's make and remake: the lock comes with its key, or nothing is written. The slot that
-     opened, or nil when the input is not one of the format, the level or the key is not one, or the Secure Enclave or
-     the file refuses, or the vault is off.
+     same write, as Android's make and remake: the lock comes with its key, or nothing is written. With `spaceKey`
+     (setPinAfterRecovery), the space keeps the key a recovery key gave, as Android's remake and the desktop's
+     LockSetup::renew, so key.bin and the biometric copy open as before. The slot that opened, or nil when the input is
+     not one of the format, the level, the key or the space key is not one, or the Secure Enclave or the file refuses,
+     or the vault is off.
      */
-    func make(_ typed: String, format: UInt8, level: UInt8 = 1, recoveryKey: Data? = nil) -> LockVault.Slot? {
+    func make(_ typed: String, format: UInt8, level: UInt8 = 1, recoveryKey: Data? = nil,
+              sk spaceKey: Data? = nil) -> LockVault.Slot? {
         guard vaultOn, level == 1 || level == 2, recoveryKey == nil || recoveryKey?.count == LockVault.recoveryKeySize,
+              spaceKey == nil || spaceKey?.count == LockVault.keySize,
               let input = LockVault.normalizeInput(typed, format: format), binding.ensureKey() else {
             return nil
         }
@@ -271,7 +280,7 @@ final class LockSession {
         let header = LockVault.headerBytes(LockVault.Header(passes: passes, memoryKiB: memoryKiB,
                                                             salt: primitives.random(LockVault.saltSize),
                                                             binding: binder.binding, format: format))
-        let sk = primitives.random(LockVault.keySize)
+        let sk = spaceKey ?? primitives.random(LockVault.keySize)
         let made = LockVault.Slot(index: 0, kind: LockVault.kindMain, level: level,
                                   spaceId: Data(count: LockVault.spaceIdSize), sk: sk)
         guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk, level: level) else {
@@ -573,8 +582,8 @@ final class LockSession {
      23.12.2026; DESIGN-spaces.md 11): with `recoveryKey` (newRecoveryKeyBytes), the space's recovery slot is sealed
      under it in the same write, as Android's remake and remakeSecond write both at once; the header and the other
      space's slots stay as changePin keeps them. The new PIN comes with its key, or nothing is written and the PIN and
-     the key of before still open. False when the slot, the vault, the input, the key, the Secure Enclave or the file
-     refuses.
+     the key of before still open. With no second space to keep, the main space's lock is made anew instead, with its
+     key (make). False when the slot, the vault, the input, the key, the Secure Enclave or the file refuses.
      */
     func setPinAfterRecovery(_ opened: LockVault.Slot, to next: String, recoveryKey: Data? = nil) -> Bool {
         guard let key = recoveryKey else {
@@ -587,6 +596,13 @@ final class LockSession {
               let header = LockVault.readHeader(vault),
               let input = LockVault.normalizeInput(next, format: header.format) else {
             return false
+        }
+        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 5.4, 11): with no second space to keep (spaces off, or no folder
+        // of one), the lock is made anew around the space's key, as the desktop's LockSetup::renew: a new salt and a
+        // binding key that answers, made again where the key store lost it (the vault restored on another phone), at
+        // the level key.bin says. Under the header in force, a binding key lost refused every new PIN.
+        if !second, !LockSession.spacesOn || spaceFolders.ids().isEmpty {
+            return make(next, format: header.format, level: levelTwo ? 2 : 1, recoveryKey: key, sk: opened.sk) != nil
         }
         let head = Data(vault.prefix(LockVault.headerSize))
         // The level sealed in both slots stays what it was (I7); the second space's is always 2.

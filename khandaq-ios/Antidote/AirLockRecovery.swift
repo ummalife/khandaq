@@ -152,10 +152,11 @@ final class AirEraseController: AirScrollController {
 /**
  KHANDAQ (task 18, I11; docs/DESIGN-spaces.md 11): Forgot PIN on a lock screen: a recovery key, the profile's password
  where it has one, or Erase everything. Opened without the PIN, a new PIN is set at once, then a new recovery key is
- shown, and only then the lock opens. A recovery key gives the space's key, so its slot is sealed again and level 2 keeps
- its key.bin; the password gives none, so a new lock is made, and at level 2 key.bin is written under the new key from
- the secret held in memory (LockLevelTwo). The lock of the open profile and the start of a profile at level 2 both use
- it, each with its own check of the password and its own way on.
+ shown, and only then the lock opens. A recovery key gives the space's key, so the lock is made anew around it, or with
+ a second space its slot is sealed again, and level 2 keeps its key.bin; the password gives none, so a new lock is made,
+ and at level 2 key.bin is written under the new key from the secret held in memory (LockLevelTwo). The lock of the
+ open profile and the start of a profile at level 2 both use it, each with its own check of the password and its own
+ way on.
  */
 final class LockForgotFlow: NSObject {
     /// No answer to a password comes before this long after it was sent (DESIGN-spaces.md 7.3).

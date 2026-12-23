@@ -74,7 +74,7 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
         }
 
         if chat.isGroup {
-            if let top = navigationController.topViewController as? ChatGroupController, top.chat == chat {
+            if let top = comingTop as? ChatGroupController, top.chat == chat {
                 return
             }
 
@@ -93,7 +93,7 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
             return
         }
 
-        if let top = navigationController.topViewController as? ChatPrivateController {
+        if let top = comingTop as? ChatPrivateController {
             if top.chat == chat {
                 return
             }
@@ -114,7 +114,15 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
     }
 
     func activeChatController() -> ChatPrivateController? {
-        return navigationController.topViewController as? ChatPrivateController
+        return comingTop as? ChatPrivateController
+    }
+
+    /// KHANDAQ (23.12.2026): the screen on top, or the one coming on top once the changes of the stack asked for are
+    /// taken: a conversation showChat pushed while another change ran its course is the one shown, and is not pushed
+    /// again by a second tap.
+    private var comingTop: UIViewController? {
+        let stack = navigationController as? KhandaqNavigationController
+        return stack?.comingTopViewController ?? navigationController.topViewController
     }
 }
 

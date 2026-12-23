@@ -173,3 +173,11 @@ private extension FriendCardController {
     }
 
 }
+
+/// KHANDAQ (23.12.2026): a contact's card is pushed once while a change of its stack runs its course
+/// (StackScreenSubject).
+extension FriendCardController: StackScreenSubject {
+    var stackSubject: String? {
+        return friend.isInvalidated ? nil : "contact:" + friend.uniqueIdentifier
+    }
+}

@@ -236,9 +236,12 @@ final class KhandaqPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        // UIKit's swipe does not begin under a hidden bar either.
+        // UIKit's swipe does not begin under a hidden bar either. Nor while a change of the stack is on its way, or
+        // waits for one to end (KhandaqNavigationController.isChangingStack): its pop would wait too, and the screen go
+        // with no finger on it.
         guard let navigation = navigationController, navigation.viewControllers.count > 1,
-              navigation.transitionCoordinator == nil, !navigation.isNavigationBarHidden else {
+              navigation.transitionCoordinator == nil, !navigation.isNavigationBarHidden,
+              (navigation as? KhandaqNavigationController)?.isChangingStack != true else {
             return false
         }
         return StackBack.goesBack(on: navigation.navigationBar.items ?? [])

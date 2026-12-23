@@ -1666,8 +1666,16 @@ enum AirContactRemoval {
     }
 
     /// Runs `work` once the navigation controller has finished the transition it is in, so the screen
-    /// being left no longer shows the objects `work` removes.
+    /// being left no longer shows the objects `work` removes. KHANDAQ (23.12.2026): one of the app's stacks takes the
+    /// changes asked of it first (a pop asked for during another change waits for its end,
+    /// KhandaqNavigationController.afterChanges), then the transition it is in.
     static func afterTransition(of navigation: UINavigationController?, run work: @escaping () -> Void) {
+        if let stack = navigation as? KhandaqNavigationController, stack.isChangingStack {
+            stack.afterChanges { [weak stack] in
+                AirContactRemoval.afterTransition(of: stack, run: work)
+            }
+            return
+        }
         guard let coordinator = navigation?.transitionCoordinator else {
             DispatchQueue.main.async(execute: work)
             return

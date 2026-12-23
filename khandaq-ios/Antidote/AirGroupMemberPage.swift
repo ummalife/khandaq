@@ -202,3 +202,15 @@ final class AirGroupMemberPageController: AirScrollController {
         AirToast.show(String(localized: "air_group_member_key_copied"), in: navigationController?.view ?? view)
     }
 }
+
+/// KHANDAQ (23.12.2026): a member's page is pushed once while a change of its stack runs its course
+/// (StackScreenSubject): the member by key, or by number while the key is not known.
+extension AirGroupMemberPageController: StackScreenSubject {
+    var stackSubject: String? {
+        guard !chat.isInvalidated else {
+            return nil
+        }
+        let member = opened.publicKey.isEmpty ? "#\(opened.peerId)" : opened.publicKey
+        return "group-member:" + chat.uniqueIdentifier + ":" + member
+    }
+}

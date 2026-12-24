@@ -9455,17 +9455,12 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sender of a member's file that comes is in the group only as
     // a peer toxcore has confirmed, one of the list of its members (tox_group_get_peerlist), as the count of its
     // members and the Android app have them, and so is a source of a row of the history (GRP-28 rule 6). On the tox
-    // queue, as the lookup above.
+    // queue, as the lookup above; the numbers of the list alone, with no name or role read.
     self.fileTransfer.peerConfirmedBlock = ^BOOL (uint32_t groupNumber, uint32_t peerId) {
         __strong typeof(weakSelf) self = weakSelf;
         __block BOOL confirmed = NO;
         [self performSyncOnToxQueue:^(OCTTox *tox) {
-            for (NSDictionary *peer in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
-                if ([peer[@"peerId"] unsignedIntValue] == peerId) {
-                    confirmed = YES;
-                    break;
-                }
-            }
+            confirmed = [[tox groupPeerIdsForGroupNumber:groupNumber error:nil] containsObject:@(peerId)];
         }];
         return confirmed;
     };
@@ -16144,8 +16139,7 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
             return NO;
         }
         if (! confirmed) {
-            confirmed = [NSSet setWithArray:[[tox groupPeersForGroupNumber:(uint32_t)groupNumber error:nil]
-                                             valueForKey:@"peerId"]];
+            confirmed = [NSSet setWithArray:[tox groupPeerIdsForGroupNumber:(uint32_t)groupNumber error:nil]];
         }
         return [confirmed containsObject:@(peerId)];
     }

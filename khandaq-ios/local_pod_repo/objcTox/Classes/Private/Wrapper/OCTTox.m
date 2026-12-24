@@ -26,6 +26,12 @@
 void (*_tox_self_get_public_key)(const Tox *tox, uint8_t *public_key);
 uint32_t (*_tox_file_send)(Tox *tox, uint32_t friend_number, uint32_t kind, uint64_t file_size, const uint8_t *file_id,
                            const uint8_t *filename, size_t filename_length, Tox_Err_File_Send *error);
+// KHANDAQ (24.12.2026): toxcore's count of the peers of a group and its copy of their numbers, for the two lists of
+// them (groupPeersForGroupNumber:error:, groupPeerIdsForGroupNumber:error:). setupCFunctions sets them; a test stands
+// in for toxcore here and puts them back when it ends (OCTToxGroupPeerListTests).
+uint32_t (*_tox_group_peer_count)(const Tox *tox, uint32_t group_number, Tox_Err_Group_Peer_Query *error);
+void (*_tox_group_get_peerlist)(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+                                Tox_Err_Group_Peer_Query *error);
 
 uint8_t *hex_to_bin(const char *hex_string_buffer, size_t hex_string_len);
 
@@ -2344,77 +2350,84 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
 - (NSArray<NSDictionary *> *)groupPeersForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
-    Tox_Err_Group_Peer_Query cError;
-    uint32_t count = tox_group_peer_count(self.tox, groupNumber, &cError);
+    __block BOOL found = NO;
+    __block NSMutableArray *result = nil;
 
-    if (cError != TOX_ERR_GROUP_PEER_QUERY_OK || count == 0) {
-        if (cError != TOX_ERR_GROUP_PEER_QUERY_OK && error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group peer list"
-                                   failureReason:@"Group not found"];
+    // KHANDAQ (24.12.2026): the count, the copy and each peer's name and role together on the tox queue, as
+    // groupPeerIdsForGroupNumber:error: reads them: a peer that tox_iterate confirms between the count and the copy
+    // was written past the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_Peer_Query cError;
+        const uint32_t count = _tox_group_peer_count(self.tox, groupNumber, &cError);
+
+        if (cError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+            return;
         }
-        return @[];
-    }
-
-    uint32_t *peerlist = calloc(count, sizeof(uint32_t));
-
-    if (! peerlist) {
-        return @[];
-    }
-
-    tox_group_get_peerlist(self.tox, groupNumber, peerlist, &cError);
-
-    if (cError != TOX_ERR_GROUP_PEER_QUERY_OK) {
-        free(peerlist);
-
-        if (error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group peer list"
-                                   failureReason:@"Group not found"];
+        found = YES;
+        if (count == 0) {
+            return;
         }
 
-        return @[];
-    }
+        uint32_t *peerlist = calloc(count, sizeof(uint32_t));
 
-    NSMutableArray *result = [NSMutableArray arrayWithCapacity:count];
+        if (! peerlist) {
+            return;
+        }
 
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t peerId = peerlist[i];
-        Tox_Err_Group_Peer_Query nameError;
-        size_t nameSize = tox_group_peer_get_name_size(self.tox, groupNumber, peerId, &nameError);
-        NSString *name = @"";
+        _tox_group_get_peerlist(self.tox, groupNumber, peerlist, &cError);
 
-        if (nameError == TOX_ERR_GROUP_PEER_QUERY_OK && nameSize > 0) {
-            uint8_t *nameBytes = calloc(nameSize, sizeof(uint8_t));
+        if (cError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+            found = NO;
+            free(peerlist);
+            return;
+        }
 
-            if (nameBytes) {
-                if (tox_group_peer_get_name(self.tox, groupNumber, peerId, nameBytes, &nameError)) {
-                    name = OCTToxStringFromUTF8BytesLossy(nameBytes, nameSize);
+        result = [NSMutableArray arrayWithCapacity:count];
+
+        for (uint32_t i = 0; i < count; i++) {
+            uint32_t peerId = peerlist[i];
+            Tox_Err_Group_Peer_Query nameError;
+            size_t nameSize = tox_group_peer_get_name_size(self.tox, groupNumber, peerId, &nameError);
+            NSString *name = @"";
+
+            if (nameError == TOX_ERR_GROUP_PEER_QUERY_OK && nameSize > 0) {
+                uint8_t *nameBytes = calloc(nameSize, sizeof(uint8_t));
+
+                if (nameBytes) {
+                    if (tox_group_peer_get_name(self.tox, groupNumber, peerId, nameBytes, &nameError)) {
+                        name = OCTToxStringFromUTF8BytesLossy(nameBytes, nameSize);
+                    }
+
+                    free(nameBytes);
                 }
-
-                free(nameBytes);
             }
+
+            if (name.length == 0) {
+                name = [NSString stringWithFormat:@"Peer %u", peerId];
+            }
+
+            Tox_Err_Group_Peer_Query roleError;
+            Tox_Group_Role cRole = tox_group_peer_get_role(self.tox, groupNumber, peerId, &roleError);
+            OCTToxGroupRole role = roleError == TOX_ERR_GROUP_PEER_QUERY_OK
+                ? [self groupRoleFromCRole:cRole]
+                : OCTToxGroupRoleUser;
+
+            [result addObject:@{
+                @"peerId" : @(peerId),
+                @"name" : name,
+                @"role" : @(role),
+            }];
         }
 
-        if (name.length == 0) {
-            name = [NSString stringWithFormat:@"Peer %u", peerId];
-        }
+        free(peerlist);
+    }];
 
-        Tox_Err_Group_Peer_Query roleError;
-        Tox_Group_Role cRole = tox_group_peer_get_role(self.tox, groupNumber, peerId, &roleError);
-        OCTToxGroupRole role = roleError == TOX_ERR_GROUP_PEER_QUERY_OK
-            ? [self groupRoleFromCRole:cRole]
-            : OCTToxGroupRoleUser;
-
-        [result addObject:@{
-            @"peerId" : @(peerId),
-            @"name" : name,
-            @"role" : @(role),
-        }];
+    if (! found && error) {
+        *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
+                                 description:@"Cannot query group peer list"
+                               failureReason:@"Group not found"];
     }
-
-    free(peerlist);
-    return result;
+    return result ?: @[];
 }
 
 - (NSArray<NSNumber *> *)groupPeerIdsForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
@@ -2425,7 +2438,7 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     // A peer that tox_iterate confirms between the count and the copy would not fit the copy: both run on its queue.
     [self performSyncBlockOnToxQueue:^{
         Tox_Err_Group_Peer_Query cError;
-        const uint32_t count = tox_group_peer_count(self.tox, groupNumber, &cError);
+        const uint32_t count = _tox_group_peer_count(self.tox, groupNumber, &cError);
 
         if (cError != TOX_ERR_GROUP_PEER_QUERY_OK) {
             return;
@@ -2441,7 +2454,7 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
         if (! peerlist) {
             return;
         }
-        tox_group_get_peerlist(self.tox, groupNumber, peerlist, &cError);
+        _tox_group_get_peerlist(self.tox, groupNumber, peerlist, &cError);
         if (cError == TOX_ERR_GROUP_PEER_QUERY_OK) {
             for (uint32_t i = 0; i < count; i++) {
                 [result addObject:@(peerlist[i])];
@@ -2808,6 +2821,8 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 {
     _tox_self_get_public_key = tox_self_get_public_key;
     _tox_file_send = tox_file_send;
+    _tox_group_peer_count = tox_group_peer_count;
+    _tox_group_get_peerlist = tox_group_get_peerlist;
 }
 
 - (void)setupCallbacks

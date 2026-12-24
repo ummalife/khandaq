@@ -266,7 +266,7 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     OCMStub([dataSource managerGetFileStorage]).andReturn(fileStorage);
     OCMStub([fileStorage pathForDownloadedFilesDirectory]).andReturn(downloads);
     // Its sender is a member: the tox queue runs what it is given, toxcore knows the sender's key in the group and has
-    // confirmed them, one of the list of its members with this device (peer 1).
+    // confirmed them, one of the list of its members with this device (peer 1), and of their numbers alone.
     OCMStub([tox performSyncBlockOnToxQueue:[OCMArg invokeBlock]]);
     [OCMStub([tox groupPeerIdForPublicKeyHex:kGroupRealmTestsPeerKeyHex
                                  groupNumber:kGroupRealmTestsGroupNumber
@@ -274,6 +274,8 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
         ignoringNonObjectArgs];
     OCMStub([tox groupPeersForGroupNumber:kGroupRealmTestsGroupNumber error:[OCMArg anyObjectRef]])
         .andReturn((@[@{@"peerId": @1}, @{@"peerId": @(kGroupRealmTestsPeerId)}]));
+    OCMStub([tox groupPeerIdsForGroupNumber:kGroupRealmTestsGroupNumber error:[OCMArg anyObjectRef]])
+        .andReturn((@[@1, @(kGroupRealmTestsPeerId)]));
 
     OCTSubmanagerGroupsImpl *submanager = [OCTSubmanagerGroupsImpl new];
     submanager.dataSource = dataSource;
@@ -618,7 +620,8 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
 /**
  * KHANDAQ (MED-16): a submanager of groups as the app's, its toxcore seeing the sender of a member's file as `view`
  * says: their key listed in the group (view[@"listed"], groupPeerIdForPublicKeyHex), their peer confirmed
- * (view[@"confirmed"], the list of the members, groupPeersForGroupNumber, which has this device, peer 1, in it);
+ * (view[@"confirmed"], the list of the members, groupPeersForGroupNumber, which has this device, peer 1, in it, and
+ * their numbers alone, groupPeerIdsForGroupNumber);
  * view[@"sent"] counts the packets this device sends the group. Read and changed under its lock. The submanager
  * first, then the mocks.
  */
@@ -640,6 +643,8 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     }] groupPeerIdForPublicKeyHex:[OCMArg any] groupNumber:0 error:[OCMArg anyObjectRef]];
     NSArray *alone = @[@{@"peerId": @1}];
     NSArray *withSender = @[@{@"peerId": @1}, @{@"peerId": @(kGroupRealmTestsPeerId)}];
+    NSArray *aloneIds = @[@1];
+    NSArray *withSenderIds = @[@1, @(kGroupRealmTestsPeerId)];
     [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
         BOOL confirmed = NO;
         @synchronized (view) {
@@ -649,6 +654,14 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
         __unsafe_unretained NSArray *peers = confirmed ? withSender : alone;
         [invocation setReturnValue:&peers];
     }] groupPeersForGroupNumber:0 error:[OCMArg anyObjectRef]];
+    [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        BOOL confirmed = NO;
+        @synchronized (view) {
+            confirmed = [view[@"confirmed"] boolValue];
+        }
+        __unsafe_unretained NSArray *peerIds = confirmed ? withSenderIds : aloneIds;
+        [invocation setReturnValue:&peerIds];
+    }] groupPeerIdsForGroupNumber:0 error:[OCMArg anyObjectRef]];
     [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
         @synchronized (view) {
             view[@"sent"] = @([view[@"sent"] integerValue] + 1);

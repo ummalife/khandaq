@@ -15,7 +15,10 @@
  *     moderator that the link gave the key is made member, and the line goes. A role that the link did not
  *     give, as a moderator before the link or by /mod, stays as it is, and so does an observer (rule 49);
  *   - a question about its own key in its group gets a yes, any other a no, at most 30 answers to a contact
- *     in any 60 s (section 5).
+ *     in any 60 s (section 5);
+ *   - each admin online gets the founder's word at each connection, packet 162 why 06 (rule 50);
+ *   - a role that an admin asks from the app, by why 07, is checked as rule 53 says, set from the main loop
+ *     as a command sets it, and answered by why 08 (rules 53 and 57).
  *
  * The rules of the packets are those of community_moderation.h; this is when they run and what they act
  * on. All it asks of toxcore, of the clocks and of the data dir goes through Links_Ops, so
@@ -49,6 +52,9 @@
 #define LINKS_DUE          128
 #define LINKS_MEMBERS      2048 /* the keys toxcore lists, at most, that a question looks at */
 #define LINKS_LOG_PER_HOUR 20
+#define LINKS_ROLE_ASKS    64 /* the roles asked by why 07 that wait for the main loop */
+#define LINKS_WORD_SECONDS 3  /* a word that toxcore did not send goes again this much later */
+#define LINKS_ROLE_WINDOW_MS UINT64_C(60000) /* rule 53: the minute of the asks of a contact */
 #define LINKS_LOG_LINE     512
 
 /* The last word of a line: whether the link made the key a moderator. */
@@ -96,14 +102,31 @@ typedef struct {
 } Links_Line;
 
 /* A contact: whether it is online, when its next question may go and whether there is nothing to ask it
- * until a join, and its answers of the last minute (section 5). */
+ * until a join, and its answers of the last minute (section 5); whether the founder's word of this
+ * connection is still to go, and when (rule 50); the times of its last roles asked, the oldest at
+ * roles_oldest (rule 53). */
 typedef struct {
     uint8_t key[KEY_SIZE];
     bool online;
     bool idle;
     uint64_t next_question_ms;
     Mod_Proof_Answers answers;
+    bool word_due;
+    uint64_t word_next_ms;
+    uint64_t roles_ms[MOD_ROLE_ASKS_PER_MINUTE];
+    size_t roles_count;
+    size_t roles_oldest;
 } Links_Contact;
+
+/* A role asked by why 07, as it came in toxcore's callback, for the main loop (rule 53). */
+typedef struct {
+    uint8_t contact[KEY_SIZE];
+    uint8_t chat_id[KEY_SIZE];
+    uint8_t member[KEY_SIZE];
+    uint8_t role;
+    uint32_t nonce;
+    unsigned earlier; /* the roles that contact asked in the minute before this one */
+} Links_Role_Ask;
 
 typedef enum { LINKS_WAITS, LINKS_NO, LINKS_YES } Links_Answer;
 
@@ -133,6 +156,13 @@ typedef struct {
     unsigned answered;
     unsigned not_answered; /* past 30 in 60 s */
     unsigned dropped;      /* an answer that no question waits for */
+    unsigned words;        /* rule 50 */
+    unsigned words_not_sent;
+    unsigned roles_asked; /* rule 53 */
+    unsigned roles_set;
+    unsigned roles_not_set;
+    unsigned results_not_sent;
+    unsigned roles_dropped; /* no room for the ask */
 } Links_Counts;
 
 /* About 700 KB: keep it off the stack. */
@@ -155,6 +185,8 @@ typedef struct {
     unsigned logged; /* lines of what is passed over or dropped, this hour */
     uint8_t keys[LINKS_MEMBERS][KEY_SIZE];
     Mod_Member_Join listed[LINKS_MEMBERS];
+    Links_Role_Ask roles[LINKS_ROLE_ASKS];
+    size_t role_count;
 } Links;
 
 static inline void links_log(Links *l, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -573,8 +605,11 @@ static inline void links_contact_online(Links *l, const uint8_t key[KEY_SIZE], b
     if (online) {
         c->idle = false;
         c->next_question_ms = l->ops->mono_ms(l->ops->ctx);
+        c->word_due = true; /* rule 50: once a connection, from the main loop */
+        c->word_next_ms = c->next_question_ms;
         return;
     }
+    c->word_due = false;
     unsigned gone = 0;
     size_t i = 0;
     while (i < l->asked_count) {
@@ -771,13 +806,168 @@ static inline void links_answer(Links *l, const uint8_t contact[KEY_SIZE], const
     l->hour.answered++;
 }
 
-/* Packet 162 from a contact: whether it is a question or an answer of member proof (why 03 to 05). A yes or a
- * no counts only as the answer to a question that waits for that very contact. */
+/* ---------------------------------------------------------------------------------------------- */
+/* the founder's word and the roles asked (rules 50, 53 and 57)                                    */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* Rule 50: the founder's word to each admin online whose word of this connection is still to go, from the
+ * main loop: 01, as a contact that is no admin gets none (the founder takes an admin off only at its start,
+ * with their contact). A word that toxcore does not send, or one while the group is not known, goes again
+ * LINKS_WORD_SECONDS later. */
+static inline void links_words(Links *l, uint64_t now)
+{
+    for (size_t i = 0; i < l->contact_count; i++) {
+        Links_Contact *c = &l->contacts[i];
+        if (!c->online || !c->word_due || now < c->word_next_ms) {
+            continue;
+        }
+        if (!l->ops->is_admin(l->ops->ctx, c->key)) {
+            c->word_due = false;
+            continue;
+        }
+        uint8_t chat[KEY_SIZE];
+        if (!l->ops->chat_id(l->ops->ctx, chat)) {
+            c->word_next_ms = now + LINKS_WORD_SECONDS * UINT64_C(1000);
+            continue;
+        }
+        uint8_t word[MOD_WORD_SIZE];
+        mod_word_packet(word, chat, 1);
+        if (!l->ops->send_contact(l->ops->ctx, c->key, word, sizeof word)) {
+            char tag[KEY_TAG_LEN + 1];
+            key_tag(c->key, tag);
+            c->word_next_ms = now + LINKS_WORD_SECONDS * UINT64_C(1000);
+            l->hour.words_not_sent++;
+            links_detail(l, "the founder's word to admin %s was not sent: again in %d s", tag, LINKS_WORD_SECONDS);
+            continue;
+        }
+        c->word_due = false;
+        l->hour.words++;
+    }
+}
+
+/* Rule 53: a role asked by why 07, from toxcore's callback. Every why 07 of a contact is counted, and the
+ * roles that it asked in the minute before go with the ask to the main loop, where the role is set. A
+ * contact past the contacts kept, or an ask past LINKS_ROLE_ASKS that wait, is dropped with no answer. */
+static inline bool links_role_asked(Links *l, const uint8_t contact[KEY_SIZE], const Mod_Proof *ask)
+{
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(contact, tag);
+    Links_Contact *c = links_contact_of(l, contact, true);
+    if (!c) {
+        l->hour.roles_dropped++;
+        links_detail(l, "a role asked by %s dropped: %d contacts are kept already", tag, LINKS_ADMINS);
+        return true;
+    }
+    const uint64_t now = l->ops->mono_ms(l->ops->ctx);
+    unsigned earlier = 0;
+    for (size_t k = 0; k < c->roles_count; k++) {
+        earlier += now - c->roles_ms[(c->roles_oldest + k) % MOD_ROLE_ASKS_PER_MINUTE] < LINKS_ROLE_WINDOW_MS;
+    }
+    if (c->roles_count < MOD_ROLE_ASKS_PER_MINUTE) {
+        c->roles_ms[(c->roles_oldest + c->roles_count++) % MOD_ROLE_ASKS_PER_MINUTE] = now;
+    } else {
+        c->roles_ms[c->roles_oldest] = now;
+        c->roles_oldest = (c->roles_oldest + 1) % MOD_ROLE_ASKS_PER_MINUTE;
+    }
+    if (l->role_count == LINKS_ROLE_ASKS) {
+        l->hour.roles_dropped++;
+        links_detail(l, "a role asked by %s dropped: %d roles asked wait already", tag, LINKS_ROLE_ASKS);
+        return true;
+    }
+    Links_Role_Ask *r = &l->roles[l->role_count++];
+    memcpy(r->contact, contact, KEY_SIZE);
+    memcpy(r->chat_id, ask->chat_id, KEY_SIZE);
+    memcpy(r->member, ask->member, KEY_SIZE);
+    r->role = ask->role;
+    r->nonce = ask->nonce;
+    r->earlier = earlier;
+    l->hour.roles_asked++;
+    return true;
+}
+
+static inline const char *links_result_name(uint8_t result)
+{
+    switch (result) {
+        case MOD_RESULT_DONE: return "done";
+        case MOD_RESULT_NOT_IN_GROUP: return "not in the group now";
+        case MOD_RESULT_NOT_ALLOWED: return "not allowed";
+        case MOD_RESULT_ALREADY: return "the role is theirs already";
+        case MOD_RESULT_REFUSED: return "toxcore refused";
+        case MOD_RESULT_NOT_ADMIN: return "not an admin";
+        default: return "too many asks";
+    }
+}
+
+/* Rules 53 and 57: one role asked, checked in the order of rule 53, set as a command sets it, and answered
+ * by why 08 with its nonce. */
+static inline void links_run_role(Links *l, const Links_Role_Ask *r)
+{
+    char tag[KEY_TAG_LEN + 1];
+    char key[KEY_TAG_LEN + 1];
+    char what[24];
+    key_tag(r->contact, tag);
+    key_tag(r->member, key);
+    if (r->role == MOD_ROLE_MODERATOR || r->role == MOD_ROLE_USER) {
+        snprintf(what, sizeof what, "%s", r->role == MOD_ROLE_MODERATOR ? "a moderator" : "a member");
+    } else {
+        snprintf(what, sizeof what, "of role %u", (unsigned)r->role);
+    }
+    uint8_t chat[KEY_SIZE];
+    uint8_t self[KEY_SIZE];
+    const bool from_admin = l->ops->is_admin(l->ops->ctx, r->contact);
+    const bool our_group = l->ops->chat_id(l->ops->ctx, chat) && memcmp(chat, r->chat_id, KEY_SIZE) == 0;
+    uint32_t peer_id = 0;
+    int target = MOD_ROLE_NONE;
+    if (l->ops->self_key(l->ops->ctx, self) && memcmp(self, r->member, KEY_SIZE) == 0) {
+        target = MOD_ROLE_FOUNDER;
+    } else if (!l->ops->find(l->ops->ctx, r->member, &peer_id, &target)) {
+        target = MOD_ROLE_NONE;
+    }
+    uint8_t result = mod_role_ask(r->earlier, from_admin, our_group, r->role, target, false);
+    if (result == MOD_RESULT_DONE) {
+        if (l->ops->set_role(l->ops->ctx, peer_id, r->role)) {
+            /* As a command sets a role: off the muted keys, as /mod and /unmute take a key off them, and the
+             * founder's own, not the link's (rules 48 and 49). */
+            l->ops->unmute(l->ops->ctx, r->member);
+            links_log(l, "admin %s asked: %s made %s", tag, key, what);
+            links_role_set(l, r->member, r->role);
+            l->hour.roles_set++;
+        } else {
+            result = mod_role_ask(r->earlier, from_admin, our_group, r->role, target, true);
+        }
+    }
+    if (result != MOD_RESULT_DONE) {
+        l->hour.roles_not_set++;
+        links_detail(l, "admin %s asked to make %s %s: %s", tag, key, what, links_result_name(result));
+    }
+    uint8_t packet[MOD_RESULT_SIZE];
+    mod_result_packet(packet, r->nonce, result);
+    if (!l->ops->send_contact(l->ops->ctx, r->contact, packet, sizeof packet)) {
+        l->hour.results_not_sent++;
+        links_detail(l, "the answer to admin %s was not sent: it said %s", tag, links_result_name(result));
+    }
+}
+
+/* Rules 53 and 57: the roles asked, in the order they came, from the main loop. */
+static inline void links_run_roles(Links *l)
+{
+    for (size_t i = 0; i < l->role_count; i++) {
+        links_run_role(l, &l->roles[i]);
+    }
+    l->role_count = 0;
+}
+
+/* Packet 162 from a contact: whether it is a question or an answer of member proof (why 03 to 05), or a role
+ * asked (why 07). A yes or a no counts only as the answer to a question that waits for that very contact. */
 static inline bool links_packet(Links *l, const uint8_t contact[KEY_SIZE], const uint8_t *data, size_t len)
 {
     uint8_t why;
     uint8_t subject[MOD_SUBJECT_SIZE];
     if (!mod_read_member_proof(data, len, &why, subject)) {
+        Mod_Proof ask;
+        if (mod_read_proof(data, len, &ask) == MOD_READ_OK && ask.why == MOD_WHY_ROLE) {
+            return links_role_asked(l, contact, &ask);
+        }
         return false;
     }
     if (why == MOD_WHY_QUESTION) {
@@ -815,8 +1005,9 @@ static inline bool links_packet(Links *l, const uint8_t contact[KEY_SIZE], const
 /* the main loop                                                                                   */
 /* ---------------------------------------------------------------------------------------------- */
 
-/* From the main loop: the roles that wait, in the order they came (rules 48 and 49), then a question to each
- * admin whose turn it is (rule 47). */
+/* From the main loop: the roles that wait, in the order they came (rules 48 and 49), the roles asked (rule 53),
+ * the founder's word to each admin whose word is still to go (rule 50), then a question to each admin whose
+ * turn it is (rule 47). */
 static inline void links_tick(Links *l)
 {
     while (l->due_count > 0) {
@@ -826,7 +1017,9 @@ static inline void links_tick(Links *l)
         l->due_count--;
         links_run_due(l, key);
     }
+    links_run_roles(l);
     const uint64_t now = l->ops->mono_ms(l->ops->ctx);
+    links_words(l, now);
     for (size_t i = 0; i < l->contact_count; i++) {
         Links_Contact *c = &l->contacts[i];
         if (c->online && !c->idle && now >= c->next_question_ms) {
@@ -845,6 +1038,11 @@ static inline void links_hour(Links *l)
               "links %zu",
               c->questions, c->yes, c->no, c->unanswered, c->made_moderator, c->made_member, c->answered,
               c->not_answered, c->dropped, l->line_count);
+    links_log(l,
+              "the founder's word and the roles asked, last hour: words %u, not sent %u; roles asked %u, set %u, "
+              "not set %u, answers not sent %u, dropped %u",
+              c->words, c->words_not_sent, c->roles_asked, c->roles_set, c->roles_not_set, c->results_not_sent,
+              c->roles_dropped);
     memset(&l->hour, 0, sizeof l->hour);
     l->logged = 0;
 }

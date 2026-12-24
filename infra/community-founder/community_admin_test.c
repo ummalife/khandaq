@@ -75,6 +75,7 @@ typedef struct {
     uint32_t bot;     /* the founder as a friend, UINT32_MAX for none */
     bool bot_online;
     bool bot_ever_online;
+    unsigned bot_connections; /* to the bot, a UDP <-> TCP switch not counted */
     uint32_t group;   /* UINT32_MAX for none */
     unsigned founder_messages;
     char *texts[MAX_TEXTS]; /* replies from the bot, in order */
@@ -86,6 +87,12 @@ typedef struct {
     bool proves;          /* answers the bot's questions of member proof about its own key in the group */
     unsigned proof_yes;
     unsigned proof_no;
+    unsigned words;       /* the founder's word about our group, 01 (docs/GROUP-MODERATION.md rule 50) */
+    unsigned words_other; /* a word of the founder about another group, or 00 */
+    unsigned results;     /* the founder's answers to the roles asked (rule 53), the last one kept */
+    uint32_t result_nonce;
+    uint8_t result;
+    unsigned by_result[MOD_RESULT_TOO_MANY + 1];
 } Node;
 
 static Node g_nodes[MAX_NODES];
@@ -228,7 +235,9 @@ static void on_friend_connection(Tox *tox, uint32_t fn, Tox_Connection status, v
 {
     Node *node = ud;
     if (fn == node->bot) {
-        node->bot_online = status != TOX_CONNECTION_NONE;
+        const bool online = status != TOX_CONNECTION_NONE;
+        node->bot_connections += online && !node->bot_online;
+        node->bot_online = online;
         node->bot_ever_online = node->bot_ever_online || node->bot_online;
     }
 }
@@ -279,15 +288,35 @@ static void on_group_private_message(Tox *tox, uint32_t gn, uint32_t peer_id, To
     }
 }
 
-/* Section 5 of docs/DESIGN-group-member-proof.md as a client answers the bot: yes when the subject is that of
- * its own key in the group, no for any other. Only a node that proves answers, and only the bot. */
+/* Packet 162 from the bot only. Its word and its answers to the roles asked (docs/GROUP-MODERATION.md section
+ * 10.2) are counted, the last answer kept. A node that proves answers the bot's questions of member proof as
+ * section 5 of docs/DESIGN-group-member-proof.md says a client does: yes when the subject is that of its own key
+ * in the group, no for any other. */
 static void on_friend_lossless_packet(Tox *tox, uint32_t fn, const uint8_t *data, size_t len, void *ud)
 {
     Node *node = ud;
+    if (fn != node->bot) {
+        return;
+    }
+    Mod_Proof proof;
+    if (mod_read_proof(data, len, &proof) == MOD_READ_OK) {
+        if (proof.why == MOD_WHY_WORD && proof.admin == 1 && memcmp(proof.chat_id, g_chat_id, KEY_SIZE) == 0) {
+            node->words++;
+        } else if (proof.why == MOD_WHY_WORD) {
+            node->words_other++;
+        } else if (proof.why == MOD_WHY_RESULT) {
+            node->result_nonce = proof.nonce;
+            node->result = proof.value;
+            if (proof.value <= MOD_RESULT_TOO_MANY) {
+                node->by_result[proof.value]++;
+            }
+            node->results++;
+        }
+        return;
+    }
     uint8_t why;
     uint8_t subject[MOD_SUBJECT_SIZE];
-    if (!node->proves || fn != node->bot || !mod_read_member_proof(data, len, &why, subject) ||
-        why != MOD_WHY_QUESTION) {
+    if (!node->proves || !mod_read_member_proof(data, len, &why, subject) || why != MOD_WHY_QUESTION) {
         return;
     }
     uint8_t key[KEY_SIZE];
@@ -504,6 +533,22 @@ static bool p_all_dht(void *ctx)
 static bool p_bot_online(void *ctx)
 {
     return ((const Node *)ctx)->bot_online;
+}
+
+static bool p_word(void *ctx)
+{
+    return ((const Node *)ctx)->words > 0;
+}
+
+typedef struct {
+    const Node *node;
+    unsigned results; /* wait until the node has had this many answers */
+} Result_Wait;
+
+static bool p_results(void *ctx)
+{
+    const Result_Wait *w = ctx;
+    return w->node->results >= w->results;
 }
 
 static bool p_log_count_above(void *ctx)
@@ -834,13 +879,14 @@ static bool load_pairing_code(char code[64])
  * answers the bot's questions of member proof, gets that key made a moderator by the bot. The admin's /unmod,
  * /mute and /unmute of it are answered to the admin alone, over the 1:1 chat, with the second admin's tag and
  * name: the second admin gets no reply, the members nothing from the founder (final_checks), and the founder's
- * log no name. Muted, then back in the group, the key is a moderator again, off muted.txt, and stays one. */
-static void run_admin_key(Node *admin)
+ * log no name. Muted, then back in the group, the key is a moderator again, off muted.txt, and stays one. The
+ * second admin, a moderator again, or NULL when it did not pair. */
+static Node *run_admin_key(Node *admin)
 {
     char code[64];
     if (!load_pairing_code(code)) {
         check(false, "a pairing code for the second admin");
-        return;
+        return NULL;
     }
     const unsigned again_before = founder_log_count(AGAIN_LINE);
     const unsigned remuted_before = founder_log_count("re-muted ");
@@ -851,6 +897,7 @@ static void run_admin_key(Node *admin)
     second->bot = tox_friend_add(second->tox, g_bot_address, (const uint8_t *)code, strlen(code), NULL);
     sodium_memzero(code, sizeof code);
     check(wait_for(p_bot_online, second, 180000), "a second admin pairs with the same code");
+    check(wait_for(p_word, second, 15000) && second->words_other == 0, "the founder gives the second admin its word");
     check(wait_for(p_connected, second, 240000), "the second admin joined the group");
     uint8_t key[KEY_SIZE];
     uint8_t pk[TOX_PUBLIC_KEY_SIZE];
@@ -927,6 +974,132 @@ static void run_admin_key(Node *admin)
         check(founder_log_count("re-muted ") == remuted_before, "the founder did not mute the admin's key again");
         check(founder_log_count(SECOND_ADMIN) == 0, "the founder's log never names the admin");
     }
+    return second->bot_online ? second : NULL;
+}
+
+/* A role asked from the app, packet 162 why 07, about key in the group of chat_id: whether the founder answered
+ * it within 20 s by why 08 with the nonce of the ask and that result. */
+static bool ask_role(Node *admin, const uint8_t chat_id[KEY_SIZE], const uint8_t key[KEY_SIZE], uint8_t role,
+                     uint8_t result)
+{
+    static uint32_t nonce = 0x51D00000;
+    uint8_t packet[MOD_ROLE_ASK_SIZE];
+    mod_role_ask_packet(packet, chat_id, key, role, ++nonce);
+    Result_Wait w = {admin, admin->results + 1};
+    if (!tox_friend_send_lossless_packet(admin->tox, admin->bot, packet, sizeof packet, NULL)) {
+        say("      the role asked was not sent");
+        return false;
+    }
+    if (!wait_for(p_results, &w, 20000)) {
+        say("      no answer");
+        return false;
+    }
+    if (admin->result_nonce != nonce || admin->result != result) {
+        say("      answer %02X with nonce %08X to the ask %08X", (unsigned)admin->result,
+            (unsigned)admin->result_nonce, (unsigned)nonce);
+        return false;
+    }
+    return true;
+}
+
+/* The roles that an admin asks from the app (docs/GROUP-MODERATION.md section 10.2, rule 53): set by the founder
+ * as a command sets them and answered with the nonce of each ask, in the order of rule 53; past 10 a minute from
+ * the admin, too many. Make member of the second admin's key is done, as /unmod is: the founder logs who asked
+ * and whose key it is, with tags only, and the key is a moderator again at its next join. */
+static void run_role_asks(Node *admin, const uint8_t member_key[KEY_SIZE], const uint8_t bot_key[KEY_SIZE],
+                          Node *second)
+{
+    const unsigned asked_before = founder_log_count(" asked: ");
+    Role_Wait sees = {admin, member_key, TOX_GROUP_ROLE_MODERATOR, false};
+    check(ask_role(admin, g_chat_id, member_key, MOD_ROLE_MODERATOR, MOD_RESULT_DONE),
+          "Make moderator from the app is done");
+    check(wait_for(p_role, &sees, EFFECT_MS), "the admin sees the member as moderator");
+    check(ask_role(admin, g_chat_id, member_key, MOD_ROLE_MODERATOR, MOD_RESULT_ALREADY),
+          "Make moderator of a moderator is a role theirs already");
+    check(ask_role(admin, g_chat_id, member_key, MOD_ROLE_USER, MOD_RESULT_DONE), "Make member from the app is done");
+    sees.role = TOX_GROUP_ROLE_USER;
+    check(wait_for(p_role, &sees, EFFECT_MS), "the admin sees the member as user again");
+    uint8_t other[KEY_SIZE];
+    tox_messagev3_get_new_message_id(other); /* 32 random bytes: no group of the founder, nor a key in it */
+    check(ask_role(admin, other, member_key, MOD_ROLE_MODERATOR, MOD_RESULT_NOT_ALLOWED),
+          "a role asked in another group is not allowed");
+    check(ask_role(admin, g_chat_id, member_key, MOD_ROLE_OBSERVER, MOD_RESULT_NOT_ALLOWED),
+          "the role observer is not allowed");
+    check(ask_role(admin, g_chat_id, bot_key, MOD_ROLE_USER, MOD_RESULT_NOT_ALLOWED),
+          "a role of the founder itself is not allowed");
+    check(ask_role(admin, g_chat_id, other, MOD_ROLE_MODERATOR, MOD_RESULT_NOT_IN_GROUP),
+          "a key that toxcore does not list is not in the group now");
+    if (g_founder_log) {
+        check(founder_log_count(" asked: ") == asked_before + 2, "the founder logged the two roles set");
+    }
+
+    /* Past the minute of these asks, ten in a row are answered and the eleventh is too many. */
+    spin(61000);
+    const unsigned already = admin->by_result[MOD_RESULT_ALREADY];
+    const unsigned too_many = admin->by_result[MOD_RESULT_TOO_MANY];
+    Result_Wait burst = {admin, admin->results + 11};
+    for (uint32_t i = 0; i < 11; i++) {
+        uint8_t packet[MOD_ROLE_ASK_SIZE];
+        mod_role_ask_packet(packet, g_chat_id, member_key, MOD_ROLE_USER, 0x51E00000 + i);
+        tox_friend_send_lossless_packet(admin->tox, admin->bot, packet, sizeof packet, NULL);
+    }
+    check(wait_for(p_results, &burst, 20000), "eleven roles asked in a row are each answered");
+    check(admin->by_result[MOD_RESULT_ALREADY] == already + 10 &&
+              admin->by_result[MOD_RESULT_TOO_MANY] == too_many + 1,
+          "the eleventh in a minute is too many");
+    check(admin->words == admin->bot_connections && admin->words_other == 0,
+          "the founder gave the admin its word once a connection");
+
+    if (!second) {
+        check(false, "a second admin for Make member of its key");
+        return;
+    }
+    uint8_t key[KEY_SIZE];
+    uint8_t pk[TOX_PUBLIC_KEY_SIZE];
+    check(node_group_key(second, key), "the second admin has a key in the group");
+    tox_self_get_public_key(second->tox, pk);
+    char key_hex[KEY_HEX_LEN + 1];
+    char pk_hex[KEY_HEX_LEN + 1];
+    char key_tag_text[KEY_TAG_LEN + 1];
+    char pk_tag[KEY_TAG_LEN + 1];
+    uint8_t admin_pk[TOX_PUBLIC_KEY_SIZE];
+    char admin_pk_tag[KEY_TAG_LEN + 1];
+    bin_to_hex(key, KEY_SIZE, key_hex);
+    bin_to_hex(pk, sizeof pk, pk_hex);
+    key_tag(key, key_tag_text);
+    key_tag(pk, pk_tag);
+    tox_self_get_public_key(admin->tox, admin_pk);
+    key_tag(admin_pk, admin_pk_tag);
+    const unsigned again_before = founder_log_count(AGAIN_LINE);
+    const unsigned texts = second->text_count;
+    Role_Wait self = {second, NULL, TOX_GROUP_ROLE_USER, false};
+    check(ask_role(admin, g_chat_id, key, MOD_ROLE_USER, MOD_RESULT_DONE),
+          "Make member of the second admin's key from the app is done");
+    check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as user");
+    char line[2 * KEY_HEX_LEN + 16];
+    snprintf(line, sizeof line, "%s %s other\n", pk_hex, key_hex);
+    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link no longer gave the role");
+    if (g_founder_log) {
+        char asked[96];
+        char whose[96];
+        snprintf(asked, sizeof asked, "admin %s asked: %s made a member", admin_pk_tag, key_tag_text);
+        snprintf(whose, sizeof whose, "%s, the key of admin %s, made a member", key_tag_text, pk_tag);
+        check(founder_log_count(asked) == 1 && founder_log_count(whose) > 0 &&
+                  founder_log_count(AGAIN_LINE) == again_before + 1,
+              "the founder logs who asked, then whose key it is and that it is a moderator again at its next join");
+        check(founder_log_count(SECOND_ADMIN) == 0, "the founder's log never names the admin");
+    }
+    Tox_Err_Group_Reconnect rerr;
+    tox_group_reconnect(second->tox, second->group, &rerr);
+    check(rerr == TOX_ERR_GROUP_RECONNECT_OK && wait_for(p_connected, second, 180000),
+          "the second admin's key comes back to the group");
+    self.role = TOX_GROUP_ROLE_MODERATOR;
+    check(wait_for(p_role, &self, 150000), "the bot makes it a moderator again at its join");
+    snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
+    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link gave the role again");
+    check(second->text_count == texts, "the second admin got no reply to the role that the first admin asked");
+    check(second->words == second->bot_connections && second->words_other == 0,
+          "the founder gave the second admin its word once a connection");
 }
 
 static int run_full(void)
@@ -972,6 +1145,8 @@ static int run_full(void)
     sodium_memzero(code, sizeof code);
     sodium_memzero(wrong, sizeof wrong);
     check(wait_for(p_bot_online, admin, 180000), "the right code from the same key is accepted after a wrong one");
+    check(wait_for(p_word, admin, 15000) && admin->words_other == 0,
+          "the founder gives the paired admin its word about its group");
     uint8_t admin_pk[TOX_PUBLIC_KEY_SIZE];
     char admin_hex[KEY_HEX_LEN + 1];
     tox_self_get_public_key(admin->tox, admin_pk);
@@ -1222,7 +1397,8 @@ static int run_full(void)
     spin(6000);
     check(admin->text_count == texts_before, "a resent command is not answered twice");
 
-    run_admin_key(admin);
+    Node *second = run_admin_key(admin);
+    run_role_asks(admin, member_key, bot_key, second);
 
     /* Leave the group as the restart check expects it. */
     expect_reply(admin, "/limit 260", "peer limit set to 260", "/limit 260 for the restart check");

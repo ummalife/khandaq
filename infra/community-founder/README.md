@@ -37,6 +37,15 @@ It never writes a message in the group.
   `admins.txt` leaves their key the role it has, except a moderator that the link gave, which
   becomes a user when the key is next in the group. The bot answers the same question about its own
   key, at most 30 times a minute to a contact (`community_links.h`, section 10.1 of the contract).
+- **Admins name moderators from the app.** At each connection of the 1:1 chat the bot gives the
+  admin's client its word that it is the founder of the group and they are its admin (packet 162 why
+  `06`), again 3 s later while toxcore does not send it; the app checks it by member proof and then
+  offers Make moderator and Make member in the group's member menu, while the admin is a moderator
+  there. A role that the app asks (why `07`) is set by the bot from its main loop as `/mod` and
+  `/unmod` set one, off `muted.txt` too, and answered with why `08`: done, not in the group now, not
+  allowed, the role is theirs already, toxcore refused, not an admin, or too many asks, past 10 a
+  minute from a contact. Make member of the key of an admin on `admins.txt` is done, as `/unmod` is,
+  and the key is a moderator again at its next join (section 10.2 of the contract, rules 50 and 53).
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in
@@ -189,7 +198,14 @@ limit 260 with a test topic, for a restart check. A second admin pairs with the 
 answers the bot's questions of member proof about its own key, which the bot makes a moderator; the
 first admin's `/unmod`, `/mute` and `/unmute` of that key are answered to the first admin alone,
 with the second admin's tag and name, never in the group nor in the founder's log, and back in the
-group the key is a moderator again and off `muted.txt`. `--make-identity FILE` and `--preauth FILE` check
+group the key is a moderator again and off `muted.txt`.
+Each admin gets the founder's word once a connection. The first admin then asks roles as the app
+does (packet 162 why `07`): Make moderator and Make member of the member are done, as the admin then
+sees; a role theirs already, another group, the role observer, the founder's own key and a key not
+in the group get their answers; past 10 in a minute the eleventh is too many; and Make member of the
+second admin's key is done, logged with tags only, and the key is a moderator again when it next
+joins.
+`--make-identity FILE` and `--preauth FILE` check
 a key added to `admins.txt` by hand. `--restart-mute` mutes a member, prints "restart the founder
 now" and checks that the member is still muted after the restart, for the founder, for the members
 who stayed and for one who joins afterwards; restart the founder with its log appended to the same

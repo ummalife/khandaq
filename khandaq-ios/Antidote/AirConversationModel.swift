@@ -210,15 +210,18 @@ struct AirUnreadBand {
     }
 
     /// Over `count` messages, newest first: `arrival(i)` is when message i came to this device,
-    /// `countsAsUnread(i)` whether it is one the unread count counts, `id(i)` its id; `boundary` as index takes it.
+    /// `countsAsUnread(i)` whether it is one the unread count counts, `id(i)` its id; `boundary` and `oldestCounting`
+    /// as index takes them.
     init(count: Int,
          lastRead: TimeInterval,
          arrival: (Int) -> TimeInterval,
          countsAsUnread: (Int) -> Bool,
          id: (Int) -> String?,
-         boundary: ((TimeInterval) -> Int?)? = nil) {
+         boundary: ((TimeInterval) -> Int?)? = nil,
+         oldestCounting: ((TimeInterval, Range<Int>) -> Int?)? = nil) {
         let index = AirUnreadBand.index(count: count, lastRead: lastRead, arrival: arrival,
-                                        countsAsUnread: countsAsUnread, boundary: boundary)
+                                        countsAsUnread: countsAsUnread, boundary: boundary,
+                                        oldestCounting: oldestCounting)
         self.init(messageId: index.flatMap(id), jumpIndex: index)
     }
 
@@ -230,11 +233,16 @@ struct AirUnreadBand {
     /// no further than messagesWalked: past them the band is the newest message that counts above that first one,
     /// looked for from it up, and a long run of new messages is no longer read whole. The band is where the walk of all
     /// of them put it.
+    /// KHANDAQ (task 48 H): `oldestCounting`, given the date read until and the messages past the walked ones above
+    /// that first one, says which of them is the oldest that counts (its index; the end of those messages for none; nil
+    /// when it cannot say). With it they are not read one by one either: a long run of new messages none of which
+    /// counts was read whole on the way up.
     static func index(count: Int,
                       lastRead: TimeInterval,
                       arrival: (Int) -> TimeInterval,
                       countsAsUnread: (Int) -> Bool,
-                      boundary: ((TimeInterval) -> Int?)? = nil) -> Int? {
+                      boundary: ((TimeInterval) -> Int?)? = nil,
+                      oldestCounting: ((TimeInterval, Range<Int>) -> Int?)? = nil) -> Int? {
         let readUntil = lastRead - creationLead
         let count = max(count, 0)
         let walked = boundary == nil ? count : min(count, messagesWalked)
@@ -252,7 +260,12 @@ struct AirUnreadBand {
         }
         // Every message above the first that came by the read date came after it.
         if let first = boundary?(readUntil), (walked...count).contains(first) {
-            for index in (walked..<first).reversed() where countsAsUnread(index) {
+            let above = walked..<first
+            // KHANDAQ (task 48 H): the log says which of them is the oldest that counts; at the end of them, none does.
+            if !above.isEmpty, let oldest = oldestCounting?(readUntil, above), (walked...first).contains(oldest) {
+                return oldest < first ? oldest : found
+            }
+            for index in above.reversed() where countsAsUnread(index) {
                 return index
             }
             return found
@@ -267,6 +280,51 @@ struct AirUnreadBand {
             }
         }
         return found
+    }
+
+    /// KHANDAQ (task 48 H): which of the messages in `range` (newest first, every one of them come after the read date)
+    /// is the oldest that counts, out of `candidates` messages a query of the same list found in its order
+    /// (oldestCounting(among:cameAfter:in:) asks the log): `listIndex(p)` is where in the list the candidate at `p`
+    /// stands, -1 when the list does not hold it, and `counts(p)` whether it counts after all, for what the query
+    /// leaves out. The candidates of `range` come first, before any that came late and sort under it, and where they
+    /// end is found by halves; from the oldest of them up, each is asked whether it counts until one does.
+    /// `range.upperBound` for none. Nil when the candidates go against the order of the list: one the list does not
+    /// hold, or on the way up one not above the one before it.
+    static func oldestCounting(among range: Range<Int>,
+                               candidates: Int,
+                               listIndex: (Int) -> Int,
+                               counts: (Int) -> Bool) -> Int? {
+        var inRange = 0
+        var past = max(candidates, 0)
+        while inRange < past {
+            let middle = inRange + (past - inRange) / 2
+            let index = listIndex(middle)
+            guard index >= 0 else {
+                return nil
+            }
+            if index < range.upperBound {
+                inRange = middle + 1
+            }
+            else {
+                past = middle
+            }
+        }
+        // Up from the oldest of them, each above the one before it in the list.
+        var under = range.upperBound
+        for position in (0..<inRange).reversed() {
+            let index = listIndex(position)
+            guard index >= 0, index < under else {
+                return nil
+            }
+            under = index
+            if index < range.lowerBound {
+                return range.upperBound
+            }
+            if counts(position) {
+                return index
+            }
+        }
+        return range.upperBound
     }
 
     /// Whether the band sits on the message with `id`.

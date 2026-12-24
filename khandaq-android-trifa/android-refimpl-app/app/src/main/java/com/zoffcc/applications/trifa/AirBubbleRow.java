@@ -6,6 +6,7 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.TouchDelegate;
@@ -79,6 +80,9 @@ public class AirBubbleRow extends LinearLayout
     /** Where a touch goes that came down in the target of the "edited" mark; null for every other touch. */
     @Nullable
     private TouchDelegate markTarget;
+    /** KHANDAQ (MSG-45): what a double tap on the message does (AirQuickReaction); null while it does nothing. */
+    @Nullable
+    private AirQuickReaction.Taps quickTaps;
 
     public AirBubbleRow(final Context context)
     {
@@ -328,6 +332,11 @@ public class AirBubbleRow extends LinearLayout
             markMotion = null;
         }
         markShown = choosing ? 1f : 0f;
+        // KHANDAQ (MSG-45): a tap held for a double tap opens nothing once its row is off the screen.
+        if (quickTaps != null)
+        {
+            quickTaps.forget(this);
+        }
         super.onDetachedFromWindow();
     }
 
@@ -587,6 +596,33 @@ public class AirBubbleRow extends LinearLayout
             info.setCheckable(true);
             info.setChecked(checked);
         }
+        // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.6): the double-tap reaction, the first action of the
+        // message, in place of the gesture a screen reader takes for its own.
+        AirQuickReaction.addAction(this, info);
+    }
+
+    @Override
+    public boolean performAccessibilityAction(final int action, @Nullable final Bundle arguments)
+    {
+        return AirQuickReaction.performAction(this, action) || super.performAccessibilityAction(action, arguments);
+    }
+
+    // ---- the double tap ----
+
+    /** KHANDAQ (MSG-45): what a double tap on the message does from now on; null for nothing. */
+    void setQuickTaps(@Nullable final AirQuickReaction.Taps taps)
+    {
+        if ((quickTaps != null) && (quickTaps != taps))
+        {
+            quickTaps.forget(this);
+        }
+        quickTaps = taps;
+    }
+
+    @Nullable
+    AirQuickReaction.Taps quickTaps()
+    {
+        return quickTaps;
     }
 
     // ---- the press ----
@@ -599,6 +635,24 @@ public class AirBubbleRow extends LinearLayout
      */
     @Override
     public boolean dispatchTouchEvent(final MotionEvent event)
+    {
+        // KHANDAQ (MSG-45): the double tap sees every touch first; the lift of a tap it holds reaches the parts as a
+        // cancel (AirQuickReaction.Taps.observe).
+        final MotionEvent seen = (quickTaps == null) ? event : quickTaps.observe(this, event);
+        try
+        {
+            return dispatchSeen(seen);
+        }
+        finally
+        {
+            if (seen != event)
+            {
+                seen.recycle();
+            }
+        }
+    }
+
+    private boolean dispatchSeen(final MotionEvent event)
     {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
         {

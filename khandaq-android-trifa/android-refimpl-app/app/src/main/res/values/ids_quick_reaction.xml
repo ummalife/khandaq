@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MSG-45 (docs/QUICK-REACTION.md): the double-tap reaction. The part of a message a view shows, the emoji of a
+         reaction's chip, the screen reader's action on a message, and a page of the full list of reactions that
+         leaves out the emoji no reaction carries. -->
+    <item name="kq_quick_reaction_part" type="id" />
+    <item name="kq_reaction_chip_emoji" type="id" />
+    <item name="kq_quick_reaction_action" type="id" />
+    <item name="kq_emoji_long_left_out" type="id" />
+</resources>

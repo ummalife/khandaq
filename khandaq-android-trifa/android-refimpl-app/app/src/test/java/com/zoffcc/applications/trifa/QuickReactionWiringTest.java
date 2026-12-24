@@ -187,7 +187,14 @@ public class QuickReactionWiringTest
                       "row.setValue(AirQuickReaction.shown(context,QuickReaction.now(prefs)));",
                       "row.setOnClickListener(v->AirQuickReaction.choose(row,QuickReaction.now(prefs),picked->{",
                       "QuickReaction.keep(prefs,picked);",
-                      "row.setValue(AirQuickReaction.shown(context,QuickReaction.now(prefs)));");
+                      "row.setValue(AirQuickReaction.shown(context,QuickReaction.now(prefs)));",
+                      "quickReactionSettingRow=row;returnrow;");
+        // Hide emoji of living beings changes what a double tap puts (section 4.2): the row says so at once.
+        assertInOrder(bare(body(tab, "private AirSettingRow livingBeingEmojiRow(")),
+                      "KhandaqEmojiShown.setHidesLivingBeings(MainActivity.PREF__hide_living_being_emoji);",
+                      "if(quickReactionSettingRow!=null){quickReactionSettingRow.setValue("
+                      + "AirQuickReaction.shown(context,QuickReaction.now(prefs)));}");
+        assertTrue("forgotten as the section closes", open.contains("quickReactionSettingRow=null;"));
         // The choice: the bar of the menu, the reaction now marked as ours, the full list behind its button, Off.
         final String choice = bare(source("AirQuickReaction"));
         assertTrue(choice.contains("bar=AirReactionBar.pill(activity,current,this::pick,this::openFullList);"));
@@ -220,6 +227,23 @@ public class QuickReactionWiringTest
         final Context words = AirReactionFacesTest.appContext();
         assertEquals("Off", shown(words, null));
         assertEquals(fire, shown(words, fire));
+        // Hide emoji of living beings as it is now (section 4.2): a face it hides puts a thumbs up, and comes back
+        // once it is off; what is kept stays as it was picked.
+        final String face = "\uD83D\uDE02";
+        keep(one, face);
+        final boolean hidBefore = KhandaqEmojiShown.hidesLivingBeings();
+        try
+        {
+            KhandaqEmojiShown.setHidesLivingBeings(true);
+            assertEquals(thumbs, now(one));
+            KhandaqEmojiShown.setHidesLivingBeings(false);
+            assertEquals(face, now(one));
+        }
+        finally
+        {
+            KhandaqEmojiShown.setHidesLivingBeings(hidBefore);
+        }
+        assertEquals(face, one.getString("double_tap_reaction", null));
     }
 
     private static String now(final SharedPreferences prefs)
@@ -343,8 +367,8 @@ public class QuickReactionWiringTest
             {
                 final String words = string(folder.getName(), key);
                 assertFalse(folder.getName() + " " + key, words.trim().isEmpty());
-                assertFalse(folder.getName() + " " + key, words.contains("—") || words.contains("–")
-                                                          || words.contains("…"));
+                assertFalse(folder.getName() + " " + key, words.contains("\u2014") || words.contains("\u2013")
+                                                          || words.contains("\u2026"));
                 final boolean action = key.endsWith("react_with") || key.endsWith("remove");
                 assertEquals(folder.getName() + " " + key, action ? 1 : 0, words.split("\\{1\\}", -1).length - 1);
             }

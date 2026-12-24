@@ -7,6 +7,7 @@ Task 52. The owner, 24.12.2026: «Также добавь возможность
 message, a double click on a computer, puts a reaction, a thumbs up by default; a setting chooses which one.")
 
 **Status:** contract, version 1 (24.12.2026); its decisions (section 10) approved by the coordinator the same day.
+Android follows it (its series of task 52, section 7); iOS and the desktop to come.
 **Clients:** Android, iOS, the desktop (macOS, Windows, Linux), in that order (section 9). **PARITY:**
 MSG-45, beside MSG-07 (reactions); Settings > Chats, row 6, in [PARITY-settings.md](PARITY-settings.md). Nothing new
 travels: a double tap sends what a pick in the bar of the menu sends (MSG-07), and the setting stays with the profile on
@@ -104,9 +105,13 @@ two taps, and the desktop's double click chooses a word as before.
 What opens on a tap (the last row of 2.3) waits on a phone until a second tap can no longer come, so that a double tap
 opens nothing:
 
-- **Android:** `MediaTap` (and the row of a file, the circle, the map) open on `onSingleTapConfirmed` in place of
-  `onSingleTapUp` where the line takes the double tap. `GestureDetector` calls it 300 ms after the first touch went
-  down, or at the lift when the finger stayed longer: after a tap of 100 ms it opens about 200 ms later than today.
+- **Android:** the row of the message sees every touch before its parts do (`AirBubbleRow.dispatchTouchEvent`,
+  `AirQuickReaction.Taps`). On what opens (a photo through `MediaTap`, an item of an album, the row of a file, the
+  circle, the map), where the line takes the double tap, it hands the lift of a tap on to them as a cancel and clicks
+  the part itself when the window of a double tap ends, 300 ms after the touch went down
+  (`ViewConfiguration.getDoubleTapTimeout`), as `GestureDetector.onSingleTapConfirmed` would; a tap held longer
+  passes at its lift. After a tap of 100 ms it opens about 200 ms later than today; the test measures 250 ms after a
+  tap of 50 ms. A second touch within the window, as close as a double tap's, is the double tap: nothing opens.
 - **iOS:** the single tap of what opens requires the double tap of the message to fail (`require(toFail:)`), as the
   viewer's single tap already waits for its double tap (`MediaGalleryCells.swift:82-90`). The picture's `UIButton`
   becomes a tap that can wait, keeping its name and its role of a button (MEDIA-BOX.md 7.3). UIKit's window is not
@@ -229,12 +234,17 @@ the commit that adds the row.
 
 ## 7. What each client changes
 
-- **Android:** a function of a row (person and group) that `canReactToCurrentSelection` asks too; a `GestureDetector`
-  of the bubble that sees a double tap on the parts that take it, before the container's click and long click, never
-  on a control (links in `LinkTouchMovementMethod`, mentions in `GroupMentionHelper`, the chips, the buttons);
-  `MediaTap` and the other openers on `onSingleTapConfirmed` where the line takes it; the double tap calls
-  `HelperMessageReaction.toggleOwnReaction` with the value of 4.2; the haptic and the chip's motion; the custom action;
-  the row in `SettingsTabFragment` CHATS with the bar of `AirMessagePopup` and `AirReactionList`.
+- **Android:** `QuickReaction`, the rules: the value of 4.2, the choices of 4.3, the one function of the lines (2.2)
+  that `canReactToCurrentSelection` asks too, and the parts of 2.3. `AirQuickReaction`, the gesture: each row that
+  draws chips attaches it (`attachDirect`, `attachGroup`, an album's `attachAlbum` on its item 0), and the row of the
+  message (`AirBubbleRow`) hands it every touch first. It finds the part under the finger from the deepest view out:
+  a part the row names (the words, a picture, the circle, the map, the row of a file, the player of a voice note as a
+  control), a chip by its emoji, a link or a mention where a span takes the tap, a control by its own click or long
+  click, the bubble around the words; never one beside it. The double tap calls `HelperMessageReaction
+  .toggleOwnReaction` with the value of 4.2, which both toggles compute through `toggledOwn`; the tap that waits of
+  2.4; the haptic and the chip's motion; the custom action, the row's only one; the row in `SettingsTabFragment`
+  CHATS with the bar of `AirMessagePopup` (`AirReactionBar.pill`) and `AirReactionList`, which leaves out the emoji of
+  more than 16 bytes (D13).
 - **iOS:** a recognizer of two taps on the entry, which the text view's own double tap and the single taps of what
   opens require to fail; the picture's button as a tap that waits (2.4); the double tap calls the same
   `toggleReaction` the popup's `onPick` calls, in a person's chat and in a group; the haptic and the chip's motion; the

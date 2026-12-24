@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Rect;
@@ -12,6 +13,7 @@ import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -90,11 +92,13 @@ public class QuickReactionGestureTest
     private final List<String> chipTaps = new ArrayList<>();
     private final AtomicInteger menus = new AtomicInteger();
     private OrmaDatabase ormaBefore;
+    private float animatorScaleBefore;
 
     @Before
     public void drawTheRow()
     {
         ormaBefore = TrifaToxService.orma;
+        animatorScaleBefore = ValueAnimator.getDurationScale();
         final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         context = AirReactionFacesTest.appContext();
         row = new AirBubbleRow(context);
@@ -154,6 +158,23 @@ public class QuickReactionGestureTest
     public void putItBack()
     {
         TrifaToxService.orma = ormaBefore;
+        animatorScale(animatorScaleBefore);
+    }
+
+    /**
+     * The system's scale of animations, as a person sets it in the developer options: 0 is no animation, which the
+     * app reads as reduced motion (AirUi.reducedMotion). The window of a test may leave it at 0.
+     */
+    private static void animatorScale(final float scale)
+    {
+        try
+        {
+            ValueAnimator.class.getMethod("setDurationScale", float.class).invoke(null, scale);
+        }
+        catch (final ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 
     private static LinearLayout.LayoutParams wrap()
@@ -164,12 +185,18 @@ public class QuickReactionGestureTest
     /** The row bound again, as the list binds it after a change: its chips, then its double tap. */
     private void attach()
     {
+        drawAgain();
+        idle(0);
+    }
+
+    /** As {@link #attach}, read before the frames that follow it: the test's looper runs a motion out in one idle. */
+    private void drawAgain()
+    {
         ChatReactionsUiHelper.bind_reactions_row(row, reactions.get(), null, chipTaps::add);
         QuickReactionApi.attach(row, KEY, armed::get, reactions::get, emoji -> {
             toggled.add(emoji);
             reactions.set(QuickReactionApi.toggledOwn(reactions.get(), emoji));
         });
-        idle(0);
     }
 
     private static void idle(final long ms)
@@ -285,6 +312,62 @@ public class QuickReactionGestureTest
     }
 
     @Test
+    public void two_taps_too_far_apart_for_a_double_tap_put_nothing()
+    {
+        final float[] one = characterOf(0);
+        final float[] other = characterOf(WORDS.indexOf("noon") + 1);
+        assertTrue("as far apart as the test needs",
+                   Math.hypot(other[0] - one[0], other[1] - one[1])
+                   > ViewConfiguration.get(row.getContext()).getScaledDoubleTapSlop());
+        tap(one);
+        idle(70);
+        tap(other);
+        idle(500);
+        assertTrue(toggled.isEmpty());
+        assertNull(ours());
+    }
+
+    @Test
+    public void a_tap_on_a_link_then_one_on_the_words_beside_it_put_nothing()
+    {
+        // Both taps of a double tap on what takes it (section 2.3): the first was the link's.
+        final float[] link = theLink();
+        final float[] beside = plainWordsNearest(link);
+        assertTrue("as close as a double tap's",
+                   Math.hypot(beside[0] - link[0], beside[1] - link[1])
+                   <= ViewConfiguration.get(row.getContext()).getScaledDoubleTapSlop());
+        assertEquals("words", at(beside));
+        tap(link);
+        idle(70);
+        tap(beside);
+        idle(500);
+        assertEquals(1, linkTaps.get());
+        assertTrue(toggled.isEmpty());
+    }
+
+    /** The middle of the character of the plain words, before the link, nearest {@code point}. */
+    private float[] plainWordsNearest(final float[] point)
+    {
+        float[] best = null;
+        double nearest = Double.MAX_VALUE;
+        for (int offset = 0; offset < WORDS.indexOf("https://"); offset++)
+        {
+            if (Character.isWhitespace(WORDS.charAt(offset)))
+            {
+                continue;
+            }
+            final float[] at = characterOf(offset);
+            final double distance = Math.hypot(at[0] - point[0], at[1] - point[1]);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                best = at;
+            }
+        }
+        return best;
+    }
+
+    @Test
     public void a_tap_on_the_words_puts_nothing()
     {
         tap(plainWords());
@@ -374,6 +457,17 @@ public class QuickReactionGestureTest
         assertEquals("the held tap of the message before opens nothing", 0, opened.get());
     }
 
+    @Test
+    public void the_same_message_drawn_again_keeps_the_tap_it_held()
+    {
+        // A row is drawn again for its own message as its state changes (a receipt, the progress of its file).
+        tap(centreOf(picture));
+        attach();
+        idle(1000);
+        assertEquals("the photo still opens once", 1, opened.get());
+        assertTrue(toggled.isEmpty());
+    }
+
     // ---- the screen reader (section 2.6) ----
 
     private AccessibilityNodeInfo.AccessibilityAction action()
@@ -422,19 +516,22 @@ public class QuickReactionGestureTest
     @Test
     public void the_tick_and_the_motion_come_only_when_ours_changes()
     {
+        animatorScale(1f);
         doubleTap(plainWords());
         assertEquals(HapticFeedbackConstants.CONFIRM, shadowOf(row).lastHapticFeedbackPerformed());
         // The row drawn again with the chip: it comes in from 0.6 with a fade, in the state time.
-        attach();
+        drawAgain();
         final View chip = chips.getChildAt(0);
         assertEquals(THUMBS, chip.getTag(QuickReactionApi.id("kq_reaction_chip_emoji")));
         assertEquals(0.6f, chip.getScaleX(), 0.001f);
+        assertEquals(0.6f, chip.getScaleY(), 0.001f);
         assertEquals(0f, chip.getAlpha(), 0.001f);
+        assertEquals("kq_dur_state", 200L, chip.animate().getDuration());
         idle(260);
         assertEquals(1f, chip.getScaleX(), 0.001f);
         assertEquals(1f, chip.getAlpha(), 0.001f);
         // Drawn again without a double tap: no motion.
-        attach();
+        drawAgain();
         final View again = chips.getChildAt(0);
         assertEquals(1f, again.getAlpha(), 0.001f);
         assertEquals(1f, again.getScaleX(), 0.001f);
@@ -443,6 +540,24 @@ public class QuickReactionGestureTest
         doubleTap(plainWords());
         idle(150);
         assertEquals(0f, again.getAlpha(), 0.001f);
+    }
+
+    @Test
+    public void with_reduced_motion_the_chip_comes_in_with_a_fade_alone()
+    {
+        animatorScale(0f);
+        doubleTap(plainWords());
+        assertEquals(THUMBS, ours());
+        // The row drawn again with the chip, read before the frame of its fade.
+        drawAgain();
+        final View chip = chips.getChildAt(0);
+        assertEquals(THUMBS, chip.getTag(QuickReactionApi.id("kq_reaction_chip_emoji")));
+        assertEquals("a fade", 0f, chip.getAlpha(), 0.001f);
+        assertEquals("no change of size", 1f, chip.getScaleX(), 0.001f);
+        assertEquals(1f, chip.getScaleY(), 0.001f);
+        assertEquals("kq_dur_reduced_max", 120L, chip.animate().getDuration());
+        idle(130);
+        assertEquals(1f, chip.getAlpha(), 0.001f);
     }
 
     @Test

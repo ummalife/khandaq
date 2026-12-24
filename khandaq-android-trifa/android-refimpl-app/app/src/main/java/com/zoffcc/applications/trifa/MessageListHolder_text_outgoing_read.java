@@ -99,6 +99,8 @@ public class MessageListHolder_text_outgoing_read extends RecyclerView.ViewHolde
         final Message m_react = m;
         ChatReactionsUiHelper.bind_reactions_row(itemView, m_react.reactions,
                 emoji -> HelperMessageReaction.toggleOwnFriendReaction(m_react, emoji));
+        // KHANDAQ (MSG-45): a double tap on the message puts the double-tap reaction, as its bar would.
+        AirQuickReaction.attachDirect(itemView, m_react);
 
         message_ = m;
 

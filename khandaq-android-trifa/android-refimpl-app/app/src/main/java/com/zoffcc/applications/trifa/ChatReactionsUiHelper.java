@@ -98,6 +98,8 @@ public class ChatReactionsUiHelper
                 {
                     shown.setOnClickListener(v -> cb.onTap(emoji));
                 }
+                // KHANDAQ (MSG-45): the chip says its emoji, for the motion of a double tap (AirQuickReaction.chipOf).
+                shown.setTag(R.id.kq_reaction_chip_emoji, emoji);
                 if (groupId != null && !groupId.isEmpty())
                 {
                     AirReactionWho.holdToShow(shown, groupId, reactionsJson);

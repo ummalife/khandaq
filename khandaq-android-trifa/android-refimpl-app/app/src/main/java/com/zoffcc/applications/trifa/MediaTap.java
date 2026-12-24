@@ -109,12 +109,15 @@ final class MediaTap implements View.OnTouchListener
             picture.setOnLongClickListener(null);
             picture.setLongClickable(false);
             picture.setContentDescription(null);
+            AirQuickReaction.mark(picture, null);
             return;
         }
         ring(picture);
         picture.setOnClickListener(v -> taps.tap());
         picture.setOnLongClickListener(v -> taps.longPress());
         picture.setContentDescription(name);
+        // KHANDAQ (MSG-45): a picture that opens; its tap waits for a double tap where the line takes one.
+        AirQuickReaction.mark(picture, QuickReaction.Part.PICTURE);
     }
 
     /**

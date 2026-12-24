@@ -51,6 +51,17 @@ final class AirListDataSource: NSObject {
     private let friends: Results<OCTFriend>
     private let requests: Results<OCTFriendRequest>
     private let transitMessages: Results<OCTMessageAbstract>
+    /// KHANDAQ (task 48): what the builds take of our messages in transit, from one read of them to the next: the count
+    /// of each chat's (transitCounts). Read again once their notifier told of a change. Counts, not the rows: a row of
+    /// ours deleted on the main thread before the notifier tells of it would be gone under the next build.
+    private var keptTransit: [String: TransitCount]?
+    /// KHANDAQ (task 48): how many times the builds read our messages in transit; the tests read it.
+    private(set) var transitReads = 0
+    /// The count of our messages in transit of one chat as a person's chat counts them and as a group's.
+    fileprivate struct TransitCount {
+        let person: Int
+        let group: Int
+    }
     /// KHANDAQ (task 19 B): the marks of the chat list, in memory.
     private let badgeBook: ChatBadgeBook
     private var tokens: [RLMNotificationToken] = []
@@ -355,6 +366,8 @@ private extension AirListDataSource {
             self?.handle(change, source: "requests")
         })
         tokens.append(transitMessages.addNotificationBlock { [weak self] change in
+            // KHANDAQ (task 48): whatever the notifier tells, the next build reads them again.
+            self?.keptTransit = nil
             self?.handle(change, source: "transit")
         })
         // KHANDAQ (task 48): the messages and the members of the groups, as far as an unread count is made of them: the
@@ -830,24 +843,41 @@ private extension AirListDataSource {
         return (entries, airRequests)
     }
 
+    /// The count of our messages in transit of each chat of `chats` (transitEntries): a person's chat counts all of
+    /// them, a group's those waiting to be sent alone (see transitPredicate), the saved messages none.
+    /// KHANDAQ (task 48): read when the notifier of the transit told of a change since the last read (keptTransit), and
+    /// as rows, never counted. Realm counts results nobody read by running their query again, on this thread: every
+    /// build counted every message of ours in the profile, at every letter of a search, every message that came and
+    /// every change of presence, some 65 ms on a computer at 200,000 texts. Read as rows, the results take what their
+    /// notifier ran in the background.
     func transitCounts(chats: [String: OCTChat]) -> [String: Int] {
-        var rows: [String: [OCTMessageAbstract]] = [:]
-        for index in 0..<transitMessages.count {
-            let message = transitMessages[index]
-            guard !message.isInvalidated, let chat = chats[message.chatUniqueIdentifier], !chat.isSavedMessages else {
-                continue
-            }
-            // A group's queue is groupPendingSend alone (see transitPredicate).
-            if chat.isGroup && !message.groupPendingSend {
-                continue
-            }
-            rows[chat.uniqueIdentifier, default: []].append(message)
-        }
+        let kept = keptTransit ?? readTransit()
+        keptTransit = kept
         var counts: [String: Int] = [:]
-        for (chatId, waiting) in rows {
-            counts[chatId] = AirListDataSource.transitEntries(waiting, isGroup: chats[chatId]?.isGroup ?? false)
+        for (chatId, count) in kept {
+            guard let chat = chats[chatId], !chat.isSavedMessages else {
+                continue
+            }
+            let entries = chat.isGroup ? count.group : count.person
+            if entries > 0 {
+                counts[chatId] = entries
+            }
         }
         return counts
+    }
+
+    /// Our messages in transit by chat, read in one traversal of the results, counted as a person's chat and as a
+    /// group's would count them.
+    func readTransit() -> [String: TransitCount] {
+        transitReads += 1
+        var rows: [String: [OCTMessageAbstract]] = [:]
+        for message in transitMessages.allObjects() where !message.isInvalidated {
+            rows[message.chatUniqueIdentifier, default: []].append(message)
+        }
+        return rows.mapValues { waiting in
+            TransitCount(person: AirListDataSource.transitEntries(waiting, isGroup: false),
+                         group: AirListDataSource.transitEntries(waiting.filter { $0.groupPendingSend }, isGroup: true))
+        }
     }
 
     /// KHANDAQ (task 48): the unread count of `chat` as its row shows it (ChatListContent.unreadCount), the one kept

@@ -230,6 +230,12 @@ final class GroupModeration
     private final Map<String, Runnable> askWaits = new HashMap<>();
     private final Map<String, GroupModerationRules.AnswerPace> paces = new HashMap<>();
 
+    /** The red step of the series: the code of this rule comes in the next commit. */
+    private static UnsupportedOperationException notYet(final int rule)
+    {
+        return new UnsupportedOperationException("docs/GROUP-MODERATION.md rule " + rule + " is not here yet");
+    }
+
     GroupModeration(final Platform platform)
     {
         this.platform = platform;
@@ -371,6 +377,61 @@ final class GroupModeration
     {
         final String g = GroupPhotoBook.id(groupId);
         return g == null ? Collections.emptyList() : get().view(g).bans();
+    }
+
+    // ---- what the entries keep out (rules 32, 36 and 37) ----
+
+    /**
+     * Rules 32 and 36: whether a message of the group by {@code author} that comes live is taken: a text by its id as
+     * its row keeps it ({@code message_id_tox}, 8 hex digits), a file by its id ({@code msg_id_hash}, 64), an edit or
+     * a reaction with none. Its time is now on this device, and while its author is banned here none of it is taken.
+     * The author's delete of a message of their own always is.
+     */
+    static boolean admitsLive(@Nullable final String groupId, @Nullable final String author, final String what,
+                              @Nullable final String anchorHex)
+    {
+        return get().admits(groupId, author, GroupModerationRules.WAY_LIVE, what, anchorHex, 0L);
+    }
+
+    /**
+     * Rule 36: whether a message of the group by {@code author} that a way of history brings is stored, at the time
+     * its author's app wrote for it ({@code timeMs}), taken as it comes (rule 64).
+     */
+    static boolean admitsHistory(@Nullable final String groupId, @Nullable final String author, final String what,
+                                 @Nullable final String anchorHex, final long timeMs)
+    {
+        return get().admits(groupId, author, GroupModerationRules.WAY_HISTORY, what, anchorHex, timeMs);
+    }
+
+    /**
+     * Rule 37: whether a row of a group held here is served, by any way of history: none for which rule 36 holds,
+     * even one stored before its entry came, at its time as the chat shows it (MessageClock.shownMs). A message
+     * private to the group always is.
+     */
+    static boolean serves(@Nullable final com.zoffcc.applications.sorm.GroupMessage row)
+    {
+        throw notYet(37);
+    }
+
+    /** Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out. */
+    boolean admits(@Nullable final String groupId, @Nullable final String author, final String way, final String what,
+                   @Nullable final String anchorHex, final long timeMs)
+    {
+        throw notYet(36);
+    }
+
+    /** The anchor of a text by its id as its row keeps it, up to 8 hex digits; null for none and for 0 (rule 18). */
+    @Nullable
+    static byte[] textAnchor(@Nullable final String idHex)
+    {
+        throw notYet(36);
+    }
+
+    /** The anchor of a file by its 32-byte id in hex; null for any other, and for 32 zero bytes (rule 18). */
+    @Nullable
+    static byte[] fileAnchor(@Nullable final String idHex)
+    {
+        throw notYet(36);
     }
 
     /**

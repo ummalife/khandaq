@@ -328,6 +328,48 @@ public class GroupLongCatchUpServeTest
                       + "System.currentTimeMillis()/1000L));}");
     }
 
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 31 and 37): neither part serves a row that an entry of the
+     * group's moderation keeps out, nor the record of such a file: with the author purged up to three hours ago, the
+     * text of ten minutes ago goes alone.
+     */
+    @Test
+    public void neither_part_serves_what_a_purge_of_its_author_keeps_out() throws Exception
+    {
+        seen(now - 2L * DAY_MS);
+        moderated(GroupModerationRules.Entry.purge(raw(AUTHOR_KEY), (now - 3L * HOUR_MS) / 1000L));
+        try
+        {
+            askLong();
+            assertEquals(Collections.singletonList("01 02 " + id(RECENT)), served(1));
+        }
+        finally
+        {
+            GroupModeration.use(null);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 37): a ban hides nothing written before it, and a text
+     * this device holds of the author dated after it, kept before the ban came, is shown here and served by no way.
+     */
+    @Test
+    public void a_ban_leaves_what_was_written_before_it_to_serve_and_nothing_dated_after_it() throws Exception
+    {
+        seen(now - 2L * DAY_MS);
+        moderated(GroupModerationRules.Entry.ban(raw(AUTHOR_KEY), (now - HOUR_MS) / 1000L));
+        try
+        {
+            askLong();
+            assertEquals(Arrays.asList("02 02 " + id(THREE_HOURS), "01 02 " + id(THREE_HOURS), "02 53 signed 33"),
+                         served(3));
+        }
+        finally
+        {
+            GroupModeration.use(null);
+        }
+    }
+
     // ---- the paths ----
 
     /** The long request of a member whose newest row is more than a day old: since is a day back. */
@@ -351,6 +393,19 @@ public class GroupLongCatchUpServeTest
             }
         }
         return out;
+    }
+
+    /** These entries of the group's moderation held here, as GroupModerationAdmitsTest holds them. */
+    private void moderated(final GroupModerationRules.Entry... entries)
+    {
+        final GroupModerationTest.World world = new GroupModerationTest.World();
+        world.now = now;
+        GroupModerationAdmitsTest.hold(world, group, entries);
+    }
+
+    private static byte[] raw(final String keyHex)
+    {
+        return GroupContactPackets.fromHex(keyHex, GroupModerationRules.KEY_SIZE);
     }
 
     /** When this device first saw the asker in the group, 0 for never. */

@@ -434,6 +434,23 @@ public class GroupFileRecordClientTest
         assertEquals(1, device.rows.size());
     }
 
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor a record of a file that an entry of the group's
+     * moderation keeps out, asked by its author's key, its id and the time its author's app wrote for it.
+     */
+    @Test
+    public void a_record_of_a_file_that_the_groups_moderation_keeps_out_is_dropped()
+    {
+        final Made out = unsigned(AUTHOR, "out.pdf", 900_000L, TS);
+        device.keptOut.add(out.fileIdHex);
+        assertEquals(GroupFileRecordClient.DROPPED, take(OTHER, out.record));
+        assertTrue(device.rows.isEmpty());
+        assertEquals(Collections.singletonList(AUTHOR.toUpperCase(Locale.ROOT) + " " + out.fileIdHex + " " + TS),
+                     device.moderationAsked);
+        assertEquals(GroupFileRecordClient.STORED, take(OTHER, unsigned(AUTHOR, "in.pdf", 900_000L, TS).record));
+        assertEquals(1, device.rows.size());
+    }
+
     @Test
     public void the_budget_of_a_run_bounds_records_by_their_tails()
     {
@@ -999,6 +1016,9 @@ public class GroupFileRecordClientTest
         int sessionRecords = 0;
         boolean takesRecent = true;
         final Set<String> deleted = new HashSet<>();
+        /** The files that the group's moderation keeps out, and what each record asked of it. */
+        final Set<String> keptOut = new HashSet<>();
+        final List<String> moderationAsked = new ArrayList<>();
         final List<GroupMessage> rows = new ArrayList<>();
         final Set<Long> bytesHere = new HashSet<>();
         final Set<Long> receiving = new HashSet<>();
@@ -1059,6 +1079,14 @@ public class GroupFileRecordClientTest
         public boolean deleted(final String groupId, final String authorKey, final String fileIdHex)
         {
             return deleted.contains(fileIdHex);
+        }
+
+        @Override
+        public boolean keptOut(final String groupId, final String authorKey, final String fileIdHex,
+                               final long tsSeconds)
+        {
+            moderationAsked.add(authorKey.toUpperCase(Locale.ROOT) + " " + fileIdHex + " " + tsSeconds);
+            return keptOut.contains(fileIdHex);
         }
 
         @Override

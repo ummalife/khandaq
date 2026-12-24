@@ -16,6 +16,12 @@ import XCTest
  that a profile of 30,000 texts of a group written without the index, as each build before it wrote one, has it once
  the app opened it. The seconds of that open and of the next, and the time of a lookup of an id no text has, now and as
  the chat's rows were queried before, are printed ("T48 ios text id"), not held.
+
+ KHANDAQ (task 48 D2): a lookup of a copy of a text in a window of time, by its words near a time, has Realm query the
+ rows of the window once (-rowOfWindowPredicate:nearDateInterval:withText:senderName:): they are evaluated before they
+ are counted. Rows Realm has not evaluated are counted by a query of their own, and the lookup then queried them again
+ to compare their words. The test holds that no results of Realm are counted before they are evaluated in such a
+ lookup, in each way of a window, and that the answers are those of before.
  */
 final class GroupTextIdIndexTests: XCTestCase {
     private typealias ById = @convention(c) (AnyObject, Selector, OCTChat, UInt32, NSString) -> Bool
@@ -35,6 +41,7 @@ final class GroupTextIdIndexTests: XCTestCase {
     private var group: OCTChat?
     private var other: OCTChat?
     private var calls: LookupCalls?
+    private var rowCalls: WindowRowCalls?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -57,6 +64,8 @@ final class GroupTextIdIndexTests: XCTestCase {
     override func tearDown() {
         calls?.remove()
         calls = nil
+        rowCalls?.remove()
+        rowCalls = nil
         group = nil
         other = nil
         realmManager = nil
@@ -126,6 +135,58 @@ final class GroupTextIdIndexTests: XCTestCase {
         XCTAssertEqual(try publicRows(id: 0x0B13, in: group), 0, "a private row")
         XCTAssertEqual(try publicRows(id: 0x9A3C_5E71, in: group), 1, "an id from the upper half")
         XCTAssertEqual(try publicRows(id: 0x0B14, in: group), 0, "an id no text has")
+    }
+
+    // MARK: - The window of time
+
+    /// A lookup of a copy of a text in a window of time, by its words with the sender's name or without, evaluates the
+    /// rows of the window before it counts them, in each way of a window: of a few rows, each compared; of none; and of
+    /// more than 1,000, the nearest in time compared. The answers are those of before.
+    func testTheRowsOfAWindowOfTimeAreEvaluatedBeforeTheyAreCounted() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let group = try XCTUnwrap(self.group)
+        try addText("Same words", id: 0x0D21, in: group)
+        try addText("Other words", id: 0x0D22, in: group)
+        // A flood a day later: 1,200 texts within 50 s of a moment, and one at it.
+        let flood = Self.written + 86_400
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        for index in 0 ..< 1_200 {
+            realm.add(try row("Flood \(index)", id: 0x0E00_0000 + UInt32(index), chatId: group.uniqueIdentifier,
+                              at: flood - 50 + 100 * Double(index) / 1_200))
+        }
+        realm.add(try row("At the moment", id: 0x0E10_0000, chatId: group.uniqueIdentifier, at: flood))
+        try realm.commitWriteTransaction()
+        // The class of Realm's results, of the app's copy of Realm.
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let results = messageClass.objects(in: realm, with: NSPredicate(value: false))
+        let calls = try WindowRowCalls(of: XCTUnwrap(object_getClass(results), "Realm's results have no class"))
+        rowCalls = calls
+
+        func lookup(_ words: String, by name: String? = nil, near date: TimeInterval, seconds: TimeInterval,
+                    found: Bool, _ window: String, file: StaticString = #filePath, line: UInt = #line) {
+            calls.reset()
+            let answer: Bool
+            if let name = name {
+                answer = realmManager.groupTextMessageExists(in: group, text: words, senderName: name,
+                                                             nearDateInterval: date, windowSeconds: seconds)
+            } else {
+                answer = realmManager.groupTextMessageExists(in: group, text: words, nearDateInterval: date,
+                                                             windowSeconds: seconds)
+            }
+            XCTAssertEqual(answer, found, "\(window): not the answer of before", file: file, line: line)
+            XCTAssertGreaterThan(calls.evaluations, 0, "\(window): the rows were not evaluated", file: file, line: line)
+            XCTAssertEqual(calls.countedBeforeEvaluated, 0, "\(window): rows were counted before they were evaluated",
+                           file: file, line: line)
+        }
+        lookup("Same words", near: Self.written, seconds: 45, found: true, "a window of a few rows")
+        lookup("Words of nobody", near: Self.written, seconds: 45, found: false, "a window of a few rows")
+        lookup("Same words", by: "Amina", near: Self.written, seconds: 45, found: true, "a few rows, Amina's")
+        lookup("Same words", by: "Yusuf", near: Self.written, seconds: 45, found: false, "a few rows, Yusuf's")
+        lookup("Same words", near: Self.written - 86_400, seconds: 45, found: false, "a window of no rows")
+        lookup("At the moment", near: flood, seconds: 60, found: true, "a window of 1,201 rows")
+        lookup("At the moment", by: "Amina", near: flood, seconds: 60, found: true, "1,201 rows, Amina's")
+        XCTAssertGreaterThan(calls.counts, 0, "the rows of a window of 1,201 rows were not counted")
     }
 
     // MARK: - A profile written without the index
@@ -432,6 +493,103 @@ private final class LookupCalls {
                             with make: (F, Selector) -> Any) throws {
         let selector = NSSelectorFromString(name)
         let method = try XCTUnwrap(class_getInstanceMethod(managerClass, selector), "the realm manager has no -\(name)")
+        let original = method_getImplementation(method)
+        method_setImplementation(method, imp_implementationWithBlock(make(unsafeBitCast(original, to: type), selector)))
+        installed.append((method, original))
+    }
+}
+
+/// The messages Realm's results of the app get on the main thread while installed, each then running as it did:
+/// whether results were counted (-count) before they were evaluated (-firstObject, -objectAtIndex:,
+/// -objectAtIndexedSubscript:, a fast enumeration). Realm counts results it has not evaluated by a query of their own.
+/// The test asks the lookups on the main thread, and the realm manager runs them on it (dispatch_sync runs its block on
+/// the thread that asks).
+private final class WindowRowCalls {
+    private(set) var counts = 0
+    private(set) var evaluations = 0
+    private(set) var countedBeforeEvaluated = 0
+    private var evaluated = Set<ObjectIdentifier>()
+    private var installed: [(method: Method, original: IMP)] = []
+
+    init(of resultsClass: AnyClass) throws {
+        typealias Count = @convention(c) (AnyObject, Selector) -> UInt
+        try replace("count", in: resultsClass, as: Count.self) { original, selector in
+            let counted: @convention(block) (AnyObject) -> UInt = { [weak self] results in
+                self?.note(results, evaluating: false)
+                return original(results, selector)
+            }
+            return counted
+        }
+
+        typealias First = @convention(c) (AnyObject, Selector) -> AnyObject?
+        try replace("firstObject", in: resultsClass, as: First.self) { original, selector in
+            let evaluating: @convention(block) (AnyObject) -> AnyObject? = { [weak self] results in
+                self?.note(results, evaluating: true)
+                return original(results, selector)
+            }
+            return evaluating
+        }
+
+        typealias ObjectAt = @convention(c) (AnyObject, Selector, UInt) -> AnyObject?
+        for name in ["objectAtIndex:", "objectAtIndexedSubscript:"] {
+            try replace(name, in: resultsClass, as: ObjectAt.self) { original, selector in
+                let evaluating: @convention(block) (AnyObject, UInt) -> AnyObject? = { [weak self] results, index in
+                    self?.note(results, evaluating: true)
+                    return original(results, selector, index)
+                }
+                return evaluating
+            }
+        }
+
+        typealias Enumerate = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?,
+                                              UInt) -> UInt
+        try replace("countByEnumeratingWithState:objects:count:", in: resultsClass,
+                    as: Enumerate.self) { original, selector in
+            let evaluating: @convention(block) (AnyObject, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, UInt)
+                -> UInt = { [weak self] results, state, buffer, length in
+                self?.note(results, evaluating: true)
+                return original(results, selector, state, buffer, length)
+            }
+            return evaluating
+        }
+    }
+
+    /// Forgets the messages noted so far.
+    func reset() {
+        counts = 0
+        evaluations = 0
+        countedBeforeEvaluated = 0
+        evaluated = []
+    }
+
+    /// Puts the methods back as they were.
+    func remove() {
+        for (method, original) in installed {
+            method_setImplementation(method, original)
+        }
+        installed = []
+    }
+
+    private func note(_ results: AnyObject, evaluating: Bool) {
+        guard Thread.isMainThread else {
+            return
+        }
+        let identifier = ObjectIdentifier(results)
+        if evaluating {
+            evaluations += 1
+            evaluated.insert(identifier)
+        } else {
+            counts += 1
+            if !evaluated.contains(identifier) {
+                countedBeforeEvaluated += 1
+            }
+        }
+    }
+
+    private func replace<F>(_ name: String, in resultsClass: AnyClass, as type: F.Type,
+                            with make: (F, Selector) -> Any) throws {
+        let selector = NSSelectorFromString(name)
+        let method = try XCTUnwrap(class_getInstanceMethod(resultsClass, selector), "Realm's results have no -\(name)")
         let original = method_getImplementation(method)
         method_setImplementation(method, imp_implementationWithBlock(make(unsafeBitCast(original, to: type), selector)))
         installed.append((method, original))

@@ -422,6 +422,7 @@
 "media_send_add_more" = "添加照片或视频";
 "media_edit_crop" = "裁剪和旋转";
 "media_edit_markup" = "涂鸦和文字";
+"media_send_edit_failed" = "无法编辑照片";
 "media_crop_original" = "原始比例";
 "media_crop_set_back" = "恢复原值";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */

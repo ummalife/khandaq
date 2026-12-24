@@ -2342,6 +2342,268 @@ final class MediaPreviewMovesTests: XCTestCase {
     }
 }
 
+// MARK: - A photo of the preview that could not be edited
+
+/// KHANDAQ (APP-13 i9, docs/SPOKEN.md section 5, as Android's sayEditFailed): a photo of the preview that could not be
+/// edited shows "Couldn't edit photo" on the plate of the counter, in place of the general alert, said once after what
+/// VoiceOver says; the counter comes back six seconds after the last failure. The markup cannot start for a photo with
+/// no pixels to hand QuickLook; QuickLook itself is not shown, and its calls are made as QuickLook makes them.
+final class MediaPreviewEditFailedTests: XCTestCase {
+    private var window: UIWindow?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var runAfterBefore: ((TimeInterval, @escaping () -> Void) -> Void)?
+    /// What the preview told VoiceOver: each notification, its argument and whether it came on the main thread.
+    private var sent: [(notification: UIAccessibilityNotifications, argument: AnyObject?, onMain: Bool)] = []
+    /// What the preview asked to run later and after how many seconds, the oldest first.
+    private var waiting: [(seconds: TimeInterval, block: () -> Void)] = []
+
+    override func setUp() {
+        super.setUp()
+        postBefore = MediaSendPreviewController.post
+        runAfterBefore = MediaSendPreviewController.runAfter
+        sent = []
+        waiting = []
+        MediaSendPreviewController.post = { [weak self] notification, argument in
+            self?.sent.append((notification, argument as AnyObject?, Thread.isMainThread))
+        }
+        MediaSendPreviewController.runAfter = { [weak self] seconds, block in
+            self?.waiting.append((seconds, block))
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            MediaSendPreviewController.post = post
+        }
+        if let runAfter = runAfterBefore {
+            MediaSendPreviewController.runAfter = runAfter
+        }
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The markup that cannot start: the words on the plate in place of the counter, said once after what VoiceOver
+    /// says, and nothing over the preview. Six seconds later the counter is back on its one line, and that is not said.
+    func testAMarkupThatCannotStartSaysSoOnThePlateOnce() throws {
+        let preview = try self.preview([.image(UIImage(), fileName: "empty"), .image(photo(), fileName: "b")])
+        let plate = try counter(of: preview)
+        let chosen = String(localized: "media_send_chosen_format", 2, ChatInputViewManager.mediaPerSendLimit)
+        XCTAssertEqual(plate.text, chosen)
+
+        preview.openMarkupEditor()
+
+        XCTAssertNil(preview.markupEditor, "the markup started")
+        XCTAssertNil(preview.presentedViewController, "something came over the preview")
+        XCTAssertEqual(plate.text, failed, "the plate does not show the words")
+        XCTAssertFalse(plate.isHidden)
+        XCTAssertEqual(sent.count, 1, "not said once: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityAnnouncementNotification)
+        let words = try XCTUnwrap(sent.first?.argument as? NSAttributedString, "the words do not wait for VoiceOver")
+        XCTAssertEqual(words.string, failed)
+        XCTAssertTrue(words.isEqual(to: TheirVideosAskedFor.queued(failed)),
+                      "the words do not wait for what VoiceOver says")
+
+        XCTAssertEqual(waiting.map { $0.seconds }, [6], "the counter is not asked back after six seconds")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen, "the counter did not come back")
+        XCTAssertEqual(plate.numberOfLines, 1, "the counter takes more than one line")
+        XCTAssertEqual(sent.count, 1, "the counter's return was said")
+    }
+
+    /// An edit QuickLook saved that cannot be read: nothing while QuickLook still shows, the words once it has closed,
+    /// and once only.
+    func testAnEditThatCannotBeReadIsSaidOnceQuickLookHasClosed() throws {
+        let preview = try self.preview([.image(photo(), fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        let counterWords = plate.text
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+
+        editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missingCopy())
+        XCTAssertTrue(sent.isEmpty, "said while QuickLook shows: \(sent)")
+        XCTAssertEqual(plate.text, counterWords, "shown under QuickLook")
+
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertNil(preview.markupEditor)
+        XCTAssertEqual(plate.text, failed, "the plate does not show the words")
+        XCTAssertEqual(saidWords, [failed])
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertEqual(saidWords, [failed], "said again")
+    }
+
+    /// An edit read after one that could not be: the photo is the edit, nothing is lost, and nothing is said.
+    func testAnEditReadAfterALostOneLeavesNothingToSay() throws {
+        let original = photo()
+        let preview = try self.preview([.image(original, fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        let counterWords = plate.text
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+
+        editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missingCopy())
+        // What QuickLook does when the markup is saved: the copy is overwritten, then the delegate is told.
+        try XCTUnwrap(UIImageJPEGRepresentation(photo(.systemRed), 0.95)).write(to: editor.fileURL)
+        editor.previewController(quickLook, didUpdateContentsOf: editor.fileURL as NSURL)
+        editor.previewControllerDidDismiss(quickLook)
+
+        XCTAssertTrue(sent.isEmpty, "a failure was said after an edit that came: \(sent)")
+        XCTAssertEqual(plate.text, counterWords)
+        guard case .image(let now, let name) = preview.items[0] else {
+            return XCTFail("the photo is gone: \(preview.items)")
+        }
+        XCTAssertFalse(now === original, "the edit did not take the photo's place")
+        XCTAssertEqual(name, "a")
+    }
+
+    /// A failure that comes once QuickLook has closed, off the main thread as QuickLook may hand an edit over, is said
+    /// at once, from the main thread.
+    func testAFailureAfterQuickLookClosedIsSaidAtOnce() throws {
+        let preview = try self.preview([.image(photo(), fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertTrue(sent.isEmpty, "QuickLook's close was said: \(sent)")
+
+        let missing = missingCopy()
+        let handed = expectation(description: "QuickLook's call")
+        DispatchQueue.global().async {
+            editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missing)
+            handed.fulfill()
+        }
+        wait(for: [handed], timeout: 5)
+        let deadline = Date().addingTimeInterval(5)
+        while sent.isEmpty && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(saidWords, [failed], "a failure after QuickLook closed was not said once")
+        XCTAssertEqual(sent.map { $0.onMain }, [true], "said off the main thread")
+        XCTAssertEqual(plate.text, failed)
+    }
+
+    /// A second failure before the counter is back holds the words six seconds more; another page brings the counter
+    /// back at once, on its one line of 24 points.
+    func testTheCounterComesBackAfterTheLastFailureOrWithAnotherPage() throws {
+        let preview = try self.preview([.image(UIImage(), fileName: "empty"), .image(photo(), fileName: "b")])
+        let plate = try counter(of: preview)
+        let chosen = plate.text
+        preview.openMarkupEditor()
+        preview.openMarkupEditor()
+        XCTAssertEqual(saidWords, [failed, failed], "the second failure was not said")
+        XCTAssertEqual(waiting.count, 2)
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, failed, "the counter came back six seconds after the first failure, not the last")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen)
+
+        preview.openMarkupEditor()
+        XCTAssertEqual(plate.text, failed)
+        preview.collectionView(try strip(of: preview), didSelectItemAt: IndexPath(item: 1, section: 0))
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertEqual(plate.text, chosen, "another page did not bring the counter back")
+        XCTAssertEqual(plate.numberOfLines, 1, "the counter of another page takes more than one line")
+        preview.view.layoutIfNeeded()
+        XCTAssertEqual(plate.bounds.height, 24, accuracy: 0.5, "the plate of the counter is not 24 points high")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen)
+    }
+
+    /// The words show whole on the plate in each of the app's 37 languages, on an iPhone 375 points wide: the plate as
+    /// high as the lines they take at its own font, not shrunk to fit, and clear of the buttons at its sides. The
+    /// English words are Android's.
+    func testTheWordsShowWholeOnThePlateInEachLanguage() throws {
+        XCTAssertEqual(table("en")["media_send_edit_failed"], "Couldn't edit photo")
+        let preview = try self.preview([.image(UIImage(), fileName: "empty")], width: 375)
+        let plate = try counter(of: preview)
+        preview.openMarkupEditor()
+        XCTAssertEqual(plate.text, failed)
+        var languages: [String] = []
+        // The app's languages, each once: the bundle's own list (Bundle.main.localizations) names each of them twice.
+        for language in AppLanguage.supportedCodes {
+            guard let words = table(language)["media_send_edit_failed"] else {
+                continue
+            }
+            languages.append(language)
+            plate.text = words
+            preview.view.layoutIfNeeded()
+            let whole = CGRect(x: 0, y: 0, width: plate.bounds.width, height: .greatestFiniteMagnitude)
+            let needed = plate.textRect(forBounds: whole, limitedToNumberOfLines: 0)
+            XCTAssertGreaterThanOrEqual(plate.bounds.height + 0.5, needed.height,
+                                        "\(language): the plate is lower than its words")
+            // The label's own measure shrinks the words to fit one line as it may (adjustsFontSizeToFitWidth):
+            // measured at its font, they keep their size.
+            let font = try XCTUnwrap(plate.font)
+            let lines = (words as NSString).boundingRect(
+                with: CGSize(width: plate.bounds.width, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin], attributes: [.font: font], context: nil)
+            XCTAssertGreaterThanOrEqual(plate.bounds.height + 0.5, lines.height,
+                                        "\(language): the words are shrunk to fit the plate")
+            XCTAssertLessThanOrEqual(plate.bounds.width, 375 - 224 + 0.5, "\(language): the plate reaches the buttons")
+        }
+        XCTAssertEqual(languages.count, 37, "\(languages)")
+    }
+
+    private var failed: String {
+        return String(localized: "media_send_edit_failed")
+    }
+
+    private var saidWords: [String] {
+        return sent.map { ($0.argument as? NSAttributedString)?.string ?? ($0.argument as? String) ?? "" }
+    }
+
+    /// The preview of `items`: an album of several, the plain preview of one; in a window of the test's own, or out of
+    /// any window, where nothing comes over it (QuickLook).
+    private func preview(_ items: [MediaSendPreviewItem], inWindow: Bool = true,
+                         width: CGFloat = 393) throws -> MediaSendPreviewController {
+        let album = items.count > 1
+        let preview = MediaSendPreviewController(items: items,
+                                                 maxItemCount: album ? ChatInputViewManager.mediaPerSendLimit : 1,
+                                                 offersAlbum: album)
+        preview.imageByteCount = { _ in 1_000 }
+        let frame = CGRect(x: 0, y: 0, width: width, height: 852)
+        if inWindow {
+            let window = UIWindow(frame: frame)
+            window.rootViewController = preview
+            window.isHidden = false
+            self.window = window
+        }
+        else {
+            preview.loadViewIfNeeded()
+        }
+        preview.view.frame = frame
+        preview.view.layoutIfNeeded()
+        return preview
+    }
+
+    private func counter(of preview: MediaSendPreviewController) throws -> UILabel {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UILabel }
+            .first { $0.accessibilityIdentifier == "media.preview.counter" }, "no counter")
+    }
+
+    private func strip(of preview: MediaSendPreviewController) throws -> UICollectionView {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "media.preview.strip" }, "no strip")
+    }
+
+    /// A copy QuickLook names that is not there to read.
+    private func missingCopy() -> URL {
+        return FileManager.default.temporaryDirectory.appendingPathComponent("edit-gone-\(UUID().uuidString).jpg")
+    }
+
+    /// The words of `language`'s table, read from it rather than through the app's language switch.
+    private func table(_ language: String) -> [String: String] {
+        guard let path = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                          forLocalization: language) else {
+            return [:]
+        }
+        return NSDictionary(contentsOfFile: path) as? [String: String] ?? [:]
+    }
+}
+
 /// What SpokenGate tells VoiceOver while a test of the preview listens (APP-13 i5): the words of each announcement and
 /// whether they wait for what VoiceOver says; `stop` gives the gate back what it told before.
 private final class AlbumGateEar {

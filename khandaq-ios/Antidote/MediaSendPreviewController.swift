@@ -176,7 +176,14 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private let sendButton = UIButton(type: .system)
     private let bottomBar = UIView()
     /// The markup of the photo shown, while QuickLook has it.
-    private var markupEditor: MediaMarkupEditor?
+    private(set) var markupEditor: MediaMarkupEditor?
+    /// An edit QuickLook saved that could not be read while QuickLook still showed: said once it has closed.
+    private var editFailedOwed = false
+    /// One more at each failed edit shown: the counter comes back only after the last.
+    private var editFailedShown = 0
+    /// The 24 points of the plate of the counter; off while the words of an edit that failed show, which may take more
+    /// lines.
+    private var counterHeight: Constraint?
 
     private var captionHeightConstraint: Constraint?
     /// KHANDAQ (ideas 1): Send hands the items over once. A second tap while the screen was going away
@@ -234,6 +241,13 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     /// Whether VoiceOver runs; the tests say whether it does.
     static var voiceOverRunning: () -> Bool = {
         return UIAccessibilityIsVoiceOverRunning()
+    }
+    /// How long the words of an edit that failed stay on the plate of the counter, in seconds (Android's
+    /// AirComposerNotice.SHOW_MS).
+    static let editFailedStay: TimeInterval = 6
+    /// Runs a block on the main queue after a time in seconds; the tests run it when they choose.
+    static var runAfter: (TimeInterval, @escaping () -> Void) -> Void = { seconds, block in
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: block)
     }
 
     init(items: [MediaSendPreviewItem], maxItemCount: Int = 1, offersAlbum: Bool = false) {
@@ -437,7 +451,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.snp.makeConstraints { make in
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(16)
             make.centerX.equalToSuperview()
-            make.height.equalTo(24)
+            counterHeight = make.height.equalTo(24).constraint
+            make.height.greaterThanOrEqualTo(24)
             make.width.greaterThanOrEqualTo(56)
             // Clear of Close on one side and of Remove and Add on the other.
             make.width.lessThanOrEqualToSuperview().offset(-224)
@@ -577,20 +592,91 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         dismissKeyboard()
         let index = currentIndex
         guard let editor = MediaMarkupEditor(image: image, onEdited: { [weak self] edited in
-            self?.replaceImage(at: index, with: edited)
+            self?.editSaved(edited, at: index)
         }) else {
-            UIAlertController.showWithTitle(String(localized: "error_failed_generic"),
-                                            message: String(localized: "error_try_again_message"),
-                                            retryBlock: nil)
+            // KHANDAQ (accessibility, as Android's sayEditFailed): said on the plate of the counter, not in the
+            // general alert.
+            showEditFailed()
             return
+        }
+        editor.onFailed = { [weak self, weak editor] in
+            self?.editLost(in: editor)
         }
         editor.onFinished = { [weak self, weak editor] in
             if let editor = editor, self?.markupEditor === editor {
                 self?.markupEditor = nil
             }
+            self?.coverClosed()
         }
         markupEditor = editor
         present(editor.makePreviewController(), animated: true)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): where the send offers an album the counter says how many are
+    /// chosen of how many one send takes; the ring in the strip shows the one on screen.
+    private var counterText: String {
+        return offersAlbum
+            ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
+            : String(localized: "media_send_counter_format", currentIndex + 1, items.count)
+    }
+
+    /// An edit QuickLook saved, in place of the photo at `index`: an edit before it that could not be read is not lost
+    /// any more.
+    private func editSaved(_ image: UIImage, at index: Int) {
+        editFailedOwed = false
+        replaceImage(at: index, with: image)
+    }
+
+    /// An edit QuickLook saved that could not be read (MediaMarkupEditor.onFailed): said once QuickLook has closed,
+    /// at once when it already has.
+    private func editLost(in editor: MediaMarkupEditor?) {
+        guard let editor = editor, markupEditor === editor else {
+            showEditFailed()
+            return
+        }
+        editFailedOwed = true
+    }
+
+    /// QuickLook has closed: an edit lost under it is shown and said now.
+    private func coverClosed() {
+        guard editFailedOwed else {
+            return
+        }
+        editFailedOwed = false
+        showEditFailed()
+    }
+
+    /**
+     KHANDAQ (accessibility, as Android's sayEditFailed, docs/SPOKEN.md section 5): an edit of a photo that failed,
+     the markup that could not start or an edit QuickLook saved that could not be read. The plate of the counter at the
+     top shows Android's words, "Couldn't edit photo", in place of the general alert that came before, and an
+     announcement says them once, after what VoiceOver says: the answer to the person's own choice. The counter comes
+     back after editFailedStay, counted from the last failure, or at once with another page.
+     */
+    private func showEditFailed() {
+        let words = String(localized: "media_send_edit_failed")
+        editFailedShown += 1
+        let shown = editFailedShown
+        // KHANDAQ (step i9): the words take the lines they need, as on Android's plate, and the plate grows to them;
+        // the counter keeps its one line.
+        counterHeight?.deactivate()
+        counterLabel.numberOfLines = 0
+        counterLabel.text = words
+        counterLabel.isHidden = false
+        Self.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+        Self.runAfter(Self.editFailedStay) { [weak self] in
+            guard let self = self, self.editFailedShown == shown else {
+                return
+            }
+            self.showCounter()
+        }
+    }
+
+    /// The counter on its plate, one line of 24 points.
+    private func showCounter() {
+        counterLabel.numberOfLines = 1
+        counterHeight?.activate()
+        counterLabel.text = counterText
     }
 
     /// An edited photo in place of the one at `index`, under the same name.
@@ -671,11 +757,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         let requestToken = UUID()
         previewRequestToken = requestToken
 
-        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): where the send offers an album the counter says how many are
-        // chosen of how many one send takes; the ring in the strip shows the one on screen.
-        counterLabel.text = offersAlbum
-            ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
-            : String(localized: "media_send_counter_format", index + 1, items.count)
+        showCounter()
         counterLabel.isHidden = false
         addButton.isHidden = items.count >= maxItemCount
         refreshAlbumControls()
@@ -1227,14 +1309,18 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
 /// KHANDAQ (task 14): the counter over the preview, its words clear of its rounded ends.
 private final class MediaSendCounterLabel: UILabel {
     private static let inset: CGFloat = 10
+    /// Over and under words that may take more lines; one line stands as it always did.
+    private static let lineInset: CGFloat = 2
 
     override func textRect(forBounds bounds: CGRect, limitedToNumberOfLines numberOfLines: Int) -> CGRect {
-        let text = super.textRect(forBounds: bounds.insetBy(dx: Self.inset, dy: 0), limitedToNumberOfLines: numberOfLines)
-        return text.insetBy(dx: -Self.inset, dy: 0)
+        let dy = numberOfLines == 1 ? 0 : Self.lineInset
+        let text = super.textRect(forBounds: bounds.insetBy(dx: Self.inset, dy: dy),
+                                  limitedToNumberOfLines: numberOfLines)
+        return text.insetBy(dx: -Self.inset, dy: -dy)
     }
 
     override func drawText(in rect: CGRect) {
-        super.drawText(in: rect.insetBy(dx: Self.inset, dy: 0))
+        super.drawText(in: rect.insetBy(dx: Self.inset, dy: numberOfLines == 1 ? 0 : Self.lineInset))
     }
 }
 
@@ -1419,6 +1505,9 @@ final class MediaMarkupEditor: NSObject {
     let fileURL: URL
     /// Called when QuickLook has closed and the folder is gone.
     var onFinished: (() -> Void)?
+    /// KHANDAQ (accessibility, as Android's markup that failed): called on the main queue for an edit QuickLook saved
+    /// that could not be read, which is lost.
+    var onFailed: (() -> Void)?
 
     private let directory: URL
     private let onEdited: (UIImage) -> Void
@@ -1461,6 +1550,15 @@ final class MediaMarkupEditor: NSObject {
     /// The edit at `url`, read at once: QuickLook may remove a copy as soon as its call returns.
     private func takeEdit(at url: URL) {
         guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else {
+            let failed = onFailed
+            if Thread.isMainThread {
+                failed?()
+            }
+            else {
+                DispatchQueue.main.async {
+                    failed?()
+                }
+            }
             return
         }
         if Thread.isMainThread {

@@ -510,6 +510,7 @@
 "media_edit_crop" = "Kesish va burish";
 
 "media_edit_markup" = "Chizish va matn qo‘shish";
+"media_send_edit_failed" = "Rasmni tahrirlab bo‘lmadi";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */

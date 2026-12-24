@@ -510,6 +510,7 @@
 "media_edit_crop" = "Izreži i rotiraj";
 
 "media_edit_markup" = "Crtaj i dodaj tekst";
+"media_send_edit_failed" = "Fotografiju nije bilo moguće urediti";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */

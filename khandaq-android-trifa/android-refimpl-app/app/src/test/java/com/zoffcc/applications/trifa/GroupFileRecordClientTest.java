@@ -1,6 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import android.database.sqlite.SQLiteDatabase;
+
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
 import org.junit.Before;
@@ -13,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -748,6 +752,45 @@ public class GroupFileRecordClientTest
         assertFalse(GroupFileRecordClient.tells(false, false, false, fresh, NOW_MS));
         assertFalse(GroupFileRecordClient.tells(true, true, true, fresh, NOW_MS));
         assertFalse(GroupFileRecordClient.tells(false, true, true, NOW_MS - 3_600_000L, NOW_MS));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 5 and 11): the row a proving record makes
+     * or names keeps the tail it brought with the row (GroupFileTailBook), drawn as long as the row lives; a record
+     * that withholds its tail or proves nothing gives its row none.
+     */
+    @Test
+    public void the_row_a_proving_record_makes_or_names_keeps_its_tail_with_it_and_a_withheld_one_none()
+    {
+        final Connection saved = OrmaDatabase.sqldb;
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        try
+        {
+            OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+            });
+            db.execSQL(GroupFileTailBook.SCHEMA_SQL);
+            final Made photo = signed(AUTHOR, authorPair, "photo.jpg", CHUNKED, PHOTO_TAIL, TS);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, photo.record));
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(device.rows.get(0).id));
+
+            final Made video = withheld(signed(AUTHOR, authorPair, "clip.mp4", 5_000_000L, VIDEO_TAIL, TS));
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, video.record));
+            assertNull(GroupFileTailBook.tailOf(device.rows.get(1).id));
+
+            // Nobody's: an unsigned record made it. Its signed record names it, with its tail.
+            final Made named = signed(AUTHOR, authorPair, "named.jpg", CHUNKED, PHOTO_TAIL, TS);
+            assertEquals(GroupFileRecordClient.STORED,
+                         take(OTHER, unsigned(AUTHOR, "named.jpg", CHUNKED, TS, named.fileId).record));
+            final GroupMessage row = device.rows.get(2);
+            assertNull(GroupFileTailBook.tailOf(row.id));
+            assertEquals(GroupFileRecordClient.NAMED, take(OTHER, named.record));
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(row.id));
+        }
+        finally
+        {
+            OrmaDatabase.sqldb = saved;
+            db.close();
+        }
     }
 
     @Test

@@ -488,6 +488,8 @@ final class GroupFileRecordClient
         {
             // Kept with the signature it proves, for the records this device serves of it (rule 11).
             GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+            // KHANDAQ (GRP-28, rule 5): and with its row, which is drawn with it as long as it lives.
+            GroupFileTailBook.keep(m, r.tail);
         }
         if (proved)
         {
@@ -616,6 +618,7 @@ final class GroupFileRecordClient
                 if (r.tail.length > 0)
                 {
                     GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+                    GroupFileTailBook.keep(row, r.tail);
                 }
             };
             if (d.bytesHere(row))

@@ -614,6 +614,38 @@ final class GroupFileSignature
             }
             OFFERS.put(key, new Came(offer, nowMs));
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): whoever sends it and whether or not
+        // the file comes, a BEGIN with the signed tail gives it to a row whose record withheld it.
+        keepTailOfBegin(groupId, offer);
+    }
+
+    /**
+     * Each member's row of the offer's file here that keeps a signed hash of a tail keeps the offer's tail when it
+     * has that hash and the row keeps no such tail yet (GroupFileTailBook.keepUnlessKept); any other tail changes
+     * nothing.
+     */
+    private static void keepTailOfBegin(final String groupId, final Offer offer)
+    {
+        if (offer.tail.length == 0)
+        {
+            return;
+        }
+        final Rows r;
+        synchronized (LOCK)
+        {
+            r = rows;
+        }
+        try
+        {
+            for (final GroupMessage row : r.theirFiles(groupId, null, offer.fileIdHex))
+            {
+                GroupFileTailBook.keepUnlessKept(row, offer.tail);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "keepTailOfBegin:EE:" + e.getMessage());
+        }
     }
 
     /** The packet callbacks of a group, both: a file signature from a member. */
@@ -696,6 +728,8 @@ final class GroupFileSignature
                 continue;
             }
             r.keep(row, signed.ts, shaHex, sigHex, tailHex);
+            // KHANDAQ (GRP-28, rule 5): the tail of its BEGIN with it, drawn as long as the row lives.
+            GroupFileTailBook.keep(row, offer.tail);
             kept = true;
             if (offer.dataSha256 == null)
             {
@@ -859,6 +893,7 @@ final class GroupFileSignature
                                + shortId(row.msg_id_hash));
                     r.keep(row, 0L, null, null, null);
                     GroupFileTails.forget(row.group_identifier, row.msg_id_hash);
+                    GroupFileTailBook.forget(row);
                 }
                 else
                 {

@@ -1275,6 +1275,9 @@ public class TrifaToxService extends Service
                 HelperGeneric.update_savedata_file_wrapper();
 
                 load_and_add_all_friends();
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tails of members' file
+                // rows go with their rows (GroupFileTailBook), from before the first deletion of this start.
+                GroupFileTailBook.start();
                 // KHANDAQ (inbox #185): the versions of edited messages go with their message (EditHistoryBook), from
                 // before the first deletion of this start.
                 EditHistoryBook.start();

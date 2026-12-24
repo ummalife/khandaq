@@ -101,7 +101,7 @@ typedef struct {
     unsigned removed;
     unsigned made;          /* entries of the commands (rule 55) */
     unsigned made_not_sent; /* of those, the ones that toxcore did not send to the group */
-    unsigned not_made;      /* commands that made no entry: not connected, the founder's key, or not kept */
+    unsigned not_made;      /* commands that made no entry */
     unsigned banned_out;    /* members removed by a ban of a command */
 } Keeper_Counts;
 
@@ -645,22 +645,105 @@ static inline void keeper_tick(Keeper *k)
 /* the entries of the commands (rule 55)                                                           */
 /* ---------------------------------------------------------------------------------------------- */
 
-/* A ban, an unban or a purge of key by a command, from the main loop. Nothing yet. */
-static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
+static inline const char *keeper_kind_name(uint8_t kind)
 {
-    (void)k;
-    (void)kind;
-    (void)key;
-    memset(out, 0, sizeof *out);
-    out->act = KEEPER_ACT_NOT_KEPT;
+    return kind == MOD_BAN ? "ban" : kind == MOD_UNBAN ? "unban" : "purge";
 }
 
-/* The bans held, newest first as in rule 44; out holds MOD_LIMIT_REGISTERS. Nothing yet. */
+/* What keeper_act did not do, counted and kept in out. */
+static inline void keeper_act_not(Keeper *k, Keeper_Act_Result *out, Keeper_Act act)
+{
+    out->act = act;
+    k->hour.not_made++;
+}
+
+/* A ban, an unban or a purge of key that an admin's command makes, from the main loop (rule 55): not while
+ * the group is not connected (rule 3), nor about the founder's own key (rule 14). A ban of a key banned here,
+ * and an unban of one that is not, make no entry. The entry has the at of rule 13, is held and written at once
+ * within the limits of rule 16, and goes to the whole group as a change (rule 23); one that toxcore does not
+ * send goes with the state at each join. A ban then removes the member while toxcore lists them (rule 8, step
+ * 3), a moderator too, whom toxcore makes a member first. */
+static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
+{
+    memset(out, 0, sizeof *out);
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(key, tag);
+    const char *what = keeper_kind_name(kind);
+    /* Without its own key the founder could not tell rule 14's case: as not connected. */
+    uint8_t self[KEY_SIZE];
+    if (!k->ops->connected(k->ops->ctx) || !k->ops->self_key(k->ops->ctx, self)) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_CONNECTED);
+        return;
+    }
+    if (memcmp(self, key, KEY_SIZE) == 0) {
+        keeper_act_not(k, out, KEEPER_ACT_OWN_KEY);
+        return;
+    }
+    if (!k->readable) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %s could not be read", what, tag, KEEPER_FILE);
+        return;
+    }
+    const bool banned = mod_store_banned(&k->store, key);
+    if ((kind == MOD_BAN && banned) || (kind == MOD_UNBAN && !banned)) {
+        keeper_act_not(k, out, KEEPER_ACT_ALREADY);
+        return;
+    }
+    const Mod_Entry *held = kind == MOD_PURGE ? mod_store_purge(&k->store, key) : mod_store_register(&k->store, key);
+    Mod_Entry entry;
+    mod_entry_make(&entry, kind, key, mod_write_at(kind, held ? mod_entry_at(held) : 0, k->ops->unix_now(k->ops->ctx)),
+                   MOD_ANCHOR_NONE, NULL);
+    k->working = k->store;
+    Mod_Entry gone;
+    bool has_gone = false;
+    if (mod_store_offer(&k->working, &entry, &gone, &has_gone) != MOD_OFFER_TAKEN) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %d bans, unbans and purges held", what, tag,
+                   MOD_LIMIT_REGISTERS);
+        return;
+    }
+    if (!keeper_write(k, &k->working)) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %s was not written", what, tag, KEEPER_FILE);
+        return;
+    }
+    k->store = k->working;
+    keeper_refresh(k);
+    k->hour.made++;
+    if (has_gone) {
+        char gone_tag[KEY_TAG_LEN + 1];
+        key_tag(mod_entry_key(&gone), gone_tag);
+        keeper_log(k, "the %s of %s by a command: %zu held; an entry went for it: %s", what, tag, k->held, gone_tag);
+    } else {
+        keeper_log(k, "the %s of %s by a command: %zu held", what, tag, k->held);
+    }
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    const size_t n = mod_entries_packet(packet, MOD_FLAG_CHANGE, &entry, 1);
+    out->sent = k->ops->send_group(k->ops->ctx, packet, n);
+    if (!out->sent) {
+        k->hour.made_not_sent++;
+        keeper_log(k, "the %s of %s did not go to the group: it goes with the state at each join", what, tag);
+    }
+    out->act = KEEPER_ACT_DONE;
+    uint32_t peer_id;
+    int role;
+    if (kind != MOD_BAN || !k->ops->find(k->ops->ctx, key, &peer_id, &role)) {
+        return;
+    }
+    out->listed = true;
+    if (k->ops->kick(k->ops->ctx, peer_id)) {
+        out->removed = true;
+        k->hour.banned_out++;
+        keeper_log(k, "removed %s: banned by a command", tag);
+    } else {
+        keeper_log(k, "could not remove %s after its ban", tag);
+    }
+}
+
+/* The bans held, newest first as in rule 44; out holds MOD_LIMIT_REGISTERS. */
 static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
 {
-    (void)k;
-    (void)out;
-    return 0;
+    return mod_store_bans(&k->store, out);
 }
 
 /* The hour's counts in one line, then new counts and lines again. */
@@ -671,6 +754,10 @@ static inline void keeper_hour(Keeper *k)
                "moderation, last hour: taken %u, not taken %u, packets dropped %u, states %u, asks %u, answers %u, "
                "removed at a join %u; held %zu",
                c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed, k->held);
+    keeper_log(k,
+               "moderation by commands, last hour: entries made %u, not sent to the group %u, commands that made "
+               "none %u, removed after a ban %u",
+               c->made, c->made_not_sent, c->not_made, c->banned_out);
     memset(&k->hour, 0, sizeof k->hour);
     k->logged = 0;
 }

@@ -4966,6 +4966,36 @@ final class TrayCancelOfAnEditedTextTests: XCTestCase {
         XCTAssertEqual(tray.items, [])
     }
 
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): VoiceOver's action Edit is on every entry of the tray; on a text
+    /// that left without its receipt, which no edit changes, it opens no edit and says so after what VoiceOver says of
+    /// the action, where it was said over it.
+    func testEditOfATextThatLeftSaysItCannotAfterWhatVoiceOverSays() throws {
+        let (screen, message, _) = try conversation()
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        let field = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view), "the conversation has no field")
+        let id: String = message.uniqueIdentifier
+        // It left: toxcore gave it its number, and no receipt came.
+        let realm = try XCTUnwrap(message.realm)
+        realm.beginWriteTransaction()
+        message.messageText?.messageId = 7
+        try realm.commitWriteTransaction()
+        settle()
+        XCTAssertTrue(tray.items.contains { $0.id == id }, "the text that left does not wait in the tray")
+        var told: [(UIAccessibilityNotifications, Any?)] = []
+        let before = ChatPrivateController.post
+        ChatPrivateController.post = { told.append(($0, $1)) }
+        defer {
+            ChatPrivateController.post = before
+        }
+        tray.onItemAction?(id, .edit)
+        settle()
+        XCTAssertFalse(field.editsMessage, "an edit opened on a text that left")
+        XCTAssertEqual(told.map { $0.0 }, [UIAccessibilityAnnouncementNotification])
+        let words = TheirVideosAskedFor.queued(String(localized: "air_tray_edit_unavailable"))
+        XCTAssertTrue((told.first?.1 as? NSAttributedString)?.isEqual(to: words) ?? false,
+                      "that it cannot was said over what VoiceOver was saying")
+    }
+
     // MARK: - Helpers
 
     private func settle() {

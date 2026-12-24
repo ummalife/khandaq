@@ -44,6 +44,12 @@ protocol ChatPrivateControllerDelegate: class {
 }
 
 class ChatPrivateController: PortraitChatController {
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): what the tray's actions tell a screen reader goes through here;
+    /// the tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
     let chat: OCTChat
 
     fileprivate weak var delegate: ChatPrivateControllerDelegate?
@@ -5423,7 +5429,10 @@ extension ChatPrivateController {
         switch action {
             case .edit:
                 guard canEditTrayMessage(message) else {
-                    UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_tray_edit_unavailable"))
+                    // KHANDAQ (APP-13 i12): VoiceOver's action Edit is on every entry; the answer comes after what
+                    // VoiceOver says of the action, in its queue, where it was said over it.
+                    let words = TheirVideosAskedFor.queued(String(localized: "air_tray_edit_unavailable"))
+                    ChatPrivateController.post(UIAccessibilityAnnouncementNotification, words)
                     return
                 }
                 presentMessageEditor(for: message)

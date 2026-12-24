@@ -622,6 +622,12 @@ final class AirNotifyRow: UIControl {
 /// "Until a date and time": the system's date and time picker. A time not later than now is refused with "Pick a time
 /// later than now"; one more than a year ahead counts as Forever (ChatMute.until(picked:now:)).
 final class ChatMuteUntilController: UIViewController {
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): what the picker tells a screen reader goes through here; the
+    /// tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
     let picker = UIDatePicker()
     let errorLabel = AirKit.label(.caption, color: KQColor.danger, lines: 0)
     private let onMute: (Int64) -> Void
@@ -668,12 +674,14 @@ final class ChatMuteUntilController: UIViewController {
         }
     }
 
-    /// Mutes until the picked time and closes, or says why it does not.
+    /// Mutes until the picked time and closes, or says why it does not: after what VoiceOver says of the tap
+    /// (APP-13 i12), where it was said at once.
     @objc func muteTapped() {
         guard let value = ChatMute.until(picked: picker.date, now: Date()) else {
-            errorLabel.text = String(localized: "chat_notify_picker_error")
+            let words = String(localized: "chat_notify_picker_error")
+            errorLabel.text = words
             errorLabel.isHidden = false
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, errorLabel.text)
+            Self.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
             return
         }
         onMute(value)

@@ -441,6 +441,9 @@ final class LockQuietTests: XCTestCase {
                                              ownAddress: String(repeating: "7F", count: 32) + "00C0FFEEFF2E",
                                              prefilled: theirKey + "DEADBEEF6042")
         shown(screen)
+        // The verdict of the ID put in, said as the screen opens with no lock up (APP-13 i12), before the request.
+        XCTAssertEqual(said, [String(localized: "air_nc_verdict_ok")])
+        said.removeAll()
         let send = try XCTUnwrap(descendant(of: screen.view, identifier: "air.newContact.send") as? UIControl)
         send.sendActions(for: .touchUpInside)
         let title = try XCTUnwrap(descendant(of: screen.view, identifier: "air.newContact.sentTitle") as? UILabel)

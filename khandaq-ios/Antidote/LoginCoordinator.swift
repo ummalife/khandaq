@@ -183,7 +183,7 @@ private extension LoginCoordinator {
                     self.showIdStep(address: manager.user.userAddress, name: name)
                 case .failed(let failure):
                     try? ProfileManager().deleteProfileWithName(folder)
-                    page?.showFailure(failure.text, details: failure.details)
+                    page?.showFailure(failure.text, details: failure.details, said: failure.said)
             }
         }
     }
@@ -323,7 +323,7 @@ private extension LoginCoordinator {
                         if case .deviceKey = choice {
                             ProfileDeviceKey.remove(profilePath: path)
                         }
-                        controller?.showFailure(failure.text, details: failure.details)
+                        controller?.showFailure(failure.text, details: failure.details, said: failure.said)
                 }
             }
         }
@@ -545,7 +545,7 @@ private extension LoginCoordinator {
             self?.moveIn(file, choice: answer, busy: { busy in
                 choice?.setBusy(busy ? String(localized: "air_import_moving") : nil)
             }, fail: { failure in
-                choice?.showFailure(failure.text, details: failure.details)
+                choice?.showFailure(failure.text, details: failure.details, said: failure.said)
             })
         }
         navigationController.pushViewController(choice, animated: true)
@@ -747,7 +747,7 @@ private extension LoginCoordinator {
                     self?.enter(manager, profile: folder, password: outcome.secret)
                     ProfileBackupRestore.announce(outcome)
                 case .failed(let failure):
-                    page?.showFailure(failure.text, details: failure.details)
+                    page?.showFailure(failure.text, details: failure.details, said: failure.said)
             }
         }
     }

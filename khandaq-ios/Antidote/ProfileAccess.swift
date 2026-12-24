@@ -262,6 +262,15 @@ enum ProfileOpenFailure: Equatable {
         }
     }
 
+    /// What a screen reader hears of the words under the field: the words as they show, but the title and the message
+    /// of another failure as two sentences, with the full stop of the language (APP-12, docs/SPOKEN.md).
+    var said: String {
+        if case .other(let title, let message, _) = self {
+            return AirFieldNote.sentences(title, message ?? "", join: SpokenJoin.current)
+        }
+        return text
+    }
+
     /// The code for support, under "Details"; a wrong password has none to give.
     var details: String? {
         switch self {

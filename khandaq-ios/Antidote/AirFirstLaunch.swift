@@ -702,9 +702,11 @@ final class AirFieldNote: UIView {
     }
 
     /// Something failed: in red, with "Details" when there is a code for support. Said each time it comes, the same
-    /// error again too.
-    func showError(_ text: String, details: Bool) {
-        set(text, color: KQColor.danger, details: details, animated: true, spoken: .always)
+    /// error again too. `said`: what a screen reader hears of the words where it is not what the note shows, as the
+    /// title and the message of a failure shown glued by a space and heard as two sentences (APP-12; docs/SPOKEN.md,
+    /// rule 5).
+    func showError(_ text: String, details: Bool, said: String? = nil) {
+        set(text, color: KQColor.danger, details: details, animated: true, spoken: .always, said: said)
     }
 
     func clear() {
@@ -718,12 +720,21 @@ final class AirFieldNote: UIView {
         guard details else {
             return text
         }
-        let more = String(localized: "error_details")
-        guard let last = text.last else {
-            return more
+        return sentences(text, String(localized: "error_details"), join: join)
+    }
+
+    /// Two sentences as a screen reader hears them: `first`, the full stop of the language, `second`; after a `first`
+    /// that ends with a stop of its own, a space (SpokenJoin, APP-12; docs/SPOKEN.md, rule 1). An empty one leaves the
+    /// other alone.
+    static func sentences(_ first: String, _ second: String, join: SpokenJoin) -> String {
+        guard let last = first.last else {
+            return second
+        }
+        guard !second.isEmpty else {
+            return first
         }
         let stops = ".!?\u{2026}\u{3002}\u{FF01}\u{FF1F}\u{061F}\u{06D4}\u{0964}\u{1362}"
-        return text + (stops.contains(last) ? " " : join.sentences) + more
+        return first + (stops.contains(last) ? " " : join.sentences) + second
     }
 
     /// When the note says what it shows: never (a hint, a clearing), as it comes (a refusal), or each time (an error).
@@ -731,9 +742,12 @@ final class AirFieldNote: UIView {
         case never, new, always
     }
 
-    private func set(_ text: String?, color: UIColor, details: Bool, animated: Bool, spoken: Spoken) {
+    private func set(_ text: String?, color: UIColor, details: Bool, animated: Bool, spoken: Spoken,
+                     said: String? = nil) {
         let changed = label.text != text || label.textColor != color
         label.text = text
+        // What VoiceOver reads of the note when its focus comes to it, where that is not what it shows.
+        label.accessibilityLabel = said
         label.textColor = color
         label.isHidden = (text ?? "").isEmpty
         detailsButton.isHidden = !details
@@ -744,7 +758,7 @@ final class AirFieldNote: UIView {
             owed = false
         }
         let words = (spoken == .never || !speaks || (text ?? "").isEmpty) ? nil
-            : AirFieldNote.words(text ?? "", details: details, join: SpokenJoin.current)
+            : AirFieldNote.words(said ?? text ?? "", details: details, join: SpokenJoin.current)
         guard animated, changed else {
             // The same error again: the note shows it already, and says it again, or at the end of its fade.
             if let words = words, spoken == .always, !owed {
@@ -1247,8 +1261,8 @@ final class AirPasswordChoiceController: AirStepController {
         navigationItem.hidesStackBack = words != nil
     }
 
-    /// The profile was not made: what happened, under the fields.
-    func showFailure(_ text: String, details: String?) {
+    /// The profile was not made: what happened, under the fields; `said` as AirFieldNote.showError takes it.
+    func showFailure(_ text: String, details: String?, said: String? = nil) {
         setBusy(nil)
         note.onDetails = details.map { code in
             { UIAlertController.showDetails(code) }
@@ -1258,7 +1272,7 @@ final class AirPasswordChoiceController: AirStepController {
             withPassword = true
             updateChoice(announce: false)
         }
-        note.showError(text, details: details != nil)
+        note.showError(text, details: details != nil, said: said)
     }
 
     private var reason: String? {

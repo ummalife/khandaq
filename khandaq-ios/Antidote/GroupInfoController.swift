@@ -544,15 +544,17 @@ final class GroupInfoController: AirScrollController {
         }
     }
 
-    /// A failure in red under the section it happened in (E21), its code under "Details" in the words.
+    /// A failure in red under the section it happened in (E21), its code under "Details" in the words. VoiceOver hears
+    /// its title and its message as two sentences (APP-12).
     private func show(_ words: ErrorAlert?, in label: UILabel) {
-        let text = [words?.title, words?.message].compactMap { $0 }.joined(separator: " ")
+        let text = words?.shown ?? ""
         label.text = text.isEmpty ? String(localized: "error_failed_group_settings") : text
+        label.accessibilityLabel = text.isEmpty ? nil : words?.spoken
         label.isHidden = false
         // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): under a lock the words wait for it to go, and are said then only
         // while the line still shows them (SpokenGate).
-        let words = label.text
-        SpokenGate.say(words, from: label, still: { [weak label] in label?.text == words })
+        let shown = label.text
+        SpokenGate.say(label.accessibilityLabel ?? shown, from: label, still: { [weak label] in label?.text == shown })
     }
 
     private func saved() {
@@ -1070,10 +1072,23 @@ final class AirGroupFieldController: AirScrollController {
                 { UIAlertController.showDetails(code) }
             }
             field.hasError = true
-            note.showError([words?.title, words?.message].compactMap { $0 }.joined(separator: " "), details: words?.details != nil)
+            note.showError(words?.shown ?? "", details: words?.details != nil, said: words?.spoken)
             return
         }
         _ = field.field.resignFirstResponder()
         onSaved?(confirmation)
+    }
+}
+
+/// KHANDAQ (APP-12, docs/SPOKEN.md): a failure of the group's settings, under its section and under a field.
+private extension ErrorAlert {
+    /// Its title and its message as the line shows them, glued by a space as before (docs/SPOKEN.md, rule 5).
+    var shown: String {
+        return [title, message].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Its title and its message as VoiceOver hears them: two sentences, with the full stop of the language.
+    var spoken: String {
+        return AirFieldNote.sentences(title, message ?? "", join: SpokenJoin.current)
     }
 }

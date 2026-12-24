@@ -10,6 +10,8 @@ test notices unless it reads that place in such a language. This gate is what ho
   1. a string literal that is a separator alone, ", ", ": " or ". " (a join, a `+`, a default, an argument);
   2. a separator alone beside an interpolation of a literal, as in "\\(title), \\(count)";
   3. two places of a format with a separator between them, as in "%@, %@";
+  4. the parts of an array written in the code joined by a space, as in `[title, message].joined(separator: " ")`,
+     also through `.compactMap { ... }`, `.filter { ... }` or `.map { ... }`: two parts with no punctuation at all;
 unless the line is listed in EXCEPTIONS with its reason: a text shown on the screen or in a notification (rule 4, the
 audit's A-59), the wire, a log, code nothing runs. A listed line that holds no separator any more fails too, so the list
 stays the list of what is left. A comment never counts, nor a separator inside words ("Hello, world").
@@ -34,6 +36,9 @@ COMMENT_STOP = re.compile(r"/\*|\*/")
 HASHES = re.compile("#*")
 # The app's code is more than this many files: a gate that finds fewer reads the wrong folder.
 LEAST_FILES = 100
+# Rule 4: what stands before the separator of a join, and a call a join's array may go through first.
+JOINED_BEFORE = re.compile(r"\.joined\(\s*separator:\s*$")
+THROUGH = re.compile(r"\.(?:compactMap|filter|map)\s*$")
 
 # The lines a separator written in the code stays on: the file, a piece of the line, and why.
 SHOWN = "shown, not said: a text of its own with a format of its own (docs/SPOKEN.md, rule 4)"
@@ -79,6 +84,12 @@ EXCEPTIONS = {
         "code nothing runs: nothing calls detailSubtitle",
     ("ChatBaseTextCell.swift", 'value += ", " + sValue'):
         "code nothing runs: the one cell of this kind, AirEntryTextCell, says a value of its own",
+    ("GroupInfoController.swift", 'return [title, message].compactMap { $0 }.joined(separator: " ")'):
+        "the title and the message of a failure of a group's settings as its line shows them, glued by a space as "
+        "before (docs/SPOKEN.md, rule 5); VoiceOver hears them as two sentences (ErrorAlert.spoken)",
+    ("ProfileAccess.swift", 'return [title, message].compactMap { $0 }.joined(separator: " ")'):
+        "the title and the message of a profile that did not open as the note shows them, glued by a space as "
+        "before (docs/SPOKEN.md, rule 5); VoiceOver hears them as two sentences (ProfileOpenFailure.said)",
 }
 
 
@@ -174,6 +185,55 @@ def _literal(code, i, literals):
     return i
 
 
+def _back_space(code, i):
+    """The offset at the end of the code before `i` without the white space that ends it."""
+    while i > 0 and code[i - 1] in " \t\r\n":
+        i -= 1
+    return i
+
+
+def _back_open(code, i, opening, closing):
+    """The offset of the `opening` that the `closing` at `i` closes, or -1."""
+    depth = 0
+    while i >= 0:
+        if code[i] == closing:
+            depth += 1
+        elif code[i] == opening:
+            depth -= 1
+            if depth == 0:
+                return i
+        i -= 1
+    return -1
+
+
+def joins_array(code, start):
+    """Whether the literal at `start` stands as the separator of a join whose parts are an array written in the code,
+    `[a, b]`, maybe through `.compactMap { ... }`, `.filter { ... }` or `.map { ... }` (rule 4); not a slice of an
+    array, `all[a..<b]`, nor any other list."""
+    found = JOINED_BEFORE.search(code, 0, start)
+    if not found:
+        return False
+    i = found.start()
+    while True:
+        i = _back_space(code, i)
+        if i == 0:
+            return False
+        if code[i - 1] == "}":
+            opened = _back_open(code, i - 1, "{", "}")
+            through = THROUGH.search(code, 0, _back_space(code, opened)) if opened >= 0 else None
+            if not through:
+                return False
+            i = through.start()
+            continue
+        if code[i - 1] != "]":
+            return False
+        opened = _back_open(code, i - 1, "[", "]")
+        if opened < 0:
+            return False
+        before = code[opened - 1] if opened > 0 else " "
+        return not (before.isalnum() or before in "_)]?!")
+
+
 def glued(name, code, exceptions):
     """The separators written in `code` of the file `name`, each as "name:line: what", but on a line `exceptions` lists
     for that file; and the listed pieces of that file no such line holds."""
@@ -184,6 +244,8 @@ def glued(name, code, exceptions):
         what = None
         if len(pieces) == 1 and pieces[0] in SEPARATORS:
             what = "`\"" + pieces[0] + "\"` written in the code"
+        elif pieces == [" "] and joins_array(code, start):
+            what = "the parts of an array written in the code glued by a space"
         for k, piece in enumerate(pieces):
             if piece is None or what:
                 continue
@@ -227,6 +289,14 @@ def self_test():
         ("from SpokenJoin", 'label = [a].joined(separator: SpokenJoin.current.parts)\nv = a + j.afterLabel + b\n', []),
         ("an interpolation alone", 'label = "\\(title)"\nlabel = "\\(a)\\(b)"\n', []),
         ("a raw literal does not interpolate there", 'text = #"\\(a), \\(b)"#\n', []),
+        ("an array's parts glued by a space",
+         'label = [title, message].compactMap { $0 }.joined(separator: " ")\n', [1]),
+        ("an array glued by a space, returned", 'return [a, b].joined(separator: " ")\n', [1]),
+        ("glued by a space lines down",
+         'label = [a, b]\n    .filter { !$0.isEmpty }\n    .joined(separator: " ")\n', [3]),
+        ("a space between what is no array written in the code",
+         'key = all[1..<3].joined(separator: " ")\nline = words.joined(separator: " ")\n'
+         'text = (kept + [word]).joined(separator: " ")\nx = a?[0].joined(separator: " ")\nshown = a + " " + b\n', []),
     )
     problems = []
     for what, code, lines in cases:

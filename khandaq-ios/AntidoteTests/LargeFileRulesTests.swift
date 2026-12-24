@@ -147,6 +147,9 @@ final class LargeFileRulesTests: XCTestCase {
         }
         for one in try cases("freeSpace") {
             XCTAssertEqual(LargeFileRules.freeSpaceNeeded(number(one, "size")), number(one, "expect"), "\(one)")
+            // KHANDAQ (MED-16): objcTox's, for a member's file that waits for its sender.
+            XCTAssertEqual(Int64(OCTLargeFileRules.freeSpaceNeeded(size: UInt64(max(0, number(one, "size"))))),
+                           number(one, "expect"), "\(one)")
         }
         for one in try cases("shownBytes") {
             XCTAssertEqual(AirFileLimits.shownBytes(number(one, "cap")), number(one, "expect"), "\(one)")

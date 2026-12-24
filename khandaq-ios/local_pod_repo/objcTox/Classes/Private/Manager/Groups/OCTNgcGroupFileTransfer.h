@@ -66,6 +66,22 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
                                                             NSString *_Nullable senderPublicKeyHex,
                                                             NSString *msgIdHex);
 
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sender of an incoming file of chunks is not in the group, and
+// the file waits for them with what came (`away` YES); or it waits no more: a packet of theirs came for it, they are in
+// the group again, or the file ended (NO). senderPublicKeyHex is the key of its row, as in the dropped block.
+typedef void (^OCTNgcGroupFileTransferIncomingSenderAwayBlock)(uint32_t groupNumber,
+                                                               NSString *_Nullable senderPublicKeyHex,
+                                                               NSString *msgIdHex,
+                                                               BOOL away);
+
+// KHANDAQ (MED-16): an incoming file of chunks was given up for want of room for the bytes it misses (`missingBytes`)
+// and max(5 %, 100 MB); fileName is the name its BEGIN gave it.
+typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
+                                                           NSString *_Nullable senderPublicKeyHex,
+                                                           NSString *msgIdHex,
+                                                           NSString *fileName,
+                                                           uint64_t missingBytes);
+
 @class OCTGroupFileSources;
 
 /**
@@ -122,6 +138,15 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// a file of Khandaq Community over 200 MiB) was given up with nothing of it here: its sender did not send it, as they
 /// may hold it no more, or be away. On the main queue, before incomingDroppedBlock tells of the same file.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingDroppedBlock incomingNotSentAgainBlock;
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file of chunks whose sender is not in the group
+/// (peerIdForPublicKeyBlock) keeps its part and waits for them, asking nothing and counting no silence meanwhile, up to
+/// 24 hours; once they are back it asks at once for what it misses, from its first missing chunk. This hears the wait
+/// start and end, on the main queue, an end before incomingDroppedBlock tells of the same file.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingSenderAwayBlock incomingSenderAwayBlock;
+/// KHANDAQ (MED-16): such a file is given up when the volume has no room for the bytes it misses and max(5 %, 100 MB),
+/// looked at when its wait starts, each minute of it and before it asks again once its sender is back. This hears it,
+/// on the main queue, before incomingDroppedBlock tells of the same file.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingNoRoomBlock incomingNoRoomBlock;
 
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not (OCTFileTools createNewGroupFilePathInDirectory:fileName:namesInUse:). Called on the main thread with the
@@ -164,7 +189,8 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the peer number of the member whose key is
 /// `publicKeyHex` in the group now, 0 for none: the source a row of the history that keeps its author's signature asks
 /// alone, its author or a member that holds the file (fetchSourcedFileWithGroupNumber:...). Called on the queues that
-/// send, never on the main one. Without it such a file asks nobody.
+/// send, never on the main one. Without it such a file asks nobody. KHANDAQ (MED-16): it says too whether the sender of
+/// a member's file that comes is in the group (incomingSenderAwayBlock); without it they always count as there.
 @property (atomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber, NSString *publicKeyHex);
 /// KHANDAQ (0.2.60): where a file this device sent the group with `msgIdHex` is on the device, while it may go again;
 /// reply nil when the app keeps no such file. A member that missed chunks of a file of ours asks for them; after a

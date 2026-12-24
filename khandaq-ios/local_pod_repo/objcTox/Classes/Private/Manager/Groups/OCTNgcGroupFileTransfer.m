@@ -26,6 +26,10 @@ static const int kOCTNgcNackMaxRounds = 24;
 // The time between two rounds of the NACK timer.
 static const uint64_t kOCTNgcNackIntervalMs = 2500;
 static const int kOCTNgcNackMaxIndicesPerPacket = 256;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the longest a member's file waits for its sender to be in the group
+// again, on the clock of the waits (awayNowMsBlock), and how often meanwhile the room for what it misses is looked at.
+static const uint64_t kOCTNgcSenderAwayMaxMs = 24ULL * 60 * 60 * 1000;
+static const uint64_t kOCTNgcSenderAwayRoomLookMs = 60 * 1000;
 // KHANDAQ (0.2.57): a member's request for the whole of a file is taken once in this time at most, counted from its
 // request taken before (Android's RESEND_SERVICE_THROTTLE_MS); and one such resend of a file goes at a time.
 static const uint64_t kOCTNgcWholeFileRequestThrottleMs = 4000;
@@ -93,6 +97,24 @@ static NSString *OCTNgcShortMsgId(NSString *msgIdHex)
     return [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString];
 }
 
+// KHANDAQ (MED-16): the free bytes of the volume the file at `path` is on, as the system counts them for what the
+// person asked for (the app's AirFileLimits.freeBytes); -1 when it does not say.
+static int64_t OCTNgcFreeBytesNearPath(NSString *path)
+{
+    if (path.length == 0) {
+        return -1;
+    }
+    NSURL *folder = [[NSURL fileURLWithPath:path] URLByDeletingLastPathComponent];
+    if (@available(iOS 11.0, macOS 10.13, *)) {
+        NSNumber *freeBytes = nil;
+        if ([folder getResourceValue:&freeBytes forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:nil]
+            && freeBytes) {
+            return freeBytes.longLongValue;
+        }
+    }
+    return -1;
+}
+
 typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
     OCTNgcGroupFileTransferErrorPrivateFileTooLarge = OCTNgcGroupFileTransferErrorFileTooLarge,
     OCTNgcGroupFileTransferErrorPrivateMissingFile = OCTNgcGroupFileTransferErrorMissingFile,
@@ -114,7 +136,8 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *received;
 @property (nonatomic, assign) int receivedCount;
 // KHANDAQ (audit A38): time of the BEGIN or of the last chunk actually stored, used to pick which
-// assembly to drop when the cap is hit and to sweep dead ones.
+// assembly to drop when the cap is hit and to sweep dead ones. KHANDAQ (MED-16): and of a packet of its sender that
+// came for it again, or of their return to the group.
 @property (nonatomic, assign) NSTimeInterval lastActivityTime;
 // KHANDAQ (audit F-5): the peer that sent the BEGIN owns this assembly; chunks from anyone else are dropped.
 @property (nonatomic, assign) uint32_t originPeerId;
@@ -128,6 +151,16 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // at most 24 in a window of 10 minutes that starts again at each new chunk (it was 24 in its whole life, so a file of
 // 2 GiB that came for hours ran out of them). Each one goes to the whole group. Guarded by the assembly.
 @property (nonatomic, strong) OCTLargeFileNackWindow *nackWindow;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the packets of its sender that came for it again, a chunk here
+// already or its BEGIN (Android's NgcFileNackBudget.heard): a round with none and no new chunk is silent, so a file its
+// sender sends again from its start is not given up meanwhile, and asks for nothing until that stops. On sendQueue.
+@property (nonatomic, assign) uint64_t heardCount;
+@property (nonatomic, assign) uint64_t lastHeardCount;
+// KHANDAQ (MED-16): since when its sender is not in the group (awayNowMsBlock), 0 while they are: it keeps its part and
+// waits, sends no request and counts no silent round; and when the room for what it misses was looked at last. On
+// sendQueue.
+@property (nonatomic, assign) uint64_t senderAwaySinceMs;
+@property (nonatomic, assign) uint64_t roomLookedAtMs;
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version of its packets, 2 for a file over 200 MiB; for
 // v2 the SHA-256 of the whole file its BEGIN named (empty while none came, for one a tap fetches); and whether its
 // chunks all came and the whole is read for that hash, off sendQueue: nothing more of it is taken meanwhile.
@@ -404,6 +437,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 @property (atomic, copy) uint64_t (^nowMsBlock)(void);
 // KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of an assembly; tests give a shorter one.
 @property (atomic, assign) uint64_t nackIntervalMs;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the clock of a file that waits for its sender, in milliseconds: it
+// goes on while the device sleeps (CLOCK_MONOTONIC_RAW), so its 24 hours are those of a day. Tests give their own.
+@property (atomic, copy) uint64_t (^awayNowMsBlock)(void);
+// KHANDAQ (MED-16): the free bytes of the volume of the file at `path` for what the person asked for, -1 when the
+// system does not say (OCTNgcFreeBytesNearPath). Tests give their own.
+@property (atomic, copy) int64_t (^freeBytesBlock)(NSString *path);
 @property (atomic, copy) void (^sleepMsBlock)(uint64_t ms);
 @property (nonatomic, strong, readwrite) OCTGroupFileSources *sources;
 // KHANDAQ (GRP-28, rule 7): the sends of other members' files to one member each, queued or running, by
@@ -458,6 +497,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / NSEC_PER_MSEC;
     };
     _nackIntervalMs = kOCTNgcNackIntervalMs;
+    _awayNowMsBlock = ^uint64_t {
+        return clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / NSEC_PER_MSEC;
+    };
+    _freeBytesBlock = ^int64_t (NSString *path) {
+        return OCTNgcFreeBytesNearPath(path);
+    };
     _sleepMsBlock = ^(uint64_t ms) {
         usleep((useconds_t)(ms * 1000));
     };
@@ -1402,11 +1447,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (0.2.57): a BEGIN of a file that comes now, or came lately, is its sender's again (Android sends one with
     // each resend it serves): the assembly stays as it is, and a file complete here is not taken a second time.
     NSString *repeated = nil;
+    OCTNgcIncomingAssembly *comingAgain = nil;
     @synchronized (self.assemblies) {
         OCTNgcIncomingAssembly *coming = self.assemblies[assemblyKey];
 
         if (coming) {
             repeated = [NSString stringWithFormat:@"while it comes (%d of %d chunks)", coming.receivedCount, coming.totalChunks];
+            comingAgain = coming;
             // KHANDAQ (task 14, part 2): a file of v2 a tap fetched takes its hash from the BEGIN its sender leads it
             // with.
             if (coming.version == kOCTLargeFileVersionV2 && coming.fileSha256.length == 0) {
@@ -1422,6 +1469,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     if (repeated) {
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender's BEGIN again is no silence (Android's
+        // NgcFileNackBudget.heard). A row of the history asks its sources as before.
+        if (comingAgain && ! [self isSourcedAssembly:comingAgain]
+            && [self isChunkFromOriginPeerId:peerId peerPublicKeyHex:peerPublicKeyHex assembly:comingAgain]) {
+            [self heardSenderOfAssembly:comingAgain];
+        }
         OCTLogInfo(@"NGC group file: BEGIN of %@ again from peer %u, %@: ignored", OCTNgcShortMsgId(msgIdHex), peerId, repeated);
         return;
     }
@@ -1901,6 +1954,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
 
         [self stopNackTimerForAssembly:assembly];
+        // KHANDAQ (MED-16): one that waited for its sender says so no more.
+        [self endSenderAwayOfAssembly:assembly];
 
         if (assembly.partialPath.length > 0) {
             [[NSFileManager defaultManager] removeItemAtPath:assembly.partialPath error:nil];
@@ -2013,6 +2068,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     if ([assembly.received[chunkIndex] boolValue]) {
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender sends it again, a send that waited for this
+        // member going again from its first chunk: that is no silence, and its requests wait until it stops (Android's
+        // NgcFileNackBudget.heard). A row of the history asks its sources as before.
+        if (! [self isSourcedAssembly:assembly]) {
+            [self heardSenderOfAssembly:assembly];
+        }
         return;
     }
 
@@ -2034,6 +2095,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         // KHANDAQ (task 14, part 2): progress: its requests start again.
         [assembly.nackWindow progressAtMs:self.nowMsBlock()];
     }
+    // KHANDAQ (MED-16): a chunk of its sender: the file waits for them no more.
+    [self endSenderAwayOfAssembly:assembly];
 
     if (self.transferProgressBlock) {
         NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
@@ -2185,6 +2248,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (void)discardIncomingAssembly:(OCTNgcIncomingAssembly *)assembly forKey:(NSString *)assemblyKey
 {
     [self stopNackTimerForAssembly:assembly];
+    // KHANDAQ (MED-16): one that waited for its sender says so no more before its entry ends.
+    [self endSenderAwayOfAssembly:assembly];
 
     @synchronized (self.assemblies) {
         if (self.assemblies[assemblyKey] == assembly) {
@@ -2251,6 +2316,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     [self stopNackTimerForAssembly:assembly];
+    // KHANDAQ (MED-16): one that waited for its sender says so no more.
+    [self endSenderAwayOfAssembly:assembly];
     @synchronized (self.orphanChunks) {
         [self.orphanChunks removeObjectForKey:assemblyKey];
     }
@@ -2332,7 +2399,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     for (NSString *key in snapshot) {
         OCTNgcIncomingAssembly *assembly = snapshot[key];
 
-        if ((now - assembly.lastActivityTime) > kOCTNgcAssemblyStaleTimeout) {
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): one that waits for its sender is not dead.
+        if (assembly.senderAwaySinceMs == 0 && (now - assembly.lastActivityTime) > kOCTNgcAssemblyStaleTimeout) {
             [self discardIncomingAssembly:assembly forKey:key];
             [live removeObjectForKey:key];
         }
@@ -2717,6 +2785,189 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     });
 }
 
+#pragma mark - KHANDAQ (MED-16) a member's file whose sender left the group (docs/LARGE-FILES.md section 5)
+
+/// Whether the member that sends the file of `assembly` is in its group now, by its key (peerIdForPublicKeyBlock, 0 for
+/// none). Without that block, or without a key, they count as there. On sendQueue.
+- (BOOL)isSenderOfAssemblyInGroup:(OCTNgcIncomingAssembly *)assembly
+{
+    uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
+    NSString *senderKeyHex = nil;
+    @synchronized (assembly) {
+        senderKeyHex = assembly.originPublicKeyHex;
+    }
+    if (! peerIdBlock || senderKeyHex.length == 0) {
+        return YES;
+    }
+    return peerIdBlock(assembly.groupNumber, senderKeyHex) != 0;
+}
+
+/// The bytes the file of `assembly` misses: those of its chunks not here, the last one the rest of the file. Any
+/// thread.
+- (uint64_t)missingBytesOfAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    @synchronized (assembly) {
+        const int totalChunks = assembly.totalChunks;
+        if (totalChunks < 1 || assembly.chunkPayload < 1) {
+            return 0;
+        }
+        const uint64_t payload = (uint64_t)assembly.chunkPayload;
+        const uint64_t beforeLast = (uint64_t)(totalChunks - 1) * payload;
+        uint64_t here = (uint64_t)MAX(assembly.receivedCount, 0) * payload;
+        if ([assembly.received.lastObject boolValue] && assembly.totalSize > beforeLast) {
+            here -= payload - MIN(payload, assembly.totalSize - beforeLast);
+        }
+        return here >= assembly.totalSize ? 0 : assembly.totalSize - here;
+    }
+}
+
+/// Whether the volume of the part of `assembly` has room for the bytes it misses and max(5 %, 100 MB), as a tap asks of
+/// a file (OCTLargeFileRules freeSpaceNeededForSize:); a room the system does not say is room. On sendQueue.
+- (BOOL)hasRoomForRestOfAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    const uint64_t missingBytes = [self missingBytesOfAssembly:assembly];
+    int64_t (^freeBytesBlock)(NSString *) = self.freeBytesBlock;
+    const int64_t freeBytes = freeBytesBlock ? freeBytesBlock(assembly.partialPath ?: @"") : -1;
+    if (missingBytes == 0 || freeBytes < 0) {
+        return YES;
+    }
+    return (uint64_t)freeBytes >= [OCTLargeFileRules freeSpaceNeededForSize:missingBytes];
+}
+
+/// Tells the app that the file of `assembly` waits for its sender (`away`), or no more. On sendQueue.
+- (void)tellSenderAway:(BOOL)away ofAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    OCTNgcGroupFileTransferIncomingSenderAwayBlock block = self.incomingSenderAwayBlock;
+    if (! block || assembly.msgId.length == 0) {
+        return;
+    }
+    uint32_t groupNumber = assembly.groupNumber;
+    NSString *senderPublicKeyHex = assembly.rowPublicKeyHex;
+    NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        block(groupNumber, senderPublicKeyHex, msgIdHex, away);
+    });
+}
+
+/// The file of `assembly` waits for its sender no more: its rounds count silence again from now, with a new window of
+/// requests, and the app hears it. Nothing for one that does not wait. On sendQueue.
+- (void)endSenderAwayOfAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    if (assembly.senderAwaySinceMs == 0) {
+        return;
+    }
+    assembly.senderAwaySinceMs = 0;
+    assembly.roomLookedAtMs = 0;
+    assembly.nackRounds = 0;
+    @synchronized (assembly) {
+        assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];
+        [assembly.nackWindow progressAtMs:self.nowMsBlock()];
+    }
+    OCTLogInfo(@"NGC group file %@: it waits for its sender no more",
+               OCTNgcShortMsgId([OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length]));
+    [self tellSenderAway:NO ofAssembly:assembly];
+}
+
+/// A packet of the sender of the file of `assembly` came for it again, a chunk here already or its BEGIN: the round is
+/// not silent, and the file waits for them no more. On sendQueue.
+- (void)heardSenderOfAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    assembly.heardCount++;
+    @synchronized (assembly) {
+        assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];
+    }
+    [self endSenderAwayOfAssembly:assembly];
+}
+
+/// The file of `assembly` is given up for want of room for the bytes it misses: the app hears it, then its entry ends;
+/// it does not say that its sender did not send it. On sendQueue.
+- (void)giveUpAssemblyForWantOfRoom:(OCTNgcIncomingAssembly *)assembly assemblyKey:(NSString *)assemblyKey
+{
+    const uint64_t missingBytes = [self missingBytesOfAssembly:assembly];
+    NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
+    OCTLogInfo(@"NGC group file %@: no room for the %llu bytes it misses: given up", OCTNgcShortMsgId(msgIdHex),
+               missingBytes);
+    OCTNgcGroupFileTransferIncomingNoRoomBlock noRoomBlock = self.incomingNoRoomBlock;
+    if (noRoomBlock && assembly.msgId.length > 0) {
+        uint32_t groupNumber = assembly.groupNumber;
+        NSString *senderPublicKeyHex = assembly.rowPublicKeyHex;
+        NSString *fileName = assembly.displayFilename.length > 0 ? assembly.displayFilename
+                                                                  : (assembly.filename ?: @"");
+        dispatch_async(dispatch_get_main_queue(), ^{
+            noRoomBlock(groupNumber, senderPublicKeyHex, msgIdHex, fileName, missingBytes);
+        });
+    }
+    @synchronized (assembly) {
+        assembly.askedByTap = NO;
+    }
+    [self discardIncomingAssembly:assembly forKey:assemblyKey];
+}
+
+/**
+ * A silent round of the file of `assembly`. While its sender is not in the group it keeps its part and waits, asking
+ * nothing and counting no silence: kOCTNgcSenderAwayMaxMs at most, and while the volume has room for what it misses,
+ * looked at when the wait starts, each kOCTNgcSenderAwayRoomLookMs and before it asks again. Once they are back it
+ * asks for that at once, from its first missing chunk, with a new window of requests. YES when the round ends here. A
+ * row of the history asks its sources as before. On sendQueue.
+ */
+- (BOOL)waitsForSenderOfAssembly:(OCTNgcIncomingAssembly *)assembly assemblyKey:(NSString *)assemblyKey
+{
+    if ([self isSourcedAssembly:assembly]) {
+        return NO;
+    }
+    NSString *shortId = OCTNgcShortMsgId([OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length]);
+    const uint64_t now = self.awayNowMsBlock();
+
+    if ([self isSenderOfAssemblyInGroup:assembly]) {
+        if (assembly.senderAwaySinceMs == 0) {
+            return NO;
+        }
+        if (! [self hasRoomForRestOfAssembly:assembly]) {
+            [self giveUpAssemblyForWantOfRoom:assembly assemblyKey:assemblyKey];
+            return YES;
+        }
+        [self endSenderAwayOfAssembly:assembly];
+        OCTLogInfo(@"NGC group file %@: its sender is back, asking for the %d chunks it misses", shortId,
+                   assembly.totalChunks - assembly.receivedCount);
+        BOOL asks = NO;
+        @synchronized (assembly) {
+            asks = [assembly.nackWindow requestAtMs:self.nowMsBlock()];
+        }
+        if (asks) {
+            [self sendWholeFileRequestForAssembly:assembly];
+        }
+        return YES;
+    }
+
+    if (assembly.senderAwaySinceMs == 0) {
+        if (! [self hasRoomForRestOfAssembly:assembly]) {
+            [self giveUpAssemblyForWantOfRoom:assembly assemblyKey:assemblyKey];
+            return YES;
+        }
+        assembly.senderAwaySinceMs = MAX(now, (uint64_t)1);
+        assembly.roomLookedAtMs = assembly.senderAwaySinceMs;
+        OCTLogInfo(@"NGC group file %@: its sender is not in the group, %d of %d chunks here: it waits for them",
+                   shortId, assembly.receivedCount, assembly.totalChunks);
+        [self tellSenderAway:YES ofAssembly:assembly];
+        return YES;
+    }
+
+    if (now > assembly.senderAwaySinceMs && now - assembly.senderAwaySinceMs >= kOCTNgcSenderAwayMaxMs) {
+        OCTLogInfo(@"NGC group file %@: its sender was away for 24 hours: given up", shortId);
+        [self discardIncomingAssembly:assembly forKey:assemblyKey];
+        return YES;
+    }
+
+    if (now > assembly.roomLookedAtMs && now - assembly.roomLookedAtMs >= kOCTNgcSenderAwayRoomLookMs) {
+        assembly.roomLookedAtMs = now;
+        if (! [self hasRoomForRestOfAssembly:assembly]) {
+            [self giveUpAssemblyForWantOfRoom:assembly assemblyKey:assemblyKey];
+            return YES;
+        }
+    }
+    return YES;
+}
+
 #pragma mark - NACK (selective retransmit)
 
 - (void)startNackTimerForAssembly:(OCTNgcIncomingAssembly *)assembly assemblyKey:(NSString *)assemblyKey
@@ -2764,8 +3015,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // Only ask for re-sends when the transfer has stalled (no new chunk since the last tick), so a
     // normally-progressing transfer is never disturbed.
-    BOOL stalled = (assembly.receivedCount == assembly.lastReceivedCount);
+    // KHANDAQ (MED-16): a packet of its sender that came for it again (heardSenderOfAssembly:) is no silence either.
+    BOOL stalled = (assembly.receivedCount == assembly.lastReceivedCount
+                    && assembly.heardCount == assembly.lastHeardCount);
     assembly.lastReceivedCount = assembly.receivedCount;
+    assembly.lastHeardCount = assembly.heardCount;
 
     if (! stalled) {
         // KHANDAQ (0.2.56): a chunk came, so the count of silent rounds starts again: an assembly is dropped
@@ -2774,6 +3028,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         // the desktop waits up to 40 s) had every file of more than about a dozen chunks dropped half way,
         // and nothing sent it again.
         assembly.nackRounds = 0;
+        return;
+    }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file whose sender is not in the group waits for them.
+    if ([self waitsForSenderOfAssembly:assembly assemblyKey:assemblyKey]) {
         return;
     }
 

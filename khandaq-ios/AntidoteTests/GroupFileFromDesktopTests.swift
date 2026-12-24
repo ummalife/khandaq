@@ -977,6 +977,51 @@ final class GroupFileFromDesktopTests: XCTestCase {
         try assertTheFileCame(into: row, of: bed, whole: photo)
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the row of a member's file whose sender left the group while it
+    /// came stays loading and waits for them (the Connection mark: "Waiting for the connection" with its bar), past the
+    /// silence that ends one whose sender is there; once they are back the mark goes, and the rest of the file
+    /// completes that row. Rounds of 50 ms here.
+    func testTheRowOfAFileWhoseSenderLeftWaitsForThemAndGoesOn() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 23, offset: 3, modulus: 239)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let setUp = NSSelectorFromString("setupFileTransferIfNeeded")
+        XCTAssertTrue(groups.responds(to: setUp), "no transfer to set up")
+        _ = groups.perform(setUp)
+        let object = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        // The app's copy of the class, which this bundle's Swift does not take for its own.
+        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        transfer.nackIntervalMs = 50
+        let inGroup = SenderInGroupFlag()
+        transfer.peerIdForPublicKeyBlock = { _, key in
+            return inGroup.value && key.caseInsensitiveCompare(Self.desktopKey) == .orderedSame ? 1 : 0
+        }
+        func waits(_ row: OCTMessageAbstract) -> Bool {
+            return ((row.messageFile?.pausedBy.rawValue ?? 0) & OCTMessageFilePausedBy.connection.rawValue) != 0
+        }
+
+        for packet in packets.prefix(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
+        let row = try XCTUnwrap(try fileRows(in: bed).first)
+        XCTAssertTrue(Self.within(seconds: 10) { waits(row) }, "the row of a file whose sender left does not wait")
+        XCTAssertFalse(Self.within(seconds: 2.5) { row.messageFile?.fileType != .loading },
+                       "the row of a file whose sender left ended")
+        XCTAssertTrue(waits(row), "the row of a file whose sender left waits no more")
+        XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: waits(row),
+                                                                  outgoing: row.isOutgoing()),
+                       .waitingConnection)
+
+        inGroup.value = true
+        XCTAssertTrue(Self.within(seconds: 10) { !waits(row) }, "the row of a file whose sender is back still waits")
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+        for packet in packets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo)
+    }
+
     /// The row of the file of `packets`, which came in part and the person stopped (Cancel).
     private func stoppedRow(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
                             groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {
@@ -1154,6 +1199,28 @@ final class GroupFileFromDesktopTests: XCTestCase {
 
     private static func sha256Hex(_ data: Data) -> String {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// KHANDAQ (MED-16): whether the sender of a file is in the group, which the test sets and the transfer reads on its
+/// queue.
+private final class SenderInGroupFlag {
+    private let lock = NSLock()
+    private var stored = false
+
+    var value: Bool {
+        get {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return stored
+        }
+        set {
+            lock.lock()
+            stored = newValue
+            lock.unlock()
+        }
     }
 }
 

@@ -612,6 +612,7 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     // KHANDAQ (inbox #106, task 14): the rule of the app for a file of a member, and the taps on one.
     var groupFileComesByItself: ((OCTChat, String, OCTToxFileSize) -> Bool)?
     var groupFileWouldComeByItself: ((OCTChat, String, OCTToxFileSize) -> Bool)?
+    var groupFileNoRoom: ((OCTChat, String, OCTToxFileSize) -> Void)?
     var largeFileNoticeNamed: ((OCTChat, String, Data) -> Void)?
     var largeFileNoticeFate: ((OCTChat, String, String, Int64, Bool, Bool) -> Int)?
     var groupMessageHoldsPace: ((String, String?, String?, Bool, Bool) -> Bool)?

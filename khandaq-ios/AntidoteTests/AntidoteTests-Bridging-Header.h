@@ -400,6 +400,12 @@
 @property (atomic, copy, nullable) void (^incomingDroppedBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
 // KHANDAQ (task 14, part 2): a file a tap asked for given up with nothing of it here.
 @property (atomic, copy, nullable) void (^incomingNotSentAgainBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file whose sender left the group waits for them: the wait
+// and its end, one given up for want of room, the clock of the waits and the free bytes (GroupFileSenderAwayTests).
+@property (atomic, copy, nullable) void (^incomingSenderAwayBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex, BOOL away);
+@property (atomic, copy, nullable) void (^incomingNoRoomBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex, NSString *_Nonnull fileName, uint64_t missingBytes);
+@property (atomic, copy, nonnull) uint64_t (^awayNowMsBlock)(void);
+@property (atomic, copy, nonnull) int64_t (^freeBytesBlock)(NSString *_Nonnull path);
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
 // KHANDAQ (PWR-01 step 4b): a packet of a file came and is handled: it holds toxcore's pace.
 @property (atomic, copy, nullable) void (^fileDataCameBlock)(uint32_t groupNumber);

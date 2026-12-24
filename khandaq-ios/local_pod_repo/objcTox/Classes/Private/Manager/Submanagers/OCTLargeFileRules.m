@@ -21,6 +21,8 @@ const NSUInteger kOCTLargeFileNackRequests = 24;
 const uint64_t kOCTLargeFileNackWindowMs = 600000;
 const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes = 209715200ULL;
 const int64_t kOCTLargeFileTheirLimitCancelMs = 10000;
+// KHANDAQ (MED-16): the least a file needs free over its size (freeSpaceNeededForSize:).
+static const uint64_t kOCTLargeFileSpaceMarginMinBytes = 100000000ULL;
 
 static const uint8_t kOCTLargeFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTLargeFilePacketBegin = 0x12;
@@ -137,6 +139,14 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes
 {
     return (sizeBytes + kOCTLargeFileChunkPayload - 1) / kOCTLargeFileChunkPayload;
+}
+
++ (uint64_t)freeSpaceNeededForSize:(uint64_t)sizeBytes
+{
+    // 5 % rounded down, sizeBytes * 5 / 100, without the product overflowing.
+    const uint64_t fivePercent = sizeBytes / 100 * 5 + sizeBytes % 100 * 5 / 100;
+    const uint64_t margin = MAX(fivePercent, kOCTLargeFileSpaceMarginMinBytes);
+    return sizeBytes > UINT64_MAX - margin ? UINT64_MAX : sizeBytes + margin;
 }
 
 + (NSData *)noticeHashOfText:(NSString *)noticeText

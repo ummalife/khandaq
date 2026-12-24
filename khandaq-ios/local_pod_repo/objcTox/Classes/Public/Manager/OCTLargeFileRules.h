@@ -90,6 +90,13 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
 /// The chunks of a group file of `sizeBytes`: 58,116 for 2 GiB.
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes NS_SWIFT_NAME(chunks(size:));
 
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 2 and 5): the free bytes a file of `sizeBytes` needs: its size and
+ * max(5 %, 100 MB), as the app's LargeFileRules.freeSpaceNeeded (vectors freeSpace). A member's file that waits for its
+ * sender needs it for the bytes it misses.
+ */
++ (uint64_t)freeSpaceNeededForSize:(uint64_t)sizeBytes NS_SWIFT_NAME(freeSpaceNeeded(size:));
+
 /// The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice for old members, exactly as it is sent.
 + (NSData *)noticeHashOfText:(NSString *)noticeText NS_SWIFT_NAME(noticeHash(text:));
 

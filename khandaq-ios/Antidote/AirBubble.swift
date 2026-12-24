@@ -256,7 +256,7 @@ final class AirRowHeights {
     /// of a line of text.
     static let guessedRows = 1_000
     /// The heights kept at most: past it they all go, and are kept again as the rows are guessed and shown.
-    static let keptAtMost = 4_000
+    static let keptAtMost = AirKeptRowHeights.keptAtMost
     /// The share of the characters that fit a line that a line of words is guessed to hold: a word that does not fit
     /// goes on the next line, and leaves the end of its own empty.
     static let filledShare: CGFloat = 0.9
@@ -272,7 +272,8 @@ final class AirRowHeights {
     /// Whether the bubbles of others leave room for the tiles of their authors (a group).
     private let tiles: Bool
     private var frame: Frame?
-    private var heights: [String: CGFloat] = [:]
+    /// KHANDAQ (task 48): by the ids of their messages, above zero only (AirKeptRowHeights).
+    private var heights = AirKeptRowHeights()
     /// At `frame`: how wide the words of a bubble of ours and of one of another may be, the height of their line and
     /// the width of a character of them.
     private var ownWidth: CGFloat = 0
@@ -295,22 +296,23 @@ final class AirRowHeights {
             guard let message = messageOfRow(), !message.isInvalidated, let id = message.uniqueIdentifier else {
                 return AirBubbleMetrics.estimatedRowHeight
             }
-            if let known = self.heights[id] {
+            if let known = self.heights.height(of: id) {
                 return known
             }
             let guess = self.guess(message)
-            self.keep(guess, of: id)
+            self.heights.keep(guess, of: id)
             return guess
         }
     }
 
     /// The row of the message `id` stands `height` tall in `tableView`: as it is shown, or as it goes off the screen.
+    /// A row that stands no height keeps none (AirKeptRowHeights).
     func note(_ height: CGFloat, of id: String?, in tableView: UITableView) {
-        guard let id = id, height >= 0 else {
+        guard let id = id else {
             return
         }
         take(tableView)
-        keep(height, of: id)
+        heights.keep(height, of: id)
     }
 
     /// How many lines `words` take at `perLine` characters a line, each of its paragraphs one at least.
@@ -345,13 +347,6 @@ final class AirRowHeights {
             return AirBubbleMetrics.estimatedRowHeight
         }
         return AirRowHeights.height(lines: AirRowHeights.lines(of: words, perLine: perLine), line: line)
-    }
-
-    private func keep(_ height: CGFloat, of id: String) {
-        if heights.count >= AirRowHeights.keptAtMost, heights[id] == nil {
-            heights.removeAll(keepingCapacity: true)
-        }
-        heights[id] = height
     }
 
     /// The heights kept go once the log is of another width, or its text of another size or type.

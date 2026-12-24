@@ -20,7 +20,9 @@ import MachO
 
  Measured here, on profiles of the tests' own and the app's copies of objcTox and Realm (GroupTestBed.appClass): the
  memory the system counts (phys_footprint), the bytes Realm keeps decrypted, the size of the file, the versions Realm
- keeps, the write transactions (RealmWrites) and the saves of the Tox profile. The numbers are printed as "T48 ios"
+ keeps, the write transactions (RealmWrites) and the saves of the Tox profile. Realm's count of decrypted bytes is taken
+ from the passes of its page reclaimer, which a governor of the tests' own sees while a test runs (T48ReclaimProbe): it
+ gives Realm no target, as Realm's own governor gives none on iOS. The numbers are printed as "T48 ios"
  lines. What changed with task 48, which the tests hold: a file grown large, half of it or more free, is compacted
  before the main thread opens it, off it, when the file fits in three quarters of the memory the app may still take
  (Realm 13 makes a file smaller itself only when more than two thirds of it is free, to one and a half times its data,
@@ -43,6 +45,10 @@ final class ProfileMemoryTests: XCTestCase {
         ownNode = AirSelfNetwork.state
         AirSelfNetwork.update(.direct)
         writes = RealmWrites()
+        XCTAssertFalse(T48ReclaimProbe.isIn, "a test before left its probe in Realm's page reclaimer")
+        if Self.reclaimProbeWanted(ProcessInfo.processInfo.environment), let setter = T48Probe.reclaimGovernorSetter() {
+            T48ReclaimProbe.putIn(withSetter: setter)
+        }
     }
 
     override func tearDown() {
@@ -63,7 +69,14 @@ final class ProfileMemoryTests: XCTestCase {
         }
         chatKeys = []
         AirSelfNetwork.update(ownNode)
+        T48ReclaimProbe.takeOut()
         super.tearDown()
+    }
+
+    /// Whether the probe of Realm's page reclaimer goes in: not where REALM_PAGE_GOVERNOR_CFG names a file of a target
+    /// for Realm's own governor, which the probe would put aside.
+    static func reclaimProbeWanted(_ environment: [String: String]) -> Bool {
+        return environment["REALM_PAGE_GOVERNOR_CFG"] == nil
     }
 
     // MARK: - What an encrypted profile keeps in memory
@@ -80,16 +93,16 @@ final class ProfileMemoryTests: XCTestCase {
         let chatId = "t48-history"
         try profile.addTexts(48_000, size: 2048, chatId: chatId)
         profile.close()
-        let closed = countedDecryptedBytes("written and closed")
+        let closed = try countedDecryptedBytes("written and closed")
 
         try profile.open()
-        let opened = countedDecryptedBytes("opened")
+        let opened = try countedDecryptedBytes("opened")
         let footprintOpened = T48Probe.footprint()
         let started = CACurrentMediaTime()
         let read = try profile.readTexts(chatId: chatId)
         let readSeconds = CACurrentMediaTime() - started
         XCTAssertEqual(read.count, 48_000)
-        let afterRead = countedDecryptedBytes("read")
+        let afterRead = try countedDecryptedBytes("read", verdict: true)
         let footprintRead = T48Probe.footprint()
         settle(8)
         let later = T48Probe.decryptedBytes()
@@ -110,7 +123,7 @@ final class ProfileMemoryTests: XCTestCase {
         let invalidated = T48Probe.decryptedBytes()
         let footprintInvalidated = T48Probe.footprint()
         profile.close()
-        let afterClose = countedDecryptedBytes("closed")
+        let afterClose = try countedDecryptedBytes("closed", verdict: true)
         let footprintClosed = T48Probe.footprint()
 
         let governor = ProcessInfo.processInfo.environment["REALM_PAGE_GOVERNOR_CFG"] ?? "none"
@@ -138,6 +151,90 @@ final class ProfileMemoryTests: XCTestCase {
         // What was read stays decrypted while the file is open; it goes when the file closes.
         XCTAssertGreaterThanOrEqual(readBytes, UInt64(read.bytes) / 2, "the history read was not decrypted into memory")
         XCTAssertLessThan(closedBytes, readBytes / 10, "a closed file kept its decrypted pages")
+    }
+
+    // MARK: - Realm's count of decrypted pages, as these tests take it
+
+    /// The count of a step is that of the second pass of Realm's reclaimer seen after it: where the first pass seen after
+    /// a read of 2,000 texts shows the count from before the read (a pass the probe kept back from before it, shown as
+    /// the count is asked for), the count taken is that of the pass after it, which counted after the read.
+    func testTheCountOfAStepIsOfAPassThatCountedAfterIt() throws {
+        let (profile, chatId) = try smallHistory("count-after")
+        let openedCount = try countedDecryptedBytes("small history, opened", verdict: true)
+        let opened = try XCTUnwrap(openedCount)
+        try keepBackPasses(1)
+        let read = try profile.readTexts(chatId: chatId)
+        let readCount = try countedDecryptedBytes("small history, read", verdict: true,
+                                                  onStart: { T48ReclaimProbe.releasePasses() })
+        let count = try XCTUnwrap(readCount)
+        report("count of a step", ["opened=\(mb(opened))", "text_bytes=\(mb(UInt64(read.bytes)))", "read=\(mb(count))"])
+        XCTAssertGreaterThanOrEqual(count, opened + UInt64(read.bytes),
+                                    "the count of a pass that counted before the read was taken for the read's")
+    }
+
+    /// A count below one the step cannot have made less is not taken: where the first two passes seen after a read of
+    /// 2,000 texts show the count from before the read (two passes the probe kept back from before it), the count taken
+    /// is that of a later pass, which holds the texts read on what the open decrypted.
+    func testACountBelowWhatTheStepReadIsNotTaken() throws {
+        let (profile, chatId) = try smallHistory("count-least")
+        let openedCount = try countedDecryptedBytes("small history, opened", verdict: true)
+        let opened = try XCTUnwrap(openedCount)
+        try keepBackPasses(2)
+        let read = try profile.readTexts(chatId: chatId)
+        let least = opened + UInt64(read.bytes)
+        let readCount = try countedDecryptedBytes("small history, read", verdict: true, atLeast: least,
+                                                  onStart: { T48ReclaimProbe.releasePasses() })
+        let count = try XCTUnwrap(readCount)
+        report("count at least", ["opened=\(mb(opened))", "text_bytes=\(mb(UInt64(read.bytes)))", "read=\(mb(count))"])
+        XCTAssertGreaterThanOrEqual(count, least, "a count below the texts read on what was decrypted before was taken")
+    }
+
+    /// The probe gives Realm no target, as Realm's own governor gives none on iOS: the reclaimer gives back nothing a read
+    /// of 2,000 texts decrypted, also once the main thread's reader has ended and no reader holds old versions.
+    func testTheProbeLetsRealmKeepWhatItDecrypted() throws {
+        try requireProbe()
+        XCTAssertEqual(T48ReclaimProbe.target(), -1, "the probe gives Realm a target (PageReclaimGovernor::no_match is -1)")
+        let (profile, chatId) = try smallHistory("count-kept")
+        let openedCount = try countedDecryptedBytes("small history, opened", verdict: true)
+        let opened = try XCTUnwrap(openedCount)
+        let read = try profile.readTexts(chatId: chatId)
+        let readCount = try countedDecryptedBytes("small history, read", verdict: true,
+                                                  atLeast: opened + UInt64(read.bytes))
+        let afterRead = try XCTUnwrap(readCount)
+        profile.realmManager?.realm.invalidate()
+        try waitForPasses(4)
+        let endedCount = try countedDecryptedBytes("small history, reader ended", verdict: true)
+        let later = try XCTUnwrap(endedCount)
+        report("count kept", ["opened=\(mb(opened))", "read=\(mb(afterRead))", "reader_ended=\(mb(later))"])
+        XCTAssertGreaterThanOrEqual(later, afterRead, "Realm gave back what a read decrypted while the probe set no target")
+    }
+
+    /// REALM_PAGE_GOVERNOR_CFG gives Realm's own governor a target: the probe stays out then, and is in otherwise.
+    func testTheProbeStaysOutWhereRealmIsGivenATargetOfItsOwn() throws {
+        XCTAssertFalse(Self.reclaimProbeWanted(["REALM_PAGE_GOVERNOR_CFG": "/tmp/t48-governor"]),
+                       "the probe would put the target of Realm's own governor aside")
+        XCTAssertTrue(Self.reclaimProbeWanted([:]), "the probe stays out with no target of Realm's own")
+        if Self.reclaimProbeWanted(ProcessInfo.processInfo.environment), T48Probe.reclaimGovernorSetter() != nil {
+            XCTAssertTrue(T48ReclaimProbe.isIn, "the probe is not in while a test runs")
+        }
+    }
+
+    /// A step without two passes of Realm's reclaimer in its time is skipped with its numbers where the test's verdict
+    /// rests on its count, and printed and taken as it is otherwise.
+    func testAStepWithoutTwoPassesIsSkippedWhereTheVerdictRestsOnIt() throws {
+        try requireProbe()
+        try keepBackPasses(0)
+        defer {
+            T48ReclaimProbe.releasePasses()
+        }
+        var skipped = false
+        do {
+            _ = try countedDecryptedBytes("no passes", verdict: true, limit: 1.5)
+        } catch is XCTSkip {
+            skipped = true
+        }
+        XCTAssertTrue(skipped, "a step whose count a verdict rests on was taken without two passes after it")
+        _ = try countedDecryptedBytes("no passes, printed", limit: 1)
     }
 
     // MARK: - Compaction
@@ -231,7 +328,9 @@ final class ProfileMemoryTests: XCTestCase {
 
     /// Opens the profile, reads its history whole, takes 3,000 texts that come in, each its own write, while a reader
     /// (a frozen Realm) holds the version it began at, and closes it: the bytes decrypted, the memory, the file, its
-    /// data (the size of a compacted copy) and the texts.
+    /// data (the size of a compacted copy) and the texts. The count of the read, which the test's verdict rests on, is
+    /// at least the bytes of the texts read on the count of the open: each byte read is in a page decrypted, and the
+    /// probe gives Realm no target, so nothing decrypted goes while the file is open.
     private func useOnce(_ profile: T48Profile, chatId: String,
                          step: String) throws -> (decryptedRead: UInt64?, data: UInt64, texts: Int) {
         var opened: UInt64?
@@ -248,10 +347,11 @@ final class ProfileMemoryTests: XCTestCase {
         // The pool lets go of every object of the profile before it closes, so that its file closes with it.
         try autoreleasepool {
             let realm: RLMRealm = try profile.open().realm
-            opened = countedDecryptedBytes("\(step), opened")
+            opened = try countedDecryptedBytes("\(step), opened", verdict: true)
             footprintOpened = T48Probe.footprint()
             read = try profile.readTexts(chatId: chatId)
-            afterRead = countedDecryptedBytes("\(step), read", verdict: true)
+            afterRead = try countedDecryptedBytes("\(step), read", verdict: true,
+                                                  atLeast: (opened ?? 0) + UInt64(read.bytes))
             footprintRead = T48Probe.footprint()
             let started = CACurrentMediaTime()
             // The reader lets go of its version as this pool ends, after the last write.
@@ -263,13 +363,13 @@ final class ProfileMemoryTests: XCTestCase {
             }
             writeSeconds = CACurrentMediaTime() - started
             fileWritten = T48Probe.fileSize(profile.fileURL)
-            afterWrites = countedDecryptedBytes("\(step), written")
+            afterWrites = try countedDecryptedBytes("\(step), written")
             footprintWrites = T48Probe.footprint()
             total = try profile.countTexts(chatId: chatId)
             data = try profile.compactedCopySize()
         }
         profile.close()
-        let closed = countedDecryptedBytes("\(step), closed")
+        let closed = try countedDecryptedBytes("\(step), closed")
         report("bloated use", [step,
                                "decrypted_closed=\(mb(closed))",
                                "file_written=\(mb(fileWritten))",
@@ -712,7 +812,7 @@ final class ProfileMemoryTests: XCTestCase {
         }
         (groups as AnyObject as! OCTSubmanagerGroups).refreshPeers(for: chat)
         settle(1)
-        let decryptedAtStart = countedDecryptedBytes("busy hour, start", verdict: true)
+        let decryptedAtStart = try countedDecryptedBytes("busy hour, start", verdict: true)
 
         writes.count = 0
         let filesAtStart = T48Probe.fileSize(profile.fileURL)
@@ -776,7 +876,7 @@ final class ProfileMemoryTests: XCTestCase {
             // 5. The group's screen opens: its last 200 texts; at round 20 a search through the whole history.
             _ = try profile.readTexts(chatId: chat.uniqueIdentifier, newest: 200)
             if round == 20 {
-                decryptedBeforeSearch = countedDecryptedBytes("busy hour, before the search", verdict: true)
+                decryptedBeforeSearch = try countedDecryptedBytes("busy hour, before the search", verdict: true)
                 _ = try profile.search("needle", chatId: chat.uniqueIdentifier)
             }
             settle(0.1)
@@ -1101,18 +1201,18 @@ final class ProfileMemoryTests: XCTestCase {
         settle(1.5)
 
         var seen = T48TextsComingIn()
-        let before = countedDecryptedBytes("opened with the newest 200", verdict: true)
+        let before = try countedDecryptedBytes("opened with the newest 200", verdict: true)
         seen.steps = ["history=\(mb(UInt64(history * 2048)))", "opened_with_newest_200=\(mb(before))"]
         for number in 1...3 {
             groups.tox(tox, groupMessage: "Text \(number) that comes in", type: .normal, groupNumber: group,
                        peerId: UInt32(number), messageId: UInt32(9_000 + number))
-            seen.steps.append("text\(number)=\(mb(countedDecryptedBytes("text \(number)")))")
+            try seen.steps.append("text\(number)=\(mb(countedDecryptedBytes("text \(number)")))")
         }
         let now = Date().timeIntervalSince1970
         let liveWindowRows = try windowRows(realmManager, chatId: chatId, around: now, seconds: 45)
         seen.steps.append("live_window_rows=\(liveWindowRows)")
         groups.tox(tox, groupMessage: "Text 1 that comes in", type: .normal, groupNumber: group, peerId: 4, messageId: 9_001)
-        seen.steps.append("relayed_copy=\(mb(countedDecryptedBytes("relayed copy")))")
+        try seen.steps.append("relayed_copy=\(mb(countedDecryptedBytes("relayed copy")))")
 
         let histSync = try XCTUnwrap(groups.value(forKey: "histSync") as? NSObject, "the group's history sync is not set up")
         let block = try XCTUnwrap(histSync.value(forKey: "messageExistsBlock"), "the history sync has no dedup")
@@ -1120,12 +1220,12 @@ final class ProfileMemoryTests: XCTestCase {
         let recordTime = historyStart + Double(history / 2) + 0.5
         seen.recordTaken = exists(chat, 9_100, 5, String(format: "%064lX", 0x4805) as NSString, "Member 5",
                                   "A text of the history", recordTime)
-        seen.steps.append("history_record=\(mb(countedDecryptedBytes("record of the history")))")
+        try seen.steps.append("history_record=\(mb(countedDecryptedBytes("record of the history")))")
         let recordWindowRows = try windowRows(realmManager, chatId: chatId, around: recordTime, seconds: 120)
         seen.steps.append("record_window_rows=\(recordWindowRows)")
         seen.copyTaken = exists(chat, 9_002, 2, String(format: "%064lX", 0x4802) as NSString, "Member 2",
                                 "Text 2 that comes in", now)
-        let after = countedDecryptedBytes("copy of a text kept", verdict: true)
+        let after = try countedDecryptedBytes("copy of a text kept", verdict: true)
 
         groups.tox(tox, groupMessage: "Other words", type: .normal, groupNumber: group, peerId: 1, messageId: 9_001)
         settle(0.5)
@@ -1277,16 +1377,77 @@ final class ProfileMemoryTests: XCTestCase {
         wait(for: [settled], timeout: seconds + 60)
     }
 
-    /// The bytes Realm keeps decrypted, once its count holds what the steps before read. Realm counts them only in a
-    /// pass of its page reclaimer, which a timer of a second, with a second of leeway, runs at background priority, and
-    /// a busy machine puts such work off for seconds: a count read at once can be seconds old. So the count is read
-    /// from 2.2 s after the step and once a block run at background priority has run (within 30 s, or 120 s where the
-    /// test's verdict rests on the count: a machine with a load of 100 held such work off for more than 30 s), every
-    /// 0.2 s until it has held for 1.2 s, longer than the reclaimer's passes are apart, within 8 s. A count that did
-    /// not settle is printed ("counter not settled", with the counts read) and fails the test where its verdict rests
-    /// on it.
-    private func countedDecryptedBytes(_ step: String, verdict: Bool = false,
-                                       file: StaticString = #filePath, line: UInt = #line) -> UInt64? {
+    /// The bytes Realm keeps decrypted, as a pass of its page reclaimer counted them after the step. Realm counts them
+    /// only in such a pass, which a timer of a second, with a second of leeway, runs at background priority, and a busy
+    /// machine puts such work off for seconds or minutes: the count then stays as an older pass left it (0 MB after a
+    /// read of 12.5 MB of texts, held for 1.2 s once a block of background priority had run). The probe, the governor of
+    /// Realm's reclaimer while a test runs (T48ReclaimProbe), sees each pass and the bytes it counted, in one hold of
+    /// Realm's mutex with the count. The count taken is that of the second pass seen after the step: the first counted
+    /// after the step's call returned, the second also holds what Realm finished for the step a pass later (a closed
+    /// file's pages go when the last of Realm's references to the file does). Where `atLeast` names a count the step
+    /// cannot have made less, a later pass is taken while the second counted less. Without such a pass within 30 s
+    /// (120 s where the test's verdict rests on the count) the count is printed ("counter not settled", with the passes,
+    /// the counts seen and the machine's load) and taken as it is, and a test whose verdict rests on it is skipped with
+    /// those numbers: an old count says nothing of the profile. `limit` gives the tests of this count a shorter time;
+    /// `onStart` runs for them once the passes before the step are known. Without the probe (REALM_PAGE_GOVERNOR_CFG, or
+    /// no set_page_reclaim_governor in the app's image) the count is read as before (countedDecryptedBytesWithoutProbe).
+    /// It is called outside XCTUnwrap and the other assertions: they record what their expression throws, a skip too,
+    /// as a failure.
+    private func countedDecryptedBytes(_ step: String, verdict: Bool = false, atLeast least: UInt64? = nil,
+                                       limit: TimeInterval? = nil, onStart: () -> Void = {},
+                                       file: StaticString = #filePath, line: UInt = #line) throws -> UInt64? {
+        guard T48ReclaimProbe.isIn else {
+            return try countedDecryptedBytesWithoutProbe(step, verdict: verdict, file: file, line: line)
+        }
+        let before = T48ReclaimProbe.lastPass().number
+        onStart()
+        let seconds = limit ?? (verdict ? 120 : 30)
+        let started = CACurrentMediaTime()
+        var counts: [UInt64] = []
+        while true {
+            let pass = T48ReclaimProbe.lastPass()
+            if pass.number >= before + 2 {
+                if counts.last != pass.load {
+                    counts.append(pass.load)
+                }
+                if pass.load >= (least ?? 0) {
+                    let waited = CACurrentMediaTime() - started
+                    if waited > 4 {
+                        print("T48 ios counter: \(step) waited \(String(format: "%.1f", waited)) s for two passes of"
+                              + " Realm's reclaimer")
+                    }
+                    return pass.load
+                }
+            }
+            if CACurrentMediaTime() - started >= seconds {
+                var message = "counter not settled: \(step): \(pass.number - before) passes of Realm's reclaimer in"
+                    + " \(String(format: "%.1f", seconds)) s"
+                if !counts.isEmpty {
+                    message += ", counted " + counts.map { mb($0) }.joined(separator: " ")
+                }
+                if let least = least {
+                    message += ", at least \(mb(least)) asked"
+                }
+                message += ", load \(loadAverage())"
+                print("T48 ios \(message)")
+                if verdict {
+                    throw XCTSkip(message, file: file, line: line)
+                }
+                if pass.number > before {
+                    return pass.load
+                }
+                return T48Probe.decryptedBytes()
+            }
+            settle(0.1)
+        }
+    }
+
+    /// The count as it was read before the probe, where the probe is not in: from 2.2 s after the step and once a block
+    /// run at background priority has run (within 30 s, or 120 s where the test's verdict rests on the count), every
+    /// 0.2 s until it has held for 1.2 s, longer than the reclaimer's passes are apart, within 8 s. A count that did not
+    /// settle is printed ("counter not settled", with the counts read), and a test whose verdict rests on it is skipped.
+    private func countedDecryptedBytesWithoutProbe(_ step: String, verdict: Bool,
+                                                   file: StaticString, line: UInt) throws -> UInt64? {
         settle(2.2)
         let ran = XCTestExpectation(description: "a block of background priority ran")
         let enqueued = CACurrentMediaTime()
@@ -1312,7 +1473,7 @@ final class ProfileMemoryTests: XCTestCase {
                         : ", no work of background priority ran in \(backgroundLimit) s")
                 print("T48 ios \(message)")
                 if verdict {
-                    XCTFail(message, file: file, line: line)
+                    throw XCTSkip(message, file: file, line: line)
                 }
                 return count
             }
@@ -1327,6 +1488,54 @@ final class ProfileMemoryTests: XCTestCase {
             }
         }
         return count
+    }
+
+    /// Skips a test of Realm's count that needs the probe where it is not in.
+    private func requireProbe() throws {
+        guard T48ReclaimProbe.isIn else {
+            throw XCTSkip("the probe of Realm's reclaimer is not in: REALM_PAGE_GOVERNOR_CFG is set, or the app's image"
+                          + " has no set_page_reclaim_governor")
+        }
+    }
+
+    /// A profile with 2,000 texts of 2 KB in a chat, closed and opened again, its texts not read since.
+    private func smallHistory(_ name: String) throws -> (T48Profile, String) {
+        try requireProbe()
+        let profile = try makeProfile(name)
+        try profile.open()
+        let chatId = "t48-\(name)"
+        try profile.addTexts(2_000, size: 2048, chatId: chatId)
+        profile.close()
+        try profile.open()
+        return (profile, chatId)
+    }
+
+    /// Keeps the next `count` passes of Realm's reclaimer back, and every pass after them out, once the passes are
+    /// made (T48ReclaimProbe.keepBackPasses); the test is skipped with the machine's load where they are not made in 30 s.
+    private func keepBackPasses(_ count: Int) throws {
+        T48ReclaimProbe.keepBackPasses(count)
+        try waitForProbe("\(count) passes kept back") {
+            T48ReclaimProbe.passesKeptBack >= count
+        }
+    }
+
+    /// Waits for `count` passes of Realm's reclaimer seen by the probe.
+    private func waitForPasses(_ count: UInt64) throws {
+        let before = T48ReclaimProbe.lastPass().number
+        try waitForProbe("\(count) passes") {
+            T48ReclaimProbe.lastPass().number >= before + count
+        }
+    }
+
+    private func waitForProbe(_ what: String, until done: () -> Bool) throws {
+        let started = CACurrentMediaTime()
+        while !done() {
+            if CACurrentMediaTime() - started >= 30 {
+                T48ReclaimProbe.releasePasses()
+                throw XCTSkip("Realm's reclaimer did not make \(what) in 30 s, load \(loadAverage())")
+            }
+            settle(0.1)
+        }
     }
 
     private func mb(_ bytes: UInt64?) -> String {
@@ -1362,6 +1571,7 @@ struct T48World {
 enum T48Probe {
     private static let decryptedPagesSymbol = "_ZN5realm4util23get_num_decrypted_pagesEv"
     private static let versionsSymbol = "_ZNK5realm5Realm22get_number_of_versionsEv"
+    private static let reclaimGovernorSymbol = "_ZN5realm4util25set_page_reclaim_governorEPNS0_19PageReclaimGovernorE"
 
     /// The image of the app's code, whose copy of Realm objcTox uses: the bundle of the tests carries a copy of its own.
     /// Khandaq.debug.dylib in a Debug build.
@@ -1407,13 +1617,23 @@ enum T48Probe {
     }
 
     /// The bytes of the Realm files of the app it keeps decrypted (Realm's count of decrypted pages, which its reclaimer
-    /// updates in its passes, about once a second; ProfileMemoryTests.countedDecryptedBytes waits for one).
+    /// updates in its passes, about once a second, and a busy machine less often; ProfileMemoryTests.countedDecryptedBytes
+    /// takes the count of a pass that began after the step).
     static func decryptedBytes() -> UInt64? {
         guard let image = appImage, let symbol = dlsym(image, decryptedPagesSymbol) else {
             return nil
         }
         typealias Pages = @convention(c) () -> UInt
         return UInt64(unsafeBitCast(symbol, to: Pages.self)()) * UInt64(getpagesize())
+    }
+
+    /// realm::util::set_page_reclaim_governor of the app's copy of Realm, whose reclaimer counts the decrypted pages
+    /// of the app's files (the bundle of the tests carries a copy of Realm of its own): nil where it is not exported.
+    static func reclaimGovernorSetter() -> UnsafeMutableRawPointer? {
+        guard let image = appImage else {
+            return nil
+        }
+        return dlsym(image, reclaimGovernorSymbol)
     }
 
     /// The versions of its file Realm keeps for `realm` and its readers (realm::Realm::get_number_of_versions).

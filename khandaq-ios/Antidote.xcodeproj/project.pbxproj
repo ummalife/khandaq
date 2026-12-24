@@ -24,6 +24,7 @@
 		KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */; };
 		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
 		KQMEMG0000000000000000A2 /* ProfileMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */; };
+		KQT48R0000000000000000B2 /* T48ReclaimProbe.mm in Sources */ = {isa = PBXBuildFile; fileRef = KQT48R0000000000000000B1 /* T48ReclaimProbe.mm */; settings = {COMPILER_FLAGS = "-std=gnu++17 -isystem \"$(PODS_ROOT)/Realm/include/core\""; }; };
 		KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */; };
 		KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000A1 /* AirSystemLine.swift */; };
 		KHNAMES0000000000000018 /* OwnNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000017 /* OwnNameTests.swift */; };
@@ -1527,6 +1528,8 @@
 		KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSelfNameTests.swift; sourceTree = "<group>"; };
 		KQPRVONE0000000000000002 /* GroupPrivateUnreadOneReadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPrivateUnreadOneReadTests.swift; sourceTree = "<group>"; };
 		KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileMemoryTests.swift; sourceTree = "<group>"; };
+		KQT48R0000000000000000B1 /* T48ReclaimProbe.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = T48ReclaimProbe.mm; sourceTree = "<group>"; };
+		KQT48R0000000000000000B3 /* T48ReclaimProbe.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = T48ReclaimProbe.h; sourceTree = "<group>"; };
 		KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPasswordPromptTests.swift; sourceTree = "<group>"; };
 		KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationScreensTests.swift; sourceTree = "<group>"; };
 		KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationPasswordTests.swift; sourceTree = "<group>"; };
@@ -2023,6 +2026,8 @@
 				KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */,
 				KQPRVONE0000000000000002 /* GroupPrivateUnreadOneReadTests.swift */,
 				KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */,
+				KQT48R0000000000000000B3 /* T48ReclaimProbe.h */,
+				KQT48R0000000000000000B1 /* T48ReclaimProbe.mm */,
 				KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */,
 				KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */,
 				KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */,
@@ -4190,6 +4195,7 @@
 				KHPUSHNTFT000000000002 /* PushNotifyTests.swift in Sources */,
 				KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */,
 				KQMEMG0000000000000000A2 /* ProfileMemoryTests.swift in Sources */,
+				KQT48R0000000000000000B2 /* T48ReclaimProbe.mm in Sources */,
 				KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */,
 				KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */,
 				KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */,

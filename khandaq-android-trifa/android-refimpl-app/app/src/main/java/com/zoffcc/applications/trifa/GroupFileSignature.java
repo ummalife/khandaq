@@ -137,6 +137,14 @@ final class GroupFileSignature
         /** Where all the bytes of the row's file are, or null while some are missing. */
         @Nullable
         String completePath(GroupMessage row);
+
+        /**
+         * KHANDAQ (GRP-28, rule 5): the entry of the row, open in the list of its group, takes the row as it is now
+         * and is drawn again whole: what it is drawn with before its bytes changed (its signature, its tail).
+         */
+        default void redraw(final GroupMessage row)
+        {
+        }
     }
 
     /** The keys the packet is signed and checked with: the profile's and toxcore's, or a test's own. */
@@ -213,6 +221,15 @@ final class GroupFileSignature
         {
             return NgcGroupFileTransfer.isReceiveComplete(row.group_identifier, row.msg_id_hash)
                    ? row.filename_fullpath : null;
+        }
+
+        @Override
+        public void redraw(final GroupMessage row)
+        {
+            // The list's own copy of the row is replaced (a change of it alone may draw its progress alone), then the
+            // whole row is drawn again.
+            HelperGroup.update_group_message_in_list(row);
+            HelperGroup.refresh_group_file_row(row.group_identifier, row.msg_id_hash);
         }
     };
 
@@ -621,8 +638,8 @@ final class GroupFileSignature
 
     /**
      * Each member's row of the offer's file here that keeps a signed hash of a tail keeps the offer's tail when it
-     * has that hash and the row keeps no such tail yet (GroupFileTailBook.keepUnlessKept); any other tail changes
-     * nothing.
+     * has that hash and the row keeps no such tail yet (GroupFileTailBook.keepUnlessKept), and is drawn again with it;
+     * any other tail changes nothing.
      */
     private static void keepTailOfBegin(final String groupId, final Offer offer)
     {
@@ -639,7 +656,10 @@ final class GroupFileSignature
         {
             for (final GroupMessage row : r.theirFiles(groupId, null, offer.fileIdHex))
             {
-                GroupFileTailBook.keepUnlessKept(row, offer.tail);
+                if (GroupFileTailBook.keepUnlessKept(row, offer.tail))
+                {
+                    r.redraw(row);
+                }
             }
         }
         catch (Exception e)
@@ -728,8 +748,10 @@ final class GroupFileSignature
                 continue;
             }
             r.keep(row, signed.ts, shaHex, sigHex, tailHex);
-            // KHANDAQ (GRP-28, rule 5): the tail of its BEGIN with it, drawn as long as the row lives.
+            // KHANDAQ (GRP-28, rule 5): the tail of its BEGIN with it, drawn as long as the row lives and from now on
+            // only with a tail of that hash: the list's row takes the signature too.
             GroupFileTailBook.keep(row, offer.tail);
+            r.redraw(row);
             kept = true;
             if (offer.dataSha256 == null)
             {

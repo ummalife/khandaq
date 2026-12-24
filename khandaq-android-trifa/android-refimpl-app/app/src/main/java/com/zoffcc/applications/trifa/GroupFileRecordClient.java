@@ -473,6 +473,8 @@ final class GroupFileRecordClient
         {
             // Its row is drawn with it from the first time (docs/LARGE-FILES.md section 11.3).
             BeginTail.keep(r.fileIdHex, BeginTail.ofRecord(r.fileId, r.name, r.tail));
+            // KHANDAQ (GRP-28, rule 5): a row the record proves, only with the tail of the hash it signed.
+            GroupFileTailBook.forDrawing(m, r.tail);
         }
         final long rowId = d.store(m, viewing);
         if (rowId < 0)
@@ -614,12 +616,13 @@ final class GroupFileRecordClient
             final Runnable name = () -> {
                 row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
                 keepSignature(row, r);
-                d.update(row);
                 if (r.tail.length > 0)
                 {
                     GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+                    // KHANDAQ (GRP-28, rule 5): before the row is drawn again with its signature.
                     GroupFileTailBook.keep(row, r.tail);
                 }
+                d.update(row);
             };
             if (d.bytesHere(row))
             {

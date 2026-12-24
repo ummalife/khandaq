@@ -2,8 +2,18 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Application;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+
+import androidx.test.core.app.ApplicationProvider;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,8 +26,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -54,6 +66,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -64,11 +77,13 @@ import static org.junit.Assert.assertTrue;
  * real SQLite file with the tables of a new profile (AppSchemaForTest). The step copies the tails GroupFileTails keeps
  * of such rows; a tail goes with its row by each way a row goes; the signature that comes live keeps the tail of its
  * BEGIN and bytes of another hash take it away; a BEGIN with the signed tail, from anyone, gives it to a row whose
- * record withheld it; the read of a chat's log gives the rows their tails for the run, the run's own first. Then, read
- * from the source, the places that call it.
+ * record withheld it; the read of a chat's log gives the rows their tails for the run. Such a row is drawn only with a
+ * tail of the hash its author signed, never with another a BEGIN of this run brought, nor with the blur of another
+ * poster. Then, read from the source, the places that call it.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GroupFileTailBookTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
@@ -87,6 +102,8 @@ public class GroupFileTailBookTest
     private final List<GroupMessage> rows = new ArrayList<>();
     /** The paths whose bytes have the hash a check asks for. */
     private final List<String> goodPaths = new ArrayList<>();
+    /** The rows the signature had drawn again, in order. */
+    private final List<GroupMessage> redraws = new ArrayList<>();
     private final Map<String, byte[]> known = new HashMap<>();
     private final Map<String, String> served = new TreeMap<>();
     private int nextFile = 1;
@@ -277,6 +294,11 @@ public class GroupFileTailBookTest
         GroupFileSignature.take(GROUP, AUTHOR, GroupFileSignature.read(packet, packet.length), NOW);
         assertEquals(hex(sha256(PHOTO_TAIL)), row.file_tail_sha256);
         assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(row.id));
+        // Drawn with it from now on, and only with it: the list's row takes the signature and is drawn again.
+        final BeginTail.Tail drawn = BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256);
+        assertNotNull(drawn);
+        assertEquals(1200, drawn.width);
+        assertEquals(List.of(row), redraws);
 
         // All its bytes came, of another hash: the signature goes, and the tail with it.
         row.filename_fullpath = "/vfs/bad.jpg";
@@ -310,6 +332,8 @@ public class GroupFileTailBookTest
         // A BEGIN without a tail: nothing.
         GroupFileSignature.onOffer(GROUP, AUTHOR, offer(fileId, "clip.mp4", new byte[0]), NOW);
         assertEquals(0, count());
+        assertTrue(redraws.isEmpty());
+        assertNull(BeginTail.drawn(withheld.msg_id_hash, withheld.file_tail_sha256));
         // The signed tail from a member that is not the author, whether or not the file is taken: each row of the
         // file that signed that hash keeps it.
         GroupFileSignature.onOffer(GROUP, OTHER, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
@@ -318,10 +342,17 @@ public class GroupFileTailBookTest
         assertNull(GroupFileTailBook.tailOf(plain.id));
         assertNull(GroupFileTailBook.tailOf(ours.id));
         assertEquals(2, count());
-        // Again: kept already, nothing is written.
+        // Each is drawn again with it, at once.
+        assertEquals(List.of(withheld, sameId), redraws);
+        final BeginTail.Tail drawn = BeginTail.drawn(withheld.msg_id_hash, withheld.file_tail_sha256);
+        assertNotNull(drawn);
+        assertSame(LargeFileRules.TheirFileKind.VIDEO, drawn.kind);
+        assertEquals(1920, drawn.width);
+        // Again: kept already, nothing is written nor drawn again.
         writes.clear();
         GroupFileSignature.onOffer(GROUP, AUTHOR, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
         assertTrue(writes.toString(), writes.isEmpty());
+        assertEquals(2, redraws.size());
         // A file of another id keeps nothing of it.
         final GroupMessage other = row("clip.mp4", 0, VIDEO_TAIL);
         GroupFileSignature.onOffer(GROUP, AUTHOR, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
@@ -329,7 +360,7 @@ public class GroupFileTailBookTest
     }
 
     @Test
-    public void the_read_of_a_log_gives_its_rows_their_tails_for_the_run_and_the_runs_own_comes_first()
+    public void the_read_of_a_log_gives_its_signed_rows_their_own_tails_and_leaves_the_runs_as_they_are()
             throws Exception
     {
         step();
@@ -340,7 +371,7 @@ public class GroupFileTailBookTest
         final byte[] poster = unhex(vector.get("posterHex").getAsString());
 
         final GroupMessage video = row("lesson.mp4", 0, tail);
-        // The tail of the run, from a BEGIN that came in it: never replaced here.
+        // Another tail of its file from a BEGIN of this run: the row is drawn with its own, the run's stays.
         final GroupMessage live = row("lesson.mp4", 0, tail);
         final BeginTail.Tail runs = BeginTail.ofRecord(NgcHskStore.fromHex(live.msg_id_hash), utf8("lesson.mp4"),
                                                        VIDEO_TAIL);
@@ -365,17 +396,22 @@ public class GroupFileTailBookTest
             log.add(m);
         }
         GroupFileTailBook.forRun(log);
-        final BeginTail.Tail drawn = BeginTail.theirs(video.msg_id_hash);
-        assertNotNull(drawn);
-        assertSame(LargeFileRules.TheirFileKind.VIDEO, drawn.kind);
-        assertEquals(vector.get("width").getAsInt(), drawn.width);
-        assertEquals(vector.get("height").getAsInt(), drawn.height);
-        assertEquals(vector.get("durationMs").getAsLong(), drawn.durationMs);
-        assertArrayEquals(poster, drawn.poster);
+        for (final GroupMessage m : new GroupMessage[]{video, live})
+        {
+            final BeginTail.Tail drawn = BeginTail.drawn(m.msg_id_hash, m.file_tail_sha256);
+            assertNotNull(drawn);
+            assertSame(LargeFileRules.TheirFileKind.VIDEO, drawn.kind);
+            assertEquals(vector.get("width").getAsInt(), drawn.width);
+            assertEquals(vector.get("height").getAsInt(), drawn.height);
+            assertEquals(vector.get("durationMs").getAsLong(), drawn.durationMs);
+            assertArrayEquals(poster, drawn.poster);
+        }
+        assertNull(BeginTail.theirs(video.msg_id_hash));
         assertSame(runs, BeginTail.theirs(live.msg_id_hash));
         for (final GroupMessage m : new GroupMessage[]{photoNamed, ours, document, stale})
         {
-            assertNull(m.file_name_came, BeginTail.theirs(m.msg_id_hash));
+            assertNull(m.file_name_came, BeginTail.drawn(m.msg_id_hash, m.file_tail_sha256));
+            assertNull(m.file_name_came, BeginTail.drawn(m.msg_id_hash, hex(sha256(tail))));
         }
         // Read again with them all for the run: nothing is read.
         final int[] queries = new int[1];
@@ -399,13 +435,129 @@ public class GroupFileTailBookTest
         OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> queries[0]++);
         GroupFileTailBook.forRun(log);
         assertEquals(1, queries[0]);
-        assertNull(BeginTail.theirs(log.get(0).msg_id_hash));
-        assertNull(BeginTail.theirs(log.get(1).msg_id_hash));
+        assertNull(BeginTail.drawn(log.get(0).msg_id_hash, log.get(0).file_tail_sha256));
+        assertNull(BeginTail.drawn(log.get(1).msg_id_hash, log.get(1).file_tail_sha256));
         for (int i = 2; i < log.size(); i++)
         {
-            assertNotNull(log.get(i).file_name_came, BeginTail.theirs(log.get(i).msg_id_hash));
+            assertNotNull(log.get(i).file_name_came, BeginTail.drawn(log.get(i).msg_id_hash,
+                                                                    log.get(i).file_tail_sha256));
         }
         assertEquals(256, GroupFileTailBook.MOST_A_READ);
+    }
+
+    @Test
+    public void a_signed_row_is_drawn_only_with_the_tail_of_its_hash_whoever_sends_a_begin_with_another()
+    {
+        step();
+        final byte[] another = BeginTail.write(LargeFileRules.TheirFileKind.PHOTO, 800, 600, 0L, null);
+        assertNotNull(another);
+        final GroupMessage row = row("photo.jpg", 0, PHOTO_TAIL);
+        GroupFileTailBook.keep(row, PHOTO_TAIL);
+        // A BEGIN of its file with another tail, as the receiver keeps it for this run, from anyone.
+        final byte[] fileId = NgcHskStore.fromHex(row.msg_id_hash);
+        final byte[] foreign = begin(fileId, FILE_TS, utf8("photo.jpg"), 5_000_000L, another);
+        BeginTail.keep(row.msg_id_hash, BeginTail.of(foreign, foreign.length));
+        assertEquals(800, BeginTail.theirs(row.msg_id_hash).width);
+        assertEquals(1200, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
+        // A row of the file without a signature is drawn with the run's, as before.
+        assertEquals(800, BeginTail.drawn(row.msg_id_hash, null).width);
+        assertEquals(800, BeginTail.drawn(row.msg_id_hash, "").width);
+
+        // A row that keeps no tail of its signed hash (its record withheld it) is drawn with none, not with the run's.
+        final GroupMessage withheld = row("photo.jpg", 0, PHOTO_TAIL);
+        BeginTail.keep(withheld.msg_id_hash, BeginTail.of(foreign, foreign.length));
+        assertNull(BeginTail.drawn(withheld.msg_id_hash, withheld.file_tail_sha256));
+
+        // A tail of another hash is never drawn for it.
+        assertFalse(GroupFileTailBook.forDrawing(row, VIDEO_TAIL));
+        assertFalse(GroupFileTailBook.forDrawing(row, another));
+        assertEquals(1200, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
+        // Two rows under one id, each with the tail of the hash it signed.
+        final GroupMessage sameId = row("photo.jpg", 0, another);
+        sameId.msg_id_hash = row.msg_id_hash;
+        GroupFileTailBook.keep(sameId, another);
+        assertEquals(800, BeginTail.drawn(sameId.msg_id_hash, sameId.file_tail_sha256).width);
+        assertEquals(1200, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
+        // A new run (clear) keeps none of them.
+        BeginTail.clear();
+        assertNull(BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256));
+        assertNull(BeginTail.theirs(row.msg_id_hash));
+    }
+
+    @Test
+    public void a_file_drawn_with_another_poster_never_shows_the_blur_of_the_first() throws Exception
+    {
+        final byte[] poster = vectorPoster();
+        final byte[] another = anotherPoster(poster);
+        assertTrue(BeginTail.posterDrawn(poster));
+        assertTrue(BeginTail.posterDrawn(another));
+
+        final String fileId = "5e".repeat(32);
+        final Bitmap first = AirFileEntry.posterOf(fileId, poster);
+        assertNotNull(first);
+        assertSame(first, AirFileEntry.posterOf(fileId, poster.clone()));
+        final Bitmap second = AirFileEntry.posterOf(fileId, another);
+        assertNotNull(second);
+        assertNotSame(first, second);
+        assertSame(second, AirFileEntry.posterOf(fileId, another));
+    }
+
+    /**
+     * The box of a member's photo before its bytes, as the entry of its row draws it: a row that keeps its author's
+     * signature stands on the poster of the tail of its hash, never on the one of another tail a BEGIN of this run
+     * brought; one that keeps no tail of that hash on the plate alone; a row without a signature on the BEGIN's, as
+     * before, never on the blur of the first.
+     */
+    @Test
+    public void the_box_before_the_bytes_of_a_signed_row_stands_only_on_the_poster_of_its_own_tail() throws Exception
+    {
+        final byte[] poster = vectorPoster();
+        final byte[] another = anotherPoster(poster);
+        final byte[] own = BeginTail.write(LargeFileRules.TheirFileKind.PHOTO, 1200, 1600, 0L, poster);
+        final byte[] begins = BeginTail.write(LargeFileRules.TheirFileKind.PHOTO, 800, 600, 0L, another);
+        assertNotNull(own);
+        assertNotNull(begins);
+        final Context context = TheirFileBeforeBytesTest.appResources(ApplicationProvider.getApplicationContext());
+        // The views of a member's file row that the entry draws the box into.
+        final FrameLayout row = new FrameLayout(context);
+        final LinearLayout body = new LinearLayout(context);
+        body.setId(R.id.air_file_body);
+        final LinearLayout container = new LinearLayout(context);
+        container.setId(R.id.ft_preview_container);
+        final ImageView preview = new ImageView(context);
+        preview.setId(R.id.ft_preview_image);
+        container.addView(preview);
+        body.addView(container);
+        row.addView(body);
+        final GroupMessage m = new GroupMessage();
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.file_name = "garden.jpg";
+        m.text = "garden.jpg";
+        m.filename_fullpath = new File(context.getFilesDir(), "garden.jpg").getAbsolutePath();
+        m.filesize = 2_000_000L;
+        m.msg_id_hash = "6B".repeat(32);
+        m.group_identifier = GROUP;
+        m.tox_group_peer_pubkey = AUTHOR;
+        m.file_tail_sha256 = hex(sha256(own));
+        // A BEGIN of its file with another tail, kept for this run, from any member; the row's own tail to draw.
+        final byte[] foreign = begin(NgcHskStore.fromHex(m.msg_id_hash), FILE_TS, utf8("garden.jpg"), m.filesize,
+                                     begins);
+        BeginTail.keep(m.msg_id_hash, BeginTail.of(foreign, foreign.length));
+        assertTrue(GroupFileTailBook.forDrawing(m, own));
+
+        final Bitmap drawn = boxPoster(context, row, preview, m);
+        assertNotNull(drawn);
+        assertSame(AirFileEntry.posterOf(m.msg_id_hash, poster), drawn);
+
+        m.file_tail_sha256 = null;
+        final Bitmap theirs = boxPoster(context, row, preview, m);
+        assertNotNull(theirs);
+        assertNotSame(drawn, theirs);
+        assertSame(AirFileEntry.posterOf(m.msg_id_hash, another), theirs);
+
+        m.file_tail_sha256 = hex(sha256(PHOTO_TAIL));
+        assertNull(boxPoster(context, row, preview, m));
     }
 
     /** The places that keep, drop and read a row's tail. */
@@ -415,18 +567,28 @@ public class GroupFileTailBookTest
         final String record = bare(read(JAVA + "GroupFileRecordClient.java"));
         assertTrue(record.contains("if(proved&&r.tail.length>0){GroupFileTails.keep(groupId,r.fileIdHex,r.tail,"
                                    + "nowMs);GroupFileTailBook.keep(m,r.tail);}"));
-        assertTrue(record.contains("if(r.tail.length>0){GroupFileTails.keep(groupId,r.fileIdHex,r.tail,nowMs);"
-                                   + "GroupFileTailBook.keep(row,r.tail);}"));
+        // The row a record proves is drawn with its tail from the first time: kept for drawing before it is stored.
+        assertTrue(record.contains("if(r.tail.length>0){BeginTail.keep(r.fileIdHex,BeginTail.ofRecord(r.fileId,"
+                                   + "r.name,r.tail));GroupFileTailBook.forDrawing(m,r.tail);}"
+                                   + "finallongrowId=d.store(m,viewing);"));
         assertInOrder(record, "finallongrowId=d.store(m,viewing);", "m.id=rowId;", "GroupFileTailBook.keep(m,r.tail);");
+        // A row a record names, before it is drawn again with its signature.
+        assertTrue(record.contains("keepSignature(row,r);if(r.tail.length>0){GroupFileTails.keep(groupId,"
+                                   + "r.fileIdHex,r.tail,nowMs);GroupFileTailBook.keep(row,r.tail);}d.update(row);"));
 
         final String signature = read(JAVA + "GroupFileSignature.java");
         assertTrue(bare(body(signature, "static void onOffer(")).endsWith("keepTailOfBegin(groupId,offer);}"));
         assertInOrder(bare(body(signature, "private static void keepTailOfBegin(")),
                       "if(offer.tail.length==0){return;}",
                       "for(finalGroupMessagerow:r.theirFiles(groupId,null,offer.fileIdHex))"
-                      + "{GroupFileTailBook.keepUnlessKept(row,offer.tail);}");
+                      + "{if(GroupFileTailBook.keepUnlessKept(row,offer.tail)){r.redraw(row);}}");
         assertTrue(bare(body(signature, "static void take(")).contains(
-                "r.keep(row,signed.ts,shaHex,sigHex,tailHex);GroupFileTailBook.keep(row,offer.tail);kept=true;"));
+                "r.keep(row,signed.ts,shaHex,sigHex,tailHex);GroupFileTailBook.keep(row,offer.tail);r.redraw(row);"
+                + "kept=true;"));
+        // The database's rows are drawn again in the open list: its own row replaced, then drawn whole.
+        assertTrue(bare(body(signature, "public void redraw(final GroupMessage row)")).equals(
+                "{HelperGroup.update_group_message_in_list(row);"
+                + "HelperGroup.refresh_group_file_row(row.group_identifier,row.msg_id_hash);}"));
         assertTrue(bare(body(signature, "private static void check(")).contains(
                 "GroupFileTails.forget(row.group_identifier,row.msg_id_hash);GroupFileTailBook.forget(row);"));
 
@@ -434,12 +596,53 @@ public class GroupFileTailBookTest
         assertInOrder(bare(body(read(JAVA + "GroupMessageListFragment.java"), "LogRead read_log(")),
                       "loaded=load_group_messages_for_display();", "GroupFileTailBook.forRun(loaded);",
                       "return(loaded==null)?null:newLogRead(unread_ids,loaded,false);");
-        // An entry draws the tail of the run (BeginTail.theirs), which the read gave it when the run had none.
-        assertTrue(bare(body(read(JAVA + "AirFileEntry.java"), "private static BeginTail.Tail toldTail(")).contains(
-                "BeginTail.theirs(e.fileId)"));
+        // An entry of a row that keeps a signed hash of its tail draws only a tail of that hash (BeginTail.drawn).
+        final String entry = read(JAVA + "AirFileEntry.java");
+        assertTrue(bare(body(entry, "private static BeginTail.Tail toldTail(")).contains(
+                "BeginTail.drawn(e.fileId,e.tailSha256)"));
+        assertTrue(bare(entry).contains("e.fileId=m.msg_id_hash;e.tailSha256=m.file_tail_sha256;"));
+        assertTrue(bare(body(entry, "static Bitmap posterOf(")).contains(
+                "if(kept!=null&&Arrays.equals(kept.poster,poster)){returnkept.drawn;}"));
     }
 
     // ---- helpers ----
+
+    /** The poster of the vectors' tail of a video (beginTail.posterHex): a clean JPEG, drawn. */
+    private static byte[] vectorPoster() throws Exception
+    {
+        return unhex(JsonParser.parseString(new String(Files.readAllBytes(new File(VECTORS).toPath()),
+                                                       StandardCharsets.UTF_8)).getAsJsonObject()
+                                .getAsJsonObject("beginTail").get("posterHex").getAsString());
+    }
+
+    /** The same picture with one step of its first quantization table changed: as clean, as small, other bytes. */
+    private static byte[] anotherPoster(final byte[] poster)
+    {
+        final byte[] another = poster.clone();
+        int dqt = -1;
+        for (int i = 2; i + 5 < another.length && dqt < 0; i++)
+        {
+            if ((another[i] & 0xFF) == 0xFF && (another[i + 1] & 0xFF) == 0xDB)
+            {
+                dqt = i + 5;
+            }
+        }
+        assertTrue(dqt > 0);
+        final int step = another[dqt] & 0xFF;
+        another[dqt] = (byte) (step < 0xFE ? step + 1 : step - 1);
+        return another;
+    }
+
+    /** The blurred poster the box of {@code m} before its bytes stands on as its entry is drawn; null: the plate. */
+    private static Bitmap boxPoster(final Context context, final View row, final ImageView preview,
+                                    final GroupMessage m)
+    {
+        AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                ChatTransferProgressHelper.Phase.TRANSFERRING, 100_000L, m.filesize, 5, 0f, false, true));
+        assertEquals(View.VISIBLE, preview.getVisibility());
+        final Drawable ground = preview.getBackground();
+        return (ground instanceof BitmapDrawable) ? ((BitmapDrawable) ground).getBitmap() : null;
+    }
 
     /** A file row of {@code GROUP} in the database, and as the app reads it: its signed hash of a tail, or none. */
     private GroupMessage row(final String name, final int direction, final byte[] signedTail)
@@ -509,6 +712,12 @@ public class GroupFileTailBookTest
             public String completePath(final GroupMessage row)
             {
                 return null;
+            }
+
+            @Override
+            public void redraw(final GroupMessage row)
+            {
+                redraws.add(row);
             }
         }, new GroupFileSignature.Keys()
         {

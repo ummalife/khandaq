@@ -29,6 +29,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * the tails of rows gone without it, as EditHistoryBook does. Never sent, and not in the profile backup, which carries
  * no signature.
  * <p>
+ * Such a row is drawn only with a tail of the hash its author signed, the one it keeps (BeginTail.drawn), never with
+ * the tail of a BEGIN of this run: a member's BEGIN of the file with another tail changes neither its shape nor its
+ * poster.
+ * <p>
  * GroupFileTails is another store: the tail that a record this device serves carries, kept 25 hours. Nothing is drawn
  * from it.
  */
@@ -99,19 +103,50 @@ final class GroupFileTailBook
         if (signedTail(row, tail))
         {
             put(row.id, tail);
+            forDrawing(row, tail);
         }
     }
 
     /**
      * Rule 5: as {@link #keep}, but nothing is written while the row keeps a tail with its signed hash already: what a
      * BEGIN of the file brings, whoever sends it and whether or not the file comes, to a row whose record withheld it.
+     * Whether its entry is to be drawn again: the row kept no such tail, or this run had none of that hash for it.
      */
-    static void keepUnlessKept(@Nullable final GroupMessage row, @Nullable final byte[] tail)
+    static boolean keepUnlessKept(@Nullable final GroupMessage row, @Nullable final byte[] tail)
     {
-        if (signedTail(row, tail) && !signedTail(row, tailOf(row.id)))
+        if (!signedTail(row, tail))
+        {
+            return false;
+        }
+        boolean kept = false;
+        if (!signedTail(row, tailOf(row.id)))
         {
             put(row.id, tail);
+            kept = true;
         }
+        return forDrawing(row, tail) || kept;
+    }
+
+    /**
+     * Rule 5: the entry of {@code row}, a member's file that keeps a signed hash of its tail, is drawn with
+     * {@code tail} from now on in this run when its SHA-256 is that hash (BeginTail.keepSigned), also before the row
+     * is stored. Whether this run had no tail of that hash for it before.
+     */
+    static boolean forDrawing(@Nullable final GroupMessage row, @Nullable final byte[] tail)
+    {
+        if (!signsTail(row, tail) || row.msg_id_hash == null || row.msg_id_hash.length() != 64)
+        {
+            return false;
+        }
+        final BeginTail.Tail read = BeginTail.ofRecord(NgcHskStore.fromHex(row.msg_id_hash),
+                                                       nameOf(row).getBytes(StandardCharsets.UTF_8), tail);
+        if (read == null)
+        {
+            return false;
+        }
+        final boolean drawnBefore = BeginTail.signed(row.msg_id_hash, row.file_tail_sha256) != null;
+        BeginTail.keepSigned(row.msg_id_hash, row.file_tail_sha256, read);
+        return !drawnBefore;
     }
 
     /** The row keeps no signature any more: its tail goes. */
@@ -132,9 +167,10 @@ final class GroupFileTailBook
 
     /**
      * Rule 5, on the worker that reads a chat's log, before its entries are drawn: each member's row of a photo or a
-     * video in {@code rows} (the log, the oldest first) that keeps a signed hash of its tail and has no tail kept for
-     * this run (BeginTail.theirs) gets the tail it keeps, read as its record's would be (BeginTail.ofRecord). At most
-     * {@link #MOST_A_READ}, the newest first, in one read. A tail of the run comes first: it is never replaced here.
+     * video in {@code rows} (the log, the oldest first) that keeps a signed hash of its tail and has no tail of that
+     * hash for this run yet gets the tail it keeps, read as its record's would be (forDrawing). At most
+     * {@link #MOST_A_READ}, the newest first, in one read. The tails of BEGINs of this run (BeginTail.theirs) stay as
+     * they are, for the rows without a signature.
      */
     static void forRun(@Nullable final List<GroupMessage> rows)
     {
@@ -166,16 +202,9 @@ final class GroupFileTailBook
         {
             final GroupMessage row = wanting.get(i);
             final byte[] tail = tails.get(row.id);
-            if (!signedTail(row, tail))
+            if (signedTail(row, tail))
             {
-                continue;
-            }
-            final byte[] fileId = NgcHskStore.fromHex(row.msg_id_hash);
-            final BeginTail.Tail read = BeginTail.ofRecord(fileId, nameOf(row).getBytes(StandardCharsets.UTF_8),
-                                                           tail);
-            if (read != null)
-            {
-                BeginTail.keep(row.msg_id_hash, read);
+                forDrawing(row, tail);
             }
         }
     }
@@ -222,22 +251,28 @@ final class GroupFileTailBook
 
     // =============================================================================================
 
-    /** Whether the row is a member's file that keeps a signed hash of a tail, and {@code tail} has that hash. */
+    /** Whether the row is a stored member's file that keeps a signed hash of a tail, and {@code tail} has that hash. */
     private static boolean signedTail(@Nullable final GroupMessage row, @Nullable final byte[] tail)
     {
-        return row != null && row.id > 0 && row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-               && tail != null && tail.length > 0 && row.file_tail_sha256 != null
+        return row != null && row.id > 0 && signsTail(row, tail);
+    }
+
+    /** As signedTail, the row stored or not. */
+    private static boolean signsTail(@Nullable final GroupMessage row, @Nullable final byte[] tail)
+    {
+        return row != null && row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value && tail != null
+               && tail.length > 0 && row.file_tail_sha256 != null
                && row.file_tail_sha256.equalsIgnoreCase(NgcHskStore.toHex(NgcHistSig.sha256Public(tail)));
     }
 
-    /** A member's photo or video that keeps a signed hash of a tail, with none kept for this run. */
+    /** A member's photo or video that keeps a signed hash of a tail, with no tail of that hash for this run. */
     private static boolean wantsTail(final GroupMessage row)
     {
         return row != null && row.id > 0 && row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
                && row.file_tail_sha256 != null && !row.file_tail_sha256.isEmpty() && row.msg_id_hash != null
                && row.msg_id_hash.length() == 64
                && LargeFileRules.kindBeforeBytes(nameOf(row)) != LargeFileRules.TheirFileKind.FILE
-               && BeginTail.theirs(row.msg_id_hash) == null;
+               && BeginTail.signed(row.msg_id_hash, row.file_tail_sha256) == null;
     }
 
     /** The name the row's file came with, else the one it is kept under. */

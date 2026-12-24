@@ -27,7 +27,7 @@ final class BeginTail
     static final int HEADER = 15;
     static final int POSTER_MAX_BYTES = 12_288;
     static final int POSTER_MAX_SIDE = 160;
-    /** The tails this run keeps, theirs and ours, by file id; the oldest go past it. */
+    /** The tails this run keeps, theirs, ours and those of rows that keep a signature, each; the oldest go past it. */
     static final int KEPT = 512;
 
     private static final byte[] FILE_MAGIC = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35};
@@ -40,6 +40,12 @@ final class BeginTail
 
     private static final Map<String, Tail> THEIRS = kept();
     private static final Map<String, byte[]> OURS = kept();
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tails of members' rows that keep
+     * their author's signature, by file id and the hash of the tail it covers (signedKey). Only GroupFileTailBook
+     * keeps one here, once the hash is checked; no BEGIN of this run takes its place.
+     */
+    private static final Map<String, Tail> SIGNED = kept();
 
     private BeginTail()
     {
@@ -283,6 +289,65 @@ final class BeginTail
         }
     }
 
+    /**
+     * KHANDAQ (GRP-28, rule 5): keeps the tail of a member's row that keeps its author's signature, whose SHA-256 is
+     * {@code tailSha256Hex}, the hash the signature covers (GroupFileTailBook checked it).
+     */
+    static void keepSigned(@Nullable final String fileId, @Nullable final String tailSha256Hex,
+                           @Nullable final Tail tail)
+    {
+        final String key = signedKey(fileId, tailSha256Hex);
+        if (key == null || tail == null)
+        {
+            return;
+        }
+        synchronized (SIGNED)
+        {
+            SIGNED.put(key, tail);
+        }
+    }
+
+    /** The tail kept of a row that keeps a signature over the tail of {@code tailSha256Hex}, or null. */
+    @Nullable
+    static Tail signed(@Nullable final String fileId, @Nullable final String tailSha256Hex)
+    {
+        final String key = signedKey(fileId, tailSha256Hex);
+        if (key == null)
+        {
+            return null;
+        }
+        synchronized (SIGNED)
+        {
+            return SIGNED.get(key);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 5): the tail the entry of a member's file is drawn with before its bytes. A row that
+     * keeps a signed hash of its tail ({@code signedTailSha256Hex}) only with a tail of that hash (signed), never
+     * with the tail of a BEGIN of this run, whoever sent it; none while it keeps none. Any other row with the tail
+     * the BEGIN or the record of its file brought (theirs).
+     */
+    @Nullable
+    static Tail drawn(@Nullable final String fileId, @Nullable final String signedTailSha256Hex)
+    {
+        if (signedTailSha256Hex == null || signedTailSha256Hex.isEmpty())
+        {
+            return theirs(fileId);
+        }
+        return signed(fileId, signedTailSha256Hex);
+    }
+
+    @Nullable
+    private static String signedKey(@Nullable final String fileId, @Nullable final String tailSha256Hex)
+    {
+        if (fileId == null || tailSha256Hex == null || tailSha256Hex.isEmpty())
+        {
+            return null;
+        }
+        return fileId.toLowerCase(Locale.ROOT) + '|' + tailSha256Hex.toLowerCase(Locale.ROOT);
+    }
+
     /** Keeps the tail of one of ours, as its BEGIN carries it; an empty array says none could be made. */
     static void keepOurs(@Nullable final String fileId, @NonNull final byte[] tail)
     {
@@ -319,6 +384,10 @@ final class BeginTail
         synchronized (OURS)
         {
             OURS.clear();
+        }
+        synchronized (SIGNED)
+        {
+            SIGNED.clear();
         }
     }
 

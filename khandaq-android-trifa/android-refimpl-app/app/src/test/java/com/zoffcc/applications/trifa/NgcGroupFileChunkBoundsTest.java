@@ -119,4 +119,49 @@ public class NgcGroupFileChunkBoundsTest
         assertFalse(NgcGroupFileTransfer.isValidFileChunkHeader(index, payload, packetFor(payload), totalChunks,
                                                                payload, 1_000_000L));
     }
+
+    /** 200 MiB, the last size of v1 (docs/LARGE-FILES.md section 3), and the chunks of a file at the full payload. */
+    private static final long V1_LAST = 200L * 1024L * 1024L;
+    private static final long GIB = 1024L * 1024L * 1024L;
+    private static final int FULL = NgcGroupFileTransfer.CHUNK_PAYLOAD_MAX;
+
+    private static int chunksOf(final long size)
+    {
+        return (int) ((size + FULL - 1L) / FULL);
+    }
+
+    /**
+     * KHANDAQ (MED-16, 24.12.2026): a BEGIN of v1 is of a file of up to 200 MiB, one byte more is a file of v2 alone;
+     * a BEGIN of v2 is of a file of up to 2 GiB. One byte over 200 MiB still fits the 5,676 chunks of v1: only the size
+     * keeps its BEGIN of v1 out (its chunks would never be taken, as of a file of v2).
+     */
+    @Test
+    public void aBeginOfV1IsOfAFileOfUpTo200MiBAndOneOfV2OfUpTo2GiB()
+    {
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(false, V1_LAST, FULL, 5_676));
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(false, 1L, FULL, 1));
+        assertTrue("precondition: one byte more still fits the chunks of v1", chunksOf(V1_LAST + 1L) == 5_676);
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, V1_LAST + 1L, FULL, 5_676));
+
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(true, V1_LAST + 1L, FULL, 5_676));
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(true, 210_000_000L, FULL, 5_684));
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(true, 2L * GIB, FULL, 58_116));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(true, 2L * GIB + 1L, FULL, 58_117));
+    }
+
+    /** A count that is not the one its size asks for, a payload a chunk cannot carry, or a size of nothing: refused. */
+    @Test
+    public void aBeginWhoseCountPayloadOrSizeDoesNotHoldIsRefused()
+    {
+        assertTrue(NgcGroupFileTransfer.isValidBeginScalars(false, 36_953L, FULL, 2));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 36_953L, FULL, 1));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 36_953L, FULL, 3));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 0L, FULL, 1));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 1_000L, 0, 1));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 1_000L, FULL + 1, 1));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, 1_000L, FULL, -1));
+        // Audit A: a payload of 1 byte asks for as many chunks as bytes, more than a real file of 200 MiB needs.
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(false, V1_LAST, 1, (int) V1_LAST));
+        assertFalse(NgcGroupFileTransfer.isValidBeginScalars(true, V1_LAST + 1L, 1, (int) (V1_LAST + 1L)));
+    }
 }

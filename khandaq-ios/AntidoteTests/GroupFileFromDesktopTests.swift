@@ -518,9 +518,12 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertTrue(arrivals.isEmpty)
         let left = (try? FileManager.default.contentsOfDirectory(atPath: incoming.path)) ?? []
         XCTAssertFalse(left.contains { $0.contains("other") }, "\(left)")
-        // A BEGIN of v2 of a file of 200 MiB opens nothing: v2 is of a file over it.
+        // A BEGIN of v2 of a file of 200 MiB opens nothing, and the notice it names is not told (MED-16, 24.12.2026):
+        // v2 is of a file over it.
         var begun = 0
+        var named: [Data] = []
         let other = try Self.v2Transfer(directory: incoming.path, begun: { begun += 1 }, arrived: { _ in }, dropped: {})
+        other.noticeNamedBlock = { _, _, hash in named.append(hash) }
         other.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
                                       data: OCTLargeFileRules.beginV2(msgId: Data(repeating: 0x5C, count: 32),
                                                                       name: "small.mp4",
@@ -529,6 +532,41 @@ final class GroupFileFromDesktopTests: XCTestCase {
                                                                       noticeHash: Data(count: 8), flags: 0))
         Self.drain(other)
         XCTAssertEqual(begun, 0)
+        XCTAssertEqual(named, [])
+    }
+
+    /// KHANDAQ (MED-16, 24.12.2026, docs/LARGE-FILES.md section 3): a tap asks for a member's file in the version its
+    /// sender sends it in, by its size: one of 200 MiB in v1, one of a byte more in v2.
+    func testATapAsksForAFileOf200MiBInV1AndForOneOfAByteMoreInV2() throws {
+        let lock = NSLock()
+        var asks: [Data] = []
+        let directory = incoming.path
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, packet, _ in
+                lock.lock()
+                asks.append(packet)
+                lock.unlock()
+                return true
+            },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: nil,
+            incomingComplete: { _, _, _, _, _, _, _, _, _ in },
+            transferProgressBlock: nil)
+        let cap = UInt64(LargeFileRules.v1GroupCapBytes)
+        for (fill, size, version) in [(UInt8(0x76), cap, UInt8(1)), (UInt8(0x77), cap + 1, UInt8(2))] {
+            let msgId = Data(repeating: fill, count: 32)
+            transfer.fetchIncomingFile(withGroupNumber: 0, senderPublicKeyHex: Self.desktopKey, fileName: "course.mp4",
+                                       fileSize: size, msgIdHex: msgId.map { String(format: "%02X", $0) }.joined())
+            let asked: () -> Data? = {
+                lock.lock()
+                defer {
+                    lock.unlock()
+                }
+                return asks.first { $0.count >= 40 && $0[7] == 0x14 && $0.subdata(in: 8 ..< 40) == msgId }
+            }
+            XCTAssertTrue(Self.within(seconds: 5) { asked() != nil }, "the tap asked nothing for \(size) bytes")
+            XCTAssertEqual(asked()?[6], version, "the request for a file of \(size) bytes")
+        }
     }
 
     /// The transfer of a member's files into `directory`, telling what arrives and what is dropped.

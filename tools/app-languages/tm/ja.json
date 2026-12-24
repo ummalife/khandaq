@@ -659,6 +659,8 @@
   "Don't send it?": "送信をやめますか？",
   "Done": "完了",
   "Dots": "ドット",
+  "Double-click a message to put this reaction on it, and again to remove it.": "メッセージをダブルクリックするとこのリアクションを付けられ、もう一度ダブルクリックすると取り消せます。",
+  "Double-click reaction": "ダブルクリックでリアクション",
   "Double-tap a message to put this reaction on it, and again to remove it.": "メッセージをダブルタップするとこのリアクションを付けられ、もう一度ダブルタップすると取り消せます。",
   "Double-tap reaction": "ダブルタップでリアクション",
   "Download again": "もう一度ダウンロード",

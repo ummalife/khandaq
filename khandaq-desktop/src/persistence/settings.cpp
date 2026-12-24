@@ -848,6 +848,7 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
         pinnedChats = ps.value("pinnedChats", QString()).toString().split('\n');
         pinnedChats.removeAll(QString());
         savedUnpinned = ps.value("savedUnpinned", false).toBool();
+        doubleTapReaction = ps.value("doubleTapReaction", QString()).toString();
         airLocalStore = ps.value("airLocalStore", QString()).toString().toUtf8();
         sortingMode = static_cast<FriendListSortingMode>(
             ps.value("friendSortingMethod", static_cast<int>(FriendListSortingMode::Name)).toInt());
@@ -1310,6 +1311,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
         ps.setValue("favoriteChats", favoriteChats.join('\n'));
         ps.setValue("pinnedChats", pinnedChats.join('\n'));
         ps.setValue("savedUnpinned", savedUnpinned);
+        ps.setValue("doubleTapReaction", doubleTapReaction);
         ps.setValue("airLocalStore", QString::fromUtf8(airLocalStore));
         ps.setValue("friendSortingMethod", static_cast<int>(sortingMode));
     }
@@ -3456,6 +3458,19 @@ void Settings::setSavedUnpinned(bool unpinned)
 {
     if (setVal(savedUnpinned, unpinned)) {
         emit pinnedChatsChanged();
+    }
+}
+
+QString Settings::getDoubleTapReaction() const
+{
+    QMutexLocker locker{&bigLock};
+    return doubleTapReaction;
+}
+
+void Settings::setDoubleTapReaction(const QString& kept)
+{
+    if (setVal(doubleTapReaction, kept)) {
+        emit doubleTapReactionChanged(kept);
     }
 }
 

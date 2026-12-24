@@ -694,6 +694,16 @@ QString AirAlbumGrid::linkAt(const QPoint& at) const
     return words->linkAt(words->mapFrom(this, at));
 }
 
+int AirAlbumGrid::cellAt(const QPoint& at) const
+{
+    for (int cell = 0; cell < cells.size(); ++cell) {
+        if (cellRect(cell).contains(at)) {
+            return cell;
+        }
+    }
+    return -1;
+}
+
 bool AirAlbumGrid::hasHeightForWidth() const
 {
     return true;

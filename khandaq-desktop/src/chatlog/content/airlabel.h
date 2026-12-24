@@ -121,6 +121,11 @@ public:
      */
     bool setLead(const QString& lead);
     QString getLead() const;
+    /**
+     * KHANDAQ (MSG-45): where the lead stands in the label, with the gap after it, as paint() draws
+     * it; empty without one.
+     */
+    QRectF leadRect() const;
     /** The width the text takes on one line, with its lead. */
     qreal naturalWidth() const;
     /** How far under the top of the label paint() sets the baseline of the text. */

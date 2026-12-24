@@ -155,6 +155,13 @@ void presentPin(AirPinnedBar& bar, const Air::ChatPins& pins, const Air::PinnedF
     }
     bar.setVisible(found != nullptr);
 }
+
+/** Reply and the reactions of an album go on its item 0, as a reply to a photo does (section 5.1, 5.4). */
+ChatLogIdx firstOfAlbum(const Air::Album::Grid& album)
+{
+    return ChatLogIdx(static_cast<size_t>(
+        !album.items.isEmpty() && album.items.at(0) >= 0 ? album.items.at(0) : album.anchor));
+}
 } // namespace
 
 void GenericChatForm::setUpMessageMenu()
@@ -302,6 +309,55 @@ void GenericChatForm::setUpMessageMenu()
     connect(chatWidget->verticalScrollBar(), &QScrollBar::valueChanged, this,
             &GenericChatForm::placeSelectionMarks);
     connect(chatWidget, &ChatWidget::renderFinished, this, &GenericChatForm::placeSelectionMarks);
+
+    // KHANDAQ (MSG-45, docs/QUICK-REACTION.md): a double click on a message reacts where the bar
+    // of its menu does.
+    chatWidget->setQuickReaction([this](ChatLogIdx idx) { return quickReact(idx); });
+}
+
+Air::QuickReaction::Line GenericChatForm::reactionLineOf(ChatLogIdx idx,
+                                                          Air::QuickReaction::Line::Chat chat) const
+{
+    using Line = Air::QuickReaction::Line;
+    Line line;
+    line.chat = chat;
+    // A call line is a system message here, as every line nobody wrote.
+    line.kind = Line::Kind::Service;
+    if (idx >= chatLog.getFirstIdx() && idx < chatLog.getNextIdx() && chatLog.isShown(idx)) {
+        const ChatLogItem::ContentType type = chatLog.at(idx).getContentType();
+        if (type == ChatLogItem::ContentType::message
+            || type == ChatLogItem::ContentType::fileTransfer) {
+            line.kind = Line::Kind::Message;
+        }
+    }
+    line.choosing = selection != nullptr && selection->isActive();
+    return line;
+}
+
+ChatLogIdx GenericChatForm::reactionEntryOf(ChatLogIdx idx) const
+{
+    // As showMessageMenu goes: an album's menu first, then the picture of the words under it.
+    if (const Air::Album::Grid* const album = chatWidget->albumOf(idx)) {
+        return firstOfAlbum(*album);
+    }
+    ChatLogIdx captioned{0};
+    if (chatWidget->captionedFileOf(idx, &captioned)) {
+        return reactionEntryOf(captioned);
+    }
+    return idx;
+}
+
+bool GenericChatForm::quickReact(ChatLogIdx idx)
+{
+    const QString emoji =
+        Air::QuickReaction::value(settings.getDoubleTapReaction(), settings.getHideLivingEmoji());
+    const ChatLogIdx entry = reactionEntryOf(idx);
+    if (emoji.isEmpty() || !canReactTo(entry)) {
+        return false;
+    }
+    // What a pick of it in the bar does: the same emoji again takes ours back.
+    reactTo(entry, emoji);
+    return true;
 }
 
 void GenericChatForm::setPinStore(AirLocal* store, const QString& chatEntryId)
@@ -1208,9 +1264,7 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos, con
     // A copy: the assembly may change while the menu is open.
     const Air::Album::Grid album = *shownAlbum;
     const ChatLogIdx anchor(static_cast<size_t>(album.anchor));
-    // Reply and the reactions go on item 0, as a reply to a photo does (section 5.1, 5.4).
-    const ChatLogIdx first(static_cast<size_t>(
-        !album.items.isEmpty() && album.items.at(0) >= 0 ? album.items.at(0) : album.anchor));
+    const ChatLogIdx first = firstOfAlbum(album);
     menuEntry = first;
     const QString caption = chatWidget->captionWords(first);
     const QString quoted = caption.trimmed().isEmpty()

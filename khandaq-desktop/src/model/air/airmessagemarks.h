@@ -224,6 +224,11 @@ QStringList quickReactions();
  * stay (the lead, 04.12.2026).
  */
 QStringList quickReactions(bool hideLivingBeings);
+/**
+ * KHANDAQ (MSG-07): the most a reaction packet carries of an emoji, in UTF-8; a packet with a longer
+ * one is neither sent nor read (MSG-45, docs/QUICK-REACTION.md section 11).
+ */
+constexpr int maxEmojiBytes = 16;
 /** KHANDAQ (task 19C, SET-03): one of the faces of quickReactions, which the switch takes away. */
 bool isLivingQuickReaction(const QString& emoji);
 /**

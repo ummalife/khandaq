@@ -3822,6 +3822,21 @@
         <translation>Qruplarda rəngli adlar</translation>
     </message>
     <message>
+        <source>Double-click reaction</source>
+        <comment>Settings, Chats: the row of the reaction a double click on a message puts; its end shows that emoji, or Off (MSG-45)</comment>
+        <translation>İkiqat kliklə reaksiya</translation>
+    </message>
+    <message>
+        <source>Double-click a message to put this reaction on it, and again to remove it.</source>
+        <comment>Settings, Chats: the line under Double-click reaction</comment>
+        <translation>Bu reaksiyanı vermək üçün mesaja iki dəfə klikləyin, silmək üçün isə yenə iki dəfə klikləyin.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Chats, Double-click reaction: a double click puts no reaction; the last choice and the value of its row</comment>
+        <translation>Söndürülüb</translation>
+    </message>
+    <message>
         <source>Group system messages</source>
         <comment>Settings, Appearance: switch</comment>
         <translation>Qrupların sistem mesajları</translation>

@@ -248,22 +248,8 @@ std::function<QIcon(const QString&)> GenericChatForm::reactionPictures() const
 
 QStringList GenericChatForm::everyReaction() const
 {
-    const bool hideLiving = settings.getHideLivingEmoji();
-    QStringList emoji;
-    for (const QStringList& set : smileyPack.getEmoticons()) {
-        if (!SmileyPack::isOfferedInPicker(set, hideLiving)) {
-            continue;
-        }
-        // The emoji of the set, not one of its shortcodes or smileys (":)"), which a pack may list
-        // first.
-        for (const QString& item : set) {
-            if (EmojiRules::unitsOf(item) == QStringList{item}) {
-                emoji.append(item);
-                break;
-            }
-        }
-    }
-    return emoji;
+    // KHANDAQ (MSG-45, D13): without the emoji a reaction packet does not carry.
+    return Air::QuickReaction::everyReaction(smileyPack.getEmoticons(), settings.getHideLivingEmoji());
 }
 
 /**

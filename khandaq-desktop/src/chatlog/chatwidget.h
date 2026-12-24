@@ -42,6 +42,7 @@
 #include "src/model/air/airabsence.h"
 #include "src/model/air/airchatbadges.h"
 #include "src/model/air/airplaynext.h"
+#include "src/model/air/airquickreaction.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airresume.h"
 #include "src/model/ichatlog.h"
@@ -188,6 +189,20 @@ public:
      * again.
      */
     void setMemberOnline(std::function<bool(const ToxPk& member)> isOnline);
+    /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.7): a double click of the main button on a
+     * part of a message that reacts (Air::QuickReaction::reacts) asks react with its entry: true
+     * when the entry took the double-tap reaction, and the double click chooses no word, nor does a
+     * third click a paragraph; false, and it chooses one as before. Without it every double click
+     * chooses.
+     */
+    void setQuickReaction(std::function<bool(ChatLogIdx idx)> react);
+    /**
+     * KHANDAQ (MSG-45, section 2.3): the part of a message at scenePos, as the vectors name it, and
+     * the entry it is of in idx; None for anything that is no part of a message (a day, a line
+     * nobody wrote, the room beside a bubble).
+     */
+    Air::QuickReaction::Part quickReactionPartAt(QPointF scenePos, ChatLogIdx* idx) const;
     void refreshSenders();
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
@@ -1076,6 +1091,8 @@ private:
     /** KHANDAQ (inbox #137): setPreviewFiles. */
     std::function<bool(const QByteArray& fileId)> previewFiles;
     std::function<bool(const ToxPk& member)> memberOnline;
+    /** KHANDAQ (MSG-45): setQuickReaction. */
+    std::function<bool(ChatLogIdx idx)> quickReaction;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

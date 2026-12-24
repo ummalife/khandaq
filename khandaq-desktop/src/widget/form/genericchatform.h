@@ -25,6 +25,7 @@
 #include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airquickreaction.h"
 #include "src/model/ichatlog.h"
 #include "src/widget/searchtypes.h"
 
@@ -441,6 +442,13 @@ protected:
      */
     virtual void reactTo(ChatLogIdx idx, const QString& emoji);
     /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.2): what every form knows of whether the
+     * entry at idx takes a reaction in a chat of kind chat: a message or a line nobody wrote, and
+     * whether messages are being chosen (Select). A form adds what it knows and asks
+     * Air::QuickReaction::takes, the one rule of the bar of the menu and of a double click.
+     */
+    Air::QuickReaction::Line reactionLineOf(ChatLogIdx idx, Air::QuickReaction::Line::Chat chat) const;
+    /**
      * KHANDAQ (0.2.63): what a reaction to the entry at idx points at: a text by the id it went
      * or came with (Message::wireId), a file by its Tox file id. False for anything else, an
      * entry not shown, or an id that is empty or zeros.
@@ -793,6 +801,18 @@ private:
      */
     bool wordsEntryOf(ChatLogIdx idx, ChatLogIdx* words) const;
     void showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link);
+    /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md): a double click on the entry at idx
+     * (ChatWidget::setQuickReaction) puts the double-tap reaction of the settings on the entry its
+     * menu reacts on (reactionEntryOf), as a pick of it in the bar does, or takes it back; false,
+     * and nothing changes, while it is Off or for an entry that takes none (canReactTo).
+     */
+    bool quickReact(ChatLogIdx idx);
+    /**
+     * KHANDAQ (MSG-45): the entry the reactions of the menu of the entry at idx go on: of an album
+     * its item 0, of the words under a picture the picture, else idx.
+     */
+    ChatLogIdx reactionEntryOf(ChatLogIdx idx) const;
     /** KHANDAQ (parity MSG-29): the line under the menu, its mark in the colour of the log's. */
     void showMenuFooter(AirMessagePopup& popup, ChatLogIdx idx) const;
     void copyEntryText(ChatLogIdx idx);

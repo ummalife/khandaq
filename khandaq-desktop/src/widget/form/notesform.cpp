@@ -336,7 +336,9 @@ void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool every
 
 bool NotesForm::canReactTo(ChatLogIdx idx) const
 {
-    return localStore() && dispatcher.hasNote(idx);
+    // KHANDAQ (MSG-45): every note, while notes are not being chosen (Air::QuickReaction::takes).
+    return localStore() && dispatcher.hasNote(idx)
+           && Air::QuickReaction::takes(reactionLineOf(idx, Air::QuickReaction::Line::Chat::Saved));
 }
 
 void NotesForm::reactTo(ChatLogIdx idx, const QString& emoji)

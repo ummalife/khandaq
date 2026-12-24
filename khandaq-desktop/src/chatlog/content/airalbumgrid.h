@@ -129,6 +129,8 @@ public:
      * copies.
      */
     QString linkAt(const QPoint& at) const;
+    /** KHANDAQ (MSG-45): the cell at `at`, in the grid's coordinates; -1 for none. */
+    int cellAt(const QPoint& at) const;
 
     bool hasHeightForWidth() const override;
     int heightForWidth(int width) const override;

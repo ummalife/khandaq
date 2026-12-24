@@ -75,7 +75,6 @@ constexpr int fileReplyFields = 1 + anchorLength + timeLength;
 // KHANDAQ (28.11.2026, review, SPEC 28.11 item 2): what the head of a file's reply ends with, and
 // nothing after it, on all three clients: the footer of Air::replyHead and its line feed.
 const QString fileReplyEnd = QStringLiteral("[KQ/end]\n");
-constexpr int maxEmojiBytes = 16;
 // KHANDAQ (0.2.63): the emoji of a reaction taken back, as Android sends it.
 constexpr char removedEmoji = '*';
 

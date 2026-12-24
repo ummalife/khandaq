@@ -3822,6 +3822,21 @@
         <translation>Gekleurde namen in groepen</translation>
     </message>
     <message>
+        <source>Double-click reaction</source>
+        <comment>Settings, Chats: the row of the reaction a double click on a message puts; its end shows that emoji, or Off (MSG-45)</comment>
+        <translation>Reactie met dubbelklik</translation>
+    </message>
+    <message>
+        <source>Double-click a message to put this reaction on it, and again to remove it.</source>
+        <comment>Settings, Chats: the line under Double-click reaction</comment>
+        <translation>Dubbelklik op een bericht om deze reactie toe te voegen, en nog een keer om die weer te verwijderen.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Chats, Double-click reaction: a double click puts no reaction; the last choice and the value of its row</comment>
+        <translation>Uit</translation>
+    </message>
+    <message>
         <source>Group system messages</source>
         <comment>Settings, Appearance: switch</comment>
         <translation>Systeemberichten in groepen</translation>

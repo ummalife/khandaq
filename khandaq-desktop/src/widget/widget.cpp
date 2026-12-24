@@ -129,6 +129,7 @@
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airquickreaction.h"
 #include "src/model/air/airwrittentime.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmodel.h"
@@ -2683,6 +2684,18 @@ AirSettingsPage& Widget::settingsScreen()
             }
             return who;
         });
+        // KHANDAQ (MSG-45, docs/QUICK-REACTION.md 4.3): Double-click reaction offers the full list
+        // of the menu of a message, in the pictures of its chips.
+        const SmileyPack* const pack = smileyPack.get();
+        const Settings* const shown = &settings;
+        settingsPage->setReactionChoices(
+            [pack, shown] {
+                return Air::QuickReaction::everyReaction(pack->getEmoticons(),
+                                                         shown->getHideLivingEmoji());
+            },
+            [pack, shown](const QString& emoji) {
+                return shown->getUseEmoticons() ? pack->pictureOf(emoji) : QIcon();
+            });
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3).
         settingsPage->applyAutoDeleteToChats = [this](QWidget* anchor) { applyAutoDeleteToChats(anchor); };

@@ -7,7 +7,7 @@ Task 52. The owner, 24.12.2026: «Также добавь возможность
 message, a double click on a computer, puts a reaction, a thumbs up by default; a setting chooses which one.")
 
 **Status:** contract, version 1 (24.12.2026); its decisions (section 10) approved by the coordinator the same day.
-Android and iOS follow it (their series of task 52, section 7); the desktop to come.
+Android, iOS and the desktop follow it (their series of task 52, section 7).
 **Clients:** Android, iOS, the desktop (macOS, Windows, Linux), in that order (section 9). **PARITY:**
 MSG-45, beside MSG-07 (reactions); Settings > Chats, row 6, in [PARITY-settings.md](PARITY-settings.md). Nothing new
 travels: a double tap sends what a pick in the bar of the menu sends (MSG-07), and the setting stays with the profile on
@@ -268,10 +268,21 @@ the commit that adds the row.
   of `ChatReactionPopup.presentMenu` and Off under it; the full list (`EmojiKeyboardView(theme:forReaction:)`) without
   the emoji of more than 16 bytes, its recents too (D13); the bar says to VoiceOver which reaction is ours and names
   the button of the full list (`air_emoji_all`, D8); the words in the 37 languages the app ships.
-- **The desktop:** `ChatWidget::mouseDoubleClickEvent` asks the form whether the line under the pointer takes it and
-  whether the pointer is on its words or its bubble; if so it calls the form's `reactTo` with the value of 4.2 and
-  chooses no word, else it chooses one as today; the row in `AirSettingsPage::buildChats` with the bar of
-  `AirMessagePopup` (`setReactions`, `setEveryReaction`) and Off; the value in `<profile>.ini`.
+- **The desktop:** `Air::QuickReaction`, the rules: the value of 4.2, the choices of 4.3, the one function of the
+  lines (2.2) that `canReactTo` of each form asks, the bar of the menu with it, and the parts of 2.3 a click reacts
+  on. `ChatWidget::mouseDoubleClickEvent` finds the part under the pointer (`quickReactionPartAt`): the name of the
+  author, a mention, a quote, Read more, a chip, a link, "edited", the map, and in the entry of a file or an album a
+  button, the player of a voice note, the circle, the picture and the row of the file keep their clicks; the words,
+  the time and the marks, a large emoji and the bubble around them react. There, with no words chosen by a drag, it
+  asks the form's `quickReact`, which puts the value of 4.2 through `reactTo`, the function a pick in the bar calls,
+  on the entry the bar of that message names (an album and a picture with words on their first item); it then
+  chooses no word and counts the clicks again, so a third chooses no paragraph. Else it chooses a word as before.
+  What opens at a click opened at the first one: a picture opens once. The row in `AirSettingsPage::buildChats`
+  after Colored names in groups, its value what a double click puts now, with the bar of `AirMessagePopup`
+  (`setReactions`, `setEveryReaction` with the full list the window gives, the pictures of the pack) and Off; a pick
+  is kept at once in `<profile>.ini`, `[GUI] doubleTapReaction`. The full list (`Air::QuickReaction::everyReaction`)
+  leaves out the emoji of more than 16 bytes, in the menu of a message too (D13); the words in the languages the app
+  ships.
 
 ## 8. Tests every client adds
 

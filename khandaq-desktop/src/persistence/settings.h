@@ -107,6 +107,9 @@ class Settings : public QObject,
     Q_PROPERTY(QString dateFormat READ getDateFormat WRITE setDateFormat NOTIFY dateFormatChanged FINAL)
     Q_PROPERTY(bool spellCheckingEnabled READ getSpellCheckingEnabled WRITE setSpellCheckingEnabled
                    NOTIFY spellCheckingEnabledChanged FINAL)
+    // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4): Double-click reaction, of the profile.
+    Q_PROPERTY(QString doubleTapReaction READ getDoubleTapReaction WRITE setDoubleTapReaction NOTIFY
+                   doubleTapReactionChanged FINAL)
 
     // Privacy
     Q_PROPERTY(bool typingNotification READ getTypingNotification WRITE setTypingNotification NOTIFY
@@ -270,6 +273,8 @@ signals:
     void timestampFormatChanged(const QString& format);
     void dateFormatChanged(const QString& format);
     void spellCheckingEnabledChanged(bool enabled);
+    /** KHANDAQ (MSG-45): Double-click reaction keeps another choice (getDoubleTapReaction). */
+    void doubleTapReactionChanged(const QString& kept);
 
     // Privacy
     void typingNotificationChanged(bool enabled);
@@ -566,6 +571,14 @@ public:
     /** KHANDAQ (wave 1, 30.11.2026): the person unpinned Saved Messages; it stands last then. */
     bool getSavedUnpinned() const;
     void setSavedUnpinned(bool unpinned);
+    /**
+     * KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md section 4): what Settings > Chats >
+     * Double-click reaction keeps for this profile, on this device: an emoji, "off"
+     * (Air::QuickReaction::off), or nothing, a thumbs up; Air::QuickReaction::value says what a
+     * double click puts. Each space keeps its own; a backup of the profile does not carry it.
+     */
+    QString getDoubleTapReaction() const;
+    void setDoubleTapReaction(const QString& kept);
 
     /**
      * What the conversation screens remember about contacts on this device (Air::LocalStore): the
@@ -1167,6 +1180,7 @@ private:
     QStringList favoriteChats;
     QStringList pinnedChats;
     bool savedUnpinned = false;
+    QString doubleTapReaction;
     QByteArray airLocalStore;
     QString pendingGroupLeaves;
     QString unsyncedGroupJoins;

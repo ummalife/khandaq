@@ -64,9 +64,12 @@ final class GroupModerationSheet
         /** The one author of the members' messages, in upper case; null for several (rule 10). */
         @Nullable
         final String author;
-        /** The name the author's row kept, for the words of the boxes when the group knows none now. */
+        /**
+         * The author's name as its reader gives it (docs/NAMES.md §5, §6.1): the group's now, else the one their row
+         * kept, cleaned; null when neither is a name, and for several authors.
+         */
         @Nullable
-        final String keptName;
+        final String shownName;
         /** Every member's row, the ones chosen and what goes with them, in their order. */
         final List<GroupMessage> members;
         /** Our own rows among them, which go by {@code 01 42} (rule 9). */
@@ -76,13 +79,13 @@ final class GroupModerationSheet
         final GroupMessage chosen;
 
         private Offer(final String groupId, final GroupModerationRules.Sheet sheet, @Nullable final String author,
-                      @Nullable final String keptName, final List<GroupMessage> members, final List<Long> own,
+                      @Nullable final String shownName, final List<GroupMessage> members, final List<Long> own,
                       @Nullable final GroupMessage chosen)
         {
             this.groupId = groupId;
             this.sheet = sheet;
             this.author = author;
-            this.keptName = keptName;
+            this.shownName = shownName;
             this.members = Collections.unmodifiableList(members);
             this.own = Collections.unmodifiableList(own);
             this.chosen = chosen;
@@ -181,21 +184,21 @@ final class GroupModerationSheet
             return null;
         }
         final String author = sheet.authors.size() == 1 ? sheet.authors.get(0) : null;
-        String keptName = null;
+        String shownName = null;
         if (author != null)
         {
             for (final GroupMessage m : members)
             {
                 if (author.equals(authorOf(m)))
                 {
-                    keptName = m.tox_group_peername;
+                    shownName = HelperGroup.group_entry_author_name(here.groupId, author, m.tox_group_peername);
                     break;
                 }
             }
         }
         final GroupMessage first = rows.get(0);
         final GroupMessage reported = chosen == 1 && first.direction != 1 ? first : null;
-        return new Offer(here.groupId, sheet, author, keptName, members, own, reported);
+        return new Offer(here.groupId, sheet, author, shownName, members, own, reported);
     }
 
     /** Rule 8, step 1: the entries of Continue, in their order. */
@@ -447,15 +450,17 @@ final class GroupModerationSheet
         row.setAlpha(offered ? 1f : AirChatPanel.DISABLED_ALPHA);
     }
 
-    /** The author's name as docs/NAMES.md says, for the boxes and the toast of the ban; empty for several. */
-    private static String authorName(final Offer offer)
+    /**
+     * The author's name as docs/NAMES.md says, for the boxes and the toast of the ban: the one of the offer, else the
+     * label of their key; empty for several.
+     */
+    static String authorName(final Offer offer)
     {
         if (offer.author == null)
         {
             return "";
         }
-        final String named = HelperGroup.group_entry_author_name(offer.groupId, offer.author, offer.keptName);
-        return TextUtils.isEmpty(named) ? HelperFriend.member_fallback_label(offer.author) : named;
+        return TextUtils.isEmpty(offer.shownName) ? HelperFriend.member_fallback_label(offer.author) : offer.shownName;
     }
 
     /** Continue, on the screen: the mail of Report written first, from the message as it was (rule 7). */

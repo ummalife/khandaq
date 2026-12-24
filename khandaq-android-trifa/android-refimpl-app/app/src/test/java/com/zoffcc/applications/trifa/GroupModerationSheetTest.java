@@ -104,12 +104,35 @@ public class GroupModerationSheetTest
         assertEquals(Collections.singletonList(text), offer.members);
         assertTrue(offer.own.isEmpty());
         assertSame("Report sends the message chosen", text, offer.chosen);
-        assertEquals("the name its row kept, for the words of the boxes", "Amina", offer.keptName);
+        assertEquals("the name its row kept, for the words of the boxes", "Amina", offer.shownName);
 
         // Its author by a key in lower case, as some rows keep it.
         final GroupModerationSheet.Offer lower = offer(1, text(USER.toLowerCase(Locale.ROOT), "0000000b"));
         assertNotNull(lower);
         assertEquals(USER, lower.author);
+    }
+
+    /**
+     * docs/NAMES.md §5, §6.1: the boxes and the toast of a ban name the author as the reader of a member's name gives
+     * it. A mark that turns the line around and a character of no width that their row kept do not reach the words,
+     * and a label of their key is no name: the words say the label of the key as the app writes it.
+     */
+    @Test
+    public void the_boxes_name_the_author_as_the_reader_gives_the_name_their_row_kept()
+    {
+        final GroupMessage turned = text(USER, "0000000e");
+        turned.tox_group_peername = "\u202eYu\u200bsuf Rahman";
+        final GroupModerationSheet.Offer offer = offer(1, turned);
+        assertNotNull(offer);
+        assertEquals("Yusuf Rahman", offer.shownName);
+        assertEquals("Yusuf Rahman", GroupModerationSheet.authorName(offer));
+
+        final GroupMessage keyed = text(USER, "0000000f");
+        keyed.tox_group_peername = HelperFriend.peer_pubkey_short_id(USER);
+        final GroupModerationSheet.Offer label = offer(1, keyed);
+        assertNotNull(label);
+        assertNull("a label of the key is no name", label.shownName);
+        assertEquals(HelperFriend.member_fallback_label(USER), GroupModerationSheet.authorName(label));
     }
 
     @Test

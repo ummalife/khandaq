@@ -15,7 +15,10 @@ import XCTest
  sent, and its member removed in a step of its own (rule 8), refused to an ordinary member and while the group is not
  connected; a banned peer that joins gets its ban and is removed (rule 28); a peer made member gets the state (rule 24).
  The entries stay with a cleared history and with a group left keeping its history, and go with a group deleted (rule
- 74); a group whose id is no chat id keeps nothing.
+ 74); a group whose id is no chat id keeps nothing. What a deletion and a purge take goes from this device with the
+ copy of a file and the notifications, at the moment of the action and in an answer up to the purge's time, ours too
+ (rules 30, 31, 34 and 35, Q16); while a member is banned nothing they send live is taken but their own 01 42, which
+ takes the copy of a file too (rules 32, 33 and 36).
  */
 final class GroupModerationStoreTests: XCTestCase {
     private static let selfKey = String(repeating: "5E", count: 32)
@@ -25,6 +28,10 @@ final class GroupModerationStoreTests: XCTestCase {
     private static let founderKey = String(repeating: "88", count: 32)
     /// A key that no member of the bed has.
     private static let strangerKey = String(repeating: "C3", count: 32)
+    /// The ids of a member's files.
+    private static let fileIdHex = "C0FFEE00112233445566778899AABBCCDDEEFF00112233445566778899AABBCC"
+    private static let whileFileIdHex = "D1D1D1D1" + String(repeating: "00", count: 28)
+    private static let afterFileIdHex = "A2A2A2A2" + String(repeating: "00", count: 28)
 
     private var bed: GroupTestBed?
     private var members: MembersTox?
@@ -33,6 +40,10 @@ final class GroupModerationStoreTests: XCTestCase {
     private var observers: [NSObjectProtocol] = []
     /// The chats the screens were told of (octGroupPeersUpdated), in order.
     private var told: [String] = []
+    /// What the screens and the notifications were told of messages that went, in order.
+    private var removed: [(identifiers: [String], eventKeys: [String], chats: [String])] = []
+    /// The folders of the copies of files the test made.
+    private var folders: [URL] = []
 
     override func tearDown() {
         if let center = dataSource?.managerGetNotificationCenter() {
@@ -40,6 +51,9 @@ final class GroupModerationStoreTests: XCTestCase {
         }
         observers = []
         told = []
+        removed = []
+        folders.forEach { try? FileManager.default.removeItem(at: $0) }
+        folders = []
         groups = nil
         dataSource = nil
         members = nil
@@ -261,6 +275,142 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertTrue(tox.group.isEmpty && tox.privates.isEmpty)
     }
 
+    // MARK: - What the entries take and keep out (rules 30 to 36, Q16)
+
+    /// A moderator's deletion takes the text and the file it names from this device, as their author's own 01 42 does,
+    /// and more (Q16): the copy of the file the app keeps goes from the disk, and the screens and the notifications are
+    /// told by the events the app keyed them with. A text of the same id of another member stays, as do the author's
+    /// other text and their message private to the group; no line is said (rule 35).
+    func testADeletionTakesTheTextAndTheFileItNamesWithTheCopyOfTheFile() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        groups.tox(tox, groupMessage: "Salam", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x11)
+        groups.tox(tox, groupMessage: "Salam too", type: .normal, groupNumber: bed.group, peerId: 4, messageId: 0x11)
+        let text = try XCTUnwrap(try row(withText: "Salam", in: bed), "the member's text did not come")
+        let another = try XCTUnwrap(try row(withText: "Salam too", in: bed), "the founder's text did not come")
+        let other = try theirSyncedText("Another", textId: 0x12, author: Self.memberKey, at: now - 60, in: bed)
+        let privately = try XCTUnwrap(bed.realmManager.addGroupPrivateMessage(
+            withText: "Between us", type: .normal, chat: bed.chat, peerId: 2, peerName: "Member", counterpartyId: 2,
+            counterpartyPubkey: Self.memberKey.lowercased(), messageId: 0x11, isOutgoing: false))
+        let (file, path) = try theirFile("walk.jpg", fileIdHex: Self.fileIdHex, author: Self.memberKey, at: now - 50, in: bed)
+        let gone = [text.uniqueIdentifier, file.uniqueIdentifier].compactMap { $0 }
+        let lines = try lineCount(in: bed)
+        try watchRemoved()
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: change([
+            ModerationClasses.entry.deletionOfText(key: key(Self.memberKey), at: UInt64(now), textId: 0x11),
+            ModerationClasses.entry.deletionOfFile(key: key(Self.memberKey), at: UInt64(now), fileId: key(Self.fileIdHex)),
+        ]))
+        XCTAssertTrue(text.isInvalidated, "the text the deletion names stayed")
+        XCTAssertTrue(file.isInvalidated, "the file the deletion names stayed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "the copy of the file stayed on the disk")
+        XCTAssertFalse(another.isInvalidated, "a text of the same id of another member went")
+        XCTAssertFalse(other.isInvalidated, "another text of the author went")
+        XCTAssertFalse(privately.isInvalidated, "a message private to the group went")
+        XCTAssertEqual(Set(removed.flatMap { $0.identifiers }), Set(gone), "the screens were not told of the rows")
+        XCTAssertEqual(Set(removed.flatMap { $0.eventKeys }), ["gt:00000011:" + Self.memberKey, "gf:" + Self.fileIdHex],
+                       "the notifications of the rows stayed")
+        XCTAssertEqual(Set(removed.flatMap { $0.chats }), [try XCTUnwrap(bed.chat.uniqueIdentifier)])
+        XCTAssertEqual(try lineCount(in: bed), lines, "a line was said (rule 35)")
+    }
+
+    /// A purge taken in an answer takes the messages of its author whose time as the chat shows it is at most its own,
+    /// a file's copy too; one taken at the moment of the action (bit 0) takes every one held, a later one too (rule 31).
+    /// A purge of our own key takes ours (rule 34); another member's messages stay.
+    func testAPurgeTakesUpToItsTimeInAnAnswerAndEveryMessageAtItsMoment() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        let early = try theirSyncedText("Early", textId: 0x21, author: Self.memberKey, at: now - 600, in: bed)
+        let late = try theirSyncedText("Late", textId: 0x22, author: Self.memberKey, at: now - 60, in: bed)
+        let (file, path) = try theirFile("early.jpg", fileIdHex: Self.fileIdHex, author: Self.memberKey, at: now - 500, in: bed)
+        let readers = try theirSyncedText("Read", textId: 0x23, author: Self.observerKey, at: now - 600, in: bed)
+        let ours = try XCTUnwrap(bed.realmManager.addGroupMessage(withText: "Ours", type: .normal, chat: bed.chat, peerId: 0,
+                                                                  peerName: "", messageId: 0x31))
+        XCTAssertTrue(ours.isOutgoing())
+        try watchRemoved()
+
+        // In an answer (no bit 0), up to five minutes ago.
+        let answer = ModerationClasses.entry.purge(key: key(Self.memberKey), at: UInt64(now) - 300)
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1,
+                   data: ModerationClasses.rules.entriesPacket(flags: 0, entries: [answer]))
+        XCTAssertTrue(groups.groupModerations.held(chatId: try XCTUnwrap(bed.chat.groupChatIdHex)).contains { $0.hex == answer.hex })
+        XCTAssertTrue(early.isInvalidated, "a message up to the purge's time stayed")
+        XCTAssertTrue(file.isInvalidated, "a file up to the purge's time stayed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "the copy of its file stayed on the disk")
+        XCTAssertFalse(late.isInvalidated, "a purge taken in an answer took a message after its time")
+
+        // At the moment of the action a later purge takes the rest.
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.purge(key: key(Self.memberKey), at: UInt64(now) - 200)]))
+        XCTAssertTrue(late.isInvalidated, "a purge at its moment left a message of its author")
+        XCTAssertFalse(ours.isInvalidated, "a purge of a member took ours")
+
+        // Ours, by a purge of our key.
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.purge(key: key(Self.selfKey), at: UInt64(now))]))
+        XCTAssertTrue(ours.isInvalidated, "a purge of our key left our message (rule 34)")
+        XCTAssertFalse(readers.isInvalidated, "another member's message went")
+        XCTAssertEqual(removed.count, 3, "the screens were not told once for each entry that took rows")
+    }
+
+    /// While a member is banned here nothing they send live is taken: a text, whose notification from a push preview
+    /// goes; an edit; a reaction; a file of one packet, which gets no row. What they wrote before the ban stays (rule
+    /// 32), and their own 01 42 of it is taken, with the copy of its file (Q16). Unbanned, all of it is taken again
+    /// (rule 33).
+    func testWhileAMemberIsBannedNothingTheySendLiveIsTakenButTheirOwnDelete() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        // Every file waits for a tap: its row comes at its offer.
+        let api = try self.api()
+        api.groupFileComesByItself = { _, _, _ in false }
+        let now = Date().timeIntervalSince1970
+        groups.tox(tox, groupMessage: "Before the ban", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x41)
+        let before = try XCTUnwrap(try row(withText: "Before the ban", in: bed), "the member's text did not come")
+        let (file, path) = try theirFile("before.jpg", fileIdHex: Self.fileIdHex, author: Self.memberKey, at: now - 30, in: bed)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 1)]))
+        XCTAssertTrue(groups.groupModerations.isBanned(key: Self.memberKey, chatId: try XCTUnwrap(bed.chat.groupChatIdHex)))
+        XCTAssertFalse(before.isInvalidated, "a ban took what the member wrote before it")
+        XCTAssertFalse(file.isInvalidated, "a ban took what the member sent before it")
+        try watchRemoved()
+
+        groups.tox(tox, groupMessage: "While banned", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x42)
+        XCTAssertNil(try row(withText: "While banned", in: bed), "a text of a member banned here was taken")
+        XCTAssertEqual(removed.last?.eventKeys, ["gt:00000042:" + Self.memberKey], "its notification stayed")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: editPacket(textId: 0x41, at: UInt32(now), text: "Edited while banned"))
+        XCTAssertEqual(before.messageText?.text, "Before the ban", "an edit of a member banned here was taken")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: reactionPacket(textId: 0x41, author: Self.memberKey, emoji: "👍", at: UInt32(now)))
+        XCTAssertNil(before.reactionsJSON, "a reaction of a member banned here was taken")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: singleFilePacket(fileIdHex: Self.whileFileIdHex, name: "while.jpg"))
+        XCTAssertEqual(try fileRowCount(Self.whileFileIdHex, in: bed), 0, "a file of a member banned here got a row")
+        XCTAssertEqual(removed.last?.eventKeys, ["gf:" + Self.whileFileIdHex], "its notification stayed")
+
+        // Their own 01 42 of their file from before the ban: taken, with its copy.
+        let fileRow = try XCTUnwrap(file.uniqueIdentifier)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2, data: deleteFilePacket(Self.fileIdHex))
+        XCTAssertTrue(file.isInvalidated, "their own 01 42 of a message of their own was not taken")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "their own 01 42 left the copy of the file (Q16)")
+        XCTAssertEqual(removed.last?.identifiers, [fileRow], "the screens were not told of their own 01 42")
+        XCTAssertEqual(removed.last?.eventKeys, ["gf:" + Self.fileIdHex], "the notification of the file stayed (Q16)")
+
+        // Unbanned: a text, an edit, a reaction and a file are taken again.
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.unban(key: key(Self.memberKey), at: UInt64(now))]))
+        groups.tox(tox, groupMessage: "After the unban", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x43)
+        XCTAssertNotNil(try row(withText: "After the unban", in: bed), "a text of a member unbanned was not taken")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: editPacket(textId: 0x41, at: UInt32(now) + 1, text: "Edited after the unban"))
+        XCTAssertEqual(before.messageText?.text, "Edited after the unban")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: reactionPacket(textId: 0x41, author: Self.memberKey, emoji: "👍", at: UInt32(now) + 1))
+        XCTAssertNotNil(before.reactionsJSON, "a reaction of a member unbanned was not taken")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2,
+                   data: singleFilePacket(fileIdHex: Self.afterFileIdHex, name: "after.jpg"))
+        XCTAssertEqual(try fileRowCount(Self.afterFileIdHex, in: bed), 1, "a file of a member unbanned got no row")
+    }
+
     // MARK: - The bed
 
     private func start(selfRole: OCTToxGroupRole) throws -> (GroupTestBed, PhotoTox, OCTSubmanagerGroupsImpl) {
@@ -326,5 +476,122 @@ final class GroupModerationStoreTests: XCTestCase {
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: nil) { [weak self] note in
             self?.told.append(note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String ?? "")
         })
+    }
+
+    /// What the screens and the notifications are told of messages that went (kOCTAutoDeleteDidRemoveMessagesNotification).
+    private func watchRemoved() throws {
+        let center = try XCTUnwrap(dataSource).managerGetNotificationCenter()
+        observers.append(center.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil, queue: nil) { [weak self] note in
+            self?.removed.append((identifiers: note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [],
+                                  eventKeys: note.userInfo?[kOCTAutoDeleteRemovedEventKeysKey] as? [String] ?? [],
+                                  chats: note.userInfo?[kOCTAutoDeleteRemovedChatsKey] as? [String] ?? []))
+        })
+    }
+
+    /// The rows of the bed's group whose text is `text`, of the app's copy of the class.
+    private func row(withText text: String, in bed: GroupTestBed) throws -> OCTMessageAbstract? {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let found = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND messageText.text == %@", try XCTUnwrap(bed.chat.uniqueIdentifier), text)))
+        XCTAssertLessThanOrEqual(found.count, 1, text)
+        return found.count == 0 ? nil : unsafeBitCast(found.object(at: 0) as AnyObject, to: OCTMessageAbstract.self)
+    }
+
+    /// How many rows of the bed's group hold the file of this id.
+    private func fileRowCount(_ fileIdHex: String, in bed: GroupTestBed) throws -> Int {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        return Int(try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
+            try XCTUnwrap(bed.chat.uniqueIdentifier), fileIdHex))).count)
+    }
+
+    /// How many lines the bed's group shows.
+    private func lineCount(in bed: GroupTestBed) throws -> Int {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        return Int(try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND groupSystemMessage == YES", try XCTUnwrap(bed.chat.uniqueIdentifier)))).count)
+    }
+
+    /// A member's text as the history of the group stores it, with its author's key.
+    private func theirSyncedText(_ text: String, textId: OCTToxMessageId, author: String, at time: TimeInterval,
+                                 in bed: GroupTestBed) throws -> OCTMessageAbstract {
+        return try XCTUnwrap(bed.realmManager.addGroupSyncedMessage(withText: text, type: .normal, chat: bed.chat, peerId: 2,
+                                                                    peerName: "Member", senderPubkeyHex: author,
+                                                                    messageId: textId, dateInterval: time))
+    }
+
+    /// A member's file that came live, as objcTox keeps one: its author's key and its id on the row, its copy in a
+    /// folder of the test inside the app's home.
+    private func theirFile(_ name: String, fileIdHex: String, author: String, at time: TimeInterval,
+                           in bed: GroupTestBed) throws -> (OCTMessageAbstract, String) {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GroupModerationStoreTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        folders.append(folder)
+        let path = folder.appendingPathComponent(name).path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data("abc".utf8)))
+        XCTAssertTrue(OCTSubmanagerGroupsImpl.removableFile(atPath: path, home: NSHomeDirectory()), "the copy is not in the home")
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = 3
+        file.fileType = .ready
+        file.groupMsgIdHashHex = fileIdHex.lowercased()
+        file.groupSenderPubkey = author.lowercased()
+        file.internalSetFilePath(path)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = try XCTUnwrap(bed.chat.uniqueIdentifier)
+        message.dateInterval = time
+        message.groupSenderPeerId = 2
+        message.messageFile = file
+        bed.realmManager.add(message)
+        XCTAssertFalse(message.isOutgoing())
+        return (message, path)
+    }
+
+    /// A 01 41 of the author: the message id, the time of the edit, the new words.
+    private func editPacket(textId: UInt32, at time: UInt32, text: String) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x41])
+        packet.append(bigEndian(textId))
+        packet.append(bigEndian(time))
+        packet.append(Data(text.utf8))
+        return packet
+    }
+
+    /// A 01 43 on a text: the anchor type 1, the text's id in 4 bytes and zeros to 32, its author's key, the time, the
+    /// action (1: add) and the emoji.
+    private func reactionPacket(textId: UInt32, author: String, emoji: String, at time: UInt32) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x43, 0x01])
+        packet.append(bigEndian(textId))
+        packet.append(Data(count: 28))
+        packet.append(key(author))
+        packet.append(bigEndian(time))
+        packet.append(contentsOf: [1, UInt8(emoji.utf8.count)])
+        packet.append(Data(emoji.utf8))
+        return packet
+    }
+
+    /// A file of one packet (01 11) in the TRIfA layout: its id, the time it was sent (none), its name in 255 bytes and
+    /// its bytes.
+    private func singleFilePacket(fileIdHex: String, name: String) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x11])
+        packet.append(key(fileIdHex))
+        packet.append(Data(count: 4))
+        var nameField = Data(name.utf8.prefix(254))
+        nameField.append(Data(count: 255 - nameField.count))
+        packet.append(nameField)
+        packet.append(Data("abc".utf8))
+        return packet
+    }
+
+    /// The author's own 01 42 of a file: the anchor type 2, the file's id and a time.
+    private func deleteFilePacket(_ fileIdHex: String) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x42, 0x02])
+        packet.append(key(fileIdHex))
+        packet.append(Data(count: 4))
+        return packet
+    }
+
+    private func bigEndian(_ value: UInt32) -> Data {
+        return withUnsafeBytes(of: value.bigEndian) { Data($0) }
     }
 }

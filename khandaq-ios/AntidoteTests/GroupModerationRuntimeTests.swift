@@ -6,12 +6,13 @@ import XCTest
 @testable import Antidote
 
 /**
- KHANDAQ (GRP-33, docs/GROUP-MODERATION.md sections 3 to 5 and 8): a group's moderation on a device
+ KHANDAQ (GRP-33, docs/GROUP-MODERATION.md sections 3 to 6 and 8): a group's moderation on a device
  (OCTGroupModerations), with toxcore, the clock and the rows of the profile played here (ModerationWorld): a manager's
- entries taken one by one and an ordinary member's dropped, the entries kept in a row of the profile, the state that goes
- to a peer that joins, the asks of a joiner and the answers of a manager with their pace, a banned peer that joins, a
- manager's action here with the removal of its ban as a step of its own, our own device banned or removed, the entries
- gone with their group, and the ban list. As Android's GroupModerationTest.
+ entries taken one by one and an ordinary member's dropped, what a deletion or a purge takes from the rows at the moment
+ of the action and any other way, the entries kept in a row of the profile, the state that goes to a peer that joins,
+ the asks of a joiner and the answers of a manager with their pace, a banned peer that joins, a manager's action here
+ with the removal of its ban as a step of its own, our own device banned or removed, the entries gone with their group,
+ and the ban list. As Android's GroupModerationTest.
  */
 final class GroupModerationRuntimeTests: XCTestCase {
     static let group = "5A6B7C8D9E0F5A6B7C8D9E0F5A6B7C8D9E0F5A6B7C8D9E0F5A6B7C8D9E0F5A6B"
@@ -42,7 +43,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
     // MARK: - What comes (rules 14, 15 and 20)
 
-    func testAManagersChangeIsHeldAndPassedOnByNobody() {
+    func testAManagersChangeIsHeldAppliedAtItsMomentAndPassedOnByNobody() {
         tox.peer(1, Self.moderator, .moderator)
         tox.peer(2, Self.user, .user)
         let deletion = ModerationClasses.entry.deletionOfText(key: key(Self.user), at: nowS, textId: 5)
@@ -50,18 +51,23 @@ final class GroupModerationRuntimeTests: XCTestCase {
         receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
 
         XCTAssertEqual(moderation.held(chatId: Self.group), sorted([deletion, purge]))
+        XCTAssertEqual(tox.applied, ["deletion 6666 moment", "purge 6666 moment"])
         XCTAssertEqual(tox.changed, [Self.group])
         XCTAssertTrue(tox.sent.isEmpty, "a member passes nothing on (rule 15)")
 
-        // The same again changes nothing.
+        // The same again changes nothing and takes nothing twice.
         receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
+        XCTAssertEqual(tox.applied.count, 2)
         XCTAssertEqual(tox.changed.count, 1)
 
-        // Taken another way (an answer, no bit 0), and a ban, as any entry.
+        // Taken another way (an answer, no bit 0), a purge takes what is up to its time (rule 31).
         receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast,
                                                          entries: [ModerationClasses.entry.purge(key: key(Self.user2), at: nowS)]))
+        XCTAssertEqual(tox.applied.dropFirst(2).first, "purge 7777 late")
+        // A ban takes nothing from the rows (rule 32).
         receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
                                                          entries: [ModerationClasses.entry.ban(key: key(Self.user2), at: nowS)]))
+        XCTAssertEqual(tox.applied.count, 3)
         XCTAssertEqual(moderation.held(chatId: Self.group).count, 4)
         XCTAssertEqual(tox.changed.count, 3)
         XCTAssertTrue(moderation.isBanned(key: Self.user2, chatId: Self.group))
@@ -273,6 +279,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
         receive(1, ModerationClasses.rules.entriesPacket(flags: 0, entries: [theirs[0]]))
         receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: [theirs[1]]))
         XCTAssertEqual(moderation.held(chatId: Self.group), theirs)
+        XCTAssertEqual(tox.applied, ["purge 7777 late"])
         // The founder's state is what is held now: nobody else is asked.
         tox.advance(30_000)
         XCTAssertEqual(tox.sent.count, 1)
@@ -387,7 +394,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
     // MARK: - An action made here (rules 1, 3, 8, 13, 23 and 43)
 
-    func testOurActionIsHeldAndSentToTheGroup18ToAPacketThenABanRemoves() {
+    func testOurActionIsHeldAppliedAndSentToTheGroup18ToAPacketThenABanRemoves() {
         tox.selfRole = .moderator
         tox.peer(2, Self.user, .user)
         let action = ModerationClasses.action.init()
@@ -416,6 +423,13 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertEqual(moderation.held(chatId: Self.group).count, 22)
         XCTAssertEqual(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group), moderation.held(chatId: Self.group),
                        "kept with the profile (rule 73)")
+        // What the deletions and the purge take from the rows here goes right after the action, not in it.
+        XCTAssertTrue(tox.applied.isEmpty)
+        tox.advance(0)
+        XCTAssertEqual(tox.applied.count, 21)
+        for applied in tox.applied {
+            XCTAssertTrue(applied.hasSuffix(" moment"), applied)
+        }
         XCTAssertTrue(moderation.isBanned(key: Self.user, chatId: Self.group))
         XCTAssertEqual(tox.changed, [Self.group])
         moderation.removeBanned(chatId: Self.group, action: action)
@@ -740,6 +754,9 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
     /// What went out and whom toxcore removed, in their order.
     var events: [String] = []
     private(set) var removed: [String] = []
+    /// What the deletions and the purges took from the rows here: the kind, the first 4 digits of the key, and whether
+    /// at the moment of the action.
+    private(set) var applied: [String] = []
     private(set) var left: [String] = []
     private(set) var changed: [String] = []
     private(set) var randomBounds: [UInt32] = []
@@ -867,6 +884,11 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
         events.append("removed \(peer)")
         gone(peer)
         return true
+    }
+
+    func moderationApply(entry: OCTGroupModerationEntry, chatId: String, moment: Bool) {
+        let kind = entry.kind == .purge ? "purge" : "deletion"
+        applied.append("\(kind) \(entry.keyHex.prefix(4))" + (moment ? " moment" : " late"))
     }
 
     func moderationLeave(chatId: String) {

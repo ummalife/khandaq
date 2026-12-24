@@ -475,6 +475,8 @@ FOUNDATION_EXPORT NSString *const kOCTGroupModerationSendBeforeRemoval;
 
 /// A text's anchor: its id in the first 4 bytes, 28 zero bytes after it.
 + (NSData *)textAnchorOfId:(uint32_t)textId NS_SWIFT_NAME(textAnchor(textId:));
+/// A file's anchor: its 32-byte id, from 64 hex digits of any case; nil for any other string, and for 32 zero bytes.
++ (nullable NSData *)fileAnchorOfHex:(nullable NSString *)fileIdHex NS_SWIFT_NAME(fileAnchor(hex:));
 /// The 74 bytes at `offset`: an entry, or why it is passed over (rules 18 and 20). Fewer than 74 bytes there: length.
 + (OCTGroupModerationEntryRead *)readEntry:(NSData *)data offset:(NSUInteger)offset NS_SWIFT_NAME(readEntry(_:offset:));
 
@@ -549,6 +551,20 @@ FOUNDATION_EXPORT NSString *const kOCTGroupModerationSendBeforeRemoval;
                                         time:(uint64_t)time
                                          now:(uint64_t)now
     NS_SWIFT_NAME(admits(store:author:anchorKind:anchor:way:what:time:now:));
+/**
+ * Rules 30, 31 and 34: whether an entry takes a message of the group held here, ours too, by what its row keeps: its
+ * author's key (64 hex digits of any case; nil, or any other string, for a row that kept none), the id of its text (0
+ * for a file), the id of its file in hex (nil for a text), and its time on this device in seconds, as the chat shows it.
+ * A deletion takes the text of its key that its id names, and the file of its id whose row keeps its key or none; a
+ * purge every message of its key, at the moment of the action (`moment`), else those whose time is at most its `at`; a
+ * ban and an unban take none (rule 32).
+ */
++ (BOOL)entry:(OCTGroupModerationEntry *)entry
+    takesRowOfAuthor:(nullable NSString *)author
+              textId:(uint32_t)textId
+           fileIdHex:(nullable NSString *)fileIdHex
+                time:(uint64_t)time
+              moment:(BOOL)moment NS_SWIFT_NAME(takes(_:author:textId:fileIdHex:time:moment:));
 
 // ---- how the entries travel (section 5) ----
 

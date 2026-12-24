@@ -12,16 +12,21 @@ import XCTest
  anything else of its event (rules 39 and 42), the joins that a ban refuses (rule 40), the line gone with a join again
  and with the chat, the entries gone with a group deleted and kept with one left keeping its history (rule 74), none of
  it in a backup (rule 75), and what the submanager does for the moderation: the removal, the leave and a member's role.
- And the founder's word (section 10.2): a friend's packet 162 of why 06, 07 or 08 handed to OCTGroupFounderWord
- between member proof and the invitations, with toxcore's length; member proof's answers and a contact gone offline,
- the joins of a peer and our own, and a group left or deleted, each reaching the word; and what the submanager does
- for it. As Android's GroupModerationWiringTest and the wiring of its GroupFounderWordTest.
+ What the entries take and keep out (rules 30, 32 and 36, Q16): a text, a file, an edit and a reaction that come live
+ asked of before anything tells of them, the author's own 01 42 not, and the rows that a deletion, a purge or that
+ 01 42 takes going as a message whose end came goes. And the founder's word (section 10.2): a friend's packet 162 of
+ why 06, 07 or 08 handed to OCTGroupFounderWord between member proof and the invitations, with toxcore's length; member
+ proof's answers and a contact gone offline, the joins of a peer and our own, and a group left or deleted, each
+ reaching the word; and what the submanager does for it. As Android's GroupModerationWiringTest, the live part of its
+ GroupModerationFiltersWiringTest and the wiring of its GroupFounderWordTest.
  */
 final class GroupModerationWiringTests: XCTestCase {
     private static let groups = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
     private static let realm = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
     private static let tox = "local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m"
     private static let delegate = "local_pod_repo/objcTox/Classes/Public/Wrapper/OCTToxDelegate.h"
+    private static let fileTransfer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.m"
+    private static let fileTransferHeader = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.h"
 
     func testBothPacketPathsHandTheModerationOnAfterTheHiddenListAndBeforeTheBlockCheck() throws {
         let impl = try Self.source(Self.groups)
@@ -180,6 +185,146 @@ final class GroupModerationWiringTests: XCTestCase {
         XCTAssertEqual(changed, "{\n    [self hiddenListChangedOfChatId:chatId];")
         let made = try XCTUnwrap(Self.body(of: "- (OCTGroupModerations *)groupModerations\n", in: impl))
         XCTAssertTrue(made.contains("_groupModerations = [[OCTGroupModerations alloc] initWithPlatform:self];"), made)
+    }
+
+    // MARK: - What the entries take and keep out (rules 30, 32 and 36, Q16)
+
+    /// A text that comes live is asked of after the block check and the notice of a large file, as Android asks of it,
+    /// and before anything tells of it: the chat, toxcore's pace, the member's presence, its row and its receipt; the
+    /// notification its push preview showed goes. A message private to the group is no message of the group.
+    func testATextThatComesLiveIsCheckedBeforeAnythingTellsOfIt() throws {
+        let impl = try Self.source(Self.groups)
+        let live = try XCTUnwrap(Self.body(of: "  messageId:(uint32_t)messageId\n       held:(BOOL)held\n   textAtMs:(int64_t)textAtMs\n",
+                                           in: impl))
+        Self.assertBareInOrder(live, [
+            "if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) { return; }",
+            "NSInteger (^fate)(OCTChat *, NSString *, NSString *, int64_t, BOOL, BOOL) = self.largeFileNoticeFate;",
+            "if (! [self.groupModerations admitsLiveOfChatId:[tox groupChatIdHexForGroupNumber:groupNumber error:nil]"
+                + " author:senderPubkeyHex what:kOCTGroupModerationWhatMessage anchor:[OCTGroupModeration textAnchorOfId:messageId]]) {"
+                + " [OCTAutoDeleteBook postRefusedEvent:[OCTPushPreview groupTextEventKeyWithMessageId:messageId"
+                + " senderPeerKeyHex:senderPubkeyHex] center:[self.dataSource managerGetNotificationCenter]]; return; }",
+            "if (! chat) {", "[self holdPaceForGroupText:message",
+            "[self noteGroupLiveTextInChat:chat peerId:peerId publicKeyHex:senderPubkeyHex];",
+            "OCTMessageAbstract *stored = [realmManager addGroupMessageWithText:message",
+            "[self.histSync sendDeliveryReceiptForMessageId:messageId",
+        ], "a text that comes live")
+        let privately = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox groupPrivateMessage:(NSString *)message\n", in: impl))
+        XCTAssertFalse(privately.contains("groupModerations"), "a message private to the group was asked of")
+    }
+
+    /// A file that comes live is asked of by the member that sends it, before its assembly: a file of one packet and a
+    /// BEGIN keep nothing, no row and no transfer, after the notice of v2 its BEGIN names and before a source or the
+    /// downloads rule is asked; and one whole that has no row, taken while it came, has its copy go. The notification
+    /// its push preview showed goes.
+    func testAFileThatComesLiveIsCheckedByItsSenderBeforeItsAssemblyAndAtItsEnd() throws {
+        let transfer = try Self.source(Self.fileTransfer)
+        let packet = try XCTUnwrap(Self.body(of: "- (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber\n", in: transfer))
+        Self.assertBareInOrder(packet, [
+            "named(groupNumber, peerPublicKeyHex, begin.noticeHash);",
+            "if ((pkt == kOCTNgcPktFileSingle || pkt == kOCTNgcPktFileBegin)"
+                + " && [self keepsOutFileData:data groupNumber:groupNumber peerPublicKeyHex:peerPublicKeyHex]) { return; }",
+            "sourced = [self sourcedFileOfBeginData:data",
+            "! [self takesBeginData:data", "! [self takesSingleData:data", "dispatch_async(self.sendQueue, ^{",
+        ], "a file of one packet and a BEGIN")
+        let keeps = try XCTUnwrap(Self.body(of: "- (BOOL)keepsOutFileData:(NSData *)data\n", in: transfer))
+        Self.assertBareInOrder(keeps, [
+            "BOOL (^keptOut)(uint32_t, NSString *, NSString *) = self.incomingKeptOutBlock;",
+            "if (! keptOut || data.length < 40) { return NO; }",
+            "NSString *msgIdHex = [OCTTox binToHexString:(uint8_t *)data.bytes + 8 length:32];",
+            "if (! keptOut(groupNumber, peerPublicKeyHex, msgIdHex)) { return NO; }", "return YES;",
+        ], "by the member that sends it")
+        XCTAssertTrue(Self.bare(try Self.source(Self.fileTransferHeader)).contains(Self.bare(
+            "@property (atomic, copy, nullable) BOOL (^incomingKeptOutBlock)"
+                + " (uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *msgIdHex);")))
+
+        let impl = try Self.source(Self.groups)
+        Self.assertBareInOrder(impl, [
+            "self.fileTransfer.incomingTakesFileBlock = ^BOOL (uint32_t groupNumber,",
+            "self.fileTransfer.incomingKeptOutBlock = ^BOOL (uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {"
+                + " __strong typeof(weakSelf) self = weakSelf; return self"
+                + " && [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber author:senderPublicKeyHex msgIdHex:msgIdHex]; };",
+        ], "the block the transfer asks")
+        let kept = try XCTUnwrap(Self.body(of: "- (BOOL)moderationKeepsOutLiveGroupFileWithGroupNumber:(uint32_t)groupNumber\n", in: impl))
+        Self.assertBareInOrder(kept, [
+            "if ([self.groupModerations admitsLiveOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber] author:author"
+                + " what:kOCTGroupModerationWhatFile anchor:[OCTGroupModeration fileAnchorOfHex:msgIdHex]]) { return NO; }",
+            "[OCTAutoDeleteBook postRefusedEvent:[OCTPushPreview groupFileEventKeyWithMsgIdHex:msgIdHex]"
+                + " center:[self.dataSource managerGetNotificationCenter]];",
+            "return YES;",
+        ], "a file kept out")
+        let complete = try XCTUnwrap(Self.body(of: "- (void)handleIncomingGroupFileCompleteWithGroupNumber:(uint32_t)groupNumber\n",
+                                               in: impl))
+        Self.assertBareInOrder(complete, [
+            "BOOL handled = [realmManager markGroupIncomingFileReadyInChat:chat",
+            "if ([self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber author:senderPublicKeyHex msgIdHex:msgIdHex]) {"
+                + " [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil]; return; }",
+            "if ([realmManager groupReadyFileDuplicateExistsInChat:chat fileName:fileName fileSize:fileSize]) {",
+            "OCTMessageAbstract *completeMessage = [realmManager addGroupMessageWithFileName:fileName",
+        ], "a file whole with no row")
+        XCTAssertEqual(Self.count("moderationKeepsOutLiveGroupFileWithGroupNumber:", in: impl), 3,
+                       "its method, the block and the end alone")
+    }
+
+    /// An edit and a reaction are asked of live, by their author, before they change a row; the author's own delete
+    /// is taken as today, banned or not (rule 32).
+    func testAnEditAndAReactionAreCheckedLiveAndTheAuthorsOwnDeleteIsNot() throws {
+        let impl = try Self.source(Self.groups)
+        let edit = try XCTUnwrap(Self.body(of: "- (BOOL)handleIncomingGroupEditPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber\n",
+                                           in: impl))
+        Self.assertBareInOrder(edit, [
+            "if (peerName.length == 0 && senderPubkey.length == 0) { return YES; }",
+            "if (! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex author:senderPubkey"
+                + " what:kOCTGroupModerationWhatEdit anchor:nil]) { return YES; }",
+            "OCTMessageAbstract *found = [self groupTextRowForRetractionInResults:",
+            "[m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];",
+        ], "an edit")
+        let reaction = try XCTUnwrap(Self.body(of: "- (BOOL)handleIncomingGroupReactionPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber\n",
+                                               in: impl))
+        Self.assertBareInOrder(reaction, [
+            "if (reactorHex.length == 0) { return YES; }",
+            "if (! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex author:reactorHex"
+                + " what:kOCTGroupModerationWhatReaction anchor:nil]) { return YES; }",
+            "NSString *oldJson = found.reactionsJSON;", "msg.reactionsJSON = newJson;",
+        ], "a reaction")
+        let delete = try XCTUnwrap(Self.body(of: "- (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber\n",
+                                             in: impl))
+        XCTAssertFalse(delete.contains("groupModerations"), "their 01 42 of a message of their own was asked of")
+        XCTAssertEqual(Self.count("[self.groupModerations admitsLiveOfChatId:", in: impl), 4,
+                       "a text, an edit, a reaction and a file alone")
+    }
+
+    /// What a deletion or a purge takes goes as a message at its end goes, and so does what the author's own 01 42
+    /// takes (Q16): the copy of a file, its transfer and the mark against a serve, then the screens and the
+    /// notifications are told by the events the app keyed them with, read before the rows go.
+    func testWhatADeletionAPurgeAndTheAuthorsOwnDeleteTakeGoesAsAtItsEnd() throws {
+        let impl = try Self.source(Self.groups)
+        let delete = try XCTUnwrap(Self.body(of: "- (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber\n",
+                                             in: impl))
+        Self.assertBareInOrder(delete, ["if (found) {", "[self removeGroupMessagesGoneHere:@[found] inChat:chat];"],
+                               "the author's own 01 42")
+        XCTAssertFalse(delete.contains("removeMessages:"), "the row of a 01 42 went with its file left on the disk")
+        let apply = try XCTUnwrap(Self.body(of: "- (void)moderationApplyEntry:(OCTGroupModerationEntry *)entry\n", in: impl))
+        Self.assertBareInOrder(apply, [
+            "OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];",
+            "[self groupRowsTakenByModerationEntry:entry inChat:chat moment:moment]",
+            "[self removeGroupMessagesGoneHere:rows inChat:chat];",
+        ], "a deletion or a purge")
+        let gone = try XCTUnwrap(Self.body(of: "- (void)removeGroupMessagesGoneHere:(NSArray<OCTMessageAbstract *> *)messages\n",
+                                           in: impl))
+        Self.assertBareInOrder(gone, [
+            "NSString *eventKey = kqGroupRowEventKey(message);",
+            "[self removeGroupMessagesAtTheirEnd:rows inChat:chat];",
+            "postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification",
+            "kOCTAutoDeleteRemovedIdentifiersKey : identifiers,", "kOCTAutoDeleteRemovedEventKeysKey : eventKeys,",
+        ], "the event keys read before the rows go, the screens told after")
+        // The event of a row as the app keys its notification (NotificationCoordinator eventKey(of:)).
+        let key = try XCTUnwrap(Self.body(of: "static NSString *_Nullable kqGroupRowEventKey(OCTMessageAbstract *message)\n", in: impl))
+        Self.assertBareInOrder(key, [
+            "if (message.groupPrivateMessage || message.groupHistorySync || message.groupSystemMessage) { return row; }",
+            "return [OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)message.messageText.messageId"
+                + " senderPeerKeyHex:kqGroupTextRowAuthorKey(message)] ?: row;",
+            "return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex] ?: row;",
+        ], "the event of a row")
     }
 
     // MARK: - The founder's word (section 10.2)
@@ -364,5 +509,16 @@ final class GroupModerationWiringTests: XCTestCase {
 
     private static func count(_ part: String, in text: String) -> Int {
         return text.components(separatedBy: part).count - 1
+    }
+
+    /// The text without its white space.
+    private static func bare(_ text: String) -> String {
+        return text.components(separatedBy: .whitespacesAndNewlines).joined()
+    }
+
+    /// assertInOrder of the parts in the text, both without their white space.
+    private static func assertBareInOrder(_ text: String, _ parts: [String], _ what: String,
+                                          file: StaticString = #filePath, line: UInt = #line) {
+        assertInOrder(bare(text), parts.map { bare($0) }, what, file: file, line: line)
     }
 }

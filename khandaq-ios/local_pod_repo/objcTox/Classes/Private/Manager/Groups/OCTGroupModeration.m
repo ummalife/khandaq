@@ -892,6 +892,11 @@ static BOOL OCTGroupModerationIsPacket(NSData *data, uint8_t packetId)
     return anchor;
 }
 
++ (nullable NSData *)fileAnchorOfHex:(nullable NSString *)fileIdHex
+{
+    return nil;
+}
+
 + (OCTGroupModerationEntryRead *)readEntry:(NSData *)data offset:(NSUInteger)offset
 {
     if (offset > data.length || data.length - offset < kOCTGroupModerationEntryLength) {
@@ -1237,6 +1242,16 @@ static BOOL OCTGroupModerationIsPacket(NSData *data, uint8_t packetId)
         return [OCTGroupModerationAdmit admitted:NO reason:kOCTGroupModerationByBan];
     }
     return [OCTGroupModerationAdmit admitted:YES reason:nil];
+}
+
++ (BOOL)entry:(OCTGroupModerationEntry *)entry
+    takesRowOfAuthor:(nullable NSString *)author
+              textId:(uint32_t)textId
+           fileIdHex:(nullable NSString *)fileIdHex
+                time:(uint64_t)time
+              moment:(BOOL)moment
+{
+    return NO;
 }
 
 #pragma mark - How the entries travel (section 5)

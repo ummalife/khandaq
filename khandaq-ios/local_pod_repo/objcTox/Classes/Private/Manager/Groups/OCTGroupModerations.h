@@ -40,6 +40,10 @@ NS_ASSUME_NONNULL_BEGIN
     NS_SWIFT_NAME(moderationSend(peer:group:packet:));
 /// toxcore's removal of a member it lists (rules 8 and 28).
 - (BOOL)moderationRemovePeer:(uint32_t)peerId group:(uint32_t)groupNumber NS_SWIFT_NAME(moderationRemove(peer:group:));
+/// What a deletion or a purge takes from this device's rows (rules 30, 31 and 34); `moment`: taken at the moment of the
+/// action, ours or with bit 0.
+- (void)moderationApplyEntry:(OCTGroupModerationEntry *)entry chatId:(NSString *)chatId moment:(BOOL)moment
+    NS_SWIFT_NAME(moderationApply(entry:chatId:moment:));
 /// Our own device leaves the group and keeps it as a group that we left, its line kept already (rule 39).
 - (void)moderationLeaveChatId:(NSString *)chatId NS_SWIFT_NAME(moderationLeave(chatId:));
 /// The line kept with the chat of the group (rules 39 and 40); nil for none.
@@ -59,8 +63,9 @@ NS_ASSUME_NONNULL_BEGIN
  * the packets `02 6F` and `02 70` as they come (both packet paths of the groups submanager, before the check of an
  * observer), the entries held for each group (rules 11, 16 and 73), the state that goes to a peer that joins and the
  * ban to a banned peer that joins, with its removal (rules 24 and 28), the asks of a joiner and the answers of a manager
- * (rules 25 to 27), a manager's action here (rules 8, 23 and 43), and our own device removed or banned (rules 39 to 41).
- * The same as Android's GroupModeration.java.
+ * (rules 25 to 27), a manager's action here (rules 8, 23 and 43), what a deletion or a purge takes from the rows here and
+ * what the entries keep out (rules 30 to 37), and our own device removed or banned (rules 39 to 41). The same as
+ * Android's GroupModeration.java.
  *
  * The entries of a group are one row of the profile (OCTNgcKeyValue): `kqmod_`, then the group's chat id (toxcore's
  * 32-byte chat id as 64 hex digits) in upper case, as `kqhl_` of the hidden list; its value is the entries held, 74
@@ -110,6 +115,35 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)lineForChatId:(nullable NSString *)chatId NS_SWIFT_NAME(line(chatId:));
 /// Rule 40: a join of the group is refused while it is kept with the line of a ban.
 - (BOOL)refusesJoinOfChatId:(nullable NSString *)chatId NS_SWIFT_NAME(refusesJoin(chatId:));
+
+// ---- what the entries keep out (rules 32, 36 and 37) ----
+
+/**
+ * Rules 32 and 36: whether a message of the group by `author` that comes live is taken: a text by its anchor
+ * (OCTGroupModeration textAnchorOfId:), a file by its anchor (fileAnchorOfHex:), an edit or a reaction with none. Its
+ * time is now on this device, and while its author is banned here none of it is taken. The author's delete of a message
+ * of their own always is. A message of no group, and one whose author has no key, always is; an anchor that is not 32
+ * bytes, or 32 zero bytes, names nothing.
+ */
+- (BOOL)admitsLiveOfChatId:(nullable NSString *)chatId
+                    author:(nullable NSString *)author
+                      what:(NSString *)what
+                    anchor:(nullable NSData *)anchor NS_SWIFT_NAME(admitsLive(chatId:author:what:anchor:));
+/// Rule 36: whether a message of the group by `author` that a way of history brings is stored, at the time its author's
+/// app wrote for it (`timeMs`), taken as it comes.
+- (BOOL)admitsHistoryOfChatId:(nullable NSString *)chatId
+                       author:(nullable NSString *)author
+                         what:(NSString *)what
+                       anchor:(nullable NSData *)anchor
+                       timeMs:(int64_t)timeMs NS_SWIFT_NAME(admitsHistory(chatId:author:what:anchor:timeMs:));
+/// Rule 37: whether a row of the group held here is served, by any way of history: none for which rule 36 holds, even
+/// one stored before its entry came, at its time as the chat shows it (`timeMs`). A message private to the group is no
+/// message of the group: it is not asked of.
+- (BOOL)servesOfChatId:(nullable NSString *)chatId
+                author:(nullable NSString *)author
+                  what:(NSString *)what
+                anchor:(nullable NSData *)anchor
+                timeMs:(int64_t)timeMs NS_SWIFT_NAME(serves(chatId:author:what:anchor:timeMs:));
 
 // ---- an action made here ----
 

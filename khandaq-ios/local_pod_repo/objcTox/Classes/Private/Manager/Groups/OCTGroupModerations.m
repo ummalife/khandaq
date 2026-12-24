@@ -274,6 +274,34 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
     return upper ? [self viewOfChatId:upper].bans : @[];
 }
 
+#pragma mark - What the entries keep out (rules 32, 36 and 37)
+
+- (BOOL)admitsLiveOfChatId:(nullable NSString *)chatId
+                    author:(nullable NSString *)author
+                      what:(NSString *)what
+                    anchor:(nullable NSData *)anchor
+{
+    return YES;
+}
+
+- (BOOL)admitsHistoryOfChatId:(nullable NSString *)chatId
+                       author:(nullable NSString *)author
+                         what:(NSString *)what
+                       anchor:(nullable NSData *)anchor
+                       timeMs:(int64_t)timeMs
+{
+    return YES;
+}
+
+- (BOOL)servesOfChatId:(nullable NSString *)chatId
+                author:(nullable NSString *)author
+                  what:(NSString *)what
+                anchor:(nullable NSData *)anchor
+                timeMs:(int64_t)timeMs
+{
+    return YES;
+}
+
 #pragma mark - The packets (rules 14, 20, 21, 25 and 27)
 
 - (void)packet:(NSData *)data groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId

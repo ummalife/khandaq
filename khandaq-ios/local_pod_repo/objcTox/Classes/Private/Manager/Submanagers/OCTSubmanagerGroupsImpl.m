@@ -15736,6 +15736,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return removed;
 }
 
+- (void)moderationApplyEntry:(OCTGroupModerationEntry *)entry
+                      chatId:(NSString *)chatId
+                      moment:(BOOL)moment
+{
+}
+
 /// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq
 /// Community included.
 - (void)moderationLeaveChatId:(NSString *)chatId

@@ -12,8 +12,14 @@
 
 #pragma mark -  Class methods
 
+/// KHANDAQ (task 48 B, 24.12.2026): messageId, the id of a text, is indexed too. Whether a group keeps a text of an id
+/// (the dedup of every text that comes in, #114) compared the id of each text of its chat, to answer no for a new text;
+/// now -[OCTRealmManager anyTextHasMessageId:] answers that through the index first. No version of the schema goes
+/// with it, as with the index of the chat of a message (OCTMessageAbstract): an index needs no migration, so Realm adds
+/// it as it opens a profile of the same version, and a build without it takes it off the same way
+/// (OldProfileMigrationTests).
 + (NSArray *)indexedProperties {
-    return @[@"msgv3HashHex", @"isDelivered", @"sentPush"];
+    return @[@"msgv3HashHex", @"isDelivered", @"sentPush", @"messageId"];
 }
 
 #pragma mark -  Public

@@ -88,6 +88,8 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the videos of members asked for before their bytes; a screen reader
     /// hears when one is all here, while its bubble is on the screen. None opens by itself.
     fileprivate let videosAskedFor = TheirVideosAskedFor()
+    /// KHANDAQ (task 48): the heights the log guesses for its rows, as they were shown or as their words take them.
+    fileprivate let rowHeights = AirRowHeights(tiles: true)
     var visibleMessages: Int
     fileprivate var showsSystemMessages: Bool
     /// KHANDAQ (GRP-09): the members whose rows the log leaves out now (AirHiddenMembers).
@@ -2000,6 +2002,14 @@ extension ChatGroupController: UITableViewDelegate {
         return daySeparatorFormatter.relativeString(from: message.date())
     }
 
+    /// KHANDAQ (task 48): a row's height as it was shown, or as its words take it (AirRowHeights), so the log lays out
+    /// the rows its screen holds and not those one guess for all puts there.
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        return rowHeights.height(ofRow: indexPath.row, in: tableView) {
+            self.messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message
+        }
+    }
+
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         // KHANDAQ (TF 143032): a row the source no longer has takes no room until the table is told (cellForRowAt).
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
@@ -2215,12 +2225,15 @@ extension ChatGroupController: UITableViewDelegate {
             return
         }
         arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
+        rowHeights.note(cell.bounds.height, of: entry.message.uniqueIdentifier, in: tableView)
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
         (cell as? ChatGenericFileCell)?.displayChanged(true)
     }
 
-    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine).
+    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine). KHANDAQ (task 48): the
+    /// row keeps the height it goes off the screen at.
     func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.note(cell.bounds.height, of: drawnMessageId(of: cell), in: tableView)
         (cell as? ChatGenericFileCell)?.displayChanged(false)
     }
 

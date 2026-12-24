@@ -227,6 +227,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var statusMemory: [String: AirEntryStatus] = [:]
     /// The messages that rise into the log as their rows appear.
     fileprivate let arrivals = AirArrivals()
+    /// KHANDAQ (task 48): the heights the log guesses for its rows, as they were shown or as their words take them.
+    fileprivate let rowHeights = AirRowHeights(tiles: false)
     fileprivate var wasFriendOnline: Bool?
     /// KHANDAQ (0.2.57): the person's seen watermark the marks were last drawn with.
     fileprivate var shownSeenWatermark: TimeInterval?
@@ -1828,6 +1830,14 @@ extension ChatPrivateController: UITableViewDelegate {
         return AirDayMark.text(for: shown, now: now, locale: AppLanguage.locale, calendar: calendar)
     }
 
+    /// KHANDAQ (task 48): a row's height as it was shown, or as its words take it (AirRowHeights), so the log lays out
+    /// the rows its screen holds and not those one guess for all puts there.
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        return rowHeights.height(ofRow: indexPath.row, in: tableView) {
+            self.messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message
+        }
+    }
+
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         tableReadMessageCount = messages.count
         // KHANDAQ (TF 143032): a row the log no longer has takes no room until the table is told (cellForRowAt).
@@ -2189,8 +2199,10 @@ extension ChatPrivateController: UITableViewDelegate {
         return result
     }
 
-    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine).
+    /// KHANDAQ (task 14, part 2): a file under way off screen runs no clock (AirTransferLine). KHANDAQ (task 48): the
+    /// row keeps the height it goes off the screen at.
     func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.note(cell.bounds.height, of: drawnMessageId(of: cell), in: tableView)
         (cell as? ChatGenericFileCell)?.displayChanged(false)
     }
 
@@ -2205,6 +2217,7 @@ extension ChatPrivateController: UITableViewDelegate {
             return
         }
         arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
+        rowHeights.note(cell.bounds.height, of: entry.message.uniqueIdentifier, in: tableView)
 
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
         (cell as? ChatGenericFileCell)?.displayChanged(true)

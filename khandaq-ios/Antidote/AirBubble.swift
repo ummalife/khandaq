@@ -244,6 +244,144 @@ enum AirLogJump {
     }
 }
 
+/// KHANDAQ (task 48): the heights a log guesses for its rows before it lays them out. A row shown keeps the height it
+/// stood at, by the id of its message, so a log read again does not guess it anew and stands still as it is scrolled
+/// back; another is guessed by the length of its words, which are never laid out for it: the characters a line of its
+/// bubble takes, its line breaks and the paddings. With one guess for every row, the table laid out and drew fifteen
+/// rows of long texts and more as a chat opened, each as tall as its words, though one or two filled the screen; and
+/// a jump far up, to a quote or to the first unread message, landed short of its row.
+final class AirRowHeights {
+    /// The rows from the newest that are guessed by their words: the table asks the guess of every row of the log as
+    /// it reads it, and a log loaded far back holds thousands of them. A row past these is not read: it takes the guess
+    /// of a line of text.
+    static let guessedRows = 1_000
+    /// The heights kept at most: past it they all go, and are kept again as the rows are guessed and shown.
+    static let keptAtMost = AirKeptRowHeights.keptAtMost
+    /// The share of the characters that fit a line that a line of words is guessed to hold: a word that does not fit
+    /// goes on the next line, and leaves the end of its own empty.
+    static let filledShare: CGFloat = 0.9
+
+    /// What the heights kept were taken at: the width of the log, the text size of the system and the text settings.
+    private struct Frame: Equatable {
+        let width: CGFloat
+        let category: UIContentSizeCategory
+        let text: AppearanceText
+        let bold: Bool
+    }
+
+    /// Whether the bubbles of others leave room for the tiles of their authors (a group).
+    private let tiles: Bool
+    private var frame: Frame?
+    /// KHANDAQ (task 48): by the ids of their messages, above zero only (AirKeptRowHeights).
+    private var heights = AirKeptRowHeights()
+    /// At `frame`: how wide the words of a bubble of ours and of one of another may be, the height of their line and
+    /// the width of a character of them.
+    private var ownWidth: CGFloat = 0
+    private var otherWidth: CGFloat = 0
+    private var line: CGFloat = 0
+    private var character: CGFloat = 0
+
+    init(tiles: Bool) {
+        self.tiles = tiles
+    }
+
+    /// The height to guess for the row `row` of `tableView`, which shows `message`; asked for a row of `guessedRows`
+    /// only.
+    func height(ofRow row: Int, in tableView: UITableView, message messageOfRow: () -> OCTMessageAbstract?) -> CGFloat {
+        guard row >= 0, row < AirRowHeights.guessedRows else {
+            return AirBubbleMetrics.estimatedRowHeight
+        }
+        return autoreleasepool {
+            self.take(tableView)
+            guard let message = messageOfRow(), !message.isInvalidated, let id = message.uniqueIdentifier else {
+                return AirBubbleMetrics.estimatedRowHeight
+            }
+            if let known = self.heights.height(of: id) {
+                return known
+            }
+            let guess = self.guess(message)
+            self.heights.keep(guess, of: id)
+            return guess
+        }
+    }
+
+    /// The row of the message `id` stands `height` tall in `tableView`: as it is shown, or as it goes off the screen.
+    /// A row that stands no height keeps none (AirKeptRowHeights).
+    func note(_ height: CGFloat, of id: String?, in tableView: UITableView) {
+        guard let id = id else {
+            return
+        }
+        take(tableView)
+        heights.keep(height, of: id)
+    }
+
+    /// How many lines `words` take at `perLine` characters a line, each of its paragraphs one at least.
+    static func lines(of words: String, perLine: Int) -> Int {
+        let perLine = max(perLine, 1)
+        var lines = 0
+        var paragraph = 0
+        for unit in words.utf16 {
+            if unit == 0x0A {
+                lines += max(1, (paragraph + perLine - 1) / perLine)
+                paragraph = 0
+            }
+            else {
+                paragraph += 1
+            }
+        }
+        return lines + max(1, (paragraph + perLine - 1) / perLine)
+    }
+
+    /// The guess for a row of `lines` lines `line` tall: the guess of a line of text, and a line more for each other.
+    static func height(lines: Int, line: CGFloat) -> CGFloat {
+        return AirBubbleMetrics.estimatedRowHeight + CGFloat(max(lines, 1) - 1) * line
+    }
+
+    private func guess(_ message: OCTMessageAbstract) -> CGFloat {
+        guard let words = message.messageText?.text, !words.isEmpty, character > 0 else {
+            return AirBubbleMetrics.estimatedRowHeight
+        }
+        let width = message.isOutgoing() ? ownWidth : otherWidth
+        let perLine = Int((width / character * AirRowHeights.filledShare).rounded(.down))
+        guard perLine > 0 else {
+            return AirBubbleMetrics.estimatedRowHeight
+        }
+        return AirRowHeights.height(lines: AirRowHeights.lines(of: words, perLine: perLine), line: line)
+    }
+
+    /// The heights kept go once the log is of another width, or its text of another size or type.
+    private func take(_ tableView: UITableView) {
+        let shown = tableView.bounds.width
+        // Before the log has its width: the window's, or the screen's before it is in a window.
+        let width = shown > 0 ? shown : (tableView.window?.bounds.width ?? UIScreen.main.bounds.width)
+        let now = Frame(width: width, category: UIApplication.shared.preferredContentSizeCategory,
+                        text: ThemeAppearance.text, bold: KQTypeScale.boldText())
+        guard now != frame else {
+            return
+        }
+        frame = now
+        heights.removeAll()
+        let font = KQTypeScale.messageFont(now.text, traits: tableView.traitCollection)
+        line = font.lineHeight * (now.text.spacing == .normal ? 1 : KQTypeScale.lineMultiple(now.text.spacing))
+        character = AirRowHeights.characterWidth(of: font)
+        let tablet = UIDevice.current.userInterfaceIdiom == .pad
+        let wordsWidth = { (side: AirBubbleSide) -> CGFloat in
+            let row = AirBubbleRow(logWidth: width, side: side, hasTile: self.tiles, rightToLeft: false, tablet: tablet,
+                                   category: now.category)
+            return max(0, row.widest - 2 * AirBubbleMetrics.paddingX)
+        }
+        ownWidth = wordsWidth(.own)
+        otherWidth = wordsWidth(.other)
+    }
+
+    /// The width of a character of `font` on average, over a line of words and the spaces between them; measured once
+    /// for a frame.
+    private static func characterWidth(of font: UIFont) -> CGFloat {
+        let sample = "The quick brown fox jumps over the lazy dog, and the dog sleeps on in the sun. " as NSString
+        return sample.size(withAttributes: [.font: font]).width / CGFloat(sample.length)
+    }
+}
+
 /// The paddings and the gaps of the bubbles.
 enum AirBubbleMetrics {
     /// From the sides of a bubble to what it holds.

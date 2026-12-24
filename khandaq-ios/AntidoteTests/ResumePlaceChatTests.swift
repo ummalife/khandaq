@@ -11,8 +11,10 @@ import XCTest
 /// a message that went gives its place to the one before; unread messages and a message to go to come first; a group
 /// of 10 000 messages opens 5 000 back with its window reaching the place and not the whole history; a chat that goes
 /// takes its place along; the down button counts the new messages of others below, says it, and hides in Select and in
-/// a search; a message sent from above the end puts the log at its end. Each screen is the app's own, on a profile of
-/// the test's own, in a window of the size of a phone.
+/// a search; a message sent from above the end puts the log at its end. A chat and a group of long texts make the cells
+/// of the rows in view only, and open at their newest message, at their place, at a quoted text far up and at their
+/// first unread text (task 48). Each screen is the app's own, on a profile of the test's own, in a window of the size
+/// of a phone.
 final class ResumePlaceChatTests: XCTestCase {
     private enum Kind {
         case person
@@ -525,10 +527,94 @@ final class ResumePlaceChatTests: XCTestCase {
         }
     }
 
+    // MARK: - Long texts (task 48)
+
+    /// A chat and a group of texts of 2 000 characters open with the cells made of the rows in view, two more at most:
+    /// the log guesses the height of a row by its words (AirRowHeights). With one guess for all, of a line of text, it
+    /// made fifteen of them and more as it opened, each as tall as its words, though one or two filled the screen.
+    func testALogOfLongTextsMakesTheCellsOfTheRowsInViewOnly() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 120, words: longWords)
+            let screen = try show(world)
+            let table = try XCTUnwrap(log(of: screen))
+            let inView = table.indexPathsForVisibleRows?.count ?? 0
+            XCTAssertGreaterThan(inView, 0, "\(kind): \(describe(screen))")
+            XCTAssertLessThanOrEqual(textCellsMade(by: screen), inView + 2, "\(kind): \(describe(screen))")
+            try other()
+        }
+    }
+
+    /// A chat and a group of long texts open at their newest message, and stand there.
+    func testALogOfLongTextsOpensAtItsNewestMessageAndStaysThere() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 120, words: longWords)
+            let newest: String = try value("uniqueIdentifier", in: world,
+                                           where: NSPredicate(format: "dateInterval == %lf", start + 120 * 60))
+            let screen = try show(world)
+            let table = try XCTUnwrap(log(of: screen))
+            XCTAssertTrue(place(of: screen).atEnd, "\(kind): \(describe(screen))")
+            XCTAssertTrue(visibleIds(of: screen).contains(newest), "\(kind): \(describe(screen))")
+            XCTAssertEqual(table.contentOffset.y, -table.adjustedContentInset.top, accuracy: 0.5,
+                           "\(kind): \(describe(screen))")
+            let opened = table.contentOffset.y
+            settle(for: 1.0)
+            XCTAssertEqual(table.contentOffset.y, opened, accuracy: 0.5, "\(kind): the log moved: \(describe(screen))")
+            try other()
+        }
+    }
+
+    /// Section 3 with long texts: a chat and a group left above their end open there again.
+    func testALogOfLongTextsLeftAboveItsEndOpensThereAgain() throws {
+        try leftAboveItsEndOpensThereAgain(.person, words: longWords)
+        try leftAboveItsEndOpensThereAgain(.group, words: longWords)
+    }
+
+    /// The quote of a long text sixty rows up, tapped in a chat and in a group of long texts, brings that text into
+    /// view: the rows between are guessed by their words, and the one jump of the log lands on its row. With one guess
+    /// for all, the rows the jump came to grew from a line to their words and pushed the text out of view.
+    func testATapOnTheQuoteOfALongTextFarUpBringsItIntoView() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 120, words: longWords)
+            let quoted = start + 60 * 60
+            let target: String = try value("uniqueIdentifier", in: world,
+                                           where: NSPredicate(format: "dateInterval == %lf", quoted))
+            var meta = MessageReplyHelper.ReplyMeta()
+            meta.sortTimestampMs = Int64(quoted * 1000)
+            meta.previewText = longWords(60)
+            try add([MessageReplyHelper.encode(meta, bodyText: "Thank you for this")], from: world)
+            let screen = try show(world)
+            XCTAssertFalse(visibleIds(of: screen).contains(target), "\(kind): \(describe(screen))")
+
+            try tapQuote(over: "Thank you for this", in: screen)
+            settle(for: 0.6)
+            XCTAssertTrue(visibleIds(of: screen).contains(target),
+                          "\(kind): the text is not brought up: \(describe(screen))")
+            try other()
+        }
+    }
+
+    /// A chat and a group of long texts, thirty of them not read yet, open at the first of those, under the band.
+    func testALogOfLongTextsOpensAtItsFirstUnreadText() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 120, words: longWords)
+            world.realm.beginWriteTransaction()
+            // Half a minute past text 90, which is read: the band takes the read date AirUnreadBand.creationLead
+            // earlier, and a second past it left text 90 unread.
+            world.chat.lastReadDateInterval = start + 90 * 60 + 30
+            try world.realm.commitWriteTransaction()
+            let firstUnread: String = try value("uniqueIdentifier", in: world,
+                                                where: NSPredicate(format: "dateInterval == %lf", start + 91 * 60))
+            let screen = try show(world)
+            XCTAssertTrue(visibleIds(of: screen).contains(firstUnread),
+                          "\(kind): the first unread text is not in view: \(describe(screen))")
+            try other()
+        }
+    }
+
     // MARK: - The steps
 
-    private func leftAboveItsEndOpensThereAgain(_ kind: Kind) throws {
-        let world = try self.world(kind, lines: 200)
+    private func leftAboveItsEndOpensThereAgain(_ kind: Kind, words: (Int) -> String = { "Line \($0)" }) throws {
+        let world = try self.world(kind, lines: 200, words: words)
         let first = try show(world)
         XCTAssertTrue(place(of: first).atEnd, "a chat opens at its end with nothing kept")
         scroll(first, by: 3_000)
@@ -583,6 +669,42 @@ final class ResumePlaceChatTests: XCTestCase {
             return group.readingPlace()
         }
         return .end
+    }
+
+    /// KHANDAQ (task 48): how many cells of texts the log of `screen` made, the ones it keeps to use again among them:
+    /// the screen keeps the id of the message it drew into each cell for as long as the cell lives
+    /// (PortraitChatController.noteDrawn).
+    private func textCellsMade(by screen: UIViewController) -> Int {
+        var mirror: Mirror? = Mirror(reflecting: screen)
+        while let one = mirror {
+            let field = one.children.first { $0.label == "drawnMessageIds" }
+            if let drawn = field?.value as? NSMapTable<UITableViewCell, NSString> {
+                return drawn.keyEnumerator().allObjects.filter { $0 is AirEntryTextCell }.count
+            }
+            mirror = one.superclassMirror
+        }
+        XCTFail("the screen keeps no ids of the messages it drew")
+        return 0
+    }
+
+    /// KHANDAQ (task 48): taps the quote over the reply whose own words are `body` in the log of `screen`.
+    private func tapQuote(over body: String, in screen: UIViewController) throws {
+        let table = try XCTUnwrap(log(of: screen))
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let message = (screen as? ChatPrivateController)?.messageEntryIfPresent(atDisplayIndex: row)?.message
+                ?? (screen as? ChatGroupController)?.messageEntryIfPresent(atDisplayIndex: row)?.message
+            guard let reply = message, MessageReplyHelper.plainBody(for: reply) == body else {
+                continue
+            }
+            let path = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(table.cellForRow(at: path)
+                ?? table.dataSource?.tableView(table, cellForRowAt: path))
+            let quote = try XCTUnwrap(Self.find(ChatReplyQuoteView.self, in: cell), "the reply shows no quote")
+            let tap = try XCTUnwrap(quote.onTap, "the quote takes no tap")
+            tap()
+            return
+        }
+        XCTFail("the log has no reply \(body)")
     }
 
     /// The ids of the messages whose rows the log shows now.
@@ -802,7 +924,9 @@ final class ResumePlaceChatTests: XCTestCase {
         let kind: Kind
     }
 
-    private func world(_ kind: Kind, lines: Int) throws -> World {
+    /// A chat or a group of `lines` texts of a person or a member, a minute apart, read to their end; the line `line`
+    /// says `words(line)`.
+    private func world(_ kind: Kind, lines: Int, words: (Int) -> String = { "Line \($0)" }) throws -> World {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("resume-place-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -836,11 +960,18 @@ final class ResumePlaceChatTests: XCTestCase {
         // Read to its end: the chat opens with nothing unread.
         chat.lastReadDateInterval = start + 10_000_000
         for line in 1...lines {
-            let message = try text("Line \(line)", at: start + TimeInterval(line) * 60, in: chat, from: person, kind: kind)
+            let message = try text(words(line), at: start + TimeInterval(line) * 60, in: chat, from: person, kind: kind)
             realm.add(message)
         }
         try realm.commitWriteTransaction()
         return World(realmManager: realmManager, realm: realm, chat: chat, person: person, kind: kind)
+    }
+
+    /// KHANDAQ (task 48): a text of about 2 000 characters in four paragraphs, its line `line` first.
+    private func longWords(_ line: Int) -> String {
+        let sentence = "The lesson of the week is on patience, on kindness to neighbours and on the care of the old. "
+        let paragraph = String(repeating: sentence, count: 5)
+        return "Line \(line). " + Array(repeating: paragraph, count: 4).joined(separator: "\n\n")
     }
 
     /// Messages that come now, theirs or ours, one a second; the main loop runs until the log has heard them.

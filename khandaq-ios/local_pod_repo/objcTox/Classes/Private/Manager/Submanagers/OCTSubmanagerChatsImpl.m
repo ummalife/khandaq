@@ -3357,9 +3357,12 @@ serialize:
     // delivery watchdog resend the "undelivered" twin every few seconds.
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     for (OCTMessageAbstract *message_found in results) {
-        if (! message_found.messageText.isDelivered) {
-            KQRecordDelivery(chat.uniqueIdentifier, message_found.uniqueIdentifier, now);
+        // KHANDAQ (task 48): a message delivered before is left as it is. A receipt for it (the same receipt again, or
+        // one for another row of its hash) wrote the same YES all the same, in a write transaction of its own.
+        if (message_found.messageText.isDelivered) {
+            continue;
         }
+        KQRecordDelivery(chat.uniqueIdentifier, message_found.uniqueIdentifier, now);
         [realmManager updateObject:message_found withBlock:^(OCTMessageAbstract *theMessage) {
             theMessage.messageText.isDelivered = YES;
         }];
@@ -3396,9 +3399,11 @@ serialize:
         return;
     }
 
-    if (! message.messageText.isDelivered) {
-        KQRecordDelivery(chat.uniqueIdentifier, message.uniqueIdentifier, [[NSDate date] timeIntervalSince1970]);
+    // KHANDAQ (task 48): as for a receipt of msgV3, a message delivered before is left as it is.
+    if (message.messageText.isDelivered) {
+        return;
     }
+    KQRecordDelivery(chat.uniqueIdentifier, message.uniqueIdentifier, [[NSDate date] timeIntervalSince1970]);
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
         theMessage.messageText.isDelivered = YES;
     }];

@@ -205,7 +205,7 @@ public class GroupJoinExitCostTest
      * A private group with {@code online} members listed by toxcore and {@code offline} rows this device keeps, seen
      * within 30 days, as the app has them once it read the listed peers into the database.
      */
-    private static void syntheticGroup(final Counted db, final int online, final int offline)
+    static void syntheticGroup(final Counted db, final int online, final int offline)
     {
         TrifaToxService.orma = db;
         final int n = GROUPS.incrementAndGet();
@@ -237,7 +237,7 @@ public class GroupJoinExitCostTest
         AirGroupPanel.read(group);
     }
 
-    private static void start(final Counted db)
+    static void start(final Counted db)
     {
         Tox.COUNTED = Thread.currentThread();
         Tox.CALLS.set(0);
@@ -247,7 +247,7 @@ public class GroupJoinExitCostTest
     }
 
     /** The calls into toxcore and the queries of the step, by name. */
-    private static Map<String, Long> calls(final Counted db)
+    static Map<String, Long> calls(final Counted db)
     {
         final Map<String, Long> all = new TreeMap<>();
         for (final Map.Entry<String, AtomicLong> e : Tox.BY_NAME.entrySet())

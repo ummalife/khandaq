@@ -287,6 +287,47 @@ public class GroupFileSenderAwayTest
         assertEquals(ChatTransferProgressHelper.Phase.TRANSFERRING, snapshot().phase);
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-03): a member's texts ask for their files again once in 15 s (touch_group_peer_online);
+     * their join within the 15 s asks at once all the same.
+     */
+    @Test
+    public void a_join_of_its_sender_within_15_s_of_their_text_asks_at_once() throws Exception
+    {
+        spendRequests();
+        textOfItsSenderBeforeItCame();
+        round(Duration.ZERO);
+        assertTrue(waits());
+
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.touch_group_peer_online(GROUP, Tox.SENDER_KEY));
+        assertFalse(waits());
+        assertAsksForTheRest();
+        assertEquals(ROUND_MS, armedDelay());
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): its sender left and came back within the 15 s of their text: their first text asks
+     * at once for all it misses. Their exit leaves nothing of the 15 s for their return.
+     */
+    @Test
+    public void its_sender_who_left_and_came_back_within_15_s_of_their_text_asks_at_once_by_their_next_text()
+            throws Exception
+    {
+        spendRequests();
+        textOfItsSenderBeforeItCame();
+        // They left (the exit callback): it waits for them.
+        HelperGroup.record_group_peer_last_seen_on_exit(GROUP, Tox.SENDER_KEY);
+        round(Duration.ZERO);
+        assertTrue(waits());
+
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.on_group_message_received_from_peer(GROUP, Tox.NUMBER, Tox.SENDER_KEY));
+        assertFalse(waits());
+        assertAsksForTheRest();
+        assertEquals(ROUND_MS, armedDelay());
+    }
+
     @Test
     public void it_waits_24_hours_at_most_on_a_clock_that_goes_on_while_the_phone_sleeps() throws Exception
     {
@@ -429,6 +470,36 @@ public class GroupFileSenderAwayTest
         ChatPinsTest.assertInOrder(send, "finalintlastSentChunk=ownSend?HelperGroup.ngc_outgoing_last_chunk_index("
                                          + "g.group_identifier,g.msg_id_hash):-1;finalintstartChunk=lastSentChunk+1;",
                                    "finalintbeginRes=send.begin();", "for(intidx=startChunk;idx<totalChunks;idx++)");
+    }
+
+    /**
+     * A text of its sender, in the group, before their file came (toxcore's group message callback,
+     * on_group_message_received_from_peer): nothing of theirs is asked for. Then the file comes, and they are away.
+     */
+    private void textOfItsSenderBeforeItCame()
+    {
+        TrifaToxService.orma.deleteFromGroupMessage().idEq(file.id).execute();
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.on_group_message_received_from_peer(GROUP, Tox.NUMBER, Tox.SENDER_KEY));
+        assertTrue("asked for before it came: " + Tox.SENT.size(), Tox.SENT.isEmpty());
+        file.id = TrifaToxService.orma.insertIntoGroupMessage(file);
+        Tox.senderIn = false;
+    }
+
+    /** {@code step} with the app's handler on the main looper, and what it posted there run. */
+    private static void onTheMainThread(final Runnable step)
+    {
+        final Handler appHandler = MainActivity.main_handler_s;
+        MainActivity.main_handler_s = new Handler(Looper.getMainLooper());
+        try
+        {
+            step.run();
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        finally
+        {
+            MainActivity.main_handler_s = appHandler;
+        }
     }
 
     // ---- the watchdog, round by round ----

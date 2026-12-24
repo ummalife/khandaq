@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.database.Cursor;
+import android.database.sqlite.SQLiteCursor;
 import android.database.sqlite.SQLiteDatabase;
 
 import java.lang.reflect.Proxy;
@@ -27,7 +28,8 @@ final class SqliteJdbcForTest
     /**
      * The statements OrmaDatabase prepares, run on {@code target}: the values bound as the app's driver binds them, the
      * rows read back as its getObject gives them (Long, String, null). KHANDAQ (task 48): an update sorm builds too,
-     * its parameters cleared first (clearParameters), numbered (?400, ?600), and its booleans bound as 1 and 0.
+     * its parameters cleared first (clearParameters), numbered (?400, ?600), and its booleans bound as 1 and 0. And
+     * (PWR-03) a select sorm builds, its numbers bound as numbers and its rows read by the names of their columns.
      */
     static Connection connection(final SQLiteDatabase target, final Runnable onStatement)
     {
@@ -136,6 +138,10 @@ final class SqliteJdbcForTest
                 case "setString":
                     bound.put((Integer) args[0], args[1]);
                     return null;
+                case "setInt":
+                    // KHANDAQ (task 48, PWR-03): a term of a number sorm binds as an int (TRIFA_MESSAGE_TYPEEq).
+                    bound.put((Integer) args[0], ((Integer) args[1]).longValue());
+                    return null;
                 case "setBoolean":
                     bound.put((Integer) args[0], ((Boolean) args[1]) ? 1L : 0L);
                     return null;
@@ -155,13 +161,29 @@ final class SqliteJdbcForTest
                 case "executeQuery":
                 {
                     onStatement.run();
-                    final Object[] values = values(bound);
-                    final String[] words = new String[values.length];
-                    for (int i = 0; i < values.length; i++)
-                    {
-                        words[i] = values[i] == null ? null : values[i].toString();
-                    }
-                    return results(target.rawQuery(sql, words));
+                    // KHANDAQ (task 48, PWR-03): each value at its number, a number as a number and a text as a text,
+                    // as executeUpdate binds them; sorm's numbers start at 400, and the numbers below them, bound to
+                    // nothing, stay NULL. rawQuery bound every value as a text and takes no NULL: a number compared
+                    // with a column without its affinity ("+direction=?") matched no row.
+                    final Map<Integer, Object> values = new HashMap<>(bound);
+                    return results(target.rawQueryWithFactory((database, driver, table, query) -> {
+                        for (final Map.Entry<Integer, Object> value : values.entrySet())
+                        {
+                            if (value.getValue() == null)
+                            {
+                                query.bindNull(value.getKey());
+                            }
+                            else if (value.getValue() instanceof Long)
+                            {
+                                query.bindLong(value.getKey(), (Long) value.getValue());
+                            }
+                            else
+                            {
+                                query.bindString(value.getKey(), value.getValue().toString());
+                            }
+                        }
+                        return new SQLiteCursor(driver, table, query);
+                    }, sql, null, null));
                 }
                 default:
                     throw new UnsupportedOperationException(method.getName());
@@ -204,9 +226,13 @@ final class SqliteJdbcForTest
                 case "next":
                     return cursor.moveToNext();
                 case "getString":
-                    return cursor.getString((Integer) args[0] - 1);
+                    return cursor.getString(column(cursor, args[0]));
                 case "getInt":
-                    return cursor.getInt((Integer) args[0] - 1);
+                    return cursor.getInt(column(cursor, args[0]));
+                case "getLong":
+                    return cursor.getLong(column(cursor, args[0]));
+                case "getBoolean":
+                    return cursor.getInt(column(cursor, args[0])) != 0;
                 case "getObject":
                 {
                     final int column = (Integer) args[0] - 1;
@@ -227,5 +253,15 @@ final class SqliteJdbcForTest
                     throw new UnsupportedOperationException(method.getName());
             }
         });
+    }
+
+    /**
+     * The cursor's column of a getter's first argument: JDBC's number, from 1, or the column's name, as sorm reads a
+     * row of its tables (GroupMessage.toList, KHANDAQ task 48, PWR-03).
+     */
+    private static int column(final Cursor cursor, final Object numberOrName)
+    {
+        return (numberOrName instanceof String) ? cursor.getColumnIndexOrThrow((String) numberOrName)
+                                                : (Integer) numberOrName - 1;
     }
 }

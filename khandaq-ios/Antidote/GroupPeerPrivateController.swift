@@ -863,8 +863,13 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
                                                 let words = errorAlert(for: .sendGroupPrivateMessage, error: error as NSError?)
                                                 self.sendFailure = words?.title ?? String(localized: "group_private_message_failed")
                                                 self.refreshComposeState(animated: true)
+                                                // KHANDAQ (APP-13 i3): under a lock it waits for the lock to go,
+                                                // and is said then while the line still says it (SpokenGate).
                                                 if let failure = self.sendFailure {
-                                                    UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, failure)
+                                                    let line = self.chatInputView?.hintView
+                                                    SpokenGate.say(failure, from: line, still: { [weak self] in
+                                                        self?.sendFailure == failure
+                                                    })
                                                 }
                                             })
     }

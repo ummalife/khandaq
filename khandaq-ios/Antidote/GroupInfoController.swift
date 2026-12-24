@@ -549,7 +549,10 @@ final class GroupInfoController: AirScrollController {
         let text = [words?.title, words?.message].compactMap { $0 }.joined(separator: " ")
         label.text = text.isEmpty ? String(localized: "error_failed_group_settings") : text
         label.isHidden = false
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, label.text)
+        // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): under a lock the words wait for it to go, and are said then only
+        // while the line still shows them (SpokenGate).
+        let words = label.text
+        SpokenGate.say(words, from: label, still: { [weak label] in label?.text == words })
     }
 
     private func saved() {

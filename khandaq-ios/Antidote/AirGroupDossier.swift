@@ -697,7 +697,9 @@ final class AirGroupDossierController: AirScrollController {
         photoNote.textColor = KQColor.danger
         photoNote.text = words
         photoNote.isHidden = false
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
+        // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): under a lock the words wait for it to go, and are said then only
+        // while the line still shows them (SpokenGate).
+        SpokenGate.say(words, from: photoNote, still: { [weak self] in self?.photoNote.text == words })
     }
 
     /// The line under the rows goes back to what the rows say on their own: nothing while they are on.

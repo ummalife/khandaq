@@ -1438,3 +1438,118 @@ final class AirToast: UIView {
         action?()
     }
 }
+
+// MARK: - What a screen says by itself
+
+/**
+ KHANDAQ (APP-13 i3, docs/DESIGN-spaces.md 7.1; Android's ToastGate.say and ToastGate.later): what a screen of the app
+ tells VoiceOver by itself, not as the answer to a touch of the person's, goes through here. It is said at once while no
+ lock is up over what says it, and from a lock's own window. Under a lock the words wait, in memory only, and come once
+ the last lock goes, after what VoiceOver says there: within ten minutes of when they came, and only if what says them
+ still shows and its own check says they are still to the point. The same words wait once; at most three wait, the
+ newest. A toast, the in-app band, the band of no network, a note under a field and "Request accepted" hold their own
+ words. Main thread.
+ */
+enum SpokenGate {
+    /// How long words held under a lock stay to the point, from when they came (ToastGate.UNTIL_UNLOCK_MS).
+    static let keepFor: TimeInterval = 10 * 60
+    /// At most this many words wait for the last lock to go: the newest (ToastGate.HELD_MAX).
+    static let heldMax = 3
+
+    /// What tells VoiceOver; the tests listen here.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// The clock of the wait, in seconds; the tests put their own.
+    static var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    /// Words waiting for the last lock to go.
+    private struct Held {
+        let words: String
+        weak var source: UIView?
+        let came: TimeInterval
+        let still: (() -> Bool)?
+        let said: (_ afterLock: Bool) -> Void
+    }
+
+    /// The words held, the oldest first.
+    private static var held: [Held] = []
+
+    /// The words held come once the last lock goes.
+    private static let lockWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: .khandaqLockCoverDidChange, object: nil, queue: nil) { _ in
+        SpokenGate.sayHeldWords()
+    }
+
+    /// `words` told to VoiceOver by itself from `source`: at once, after what VoiceOver says when `queued`; once a lock
+    /// held them, always after it, while `still` says they are still to the point.
+    static func say(_ words: String?, from source: UIView?, queued: Bool = false, still: (() -> Bool)? = nil) {
+        guard let words = words else {
+            return
+        }
+        later(words, from: source, still: still) { afterLock in
+            SpokenGate.post(UIAccessibilityAnnouncementNotification,
+                            queued || afterLock ? TheirVideosAskedFor.queued(words) : words)
+        }
+    }
+
+    /// What `said` tells VoiceOver of `words` by itself from `source`: at once while no lock is up over `source`, else
+    /// once the last lock goes, as above. `said` learns whether a lock held the words. Words with nothing left to say
+    /// them from, as a send that failed after its conversation closed, are said at once with no lock up, as before
+    /// the gate, and not at all under one: nothing shows them after it.
+    static func later(_ words: String?, from source: UIView?, still: (() -> Bool)? = nil,
+                      said: @escaping (_ afterLock: Bool) -> Void) {
+        guard let words = words, !words.isEmpty else {
+            return
+        }
+        guard let source = source else {
+            if !PinAuthorizationCoordinator.isLockScreenShown {
+                said(false)
+            }
+            return
+        }
+        guard PinAuthorizationCoordinator.isUnderLock(source) else {
+            said(false)
+            return
+        }
+        _ = lockWatch
+        held.removeAll { $0.words == words }
+        held.append(Held(words: words, source: source, came: now(), still: still, said: said))
+        if held.count > heldMax {
+            held.removeFirst(held.count - heldMax)
+        }
+    }
+
+    /// No lock is up any more: the words held are said once each, in the order they came, those of the last ten
+    /// minutes whose source still shows and that are still to the point.
+    private static func sayHeldWords() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown, !held.isEmpty else {
+            return
+        }
+        let due = held
+        held = []
+        let at = now()
+        for one in due where at - one.came <= keepFor {
+            guard let source = one.source, shows(source), one.still?() ?? true else {
+                continue
+            }
+            one.said(true)
+        }
+    }
+
+    /// `view` is on the screen: in a window, and neither it nor a view around it hidden.
+    static func shows(_ view: UIView) -> Bool {
+        guard view.window != nil else {
+            return false
+        }
+        var next: UIView? = view
+        while let one = next {
+            if one.isHidden {
+                return false
+            }
+            next = one.superview
+        }
+        return true
+    }
+}

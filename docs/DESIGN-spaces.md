@@ -463,12 +463,19 @@ asking, takes the lock's window with the session, and a lock that was up comes u
 (`LockQuietTests`; before, the restart left a lock that was up to itself, and the next session started open). As a field
 of the lock takes the keyboard, its password's or a recovery key's under Forgot
 PIN, the lock's window does not become the key window, nor after Cancel: `LockQuietTests` in the iPhone 17 Pro Max
-simulator (iOS 26.5). The other words iOS says while a lock can be up, none with a name (the network's band, the
-messages in transit gone, a send that failed, the next voice or video message, a video downloaded), still reach
-VoiceOver: iOS's next step. The in-app band, which says its words once it came down (APP-13, since 23.12.2026),
-holds them as a toast does: under a lock until the last lock goes, and then only if it still shows
-(`NotificationWindow.sayCame`, `LockQuietTests`); one gate of iOS for all such words stays the next step. Before, the
-toasts of a file without room, of a forward refused after Send and of a copy to
+simulator (iOS 26.5). The in-app band, which says its words once it came down (APP-13, since 23.12.2026), holds them as
+a toast does: under a lock until the last lock goes, and then only if it still shows (`NotificationWindow.sayCame`,
+`LockQuietTests`); so do the band of no network, a note under a field and "Request accepted" of New contact (APP-13,
+since 24.12.2026). The other words a screen of iOS says by itself go through one gate since 24.12.2026 (`SpokenGate`,
+APP-13 i3), as Android's `ToastGate.say` and `later`: the messages in transit gone, a send that failed again, "Saved" of
+the profile, the failure lines of a group's settings, of a private message in a group and of a group's photo, the next
+voice or video message, a video downloaded. Under a lock they wait, in memory only, and come once after the last lock
+goes, after what VoiceOver says there: within ten minutes of when they came, and only if what says them still shows and
+they are still to the point (the line still shows them, the next one still plays); the same words once, three at most; a
+lock's own window speaks with the lock up (`LockQuietTests`). Each announcement of the app is on a list with what it
+does under a lock (docs/SPOKEN.md section 6, `scripts/check-ios-announcements.py`). Before 24.12.2026 they reached
+VoiceOver over the lock, none with a name. Before, the toasts of a file without room, of a forward refused after Send
+and of a copy to
 Saved Messages, and the alert of a restored profile, took the key window, so they would have come over the lock with the
 name of a file or a chat whenever its window was the key one; every toast told VoiceOver its words over any lock; and
 nothing kept VoiceOver from the app's window or the band under it. Android since 23.12.2026: a toast of the system shows

@@ -504,7 +504,9 @@ private extension ProfileMainController {
             nameArea.text = name
             refresh()
             delegate?.profileMainControllerDidChangeUserName(self)
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_you_saved"))
+            // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): a lock that comes ends the editing and saves, so "Saved" waits
+            // for the lock to go (SpokenGate), as Android's ToastGate.say.
+            SpokenGate.say(String(localized: "air_you_saved"), from: nameArea)
         }
         catch let error as NSError {
             nameArea.text = current
@@ -532,7 +534,7 @@ private extension ProfileMainController {
         do {
             try submanagerUser.setUserStatusMessage(status)
             statusArea.text = status
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_you_saved"))
+            SpokenGate.say(String(localized: "air_you_saved"), from: statusArea)
         }
         catch let error as NSError {
             statusArea.text = current

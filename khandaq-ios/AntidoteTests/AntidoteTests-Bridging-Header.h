@@ -1876,3 +1876,19 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @interface OCTRealmManager (Moderation)
 - (nullable NSString *)groupOutLineForChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupOutLine(for:));
 @end
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md section 10.2 and rule 5): the founder's word on an admin's device
+// (OCTGroupFounderWord.h, Foundation only), which GroupFounderWordTests runs over a platform of its own; the word of
+// the groups submanager, which a friend's packets and member proof's answers reach (GroupFounderWordStoreTests); and
+// who may give a member which role (GroupModeratorRoleTests). objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFounderWord.h"
+@interface OCTSubmanagerGroupsImpl (FounderWord)
+@property (nonatomic, strong, readonly, nonnull) OCTGroupFounderWord *groupFounderWord;
+- (void)tox:(nonnull id)tox friendFounderPacket:(nonnull NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
+- (void)tox:(nonnull id)tox friendMemberProofPacket:(nonnull OCTGroupMemberProofPacket *)packet
+    friendNumber:(OCTToxFriendNumber)friendNumber;
++ (BOOL)canSetPeerRole:(OCTToxGroupRole)newRole
+              peerRole:(OCTToxGroupRole)peerRole
+              selfRole:(OCTToxGroupRole)selfRole
+            isSelfPeer:(BOOL)isSelfPeer NS_SWIFT_NAME(canSetPeerRole(_:peerRole:selfRole:isSelfPeer:));
+@end

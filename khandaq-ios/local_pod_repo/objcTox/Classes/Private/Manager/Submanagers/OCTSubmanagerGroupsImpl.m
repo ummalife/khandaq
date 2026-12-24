@@ -64,6 +64,7 @@
 #import "OCTForumTopicListRules.h"
 #import "OCTForumTopicRules.h"
 #import "OCTGroupModerations.h"
+#import "OCTGroupFounderWord.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -172,7 +173,7 @@ NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueId
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
-                                       OCTForumTopicsPlatform, OCTGroupModerationsPlatform>
+                                       OCTForumTopicsPlatform, OCTGroupModerationsPlatform, OCTGroupFounderWordPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -229,6 +230,10 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): the moderation of the groups: their entries, the states, asks and answers,
 // the bans at a join, our actions and our own removal or ban. Made when first asked for (-groupModerations).
 @property (nonatomic, strong) OCTGroupModerations *groupModerations;
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.2): the founder's word on this device, an admin's: the word that
+// stands, waits or is asked about, and the changes of role asked of the founder. Made when first asked for
+// (-groupFounderWord); a new session is a new submanager, whose word holds nothing. Main thread.
+@property (nonatomic, strong) OCTGroupFounderWord *groupFounderWord;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -15397,6 +15402,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return _groupModerations;
 }
 
+- (OCTGroupFounderWord *)groupFounderWord
+{
+    if (! _groupFounderWord) {
+        _groupFounderWord = [[OCTGroupFounderWord alloc] initWithPlatform:self];
+    }
+    return _groupFounderWord;
+}
+
 /// Our role in the group as toxcore gives it; -1 for a group we left with its history, whose role is not known (rule 17).
 - (NSInteger)hiddenListOurRoleInChat:(OCTChat *)chat
 {
@@ -15741,6 +15754,66 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 - (void)moderationChangedOfChatId:(NSString *)chatId
 {
     [self hiddenListChangedOfChatId:chatId];
+}
+
+#pragma mark OCTGroupFounderWordPlatform
+
+- (NSString *)founderWordKeyOfFriend:(OCTToxFriendNumber)friendNumber
+{
+    return [[[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil] uppercaseString];
+}
+
+- (int64_t)founderWordFriendOfKey:(NSString *)contactKey
+{
+    if (contactKey.length != kOCTToxPublicKeyLength) {
+        return -1;
+    }
+    NSError *error = nil;
+    const OCTToxFriendNumber friendNumber = [[self.dataSource managerGetTox] friendNumberWithPublicKey:contactKey error:&error];
+    return error || friendNumber == kOCTToxFriendNumberFailure ? -1 : friendNumber;
+}
+
+- (BOOL)founderWordSend:(NSData *)packet toFriend:(OCTToxFriendNumber)friendNumber
+{
+    return [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil];
+}
+
+- (int64_t)founderWordGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+/// The key of the peer that toxcore lists as the group's founder. A group has one founder: none, or two that toxcore
+/// gives as such, are none to be sure of.
+- (NSString *)founderWordFounderKeyOfGroup:(uint32_t)groupNumber
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *founder = nil;
+    NSUInteger founders = 0;
+    for (NSDictionary *entry in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
+        if ([entry[@"role"] integerValue] != OCTToxGroupRoleFounder) {
+            continue;
+        }
+        founders += 1;
+        founder = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:[entry[@"peerId"] unsignedIntValue] error:nil]
+                   uppercaseString];
+    }
+    return founders == 1 ? founder : nil;
+}
+
+- (uint32_t)founderWordNonce
+{
+    return arc4random();
+}
+
+- (dispatch_block_t)founderWordAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (void)founderWordOnMain:(dispatch_block_t)block
+{
+    dispatch_async(dispatch_get_main_queue(), block);
 }
 
 #pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)

@@ -12,11 +12,16 @@ import XCTest
  anything else of its event (rules 39 and 42), the joins that a ban refuses (rule 40), the line gone with a join again
  and with the chat, the entries gone with a group deleted and kept with one left keeping its history (rule 74), none of
  it in a backup (rule 75), and what the submanager does for the moderation: the removal, the leave and a member's role.
- As Android's GroupModerationWiringTest.
+ And the founder's word (section 10.2): a friend's packet 162 of why 06, 07 or 08 handed to OCTGroupFounderWord
+ between member proof and the invitations, with toxcore's length; member proof's answers and a contact gone offline,
+ the joins of a peer and our own, and a group left or deleted, each reaching the word; and what the submanager does
+ for it. As Android's GroupModerationWiringTest and the wiring of its GroupFounderWordTest.
  */
 final class GroupModerationWiringTests: XCTestCase {
     private static let groups = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
     private static let realm = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
+    private static let tox = "local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m"
+    private static let delegate = "local_pod_repo/objcTox/Classes/Public/Wrapper/OCTToxDelegate.h"
 
     func testBothPacketPathsHandTheModerationOnAfterTheHiddenListAndBeforeTheBlockCheck() throws {
         let impl = try Self.source(Self.groups)
@@ -143,7 +148,7 @@ final class GroupModerationWiringTests: XCTestCase {
         let impl = try Self.source(Self.groups)
         Self.assertInOrder(impl, ["    if ([OCTGroupPhoto isChatId:photoChatId]) {\n        [self.groupPhotos forgetChatId:photoChatId];",
                                   "        [self.groupHiddenLists forgetChatId:photoChatId];",
-                                  "        [self.groupModerations forgetChatId:photoChatId];\n    }\n"], "a group deleted")
+                                  "        [self.groupModerations forgetChatId:photoChatId];\n"], "a group deleted")
         XCTAssertEqual(Self.count("[self.groupModerations forgetChatId:", in: impl), 1)
         let leave = try XCTUnwrap(Self.body(of: "- (BOOL)leaveGroupKeepingHistoryInChat:(OCTChat *)chat error:(NSError **)error\n",
                                             in: impl))
@@ -175,6 +180,144 @@ final class GroupModerationWiringTests: XCTestCase {
         XCTAssertEqual(changed, "{\n    [self hiddenListChangedOfChatId:chatId];")
         let made = try XCTUnwrap(Self.body(of: "- (OCTGroupModerations *)groupModerations\n", in: impl))
         XCTAssertTrue(made.contains("_groupModerations = [[OCTGroupModerations alloc] initWithPlatform:self];"), made)
+    }
+
+    // MARK: - The founder's word (section 10.2)
+
+    /// toxcore's bytes, as many as its length, go to the main thread as the founder's packet after member proof's and
+    /// before an invitation's are read; the submanager hands them to the word.
+    func testAFriendsPacketOfTheFounderGoesToTheWordBetweenMemberProofAndTheInvitations() throws {
+        let tox = try Self.source(Self.tox)
+        XCTAssertTrue(tox.contains("#import \"OCTGroupModeration.h\"\n"))
+        let packet = try XCTUnwrap(Self.body(of: "if (pktType == kOCTGroupInviteMemberPacketId) {\n", in: tox))
+        Self.assertInOrder(packet, [
+            "OCTGroupMemberProofPacket *proof = [OCTGroupMemberProof parseBytes:data length:length];",
+            "[tox.delegate tox:tox friendMemberProofPacket:proof friendNumber:friendNumber];",
+            "            return;\n        }\n",
+            "        NSData *founderPacket = [NSData dataWithBytes:data length:length];\n"
+                + "        if ([OCTGroupModeration isFounderPacket:founderPacket]) {\n"
+                + "            dispatch_async(dispatch_get_main_queue(), ^{\n"
+                + "                if ([tox.delegate respondsToSelector:@selector(tox:friendFounderPacket:friendNumber:)]) {\n"
+                + "                    [tox.delegate tox:tox friendFounderPacket:founderPacket friendNumber:friendNumber];\n"
+                + "                }\n"
+                + "            });\n"
+                + "            return;\n"
+                + "        }\n",
+            "OCTGroupInviteMemberPacket *packet = [OCTGroupInviteMemberPacket parseBytes:data length:length];",
+        ], "packet 162")
+        XCTAssertEqual(Self.count("friendFounderPacket:", in: tox), 2)
+
+        // An optional method of the delegate, which OCTManagerImpl hands to the submanager that answers it.
+        let delegate = try Self.source(Self.delegate)
+        Self.assertInOrder(delegate, ["@protocol OCTToxDelegate <NSObject>", "@optional",
+                                      "- (void)tox:(OCTTox *)tox friendFounderPacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;",
+                                      "@end"], "the delegate")
+        XCTAssertEqual(Self.count("@required", in: delegate), 0)
+        let impl = try Self.source(Self.groups)
+        let handed = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox friendFounderPacket:(NSData *)packet "
+                                             + "friendNumber:(OCTToxFriendNumber)friendNumber\n", in: impl))
+        XCTAssertEqual(handed, "{\n    [self.groupFounderWord packet:packet friendNumber:friendNumber];")
+    }
+
+    /// Member proof's answer, after the claims of the contact have it, and a contact gone offline, after the questions
+    /// asked of it are forgotten (rule 51). A question is not an answer.
+    func testMemberProofsAnswersAndAContactGoneOfflineReachTheWord() throws {
+        let impl = try Self.source(Self.groups)
+        let proof = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox friendMemberProofPacket:(OCTGroupMemberProofPacket *)packet "
+                                            + "friendNumber:(OCTToxFriendNumber)friendNumber\n", in: impl))
+        Self.assertInOrder(proof, ["if (contactKey.length != 64 || [[self.dataSource managerGetRealmManager] friendWithPublicKey:contactKey] == nil) {",
+                                   "    if (packet.why == OCTGroupMemberProofWhyQuestion) {\n",
+                                   "        return;\n    }\n",
+                                   "    [self contact:contactKey answeredSubject:packet.subject yes:packet.why == OCTGroupMemberProofWhyYes];\n"
+                                       + "    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word it was asked for, if any.\n"
+                                       + Self.answered], "member proof's answer")
+        XCTAssertTrue(proof.hasSuffix(Self.answered), proof)
+
+        let went = try XCTUnwrap(Self.body(of: "- (void)friendConnectionStatusChangeNotification:(NSNotification *)notification\n", in: impl))
+        Self.assertInOrder(went, ["NSString *contactKey = friend.publicKey.uppercaseString;",
+                                  "    if (friend.connectionStatus == OCTToxConnectionStatusNone) {\n",
+                                  "[self.memberQuestionsAsked removeObject:asked];",
+                                  "        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): its founder's words go with it.\n"
+                                      + "        [self.groupFounderWord contactWent:contactKey];\n        return;\n    }\n",
+                                  "[self askMemberClaimsOfContact:contactKey];"], "a contact gone offline")
+        for call in ["[self.groupFounderWord answeredContact:", "[self.groupFounderWord contactWent:"] {
+            XCTAssertEqual(Self.count(call, in: impl), 1, call)
+        }
+    }
+
+    /// The word's part of member proof's answer, the last of its handling.
+    private static let answered = "    [self.groupFounderWord answeredContact:contactKey\n"
+        + "                                   subject:packet.subject\n"
+        + "                                       yes:packet.why == OCTGroupMemberProofWhyYes];"
+
+    /// toxcore's join of another peer, in its branch, and of our own (rule 51): a word that waits for its founder is
+    /// checked again.
+    func testTheJoinsOfAPeerAndOurOwnReachAWordThatWaits() throws {
+        let impl = try Self.source(Self.groups)
+        let join = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber "
+                                           + "peerId:(uint32_t)peerId\n", in: impl))
+        Self.assertInOrder(join, ["if ([self isGroupNumberBeingLeft:groupNumber]) {",
+                                  "if (selfPeerId == 0 || peerId != selfPeerId) {",
+                                  "        [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];\n"
+                                      + "        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): a founder's word that waits for the "
+                                      + "founder is checked.\n"
+                                      + "        [self.groupFounderWord peerCameGroupNumber:groupNumber];\n",
+                                  "        [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];\n    }\n"],
+                           "the join of another peer, in its branch")
+        let connected = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox groupConnectionStatusChanged:(int32_t)status\n",
+                                                in: impl))
+        Self.assertInOrder(connected, ["        if (status > 0) {\n",
+                                       "            [self.groupModerations selfJoinedGroupNumber:groupNumber];\n"
+                                           + "            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and a founder's word that waits.\n"
+                                           + "            [self.groupFounderWord peerCameGroupNumber:groupNumber];\n",
+                                       "[self scheduleGroupPresenceBroadcast];"], "the join of our own")
+        XCTAssertEqual(Self.count("[self.groupFounderWord peerCameGroupNumber:", in: impl), 2)
+    }
+
+    /// Every leave goes through -leaveGroupWithNumber:, whose start takes the word, whether toxcore leaves or not, as
+    /// Android's leave does; a group deleted takes it next to its entries.
+    func testTheWordGoesWithAGroupLeftOrDeleted() throws {
+        let impl = try Self.source(Self.groups)
+        let leave = try XCTUnwrap(Self.body(of: "- (BOOL)leaveGroupWithNumber:(OCTToxGroupNumber)groupNumber\n"
+                                            + "                partMessage:(NSString *)partMessage\n"
+                                            + "                      error:(NSError **)error\n", in: impl))
+        Self.assertInOrder(leave, ["{\n    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];\n",
+                                   "    if (chat) {\n        [self cancelGroupJoinRetryForChat:chat];\n    }\n\n"
+                                       + "    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): the founder's word for the group goes with it.\n"
+                                       + "    [self.groupFounderWord groupGoneChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]];\n",
+                                   "[self performSyncOnToxQueue:^(OCTTox *tox) {",
+                                   "result = [tox groupLeaveWithGroupNumber:groupNumber"], "a leave")
+        XCTAssertTrue(leave.hasPrefix("{\n    OCTChat *chat"), leave)
+        Self.assertInOrder(impl, ["        [self.groupModerations forgetChatId:photoChatId];\n"
+                                      + "        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word for it.\n"
+                                      + "        [self.groupFounderWord groupGoneChatId:photoChatId];\n    }\n"], "a group deleted")
+        XCTAssertEqual(Self.count("[self.groupFounderWord groupGoneChatId:", in: impl), 2)
+        for (head, call) in [("- (BOOL)leaveGroupKeepingHistoryInChat:(OCTChat *)chat error:(NSError **)error\n",
+                              "[self leaveGroupWithNumber:(OCTToxGroupNumber)chat.groupNumber partMessage:nil error:error]"),
+                             ("- (void)moderationLeaveChatId:(NSString *)chatId\n",
+                              "[self leaveGroupKeepingHistoryInChat:chat error:&error]")] {
+            XCTAssertTrue(try XCTUnwrap(Self.body(of: head, in: impl), head).contains(call), head)
+        }
+    }
+
+    /// What the submanager does for the word: toxcore's friends and their lossless packets, the one founder toxcore
+    /// lists, a nonce, the waits of the photo of a group and the main thread.
+    func testWhatTheSubmanagerDoesForTheWord() throws {
+        let impl = try Self.source(Self.groups)
+        let made = try XCTUnwrap(Self.body(of: "- (OCTGroupFounderWord *)groupFounderWord\n", in: impl))
+        XCTAssertTrue(made.contains("_groupFounderWord = [[OCTGroupFounderWord alloc] initWithPlatform:self];"), made)
+        let friend = try XCTUnwrap(Self.body(of: "- (int64_t)founderWordFriendOfKey:(NSString *)contactKey\n", in: impl))
+        XCTAssertTrue(friend.contains("return error || friendNumber == kOCTToxFriendNumberFailure ? -1 : friendNumber;"), friend)
+        let founder = try XCTUnwrap(Self.body(of: "- (NSString *)founderWordFounderKeyOfGroup:(uint32_t)groupNumber\n", in: impl))
+        Self.assertInOrder(founder, ["for (NSDictionary *entry in [tox groupPeersForGroupNumber:groupNumber error:nil]) {",
+                                     "if ([entry[@\"role\"] integerValue] != OCTToxGroupRoleFounder) {",
+                                     "founders += 1;",
+                                     "return founders == 1 ? founder : nil;"], "the founder")
+        XCTAssertEqual(try XCTUnwrap(Self.body(of: "- (uint32_t)founderWordNonce\n", in: impl)), "{\n    return arc4random();")
+        XCTAssertEqual(try XCTUnwrap(Self.body(of: "- (dispatch_block_t)founderWordAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block\n",
+                                               in: impl)), "{\n    return [self groupPhotoAfter:seconds run:block];")
+        XCTAssertEqual(try XCTUnwrap(Self.body(of: "- (void)founderWordOnMain:(dispatch_block_t)block\n", in: impl)),
+                       "{\n    dispatch_async(dispatch_get_main_queue(), block);")
     }
 
     // MARK: - The sources

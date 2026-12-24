@@ -274,6 +274,83 @@ final class ResumePlaceChatTests: XCTestCase {
         print("KQ-SEARCH-TIMING " + lines.joined(separator: " | "))
     }
 
+    /// KHANDAQ (task 48): a search open in a group of 20 000 messages while messages come. Opened with its field empty
+    /// it reads nothing; its first query reads every message once, and queries typed while another is looked through
+    /// read nothing more. A message that comes on top is read alone, as are five, and what the query found moves down
+    /// by them; one that comes under the newest (history that arrives) reads the messages whole again, and a run of
+    /// such changes reads them whole at most once a second. The steps keep one copy of the words of a message, folded,
+    /// off the main thread, and none once the search closes; a look done, or cancelled, holds nothing after it. What
+    /// they find is what a whole read of the messages finds.
+    func testASearchOpenWhileMessagesComeReadsOnlyWhatCame() throws {
+        let lines = 20_000
+        let world = try self.world(.group, lines: lines)
+        let screen = try XCTUnwrap(try show(world) as? ChatGroupController)
+        let stepper = screen.searchStepper
+        screen.groupSearchButtonPressed()
+        settle(for: 0.8)
+        let search = try XCTUnwrap(screen.messageSearchController, "the button opened no search")
+        XCTAssertTrue(search.isActive, "the search did not open")
+        XCTAssertEqual(stepper.messagesRead, 0, "the search read the messages with its field empty")
+        XCTAssertEqual(try wordsKept(by: stepper), 0, "the search took words with its field empty")
+
+        // A query cancelled as its typing rests, one cancelled once the messages were read, then the one looked for.
+        type("Line 1", into: search, of: screen)
+        weak var cancelledResting: AnyObject?
+        cancelledResting = try lookUnderWay(of: stepper)
+        type("Line 19", into: search, of: screen)
+        weak var cancelledLooking: AnyObject?
+        cancelledLooking = try lookUnderWay(of: stepper)
+        waitFor("the messages were not read once the typing rested") { stepper.messagesRead >= lines }
+        type("Line 1999", into: search, of: screen)
+        weak var looked: AnyObject?
+        looked = try lookUnderWay(of: stepper)
+        expectFound("Line 1999", count: 11, by: stepper, in: screen)
+        XCTAssertEqual(stepper.messagesRead, lines, "three queries read the messages more than once")
+        XCTAssertEqual(try wordsKept(by: stepper), lines, "the steps keep more than one copy of the words")
+
+        // On top: one message, then five, read alone; what was found moves down by them.
+        var read = stepper.messagesRead
+        try come(["Line 1999 at the door"], at: [start + TimeInterval(lines + 1) * 60], to: world)
+        XCTAssertEqual(stepper.messagesRead - read, 1, "a message that came on top read more than itself")
+        expectFound("Line 1999", count: 12, by: stepper, in: screen)
+        read = stepper.messagesRead
+        try come(["Salam", "Line 1999 again", "Is it at nine?", "Line 1999, yes", "Ok"],
+                 at: (2...6).map { start + TimeInterval(lines + $0) * 60 }, to: world)
+        XCTAssertEqual(stepper.messagesRead - read, 5, "five messages that came on top read more than themselves")
+        expectFound("Line 1999", count: 14, by: stepper, in: screen)
+        XCTAssertEqual(try wordsKept(by: stepper), lines + 6, "the steps keep more than one copy of the words")
+
+        // Under the newest, as history that arrives: the messages are read whole again.
+        settle(for: ChatSearchStepper.wholeReadRest)
+        read = stepper.messagesRead
+        try come(["Line 1999 from the history"], at: [start + 30 * 60 + 1], to: world)
+        XCTAssertEqual(stepper.messagesRead - read, lines + 7, "history that came was not read with the rest")
+        expectFound("Line 1999", count: 15, by: stepper, in: screen)
+
+        // A run of six such changes, a turn of the main loop apart: whole reads at most once a second.
+        settle(for: ChatSearchStepper.wholeReadRest)
+        read = stepper.messagesRead
+        let runStarted = CFAbsoluteTimeGetCurrent()
+        for part in 1...6 {
+            try come(["Line 1999 from the history, part \(part)"], at: [start + 30 * 60 + 1 + TimeInterval(part)],
+                     to: world, settling: 0.05)
+        }
+        let runTook = CFAbsoluteTimeGetCurrent() - runStarted
+        expectFound("Line 1999", count: 21, by: stepper, in: screen)
+        let wholeReads = Int((Double(stepper.messagesRead - read) / Double(lines + 10)).rounded())
+        XCTAssertLessThanOrEqual(wholeReads, Int(runTook / ChatSearchStepper.wholeReadRest) + 2,
+                                 "a run of changes over \(runTook) s read the messages whole \(wholeReads) times")
+        XCTAssertEqual(try wordsKept(by: stepper), lines + 13, "the steps keep more than one copy of the words")
+
+        search.isActive = false
+        settle(for: 0.6)
+        XCTAssertFalse(stepper.isOpen, "the search did not close")
+        XCTAssertEqual(try wordsKept(by: stepper), 0, "the words stayed after the search closed")
+        XCTAssertNil(cancelledResting, "a look cancelled as its typing rested holds on")
+        XCTAssertNil(cancelledLooking, "a look cancelled once the messages were read holds on")
+        XCTAssertNil(looked, "a look done holds on")
+    }
+
     /// Section 5: a chat whose history goes, or that is deleted, takes its place along, and its screen, closing after,
     /// writes none; opened again it keeps a place anew.
     func testAChatGoneKeepsNoPlace() throws {
@@ -629,6 +706,91 @@ final class ResumePlaceChatTests: XCTestCase {
 
     /// What moved the log after the last scroll, for a failure to say.
     private var moved: [String] = []
+
+    // MARK: - The search (task 48)
+
+    /// `query` typed into the field of the search of `screen`, as the field reports it, with no turn of the main loop.
+    private func type(_ query: String, into search: UISearchController, of screen: ChatGroupController) {
+        search.searchBar.text = query
+        screen.updateSearchResults(for: search)
+    }
+
+    /// What the steps keep under `name`, read as the test reads it (Mirror): what they keep is not theirs to report.
+    private func kept(_ name: String, by stepper: ChatSearchStepper) throws -> Any {
+        let child = Mirror(reflecting: stepper).children.first { $0.label == name }
+        return try XCTUnwrap(child, "the steps keep no \(name)").value
+    }
+
+    /// The look the steps have under way: the object its work holds, for a weak reference to follow.
+    private func lookUnderWay(of stepper: ChatSearchStepper) throws -> AnyObject {
+        let pending = Mirror(reflecting: try kept("pending", by: stepper))
+        let look = try XCTUnwrap(pending.children.first, "no look under way")
+        return look.value as AnyObject
+    }
+
+    /// How many words the steps keep once the work under way off the main thread is done: the words in every list of
+    /// their stored properties (what a message is searched by, its words, the same folded), through optionals and
+    /// tuples.
+    private func wordsKept(by stepper: ChatSearchStepper) throws -> Int {
+        let matcher = try XCTUnwrap(try kept("matcher", by: stepper) as? DispatchQueue, "the steps have no matcher")
+        matcher.sync {}
+        return Mirror(reflecting: stepper).children.reduce(0) { $0 + Self.words(in: $1.value) }
+    }
+
+    private static func words(in value: Any) -> Int {
+        let mirror = Mirror(reflecting: value)
+        switch mirror.displayStyle {
+        case .optional?, .tuple?:
+            return mirror.children.reduce(0) { $0 + words(in: $1.value) }
+        case .collection?:
+            return mirror.children.filter {
+                $0.value is String || $0.value is NSString || $0.value is MessageSearchHighlighter.Searched
+            }.count
+        default:
+            return 0
+        }
+    }
+
+    /// The main loop runs until `condition` holds, for 20 seconds at most.
+    private func waitFor(_ what: String, file: StaticString = #filePath, line: UInt = #line,
+                         _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(20)
+        while !condition() {
+            guard Date() < deadline else {
+                XCTFail(what, file: file, line: line)
+                return
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+    }
+
+    /// The steps say what a whole read of the messages of `screen` finds for `query`, `count` messages: the rows of
+    /// their list are its messages, the newest first.
+    private func expectFound(_ query: String, count: Int, by stepper: ChatSearchStepper, in screen: ChatGroupController,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let messages = screen.searchMessages
+        let words = (0..<messages.count).map { MessageSearchHighlighter.searchedWords(of: messages[$0]) }
+        let whole = (ChatSearchStepper.found(in: words, query: query, cancelled: { false }) ?? []).map { words[$0] }
+        XCTAssertEqual(whole.count, count, "a whole read finds another number for \(query)", file: file, line: line)
+        waitFor("the steps did not find \(whole.count) for \(query)", file: file, line: line) {
+            !stepper.steps.mayFindOlder && stepper.steps.count == whole.count
+        }
+        let rows = (0..<stepper.steps.count).map { stepper.list.row?($0)?.words }
+        XCTAssertEqual(rows, whole, "the steps found other messages than a whole read finds", file: file, line: line)
+    }
+
+    /// Texts of a member that come to the group of `world` in one write, at `dates`; the main loop runs `seconds`
+    /// after.
+    private func come(_ words: [String], at dates: [TimeInterval], to world: World,
+                      settling seconds: TimeInterval = 0.8) throws {
+        let messages = try zip(words, dates).map {
+            try text($0.0, at: $0.1, in: world.chat, from: world.person, kind: world.kind)
+        }
+        world.realm.beginWriteTransaction()
+        messages.forEach { world.realm.add($0) }
+        try world.realm.commitWriteTransaction()
+        settle(for: seconds)
+    }
 
     // MARK: - The world
 

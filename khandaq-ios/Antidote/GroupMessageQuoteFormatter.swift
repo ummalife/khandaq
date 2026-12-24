@@ -112,8 +112,8 @@ enum MessageSearchHighlighter {
     }
 
     /// KHANDAQ (21.12.2026): what `message` is searched by as it is stored, nil as for searchedWords. The steps read it
-    /// for every message on the main thread as a search opens (ChatSearchStepper), and take the words out of it off
-    /// that thread (`words(of:)`), as they fold them.
+    /// on the main thread for every message as their first query is looked for, then for those that come on top alone
+    /// (ChatSearchStepper, task 48), and take the words out of it off that thread (`words(of:)`), as they fold them.
     static func searched(of message: OCTMessageAbstract) -> Searched? {
         if message.isInvalidated || message.groupSystemMessage {
             return nil

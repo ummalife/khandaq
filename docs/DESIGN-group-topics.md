@@ -461,9 +461,14 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
     - a private message: none (§6: the private conversation, and General's feed);
     - an edit, a deletion, a reaction: where the message that they name stands. The block of an edit moves nothing;
     - a file: in the topic of its id (12.4), else in General;
-    - the caption of a photo or an album, and the line of a forwarded file: where their file stands;
+    - the caption of a photo or an album, and the line of a forwarded file: where their file stands. They are the texts
+      that the chat draws under a picture and over a file (tools/replies, tools/forwards), and for the rows of the
+      history by DESIGN-ngc-signed-history-sync.md section 13 rule 6;
     - an event: in the topic that it names, taken or not;
-    - a reply: where the message that it quotes stands, when that message is here; else as a text;
+    - a reply: where the message that it quotes stands, when that message is here; else as a text. That message is the
+      one that its head finds among the rows stored before it, a picture by the words of its caption; when it is a
+      private message, or one whose author nobody confirmed, nothing is quoted and the reply stands as a text
+      (tools/replies, `target`);
     - a text: in the topic of its block, else in General.
 34. A topic that a message names and that is not held shows as **Unnamed topic**, in the tone of its id, until a part
     of it comes; so does a topic held with no name. Its messages stay where they are: the id is the topic, and nothing
@@ -544,6 +549,7 @@ The phones' tests compare the words and the mentions; the desktop's the words on
 | `merge`, `writeAt`, `digest`, `limits` | what is held after two orders, equal times included; the `at` that a writer sets; the count and the digest; past 100 | 16 to 20, 25 |
 | `join`, `ask`, `answer`, `rate` | how the list travels | 29 to 31 |
 | `where` | where each kind of message stands, and whether its topic is held | 33, 34 |
+| `placed` | where each row of a group stands as the rows are stored: the caption and the line of the history through one member, two, kept without one, and proved; a reply to a row nobody confirmed, to a private one, to one beside another of its author, and to a picture by the words of its caption | 33 |
 | `rows` | the rows of the list and their order | 35 |
 | `oldView` | what an older client shows | 12.11 |
 | `push` | `tid`, `tt`, the cut over 900 bytes and the receiver's title | 37 to 40 |
@@ -555,5 +561,5 @@ A reason names the first check that fails: in `blocks` `prefix`, `length`, `hex`
 `role`, `future`, and `reads:` with the reason of `reads`.
 
 The security checks run `python3 -I tools/topics/build_topic_vectors.py --check`, and `--self-test`, which makes the
-reference wrong in each of 32 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
+reference wrong in each of 40 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
 client's.

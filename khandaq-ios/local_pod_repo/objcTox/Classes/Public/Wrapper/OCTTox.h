@@ -774,6 +774,8 @@
 
 /**
  * Returns array of dictionaries with keys @"peerId" (NSNumber), @"name" (NSString), @"role" (NSNumber/OCTToxGroupRole).
+ * KHANDAQ (24.12.2026): the peers toxcore has confirmed, you among them, as groupPeerIdsForGroupNumber:error:; the
+ * count, the list and the names and roles are read together on the tox queue, where tox_iterate changes them.
  */
 - (NSArray<NSDictionary *> *)groupPeersForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error;
 

@@ -13,6 +13,15 @@ extern uint32_t (*_tox_file_send)(Tox *tox, uint32_t friend_number, uint32_t kin
                                   const uint8_t *filename, size_t filename_length, Tox_Err_File_Send *error);
 
 /**
+ * KHANDAQ (24.12.2026): toxcore's count of the peers of a group and its copy of their numbers, which the two lists of
+ * them read together on the tox queue (groupPeersForGroupNumber:error:, groupPeerIdsForGroupNumber:error:).
+ * setupCFunctions sets them; a test that stands in for toxcore puts them back when it ends.
+ */
+extern uint32_t (*_tox_group_peer_count)(const Tox *tox, uint32_t group_number, Tox_Err_Group_Peer_Query *error);
+extern void (*_tox_group_get_peerlist)(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+                                       Tox_Err_Group_Peer_Query *error);
+
+/**
  * KHANDAQ (0.2.57): the UTF-8 of a file name in at most TOX_MAX_FILENAME_LENGTH bytes, cut on a whole character and
  * keeping its extension; nil for an empty name.
  */

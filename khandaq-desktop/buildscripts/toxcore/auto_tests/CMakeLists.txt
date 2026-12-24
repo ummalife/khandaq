@@ -80,6 +80,9 @@ auto_test(invalid_udp_proxy)
 # KHANDAQ (PWR-01): a text at a slow pace is acknowledged in the pass that takes it; a friend at rest is sent a
 # request every 3 s, every second again in a call and for 60 s after a sign of loss, and stays on UDP.
 auto_test(khandaq_net_crypto_rest)
+# KHANDAQ (DHT key switch): a node of the lists whose address comes again under a new key keeps that address, and
+# a request of it from there queues no ping.
+auto_test(khandaq_dht_key_switch)
 # KHANDAQ (DHT save): the DHT saves at most MAX_SAVED_DHT_NODES nodes, each once, in the bytes dht_size counts;
 # 200 starts on the LAN alone keep the save the size of the first.
 auto_test(khandaq_dht_save)

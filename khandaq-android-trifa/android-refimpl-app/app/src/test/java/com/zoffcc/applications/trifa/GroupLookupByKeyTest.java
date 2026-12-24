@@ -306,6 +306,53 @@ public class GroupLookupByKeyTest
         assertTrue(String.valueOf(found), found >= 4 * 2 * 4 * 2);
     }
 
+    /**
+     * The group with "+" beside the private messages (GroupMessage.group_identifierWithPrivateEq) gives the rows of the
+     * plain term, on stored groups and texts of every kind (either case, the empty text, a number in a text column)
+     * for the values the app binds.
+     */
+    @Test
+    public void the_group_beside_the_private_messages_gives_the_rows_of_the_plain_term()
+    {
+        final Object[] groups = {G, G.toUpperCase(Locale.ROOT), "", 7};
+        final Object[] privates = {0, 1, 2, "1", 1.5};
+        final Object[] texts = {"Only between us", "only between us", "", 7};
+        final ContentValues required = AppSchemaForTest.required(db, "GroupMessage");
+        for (final Object group : groups)
+        {
+            for (final Object secret : privates)
+            {
+                for (final Object text : texts)
+                {
+                    final ContentValues row = new ContentValues(required);
+                    put(row, "group_identifier", group);
+                    put(row, "private_message", secret);
+                    put(row, "text", text);
+                    row.put("tox_group_peer_pubkey", member(0, 2));
+                    db.insertOrThrow("GroupMessage", null, row);
+                }
+            }
+        }
+        int found = 0;
+        for (final String group : new String[]{G, G.toUpperCase(Locale.ROOT), "", "7"})
+        {
+            for (final String text : new String[]{"Only between us", "only between us", "", "7"})
+            {
+                for (final int secret : new int[]{0, 1, 2})
+                {
+                    final List<Long> plain = ids(TrifaToxService.orma.selectFromGroupMessage().
+                            group_identifierEq(group).private_messageEq(secret).textEq(text).toList());
+                    final List<Long> plus = ids(TrifaToxService.orma.selectFromGroupMessage().
+                            group_identifierWithPrivateEq(group).private_messageEq(secret).textEq(text).toList());
+                    assertEquals(group + " " + text + " " + secret, plain, plus);
+                    found += plain.size();
+                }
+            }
+        }
+        // Not a test of nothing: rows of each group are found.
+        assertTrue(String.valueOf(found), found >= 4 * 4 * 3);
+    }
+
     // ---- a private message served as history ----
 
     /**

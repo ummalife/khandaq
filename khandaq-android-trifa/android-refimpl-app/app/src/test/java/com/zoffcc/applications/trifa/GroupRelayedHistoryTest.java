@@ -1721,6 +1721,24 @@ public class GroupRelayedHistoryTest
             return peers;
         }
 
+        /** A peer by its key, as toxcore finds it (HelperGroup asks so for a name and for a peer it lists). */
+        @Implementation
+        protected static long tox_group_peer_by_public_key(final long group_number, final String peer_public_key_string)
+        {
+            if ((group_number != group) || peer_public_key_string == null)
+            {
+                return -1L;
+            }
+            for (final Long peer : KEYS.keySet())
+            {
+                if (peer_public_key_string.equalsIgnoreCase(KEYS.get(peer)))
+                {
+                    return peer;
+                }
+            }
+            return -1L;
+        }
+
         @Implementation
         protected static String tox_group_peer_get_name(final long group_number, final long peer_id)
         {

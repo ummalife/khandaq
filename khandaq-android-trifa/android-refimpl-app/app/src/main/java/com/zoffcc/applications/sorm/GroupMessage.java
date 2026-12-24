@@ -2949,6 +2949,19 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the group beside private_messageEq in the lookup of a private message a member serves
+    // back as history (HelperGroup.has_private_group_message_by_author_and_text), at each row of the history. SQLite
+    // took index_group_identifier_on_GroupMessage for it after ANALYZE, every row of the group; the "+" keeps that index
+    // out of the plan, so index_private_message_on_GroupMessage reads the private messages. Its rows are those of
+    // group_identifierEq, as for the terms beside an id (GroupLookupByKeyTest).
+    public GroupMessage group_identifierWithPrivateEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage sent_privately_to_tox_group_peer_pubkeyEq(String sent_privately_to_tox_group_peer_pubkey)
     {
         this.sql_where = this.sql_where + " and sent_privately_to_tox_group_peer_pubkey=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

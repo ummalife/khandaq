@@ -1,11 +1,17 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
+
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.Robolectric;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
@@ -19,9 +25,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import androidx.test.core.app.ApplicationProvider;
+
 import static com.zoffcc.applications.trifa.GroupJoinExitCostTest.Counted;
 import static com.zoffcc.applications.trifa.GroupJoinExitCostTest.Tox;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -39,9 +48,10 @@ import static org.junit.Assert.assertTrue;
  * (retry_pending_incoming_group_files_for_peer): about 2 500 calls into toxcore with 500 online, 1 500 with its chat
  * open. A row of the history walked the list up to three times, for the number, the name and the role of its author.
  * Each costs what it needs, whatever the number online: the mesh is read once a second
- * (HelperGroup.GROUP_MAINTENANCE_INTERVAL_MS), the sender is the peer the callback names, the author and the member a
- * notification names are asked of toxcore by key, and a member's files are asked for again once in 15 s of their
- * texts, at once when they join or come back.
+ * (HelperGroup.GROUP_MAINTENANCE_INTERVAL_MS), the sender is the peer the callback names, the member a notification
+ * names is asked of toxcore by key, the author of a row of the history is looked for among the peers toxcore lists by
+ * key and one read of the list (HelperGroup.group_peer_number_listed), and a member's files are asked for again once
+ * in 15 s of their texts, at once when they join or come back.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupJoinExitCostTest.Tox.class})
@@ -254,6 +264,191 @@ public class GroupTextCostTest
         assertEquals("Member 3, renamed", row.tox_group_peername);
     }
 
+    /**
+     * A member toxcore has but does not list yet, not confirmed (its handshake done, its info not come), is found by
+     * key (tox_group_peer_by_public_key) where the walk over the list did not find it. toxcore has no name for it yet:
+     * the name its notification, its band, its row in the chat list and in the chat, and the row it is kept with, give
+     * is that of the records, as when the walk did not find it; never none.
+     */
+    @Test
+    public void a_member_toxcore_does_not_list_yet_is_named_by_the_records_as_before_and_never_without_a_name()
+    {
+        final Counted db = new Counted();
+        GroupJoinExitCostTest.syntheticGroup(db, 10, 0);
+        TrifaToxService.is_tox_started = true;
+        final String group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
+        final Context context = strings();
+
+        // No records of it: the label of its key; kept as the end of its key (the mark of no name).
+        final String key = GroupPresenceCostTest.key(70);
+        Tox.unconfirmed(70L, key);
+        final String label = HelperFriend.member_fallback_label(key);
+        assertFalse(label.isEmpty());
+        assertEquals(label, HelperGroup.tox_group_peer_get_name__wrapper(group, key));
+        assertEquals("\u2068" + label + "\u2069: hello",
+                     HelperMsgNotification.with_group_member(context, HelperGroup.tox_group_peer_get_name__wrapper(
+                             group, key), "hello"));
+        assertEquals("\u2068" + label + "\u2069: hello", AirBand.forMessage(context, group, "Synthetic", "hello",
+                                                                          key).body);
+        assertEquals(label, ChatListUiHelper.group_message_author(context, theirs(group, key)));
+        // The row in the chat shows the label of the key itself (docs/NAMES.md §5.2) for no name.
+        assertNull(HelperGroup.group_entry_author_name(group, key, null));
+        assertEquals(HelperFriend.peer_pubkey_short_id(key), HelperGroup.group_peer_name_to_keep(group, key, -1L));
+        assertNull(HelperGroup.tox_group_peer_get_raw_name(group, key, -1L));
+
+        // Recorded when it was in the group: the name of its row.
+        final String kept = GroupPresenceCostTest.key(71);
+        final GroupPeerDB row = new GroupPeerDB();
+        row.group_identifier = group;
+        row.tox_group_peer_pubkey = kept;
+        row.peer_name = "Member 71 kept";
+        row.last_update_timestamp = System.currentTimeMillis() - 3_600_000L;
+        row.first_join_timestamp = System.currentTimeMillis() - 86_400_000L;
+        db.insertIntoGroupPeerDB(row);
+        GroupPeerSnapshot.changed();
+        Tox.unconfirmed(71L, kept);
+        assertEquals("Member 71 kept", HelperGroup.tox_group_peer_get_name__wrapper(group, kept));
+        assertEquals("\u2068Member 71 kept\u2069: hello",
+                     HelperMsgNotification.with_group_member(context, HelperGroup.tox_group_peer_get_name__wrapper(
+                             group, kept), "hello"));
+        assertEquals("\u2068Member 71 kept\u2069: hello", AirBand.forMessage(context, group, "Synthetic", "hello",
+                                                                            kept).body);
+        assertEquals("Member 71 kept", ChatListUiHelper.group_message_author(context, theirs(group, kept)));
+        assertEquals("Member 71 kept", HelperGroup.group_entry_author_name(group, kept, null));
+        assertEquals("Member 71 kept", HelperGroup.group_peer_name_to_keep(group, kept, -1L));
+
+        // A member toxcore lists keeps the name toxcore has, by one lookup by key.
+        GroupJoinExitCostTest.start(db);
+        assertEquals("Member 7", HelperGroup.tox_group_peer_get_name__wrapper(group, GroupPresenceCostTest.key(7)));
+        assertEquals(1L, byKey(GroupJoinExitCostTest.calls(db)));
+        assertNull(GroupJoinExitCostTest.calls(db).get("tox_group_peer_get_public_key"));
+        Tox.COUNTED = null;
+    }
+
+    /**
+     * The role the group's screens, its hidden list and its moderation give a member toxcore has but does not list yet
+     * (AirGroupPanel.roleOf) is the one stored with its row, not the plain member's toxcore reports for such a peer:
+     * whether toxcore's role is the member's own (HelperGroup.group_peer_role_is_known) is read from toxcore's own name
+     * of the peer, which such a peer does not have yet, not from the name of the records its display name falls back
+     * to. A member toxcore lists has toxcore's role, whatever its row keeps.
+     */
+    @Test
+    public void a_member_toxcore_does_not_list_yet_has_the_role_stored_with_its_row_not_a_plain_members()
+    {
+        final Counted db = new Counted();
+        GroupJoinExitCostTest.syntheticGroup(db, 10, 0);
+        TrifaToxService.is_tox_started = true;
+        final String group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
+        final int moderator = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value;
+        final int user = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value;
+
+        final String key = GroupPresenceCostTest.key(72);
+        final GroupPeerDB row = new GroupPeerDB();
+        row.group_identifier = group;
+        row.tox_group_peer_pubkey = key;
+        row.peer_name = "Member 72 kept";
+        row.Tox_Group_Role = moderator;
+        row.last_update_timestamp = System.currentTimeMillis() - 3_600_000L;
+        row.first_join_timestamp = System.currentTimeMillis() - 86_400_000L;
+        db.insertIntoGroupPeerDB(row);
+        GroupPeerSnapshot.changed();
+        Tox.unconfirmed(72L, key);
+        // toxcore finds it by key, with no name of its own and the role of a plain member.
+        assertEquals(72L, MainActivity.tox_group_peer_by_public_key(Tox.group, key));
+        assertEquals("", MainActivity.tox_group_peer_get_name(Tox.group, 72L));
+        assertEquals(user, MainActivity.tox_group_peer_get_role(Tox.group, 72L));
+        // Its display name is its row's; its role is its row's too.
+        assertEquals("Member 72 kept", HelperGroup.tox_group_peer_get_name__wrapper(group, key));
+        assertFalse(HelperGroup.group_peer_role_is_known(Tox.group, key));
+        assertEquals(moderator, AirGroupPanel.roleOf(group, Tox.group, key, true));
+        assertEquals(moderator, AirGroupPanel.roleOf(group, Tox.group, key));
+
+        // A member toxcore lists, its row keeping another role: toxcore's.
+        final String listed = GroupPresenceCostTest.key(7);
+        db.updateGroupPeerDB().group_identifierEq(group).tox_group_peer_pubkeyEq(listed).Tox_Group_Role(moderator)
+          .execute();
+        GroupPeerSnapshot.changed();
+        assertEquals(moderator, HelperGroup.lookup_group_peer_by_pubkey(group, listed).Tox_Group_Role);
+        assertTrue(HelperGroup.group_peer_role_is_known(Tox.group, listed));
+        assertEquals(user, AirGroupPanel.roleOf(group, Tox.group, listed, true));
+    }
+
+    /**
+     * A row of the history of an author toxcore has but does not list yet is kept as one of an author it does not
+     * have: by the same name, with no role, and the author is not recorded as a member of the group nor sent the
+     * receipt, as when the walk over the list did not find it; an author it lists is. The rows are proved, as the
+     * author's signed copy proves one (a verdict, NgcSignedHistory), so that each names its author and has a receipt.
+     */
+    @Test
+    public void a_row_of_the_history_of_an_author_toxcore_does_not_list_yet_is_kept_as_of_one_it_does_not_have()
+            throws InterruptedException
+    {
+        final Counted db = new Counted();
+        GroupJoinExitCostTest.syntheticGroup(db, 10, 0);
+        Tox.PRIVACY = 0;
+        TrifaToxService.is_tox_started = true;
+        final String group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
+        final long ts = System.currentTimeMillis() / 1000L - 1800L;
+        final String unconfirmed = GroupPresenceCostTest.key(70);
+        final String absent = GroupPresenceCostTest.key(80);
+        final String listed = GroupPresenceCostTest.key(9);
+        Tox.unconfirmed(70L, unconfirmed);
+        final GroupMessage ofUnconfirmed = served(db, group, unconfirmed, 0x0D000001, ts, "Not confirmed");
+        final GroupMessage ofAbsent = served(db, group, absent, 0x0D000002, ts + 1, "Not in toxcore");
+        final GroupMessage ofListed = served(db, group, listed, 0x0D000003, ts + 2, "Listed");
+        final int named = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+        assertEquals(named, ofListed.TRIFA_SYNC_TYPE);
+        assertEquals("Member 9", ofListed.tox_group_peername);
+
+        assertEquals("Claimed name", ofAbsent.tox_group_peername);
+        assertEquals(ofAbsent.tox_group_peername, ofUnconfirmed.tox_group_peername);
+        assertEquals(ofAbsent.TRIFA_SYNC_TYPE, ofUnconfirmed.TRIFA_SYNC_TYPE);
+        assertEquals(-1, ofAbsent.tox_group_peer_role);
+        assertEquals(-1, ofUnconfirmed.tox_group_peer_role);
+        assertEquals(2, ofListed.tox_group_peer_role);
+        assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, absent));
+        assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, unconfirmed));
+        assertTrue(HelperGroup.lookup_group_peer_by_pubkey(group, listed) != null);
+        receiptOnlyTo(9L, 70L);
+    }
+
+    /**
+     * A row of the history of an author toxcore drops now (deleted at its next iteration: its list still has it, its
+     * lookup by key no longer finds it) is kept as one of an author it does not have: by the same name, with no role,
+     * not recorded as a member nor sent the receipt. The walk over the list found it and took it for an author in the
+     * group; it is not one listed now (HelperGroup.group_peer_number_listed).
+     */
+    @Test
+    public void a_row_of_the_history_of_an_author_toxcore_drops_now_is_kept_as_of_one_it_does_not_have()
+            throws InterruptedException
+    {
+        final Counted db = new Counted();
+        GroupJoinExitCostTest.syntheticGroup(db, 10, 0);
+        Tox.PRIVACY = 0;
+        TrifaToxService.is_tox_started = true;
+        final String group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
+        final long ts = System.currentTimeMillis() / 1000L - 1800L;
+        // Listed after the list was read, so with no row of the members, and dropped now.
+        final String dropped = GroupPresenceCostTest.key(20);
+        Tox.member(20L, dropped, "Member 20");
+        Tox.dropping(20L);
+        final String absent = GroupPresenceCostTest.key(80);
+        final GroupMessage ofDropped = served(db, group, dropped, 0x0E000001, ts, "Dropped now");
+        final GroupMessage ofAbsent = served(db, group, absent, 0x0E000002, ts + 1, "Not in toxcore");
+        final GroupMessage ofListed = served(db, group, GroupPresenceCostTest.key(9), 0x0E000003, ts + 2, "Listed");
+        assertEquals(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value, ofListed.TRIFA_SYNC_TYPE);
+        assertEquals(2, ofListed.tox_group_peer_role);
+
+        assertEquals("Claimed name", ofAbsent.tox_group_peername);
+        assertEquals(ofAbsent.tox_group_peername, ofDropped.tox_group_peername);
+        assertEquals(ofAbsent.TRIFA_SYNC_TYPE, ofDropped.TRIFA_SYNC_TYPE);
+        assertEquals(-1, ofAbsent.tox_group_peer_role);
+        assertEquals(-1, ofDropped.tox_group_peer_role);
+        assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, absent));
+        assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, dropped));
+        receiptOnlyTo(9L, 20L);
+    }
+
     // ---- the measures ----
 
     /**
@@ -377,6 +572,117 @@ public class GroupTextCostTest
     }
 
     // ---- the members ----
+
+    /**
+     * A row of the history member 1 serves of the author of {@code authorKey}, proved by the verdict the author's
+     * signed copy leaves (NgcSignedHistory.verifiedRowKey); as stored.
+     */
+    private static GroupMessage served(final Counted db, final String group, final String authorKey, final int msgId,
+                                       final long ts, final String words)
+    {
+        HelperGeneric.set_g_opts(NgcSignedHistory.verifiedRowKey(group, ByteBuffer.allocate(4).putInt(msgId).array(),
+                                                                 HelperGeneric.hex_to_bytes(authorKey)),
+                                 NgcSignedHistory.verdictValue(ts, words.getBytes(StandardCharsets.UTF_8)));
+        final byte[] packet = historyRow(authorKey, msgId, ts, "Claimed name", words);
+        HelperGroup.handle_incoming_sync_group_message(Tox.group, 1L, packet, packet.length);
+        GroupMessage stored = null;
+        for (final GroupMessage m : db.selectFromGroupMessage().was_syncedEq(true).toList())
+        {
+            if (words.equals(m.text))
+            {
+                stored = m;
+            }
+        }
+        assertTrue(words, stored != null);
+        assertEquals(group, stored.group_identifier);
+        return stored;
+    }
+
+    /**
+     * The receipts of the rows of the history of this test's group go on threads of their own, after 200 ms: the one to
+     * {@code to} comes, and after it none to {@code never}. They are read from the line the app logs for each receipt
+     * it sent (HelperGroup.send_ngch_delivery_receipt), not from the stand-in: with receipt threads of an earlier
+     * class still sending as this class started, a receipt of this class was seen sent and not recorded by its
+     * stand-in.
+     */
+    private static void receiptOnlyTo(final long to, final long never) throws InterruptedException
+    {
+        final String ofGroup = "send_ngch_delivery_receipt:gn=" + Tox.group + " peer=";
+        final long until = System.currentTimeMillis() + 5_000L;
+        while (receipts(ofGroup + to + " ").isEmpty() && System.currentTimeMillis() < until)
+        {
+            Thread.sleep(50L);
+        }
+        assertFalse(String.valueOf(receipts(ofGroup)), receipts(ofGroup + to + " ").isEmpty());
+        Thread.sleep(300L);
+        assertTrue(String.valueOf(receipts(ofGroup)), receipts(ofGroup + never + " ").isEmpty());
+    }
+
+    /** The receipts logged so far whose line begins with {@code beginning}. */
+    private static List<String> receipts(final String beginning)
+    {
+        final List<String> lines = new ArrayList<>();
+        for (final ShadowLog.LogItem item : ShadowLog.getLogsForTag(LOG))
+        {
+            if ((item.msg != null) && item.msg.startsWith(beginning))
+            {
+                lines.add(item.msg);
+            }
+        }
+        return lines;
+    }
+
+    /** A text of the member of {@code key} that came with no name kept. */
+    private static GroupMessage theirs(final String group, final String key)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.tox_group_peer_pubkey = key;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.text = "hello";
+        return m;
+    }
+
+    /**
+     * The app's own strings are not in Robolectric's resources here (GroupNotificationMemberTest): those a band and a
+     * notification of a group's text say, as values/strings_air_band.xml has them.
+     */
+    private static Context strings()
+    {
+        final Context base = ApplicationProvider.getApplicationContext();
+        final Resources real = base.getResources();
+        final Resources strings = new Resources(real.getAssets(), real.getDisplayMetrics(), real.getConfiguration())
+        {
+            @Override
+            public String getString(final int id, final Object... args)
+            {
+                if (id == R.string.air_band_sender_text_format)
+                {
+                    return String.format("%1$s: %2$s", args);
+                }
+                return super.getString(id, args);
+            }
+
+            @Override
+            public String getString(final int id)
+            {
+                if (id == R.string.air_band_new_message)
+                {
+                    return "New message";
+                }
+                return super.getString(id);
+            }
+        };
+        return new ContextWrapper(base)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return strings;
+            }
+        };
+    }
 
     /** A text of the member {@code peer}, as toxcore's group message callback hands it over; its id. */
     private long text(final long peer)

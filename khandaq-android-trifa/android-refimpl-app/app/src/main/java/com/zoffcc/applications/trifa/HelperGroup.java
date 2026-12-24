@@ -840,13 +840,28 @@ public class HelperGroup
     /**
      * KHANDAQ (docs/NAMES.md §5.4): the name toxcore has for this member now, as it arrived, for the peer table;
      * null when toxcore has none (or only a label of the key). Shown only through {@link #clean_group_peer_name}.
+     *
+     * <p>KHANDAQ (task 48, PWR-03): {@code peer_id_hint} is toxcore's number of the peer when the caller has it,
+     * {@link #GROUP_PEER_NOT_LISTED} when it read toxcore's list and the key is not there (toxcore is not asked), else
+     * below 0: the peer is looked up by key (group_peer_number_by_key), one call into toxcore. A walk over the list
+     * (get_group_peernum_from_peer_pubkey) took the key of every peer up to it, of all for one it does not list; each
+     * text walked it so for the name its notification and its band give. The lookup by key also finds a peer toxcore
+     * does not list yet, one not confirmed (its handshake done, its info not come; tox_group_get_peerlist and
+     * tox_group_peer_count leave it out). That is safe for a name: such a peer has no name in toxcore, since its name
+     * comes with its info, which confirms it (handle_gc_peer_info_response), and a change of name from a peer not
+     * confirmed is dropped; so the name falls back to the records as when the walk did not find it. A peer toxcore
+     * drops now (deleted at its next iteration) the list still has and the lookup by key does not: its name comes from
+     * the records too. The number found so is taken for nothing but the name: for a peer in the group, see
+     * group_peer_number_listed.
      */
     @Nullable
     static String tox_group_peer_get_raw_name(final String group_identifier, final String group_peer_pubkey,
                                               final long peer_id_hint)
     {
-        if (group_identifier == null || group_peer_pubkey == null || group_peer_pubkey.trim().isEmpty())
+        if (group_identifier == null || group_peer_pubkey == null || group_peer_pubkey.trim().isEmpty()
+            || peer_id_hint == GROUP_PEER_NOT_LISTED)
         {
+            // KHANDAQ (task 48, PWR-03): nor for a key the caller found not listed in toxcore.
             return null;
         }
         try
@@ -855,7 +870,7 @@ public class HelperGroup
             long peer_num = peer_id_hint;
             if (peer_num < 0)
             {
-                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, group_peer_pubkey);
+                peer_num = group_peer_number_by_key(group_num, group_peer_pubkey);
             }
             if (group_num >= 0 && peer_num >= 0)
             {
@@ -882,13 +897,19 @@ public class HelperGroup
             return HelperFriend.resolve_name_for_pubkey(group_peer_pubkey, default_name);
         }
 
+        // KHANDAQ (task 48, PWR-03): a caller that read toxcore's list and found no peer of the key asks toxcore nothing.
+        if (peer_id_hint == GROUP_PEER_NOT_LISTED)
+        {
+            return group_peer_name_from_records(group_identifier, group_peer_pubkey);
+        }
         try
         {
             long group_num = tox_group_by_groupid__wrapper(group_identifier);
             long peer_num = peer_id_hint;
             if (peer_num < 0)
             {
-                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, group_peer_pubkey);
+                // KHANDAQ (task 48, PWR-03): by key, not by a walk over the list (tox_group_peer_get_raw_name).
+                peer_num = group_peer_number_by_key(group_num, group_peer_pubkey);
             }
             if (group_num >= 0 && peer_num >= 0)
             {
@@ -1002,6 +1023,41 @@ public class HelperGroup
         {
             return -2;
         }
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): toxcore's number of the peer of this key among the peers it lists in the group (the
+     * confirmed ones, which tox_group_peer_count counts), -2 when it lists none of this key; as
+     * get_group_peernum_from_peer_pubkey answers, by a lookup by key and one read of the list, not the key of every
+     * peer before it. For a caller that takes the number for a peer in the group: toxcore's lookup by key alone also
+     * finds a peer not confirmed yet. A peer toxcore drops now (deleted at its next iteration) the list still has and
+     * the lookup by key does not: it is not one listed here.
+     */
+    static long group_peer_number_listed(final long group_num, @Nullable final String peer_pubkey)
+    {
+        final long peer_num = group_peer_number_by_key(group_num, peer_pubkey);
+        if (peer_num < 0)
+        {
+            return GROUP_PEER_NOT_LISTED;
+        }
+        try
+        {
+            final long[] listed = tox_group_get_peerlist(group_num);
+            if (listed != null)
+            {
+                for (final long listed_num : listed)
+                {
+                    if (listed_num == peer_num)
+                    {
+                        return peer_num;
+                    }
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return GROUP_PEER_NOT_LISTED;
     }
 
     /*
@@ -4657,7 +4713,11 @@ public class HelperGroup
 
     /** For {@link #ensure_group_peer_recorded}: the caller has no peer number; toxcore's list is looked through. */
     static final long GROUP_PEER_NUMBER_UNKNOWN = -1L;
-    /** For {@link #ensure_group_peer_recorded}: the caller read toxcore's whole list and the key is not in it. */
+    /**
+     * For {@link #ensure_group_peer_recorded}: the caller read toxcore's whole list and the key is not in it. KHANDAQ
+     * (task 48, PWR-03): as the hint of tox_group_peer_get_raw_name and tox_group_peer_get_name__wrapper, toxcore is
+     * not asked for the name: the names of the records.
+     */
     static final long GROUP_PEER_NOT_LISTED = -2L;
 
     static void ensure_group_peer_recorded(final String group_identifier, final long group_number,
@@ -7615,8 +7675,10 @@ public class HelperGroup
         }
         try
         {
+            // KHANDAQ (task 48, PWR-03): through the index of private messages (GroupMessage.group_identifierWithPrivateEq),
+            // not every row of the group, at each row of the history.
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
+                    group_identifierWithPrivateEq(group_identifier.toLowerCase(Locale.ROOT)).
                     private_messageEq(1).
                     textEq(message_text).
                     toList();
@@ -8075,8 +8137,9 @@ public class HelperGroup
         m.tox_group_peer_role = -1;
         try
         {
-            int peer_role_get = tox_group_peer_get_role(tox_group_by_groupid__wrapper(group_identifier),
-                                                        get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey));
+            // KHANDAQ (task 48, PWR-03): of the author among the peers toxcore lists (group_peer_number_listed), not by
+            // a walk over the list; none for an author it does not list, as before.
+            int peer_role_get = tox_group_peer_get_role(group_num_, group_peer_number_listed(group_num_, peer_pubkey));
             if (peer_role_get >= 0)
             {
                 m.tox_group_peer_role = peer_role_get;
@@ -15230,8 +15293,9 @@ public class HelperGroup
                     check_group_message_sequence_gap(group_number, message_seq_number);
                 }
 
-                long sender_peer_num = HelperGroup.get_group_peernum_from_peer_pubkey(group_identifier,
-                                                                                      original_sender_peerpubkey);
+                // KHANDAQ (task 48, PWR-03): among the peers toxcore lists (group_peer_number_listed), as the walk over
+                // the list found it: the number is taken for an author in the group (recorded, sent the receipt).
+                long sender_peer_num = HelperGroup.group_peer_number_listed(group_number, original_sender_peerpubkey);
 
                 GroupMessage gm = get_last_group_message_in_this_group_within_n_seconds_from_sender_pubkey(
                         group_identifier, original_sender_peerpubkey, (timestamp * 1000),

@@ -11,6 +11,7 @@
 #import "OCTPushPreview.h"
 #import "OCTPushRoutes.h"
 #import "OCTProfileDefaults.h"
+#import "OCTFriendKeepalive.h"
 #import "OCTSubmanagerFriends.h"
 #import "OCTSubmanagerFiles.h"
 #import "OCTTox.h"
@@ -3264,6 +3265,20 @@ serialize:
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *m) {
         [m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];
     }];
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): what a friend's keepalive says is remembered with the profile by their key,
+ * across their links and our starts: a text longer than one Tox message waits whole for one that is remembered as
+ * putting chunks together while they are away. Every keepalive that says something new writes it; silence never does.
+ */
+- (void)tox:(OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length == 0) {
+        return;
+    }
+    [OCTFriendKeepalive remember:reassembles ofPublicKey:publicKey];
 }
 
 // KHANDAQ (0.2.57): the friend has seen everything we sent them up to the anchored message or file (read

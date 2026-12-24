@@ -8,6 +8,7 @@
 #import "OCTToxConstants.h"
 
 @class OCTToxOptions;
+@class OCTFriendKeepalive;
 
 @interface OCTTox : NSObject
 
@@ -138,6 +139,12 @@
  * a caller that saves, or joins the same group again, right after a leave runs this first.
  */
 - (void)iterateOnce;
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1 and 4.2): what the keepalive (185) of each friend said since their link came
+ * up, and when it came up, as the loop of this tox saw them; the loop sends ours. Any thread.
+ */
+@property (strong, nonatomic, readonly, nonnull) OCTFriendKeepalive *keepalive;
 
 /**
  * Reset the offline rebootstrap timer so the next iterate pass can rebootstrap sooner.

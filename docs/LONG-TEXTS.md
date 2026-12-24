@@ -123,7 +123,7 @@ says no; the bits besides 0x01 and the bytes after the second are not read.
 1. A client that puts chunks together sends it to every friend whose link is up: as soon as the link comes up
    (Android at the next tick of its monitor, within 5 s), then every 30 s, from the loop that runs Tox and from
    nothing else. On iOS that is while Tox runs: in the foreground, in the background while iOS lets it, and during a
-   push wake (I PushWake.swift; the notification extension runs no Tox).
+   push wake (PushWake.swift; the notification extension runs no Tox).
 2. **Live:** what the friend's last keepalive since their link came up said; unknown until one comes.
 3. **Remembered:** what the last keepalive of a friend said, kept with the profile by their public key, across links
    and runs: Android in its options table (`g_opts`), iOS and the desktop in the profile's settings. Every keepalive

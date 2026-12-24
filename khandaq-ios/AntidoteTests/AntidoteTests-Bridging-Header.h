@@ -44,6 +44,11 @@
 // KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.
 #import <objcTox/OCTSpaceFiles.h>
 #import <objcTox/OCTProfileDefaults.h>
+// KHANDAQ (task 50): a long text between two people as objcTox writes and reads it: its chunks (182), the slices of an
+// edit (186) and the keepalive (185) (LongTextVectorsTests).
+#import <objcTox/OCTMessageChunks.h>
+#import <objcTox/OCTEditSlices.h>
+#import <objcTox/OCTFriendKeepalive.h>
 // KHANDAQ (task 18, I8): a download landing in the second space, as objcTox writes it.
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Files/OCTFilePathOutput.h"
 // KHANDAQ (task 48): the governor of Realm's page reclaimer while a test of ProfileMemoryTests runs.
@@ -1003,6 +1008,8 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 // (EditHistoryTests).
 - (void)tox:(nullable OCTTox *)tox friendMessageEditWithMsgv3Hash:(nonnull NSString *)msgv3HashHex newText:(nonnull NSString *)newText editTs:(uint32_t)editTs friendNumber:(OCTToxFriendNumber)friendNumber;
 - (void)tox:(nullable OCTTox *)tox friendMessageDeleteWithMsgv3Hash:(nonnull NSString *)msgv3HashHex friendNumber:(OCTToxFriendNumber)friendNumber;
+// KHANDAQ (task 50): what a friend's keepalive said, as toxcore's wrapper hands it on (LongTextReceiveTests).
+- (void)tox:(nullable OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber;
 @end
 
 // KHANDAQ (task 18 R1): objcTox's check of a contact's push address, declared here so the tests can read which

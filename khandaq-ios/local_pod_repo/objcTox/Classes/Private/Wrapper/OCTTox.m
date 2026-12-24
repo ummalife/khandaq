@@ -14,7 +14,12 @@
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
 #import "OCTPushRoutes.h"
+#import "OCTMessageChunks.h"
+#import "OCTEditSlices.h"
+#import "OCTFriendKeepalive.h"
 
+#import <objc/runtime.h>
+#import <os/lock.h>
 #import <stdatomic.h>
 #import <time.h>
 
@@ -292,6 +297,63 @@ static NSTimeInterval OCTToxCoreClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
+/// KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): the keepalives go over the friends once a second at most, or at once
+/// after a link came up.
+static const int64_t kOCTToxKeepalivePassMs = 1000;
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2, 4.3 and 6.2): what the receive path of a tox keeps of long texts: what the
+ * keepalive of each friend said, the texts being put together from their chunks (182) and the edits of version 2 being
+ * put together from their slices (186). Kept with the object the callbacks are handed (OCTToxLongTextsOf), so that a
+ * test's stand-in for OCTTox has its own.
+ */
+@interface OCTToxLongTexts : NSObject
+
+@property (strong, nonatomic, readonly) OCTFriendKeepalive *keepalive;
+@property (strong, nonatomic, readonly) OCTMessageChunkAssembler *chunks;
+@property (strong, nonatomic, readonly) OCTEditSliceAssembler *edits;
+/// A link came up since the keepalives last went over the friends: they go again at once. The tox queue only.
+@property (assign, nonatomic) BOOL linkCameUp;
+/// When the keepalives last went over the friends (OCTFriendKeepalive nowMs). The tox queue only.
+@property (assign, nonatomic) int64_t lastPassMs;
+
+@end
+
+@implementation OCTToxLongTexts
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _keepalive = [OCTFriendKeepalive new];
+        _chunks = [OCTMessageChunkAssembler new];
+        _edits = [OCTEditSliceAssembler new];
+        _lastPassMs = INT64_MIN / 2;
+    }
+    return self;
+}
+
+@end
+
+static char kOCTToxLongTextsKey;
+
+/// What `tox`, the object the callbacks are handed, keeps of long texts; made the first time it is asked for.
+static OCTToxLongTexts *OCTToxLongTextsOf(id tox)
+{
+    if (tox == nil) {
+        return nil;
+    }
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    os_unfair_lock_lock(&lock);
+    OCTToxLongTexts *longTexts = objc_getAssociatedObject(tox, &kOCTToxLongTextsKey);
+    if (! longTexts) {
+        longTexts = [OCTToxLongTexts new];
+        objc_setAssociatedObject(tox, &kOCTToxLongTextsKey, longTexts, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    os_unfair_lock_unlock(&lock);
+    return longTexts;
+}
+
 @interface OCTTox () {
     /// KHANDAQ (13.12.2026): our own connection status as the core last reported it (connectionStatusCallback, on the
     /// tox queue inside tox_iterate). Read from any thread without the core's lock.
@@ -468,6 +530,8 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
             [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs toxcore, and from nothing else.
+            [strongSelf passKeepalives];
 
             long long current_time = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
 
@@ -563,6 +627,61 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
         [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
         tox_iterate(self.tox, (__bridge void *)self);
     }];
+}
+
+/// KHANDAQ (task 50): what the keepalive of each friend said since their link came up, as this loop saw it.
+- (OCTFriendKeepalive *)keepalive
+{
+    return OCTToxLongTextsOf(self).keepalive;
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): our keepalive, [185][0x01], to every friend whose link is up: as soon as it
+ * comes up, then every kOCTFriendKeepaliveIntervalMs. Called by the timer of the loop right after its tox_iterate and by
+ * nothing else, so that it goes while toxcore runs and only then: in front, in the background while iOS lets the app
+ * run, during a push wake. Asleep, the phone sends neither this nor toxcore's pings, and its friends see its link go.
+ * Nothing goes while our own node is offline. The tox queue only.
+ */
+- (void)passKeepalives
+{
+    OCTToxLongTexts *longTexts = OCTToxLongTextsOf(self);
+    const int64_t nowMs = [OCTFriendKeepalive nowMs];
+    if (! longTexts.linkCameUp && nowMs - longTexts.lastPassMs < kOCTToxKeepalivePassMs) {
+        return;
+    }
+    longTexts.linkCameUp = NO;
+    longTexts.lastPassMs = nowMs;
+    if (atomic_load_explicit(&_selfConnectionStatus, memory_order_acquire) == (int)TOX_CONNECTION_NONE) {
+        return;
+    }
+
+    const size_t count = tox_self_get_friend_list_size(self.tox);
+    uint32_t *numbers = (count > 0) ? calloc(count, sizeof(uint32_t)) : NULL;
+    if (count > 0 && ! numbers) {
+        return;
+    }
+    if (count > 0) {
+        tox_self_get_friend_list(self.tox, numbers);
+    }
+    NSMutableArray<NSNumber *> *friendNumbers = [NSMutableArray arrayWithCapacity:count];
+    NSMutableSet<NSNumber *> *linked = [NSMutableSet set];
+    for (size_t i = 0; i < count; i++) {
+        [friendNumbers addObject:@(numbers[i])];
+        TOX_ERR_FRIEND_QUERY queryError;
+        if (tox_friend_get_connection_status(self.tox, numbers[i], &queryError) != TOX_CONNECTION_NONE) {
+            [linked addObject:@(numbers[i])];
+        }
+    }
+    free(numbers);
+
+    OCTFriendKeepaliveTick *tick = [longTexts.keepalive tickAtMs:nowMs friendNumbers:friendNumbers linked:linked];
+    NSData *packet = [OCTFriendKeepalive packet];
+    for (NSNumber *friendNumber in tick.sendTo) {
+        TOX_ERR_FRIEND_CUSTOM_PACKET sendError;
+        if (tox_friend_send_lossless_packet(self.tox, friendNumber.unsignedIntValue, packet.bytes, packet.length, &sendError)) {
+            [longTexts.keepalive sentToFriendNumber:friendNumber.unsignedIntValue atMs:nowMs];
+        }
+    }
 }
 
 - (void)resetOfflineRebootstrapTimer
@@ -4428,6 +4547,14 @@ void friendConnectionStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_CONNEC
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
 
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): a link that comes up has our keepalive right after this tox_iterate; one
+    // that goes takes with it what their keepalive said on it.
+    OCTToxLongTexts *longTexts = OCTToxLongTextsOf(tox);
+    [longTexts.keepalive friendNumber:friendNumber linkUp:(cStatus != TOX_CONNECTION_NONE) atMs:[OCTFriendKeepalive nowMs]];
+    if (cStatus != TOX_CONNECTION_NONE) {
+        longTexts.linkCameUp = YES;
+    }
+
     OCTLogCInfo(@"connectionStatusCallback with status %lu, friendNumber %d", tox, (unsigned long)status, friendNumber);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -4703,6 +4830,22 @@ void friendLosslessPacketCallback(
     size_t length,
     void *userData)
 {
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): a keepalive, 185, read before the drop of a packet of one byte below: a
+    // keepalive of one byte says no. It is no event of the core: a friend's keepalive every 30 s held toxcore's pace in the
+    // background for as long as they were online.
+    if ((length >= 1) && (length <= TOX_MAX_CUSTOM_PACKET_SIZE) && data && (data[0] == kOCTFriendKeepalivePacketId)) {
+        OCTTox *tox = (__bridge OCTTox *)(userData);
+        const BOOL reassembles = [OCTFriendKeepalive packetSaysReassembles:[NSData dataWithBytes:data length:length]];
+        if ([OCTToxLongTextsOf(tox).keepalive friendNumber:friendNumber saidReassembles:reassembles]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if ([tox.delegate respondsToSelector:@selector(tox:friendKeepaliveSaysReassembles:friendNumber:)]) {
+                    [tox.delegate tox:tox friendKeepaliveSaysReassembles:reassembles friendNumber:friendNumber];
+                }
+            });
+        }
+        return;
+    }
+
     // KHANDAQ (audit #26): raise the stale 300B cap to the tox custom-packet ceiling so long 1:1
     // message-edit packets (type 186) from Android/iOS are RECEIVED instead of silently dropped.
     if ((length <= 1) || (length > TOX_MAX_CUSTOM_PACKET_SIZE)) {
@@ -4712,6 +4855,41 @@ void friendLosslessPacketCallback(
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
     uint8_t pktType = data[0];
+
+    if (pktType == kOCTMessageChunkPacketId) {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): a chunk of a long text. Once its last chunk came, the text is taken as
+        // friendMessageCallback takes a msgV3 text, with its hash and time: one row, its notification and its unread,
+        // then its receipt. A copy that comes again, as the sender sends until the receipt comes, is dropped by its hash
+        // (tox:friendMessage:...), and its receipt goes again.
+        OCTChunkedText *whole = [OCTToxLongTextsOf(tox).chunks takePacket:[NSData dataWithBytes:data length:length]
+                                                             friendNumber:friendNumber
+                                                                     atMs:[OCTFriendKeepalive nowMs]];
+        if (whole.text.length == 0) {
+            return;
+        }
+        NSString *message = whole.text;
+        NSString *hashHex = whole.msgv3HashHex;
+        const uint32_t sent = whole.sent;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendSetMsgv3Capability:friendNumber:)]) {
+                [tox.delegate tox:tox friendSetMsgv3Capability:YES friendNumber:friendNumber];
+            }
+            if ([tox.delegate respondsToSelector:@selector(tox:friendMessage:type:friendNumber:msgv3HashHex:sendTimestamp:)]) {
+                [tox.delegate tox:tox friendMessage:message type:OCTToxMessageTypeNormal friendNumber:friendNumber
+                     msgv3HashHex:hashHex sendTimestamp:sent];
+            }
+            if ([tox.delegate respondsToSelector:@selector(tox:sendFriendHighlevelACK:friendNumber:msgv3HashHex:sendTimestamp:)]) {
+                [tox.delegate tox:tox sendFriendHighlevelACK:@"_" friendNumber:friendNumber msgv3HashHex:hashHex
+                    sendTimestamp:sent];
+            }
+        });
+        return;
+    }
+
+    if (pktType == kOCTMessageChunkAckPacketId) {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): Android acknowledges each chunk it takes; no sender reads it.
+        return;
+    }
 
     if (pktType == 184) {
         if (length != (2 + TOX_GROUP_CHAT_ID_SIZE) || data[1] != 1) {
@@ -4729,31 +4907,23 @@ void friendLosslessPacketCallback(
         return;
     }
 
-    if (pktType == 186) {
-        // KHANDAQ (#208): 1:1 message EDIT ("KQ" family, byte-parity with Android HelperMessageEdit).
-        // Header 40B: [0]=186 [1..2]='K','Q' [3]=ver(1) [4..35]=msgv3 hash 32B [36..39]=edit-ts u32 BE
-        // [40..]=new text UTF-8 (variable).
-        if (length < 40 || data[1] != 'K' || data[2] != 'Q' || data[3] != 1) {
+    if (pktType == kOCTFriendEditPacketId) {
+        // KHANDAQ (#208): 1:1 message EDIT ("KQ" family, byte-parity with Android HelperMessageEdit). KHANDAQ (task 50,
+        // docs/LONG-TEXTS.md 6.2): version 1, [186]['K']['Q'][1][msgV3 hash 32][edit time u32 BE][1 to 1300 bytes of the
+        // new text], is taken at once; version 2, [186]['K']['Q'][2][hash][time][index][count][a slice], once its last
+        // slice came (OCTEditSliceAssembler). A new text that is empty, not UTF-8, or of version 1 over 1300 bytes is none.
+        OCTFriendEdit *edit = [OCTToxLongTextsOf(tox).edits takePacket:[NSData dataWithBytes:data length:length]
+                                                          friendNumber:friendNumber
+                                                                  atMs:[OCTFriendKeepalive nowMs]];
+        if (! edit) {
             return;
         }
-        NSMutableString *hashHex = [NSMutableString stringWithCapacity:64];
-        for (int i = 4; i < 36; i++) {
-            [hashHex appendFormat:@"%02X", data[i]];
-        }
-        uint32_t editTs = ((uint32_t)data[36] << 24) | ((uint32_t)data[37] << 16)
-                        | ((uint32_t)data[38] << 8) | (uint32_t)data[39];
-        NSString *newText = @"";
-        if (length > 40) {
-            newText = [[NSString alloc] initWithBytes:(data + 40) length:(length - 40) encoding:NSUTF8StringEncoding];
-            if (newText == nil) {
-                return;
-            }
-        }
-
-        NSString *newTextCopy = newText;
+        NSString *hashHex = edit.msgv3HashHex;
+        NSString *newText = edit.text;
+        const uint32_t editTs = edit.editTime;
         dispatch_async(dispatch_get_main_queue(), ^{
             if ([tox.delegate respondsToSelector:@selector(tox:friendMessageEditWithMsgv3Hash:newText:editTs:friendNumber:)]) {
-                [tox.delegate tox:tox friendMessageEditWithMsgv3Hash:hashHex newText:newTextCopy editTs:editTs friendNumber:friendNumber];
+                [tox.delegate tox:tox friendMessageEditWithMsgv3Hash:hashHex newText:newText editTs:editTs friendNumber:friendNumber];
             }
         });
 

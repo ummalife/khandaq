@@ -134,6 +134,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         OCTPushPreview.previewTextSanitizer = { GroupMentionHelper.notificationPreviewText($0) }
         // KHANDAQ (task 19 B): objcTox asks the app whether a group message names our key, before any message comes.
         ChatBadgeBook.installRules()
+        // KHANDAQ (GRP-16): objcTox asks the app where a row of a group stands, by the rules of its chat, before a
+        // profile opens.
+        ForumTopicPlacer.install()
         // KHANDAQ (names, docs/NAMES.md §3.3): objcTox refuses an own name that breaks a rule of names.
         OwnNameCheck.install()
         // KHANDAQ (task 18, X2): the preview items an earlier version kept in the app's own Keychain group move into

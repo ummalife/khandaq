@@ -74,8 +74,31 @@ enum MessageReplyHelper {
         var body: String
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 4 and 5): a text of a topic is read as the text after
+    /// its block: a block with nothing after it says so, as markup this build cannot read does (readableBody).
     static func parse(_ rawText: String?) -> ParsedMessage {
+        if let rawText = rawText, let topic = topicBlock(of: rawText) {
+            guard !topic.rest.isEmpty else {
+                return ParsedMessage(reply: nil, bodyText: String(localized: "air_message_unknown_format"))
+            }
+            return parseAfterBlock(topic.rest)
+        }
         return parseAfterBlock(rawText)
+    }
+
+    /// KHANDAQ (GRP-16, rule 4): the block of a topic that opens `rawText`, with the one line feed after it, and the
+    /// text after them, as OCTForumTopicRules reads them; nil for a text that opens with no block that reads.
+    private static func topicBlock(of rawText: String) -> (block: String, rest: String)? {
+        guard rawText.hasPrefix(kOCTForumTopicBlockPrefix) else {
+            return nil
+        }
+        let read = OCTForumTopicRules.readBlock(rawText)
+        guard read.topic != nil else {
+            return nil
+        }
+        let rest = read.rest
+        let block = rawText.unicodeScalars.dropLast(rest.unicodeScalars.count)
+        return (String(String.UnicodeScalarView(block)), rest)
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.11): a text as `parse` reads it once the block of its topic is
@@ -147,6 +170,11 @@ enum MessageReplyHelper {
     /// frame of a legacy quote, or markup this build cannot read (readableBody) are markup; a text without any is all
     /// body. A mention block after them is the group's to take (GroupMentionHelper.editableParts).
     static func editableParts(_ rawText: String) -> EditableParts {
+        // KHANDAQ (GRP-16, rule 2): every edit carries the block of its topic again, as markup before the rest.
+        if let topic = topicBlock(of: rawText) {
+            let rest = editableParts(topic.rest)
+            return EditableParts(markup: topic.block + rest.markup, body: rest.body)
+        }
         let parts = rawEditableParts(rawText)
         return parts.markup.isEmpty ? parts : EditableParts(markup: parts.markup, body: editableWords(parts.body))
     }
@@ -154,6 +182,10 @@ enum MessageReplyHelper {
     /// KHANDAQ (review of PR #283): `rawText` split as editableParts splits it, the words left as they stand in it: a
     /// group takes the block of the members a message mentions off these, byte for byte (GroupMentionHelper).
     static func rawEditableParts(_ rawText: String) -> EditableParts {
+        if let topic = topicBlock(of: rawText) {
+            let rest = rawEditableParts(topic.rest)
+            return EditableParts(markup: topic.block + rest.markup, body: rest.body)
+        }
         if rawText.hasPrefix(headerPrefix),
            let headerEnd = rawText.range(of: headerSuffix),
            parseHeader(String(rawText[rawText.index(rawText.startIndex, offsetBy: headerPrefix.count)..<headerEnd.lowerBound])) != nil {

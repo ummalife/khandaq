@@ -24,6 +24,7 @@
 #import "OCTNgcHistoryCatchUp.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
+#import "OCTForumTopicPlaces.h"
 #import "OCTToxConstants.h"
 #import "OCTGroupPhoto.h"
 #import "OCTLogging.h"
@@ -33,8 +34,10 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 57; // 57: +OCTGroupMember.firstSeenDateInterval (C6, 23.12.2026 when this device first saw a member online in the group, which the long catch-up serves it by, docs/NETWORK.md rule 36; additive, 0 on existing rows: a member kept before is first seen when it is online again, nothing to rewrite); 56: +OCTMessageFile.fileSigTs/fileSha256/fileSig/fileTailSha256/fileTail (GRP-28, 23.12.2026 a member's file whose record its author's signature proved, DESIGN-ngc-signed-history-sync.md section 12 rule 11; additive, 0 and nil on existing rows: no row kept a file's signature, nothing to rewrite); 55: +OCTMessageText.authorSigTs/authorSig and +OCTMessageAbstract.groupRelayerPubkey (GRP-27, 23.12.2026 another member's text with its author's signature and the member who relayed a row of the history, DESIGN-ngc-signed-history-sync.md section 11 rules 5 and 9; additive, 0 and nil on existing rows: no row kept a signature or its relayer, nothing to rewrite); 54: +OCTFriend.hidesOnline/OCTGroupMember.hidesOnline (PRS-02, 22.12.2026 who asks not to be shown online, docs/DESIGN-online-badge.md 12.5; additive, NO on existing rows: nobody asked before, nothing to rewrite); 53: +OCTMessageAbstract.earlierVersionsJSON (inbox #185, 21.12.2026 the words the edits of a message replaced, design/DESIGN.md "The history of an edit"; additive, nil on existing rows: nobody kept the words of an edit made before, nothing to rewrite); 52: +OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData (GRP-25, 17.12.2026 the photo of a group, docs/GROUP-PHOTO.md rule 29; additive, 0 and nil on existing chats: no group held a photo, nothing to rewrite); 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 58; // 58: +OCTMessageAbstract.forumTopic/forumTopicTaken and +OCTForumTopicDated table (GRP-16, 24.12.2026 where a row of a group stands, put once as it is stored, and the times of the rows of a group with topics by their second, docs/DESIGN-group-topics.md 12.8 rules 33 and 34; additive, nil and NO on existing rows and a new CLASS: a row stored before stands in General, as it stood, and no group is known to have topics, nothing to rewrite); 57: +OCTGroupMember.firstSeenDateInterval (C6, 23.12.2026 when this device first saw a member online in the group, which the long catch-up serves it by, docs/NETWORK.md rule 36; additive, 0 on existing rows: a member kept before is first seen when it is online again, nothing to rewrite); 56: +OCTMessageFile.fileSigTs/fileSha256/fileSig/fileTailSha256/fileTail (GRP-28, 23.12.2026 a member's file whose record its author's signature proved, DESIGN-ngc-signed-history-sync.md section 12 rule 11; additive, 0 and nil on existing rows: no row kept a file's signature, nothing to rewrite); 55: +OCTMessageText.authorSigTs/authorSig and +OCTMessageAbstract.groupRelayerPubkey (GRP-27, 23.12.2026 another member's text with its author's signature and the member who relayed a row of the history, DESIGN-ngc-signed-history-sync.md section 11 rules 5 and 9; additive, 0 and nil on existing rows: no row kept a signature or its relayer, nothing to rewrite); 54: +OCTFriend.hidesOnline/OCTGroupMember.hidesOnline (PRS-02, 22.12.2026 who asks not to be shown online, docs/DESIGN-online-badge.md 12.5; additive, NO on existing rows: nobody asked before, nothing to rewrite); 53: +OCTMessageAbstract.earlierVersionsJSON (inbox #185, 21.12.2026 the words the edits of a message replaced, design/DESIGN.md "The history of an edit"; additive, nil on existing rows: nobody kept the words of an edit made before, nothing to rewrite); 52: +OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData (GRP-25, 17.12.2026 the photo of a group, docs/GROUP-PHOTO.md rule 29; additive, 0 and nil on existing chats: no group held a photo, nothing to rewrite); 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
+/// KHANDAQ (GRP-16): marks the queue of a realm manager, whose reads of the profile's values go on at once on it.
+static char kOCTRealmManagerQueueKey;
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
 // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the keys muted in a group, by the chat; its value the
@@ -194,6 +197,9 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     OCTLogInfo(@"init with fileURL %@", fileURL);
 
     _queue = dispatch_queue_create("OCTRealmManager queue", NULL);
+    // KHANDAQ (GRP-16): the place of a row is put in the write that stores it, on this queue, where the groups of
+    // the session read the profile's values (-ngcValueForKey:) to tell whether the author of a row is proved.
+    dispatch_queue_set_specific(_queue, &kOCTRealmManagerQueueKey, (__bridge void *)self, NULL);
 
     __weak OCTRealmManager *weakSelf = self;
     dispatch_sync(_queue, ^{
@@ -222,6 +228,9 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         }
 
         [strongSelf createSettingsStorage];
+        // KHANDAQ (GRP-16, task 48): the groups this device knows to have topics, by their labels alone, before a
+        // row of the profile is stored.
+        [OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];
     });
 
     // KHANDAQ (crash fix): a few legacy group-file helpers query via RLMObject CLASS methods
@@ -275,12 +284,20 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     }
 
     __block NSString *value = nil;
-    dispatch_sync(self.queue, ^{
+    void (^read)(void) = ^{
         OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key];
         // Copied out while still inside the queue: the row is a live Realm object and must not
         // escape to a caller that might read it on another thread.
         value = row ? [row.value copy] : nil;
-    });
+    };
+    // KHANDAQ (GRP-16): on the queue already (the write that places a row asks the groups of the session, which read
+    // here) the read goes on at once: a dispatch_sync onto the queue it runs on would never return.
+    if (dispatch_get_specific(&kOCTRealmManagerQueueKey) == (__bridge void *)self) {
+        read();
+    }
+    else {
+        dispatch_sync(self.queue, read);
+    }
     return value;
 }
 
@@ -451,6 +468,12 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
 
         updateBlock(object);
 
+        // KHANDAQ (GRP-16, task 48): a row of a group with topics keeps its times as they stand after the change (a
+        // member's file is dated by its offer after it is stored).
+        if ([object isKindOfClass:[OCTMessageAbstract class]]) {
+            [OCTForumTopicPlaces keepTimesOfRow:(OCTMessageAbstract *)object realm:self.realm];
+        }
+
         [self.realm commitWriteTransaction];
     });
 }
@@ -485,6 +508,23 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         [self.realm beginWriteTransaction];
 
         [self.realm addObject:object];
+
+        [self.realm commitWriteTransaction];
+    });
+}
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): a row of the group of `chat`, added with where it
+/// stands, put in the write that adds it (OCTForumTopicPlaces): what decides it is set on the row before.
+- (void)addPlacedMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    NSParameterAssert(message);
+    NSParameterAssert(chat);
+
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+
+        [OCTForumTopicPlaces placeRow:message inChat:chat realm:self.realm];
+        [self.realm addObject:message];
 
         [self.realm commitWriteTransaction];
     });
@@ -2015,6 +2055,8 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         [self.realm deleteObjects:[OCTChatBadge objectsInRealm:self.realm
                                                          where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]];
         [self removeMessagesWithSubmessages:messages];
+        // KHANDAQ (GRP-16): the times of its rows go; its label with the chat alone (rule 21).
+        [OCTForumTopicPlaces forgetRowsOfChat:chat removingLabel:removeChat realm:self.realm];
         if (removeChat) {
             // KHANDAQ (inbox #50): the members known in a group you left or removed go with it.
             if (chat.isGroup) {
@@ -2174,6 +2216,8 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     dispatch_sync(self.queue, ^{
         [self.realm beginWriteTransaction];
 
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): where it stands, in the write that adds it.
+        [OCTForumTopicPlaces placeRow:messageAbstract inChat:chat realm:self.realm];
         [self.realm addObject:messageAbstract];
         // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
         if (! chat.isInvalidated) {
@@ -2211,7 +2255,7 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         theChat.lastMessage = messageAbstract;
@@ -2440,7 +2484,7 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         theChat.lastMessage = messageAbstract;
@@ -2473,7 +2517,7 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         theChat.lastMessage = messageAbstract;
@@ -2765,7 +2809,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     return messageAbstract;
 }
@@ -2828,7 +2872,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageFile = messageFile;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         theChat.lastMessage = messageAbstract;
@@ -3500,7 +3544,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageAbstract.groupPrivatePeerId = 0;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
@@ -3549,7 +3593,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageAbstract.groupPrivatePeerId = 0;
     messageAbstract.messageText = messageText;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
@@ -3710,7 +3754,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageAbstract.groupPrivatePeerId = 0;
     messageAbstract.messageFile = messageFile;
 
-    [self addObject:messageAbstract];
+    [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
         if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
@@ -4309,6 +4353,14 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
                // existing member is right: the time a member kept before was last seen may be another's (46 took it
                // from the peer rows, whose numbers toxcore gives again), so it is first seen when it is online again
                // and gets the 130 minutes alone until then; nothing is read or rewritten here either
+               // (OldProfileMigrationTests opens a profile of every schema before to prove it).
+
+               // KHANDAQ (GRP-16, 24.12.2026, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): 58 adds
+               // OCTMessageAbstract.forumTopic and forumTopicTaken, where a row of a group stands and an event this
+               // device took, and the OCTForumTopicDated table, the times of the rows of a group with topics. nil, NO
+               // and an empty table are right: a row stored before stands in General, as it stood, and nothing moves
+               // it (rule 34); no group is known to have topics before a row of a topic puts its label, which keeps the
+               // times of the rows stored before it then. Nothing is read or rewritten here either
                // (OldProfileMigrationTests opens a profile of every schema before to prove it).
     };
 }
@@ -5032,6 +5084,8 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
         }
     }
 
+    // KHANDAQ (GRP-16): the times kept of the rows go with them.
+    [OCTForumTopicPlaces removeTimesOfMessages:messages realm:self.realm];
     [self.realm deleteObjects:messages];
 }
 

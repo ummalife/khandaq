@@ -233,6 +233,9 @@ class ActiveSessionCoordinator: NSObject {
         createCallCoordinator()
 
         toxManager.user.delegate = self
+        // KHANDAQ (GRP-16): the rules that place a row of a group ask the groups of the session whether the author of a
+        // row of the history is proved here, before the news of the groups comes.
+        ForumTopicPlacer.shared.groups = toxManager.groups
         toxManager.groups.delegate = self
 
         toxManager.objects.setGroupShowSystemMessages(UserDefaultsManager().groupShowSystemMessages)

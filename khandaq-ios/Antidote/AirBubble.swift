@@ -921,12 +921,13 @@ enum AirLargeEmoji {
     }
 
     /// Whether `message` stands as a large emoji: its text as it was sent, which a reply, a forwarded message and a place
-    /// begin with more than emoji. KHANDAQ (task 27): as it is drawn, without the emoji the rules hide.
+    /// begin with more than emoji. KHANDAQ (task 27): as it is drawn, without the emoji the rules hide. KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rule 4): a text of a topic by what follows its block, as one of General.
     static func stands(in message: OCTMessageAbstract) -> Bool {
         guard let text = message.messageText?.text else {
             return false
         }
-        return emoji(of: EmojiShown.drawn(text)) != nil
+        return emoji(of: EmojiShown.drawn(OCTForumTopicRules.withoutBlock(text) ?? text)) != nil
     }
 
     /// Whether `character` is drawn as an emoji: one that is by itself, or one asked to be by a variation selector, a

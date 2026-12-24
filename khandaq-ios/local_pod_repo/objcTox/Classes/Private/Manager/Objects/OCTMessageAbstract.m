@@ -37,12 +37,6 @@ static NSString *const kVersionFirst = @"o";
     return @[@"chatUniqueIdentifier"];
 }
 
-/// KHANDAQ (GRP-16, red before the code): forumTopic and forumTopicTaken are not kept yet; schema 58 keeps them.
-+ (NSArray *)ignoredProperties
-{
-    return @[@"forumTopic", @"forumTopicTaken"];
-}
-
 #pragma mark -  Public
 
 - (NSDate *)date

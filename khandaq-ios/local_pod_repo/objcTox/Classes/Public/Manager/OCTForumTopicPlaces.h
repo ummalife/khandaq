@@ -19,9 +19,10 @@ NS_ASSUME_NONNULL_BEGIN
  * ForumTopicPlaces.java:
  * - a file: in the topic of its id (OCTForumTopicRules fileTopicOfId:inGroup:);
  * - the caption of a photo or an album, the line of a forwarded file: where its file stands, as the row of the file keeps
- *   it, the file as the chat draws them together, among the latest rows of the group (kOCTForumTopicLatestRows: they
- *   come within 5 s of it). A file stored before the topics stands in General, whatever its id names, and so do its
- *   caption and its line, with it. An event is the caption and the line of no file;
+ *   it, the file as the chat draws them together, among the latest rows of the group the chat shows before it
+ *   (kOCTForumTopicLatestRows: a caption and a line come within 5 s of their file). A file stored before the topics
+ *   stands in General, whatever its id names, and so do its caption and its line, with it. An event is the caption and
+ *   the line of no file;
  * - an event: in the topic that it names;
  * - a reply: where the message that it quotes stands, when it is here, as the quote over the reply finds it; else as a
  *   text;
@@ -43,10 +44,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// the session read there whether the author of a row of the history is proved here.
 @protocol OCTForumTopicPlacer <NSObject>
 
-/// The file among `latest` (the latest rows of the group of `text`, the latest first) whose caption or line `text` is, as
-/// the chat draws them together; nil for none.
+/// The file among `latest` (the latest rows of the group of `text`, its chat, the latest first) whose caption or line
+/// `text` is, as the chat draws them together; nil for none.
 - (nullable OCTMessageAbstract *)fileOfText:(OCTMessageAbstract *)text
-                                amongLatest:(NSArray<OCTMessageAbstract *> *)latest NS_SWIFT_NAME(file(ofText:amongLatest:));
+                                amongLatest:(NSArray<OCTMessageAbstract *> *)latest
+                                     inChat:(OCTChat *)chat NS_SWIFT_NAME(file(ofText:amongLatest:in:));
 
 /// The time in ms that the head of the reply `text` names; 0 for a text that is no reply or names no time.
 - (int64_t)quotedTimeMsOfText:(nullable NSString *)text NS_SWIFT_NAME(quotedTimeMs(ofText:));
@@ -60,8 +62,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-/// The latest rows of a group read for the file of a caption or of a line.
+/// The latest rows of a group read for the file of a caption or of a line: those the chat shows within
+/// kOCTForumTopicLatestWithinMs before the text and in the second after it, the lines of this device aside.
 FOUNDATION_EXPORT const NSUInteger kOCTForumTopicLatestRows;
+/// How far before a text, in the order of the chat, the rows read for its file go: the 5 s of a caption and of a line,
+/// and the second a time of a row is kept in.
+FOUNDATION_EXPORT const int64_t kOCTForumTopicLatestWithinMs;
 /// How far from the time a reply's head names a row may be dated and be the one quoted (the quote's slack, 5 s).
 FOUNDATION_EXPORT const int64_t kOCTForumTopicQuotedWithinMs;
 /// The label of a group with topics among the profile's values: "kqftg_" and the group's chat id in upper case.
@@ -108,7 +114,7 @@ FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
                    realm:(RLMRealm *)realm NS_SWIFT_NAME(forgetRows(of:removingLabel:realm:));
 
 /// The rows of the chat `chatUniqueIdentifier` dated within `withinMs` of `timeMs` by any of their times, read by the
-/// index of their seconds, each once, the oldest first.
+/// index of their seconds, each once, the oldest first. A while wider than kOCTForumTopicQuotedWithinMs reads nothing.
 + (NSArray<OCTMessageAbstract *> *)rowsOfChat:(NSString *)chatUniqueIdentifier
                                   datedNearMs:(int64_t)timeMs
                                      withinMs:(int64_t)withinMs

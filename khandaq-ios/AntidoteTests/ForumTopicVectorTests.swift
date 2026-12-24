@@ -229,6 +229,21 @@ final class ForumTopicVectorTests: XCTestCase {
                        "Topic closed: «Unnamed topic»")
     }
 
+    /// A title is read code point by code point, as the reference decodes its bytes: a U+FEFF that opens them stays
+    /// in it, where the decoding of a string would drop it.
+    func testATitleKeepsEveryCodePointOfItsBytes() {
+        func scalars(_ bytes: [UInt8]) -> [UInt32]? {
+            return OCTForumTopicRules.title(ofBytes: Data(bytes))?.unicodeScalars.map { $0.value }
+        }
+        XCTAssertEqual(scalars([0xEF, 0xBB, 0xBF, 0x4E, 0x65, 0x77, 0x73]), [0xFEFF, 0x4E, 0x65, 0x77, 0x73])
+        XCTAssertEqual(scalars([0xEF, 0xBB, 0xBF]), [0xFEFF])
+        XCTAssertEqual(scalars([0x4E, 0xEF, 0xBB, 0xBF]), [0x4E, 0xFEFF])
+        XCTAssertEqual(scalars([0xC3, 0xA9, 0xE2, 0x82, 0xAC, 0xF0, 0x9F, 0x93, 0x9A]), [0xE9, 0x20AC, 0x1F4DA])
+        XCTAssertEqual(scalars([0xF4, 0x8F, 0xBF, 0xBF]), [0x10FFFF])
+        XCTAssertNil(scalars([0xE2, 0x82]))
+        XCTAssertNil(scalars([0x4E, 0x01]))
+    }
+
     func testAFileIdNamesItsTopicInAGroupAndNowhereElse() throws {
         for one in try family("fileIds") {
             let id = try XCTUnwrap(string(one, "id"))

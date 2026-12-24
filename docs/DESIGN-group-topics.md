@@ -108,7 +108,7 @@ Clients older than that rule, and other Tox clients (qTox, TRIfA, aTox), show `[
 they show the reply head and the mention block today. Nobody loses a message; whoever has no topics reads one feed.
 
 **Cost:** one group, so no new connections; about 24 bytes of 1372 per message; a field per message in each client's
-store (Android a column, a version step; iOS Realm 49; the desktop schema 17); history sync and signed history carry
+store (Android a column, a version step; iOS Realm 58; the desktop schema 17); history sync and signed history carry
 the block in the text without a change; per join, a state of 43 bytes from each manager online, and the topics only
 to whoever asks for them (§12.7).
 

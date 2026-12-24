@@ -15944,6 +15944,25 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 }
 
 /**
+ * Rules 5 and 11: `row`, which keeps its author's signature and no tail (its record withheld it), keeps `tail`, the
+ * tail of a BEGIN of its file, when it has the hash the signature covers: the row is drawn with it from then on, and
+ * its records and its bytes go with it (keptTailOfGroupFileRow:). Any other tail changes nothing. Main thread, as the
+ * Realm.
+ */
+- (void)keepTail:(nullable NSData *)tail ofBeginOnGroupFileRow:(OCTMessageAbstract *)row
+{
+    OCTMessageFile *file = row.isInvalidated ? nil : row.messageFile;
+
+    if (! file || tail.length == 0 || file.fileTail.length > 0
+        || ! [OCTNgcHistSigSha256(tail) isEqualToData:file.fileTailSha256]) {
+        return;
+    }
+    [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *theFile) {
+        theFile.fileTail = tail;
+    }];
+}
+
+/**
  * Rules 6 and 7: the row of the history the file `msgIdHex` of a BEGIN of v1 from the member of `fromKeyHex` is, when
  * it keeps its author's signature (OCTNgcSourcedFile): that member's own row with the id when there is one, else a row
  * of another author with the id, whose file that member may hold. `beginAsSigned`: the BEGIN says the size, the tail
@@ -15981,6 +16000,8 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
     OCTMessageFile *file = row.messageFile;
     OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];
+    // Rule 5: whoever sends it, a BEGIN with the signed tail gives it to a row whose record withheld it.
+    [self keepTail:offer.tail ofBeginOnGroupFileRow:row];
     OCTNgcSourcedFile *sourced = [OCTNgcSourcedFile new];
     sourced.authorKeyHex = [file.groupSenderPubkey uppercaseString];
     sourced.signedSha256 = file.fileSha256;

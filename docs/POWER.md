@@ -839,12 +839,26 @@ hour). The pings and their answers between the phone and the node that changed i
 change and 46 and 46 with it. All their DHT packets came to 4373 and 46055 without the change and 12714 and 7991 with
 it, against 1565 and 7946, 9006 and 7717 for the two controls of the same toxcore in the same minutes, on average.
 Almost all of the excess was the phone's get nodes to the node that changed its key and its send nodes back: the phone
-asked it 3.0 and 8.1 times as often as those controls without the change, and 1.9 times at both positions with it (seen,
-not looked into yet). Read from the code, not proven: `ping_node_from_getnodes_ok` lets a node named in a send nodes be
-asked unless the bucket of its key in the close list, or the list of a friend, holds the key with an address. Without
-the change the entry of the new key has no address, so the phone asks again each time another node names it; with the
-change the lists of friends hold the key with its address, and the close list holds it in the bucket of the key before,
-where `is_pk_in_close_list` does not look.
+asked it 3.0 and 8.1 times as often as those controls without the change, and 1.9 times at both positions with it, for
+a different reason at each. By calculation from the counts, telling the requests the node answered from those nothing
+answered (the phone's keys and lists not seen): at the first position with the change the excess was the close list's
+requests to the new key, about one a second, which the node answered; at the second it was a second old key of the
+node in the phone's save (below), which the phone asked as often as a control and nothing answered, while the new key
+was asked about as often as a control, which by the code means both keys fell in one bucket of the close list. Read
+from the code, not proven: `ping_node_from_getnodes_ok` lets a node named in a send nodes be asked unless the bucket of
+its key in the close list, or the list of a friend, holds the key with an address, and each list asks such a node once
+a second at most. Without the change the entry of the new key has no address, so every list asks again each time
+another node names it; with the change the lists of friends hold the key with its address, and the close list holds it
+in the bucket of the key before, where `is_pk_in_close_list` does not look unless both keys fall in one bucket.
+
+**The stand's save** (read from the code and the counts). A phone that starts from a saved profile on a stand where
+every address is on the LAN sends 8 get nodes a second, for the whole run, to the nodes its save held: toxcore asks
+them in turn each second until its close list holds a node outside the LAN that answered (`dht_connect_after_load`),
+which on such a stand never happens, and the nodes it loaded and does not hold in its lists go into the next save
+again. That was about 90% of the requests to each control at the second to the fourth position; at the first there
+were none. Among them were the old keys of the node that had changed its key at the positions before, one more at each
+position, which nothing answered. On a network with a node outside the LAN it ends at once. The counts of packets above
+at the second to the fourth position include these requests. Their effect on the CPU was not measured.
 
 **The CPU** (the process, over the measured minutes). 43.1 and 42.2 s an hour without the change, 60.2 and 45.3 with it;
 two runs of one build differed by 1.0 and 14.9 s an hour. The extra of the first position with the change was in the

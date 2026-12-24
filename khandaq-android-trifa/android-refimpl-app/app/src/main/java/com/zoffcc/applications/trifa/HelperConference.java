@@ -38,6 +38,7 @@ import java.util.Iterator;
 import java.util.Locale;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_CONFERENCE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_ID_LENGTH;
@@ -217,6 +218,14 @@ public class HelperConference
             e.printStackTrace();
             Log.i(TAG, "delete_selected_conference_messages:EE2:" + e.getMessage());
         }
+    }
+
+    /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8, step 2). A skeleton: its rule is not here yet. */
+    static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
+                                               final String dialog_text, final boolean for_everyone,
+                                               @Nullable final Runnable after)
+    {
+        throw new UnsupportedOperationException("rule 8, step 2 is not here yet");
     }
 
     static void add_conference_wrapper(final long friend_number, long conference_num, String conference_identifier_in, final int a_TOX_CONFERENCE_TYPE, boolean has_conference_identifier)

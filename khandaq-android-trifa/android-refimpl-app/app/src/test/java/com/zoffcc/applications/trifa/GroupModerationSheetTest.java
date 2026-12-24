@@ -14,6 +14,7 @@ import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -35,8 +37,9 @@ import static org.robolectric.Shadows.shadowOf;
  * (GroupModerationSheet), with toxcore and the group's log played by GroupModerationTest.World. It opens in place of
  * today's question where rule 6 holds, with the boxes of rule 7 for the messages chosen; Continue makes the deletion
  * of each member's message with what goes with it, Delete all from and the ban, in that order, off the main thread,
- * then does the rest of rule 8 in its order on it, or nothing of it, with the toast of why, when the entries could not
- * be made. A moderation from a screen (the member menu, the ban list) goes the same way.
+ * then ours by 01 42, the removal of the ban once ours went, and the rest of rule 8 in its order, or nothing of it,
+ * with the toast of why, when the entries could not be made. A moderation from a screen (the member menu, the ban
+ * list) goes the same way, its removal right after the entries.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -237,7 +240,8 @@ public class GroupModerationSheetTest
         assertEquals(GroupModeration.Result.DONE,
                      GroupModeration.moderate(GROUP, GroupModerationSheet.action(offer, ticks)));
 
-        assertEquals(Arrays.asList("group entries 4 change", "removed 2"), tox.events);
+        // The entries alone: the removal of the ban comes after ours (rule 8, step 3).
+        assertEquals(Collections.singletonList("group entries 4 change"), tox.events);
         final List<GroupModerationRules.Entry> sent = tox.sent.get(0).entries();
         assertEquals(GroupModerationRules.KIND_DELETION, sent.get(0).kind());
         assertEquals(GroupModerationRules.ANCHOR_FILE, sent.get(0).anchorKind());
@@ -297,22 +301,7 @@ public class GroupModerationSheetTest
         assertEquals(Arrays.asList("observer " + USER, "report", "done"), steps.done);
         assertTrue(steps.onMain);
 
-        // Ours by 01 42 once the entries went; with Ban, the removal, then the toast.
-        tox.events.clear();
-        final GroupMessage ours = ours("00000021");
-        final GroupModerationSheet.Offer two = offer(2, ours, text(USER, "00000023"));
-        assertNotNull(two);
-        final GroupModerationSheet.Ticks ban = new GroupModerationSheet.Ticks();
-        ban.ban = true;
-        final Steps banSteps = new Steps();
-        GroupModerationSheet.proceed(context, two, ban, "Amina", banSteps);
-        idle();
-        assertEquals(Arrays.asList("group entries 2 change", "removed 2"), tox.events);
-        assertEquals(Arrays.asList("own [" + ours.id + "]", "say " + NameRules.isolate("Amina") + " is banned", "done"),
-                     banSteps.done);
-
         // With Ban on, no Make observer: the ban removes them. Report still opens, before the toast.
-        tox.peer(2, USER, GroupPhotoRules.ROLE_USER);
         final GroupModerationSheet.Ticks every = new GroupModerationSheet.Ticks();
         every.ban = true;
         every.observer = true;
@@ -329,6 +318,81 @@ public class GroupModerationSheetTest
         GroupModerationSheet.proceed(context, several, every, "Amina", plain);
         idle();
         assertEquals(Collections.singletonList("done"), plain.done);
+    }
+
+    /**
+     * Rule 8 in its order: the entries; once they went, ours by 01 42; once ours went, the author of the ban removed
+     * off the main thread; then the rest on it. Ours end their step whether they went or not (the task below), and
+     * the removal and the rest follow all the same: only entries that cannot be made stop rule 8.
+     */
+    @Test
+    public void ours_go_by_01_42_once_the_entries_went_and_the_author_is_removed_once_ours_went()
+    {
+        GroupModerationSheet.WORK = GroupModerationSheetTest::elsewhere;
+        final GroupMessage ours = ours("00000021");
+        final GroupModerationSheet.Offer two = offer(2, ours, text(USER, "00000023"));
+        assertNotNull(two);
+        final GroupModerationSheet.Ticks ban = new GroupModerationSheet.Ticks();
+        ban.ban = true;
+        final Steps steps = new Steps();
+        GroupModerationSheet.proceed(context, two, ban, "Amina", steps);
+        idle();
+        assertEquals("the entries went, the author not removed before ours",
+                     Collections.singletonList("group entries 2 change"), tox.events);
+        assertEquals(Collections.singletonList("own [" + ours.id + "]"), steps.done);
+
+        steps.ownEnded();
+        assertEquals("removed once ours went, off the main thread", Arrays.asList("group entries 2 change",
+                                                                                 "removed 2"), tox.events);
+        assertEquals("the rest on the main thread, after the removal", 1, steps.done.size());
+        idle();
+        assertEquals(Arrays.asList("own [" + ours.id + "]", "say " + NameRules.isolate("Amina") + " is banned", "done"),
+                     steps.done);
+        assertTrue(steps.onMain);
+
+        // With none of ours, the removal comes right after the entries, then the rest.
+        tox.events.clear();
+        final Steps none = new Steps();
+        GroupModerationSheet.proceed(context, offer(1, text(USER2, "0000002b")), ban, "Yusuf", none);
+        idle();
+        assertEquals(Arrays.asList("group entries 2 change", "removed 4"), tox.events);
+        assertEquals(Arrays.asList("say " + NameRules.isolate("Yusuf") + " is banned", "done"), none.done);
+    }
+
+    /**
+     * Rule 8, step 2 on the screen: today's task of Delete for everyone goes on with what follows, on the main thread,
+     * once it ended, also when ours could not be read nor sent, and at once when it could not start.
+     */
+    @Test
+    public void todays_task_of_ours_goes_on_with_what_follows_once_it_ended_whatever_went()
+    {
+        final List<Long> selected = new ArrayList<>(MainActivity.selected_group_messages);
+        try
+        {
+            ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+            MainActivity.selected_group_messages.clear();
+            // A row that is not there: nothing of it deleted here nor sent.
+            MainActivity.selected_group_messages.add(-24L);
+            final List<Boolean> after = new ArrayList<>();
+            HelperConference.delete_selected_group_messages(
+                    context, false, "", true, () -> after.add(Looper.myLooper() == Looper.getMainLooper()));
+            assertTrue("not before the task ended", after.isEmpty());
+            idle();
+            assertEquals(Collections.singletonList(true), after);
+            assertTrue(MainActivity.selected_group_messages.isEmpty());
+
+            ShadowPausedAsyncTask.overrideExecutor(task -> {
+                throw new RejectedExecutionException("no thread");
+            });
+            HelperConference.delete_selected_group_messages(context, false, "", true, () -> after.add(true));
+            assertEquals("a task that could not start goes on at once", Arrays.asList(true, true), after);
+        }
+        finally
+        {
+            ShadowPausedAsyncTask.reset();
+            MainActivity.selected_group_messages.clear();
+            MainActivity.selected_group_messages.addAll(selected);
+        }
     }
 
     @Test
@@ -383,6 +447,8 @@ public class GroupModerationSheetTest
         assertFalse("nothing made on the main thread", GroupModeration.banned(GROUP, USER2));
         elsewhere(queued.get(0));
         assertTrue(GroupModeration.banned(GROUP, USER2));
+        // These screens send none of ours: the removal comes right after the entries, on the worker (rule 8).
+        assertEquals(Arrays.asList("group entries 1 change", "removed 4"), tox.events);
         assertTrue("not before the main thread takes it", told.isEmpty());
         idle();
         assertEquals(Collections.singletonList(GroupModeration.Result.DONE), told);
@@ -493,6 +559,8 @@ public class GroupModerationSheetTest
     {
         final List<String> done = new ArrayList<>();
         boolean onMain = true;
+        /** What goes on once ours ended, as the task of Delete for everyone runs it: when it ended. */
+        private Runnable ownThen;
 
         private void did(final String step)
         {
@@ -500,10 +568,18 @@ public class GroupModerationSheetTest
             done.add(step);
         }
 
+        /** The task of ours ended, on the main thread, whether they went or not. */
+        void ownEnded()
+        {
+            assertNotNull("ours were handed to the task", ownThen);
+            ownThen.run();
+        }
+
         @Override
-        public void deleteOwn(final List<Long> ids)
+        public void deleteOwn(final List<Long> ids, final Runnable then)
         {
             did("own " + ids);
+            ownThen = then;
         }
 
         @Override

@@ -434,7 +434,8 @@ public class GroupModerationTest
         action.purge(USER).ban(USER);
         assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, action));
 
-        assertEquals(Arrays.asList("group entries 18 change", "group entries 4 change", "removed 2"), tox.events);
+        // The entries alone: the removal of the ban is a step of its own, after ours by 01 42 (rule 8, step 3).
+        assertEquals(Arrays.asList("group entries 18 change", "group entries 4 change"), tox.events);
         final List<Entry> sent = new ArrayList<>(tox.sent.get(0).entries());
         sent.addAll(tox.sent.get(1).entries());
         for (int i = 0; i < 20; i++)
@@ -458,6 +459,8 @@ public class GroupModerationTest
         }
         assertTrue(GroupModeration.banned(GROUP, USER));
         assertEquals(Collections.singletonList(GROUP), tox.changed);
+        GroupModeration.removeTheBanned(GROUP, action);
+        assertEquals(Arrays.asList("group entries 18 change", "group entries 4 change", "removed 2"), tox.events);
 
         // Made again in the same second: a deletion held already goes no more.
         tox.events.clear();
@@ -498,15 +501,62 @@ public class GroupModerationTest
         assertTrue(tox.events.isEmpty());
         assertTrue(moderation.held(GROUP).isEmpty());
 
-        // The founder bans a moderator, who is removed; one who is not online is banned alone.
+        // The founder bans a moderator, who is removed in the step of its own; one who is not online is banned alone.
         tox.selfRole = GroupPhotoRules.ROLE_FOUNDER;
-        assertEquals(GroupModeration.Result.DONE,
-                     GroupModeration.moderate(GROUP, new GroupModeration.Action().ban(MODERATOR2)));
+        final GroupModeration.Action moderator = new GroupModeration.Action().ban(MODERATOR2);
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, moderator));
+        assertTrue(tox.removed.isEmpty());
+        GroupModeration.removeTheBanned(GROUP, moderator);
         assertEquals(Collections.singletonList("3"), tox.removed);
-        assertEquals(GroupModeration.Result.DONE,
-                     GroupModeration.moderate(GROUP, new GroupModeration.Action().ban(NEWCOMER)));
+        final GroupModeration.Action away = new GroupModeration.Action().ban(NEWCOMER);
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, away));
+        GroupModeration.removeTheBanned(GROUP, away);
         assertEquals(1, tox.removed.size());
         assertTrue(GroupModeration.banned(GROUP, NEWCOMER));
+    }
+
+    /**
+     * Rule 8, step 3, a step of its own after the entries and ours: a ban among the action's removes its member while
+     * the ban is held and toxcore lists them, and nothing else removes anyone.
+     */
+    @Test
+    public void the_removal_of_a_ban_is_a_step_of_its_own_while_the_ban_is_held_and_toxcore_lists_them()
+    {
+        tox.selfRole = GroupPhotoRules.ROLE_MODERATOR;
+        tox.peer(2, USER, GroupPhotoRules.ROLE_USER);
+        tox.peer(4, USER2, GroupPhotoRules.ROLE_USER);
+        final GroupModeration.Action ban = new GroupModeration.Action().deleteText(USER, 7).ban(USER);
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, ban));
+        assertEquals("the entries alone", Collections.singletonList("group entries 2 change"), tox.events);
+
+        GroupModeration.removeTheBanned(GROUP, ban);
+        assertEquals(Arrays.asList("group entries 2 change", "removed 2"), tox.events);
+        GroupModeration.removeTheBanned(GROUP, ban);
+        assertEquals("no longer listed", Collections.singletonList("2"), tox.removed);
+
+        // No ban among them: a deletion, Delete all from, an unban.
+        final GroupModeration.Action none = new GroupModeration.Action().deleteText(USER2, 8).purge(USER2);
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, none));
+        GroupModeration.removeTheBanned(GROUP, none);
+        GroupModeration.removeTheBanned(GROUP, new GroupModeration.Action().unban(USER2));
+        assertEquals(1, tox.removed.size());
+
+        // A ban lifted meanwhile, and one of a group that is not held, remove nobody.
+        final GroupModeration.Action ban2 = new GroupModeration.Action().ban(USER2);
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, ban2));
+        assertEquals(GroupModeration.Result.DONE,
+                     GroupModeration.moderate(GROUP, new GroupModeration.Action().unban(USER2)));
+        GroupModeration.removeTheBanned(GROUP, ban2);
+        assertEquals(1, tox.removed.size());
+        assertEquals(GroupModeration.Result.DONE, GroupModeration.moderate(GROUP, ban2));
+        GroupModeration.removeTheBanned("not a group", ban2);
+        GroupModeration.removeTheBanned(null, ban2);
+        tox.groupId = NEWCOMER.toLowerCase(Locale.ROOT);
+        GroupModeration.removeTheBanned(GROUP, ban2);
+        tox.groupId = GROUP;
+        assertEquals(1, tox.removed.size());
+        GroupModeration.removeTheBanned(GROUP, ban2);
+        assertEquals(Arrays.asList("2", "4"), tox.removed);
     }
 
     @Test

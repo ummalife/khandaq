@@ -158,29 +158,110 @@ public class GroupModerationScreensTest
                       "AirMemberContacts.forgetAll();tox_session_number.incrementAndGet();");
     }
 
-    /** Only the sheet's worker makes a moderation of the screens: never their main thread (rule 8). */
+    /**
+     * Only the sheet's worker makes a moderation of the screens and the removal of its ban (rule 8, step 3): never
+     * their main thread.
+     */
     @Test
     public void no_screen_makes_a_moderation_but_through_the_sheets_worker()
+    {
+        assertEquals(Collections.singletonList("GroupModerationSheet.java"), callers("GroupModeration.moderate("));
+        assertEquals(Collections.singletonList("GroupModerationSheet.java"),
+                     callers("GroupModeration.removeTheBanned("));
+        final String sheet = bare(read(JAVA + "GroupModerationSheet.java"));
+        assertEquals(1, sheet.split("GroupModeration\\.moderate\\(", -1).length - 1);
+        assertTrue(sheet.contains("WORK.execute(()->{finalGroupModeration.Resultresult=GroupModeration.moderate("));
+        assertTrue(onTheWorker(sheet, "GroupModeration.moderate("));
+        assertTrue(onTheWorker(sheet, "GroupModeration.removeTheBanned("));
+        assertFalse(bare(read(JAVA + "GroupMemberActions.java")).contains("GroupModeration.moderate("));
+    }
+
+    /**
+     * Rule 8 in its order on the screen: the sheet hands ours to today's task of Delete for everyone with what follows
+     * them, the removal of the ban on the worker; the task runs it on the main thread once each of them was deleted
+     * here and went or could not, past what it says, and at once when it could not start.
+     */
+    @Test
+    public void ours_of_the_sheet_go_by_todays_task_and_what_follows_waits_for_its_end()
+    {
+        final String sheet = read(JAVA + "GroupModerationSheet.java");
+        final String proceed = bare(body(sheet, "static void proceed("));
+        assertInOrder(proceed, "moderateThen(offer.groupId,action,false,result->{",
+                      "finalRunnableremoval=()->removeThen(offer.groupId,action,"
+                      + "()->rest(context,offer,ticks,name,steps));",
+                      "if(offer.own.isEmpty()){removal.run();}else{steps.deleteOwn(offer.own,removal);}");
+        assertTrue(bare(sheet).contains(
+                "WORK.execute(()->{GroupModeration.removeTheBanned(groupId,action);MAIN.post(then);});"));
+        assertTrue(bare(body(sheet, "private static void go(")).contains(
+                "HelperConference.delete_selected_group_messages(context,true,\"deletingMessages...\",true,then);"));
+
+        final String start = bare(body(read(JAVA + "HelperConference.java"), "@Nullable final Runnable after)"));
+        assertInOrder(start, "dialog_text,for_everyone,after).execute();", "catch(Exceptione){",
+                      "if(after!=null){after.run();}");
+        final String task = body(read(JAVA + "MainActivity.java"),
+                                 "static class delete_selected_group_messages_asynchtask");
+        assertTrue(bare(task).contains("this(c,progressDialog2,update_group_message_list,dialog_text,for_everyone,"
+                                       + "null);"));
+        assertTrue(bare(task).contains("this.for_everyone=for_everyone;this.after=after;"));
+        // Each row's failure is its own: the task goes on to the next one, then to its end.
+        assertInOrder(bare(body(task, "protected String doInBackground(Void... voids)")),
+                      "HelperMessageDelete.sendOwnGroupDelete(m_to_delete);", "catch(Exceptionignored){}",
+                      "catch(Exceptione2){", "returnnull;");
+        assertInOrder(bare(body(task, "protected void onPostExecute(String result)")),
+                      "selected_group_messages.clear();", "catch(Exceptione4){",
+                      "if(after!=null){try{after.run();}catch(Exceptione5){");
+    }
+
+    /** The app's files other than GroupModeration.java that make {@code call}. */
+    private static List<String> callers(final String call)
     {
         final List<String> callers = new ArrayList<>();
         final File[] files = folder().listFiles();
         assertTrue(files != null && files.length > 100);
         for (final File f : files)
         {
-            if (!f.getName().endsWith(".java") || f.getName().equals("GroupModeration.java"))
-            {
-                continue;
-            }
-            if (bare(read(JAVA + f.getName())).contains("GroupModeration.moderate("))
+            if (f.getName().endsWith(".java") && !f.getName().equals("GroupModeration.java")
+                && bare(read(JAVA + f.getName())).contains(call))
             {
                 callers.add(f.getName());
             }
         }
-        assertEquals(Collections.singletonList("GroupModerationSheet.java"), callers);
-        final String sheet = bare(read(JAVA + "GroupModerationSheet.java"));
-        assertEquals(1, sheet.split("GroupModeration\\.moderate\\(", -1).length - 1);
-        assertTrue(sheet.contains("WORK.execute(()->{finalGroupModeration.Resultresult=GroupModeration.moderate("));
-        assertFalse(bare(read(JAVA + "GroupMemberActions.java")).contains("GroupModeration.moderate("));
+        Collections.sort(callers);
+        return callers;
+    }
+
+    /** Whether {@code code} makes {@code call} and each of them inside a task handed to the worker. */
+    private static boolean onTheWorker(final String code, final String call)
+    {
+        final String task = "WORK.execute(()->{";
+        int at = code.indexOf(call);
+        if (at < 0)
+        {
+            return false;
+        }
+        while (at >= 0)
+        {
+            final int start = code.lastIndexOf(task, at);
+            if (start < 0)
+            {
+                return false;
+            }
+            int depth = 0;
+            for (int i = start + task.length() - 1; i < at; i++)
+            {
+                if (code.charAt(i) == '{')
+                {
+                    depth++;
+                }
+                else if (code.charAt(i) == '}' && --depth == 0)
+                {
+                    // The task closed before the call.
+                    return false;
+                }
+            }
+            at = code.indexOf(call, at + call.length());
+        }
+        return true;
     }
 
     private static File folder()

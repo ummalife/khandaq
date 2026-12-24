@@ -121,7 +121,8 @@ final class GroupModerationSheet
     /** The rest of rule 8, as the screen does it, on the main thread. */
     interface Steps
     {
-        void deleteOwn(List<Long> ids);
+        /** Ours by {@code 01 42} (rule 9), then {@code then} on the main thread once they went or could not. */
+        void deleteOwn(List<Long> ids, Runnable then);
 
         void makeObserver(String groupId, String key);
 
@@ -245,7 +246,9 @@ final class GroupModerationSheet
             }
             if (!offer.own.isEmpty())
             {
-                steps.deleteOwn(offer.own);
+                // A skeleton: the order of rule 8 is not here yet.
+                steps.deleteOwn(offer.own, () -> {
+                });
             }
             if (offer.author != null && offer.offers(GroupModerationRules.BOX_MAKE_OBSERVER) && ticks.observer
                 && !ticks.ban)
@@ -427,7 +430,7 @@ final class GroupModerationSheet
         proceed(context, offer, ticks, name, new Steps()
         {
             @Override
-            public void deleteOwn(final List<Long> ids)
+            public void deleteOwn(final List<Long> ids, final Runnable then)
             {
                 // Ours go by 01 42, as Delete for everyone sends them (rule 9); the entries took the members'. The
                 // ones the sheet was opened for, whatever the selection became while the entries were made.

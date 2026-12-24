@@ -557,6 +557,12 @@ final class GroupModeration
         return get().act(groupId, action);
     }
 
+    /** Rule 8, step 3. A skeleton: its rule is not here yet. */
+    static void removeTheBanned(@Nullable final String groupId, final Action action)
+    {
+        throw new UnsupportedOperationException("rule 8, step 3 is not here yet");
+    }
+
     static void addListener(final Listener listener)
     {
         LISTENERS.addIfAbsent(listener);

@@ -70,6 +70,13 @@ final class PushPreviewPayload
      */
     String forwardName;
     String forwardCaption;
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.10 rules 37 to 40): a group event in a topic: tid the topic id
+     * (16 lowercase hex) where it stands on the sender's device, tt the title the sender holds (first 48 characters,
+     * cut as n), with tid only. Optional fields an old receiver ignores; null in General and in a person's chat.
+     */
+    String forumTopicId;
+    String forumTopicTitle;
 
     private PushPreviewPayload(final String kind)
     {
@@ -207,6 +214,20 @@ final class PushPreviewPayload
         return this;
     }
 
+    /**
+     * KHANDAQ (GRP-16, rule 37): the same event in the topic {@code topicId}, with the title {@code title} held here;
+     * nothing for General (null) or an id that is no topic's.
+     */
+    PushPreviewPayload inForumTopic(final String topicId, final String title)
+    {
+        if (ForumTopicRules.isTopicId(topicId))
+        {
+            forumTopicId = topicId;
+            forumTopicTitle = nonEmpty(firstCharacters(title, NAME_CHARACTERS));
+        }
+        return this;
+    }
+
     /** The same event in a group: g (its name as the sender sees it) and gid (its chat id). */
     PushPreviewPayload inGroup(final String name, final String chatIdHex)
     {
@@ -327,11 +348,17 @@ final class PushPreviewPayload
     /**
      * The compact JSON, at most 900 bytes. KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md "Over 900 bytes"): fc goes whole
      * first, then ac whole, then the text is shortened, then the group name, a whole character at a time, and a field
-     * with nothing left goes; n, fn and k are never cut. Null when it still does not fit.
+     * with nothing left goes; n, fn and k are never cut. Null when it still does not fit. KHANDAQ (GRP-16, rule 39):
+     * before all of them tt goes whole; tid is never cut.
      */
     byte[] toJson()
     {
         byte[] json = serialize();
+        if ((json.length > MAX_PLAINTEXT_BYTES) && (forumTopicTitle != null))
+        {
+            forumTopicTitle = null;
+            json = serialize();
+        }
         if ((json.length > MAX_PLAINTEXT_BYTES) && (forwardCaption != null))
         {
             forwardCaption = null;
@@ -434,6 +461,11 @@ final class PushPreviewPayload
         {
             appendString(json, "fn", forwardName);
             appendString(json, "fc", forwardCaption);
+        }
+        if (forumTopicId != null)
+        {
+            appendString(json, "tid", forumTopicId);
+            appendString(json, "tt", forumTopicTitle);
         }
         json.append('}');
         return json.toString().getBytes(StandardCharsets.UTF_8);
@@ -574,6 +606,13 @@ final class PushPreviewPayload
             p.forwardName = (String) fn;
             p.forwardCaption = string(fields, "fc");
         }
+        // KHANDAQ (GRP-16, rule 37): the topic of an event of a group; tt with tid only, neither in a person's chat.
+        final Object tid = fields.get("tid");
+        if ((tid instanceof String) && ForumTopicRules.isTopicId((String) tid) && (p.groupId != null))
+        {
+            p.forumTopicId = (String) tid;
+            p.forumTopicTitle = string(fields, "tt");
+        }
         if (KIND_CALL.equals(k))
         {
             // A call says who calls and nothing else: no words, and a group call does not wake, so whatever a
@@ -585,6 +624,8 @@ final class PushPreviewPayload
             p.albumId = null;
             p.forwardName = null;
             p.forwardCaption = null;
+            p.forumTopicId = null;
+            p.forumTopicTitle = null;
         }
         return p;
     }

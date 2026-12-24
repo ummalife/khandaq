@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -63,6 +64,13 @@ final class ForumTopicPlaces
     static final String NEXT_GROUP_WITH_TOPICS_SQL = "SELECT `group_identifier` FROM `GroupMessage` WHERE "
                                                      + "`forum_topic` IS NOT NULL AND `group_identifier` > ? ORDER BY "
                                                      + "`group_identifier` LIMIT 1";
+
+    /**
+     * The groups with a row in the table of the topics held (ForumTopicBook): a topic held, or the mute of one that
+     * went. By the primary key of the table, no row of it read (ForumTopicMigrationTest).
+     */
+    static final String GROUPS_HOLDING_TOPICS_SQL = "SELECT DISTINCT `group_identifier` FROM `" + ForumTopicBook.TABLE
+                                                    + "`";
 
     /** The rows of a group that a place is looked for among. */
     interface Rows
@@ -153,7 +161,8 @@ final class ForumTopicPlaces
 
     /**
      * As a profile opens (MainActivity.open_profile_database), before a row of it is stored: the groups a row of which
-     * stands in a topic, each by one step of their index, and those alone.
+     * stands in a topic, each by one step of their index, and those alone; then the groups with a row of the topics
+     * held, in one statement.
      */
     static void readGroupsWithTopics()
     {
@@ -165,30 +174,40 @@ final class ForumTopicPlaces
             final Object group = next.isEmpty() ? null : next.get(0)[0];
             if (!(group instanceof String) || (((String) group).compareTo(after) <= 0))
             {
-                return;
+                break;
             }
             after = (String) group;
-            WITH_TOPICS.add(after);
+            groupHasTopics(after);
+        }
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(GROUPS_HOLDING_TOPICS_SQL, 1))
+        {
+            if (row[0] instanceof String)
+            {
+                groupHasTopics((String) row[0]);
+            }
         }
     }
 
-    /** The group {@code groupId} has topics: its rows are placed by the rows they follow from now on. */
+    /**
+     * The group {@code groupId} has topics: its rows are placed by the rows they follow from now on, and its peers that
+     * join are told the topics (ForumTopics.onPeerJoined). Its id as the group's rows keep it, in any case.
+     */
     static void groupHasTopics(@Nullable final String groupId)
     {
         if (groupId != null)
         {
-            WITH_TOPICS.add(groupId);
+            WITH_TOPICS.add(groupId.toLowerCase(Locale.ROOT));
         }
     }
 
     /** Whether this device knows the group {@code groupId} to have topics. */
     static boolean knowsTopicsOf(@Nullable final String groupId)
     {
-        return (groupId != null) && WITH_TOPICS.contains(groupId);
+        return (groupId != null) && WITH_TOPICS.contains(groupId.toLowerCase(Locale.ROOT));
     }
 
-    /** For tests: no group is known to have topics. */
-    static void forgetGroupsForTest()
+    /** A profile imported over this one (ForumTopics.everythingGone), and tests: no group is known to have topics. */
+    static void everythingGone()
     {
         WITH_TOPICS.clear();
     }

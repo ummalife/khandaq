@@ -9253,6 +9253,9 @@ public class MainActivity extends KqActivity
                 + " id=" + tox_group_by_groupnum__wrapper(group_number));
 
         final String temp_group_identifier = tox_group_by_groupnum__wrapper(group_number);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): a manager that holds topics tells it the state 5 to
+        // 11 s later. By the group id at hand: a group without topics pays nothing for it (task 48).
+        ForumTopics.onPeerJoined(group_number, peer_id, temp_group_identifier);
         update_group_in_friendlist(temp_group_identifier);
         String group_peer_pubkey = null;
         try
@@ -9430,6 +9433,9 @@ public class MainActivity extends KqActivity
         // KHANDAQ (0.2.57, SPEC-community item 1): connected, the group is in the saved state now; Khandaq Community
         // is the profile's for good then.
         CommunityAutoJoin.onGroupConnected(group_identifier);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 30): a join of our own: the managers' states that differ
+        // are asked about again, three at most.
+        ForumTopics.onSelfJoined(group_identifier);
         update_group_in_friendlist(group_identifier);
         update_group_in_groupmessagelist(group_identifier);
         int peer_role = tox_group_self_get_role(group_number);
@@ -9533,6 +9539,13 @@ public class MainActivity extends KqActivity
                 }
             }
 
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): a member made member joins too, as for the
+            // moderation: toxcore's event does not say the role before it. By the group id at hand, with no call of
+            // toxcore before: a group without topics pays nothing for it (task 48), and ForumTopics leaves ourselves.
+            if (target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value)
+            {
+                ForumTopics.onMadeMember(group_number, target_peer_id, group_identifier);
+            }
             update_group_in_groupmessagelist(group_identifier);
             AirGroupDossierActivity.groupChanged(group_identifier);
             HelperGeneric.update_savedata_file_wrapper_soon();
@@ -9672,6 +9685,14 @@ public class MainActivity extends KqActivity
         if (NewMemberHistory.is(data, length, NewMemberHistory.PKT_SETTING))
         {
             NewMemberHistorySetting.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.6): the list of the topics, 02 71, before the photos and so
+        // before the mute check: the list is the group's, as its photo is. Taken from a manager alone (rule 26).
+        if (ForumTopics.isOurs(data, length))
+        {
+            ForumTopics.onPacket(group_number, peer_id, data, length);
             return;
         }
 
@@ -9945,6 +9966,14 @@ public class MainActivity extends KqActivity
         // us: it may come before that. Before the mute check, as above.
         if (OnlineAsks.onMemberPacket(group_number, peer_id, data, length))
         {
+            return;
+        }
+
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.6): the list of the topics, 02 71, before the photos and so
+        // before the mute check: the list is the group's, as its photo is. Taken from a manager alone (rule 26).
+        if (ForumTopics.isOurs(data, length))
+        {
+            ForumTopics.onPacket(group_number, peer_id, data, length);
             return;
         }
 

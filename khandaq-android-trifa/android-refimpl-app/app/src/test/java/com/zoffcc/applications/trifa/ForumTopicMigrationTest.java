@@ -478,8 +478,8 @@ public class ForumTopicMigrationTest
     /**
      * Task 48: as a profile opens (ForumTopicPlaces.readGroupsWithTopics), the groups a row of which stands in a topic
      * are read, each by one step of the index of the rows of topics, which holds those rows alone: one statement for
-     * each such group and one more, whatever the rows of the groups. A group of another profile known before is
-     * forgotten. Without statistics and after ANALYZE.
+     * each such group and one more, whatever the rows of the groups; then the groups that hold a topic, in one
+     * statement more. A group of another profile known before is forgotten. Without statistics and after ANALYZE.
      */
     @Test
     public void the_groups_with_topics_are_read_as_a_profile_opens_one_step_of_their_index_each()
@@ -489,6 +489,10 @@ public class ForumTopicMigrationTest
         final String third = String.format(Locale.ROOT, "%064x", 0xA102L);
         db.execSQL("UPDATE GroupMessage SET forum_topic = '5e36ec6f20716a9c' WHERE group_identifier = ? "
                    + "AND id % 50 = 0", new Object[]{third});
+        final String holding = String.format(Locale.ROOT, "%064x", 0xA103L);
+        db.execSQL(ForumTopicBook.SCHEMA_SQL);
+        db.execSQL("INSERT INTO ForumTopic (group_identifier, topic_id, named_at, title) VALUES (?, ?, 1798106400, ?)",
+                   new Object[]{holding, "71ff5caae09d3612", "Lessons"});
         final String stale = String.format(Locale.ROOT, "%064x", 0xA1FFL);
         final Connection sqldb = OrmaDatabase.sqldb;
         final int[] statements = {0};
@@ -500,13 +504,15 @@ public class ForumTopicMigrationTest
             assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
             assertFalse(ForumTopicPlaces.knowsTopicsOf(second));
             assertTrue(ForumTopicPlaces.knowsTopicsOf(third));
+            assertTrue(ForumTopicPlaces.knowsTopicsOf(holding));
+            assertTrue(ForumTopicPlaces.knowsTopicsOf(third.toUpperCase(Locale.ROOT)));
             assertFalse(ForumTopicPlaces.knowsTopicsOf(stale));
-            assertEquals(3, statements[0]);
+            assertEquals(4, statements[0]);
         }
         finally
         {
             OrmaDatabase.sqldb = sqldb;
-            ForumTopicPlaces.forgetGroupsForTest();
+            ForumTopicPlaces.everythingGone();
         }
         for (final boolean analyzed : new boolean[]{false, true})
         {
@@ -517,6 +523,10 @@ public class ForumTopicMigrationTest
             final String plan = AppSchemaForTest.plan(db, ForumTopicPlaces.NEXT_GROUP_WITH_TOPICS_SQL);
             assertTrue(analyzed + ": " + plan, plan.matches("SEARCH (TABLE )?GroupMessage USING COVERING INDEX "
                                                             + INDEX + " \\(group_identifier>\\?\\)"));
+            // The groups that hold a topic: the primary key of the table of the topics held, no table read.
+            final String held = AppSchemaForTest.plan(db, ForumTopicPlaces.GROUPS_HOLDING_TOPICS_SQL);
+            assertTrue(analyzed + ": " + held, held.matches("SCAN (TABLE )?ForumTopic USING COVERING INDEX "
+                                                            + "sqlite_autoindex_ForumTopic_1"));
         }
     }
 

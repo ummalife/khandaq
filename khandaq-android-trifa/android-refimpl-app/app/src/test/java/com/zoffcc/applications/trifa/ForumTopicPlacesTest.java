@@ -126,7 +126,7 @@ public class ForumTopicPlacesTest
     @Before
     public void setUp()
     {
-        ForumTopicPlaces.forgetGroupsForTest();
+        ForumTopicPlaces.everythingGone();
         before = MainActivity.context_s;
         final Context app = RuntimeEnvironment.getApplication();
         final Resources named = new Resources(app.getAssets(), app.getResources().getDisplayMetrics(),
@@ -152,7 +152,7 @@ public class ForumTopicPlacesTest
     public void tearDown()
     {
         ForumTopicPlaces.useForTest(null);
-        ForumTopicPlaces.forgetGroupsForTest();
+        ForumTopicPlaces.everythingGone();
         MainActivity.context_s = before;
     }
 
@@ -577,7 +577,7 @@ public class ForumTopicPlacesTest
         assertEquals(4, known.latest);
         assertEquals(2, known.dated);
 
-        ForumTopicPlaces.forgetGroupsForTest();
+        ForumTopicPlaces.everythingGone();
         final Kept first = new Kept();
         assertEquals(LESSONS, first.store(text(OMAR, T, in(LESSONS, "Where do we meet?"))).forum_topic);
         assertEquals(1, first.latest);

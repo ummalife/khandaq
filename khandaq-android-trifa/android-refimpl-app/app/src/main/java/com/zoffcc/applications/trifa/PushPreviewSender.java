@@ -314,6 +314,9 @@ final class PushPreviewSender
         final String ownPeerKey = HelperGroup.tox_group_self_get_public_key__wrapper(groupNumber);
         final PushPreviewPayload payload = PushPreviewPayload.groupText(previewText(text), messageId, ownPeerKey,
                                                                         ownName(), System.currentTimeMillis() / 1000L);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic of its block (rule 2) and its title here.
+        final String topic = ForumTopicRules.readBlock(text).topic;
+        payload.inForumTopic(topic, ForumTopics.titleHeld(groupIdentifier, topic));
         wakeGroupMembers(groupIdentifier, ownPeerKey, payload, payload.eventKey, mentionedKeys(text));
     }
 
@@ -364,6 +367,9 @@ final class PushPreviewSender
         {
             return;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic of its block (rule 2) and its title here.
+        final String topic = ForumTopicRules.readBlock(text).topic;
+        payload.inForumTopic(topic, ForumTopics.titleHeld(groupIdentifier, topic));
         wakeGroupMembers(groupIdentifier, ownPeerKey, payload, "gw:" + UUID.randomUUID(), mentionedKeys(text));
     }
 
@@ -400,6 +406,8 @@ final class PushPreviewSender
                                                System.currentTimeMillis() / 1000L);
         // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
         payload.forwardedWith(lineOfForwardedFile(g.msg_id_hash, album));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic the file stands in, as its row keeps it.
+        payload.inForumTopic(g.forum_topic, ForumTopics.titleHeld(g.group_identifier, g.forum_topic));
         wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null);
     }
 

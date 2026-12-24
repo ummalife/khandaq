@@ -679,9 +679,13 @@ This section takes the second way.
      its size and its tail, with the reading rules of section 11.3 there. A record that withholds its tail is drawn as
      a file without one, until a BEGIN of the file brings a tail with that hash. A row that keeps its author's
      signature is drawn with the tail it keeps (rule 11) for as long as it lives, after the app starts again too, never
-     from a store that ends before it (24 Dec 2026). On iOS it is `OCTMessageFile.fileTail` when the run keeps no tail
-     of the file; a BEGIN with the signed hash gives it to a row whose record withheld it, whoever sends the BEGIN and
-     whether or not the file comes. It is dated by `ts`, never later than it came.
+     from a store that ends before it (24 Dec 2026). On Android the row is drawn with that tail alone: the tail of the
+     row in the table `GroupFileTail`, read with the chat's log for its newest 256 such rows at most and kept for the
+     run by the file's id and the signed hash; a BEGIN of the file with another tail, from any member, changes neither
+     its shape, its length nor its poster. On iOS it is `OCTMessageFile.fileTail` when the run keeps no tail of the
+     file. On both, a BEGIN with the signed hash gives it to a row whose record withheld it, whoever sends the BEGIN
+     and whether or not the file comes, and on Android the row is drawn again with it. It is dated by `ts`, never
+     later than it came.
    - **A file with that `file_id` already here** gets no second row. A record that proves it (signed and verified, for
      the same author, and with the same hash when the bytes are here) names it.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
@@ -818,8 +822,9 @@ This section takes the second way.
       who holds the file's id.
 11. **Storage.** Each file row that keeps a signature keeps its `ts`, `sha256`, `sig`, `tail_sha256` and the tail as it
     came, none while a record withheld it and no BEGIN brought the tail with that hash (rule 5): on Android in
-    `GroupMessage` (or a table by `file_id`), on iOS in properties of `OCTMessageFile` in the next Realm schema. Each
-    row keeps the relayer of section 11, rule 5.
+    `GroupMessage`, the tail in the table `GroupFileTail` by its row, which goes with the row (schema step 10263;
+    `GroupFileTails` also keeps it for 25 hours, for the records this device serves), on iOS in properties of
+    `OCTMessageFile` in the next Realm schema. Each row keeps the relayer of section 11, rule 5.
 12. **Tests.**
     - The vectors of section 9.
       - The `file-*` vectors freeze the pre-image: a UTF-8 name, a name of 255 bytes, a size and a time over 32 bits, and

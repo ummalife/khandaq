@@ -1,6 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import android.database.sqlite.SQLiteDatabase;
+
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
 import org.junit.Before;
@@ -13,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -750,6 +754,51 @@ public class GroupFileRecordClientTest
         assertFalse(GroupFileRecordClient.tells(false, true, true, NOW_MS - 3_600_000L, NOW_MS));
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 5 and 11): the row a proving record makes
+     * or names keeps the tail it brought with the row (GroupFileTailBook), drawn as long as the row lives, and with it
+     * from the first time it is drawn; a record that withholds its tail or proves nothing gives its row none.
+     */
+    @Test
+    public void the_row_a_proving_record_makes_or_names_keeps_its_tail_with_it_and_a_withheld_one_none()
+    {
+        final Connection saved = OrmaDatabase.sqldb;
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        try
+        {
+            OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+            });
+            db.execSQL(GroupFileTailBook.SCHEMA_SQL);
+            final Made photo = signed(AUTHOR, authorPair, "photo.jpg", CHUNKED, PHOTO_TAIL, TS);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, photo.record));
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(device.rows.get(0).id));
+            assertNotNull(device.drawnAtStore.get(0));
+            assertEquals(1200, device.drawnAtStore.get(0).width);
+
+            final Made video = withheld(signed(AUTHOR, authorPair, "clip.mp4", 5_000_000L, VIDEO_TAIL, TS));
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, video.record));
+            assertNull(GroupFileTailBook.tailOf(device.rows.get(1).id));
+            assertNull(device.drawnAtStore.get(1));
+
+            // Nobody's: an unsigned record made it. Its signed record names it, with its tail.
+            final Made named = signed(AUTHOR, authorPair, "named.jpg", CHUNKED, PHOTO_TAIL, TS);
+            assertEquals(GroupFileRecordClient.STORED,
+                         take(OTHER, unsigned(AUTHOR, "named.jpg", CHUNKED, TS, named.fileId).record));
+            final GroupMessage row = device.rows.get(2);
+            assertNull(GroupFileTailBook.tailOf(row.id));
+            assertEquals(GroupFileRecordClient.NAMED, take(OTHER, named.record));
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(row.id));
+            assertEquals(1, device.drawnAtUpdate.size());
+            assertNotNull(device.drawnAtUpdate.get(0));
+            assertEquals(1200, device.drawnAtUpdate.get(0).width);
+        }
+        finally
+        {
+            OrmaDatabase.sqldb = saved;
+            db.close();
+        }
+    }
+
     @Test
     public void the_tail_of_a_record_is_read_as_the_tail_of_a_begin_with_its_id_and_name()
     {
@@ -962,6 +1011,9 @@ public class GroupFileRecordClientTest
         final List<Integer> booked = new ArrayList<>();
         final List<GroupMessage> placed = new ArrayList<>();
         final List<GroupMessage> updated = new ArrayList<>();
+        /** What each row stored, then each row updated, would be drawn with before its bytes at that moment. */
+        final List<BeginTail.Tail> drawnAtStore = new ArrayList<>();
+        final List<BeginTail.Tail> drawnAtUpdate = new ArrayList<>();
         final Map<Long, byte[]> written = new HashMap<>();
         final List<GroupMessage> told = new ArrayList<>();
         final List<GroupMessage> fetched = new ArrayList<>();
@@ -1092,6 +1144,7 @@ public class GroupFileRecordClientTest
             }
             rows.add(m);
             placed.add(m);
+            drawnAtStore.add(BeginTail.drawn(m.msg_id_hash, m.file_tail_sha256));
             return rows.size();
         }
 
@@ -1106,6 +1159,7 @@ public class GroupFileRecordClientTest
         public void update(final GroupMessage row)
         {
             updated.add(row);
+            drawnAtUpdate.add(BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256));
         }
 
         @Override

@@ -45,6 +45,7 @@ import org.khandaq.messenger.R;
 
 import java.io.BufferedInputStream;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -599,6 +600,7 @@ final class AirFileEntry
         e.searchName = HelperFiletransfer.groupFileName(m);
         e.fileName = m.file_name;
         e.fileId = m.msg_id_hash;
+        e.tailSha256 = m.file_tail_sha256;
         e.community = KhandaqCommunity.isCommunity(m.group_identifier);
         e.path = m.filename_fullpath;
         e.total = snap.bytesTotal > 0 ? snap.bytesTotal : Math.max(0L, m.filesize);
@@ -1854,32 +1856,54 @@ final class AirFileEntry
         return end < 0 ? m.text : m.text.substring(0, end);
     }
 
-    /** The tail of its BEGIN when it says what the name says (BeginTail.of checked it); null otherwise. */
+    /**
+     * The tail of its BEGIN when it says what the name says (BeginTail.of checked it); null otherwise. KHANDAQ
+     * (GRP-28, rule 5): a row that keeps its author's signature, only the tail of the hash it signed (BeginTail.drawn).
+     */
     @Nullable
     private static BeginTail.Tail toldTail(final Entry e)
     {
-        final BeginTail.Tail tail = (e.fileId != null && e.before != null) ? BeginTail.theirs(e.fileId) : null;
+        final BeginTail.Tail tail = (e.fileId != null && e.before != null) ? BeginTail.drawn(e.fileId, e.tailSha256)
+                                                                           : null;
         return (tail != null && tail.kind == e.before) ? tail : null;
     }
 
-    /** The blurred posters drawn, by file id: one blur a poster, the oldest dropped. */
-    private static final android.util.LruCache<String, Bitmap> POSTERS = new android.util.LruCache<>(32);
+    /**
+     * The blurred posters drawn, by file id: one blur a poster, the oldest dropped. KHANDAQ (GRP-28, rule 5): each
+     * with the poster it was made from, so a file whose entry is drawn with another poster (another tail) never shows
+     * the blur of the first one.
+     */
+    private static final android.util.LruCache<String, Blurred> POSTERS = new android.util.LruCache<>(32);
 
+    private static final class Blurred
+    {
+        final byte[] poster;
+        final Bitmap drawn;
+
+        Blurred(final byte[] poster, final Bitmap drawn)
+        {
+            this.poster = poster;
+            this.drawn = drawn;
+        }
+    }
+
+    /** Internal: its tests call it. */
     @Nullable
-    private static Bitmap posterOf(@Nullable final String fileId, final byte[] poster)
+    static Bitmap posterOf(@Nullable final String fileId, final byte[] poster)
     {
         if (fileId == null)
         {
             return null;
         }
-        Bitmap drawn = POSTERS.get(fileId);
-        if (drawn == null)
+        final Blurred kept = POSTERS.get(fileId);
+        if (kept != null && Arrays.equals(kept.poster, poster))
         {
-            drawn = BeginTailPictures.blurredPoster(poster);
-            if (drawn != null)
-            {
-                POSTERS.put(fileId, drawn);
-            }
+            return kept.drawn;
+        }
+        final Bitmap drawn = BeginTailPictures.blurredPoster(poster);
+        if (drawn != null)
+        {
+            POSTERS.put(fileId, new Blurred(poster, drawn));
         }
         return drawn;
     }
@@ -2195,6 +2219,13 @@ final class AirFileEntry
          */
         @Nullable
         String fileId;
+        /**
+         * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the hash of the tail its author
+         * signed, of a member's row that keeps the signature, which is drawn only with a tail of that hash; null for
+         * the rest.
+         */
+        @Nullable
+        String tailSha256;
         boolean community;
         boolean outgoing;
         /** The colours of its bubble. */

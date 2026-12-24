@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10262; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10263; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2556,6 +2556,16 @@ public class MainActivity extends KqActivity
         if (new_version == 10262) {
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_unread_on_GroupMessage` ON `GroupMessage` (is_new + 0, `group_identifier`) WHERE is_new + 0 = 1");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_unread_on_Message` ON `Message` (is_new + 0, `tox_friendpubkey`) WHERE is_new + 0 = 1");
+        }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 5 and 11): the tail of a member's file
+        // row that keeps its author's signature, kept as long as the row and drawn after a restart too
+        // (GroupFileTailBook): not in GroupMessage, whose rows every read of a chat's log takes whole. The table
+        // starts with the tails GroupFileTails still keeps (25 hours) of rows whose signature covers their hash;
+        // GroupFileTails stays as it is. Its trigger deletes a tail with its row; each start sets it again.
+        if (new_version == 10263) {
+            run_multi_sql(GroupFileTailBook.SCHEMA_SQL);
+            GroupFileTailBook.setTriggers();
+            GroupFileTailBook.fromServedTails();
         }
     }
 

@@ -586,6 +586,10 @@ public class GroupMessageListFragment extends Fragment
         {
             return null;
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a member's file row that keeps its
+        // author's signature is drawn with the tail it keeps, and only with it, after a restart too: read here, on the
+        // load's worker, before its entry is drawn (GroupFileTailBook).
+        GroupFileTailBook.forRun(loaded);
         return (loaded == null) ? null : new LogRead(unread_ids, loaded, false);
     }
 

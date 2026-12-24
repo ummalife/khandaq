@@ -291,7 +291,8 @@ All numbers are big-endian. `magic` is `66 77 88 11 34 35`. These are lossless g
     - An ask waits at most **10 s** for the packet with bit 1.
     - A device asks at most **3 times** for each join of its own, one at a time. It asks the managers whose states
       differ, in the order the states came, each compared with what it holds when its turn comes. If a state still
-      differs after an answer, the next such manager is asked.
+      differs after an answer, the next such manager is asked. A later state of a manager replaces its earlier one
+      that waits, and goes last.
 26. **An observer gets no state.** toxcore drops what an observer sends, so it could not ask. It takes
     what goes to the group (rule 23), and gets the state once it is made a member (rule 24).
 27. **The answer.** A manager that is asked sends every entry that it holds for the group, in ascending order
@@ -419,8 +420,9 @@ Each entry takes effect when it is taken, and holds while the device holds it (r
     Ban, or Unban in its place, stands right after Remove from the group, and last when Remove is not offered.
 44. **The ban list.** For a manager, the group's dossier shows a row **Banned** among the settings of the
     group (GROUP-SETTINGS.md section 5), with how many keys are banned here, while at least one is.
-    - The row opens the list, newest ban first. Each key shows the name that this device saw last for it
-      (docs/MEMBERS.md; with none, the first 8 characters of the key) and the day of the ban, with **Unban**.
+    - The row opens the list, newest ban first (of two at the same second, the smaller key first, as in rule 47).
+      Each key shows the name that this device saw last for it (docs/MEMBERS.md; with none, the first 8 characters
+      of the key) and the day of the ban, with **Unban**.
     - Unban, here and in the menu, asks once: **"Unban %1?"** with **Unban** and **Cancel**. It makes the unban
       (rule 23), and a toast says **"%1 is no longer banned"**. An unban that cannot be made is told as rule 8 says.
     - Once the last ban is lifted, the list says **"No one is banned"**.
@@ -729,6 +731,7 @@ The founder's answers to its commands are in English, as its other answers are.
   (rules 6 to 10);
 - `menu` and `banList`: Ban and Unban in the member menu, and the row of the ban list
   (rules 43 to 45);
+- `bans`: the keys of the ban list, in its order (rule 44);
 - `questions`: the order and the times of the founder's questions (rule 47);
 - `roleAsk`: the founder's answer to why `07` (rules 53 and 57);
 - `word`: whether the app offers Make moderator and Make member (rules 51 and 52).

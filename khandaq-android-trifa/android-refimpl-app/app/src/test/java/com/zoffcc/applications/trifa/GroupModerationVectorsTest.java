@@ -33,9 +33,9 @@ import static org.junit.Assert.assertTrue;
  * against every case of tools/groups/group_moderation_vectors.json that is an app's, read from the repository: the
  * constants, the packets byte by byte and what is read from them, the entries taken and held, the time a writer sets,
  * the digest, the limits, what a purge, a ban and a deletion keep out, the joins, the asks, the answers and their
- * rates, a banned peer that joins, our own device removed or banned, the sheet, the member menu, the ban list and the
- * founder's items. The founder's questions to its admins and its answers to why 07 are the founder's alone (rules 47
- * and 53): the app checks only the bytes of the why 07 that it sends and of the why 08 that it reads.
+ * rates, a banned peer that joins, our own device removed or banned, the sheet, the member menu, the ban list, its
+ * order and the founder's items. The founder's questions to its admins and its answers to why 07 are the founder's
+ * alone (rules 47 and 53): the app checks only the bytes of the why 07 that it sends and of the why 08 that it reads.
  */
 public class GroupModerationVectorsTest
 {
@@ -43,7 +43,7 @@ public class GroupModerationVectorsTest
     /** The families the app runs, and the founder's. A family of neither fails the test, so that none is skipped. */
     private static final Set<String> RUN = new HashSet<>(Arrays.asList(
             "constants", "packets", "reads", "take", "merge", "writeAt", "digest", "limits", "purge", "history", "join",
-            "ask", "answer", "rate", "banJoin", "self", "sheet", "menu", "banList", "word"));
+            "ask", "answer", "rate", "banJoin", "self", "sheet", "menu", "banList", "bans", "word"));
     private static final Set<String> FOUNDERS = new HashSet<>(Arrays.asList("questions", "roleAsk"));
 
     private static JsonObject vectors;
@@ -859,6 +859,21 @@ public class GroupModerationVectorsTest
             final JsonElement expect = c.get("expect");
             assertEquals(id, expect.isJsonNull() ? 0 : expect.getAsInt(),
                          GroupModerationRules.banListRow(role(text(c, "ourRole")), c.get("banned").getAsInt()));
+        }
+    }
+
+    @Test
+    public void the_ban_list_shows_the_newest_ban_first_and_of_one_second_the_smaller_key_first()
+    {
+        for (final JsonElement e : family("bans"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final List<String> keys = new ArrayList<>();
+            for (final GroupModerationRules.Entry ban : store(c.get("held")).bans())
+            {
+                keys.add(ban.keyHex());
+            }
+            assertEquals(c.get("id").getAsString(), strings(c.get("expect")), keys);
         }
     }
 

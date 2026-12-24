@@ -14,9 +14,9 @@ message is stored, live or by history, and whether a row held is served (rules 3
 sends to a peer that joins (rule 24); "ask" whom a joiner asks (rule 25); "answer" the packets of an answer and "rate"
 which asks are answered (rule 27); "banJoin" what a manager does at the join of a banned key (rule 28); "self" what our
 device does when it is removed or banned (rules 39 to 41); "sheet" what the sheet offers (rules 6 to 10); "menu" and
-"banList" the member menu and the row of the ban list (rules 43 to 45); "questions" the order and the times of the
-founder's questions (rule 47); "roleAsk" the founder's answer to why 07 (rules 53 and 57); "word" whether the app
-offers Make moderator and Make member (rules 51 and 52).
+"banList" the member menu and the row of the ban list (rules 43 to 45); "bans" the keys of the ban list in its order
+(rule 44); "questions" the order and the times of the founder's questions (rule 47); "roleAsk" the founder's answer
+to why 07 (rules 53 and 57); "word" whether the app offers Make moderator and Make member (rules 51 and 52).
 
 A "limits" case writes its many entries as a rule ("fill"), which the tests make again: entry i, from 1 to count,
 has the kind given, the key made of the two bytes of i (big-endian) sixteen times, `at` = atFrom + atStep * i, and,
@@ -282,6 +282,11 @@ class Store:
         raw = self.register(member)
         return raw is not None and raw[0] == BAN
 
+    def bans(self):
+        """Rule 44: the bans held, the newest first, and of two at the same second the smaller key first."""
+        held = [raw for raw in self.pools["registers"].values() if raw[0] == BAN]
+        return sorted(held, key=lambda raw: (-at_of(raw), raw[1:33]))
+
 
 def digest(entries):
     """Rule 19: SHA-256 over the label and every entry held, in ascending order of its bytes."""
@@ -374,11 +379,16 @@ def join(case):
 
 
 def asks(case):
-    """Rule 25: one ask at a time, at most 3, each state compared with what is held when its turn comes."""
+    """Rule 25: one ask at a time, at most 3, each state compared with what is held when its turn comes. The states of
+    a case wait in the order they came, and a later state of a manager replaces its earlier one and goes last."""
+    waiting = []
+    for manager, role, theirs in case["states"]:
+        if role in MANAGERS:
+            waiting = [state for state in waiting if state[0] != manager] + [(manager, theirs)]
     current = case["ours"]
     asked = []
-    for manager, role, theirs in case["states"]:
-        if role not in MANAGERS or theirs == current:
+    for manager, theirs in waiting:
+        if theirs == current:
             continue
         if len(asked) == ASKS_PER_JOIN:
             break
@@ -488,6 +498,11 @@ def ban_list(case):
     if case["ourRole"] not in MANAGERS or case["banned"] == 0:
         return None
     return case["banned"]
+
+
+def bans(case):
+    """Rule 44: the keys of the ban list, in its order, from the entries held."""
+    return [raw[1:33].hex().upper() for raw in Store(bytes.fromhex(value) for value in case["held"]).bans()]
 
 
 def questions(case):
@@ -937,6 +952,11 @@ def ask_cases():
         ("state-from-a-member", {"ours": "a", "states": [["p1", "user", "b"]], "after": {"p1": "b"}}),
         ("equal-first-then-differs", {"ours": "a", "states": [["m1", "founder", "a"], ["m2", "moderator", "b"]],
                                       "after": {"m2": "b"}}),
+        # A later state of a manager replaces its earlier one that waits, and goes last.
+        ("same-manager-again", {"ours": "a", "states": [["m1", "moderator", "b"], ["m1", "moderator", "a"]],
+                                "after": {}}),
+        ("same-manager-again-goes-last", {"ours": "a", "states": [["m1", "moderator", "b"], ["m2", "moderator", "c"],
+                                                                  ["m1", "moderator", "d"]], "after": {}}),
     ]
     return [dict({"id": ident}, **case, expect=asks(case)) for ident, case in raw]
 
@@ -1001,6 +1021,7 @@ def self_cases():
         ("banned-moderator-by-founder", {"event": "ban", "senderRole": "founder", "ourRole": "moderator"}),
         ("banned-by-moderator", {"event": "ban", "senderRole": "moderator", "ourRole": "observer"}),
         ("moderator-bans-moderator", {"event": "ban", "senderRole": "moderator", "ourRole": "moderator"}),
+        ("founder-banned", {"event": "ban", "senderRole": "moderator", "ourRole": "founder"}),
         ("member-bans", {"event": "ban", "senderRole": "user", "ourRole": "user"}),
         ("banned-then-deleted", {"event": "ban", "senderRole": "founder", "ourRole": "user", "deleted": True}),
         ("another-removed", {"event": "kick", "ourRole": "user", "ourKey": False}),
@@ -1075,6 +1096,22 @@ def ban_list_cases():
         ("observer-one", {"ourRole": "observer", "banned": 1}),
     ]
     return [dict({"id": ident}, **case, expect=ban_list(case)) for ident, case in raw]
+
+
+def bans_cases():
+    raw = [
+        # Two bans of one second, a newer ban, and an unban, which the list leaves out.
+        ("newest-first-of-one-second-the-smaller-key",
+         [entry(BAN, key(0x88), NOW - 10), entry(BAN, key(0x77), NOW), entry(BAN, key(0x66), NOW - 10),
+          entry(UNBAN, key(0x33), NOW)]),
+        # An `at` of 2^63 or more is the newest; compared signed, it would be the oldest.
+        ("at-compared-unsigned", [entry(BAN, key(0x44), NOW), entry(BAN, key(0x55), 1 << 63)]),
+    ]
+    cases = []
+    for ident, held in raw:
+        case = {"held": [hexed(item) for item in held]}
+        cases.append(dict({"id": ident}, **case, expect=bans(case)))
+    return cases
 
 
 def question_cases():
@@ -1222,7 +1259,7 @@ BY_HAND = {
     "ask": {
         "equal": [], "one-differs": ["m1"], "first-answer-settles": ["m1"], "first-answer-does-not": ["m1", "m2"],
         "no-answer-then-next": ["m1", "m2"], "three-at-most": ["m1", "m2", "m3"], "state-from-a-member": [],
-        "equal-first-then-differs": ["m2"],
+        "equal-first-then-differs": ["m2"], "same-manager-again": [], "same-manager-again-goes-last": ["m2", "m1"],
     },
     # How many packets, and how many entries the last one holds; every packet but the last has no flag.
     "answer": {
@@ -1244,8 +1281,8 @@ BY_HAND = {
         "removed": "removed, allowed", "removed-from-khandaq-community": "removed, allowed",
         "removed-moderator": "removed, allowed", "banned-by-founder": "banned, refused",
         "banned-moderator-by-founder": "banned, refused", "banned-by-moderator": "banned, refused",
-        "moderator-bans-moderator": None, "member-bans": None, "banned-then-deleted": "banned, allowed",
-        "another-removed": None,
+        "moderator-bans-moderator": None, "founder-banned": None, "member-bans": None,
+        "banned-then-deleted": "banned, allowed", "another-removed": None,
     },
     "sheet": {
         "founder-one-member": "one: report deleteAll ban makeObserver",
@@ -1265,6 +1302,8 @@ BY_HAND = {
     },
     "banList": {"founder-two": 2, "moderator-one": 1, "moderator-none": None, "member-two": None,
                 "observer-one": None},
+    # The repeated byte of each key, in the order of the list.
+    "bans": {"newest-first-of-one-second-the-smaller-key": "77 66 88", "at-compared-unsigned": "55 44"},
     # Each question: the repeated byte of the key, and the second it goes.
     "questions": {
         "newest-first": "0B@0 0C@3 0A@6", "linked-and-no-skipped": "0A@0", "own-key-skipped": "0A@0",
@@ -1373,6 +1412,8 @@ def summary(kind, case):
         return ("%s: %s" % (expect["title"], " ".join(expect["boxes"]))).rstrip()
     if kind == "questions":
         return " ".join("%s@%d" % (item["key"][:2], item["at"]) for item in expect)
+    if kind == "bans":
+        return " ".join(item[:2] for item in expect)
     return expect
 
 
@@ -1431,6 +1472,7 @@ def vectors():
         "sheet": checked("sheet", sheet_cases()),
         "menu": checked("menu", menu_cases()),
         "banList": checked("banList", ban_list_cases()),
+        "bans": checked("bans", bans_cases()),
         "questions": checked("questions", question_cases()),
         "roleAsk": checked("roleAsk", role_ask_cases()),
         "word": checked("word", word_cases()),

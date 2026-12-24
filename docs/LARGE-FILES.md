@@ -312,8 +312,10 @@ from zero while the part is there.
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
     desktop and iOS gain it). What each keeps now: Android the mark `kqngcsend_` until a file went whole; iOS the
     row's `groupPendingSend` while a file waits for the group; the desktop its row in the history, PAUSED from its
-    entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent yet: a file goes
-    again from its start.
+    entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent on disk yet: after a
+    restart a file goes again from its start. On Android (MED-16, 24.12.2026) a file that waits for a member, all of
+    them gone, goes on from the chunk it reached in this run once one is back, after its BEGIN, and a member asks for
+    what it missed; it went again from its start.
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
     24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry
@@ -325,6 +327,15 @@ from zero while the part is there.
     says so). At most 16 files come at once, those that wait counted; a restart of the app still ends them.
   - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every
     progress, a missing chunk that came. A file that makes progress never runs out of requests. Vectors: `nack`.
+  - On Android (MED-16, 24.12.2026) a member's file with part of it here whose sender is not in the group waits for
+    them from the first round that finds nothing of it for 2 s, as iOS in its round of 2.5 s; it was given up 30 s
+    after its last chunk. Its part is kept as before, its entry says "Waiting for the connection" with its bar and
+    Cancel, its item in the gallery is coming. It sends no request and counts no silence meanwhile, a round every
+    15 s. Once they are back, by their join or by a round that finds them, it asks at once for every chunk it misses,
+    with a new window of requests. After 24 hours of waiting, on a clock that goes on while the phone sleeps, it is
+    given up as before: its part kept, and its sender's return still takes it up. A file with nothing here, and a row
+    of the history that its sources bring, are given up as before. Android looks at no room while a file waits: its
+    part was kept until Cancel before too.
 
 **The watchdog** of an incoming file runs off the main thread on every client.
 

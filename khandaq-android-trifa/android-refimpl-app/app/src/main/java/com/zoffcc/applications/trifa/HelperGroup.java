@@ -3059,6 +3059,9 @@ public class HelperGroup
             // last-progress timestamp (so the stall watchdog backs off) and re-issue the partial resend
             // request; the assembled chunks and byte count are preserved.
             touch_ngc_transfer_progress(message.group_identifier, message.msg_id_hash);
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): one that waited for its sender, who is back
+            // (touch_group_peer_online), asks now with a new window of requests.
+            NgcGroupFileTransfer.receiveSenderBack(message.group_identifier, message.msg_id_hash);
             NgcGroupFileTransfer.sendFileResendRequest(message);
             arm_ngc_incoming_file_timeout(message.group_identifier, message.msg_id_hash);
             post_group_file_progress_refresh(message.group_identifier, message.msg_id_hash);
@@ -8585,6 +8588,8 @@ public class HelperGroup
     // arrived for NGC_NACK_STALL_MS — a normally-progressing transfer is never disturbed.
     private static final long NGC_NACK_RETRY_MS = 3_500L;
     private static final long NGC_NACK_STALL_MS = 2_000L; // KHANDAQ (#126): first NACK at ~3.5s, not ~7s
+    /** KHANDAQ (MED-16): the round of the receive watchdog of a file that waits for its sender (NgcFileNackBudget). */
+    private static final long NGC_SENDER_AWAY_ROUND_MS = 15_000L;
 
     static float ngc_file_transfer_speed_bps(final String groupId, final String msgIdHash, final long bytesDone)
     {
@@ -9040,6 +9045,8 @@ public class HelperGroup
             return;
         }
         ngc_file_transfer_failed.put(ngc_file_progress_key(groupId, msgIdHash), true);
+        // KHANDAQ (MED-16): one that waited for its sender waits no more: given up, stopped or without room, it says so.
+        NgcGroupFileTransfer.endReceiveWait(groupId, msgIdHash);
         // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): one a tap asked for of which nothing came says its
         // sender did not send it; read before its progress goes.
         GroupFileNotSentAgain.givenUp(groupId, msgIdHash, is_ngc_manual_download_requested(groupId, msgIdHash),
@@ -9075,7 +9082,12 @@ public class HelperGroup
                 return;
             }
             // Snapshot partial progress to disk so it survives an app restart (resume, not re-download).
-            NgcGroupFileTransfer.persistIncomingProgress(groupId, msgIdHash);
+            // KHANDAQ (MED-16): not in each round of a file that waits for its sender: the round that began the wait
+            // wrote it, and nothing of the file comes while it waits.
+            if (!NgcGroupFileTransfer.isReceiveWaitingForSender(groupId, msgIdHash))
+            {
+                NgcGroupFileTransfer.persistIncomingProgress(groupId, msgIdHash);
+            }
 
             // Resumable chunked transfer + sender still reachable → keep recovering via selective NACK
             // instead of dead-ending at "Download failed" (which also blocks the auto-retry path).
@@ -9103,6 +9115,10 @@ public class HelperGroup
                     return;
                 }
                 clear_ngc_file_transfer_failed(groupId, msgIdHash);
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender is back after it waited for them: it asks
+                // for what it misses in this round, with a new window of requests (it has had no chunk for 30 s and
+                // more), and its entry goes on.
+                final boolean back = NgcGroupFileTransfer.receiveSenderBack(groupId, msgIdHash);
                 // Only re-ask when the transfer has actually stalled (no new chunk for a few seconds),
                 // so an in-progress download isn't flooded with redundant requests. Re-arm fast so a
                 // dropped chunk recovers in seconds (parity with iOS) instead of one NACK per 30s.
@@ -9111,12 +9127,29 @@ public class HelperGroup
                     NgcGroupFileTransfer.sendFileResendRequest(m);
                     TrifaToxService.wakeup_tox_thread();
                 }
+                if (back)
+                {
+                    HelperGeneric.logI(TAG, "ngc_incoming:its sender is back, it goes on msg="
+                            + msgIdHash.substring(0, Math.min(8, msgIdHash.length())));
+                    // It waited, it did not stall: its 30 s without progress (is_ngc_transfer_stalled) start now.
+                    touch_ngc_transfer_progress(groupId, msgIdHash);
+                    refresh_group_file_row(groupId, msgIdHash);
+                }
                 arm_ngc_incoming_file_timeout(groupId, msgIdHash);
                 return;
             }
 
             // KHANDAQ (0.2.56): its sender is away: the minute of silence starts again once it is back.
             NgcGroupFileTransfer.receiveSenderAway(groupId, msgIdHash);
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file with part of it here waits for its sender, from
+            // the first round that finds nothing of it for NGC_NACK_STALL_MS (on iOS its round of 2.5 s), 24 hours at
+            // most, and goes on by itself once they are back (above, and touch_group_peer_online). It was given up
+            // 30 s after its last chunk, its entry "Download it again", which it said from then on.
+            if (ngc_progress_idle_for(groupId, msgIdHash, NGC_NACK_STALL_MS) && ngc_incoming_waits_for_sender(m))
+            {
+                arm_ngc_incoming_file_timeout(groupId, msgIdHash);
+                return;
+            }
             // Sender offline / not a chunked transfer: keep polling cheaply and only give up (show the
             // manual "retry" affordance) once there's been no progress for the full stall window.
             if (is_ngc_transfer_stalled(groupId, msgIdHash))
@@ -9130,7 +9163,43 @@ public class HelperGroup
         };
 
         ngc_incoming_file_timeout_tasks.put(key, timeoutTask);
-        NgcWatchdog.HANDLER.postDelayed(timeoutTask, NGC_NACK_RETRY_MS);
+        // KHANDAQ (MED-16): a file that waits for its sender is looked at every NGC_SENDER_AWAY_ROUND_MS, not every
+        // 3.5 s: a round reads the group's messages, and a wait lasts up to 24 hours. Their return is heard at once by
+        // touch_group_peer_online (a join, a text, the member list); a round finds one back without leaving the group.
+        NgcWatchdog.HANDLER.postDelayed(timeoutTask, NgcGroupFileTransfer.isReceiveWaitingForSender(groupId, msgIdHash)
+                                                     ? NGC_SENDER_AWAY_ROUND_MS : NGC_NACK_RETRY_MS);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a round of the receive watchdog found nothing of the file of a
+     * member for NGC_NACK_STALL_MS and its sender away; whether it waits for them now. A file of chunks with bytes
+     * here does, for NgcFileNackBudget.SENDER_AWAY_MAX_MS at most, unless it failed or is a row of the history that
+     * its sources bring (GroupFileSources), as on iOS. Its entry waits for the connection with its bar and Cancel
+     * (ChatTransferProgressHelper.snapshotFromGroupMessage), drawn again as the wait begins.
+     */
+    private static boolean ngc_incoming_waits_for_sender(final GroupMessage m)
+    {
+        if (m == null || m.direction == 1 || m.group_identifier == null || m.msg_id_hash == null
+            || !NgcGroupFileTransfer.shouldUseChunkedTransfer(m.filesize) || GroupFileSources.sourced(m)
+            || is_ngc_file_transfer_failed(m.group_identifier, m.msg_id_hash)
+            || ngc_file_transfer_bytes_done_count(m.group_identifier, m.msg_id_hash) <= 0L)
+        {
+            return false;
+        }
+        final String shortId = m.msg_id_hash.substring(0, Math.min(8, m.msg_id_hash.length()));
+        final boolean waited = NgcGroupFileTransfer.isReceiveWaitingForSender(m.group_identifier, m.msg_id_hash);
+        if (!NgcGroupFileTransfer.receiveWaitsForSender(m.group_identifier, m.msg_id_hash,
+                                                        SystemClock.elapsedRealtime()))
+        {
+            HelperGeneric.logI(TAG, "ngc_incoming:waited 24 h for its sender, given up msg=" + shortId);
+            return false;
+        }
+        if (!waited)
+        {
+            HelperGeneric.logI(TAG, "ngc_incoming:its sender is away, it waits for them msg=" + shortId);
+            refresh_group_file_row(m.group_identifier, m.msg_id_hash);
+        }
+        return true;
     }
 
     // True when no chunk has advanced this transfer's progress for at least windowMs.

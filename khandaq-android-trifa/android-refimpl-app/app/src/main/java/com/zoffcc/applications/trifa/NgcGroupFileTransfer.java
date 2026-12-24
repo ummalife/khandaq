@@ -3964,8 +3964,11 @@ public final class NgcGroupFileTransfer
 
     /**
      * KHANDAQ (0.2.56): our file has nobody to go to. It waits for a member (WAITS) instead of being said not sent,
-     * and goes again from its BEGIN, from its first chunk, once its group has one (resumeWaitingSends): what went
-     * before was lost with the members that left, and a member that comes has none of it.
+     * and goes again from its BEGIN once its group has one (resumeWaitingSends).
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): after the BEGIN it goes on from the chunk it reached in this
+     * run (its resume point, record_ngc_outgoing_chunk_sent), not from its first: a member back with its part asks
+     * for what it missed (handleIncomingFileRequest), and so does one that has none of it, from the BEGIN. It went
+     * again from its first chunk, and all that its member had came to it a second time before the rest.
      */
     static void waitForMember(final GroupMessage g, final String why)
     {
@@ -3975,7 +3978,6 @@ public final class NgcGroupFileTransfer
         }
         HelperGeneric.logI(TAG, "send:waits for a member (" + why + ") msg=" + g.msg_id_hash.substring(0, 8));
         markOutgoingPending(g.group_identifier, g.msg_id_hash);
-        HelperGroup.clear_ngc_outgoing_send_resume_state(g.group_identifier, g.msg_id_hash);
         HelperGroup.clear_ngc_file_transfer_progress(g.group_identifier, g.msg_id_hash);
         WAITS.add(g.group_identifier, g.msg_id_hash);
         HelperGroup.refresh_group_file_row(g.group_identifier, g.msg_id_hash);
@@ -4274,6 +4276,40 @@ public final class NgcGroupFileTransfer
     static boolean hasGivenUpReceive(final String groupId, final String msgIdHash)
     {
         return groupId != null && msgIdHash != null && NACKS.gaveUp(receiveDoneKey(groupId, msgIdHash));
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a round of the receive watchdog found the incoming file stalled,
+     * with part of it here and its sender away: it waits for them, for NgcFileNackBudget.SENDER_AWAY_MAX_MS at most
+     * (true); false once that is over. {@code nowMs}: SystemClock.elapsedRealtime, which goes on while the phone sleeps.
+     */
+    static boolean receiveWaitsForSender(final String groupId, final String msgIdHash, final long nowMs)
+    {
+        return groupId != null && msgIdHash != null && NACKS.waitForSender(receiveDoneKey(groupId, msgIdHash), nowMs);
+    }
+
+    /** KHANDAQ (MED-16): the incoming file waits for its sender, with part of it here. Memory only, never blocks. */
+    static boolean isReceiveWaitingForSender(final String groupId, final String msgIdHash)
+    {
+        return groupId != null && msgIdHash != null && NACKS.waitsForSender(receiveDoneKey(groupId, msgIdHash));
+    }
+
+    /**
+     * KHANDAQ (MED-16): the sender of the incoming file is back, or it is asked for again: if it waited for them it
+     * waits no more and may ask at once, with a new window of requests (true).
+     */
+    static boolean receiveSenderBack(final String groupId, final String msgIdHash)
+    {
+        return groupId != null && msgIdHash != null && NACKS.senderBack(receiveDoneKey(groupId, msgIdHash));
+    }
+
+    /** KHANDAQ (MED-16): the incoming file failed, or was stopped or declined: it waits for its sender no more. */
+    static void endReceiveWait(final String groupId, final String msgIdHash)
+    {
+        if (groupId != null && msgIdHash != null)
+        {
+            NACKS.endWait(receiveDoneKey(groupId, msgIdHash));
+        }
     }
 
     private static final class OutgoingFileSource

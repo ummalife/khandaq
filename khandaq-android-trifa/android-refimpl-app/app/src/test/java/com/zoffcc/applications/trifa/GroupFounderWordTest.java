@@ -30,10 +30,12 @@ import static org.junit.Assert.assertTrue;
  * answer, a word taken back and its contact gone offline take it away (rules 50 and 51). While it stands, a change of
  * role goes to that contact as a why 07 with a nonce, and its why 08 says what came of it, or 10 s say that the founder
  * did not answer (rule 52). A word that comes before toxcore lists the founder waits for it, one for a group, while
- * its contact is online and for 10 minutes at most, and is checked again from the start; a group left or deleted and
- * a new session take the words away, and a word from no contact or about a group not held is dropped at once. What
- * rule 58 drops changes nothing; member proof's answers, the packets of a friend and the peers that join reach the
- * word where the app meets toxcore.
+ * its contact is online and for 10 minutes at most, and is checked again from the start at a join of its own group
+ * once toxcore gives that group's founder; a join of any group drops it once its contact is one no longer. A question
+ * goes with its contact, and its no or its end takes nothing of another contact's word that stands. A group left or
+ * deleted and a new session take the words away, and a word from no contact or about a group not held is dropped at
+ * once. What rule 58 drops changes nothing; member proof's answers, the packets of a friend and the peers that join
+ * reach the word where the app meets toxcore.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -357,6 +359,100 @@ public class GroupFounderWordTest
         assertFalse(GroupFounderWord.stands(GROUP));
         GroupFounderWord.answered(F, founderSubject(), true);
         assertTrue("the wait went on", GroupFounderWord.stands(GROUP));
+    }
+
+    // ---- the joins that a word waits on, its contact gone, and another contact's word ----
+
+    @Test
+    public void a_join_of_its_group_while_toxcore_gives_no_founder_leaves_the_word_waiting()
+    {
+        tox.founders.clear();
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        // A peer of the group joins and toxcore gives no founder yet: nothing to ask about, and the word waits on.
+        GroupFounderWord.peerCame(GROUP_NUMBER);
+        assertTrue(tox.sent.isEmpty());
+        tox.founders.put(GROUP_NUMBER, FOUNDER);
+        GroupFounderWord.peerCame(GROUP_NUMBER);
+        assertEquals(1, tox.sent.size());
+        assertEquals(FN, tox.sent.get(0).friendNumber);
+        GroupFounderWord.answered(F, founderSubject(), true);
+        assertTrue(GroupFounderWord.stands(GROUP));
+    }
+
+    @Test
+    public void a_join_of_another_group_asks_nothing_whatever_founder_that_group_or_ours_has()
+    {
+        final long another = GROUP_NUMBER + 1;
+        tox.groups.put(GroupModerationTest.NEWCOMER, another);
+        tox.founders.clear();
+        tox.founders.put(another, GroupModerationTest.MODERATOR);
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        GroupFounderWord.peerCame(another);
+        assertTrue("the founder of another group is not asked about", tox.sent.isEmpty());
+        // toxcore gives the founder of ours too: the word is asked about at a join of its own group alone.
+        tox.founders.put(GROUP_NUMBER, FOUNDER);
+        GroupFounderWord.peerCame(another);
+        assertTrue(tox.sent.isEmpty());
+        GroupFounderWord.peerCame(GROUP_NUMBER);
+        assertEquals(1, tox.sent.size());
+        final GroupMemberProof.Packet question = GroupMemberProof.read(tox.sent.get(0).packet,
+                                                                       tox.sent.get(0).packet.length);
+        assertNotNull(question);
+        assertArrayEquals("about the founder of its own group", founderSubject(), question.subject);
+    }
+
+    @Test
+    public void a_join_of_any_group_drops_a_word_that_waits_once_its_contact_is_one_no_longer()
+    {
+        tox.founders.clear();
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        tox.friends.remove(FN);
+        // A peer of another group joins: the word goes now, as its contact is one no longer.
+        GroupFounderWord.peerCame(GROUP_NUMBER + 1);
+        tox.friends.put(FN, F);
+        tox.founders.put(GROUP_NUMBER, FOUNDER);
+        GroupFounderWord.peerCame(GROUP_NUMBER);
+        assertTrue(tox.sent.isEmpty());
+        assertFalse(GroupFounderWord.stands(GROUP));
+    }
+
+    @Test
+    public void a_question_out_goes_with_its_contact()
+    {
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        assertEquals(1, tox.sent.size());
+        GroupFounderWord.contactWent(F);
+        GroupFounderWord.answered(F, founderSubject(), true);
+        assertFalse("a yes after its contact went makes nothing stand", GroupFounderWord.stands(GROUP));
+    }
+
+    @Test
+    public void the_no_of_a_contact_whose_question_was_out_leaves_the_word_of_another_that_stands()
+    {
+        GroupFounderWord.onPacket(OTHER_FN, word(1), GroupModerationRules.WORD_SIZE);
+        GroupFounderWord.answered(OTHER, founderSubject(), true);
+        assertTrue(GroupFounderWord.stands(GROUP));
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        assertEquals("the question of the newer word goes to its contact", FN,
+                     tox.sent.get(tox.sent.size() - 1).friendNumber);
+        GroupFounderWord.answered(F, founderSubject(), false);
+        assertTrue(GroupFounderWord.stands(GROUP));
+        // It is still the other contact's word: it goes with that contact.
+        GroupFounderWord.contactWent(OTHER);
+        assertFalse(GroupFounderWord.stands(GROUP));
+    }
+
+    @Test
+    public void the_question_of_a_contact_that_runs_out_leaves_the_word_of_another_that_stands()
+    {
+        GroupFounderWord.onPacket(OTHER_FN, word(1), GroupModerationRules.WORD_SIZE);
+        GroupFounderWord.answered(OTHER, founderSubject(), true);
+        assertTrue(GroupFounderWord.stands(GROUP));
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        tox.advance(GroupFounderWord.CHECK_MS);
+        assertTrue("no answer to the newer question in 10 s", GroupFounderWord.stands(GROUP));
+        GroupFounderWord.contactWent(OTHER);
+        assertFalse(GroupFounderWord.stands(GROUP));
     }
 
     @Test

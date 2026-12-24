@@ -152,6 +152,9 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 5): Import appearance; why the scanner closed without a code stands under it. */
     @Nullable
     private AirSettingRow importAppearanceRow;
+    /** KHANDAQ (MSG-45): Double-tap reaction of Chats, which Hide emoji of living beings changes; null while closed. */
+    @Nullable
+    private AirSettingRow quickReactionSettingRow;
     private ActivityResultLauncher<String> appearanceSaveLauncher;
     private ActivityResultLauncher<String[]> appearanceOpenLauncher;
     private ActivityResultLauncher<Intent> appearanceScanLauncher;
@@ -520,6 +523,10 @@ public class SettingsTabFragment extends Fragment
                 // own after them, its line as the footnote, as iOS; the desktop has none yet (phones first).
                 AirScreenKit.addSection(sectionBottom, null, getString(R.string.circle_mirror_setting_note),
                                         AirScreenKit.plateOf(context, mirrorVideoMessagesRow(context, prefs)));
+                // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4.1): Double-tap reaction on a card of its own after
+                // it, its line as the footnote, as on iOS.
+                AirScreenKit.addSection(sectionBottom, null, getString(R.string.quick_reaction_setting_note),
+                                        AirScreenKit.plateOf(context, quickReactionRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
                 // KHANDAQ (redesign v2, C11): under its heading, its line under the choices as the kit's footnote.
@@ -668,6 +675,7 @@ public class SettingsTabFragment extends Fragment
         hiddenMembersRow = null;
         exportAppearanceRow = null;
         importAppearanceRow = null;
+        quickReactionSettingRow = null;
     }
 
     /** The preferences of the open section in their place on its screen; null takes them away. */
@@ -1830,6 +1838,23 @@ public class SettingsTabFragment extends Fragment
         return row;
     }
 
+    /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4): the reaction a double tap on a message puts, or Off, at the
+     * row's end; a tap opens the bar of the menu over the row, the full list behind its last button and Off under it
+     * (AirQuickReaction.choose). Kept for the space that is open (QuickReaction.PREF).
+     */
+    private AirSettingRow quickReactionRow(final Context context, final SharedPreferences prefs)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.quick_reaction_setting), true);
+        row.setValue(AirQuickReaction.shown(context, QuickReaction.now(prefs)));
+        row.setOnClickListener(v -> AirQuickReaction.choose(row, QuickReaction.now(prefs), picked -> {
+            QuickReaction.keep(prefs, picked);
+            row.setValue(AirQuickReaction.shown(context, QuickReaction.now(prefs)));
+        }));
+        quickReactionSettingRow = row;
+        return row;
+    }
+
     private int clampDownloadMode(final int m)
     {
         return (m < 0 || m > 2) ? 2 : m;
@@ -1861,6 +1886,12 @@ public class SettingsTabFragment extends Fragment
             catch (Exception e)
             {
                 Log.w(TAG, "hide_living_being_emoji:reinstall:EE:" + e.getMessage());
+            }
+            // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4.2): a double tap puts a thumbs up in place of an emoji
+            // the setting hides now, and the row of Double-tap reaction says so at once.
+            if (quickReactionSettingRow != null)
+            {
+                quickReactionSettingRow.setValue(AirQuickReaction.shown(context, QuickReaction.now(prefs)));
             }
         });
         return row;

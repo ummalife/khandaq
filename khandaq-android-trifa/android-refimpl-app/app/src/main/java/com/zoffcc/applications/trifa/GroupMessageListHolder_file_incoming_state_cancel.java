@@ -176,6 +176,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         // KHANDAQ (inbox #172): with the group's id, for the faces on a chip and who reacted on a long press.
         ChatReactionsUiHelper.bind_reactions_row(itemView, GroupHiddenMembers.shownReactions(m_react),
                 m_react.group_identifier, emoji -> HelperMessageReaction.toggleOwnGroupReaction(m_react, emoji));
+        // KHANDAQ (MSG-45): a double tap on the message puts the double-tap reaction, as its bar would.
+        AirQuickReaction.attachGroup(itemView, m_react);
 
         message_ = m;
 

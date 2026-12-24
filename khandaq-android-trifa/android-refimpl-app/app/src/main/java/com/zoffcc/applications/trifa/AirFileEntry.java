@@ -1364,6 +1364,8 @@ final class AirFileEntry
                 // written does not open at all.
                 v.row.setOnClickListener(null);
                 v.row.setClickable(false);
+                // KHANDAQ (MSG-45): nothing of this row waits for a double tap: it opens nothing.
+                AirQuickReaction.mark(v.row, null);
             }
             final boolean says = head || visible(v.bar) || visible(v.note) || offers;
             v.row.setVisibility(says ? View.VISIBLE : View.GONE);

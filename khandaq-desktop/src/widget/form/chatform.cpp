@@ -931,7 +931,10 @@ bool ChatForm::canReactTo(ChatLogIdx idx) const
     constexpr int anchorBytes = 32;
     Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
     QByteArray id;
-    return reactionAnchorOf(idx, &anchor, &id) && id.size() == anchorBytes;
+    // KHANDAQ (MSG-45): the one rule of the bar of the menu and of a double click.
+    Air::QuickReaction::Line line = reactionLineOf(idx, Air::QuickReaction::Line::Chat::Person);
+    line.hasId = reactionAnchorOf(idx, &anchor, &id) && id.size() == anchorBytes;
+    return Air::QuickReaction::takes(line);
 }
 
 void ChatForm::reactTo(ChatLogIdx idx, const QString& emoji)

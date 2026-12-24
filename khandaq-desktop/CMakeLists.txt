@@ -464,6 +464,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 29): voice notes and circles one after another (docs/PLAY-NEXT.md).
   src/model/air/airplaynext.cpp
   src/model/air/airplaynext.h
+  # KHANDAQ (MSG-45, task 52): the rules of the double-tap reaction (docs/QUICK-REACTION.md).
+  src/model/air/airquickreaction.cpp
+  src/model/air/airquickreaction.h
   # KHANDAQ (task 25, batch 0): the languages of the set and those offered, written by
   # tools/app-languages/gen_language_lists.py.
   src/model/air/airlanguagelist.h

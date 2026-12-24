@@ -448,6 +448,11 @@ auto_test(model airautodeletepeople "" "")
 auto_test(model airplaynext "" "")
 target_compile_definitions(test_airplaynext PRIVATE
   KHANDAQ_PLAY_NEXT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/play-next/play_next_vectors.json")
+# KHANDAQ (MSG-45, task 52): the double-tap reaction, a double click on a computer, against the vectors every client
+# reads (docs/QUICK-REACTION.md).
+auto_test(model airquickreaction "" "")
+target_compile_definitions(test_airquickreaction PRIVATE
+  KHANDAQ_QUICK_REACTION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/quick-reaction/quick_reaction_vectors.json")
 auto_test(model airtimestretch "" "")
 # KHANDAQ (30.11.2026, owner task 9): the words of a system row, a member's name in them by its key.
 auto_test(model airsystemrow "" "")
@@ -679,6 +684,11 @@ auto_test(widget chatattachments "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
 auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
+# KHANDAQ (MSG-45, task 52): a double click on a message of Saved Messages and of a group puts the reaction of
+# Settings > Chats > Double-click reaction, and Settings > Chats > Double-click reaction itself; a core that never
+# goes online.
+auto_test(widget quickreactionclick "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+auto_test(widget quickreactionsetting "res/air.qrc" "")
 # KHANDAQ (MED-04): a video plays in the viewer of the app, its controls and keys, from generated colours and tones.
 auto_test(widget airvideoviewer "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc" "")
 # KHANDAQ (01.12.2026, inbox #109): a reply to a photo with a caption, against the cases every client reads, where the

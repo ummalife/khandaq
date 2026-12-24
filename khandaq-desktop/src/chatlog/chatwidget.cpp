@@ -18,6 +18,7 @@
 */
 
 #include "chatwidget.h"
+#include "airbubbleitem.h"
 #include "airtileitem.h"
 #include "chatalbums.h"
 #include "chatfilelines.h"
@@ -30,6 +31,7 @@
 #include "content/airalbumgrid.h"
 #include "content/aircircletile.h"
 #include "content/airlabel.h"
+#include "content/airlocationcard.h"
 #include "content/airsystemline.h"
 #include "content/filetransferwidget.h"
 #include "content/text.h"
@@ -70,6 +72,7 @@
 #include <QDebug>
 #include <QExposeEvent>
 #include <QFutureWatcher>
+#include <QGraphicsProxyWidget>
 #include <QLabel>
 #include <QLocale>
 #include <QMouseEvent>
@@ -1305,6 +1308,19 @@ void ChatWidget::startResizeWorker()
 void ChatWidget::mouseDoubleClickEvent(QMouseEvent* ev)
 {
     QPointF scenePos = mapToScene(ev->pos());
+    // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.7): on the words, the time and the marks,
+    // a large emoji or the bubble of a message that takes a reaction, the double-tap reaction in
+    // place of a word chosen; the count starts again, so a third click chooses no paragraph. What
+    // acts on a click kept it at the first one; a drag that chose words keeps them.
+    if (ev->button() == Qt::LeftButton && selectionMode == SelectionMode::None && quickReaction) {
+        ChatLogIdx idx{0};
+        if (Air::QuickReaction::reacts(quickReactionPartAt(scenePos, &idx), true)
+            && quickReaction(idx)) {
+            clickCount = 0;
+            lastClickButton = ev->button();
+            return;
+        }
+    }
     ChatLineContent* content = getContentFromPos(scenePos);
     ChatLine::Ptr line = findLineByPosY(scenePos.y());
 
@@ -4296,6 +4312,128 @@ void ChatWidget::setMemberOnline(std::function<bool(const ToxPk& member)> isOnli
 {
     memberOnline = std::move(isOnline);
     refreshSenders();
+}
+
+void ChatWidget::setQuickReaction(std::function<bool(ChatLogIdx idx)> react)
+{
+    quickReaction = std::move(react);
+}
+
+namespace {
+/**
+ * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.3): the part of a file's entry or an album at
+ * at, in the coordinates of the widget the line shows them in.
+ */
+Air::QuickReaction::Part partOfWidgetAt(const QWidget& widget, const QPoint& at)
+{
+    using Part = Air::QuickReaction::Part;
+    if (const auto* const grid = qobject_cast<const AirAlbumGrid*>(&widget)) {
+        if (!grid->linkAt(at).isEmpty()) {
+            return Part::Link;
+        }
+        // The words of its caption, and the room around the cells, are the bubble's.
+        return grid->cellAt(at) >= 0 ? Part::Picture : Part::Words;
+    }
+    const auto* const file = qobject_cast<const FileTransferWidget*>(&widget);
+    if (!file) {
+        return Part::Words;
+    }
+    // A video message is its round tile, all of it.
+    if (file->circleTile()) {
+        return Part::Circle;
+    }
+    for (const QWidget* child = widget.childAt(at); child && child != &widget;
+         child = child->parentWidget()) {
+        // The player of a voice note is a control from its button to its wave.
+        if (qobject_cast<const QAbstractButton*>(child) || qobject_cast<const AirVoiceNote*>(child)) {
+            return Part::Button;
+        }
+        if (child->objectName() == QLatin1String("filePreview")) {
+            return Part::Picture;
+        }
+    }
+    return Part::FileRow;
+}
+} // namespace
+
+Air::QuickReaction::Part ChatWidget::quickReactionPartAt(QPointF scenePos, ChatLogIdx* idx) const
+{
+    using Part = Air::QuickReaction::Part;
+    const ChatLine::Ptr line = findLineByPosY(scenePos.y());
+    if (!line || line->isCollapsed() || line->getLayout() != ChatLine::Layout::AirEntry
+        || !line->showsAt(scenePos) || !idxOfLine(line, *idx)) {
+        return Part::None;
+    }
+    // What a click opens first, as the press and the release of the transcript find it.
+    ChatLogIdx other{0};
+    if (authorNameAt(scenePos, other)) {
+        return Part::Name;
+    }
+    if (!mentionAt(scenePos).isEmpty()) {
+        return Part::Mention;
+    }
+    if (quoteAt(scenePos, other)) {
+        return Part::Quote;
+    }
+    if (readMoreAt(scenePos)) {
+        return Part::ReadMore;
+    }
+    ChatLineContent* const content = line->getContent(scenePos);
+    if (!content) {
+        // The bubble around the words, or the plate the meta of a large emoji stands on.
+        const AirBubbleItem* const plate = line->plateItem();
+        return plate && plate->isVisible() && plate->box().contains(scenePos) ? Part::Meta
+                                                                               : Part::Words;
+    }
+    // A quote that leads nowhere is a quote still; the chips stand under the bubble.
+    if (content == line->quotePart()) {
+        return Part::Quote;
+    }
+    if (content == line->notesPart()) {
+        const auto* const notes = qobject_cast<const AirEntryNotes*>(content);
+        const QPointF at = content->mapFromScene(scenePos);
+        if (notes) {
+            for (const QRectF& chip : notes->plates()) {
+                if (chip.contains(at)) {
+                    return Part::Chip;
+                }
+            }
+        }
+        return Part::None;
+    }
+    if (const auto* const text = qobject_cast<const Text*>(content)) {
+        if (!text->anchorAt(scenePos).isEmpty()) {
+            return Part::Link;
+        }
+        return line->isLargeEmoji() ? Part::LargeEmoji : Part::Words;
+    }
+    if (const auto* const author = qobject_cast<const AirAuthorName*>(content)) {
+        return author->textRect().contains(author->mapFromScene(scenePos)) ? Part::Name
+                                                                           : Part::Words;
+    }
+    if (qobject_cast<const AirMark*>(content)) {
+        return Part::Meta;
+    }
+    // The time, and "edited" before it (ChatMessage puts them in its third part).
+    if (content == line->getContent(2)) {
+        if (const auto* const time = qobject_cast<const AirLabel*>(content)) {
+            return time->leadRect().contains(time->mapFromScene(scenePos)) ? Part::Edited
+                                                                            : Part::Meta;
+        }
+    }
+    if (qobject_cast<const AirLocationCard*>(content)) {
+        return Part::Location;
+    }
+    if (const auto* const proxy = qobject_cast<const ChatLineContentProxy*>(content)) {
+        const QWidget* const widget = proxy->getWidget();
+        const QGraphicsProxyWidget* const shown = widget ? widget->graphicsProxyWidget() : nullptr;
+        if (shown) {
+            return partOfWidgetAt(*widget, shown->mapFromScene(scenePos).toPoint());
+        }
+        return Part::FileRow;
+    }
+    // The line over a forward, the note of a private message: words of the bubble.
+    return Part::Words;
 }
 
 void ChatWidget::refreshSenders()

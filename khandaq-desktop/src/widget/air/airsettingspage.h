@@ -26,8 +26,10 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 
+#include <QIcon>
 #include <QJsonObject>
 #include <QPointer>
+#include <QStringList>
 #include <QWidget>
 
 #include <functional>
@@ -139,6 +141,14 @@ public:
      * (AirHiddenMembers::setFinder).
      */
     void setHiddenMemberFinder(std::function<AirHiddenMembers::Who(const QString& key)> finder);
+    /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4.3): Settings > Chats > Double-click
+     * reaction offers every emoji a reaction may be behind the last button of its bar, as the menu
+     * of a message does, and shows them as pictures where it gives one (an empty icon: the emoji
+     * font). Without it the bar offers the quick reactions alone.
+     */
+    void setReactionChoices(std::function<QStringList()> every,
+                            std::function<QIcon(const QString&)> pictures);
     /** KHANDAQ (task 16, stage 3): the page of Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* chatWallpaper() const;
     /** KHANDAQ (task 16, stage 5): the pages of Export appearance and Import appearance, beside the sections. */
@@ -353,6 +363,14 @@ private:
     /** The largest interface size the screen of the window has room for, 100 at least. */
     double largestInterfaceSize() const;
     void openSmileyMenu(QWidget* anchor);
+    /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4.3): the bar of the menu of a message under
+     * Double-click reaction, the one chosen marked as ours, the full list behind its last button,
+     * Off under it; a pick is kept at once.
+     */
+    void openDoubleClickReactionMenu(QWidget* anchor);
+    /** KHANDAQ (MSG-45): kept is what the profile keeps now, an emoji or Air::QuickReaction::off. */
+    void keepDoubleClickReaction(const QString& kept);
     /** The sets of chat sounds, the chosen one marked: a pick is kept and heard once. */
     void openSoundSetMenu(QWidget* anchor);
     void chooseDownloadFolder();
@@ -423,6 +441,9 @@ private:
     AirColoursPage* coloursPage = nullptr;
     /** KHANDAQ (GRP-09): Privacy > Hidden in groups (setHiddenMemberFinder). */
     AirHiddenMembers* hiddenMembers = nullptr;
+    /** KHANDAQ (MSG-45): setReactionChoices. */
+    std::function<QStringList()> reactionEvery;
+    std::function<QIcon(const QString&)> reactionPictures;
     /** Chat wallpaper, in the stack beside the sections. */
     AirWallpaperPage* wallpaperPage = nullptr;
     /** Export appearance and Import appearance, in the stack beside the sections. */

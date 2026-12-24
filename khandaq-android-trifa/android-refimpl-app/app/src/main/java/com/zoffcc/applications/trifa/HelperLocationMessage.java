@@ -142,6 +142,8 @@ public final class HelperLocationMessage
         final ImageView mapView = ensureMapView(itemView, bubbleContainer);
         mapView.setVisibility(View.VISIBLE);
         final String cacheKey = String.format(Locale.US, "%.5f,%.5f", coordinates[0], coordinates[1]);
+        // KHANDAQ (MSG-45): the map opens on a tap, which waits for a double tap where the line takes one.
+        AirQuickReaction.mark(mapView, QuickReaction.Part.LOCATION);
         mapView.setOnClickListener(v -> {
             if (mapView.getDrawable() == null)
             {

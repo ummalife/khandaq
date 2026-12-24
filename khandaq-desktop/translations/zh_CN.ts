@@ -3791,6 +3791,21 @@
         <translation>群组中用颜色区分名字</translation>
     </message>
     <message>
+        <source>Double-click reaction</source>
+        <comment>Settings, Chats: the row of the reaction a double click on a message puts; its end shows that emoji, or Off (MSG-45)</comment>
+        <translation>双击回应</translation>
+    </message>
+    <message>
+        <source>Double-click a message to put this reaction on it, and again to remove it.</source>
+        <comment>Settings, Chats: the line under Double-click reaction</comment>
+        <translation>双击消息即可添加此回应，再次双击即可取消。</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>Settings, Chats, Double-click reaction: a double click puts no reaction; the last choice and the value of its row</comment>
+        <translation>关闭</translation>
+    </message>
+    <message>
         <source>Group system messages</source>
         <comment>Settings, Appearance: switch</comment>
         <translation>群组系统消息</translation>

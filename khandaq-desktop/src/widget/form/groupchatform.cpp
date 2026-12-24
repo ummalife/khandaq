@@ -2532,12 +2532,18 @@ bool GroupChatForm::canReactTo(ChatLogIdx idx) const
     constexpr int fileIdBytes = 32;
     Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
     QByteArray id;
+    // KHANDAQ (MSG-45): the one rule of the bar of the menu and of a double click.
+    using Line = Air::QuickReaction::Line;
+    Line line = reactionLineOf(idx, Line::Chat::Group);
     // KHANDAQ (GRP-19): nothing goes to a group we left.
-    if (group->isLeft() || selfRole == Air::GroupRole::Observer || !reactionAnchorOf(idx, &anchor, &id)
-        || id.size() != (anchor == Air::MessageEffect::Anchor::Text ? textIdBytes : fileIdBytes)) {
-        return false;
-    }
-    return !replyAuthorOf(chatLog.at(idx)).key.isEmpty();
+    line.role = group->isLeft()                        ? Line::Role::Left
+                : selfRole == Air::GroupRole::Observer ? Line::Role::Observer
+                                                       : Line::Role::Member;
+    const bool anchored = reactionAnchorOf(idx, &anchor, &id);
+    const int idBytes = anchor == Air::MessageEffect::Anchor::Text ? textIdBytes : fileIdBytes;
+    line.hasId = anchored && id.size() == idBytes && !replyAuthorOf(chatLog.at(idx)).key.isEmpty();
+    line.groupPrivate = !chatLog.privateEntry(idx).isNull();
+    return Air::QuickReaction::takes(line);
 }
 
 void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)

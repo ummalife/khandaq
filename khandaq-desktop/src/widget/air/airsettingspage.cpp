@@ -23,7 +23,9 @@
 #include "src/model/air/aircallontop.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airnotifylevel.h"
+#include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airquickreaction.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/profile/iprofileinfo.h"
@@ -52,6 +54,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airsettings.h"
@@ -1914,6 +1917,20 @@ void AirSettingsPage::buildChats()
         chats, words(Text::SettingsNameColors), nullptr,
         [this] { return settings.getEnableGroupChatsColor(); },
         [this](bool on) { settings.setEnableGroupChatsColor(on); });
+    // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 4; PARITY-settings.md, Chats, row 6): what
+    // a double click on a message puts, or Off, of this profile; Hide emoji of living beings
+    // changes what it says at once.
+    QWidget* const doubleClick = menuRow(
+        chats, words(Text::SettingsDoubleClickReaction),
+        [this] {
+            const QString puts = Air::QuickReaction::value(settings.getDoubleTapReaction(),
+                                                           settings.getHideLivingEmoji());
+            return puts.isEmpty() ? AirStrings::text(Text::SettingsDoubleClickReactionOff) : puts;
+        },
+        [this](QWidget* anchor) { openDoubleClickReactionMenu(anchor); },
+        words(Text::SettingsDoubleClickReactionDetail));
+    doubleClick->setObjectName(QStringLiteral("settingsDoubleClickReaction"));
+    connect(&settings, &Settings::hideLivingEmojiChanged, this, &AirSettingsPage::refresh);
 #ifdef SPELL_CHECKING
     switchRow(
         chats, words(Text::SettingsSpelling), nullptr,
@@ -1962,6 +1979,47 @@ void AirSettingsPage::buildChats()
         sizeRow->setEnabled(settings.getUseEmoticons());
     });
     page.column->addStretch(1);
+}
+
+void AirSettingsPage::setReactionChoices(std::function<QStringList()> every,
+                                         std::function<QIcon(const QString&)> pictures)
+{
+    reactionEvery = std::move(every);
+    reactionPictures = std::move(pictures);
+}
+
+void AirSettingsPage::openDoubleClickReactionMenu(QWidget* anchor)
+{
+    const bool hideLiving = settings.getHideLivingEmoji();
+    const QString puts = Air::QuickReaction::value(settings.getDoubleTapReaction(), hideLiving);
+    const QPointer<AirSettingsPage> self(this);
+    const auto keep = [self](const QString& kept) {
+        if (self) {
+            self->keepDoubleClickReaction(kept);
+        }
+    };
+    auto* const popup = new AirMessagePopup(this);
+    // A pick of the one marked keeps it: no reaction is taken back here.
+    popup->setReactions(Air::quickReactions(hideLiving), puts, keep);
+    if (reactionEvery) {
+        popup->setEveryReaction(reactionEvery());
+    }
+    if (reactionPictures) {
+        popup->setEmojiPictures(reactionPictures);
+    }
+    popup->setActions({AirMessagePopup::Action(
+        puts.isEmpty() ? QStringLiteral("check") : QString(), 0,
+        AirStrings::text(Text::SettingsDoubleClickReactionOff), false, false,
+        [keep] { keep(Air::QuickReaction::off()); })});
+    popup->popup(menuPoint(anchor));
+}
+
+void AirSettingsPage::keepDoubleClickReaction(const QString& kept)
+{
+    // Per profile, kept at once (docs/QUICK-REACTION.md 4.3, 4.4).
+    settings.setDoubleTapReaction(kept);
+    settings.savePersonal();
+    refresh();
 }
 
 QPoint AirSettingsPage::menuPoint(QWidget* anchor) const

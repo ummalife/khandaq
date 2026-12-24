@@ -54,6 +54,8 @@ final class CircleEntry
         tile.setVisibility(View.VISIBLE);
         tile.restyle();
         tile.bind(binding);
+        // KHANDAQ (MSG-45): a circle plays on a tap, which waits for a double tap where the line takes one.
+        AirQuickReaction.mark(tile, QuickReaction.Part.CIRCLE);
         final CircleTileView shown = tile;
         // A long press is the message's, as on any entry: its menu (reply, forward, delete).
         tile.setOnLongClickListener(v -> (container != null) && container.performLongClick());

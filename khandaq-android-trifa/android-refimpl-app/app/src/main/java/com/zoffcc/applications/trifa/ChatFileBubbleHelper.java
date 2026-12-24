@@ -294,6 +294,8 @@ final class ChatFileBubbleHelper
     {
         row.setVisibility(View.VISIBLE);
         row.setOnClickListener(openListener);
+        // KHANDAQ (MSG-45): the row of a file opens on a tap, which waits for a double tap where the line takes one.
+        AirQuickReaction.mark(row, (openListener != null) ? QuickReaction.Part.FILE_ROW : null);
         row.setBackgroundResource(outgoing
                 ? R.drawable.tg_file_attachment_bg_outgoing
                 : R.drawable.tg_file_attachment_bg);

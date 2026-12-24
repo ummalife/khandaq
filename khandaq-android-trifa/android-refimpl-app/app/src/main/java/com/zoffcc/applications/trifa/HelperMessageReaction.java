@@ -232,6 +232,42 @@ public class HelperMessageReaction
     }
 
     /**
+     * KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.1): the reactions after a pick of {@code emoji} as ours, the one
+     * rule of the bar of the menu, a tap on a chip and a double tap: ours goes wherever it was, then the pick goes on
+     * unless it was ours already.
+     */
+    static String toggledOwn(final String reactionsJson, final String emoji)
+    {
+        return applyActor(reactionsJson, OWN_MARKER, emoji, !emoji.equals(actorEmoji(reactionsJson, OWN_MARKER)));
+    }
+
+    /** KHANDAQ (MSG-45): how many hold {@code emoji} on a message, ours counted; 0 when nobody does. */
+    static int countOf(final String reactionsJson, final String emoji)
+    {
+        try
+        {
+            if (reactionsJson == null || reactionsJson.isEmpty())
+            {
+                return 0;
+            }
+            final JSONArray arr = new JSONArray(reactionsJson);
+            for (int i = 0; i < arr.length(); i++)
+            {
+                final JSONObject entry = arr.getJSONObject(i);
+                if (emoji.equals(entry.optString("e", null)))
+                {
+                    final JSONArray actors = entry.optJSONArray("p");
+                    return (actors == null) ? 0 : actors.length();
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return 0;
+    }
+
+    /**
      * KHANDAQ (01.12.2026): the time our next reaction on a message of a group goes with, in seconds: now, or a second
      * after the one our reaction before it on that message went with (sentBefore) when that is not older than now. The
      * members keep the newest reaction of each member by it (handleIncomingGroupReaction), and two of ours in one
@@ -441,9 +477,8 @@ public class HelperMessageReaction
             {
                 final boolean local_only = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey)
                                            || !friendRowAddressable(m);
-                final String cur = actorEmoji(m.reactions, OWN_MARKER);
-                final boolean add = !emoji.equals(cur);
-                final String newJson = applyActor(m.reactions, OWN_MARKER, emoji, add);
+                final boolean add = !emoji.equals(actorEmoji(m.reactions, OWN_MARKER));
+                final String newJson = toggledOwn(m.reactions, emoji);
                 final boolean pending = !local_only;
                 orma.updateMessage().idEq(m.id).
                         reactions(newJson).
@@ -806,9 +841,8 @@ public class HelperMessageReaction
         reaction_executor.execute(() -> {
             try
             {
-                final String cur = actorEmoji(gm.reactions, OWN_MARKER);
-                final boolean add = !emoji.equals(cur);
-                final String newJson = applyActor(gm.reactions, OWN_MARKER, emoji, add);
+                final boolean add = !emoji.equals(actorEmoji(gm.reactions, OWN_MARKER));
+                final String newJson = toggledOwn(gm.reactions, emoji);
                 final boolean addressable = groupRowAddressable(gm);
                 orma.updateGroupMessage().idEq(gm.id).
                         reactions(newJson).
@@ -1194,14 +1228,11 @@ public class HelperMessageReaction
                 {
                     return false;
                 }
-                final Message m = rows.get(0);
-                // Reactable in the UI when: Saved Messages (local-only), any text row with a shared
-                // anchor, OR any file/media/voice row (iOS parity — reaction is offered always;
-                // toggleOwnFriendReaction stores it locally and only puts it on the wire when the
-                // file has a shared anchor, so a voice note is always reactable at least locally).
-                return FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey)
-                       || friendRowAddressable(m)
-                       || m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+                // KHANDAQ (MSG-45, docs/QUICK-REACTION.md section 2.2): the lines a double tap reacts on, the one rule
+                // (QuickReaction.takes): Saved Messages, here only, and a text or a file with its id, which a packet
+                // can name. A file of a person without its id took a reaction here only before, which no one else
+                // ever saw (D10). The bar of Select stays with its message, so nothing counts as being chosen here.
+                return QuickReaction.takes(rows.get(0), false);
             }
             if (MainActivity.selected_group_messages.size() == 1)
             {
@@ -1212,9 +1243,9 @@ public class HelperMessageReaction
                     return false;
                 }
                 // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): none in a group we left; and none of an
-                // observer, whose reaction toxcore never sends (HelperGroup.group_may_react).
-                return groupRowAddressable(rows.get(0))
-                       && HelperGroup.group_may_react(rows.get(0).group_identifier);
+                // observer, whose reaction toxcore never sends (HelperGroup.group_may_react). KHANDAQ (MSG-45): the
+                // rule of the double tap too (QuickReaction.takes).
+                return QuickReaction.takes(rows.get(0), false);
             }
         }
         catch (Exception ignored)

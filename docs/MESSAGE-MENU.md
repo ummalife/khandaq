@@ -75,7 +75,8 @@ An item that does not apply is left out; the others keep this order. Never shown
 | 17 | Select | always, but in the private chat with a member of a group (2.5) |
 
 The quick reactions stand over the menu in a chat with a person, in a group and in Saved Messages, where a reaction
-stays on this device (MSG-07 says which messages take one).
+stays on this device (MSG-07 says which messages take one). A double tap on a message (a double click on a computer)
+puts one reaction without the menu, on the same messages: docs/QUICK-REACTION.md (MSG-45).
 
 ### 2.2 What each item MUST do
 

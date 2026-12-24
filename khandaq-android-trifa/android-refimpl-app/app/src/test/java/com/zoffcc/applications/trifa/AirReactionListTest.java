@@ -115,8 +115,8 @@ public class AirReactionListTest
                            .contains("super.onMeasure(measureWidth(widthSpec,getResources()),"));
         assertTrue(make.contains("res.getDimensionPixelSize(R.dimen.emoji_grid_view_column_width),"
                                  + "res.getDimensionPixelSize(R.dimen.emoji_grid_view_spacing),HALF_ROWS)"));
-        // An emoji with no text is no reaction.
+        // An emoji with no text is no reaction, nor one of more than 16 bytes, which no packet carries (MSG-45, D13).
         assertTrue(bare(body(list, "private static void picked(@Nullable final Emoji emoji, final Pick pick)"))
-                           .contains("if(unicode!=null&&!unicode.isEmpty()){pick.picked(unicode);}"));
+                           .contains("if(QuickReaction.carried(unicode)){pick.picked(unicode);}"));
     }
 }

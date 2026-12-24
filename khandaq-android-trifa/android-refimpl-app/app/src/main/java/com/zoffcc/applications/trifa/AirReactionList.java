@@ -3,13 +3,17 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.database.DataSetObserver;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.ListAdapter;
 
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
@@ -21,6 +25,9 @@ import com.vanniktech.emoji.RecentEmojiManager;
 import com.vanniktech.emoji.emoji.Emoji;
 
 import org.khandaq.messenger.R;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * KHANDAQ (MSG-07, 12.12.2026): the full list of reactions, as iOS has it since B2 (#1265): the button at the end of
@@ -97,6 +104,7 @@ final class AirReactionList
                     .setRecentEmoji(new RecentEmojiManager(activity));
             final EmojiView panel = new EmojiView(activity, (view, emoji) -> picked(emoji, pick),
                                                   (view, emoji) -> picked(emoji, pick), colours);
+            leaveOutLong(panel);
             // A keyboard's backspace, the last button of the row of categories: nothing to delete here.
             final ViewGroup tabs = panel.findViewById(R.id.emojiViewTab);
             if (tabs != null && tabs.getChildCount() > 0)
@@ -155,9 +163,90 @@ final class AirReactionList
     private static void picked(@Nullable final Emoji emoji, final Pick pick)
     {
         final String unicode = (emoji == null) ? null : emoji.getUnicode();
-        if (unicode != null && !unicode.isEmpty())
+        if (QuickReaction.carried(unicode))
         {
             pick.picked(unicode);
         }
+    }
+
+    /**
+     * KHANDAQ (MSG-45, D13): the list leaves out every emoji of more than 16 bytes in UTF-8 (a family, the flag of a
+     * region), which no reaction carries (QuickReaction.carried): a pick of one did nothing before. Each page of the
+     * panel loses them as its pager puts it in, and the recents again whenever the panel fills them anew.
+     */
+    static void leaveOutLong(final View panel)
+    {
+        final View pager = panel.findViewById(R.id.emojiViewPager);
+        if (!(pager instanceof ViewGroup))
+        {
+            return;
+        }
+        final ViewGroup pages = (ViewGroup) pager;
+        for (int i = 0; i < pages.getChildCount(); i++)
+        {
+            leaveOutLongOf(pages.getChildAt(i));
+        }
+        pages.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener()
+        {
+            @Override
+            public void onChildViewAdded(final View parent, final View child)
+            {
+                leaveOutLongOf(child);
+            }
+
+            @Override
+            public void onChildViewRemoved(final View parent, final View child)
+            {
+            }
+        });
+    }
+
+    /** A page of emoji without those of more than 16 bytes, now and each time its emoji change. */
+    static void leaveOutLongOf(final View page)
+    {
+        if (!(page instanceof GridView) || (page.getTag(R.id.kq_emoji_long_left_out) != null))
+        {
+            return;
+        }
+        final ListAdapter adapter = ((GridView) page).getAdapter();
+        if (!(adapter instanceof ArrayAdapter))
+        {
+            return;
+        }
+        final ArrayAdapter<?> emoji = (ArrayAdapter<?>) adapter;
+        page.setTag(R.id.kq_emoji_long_left_out, Boolean.TRUE);
+        dropLong(emoji);
+        emoji.registerDataSetObserver(new DataSetObserver()
+        {
+            @Override
+            public void onChanged()
+            {
+                dropLong(emoji);
+            }
+        });
+    }
+
+    /** Takes the emoji of more than 16 bytes off {@code adapter}; it tells its page only when one went. */
+    private static <T> void dropLong(final ArrayAdapter<T> adapter)
+    {
+        final List<T> gone = new ArrayList<>();
+        for (int i = 0; i < adapter.getCount(); i++)
+        {
+            final T item = adapter.getItem(i);
+            if ((item instanceof Emoji) && !QuickReaction.carried(((Emoji) item).getUnicode()))
+            {
+                gone.add(item);
+            }
+        }
+        if (gone.isEmpty())
+        {
+            return;
+        }
+        adapter.setNotifyOnChange(false);
+        for (final T item : gone)
+        {
+            adapter.remove(item);
+        }
+        adapter.notifyDataSetChanged();
     }
 }

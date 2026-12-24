@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "Öň kameradan ýazga alnan wideo habarlar ýazga alanyňyzda özüňizi nähili görýän bolsaňyz, şeýle aýnadaky ýaly ugradylýar. Şonda arkaňyzdaky ýazgylar tersine okalýar.";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "Iki gezek basmak bilen reaksiýa";
+
+"quick_reaction_setting_note" = "Habara bu reaksiýany goýmak üçin oňa iki gezek basyň, aýyrmak üçin bolsa ýene iki gezek basyň.";
+
+"quick_reaction_off" = "Öçük";
+
+"quick_reaction_react_with" = "%@ bilen reaksiýa bildir";
+
+"quick_reaction_remove" = "%@ reaksiýasyny aýyr";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Indiki sesli habar";
 

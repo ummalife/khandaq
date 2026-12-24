@@ -184,6 +184,12 @@ enum ChatReactionsFormat {
 
     /// The emoji the local user currently reacted with (the "-OWN-" actor), or nil; nil for one the rules hide.
     static func ownEmoji(from reactionsJSON: String?) -> String? {
+        return keptOwnEmoji(from: reactionsJSON).flatMap { EmojiShown.offered($0) ? $0 : nil }
+    }
+
+    /// KHANDAQ (MSG-45, task 52): our emoji as the message keeps it, one the rules hide too; nil for none. Whether a
+    /// double tap changed ours is read by it (QuickReactionTaps).
+    static func keptOwnEmoji(from reactionsJSON: String?) -> String? {
         guard let json = reactionsJSON, !json.isEmpty,
               let data = json.data(using: .utf8),
               let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
@@ -191,7 +197,7 @@ enum ChatReactionsFormat {
         }
         for entry in arr {
             if let actors = entry["p"] as? [String], actors.contains(ownActor) {
-                return (entry["e"] as? String).flatMap { EmojiShown.offered($0) ? $0 : nil }
+                return entry["e"] as? String
             }
         }
         return nil

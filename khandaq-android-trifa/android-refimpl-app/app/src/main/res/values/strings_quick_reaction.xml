@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MSG-45 (docs/QUICK-REACTION.md section 5): Settings > Chats, the phones; the line is the footnote under its
+         card. Off is the choice that puts no reaction. %1$s is an emoji, which the screen reader names. -->
+    <string name="quick_reaction_setting">Double-tap reaction</string>
+    <string name="quick_reaction_setting_note">Double-tap a message to put this reaction on it, and again to remove it.</string>
+    <string name="quick_reaction_off">Off</string>
+    <!-- The screen reader's action on a message, in place of the double tap. -->
+    <string name="quick_reaction_react_with">React with %1$s</string>
+    <string name="quick_reaction_remove">Remove reaction %1$s</string>
+</resources>

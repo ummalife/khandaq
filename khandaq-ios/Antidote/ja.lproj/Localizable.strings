@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "前面カメラのビデオメッセージは、録画中に見える自分の姿と同じように左右反転して送信されます。その場合、背後の文字は左右が逆になります。";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "ダブルタップでリアクション";
+
+"quick_reaction_setting_note" = "メッセージをダブルタップするとこのリアクションを付けられ、もう一度ダブルタップすると取り消せます。";
+
+"quick_reaction_off" = "オフ";
+
+"quick_reaction_react_with" = "%@でリアクション";
+
+"quick_reaction_remove" = "%@のリアクションを取り消す";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "次のボイスメッセージ";
 

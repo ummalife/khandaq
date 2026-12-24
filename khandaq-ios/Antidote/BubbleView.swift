@@ -388,6 +388,14 @@ class BubbleView: UIView {
         }
     }
 
+    /// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.3): no word stays chosen: a double tap on the words reacts and
+    /// chooses none (QuickReactionTaps).
+    func clearTextSelection() {
+        if textView.selectedRange.length > 0 {
+            textView.selectedRange = NSRange(location: 0, length: 0)
+        }
+    }
+
     // MARK: Parts
 
     /// The author in the bubble, or none. `opens` is the member's sheet. `spoken` is what VoiceOver says of the name's
@@ -1285,6 +1293,8 @@ class BubbleView: UIView {
         }
 
         let recognizer = UITapGestureRecognizer(target: self, action: #selector(handleLocationTap))
+        // KHANDAQ (MSG-45, task 52): on a line that takes the double tap the map waits for it (QuickReactionTaps).
+        recognizer.name = QuickReactionTaps.waitsName
         addGestureRecognizer(recognizer)
         locationTapRecognizer = recognizer
     }
@@ -1473,6 +1483,9 @@ final class ChatReactionBar: UIView {
                 b.backgroundColor = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.14)
                 b.layer.cornerRadius = 22
             }
+            // KHANDAQ (MSG-45, task 52, D8): VoiceOver says which one is ours, as the bar shows it.
+            b.accessibilityTraits = emoji == currentEmoji ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected
+                : UIAccessibilityTraitButton
             b.addTarget(self, action: #selector(emojiTapped(_:)), for: .touchUpInside)
             stack.addArrangedSubview(b)
         }
@@ -1485,6 +1498,8 @@ final class ChatReactionBar: UIView {
         expand.backgroundColor = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.10)
         expand.layer.cornerRadius = 17
         expand.snp.makeConstraints { $0.width.height.equalTo(34) }
+        // KHANDAQ (MSG-45, task 52, D8): a name for VoiceOver, which read the glyph alone.
+        expand.accessibilityLabel = String(localized: "air_emoji_all")
         expand.addTarget(self, action: #selector(expandTapped), for: .touchUpInside)
         stack.addArrangedSubview(expand)
     }
@@ -1508,9 +1523,13 @@ struct ChatContextMenuAction {
     let title: String
     let systemImageName: String
     let destructive: Bool
+    /// KHANDAQ (MSG-45, task 52): the item is what is chosen now (Off of the double-tap reaction), which VoiceOver says.
+    let selected: Bool
     let handler: () -> Void
-    init(title: String, systemImageName: String, destructive: Bool = false, handler: @escaping () -> Void) {
-        self.title = title; self.systemImageName = systemImageName; self.destructive = destructive; self.handler = handler
+    init(title: String, systemImageName: String, destructive: Bool = false, selected: Bool = false,
+         handler: @escaping () -> Void) {
+        self.title = title; self.systemImageName = systemImageName; self.destructive = destructive
+        self.selected = selected; self.handler = handler
     }
 }
 
@@ -2088,6 +2107,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             // title (its words are a label inside), so it had no accessibility label of its own. The row
             // is one element named by its action; the label and the icon inside are not read on their own.
             row.accessibilityLabel = action.title
+            if action.selected {
+                row.accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitSelected
+            }
 
             let words = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : KQColor.ink.resolvedColor(with: traits)
             let tint = action.destructive ? words : KQColor.accent.resolvedColor(with: traits)
@@ -2709,6 +2731,14 @@ final class AirReactionChipsView: UIView {
     /// The plates of the chips, for the tests.
     var shownPlates: [UIView] {
         return plates
+    }
+
+    /// KHANDAQ (MSG-45, task 52): the plate of the chip of `emoji`, which a double tap moves; nil where none holds it.
+    func plate(of emoji: String) -> UIView? {
+        guard let index = chips.firstIndex(where: { $0.emoji == emoji }), index < plates.count else {
+            return nil
+        }
+        return plates[index]
     }
 
     /// How tall one line of chips is: 0 with none.

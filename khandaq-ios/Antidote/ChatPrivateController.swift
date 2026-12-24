@@ -251,6 +251,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var messageEditor: ChatMessageEditor!
 
     fileprivate var tableViewTapGestureRecognizer: UITapGestureRecognizer!
+    /// KHANDAQ (MSG-45, task 52): the double tap that puts the double-tap reaction on a message (QuickReactionTaps).
+    fileprivate var quickReactionTaps: QuickReactionTaps?
     /// KHANDAQ (0.2.65): the flick toward the end edge that leaves the conversation from anywhere on it.
     fileprivate var flickBack: ChatFlickBack?
 
@@ -1464,6 +1466,7 @@ extension ChatPrivateController {
         model.dateString = timeFormatter.string(from: album.anchor.date())
         markTranscriptEntry(model, message: album.anchor, row: row)
         cell.setupWithTheme(theme, model: model)
+        quickReactionRowDrawn(cell)
         UIView.performWithoutAnimation {
             tableView.performBatchUpdates(nil)
         }
@@ -1779,6 +1782,7 @@ extension ChatPrivateController: UITableViewDataSource {
         cell.transform = tableView.transform;
         // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
         noteDrawn(cell, as: message.uniqueIdentifier)
+        quickReactionRowDrawn(cell)
 
         return cell
     }
@@ -2676,6 +2680,10 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
         let album = cell is ChatAlbumCell ? album(anchoredAt: shown) : nil
         let message = album?.replyTarget ?? shown
+        // KHANDAQ (MSG-45, task 52): no bar where a reaction cannot go (QuickReaction.takes, D10).
+        guard quickReactionTakes(message) else {
+            return
+        }
         presentReactionPicker(for: message, sourceView: cell)
     }
 
@@ -2688,7 +2696,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             return
         }
         let message = (cell is ChatAlbumCell ? album(anchoredAt: shown)?.replyTarget : nil) ?? shown
-        guard !message.isInvalidated else {
+        // KHANDAQ (MSG-45, task 52): only where the bar of the menu goes (QuickReaction.takes, D10).
+        guard !message.isInvalidated, quickReactionTakes(message) else {
             return
         }
         submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
@@ -2725,6 +2734,37 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             guard let self = self, !message.isInvalidated else { return }
             self.submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
         }
+    }
+}
+
+/// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md): the double tap on the messages of a chat with a person and of Saved
+/// Messages, through the function the bar of the menu calls.
+extension ChatPrivateController: QuickReactionScreen {
+    var quickReactionLog: UITableView? {
+        return tableView
+    }
+
+    func quickReactionMessage(of cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return nil
+        }
+        // An album's reaction anchors on its item 0 (DESIGN-media-albums.md 5.4).
+        return (cell is ChatAlbumCell ? album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+    }
+
+    func quickReactionTakes(_ message: OCTMessageAbstract) -> Bool {
+        return QuickReaction.takes(message, in: chat.isSavedMessages ? .saved : .person, groupMayReact: false,
+                                   choosing: tableView?.isEditing == true)
+    }
+
+    func quickReactionToggle(_ message: OCTMessageAbstract, emoji: String) {
+        submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
+    }
+
+    /// The row of `cell` is drawn again: its action of a screen reader, and the chip of a double tap coming in.
+    fileprivate func quickReactionRowDrawn(_ cell: ChatMovableDateCell) {
+        quickReactionTaps?.offerAction(on: cell)
+        QuickReactionFeedback.arrive(in: cell, messageId: quickReactionMessage(of: cell)?.uniqueIdentifier)
     }
 }
 
@@ -2868,6 +2908,9 @@ private extension ChatPrivateController {
         let longPressGR = UILongPressGestureRecognizer(target: self, action: #selector(ChatPrivateController.longPressOnTableView(_:)))
         longPressGR.minimumPressDuration = 0.4
         tableView.addGestureRecognizer(longPressGR)
+
+        // KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md): a double tap on a message puts the double-tap reaction.
+        quickReactionTaps = QuickReactionTaps(screen: self, log: tableView)
     }
 
     @objc func longPressOnTableView(_ gesture: UILongPressGestureRecognizer) {
@@ -2940,6 +2983,9 @@ private extension ChatPrivateController {
                                   dark: ThemeAppearance.isDarkMode, actions: actions,
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
+                                  // KHANDAQ (MSG-45, task 52, D10): the bar only where a reaction can go, the lines a
+                                  // double tap reacts on: no call line, no message of the person without its id.
+                                  showsReactions: quickReactionTakes(message),
                                   footer: menuFooter(for: message, cell: cell),
                                   deletesIn: AutoDeleteWords.menuLine(of: message),
                                   onPick: { [weak self] emoji in
@@ -3667,6 +3713,7 @@ private extension ChatPrivateController {
             model.dateString = timeFormatter.string(from: message.date())
             markTranscriptEntry(model, message: message, row: row)
             cell.setupWithTheme(theme, model: model)
+            quickReactionRowDrawn(cell)
 
             maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
 

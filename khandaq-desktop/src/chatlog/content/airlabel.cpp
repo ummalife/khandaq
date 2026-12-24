@@ -409,6 +409,19 @@ QRectF AirLabel::boundingRect() const
     return QRectF(0, 0, width, lineHeight());
 }
 
+QRectF AirLabel::leadRect() const
+{
+    if (lead.isEmpty()) {
+        return QRectF();
+    }
+    const QRectF box = boundingRect();
+    const qreal leadRoom =
+        std::min(QFontMetricsF(font()).horizontalAdvance(lead) + AirTokens::Space::s4, box.width());
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    return QRectF(rightToLeft ? box.right() - leadRoom : box.left(), box.top(), leadRoom,
+                  box.height());
+}
+
 void AirLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
 {
     std::ignore = option;
@@ -426,14 +439,10 @@ void AirLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     QRectF box = boundingRect();
     if (!lead.isEmpty()) {
         // The lead at the start edge, the text after it and the gap.
-        const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
-        const qreal leadRoom =
-            std::min(metrics.horizontalAdvance(lead) + AirTokens::Space::s4, box.width());
-        const QRectF leadBox(rightToLeft ? box.right() - leadRoom : box.left(), box.top(), leadRoom,
-                             box.height());
+        const QRectF leadBox = leadRect();
         AirPaint::ownText(*painter, leadBox.toRect(), flags, lead);
-        box.setWidth(box.width() - leadRoom);
-        if (!rightToLeft) {
+        box.setWidth(box.width() - leadBox.width());
+        if (QGuiApplication::layoutDirection() != Qt::RightToLeft) {
             box.moveLeft(leadBox.right());
         }
     }

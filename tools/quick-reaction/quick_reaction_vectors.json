@@ -1,0 +1,919 @@
+{
+ "contract": "docs/QUICK-REACTION.md",
+ "version": 1,
+ "default": "👍",
+ "off": "off",
+ "maxEmojiBytes": 16,
+ "maxEmoji": 12,
+ "quickReactions": [
+  "❤️",
+  "👍",
+  "👎",
+  "😂",
+  "😮",
+  "😢",
+  "🔥"
+ ],
+ "parts": [
+  "words",
+  "meta",
+  "largeEmoji",
+  "link",
+  "mention",
+  "name",
+  "quote",
+  "edited",
+  "readMore",
+  "chip",
+  "button",
+  "picture",
+  "circle",
+  "location",
+  "fileRow"
+ ],
+ "devices": [
+  "phone",
+  "computer"
+ ],
+ "pending": {
+  "ios": [],
+  "android": []
+ },
+ "cases": {
+  "value": [
+   {
+    "name": "value nothing kept: thumbs up",
+    "kept": null,
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value nothing kept, faces hidden: thumbs up",
+    "kept": null,
+    "hideLiving": true,
+    "puts": "👍"
+   },
+   {
+    "name": "value thumbs up kept",
+    "kept": "👍",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value Off",
+    "kept": "off",
+    "hideLiving": false,
+    "puts": null
+   },
+   {
+    "name": "value Off with faces hidden",
+    "kept": "off",
+    "hideLiving": true,
+    "puts": null
+   },
+   {
+    "name": "value the heart of the quick reactions",
+    "kept": "❤️",
+    "hideLiving": true,
+    "puts": "❤️"
+   },
+   {
+    "name": "value a heart without its selector stays as kept",
+    "kept": "❤",
+    "hideLiving": false,
+    "puts": "❤"
+   },
+   {
+    "name": "value a face while faces are shown",
+    "kept": "😂",
+    "hideLiving": false,
+    "puts": "😂"
+   },
+   {
+    "name": "value a face the setting hides gives thumbs up",
+    "kept": "😂",
+    "hideLiving": true,
+    "puts": "👍"
+   },
+   {
+    "name": "value an emoji removed for everyone gives thumbs up",
+    "kept": "🍺",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value a hand with a skin tone",
+    "kept": "👍🏽",
+    "hideLiving": true,
+    "puts": "👍🏽"
+   },
+   {
+    "name": "value open hands stay with faces hidden",
+    "kept": "🤲",
+    "hideLiving": true,
+    "puts": "🤲"
+   },
+   {
+    "name": "value a mosque",
+    "kept": "🕌",
+    "hideLiving": true,
+    "puts": "🕌"
+   },
+   {
+    "name": "value a keycap",
+    "kept": "1️⃣",
+    "hideLiving": false,
+    "puts": "1️⃣"
+   },
+   {
+    "name": "value a flag",
+    "kept": "🇷🇺",
+    "hideLiving": true,
+    "puts": "🇷🇺"
+   },
+   {
+    "name": "value a flag with a being while faces are shown",
+    "kept": "🇪🇸",
+    "hideLiving": false,
+    "puts": "🇪🇸"
+   },
+   {
+    "name": "value a flag with a being the setting hides",
+    "kept": "🇪🇸",
+    "hideLiving": true,
+    "puts": "👍"
+   },
+   {
+    "name": "value a family is longer than a packet carries",
+    "kept": "👨‍👩‍👧",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value the eye in a speech bubble is longer than a packet carries",
+    "kept": "👁️‍🗨️",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value a flag of a tag sequence is longer than a packet carries",
+    "kept": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value two emoji are not one reaction",
+    "kept": "👍👍",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value a space before the emoji",
+    "kept": " 😂",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value words are no emoji",
+    "kept": "ok",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value Off in capitals is no word of Off",
+    "kept": "OFF",
+    "hideLiving": false,
+    "puts": "👍"
+   },
+   {
+    "name": "value an empty text",
+    "kept": "",
+    "hideLiving": false,
+    "puts": "👍"
+   }
+  ],
+  "choices": [
+   {
+    "name": "choices with faces shown",
+    "hideLiving": false,
+    "choices": [
+     "❤️",
+     "👍",
+     "👎",
+     "😂",
+     "😮",
+     "😢",
+     "🔥",
+     "every",
+     "off"
+    ]
+   },
+   {
+    "name": "choices with faces hidden",
+    "hideLiving": true,
+    "choices": [
+     "❤️",
+     "👍",
+     "👎",
+     "🔥",
+     "every",
+     "off"
+    ]
+   }
+  ],
+  "toggle": [
+   {
+    "name": "toggle puts it on a message without reactions",
+    "reactions": {},
+    "own": null,
+    "picked": "👍",
+    "ownAfter": "👍",
+    "reactionsAfter": {
+     "👍": 1
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle takes ours back",
+    "reactions": {
+     "👍": 1
+    },
+    "own": "👍",
+    "picked": "👍",
+    "ownAfter": null,
+    "reactionsAfter": {},
+    "changed": true
+   },
+   {
+    "name": "toggle takes ours back from a chip others hold too",
+    "reactions": {
+     "👍": 3,
+     "❤️": 1
+    },
+    "own": "👍",
+    "picked": "👍",
+    "ownAfter": null,
+    "reactionsAfter": {
+     "👍": 2,
+     "❤️": 1
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle replaces another of ours",
+    "reactions": {
+     "❤️": 1,
+     "😂": 2
+    },
+    "own": "❤️",
+    "picked": "👍",
+    "ownAfter": "👍",
+    "reactionsAfter": {
+     "😂": 2,
+     "👍": 1
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle joins the chip of others",
+    "reactions": {
+     "👍": 2,
+     "🔥": 1
+    },
+    "own": null,
+    "picked": "👍",
+    "ownAfter": "👍",
+    "reactionsAfter": {
+     "👍": 3,
+     "🔥": 1
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle a 13th emoji does not go on",
+    "reactions": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "😋": 1
+    },
+    "own": null,
+    "picked": "👍",
+    "ownAfter": null,
+    "reactionsAfter": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "😋": 1
+    },
+    "changed": false
+   },
+   {
+    "name": "toggle a full message takes one it holds",
+    "reactions": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "👍": 2
+    },
+    "own": null,
+    "picked": "👍",
+    "ownAfter": "👍",
+    "reactionsAfter": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "👍": 3
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle a full message: ours alone on its emoji makes room",
+    "reactions": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "❤️": 1
+    },
+    "own": "❤️",
+    "picked": "👍",
+    "ownAfter": "👍",
+    "reactionsAfter": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "👍": 1
+    },
+    "changed": true
+   },
+   {
+    "name": "toggle a full message: ours shared goes and the new one finds no room",
+    "reactions": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "❤️": 3
+    },
+    "own": "❤️",
+    "picked": "👍",
+    "ownAfter": null,
+    "reactionsAfter": {
+     "😀": 1,
+     "😁": 1,
+     "😂": 1,
+     "😃": 1,
+     "😄": 1,
+     "😅": 1,
+     "😆": 1,
+     "😇": 1,
+     "😈": 1,
+     "😉": 1,
+     "😊": 1,
+     "❤️": 2
+    },
+    "changed": true
+   }
+  ],
+  "takes": [
+   {
+    "name": "takes a text of theirs in a chat with a person",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a text of ours in a chat with a person",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": true
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a file of theirs in a chat with a person",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "file",
+     "hasId": true,
+     "ours": false
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a text of a person without its id",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "text",
+     "hasId": false
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes a file of a person without its id",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "file",
+     "hasId": false
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes a note of Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "line": "message",
+     "kind": "text",
+     "ours": true
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a file of Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "line": "message",
+     "kind": "file",
+     "ours": true
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a text of a member",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false,
+     "role": "member"
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes a file of a member",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "file",
+     "hasId": true,
+     "ours": false,
+     "role": "member"
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes our text of a group with its id",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": true,
+     "role": "member"
+    },
+    "reacts": true
+   },
+   {
+    "name": "takes our text of a group still in transit",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": false,
+     "ours": true
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing of an observer",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false,
+     "role": "observer"
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing in a group we left",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false,
+     "role": "left"
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes no private message of a group",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false,
+     "groupPrivate": true
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing in the private chat with a member",
+    "facts": {
+     "chat": "memberPrivate",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "ours": false
+    },
+    "reacts": false,
+    "only": [
+     "ios"
+    ]
+   },
+   {
+    "name": "takes a call line of a person",
+    "facts": {
+     "chat": "person",
+     "line": "call"
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes a service line of a group",
+    "facts": {
+     "chat": "group",
+     "line": "service"
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing while messages are chosen with a person",
+    "facts": {
+     "chat": "person",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "choosing": true
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing while messages are chosen in a group",
+    "facts": {
+     "chat": "group",
+     "line": "message",
+     "kind": "text",
+     "hasId": true,
+     "choosing": true
+    },
+    "reacts": false
+   },
+   {
+    "name": "takes nothing while notes are chosen",
+    "facts": {
+     "chat": "saved",
+     "line": "message",
+     "choosing": true
+    },
+    "reacts": false
+   }
+  ],
+  "targets": [
+   {
+    "name": "target phone the words",
+    "part": "words",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target phone the time and the marks",
+    "part": "meta",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target phone a large emoji",
+    "part": "largeEmoji",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target phone a link",
+    "part": "link",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone a mention",
+    "part": "mention",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone the name of the author",
+    "part": "name",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone the quote of a reply",
+    "part": "quote",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone edited",
+    "part": "edited",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone Read more",
+    "part": "readMore",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone a reaction's chip",
+    "part": "chip",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone a button of a file or a voice note",
+    "part": "button",
+    "device": "phone",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone a photo or a video",
+    "part": "picture",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": true
+   },
+   {
+    "name": "target phone a video message",
+    "part": "circle",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": true
+   },
+   {
+    "name": "target phone the map of a location",
+    "part": "location",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": true
+   },
+   {
+    "name": "target phone the row of a file",
+    "part": "fileRow",
+    "device": "phone",
+    "active": true,
+    "reacts": true,
+    "waits": true
+   },
+   {
+    "name": "target computer the words",
+    "part": "words",
+    "device": "computer",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target computer the time and the marks",
+    "part": "meta",
+    "device": "computer",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target computer a large emoji",
+    "part": "largeEmoji",
+    "device": "computer",
+    "active": true,
+    "reacts": true,
+    "waits": false
+   },
+   {
+    "name": "target computer a link",
+    "part": "link",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer a mention",
+    "part": "mention",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer the name of the author",
+    "part": "name",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer the quote of a reply",
+    "part": "quote",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer edited",
+    "part": "edited",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer Read more",
+    "part": "readMore",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer a reaction's chip",
+    "part": "chip",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer a button of a file or a voice note",
+    "part": "button",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer a photo or a video",
+    "part": "picture",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer a video message",
+    "part": "circle",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer the map of a location",
+    "part": "location",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer the row of a file",
+    "part": "fileRow",
+    "device": "computer",
+    "active": true,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone a photo of a line that takes no reaction opens at once",
+    "part": "picture",
+    "device": "phone",
+    "active": false,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target phone the words of a line that takes no reaction",
+    "part": "words",
+    "device": "phone",
+    "active": false,
+    "reacts": false,
+    "waits": false
+   },
+   {
+    "name": "target computer the words of a line that takes no reaction select a word as before",
+    "part": "words",
+    "device": "computer",
+    "active": false,
+    "reacts": false,
+    "waits": false
+   }
+  ]
+ }
+}

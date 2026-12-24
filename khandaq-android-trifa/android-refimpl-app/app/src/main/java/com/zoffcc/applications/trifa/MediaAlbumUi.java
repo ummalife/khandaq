@@ -133,6 +133,29 @@ final class MediaAlbumUi
             this.caption = caption;
         }
 
+        /** KHANDAQ (MSG-45): the row of {@code id} among its items and its caption, a Message or GroupMessage; or null. */
+        @Nullable
+        Object rowOf(final long id)
+        {
+            for (final Object item : items)
+            {
+                if (idOf(item) == id)
+                {
+                    return item;
+                }
+            }
+            return (idOf(caption) == id) ? caption : null;
+        }
+
+        private static long idOf(@Nullable final Object row)
+        {
+            if (row instanceof Message)
+            {
+                return ((Message) row).id;
+            }
+            return (row instanceof GroupMessage) ? ((GroupMessage) row).id : -1L;
+        }
+
         /** The words of its caption as the chat shows them, or null. */
         String captionText(final Context context)
         {
@@ -1033,6 +1056,8 @@ final class MediaAlbumUi
         ChatReactionsUiHelper.bind_reactions_row(itemView, MediaAlbum.mergedReactions(reactions), groupId,
                                                  emoji -> HelperMessageReaction.toggleOwnReaction(album.group,
                                                                                                  firstItem, emoji));
+        // KHANDAQ (MSG-45): a double tap on the album reacts on item 0 too, after what the row's holder set.
+        AirQuickReaction.attachAlbum(itemView, album.rowOf(firstItem));
     }
 
     private static String reactionsOf(final Object row)
@@ -1641,6 +1666,7 @@ final class MediaAlbumUi
                 setOnClickListener(null);
                 setClickable(false);
                 setContentDescription(null);
+                AirQuickReaction.mark(this, null);
                 return null;
             }
             final Cell cell = album.group ? Cell.ofGroup(context, (GroupMessage) row)
@@ -1662,6 +1688,8 @@ final class MediaAlbumUi
             showMarks(context.getString(cell.video ? R.string.media_label_video : R.string.media_label_photo), said,
                       cell.spokenState(context), cell.video && cell.here);
             setOnClickListener(v -> cell.tap(v.getContext(), album, container));
+            // KHANDAQ (MSG-45): an item opens on a tap, which waits for a double tap where the album takes one.
+            AirQuickReaction.mark(this, QuickReaction.Part.PICTURE);
             return cell;
         }
 

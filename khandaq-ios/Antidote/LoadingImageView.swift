@@ -159,7 +159,8 @@ extension LoadingImageView {
 
 private extension LoadingImageView {
     func createViews() {
-        imageButton = UIButton()
+        // KHANDAQ (MSG-45, task 52): a finger opens it through a tap that waits for the double tap of the message.
+        imageButton = AirWaitingTapButton()
         // The bubble paints the corners of its picture and its own over them (BubbleView.pictureCorners, pictureCover).
         imageButton.addTarget(self, action: #selector(LoadingImageView.imageButtonPressed), for: .touchUpInside)
         addSubview(imageButton)
@@ -342,5 +343,49 @@ enum MediaBox {
         }
         let wide = max(0, room)
         return CGSize(width: wide, height: (box.height * wide / box.width).rounded())
+    }
+}
+
+/**
+ KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.4, MEDIA-BOX.md 7.3): the button of a picture, whose tap can wait for
+ the double tap of its message. A finger reaches its action through a tap of its own (`waitingTap`, named for
+ QuickReactionTaps, which makes it wait on a line that takes the double tap), not through the button's own tracking,
+ which still shows the press; a screen reader, a switch and a keyboard act on it at once, with the action the system
+ sends it without a touch. It keeps its name and its role of a button.
+ */
+final class AirWaitingTapButton: UIButton {
+    let waitingTap = UITapGestureRecognizer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        waitingTap.name = QuickReactionTaps.waitsName
+        // The press ends at the lift, whether the tap waits or not.
+        waitingTap.delaysTouchesEnded = false
+        waitingTap.addTarget(self, action: #selector(waitingTapped))
+        addGestureRecognizer(waitingTap)
+        // KHANDAQ (MSG-45, task 52): a button to VoiceOver, said here as the buttons of the bar say it; the system
+        // gives a plain button that role only where its accessibility has loaded in the app.
+        accessibilityTraits = UIAccessibilityTraitButton
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The button's own action of a touch is the tap's: dropped here, sent by the tap once it is a tap.
+    override func sendAction(_ action: Selector, to target: Any?, for event: UIEvent?) {
+        guard event?.type != .touches else {
+            return
+        }
+        super.sendAction(action, to: target, for: event)
+    }
+
+    override func accessibilityActivate() -> Bool {
+        sendActions(for: .touchUpInside)
+        return true
+    }
+
+    @objc private func waitingTapped() {
+        sendActions(for: .touchUpInside)
     }
 }

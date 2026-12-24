@@ -26,6 +26,13 @@ import java.util.Map;
  * once the file got nothing for a few seconds. A round while the sender is away counts nothing, and the silence starts
  * again at the first round the sender is back: the file was not silent, its sender was gone.
  *
+ * <p>KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file with part of it here whose sender is away waits for them
+ * ({@link #waitForSender}), for {@link #SENDER_AWAY_MAX_MS} at most, as on iOS: it is not given up meanwhile, and its
+ * entry waits for the connection. A chunk it missed ends the wait, and so does their return ({@link #senderBack}),
+ * with a new window of requests, the first of them at once. A chunk it has, or a BEGIN again, ends none: a sender that
+ * sends the file again from its start keeps the file waiting until a chunk it misses comes, or the watchdog finds them
+ * there once the chunks stop.
+ *
  * <p>Keys are the caller's (one per file); thread-safe.
  */
 final class NgcFileNackBudget
@@ -36,6 +43,11 @@ final class NgcFileNackBudget
     static final long MIN_GAP_MS = 4_000L;
     /** A file silent this long in a row is given up: 24 rounds of 2.5 s on iOS, its kOCTNgcAssemblyStaleTimeout. */
     static final long SILENCE_LIMIT_MS = 60_000L;
+    /**
+     * KHANDAQ (MED-16): the longest a file with part of it here waits for its sender, as on iOS (kOCTNgcSenderAwayMaxMs);
+     * then it is given up as before.
+     */
+    static final long SENDER_AWAY_MAX_MS = 24L * 60L * 60L * 1000L;
 
     static final class Entry
     {
@@ -46,6 +58,8 @@ final class NgcFileNackBudget
         /** The first silent round of the file's silence now, or -1 while it is heard. */
         long silentSinceMs = -1L;
         boolean gaveUp;
+        /** KHANDAQ (MED-16): when the file began to wait for its sender, on the clock of the wait; -1 while it does not. */
+        long awaySinceMs = -1L;
     }
 
     private final Map<String, Entry> entries = new HashMap<>();
@@ -61,7 +75,10 @@ final class NgcFileNackBudget
         return e;
     }
 
-    /** A new chunk, or a BEGIN, of the file came: it is not silent, and a file given up goes on. */
+    /**
+     * A new chunk, or a BEGIN, of the file came: it is not silent, and a file given up goes on. KHANDAQ (MED-16): one
+     * that waits for its sender still does (a chunk it has, or a BEGIN again, of a sender that sends it again).
+     */
     synchronized void heard(final String key)
     {
         final Entry e = entry(key);
@@ -71,13 +88,14 @@ final class NgcFileNackBudget
 
     /**
      * A chunk the file missed came at {@code nowMs}: it is not silent, a file given up goes on, and the window of its
-     * requests starts again.
+     * requests starts again. KHANDAQ (MED-16): one that waited for its sender waits no more.
      */
     synchronized void progress(final String key, final long nowMs)
     {
         final Entry e = entry(key);
         e.silentSinceMs = -1L;
         e.gaveUp = false;
+        e.awaySinceMs = -1L;
         e.window.progress(nowMs);
     }
 
@@ -90,6 +108,66 @@ final class NgcFileNackBudget
         e.asked = false;
         e.silentSinceMs = -1L;
         e.gaveUp = false;
+        e.awaySinceMs = -1L;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a round of the watchdog found the file stalled at {@code nowMs},
+     * with part of it here and its sender away: it waits for them, its silence not counted. True while it may wait,
+     * {@link #SENDER_AWAY_MAX_MS} from the round that began the wait; false after that, and it waits no more.
+     * {@code nowMs} is the clock of the wait, one that goes on while the device sleeps.
+     */
+    synchronized boolean waitForSender(final String key, final long nowMs)
+    {
+        final Entry e = entry(key);
+        e.silentSinceMs = -1L;
+        if (e.awaySinceMs < 0L)
+        {
+            e.awaySinceMs = nowMs;
+            return true;
+        }
+        if ((nowMs - e.awaySinceMs) < SENDER_AWAY_MAX_MS)
+        {
+            return true;
+        }
+        e.awaySinceMs = -1L;
+        return false;
+    }
+
+    /** KHANDAQ (MED-16): whether the file waits for its sender now. */
+    synchronized boolean waitsForSender(final String key)
+    {
+        final Entry e = entries.get(key);
+        return (e != null) && (e.awaySinceMs >= 0L);
+    }
+
+    /**
+     * KHANDAQ (MED-16): the sender of a file that waited for them is back, or the file is asked for again: it waits no
+     * more, with a new window of requests whose first may go at once, its silence counted from its next round. True
+     * when it waited.
+     */
+    synchronized boolean senderBack(final String key)
+    {
+        final Entry e = entries.get(key);
+        if ((e == null) || (e.awaySinceMs < 0L))
+        {
+            return false;
+        }
+        e.awaySinceMs = -1L;
+        e.window = new LargeFileRules.NackWindow();
+        e.asked = false;
+        e.silentSinceMs = -1L;
+        return true;
+    }
+
+    /** KHANDAQ (MED-16): the file failed, or was stopped or declined: it waits for its sender no more. */
+    synchronized void endWait(final String key)
+    {
+        final Entry e = entries.get(key);
+        if (e != null)
+        {
+            e.awaySinceMs = -1L;
+        }
     }
 
     /**

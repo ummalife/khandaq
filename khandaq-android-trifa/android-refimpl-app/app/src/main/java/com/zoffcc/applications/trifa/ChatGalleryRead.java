@@ -675,6 +675,13 @@ final class ChatGalleryRead
         final String group = g.group_identifier;
         final String hash = g.msg_id_hash;
         final int pct = HelperGroup.ngc_file_transfer_progress_percent(group, hash);
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): one with part of it here waits for its sender, who is away,
+        // its progress kept.
+        if (NgcGroupFileTransfer.isReceiveWaitingForSender(group, hash))
+        {
+            b.percent = Math.max(0, pct);
+            return ChatGallery.Transfer.WAITS_CONNECTION;
+        }
         if (HelperGroup.is_ngc_file_transfer_failed(group, hash) || HelperGroup.is_ngc_transfer_stalled(group, hash))
         {
             // Automatic download off and nothing of it here: it waits to be accepted (AirFileEntry, inbox #106).

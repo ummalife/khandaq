@@ -243,6 +243,105 @@ public class NgcFileNackBudgetTest
         assertTrue(budget.silentRound(FILE, back + SILENCE_LIMIT_MS));
     }
 
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file with part of it here whose sender left the group waits
+     * for them, 24 hours at most from the round that began the wait, its silence not counted meanwhile. QA: a file of
+     * 205 MiB, half here, was given up 30 s after its sender's connection dropped, its entry "Download it again".
+     */
+    @Test
+    public void a_file_waits_for_its_sender_24_hours_at_most_and_is_not_silent_meanwhile()
+    {
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        assertFalse(budget.waitsForSender(FILE));
+        // A silent round of a sender there, then their absence: the silence does not go on through the wait.
+        assertFalse(budget.silentRound(FILE, T0));
+        assertTrue(budget.waitForSender(FILE, T0 + 50_000L));
+        assertTrue(budget.waitsForSender(FILE));
+        assertFalse(budget.silentRound(FILE, T0 + 70_000L));
+        assertFalse(budget.gaveUp(FILE));
+
+        final long began = T0 + 50_000L;
+        assertTrue(budget.waitForSender(FILE, began + NgcFileNackBudget.SENDER_AWAY_MAX_MS - 1L));
+        assertTrue(budget.waitsForSender(FILE));
+        assertFalse(budget.waitForSender(FILE, began + NgcFileNackBudget.SENDER_AWAY_MAX_MS));
+        assertFalse(budget.waitsForSender(FILE));
+        assertEquals(24L * 60L * 60L * 1000L, NgcFileNackBudget.SENDER_AWAY_MAX_MS);
+        // A file that waited is not given up by the budget: its row is (HelperGroup.mark_ngc_file_transfer_failed),
+        // and its sender's return still brings it back.
+        assertFalse(budget.gaveUp(FILE));
+    }
+
+    @Test
+    public void a_chunk_it_missed_ends_the_wait_and_a_chunk_it_has_or_a_begin_does_not()
+    {
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        assertTrue(budget.waitForSender(FILE, T0));
+        // Its sender sends the file again from its start: the chunks it has, and the BEGIN, end no wait.
+        budget.heard(FILE);
+        assertTrue(budget.waitsForSender(FILE));
+        budget.progress(FILE, T0 + 1_000L);
+        assertFalse(budget.waitsForSender(FILE));
+
+        assertTrue(budget.waitForSender(FILE, T0 + 2_000L));
+        budget.restart(FILE);
+        assertFalse(budget.waitsForSender(FILE));
+
+        // Failed, stopped or declined (HelperGroup.mark_ngc_file_transfer_failed): a later wait starts anew.
+        assertTrue(budget.waitForSender(FILE, T0 + 3_000L));
+        budget.endWait(FILE);
+        assertFalse(budget.waitsForSender(FILE));
+        assertTrue(budget.waitForSender(FILE, T0 + 3_000L + NgcFileNackBudget.SENDER_AWAY_MAX_MS));
+        assertTrue(budget.waitsForSender(FILE));
+        budget.forget(FILE);
+        assertFalse(budget.waitsForSender(FILE));
+    }
+
+    @Test
+    public void the_return_of_its_sender_gives_a_new_window_whose_first_request_goes_at_once()
+    {
+        // The file asked all its requests before its sender left; they are back a second after its last one.
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        long now = T0;
+        for (int i = 0; i < MAX_REQUESTS; i++, now += MIN_GAP_MS)
+        {
+            assertTrue(budget.takeRequest(FILE, now));
+        }
+        final long last = now - MIN_GAP_MS;
+        assertFalse(budget.takeRequest(FILE, now));
+        assertTrue(budget.waitForSender(FILE, now));
+
+        assertTrue(budget.senderBack(FILE));
+        assertFalse(budget.waitsForSender(FILE));
+        assertTrue(budget.takeRequest(FILE, last + 1_000L));
+        // Once: a second return is no return, and the gap holds again.
+        assertFalse(budget.senderBack(FILE));
+        assertFalse(budget.takeRequest(FILE, last + 2_000L));
+        // Its silence counts from its next round, not from before it waited.
+        assertFalse(budget.silentRound(FILE, last + 3_000L));
+        assertFalse(budget.silentRound(FILE, last + 3_000L + SILENCE_LIMIT_MS - 1L));
+    }
+
+    @Test
+    public void a_file_that_did_not_wait_has_no_return_and_keeps_its_window()
+    {
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        long now = T0;
+        for (int i = 0; i < MAX_REQUESTS; i++, now += MIN_GAP_MS)
+        {
+            assertTrue(budget.takeRequest(FILE, now));
+        }
+        assertFalse(budget.senderBack(FILE));
+        assertFalse(budget.takeRequest(FILE, now));
+        assertFalse(budget.senderBack(OTHER));
+        assertFalse(budget.waitsForSender(OTHER));
+        budget.endWait(OTHER);
+        assertFalse(budget.waitsForSender(OTHER));
+    }
+
     @Test
     public void a_file_that_came_whole_is_forgotten()
     {

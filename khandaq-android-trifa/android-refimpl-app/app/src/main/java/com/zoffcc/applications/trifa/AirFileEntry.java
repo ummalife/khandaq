@@ -631,6 +631,15 @@ final class AirFileEntry
             case PENDING:
                 e.state = State.WAITING;
                 e.note = context.getString(groupWaitNote(outgoing, approximate, AirNetworkActivity.stateNow()));
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file with part of it here waits for its
+                // sender as a person's file waits for its connection (FileResume.Wait.CONNECTION): paused, with its bar
+                // (the ring of a circle), and goes on by itself once they are back.
+                if (!outgoing && e.done > 0L)
+                {
+                    e.state = State.PAUSED;
+                    e.note = context.getString(R.string.air_file_waits_connection);
+                    e.bar = e.total > 0;
+                }
                 // KHANDAQ (inbox #106, task 14): a file of a member stops here too.
                 e.cancel = view -> calls.onCancel();
                 break;

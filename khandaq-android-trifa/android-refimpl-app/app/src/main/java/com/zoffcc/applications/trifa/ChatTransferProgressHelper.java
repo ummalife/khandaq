@@ -290,6 +290,14 @@ final class ChatTransferProgressHelper
             return completeSnapshot(outgoing);
         }
 
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of a member with part of it here whose sender is away
+        // waits for them (HelperGroup.arm_ngc_incoming_file_timeout): with its bytes, not failed though nothing came for
+        // 30 s; its entry says "Waiting for the connection" with its bar and Cancel (AirFileEntry.applyGroupState).
+        if (NgcGroupFileTransfer.isReceiveWaitingForSender(message.group_identifier, message.msg_id_hash))
+        {
+            return new Snapshot(Phase.PENDING, Math.max(0L, done), total, Math.max(pct, 0), 0f, false, media);
+        }
+
         if (HelperGroup.is_ngc_file_transfer_failed(message.group_identifier, message.msg_id_hash)
                 || HelperGroup.is_ngc_transfer_stalled(message.group_identifier, message.msg_id_hash))
         {

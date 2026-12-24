@@ -383,7 +383,10 @@ public class GroupFileSendWiringTest
         // progress to disk and sent the requests, on the main thread, every 3.5 s for as long as a file came.
         final String helper = code("HelperGroup.java");
         final String arm = body(helper, "static void arm_ngc_incoming_file_timeout(");
-        assertTrue(arm.contains("NgcWatchdog.HANDLER.postDelayed(timeoutTask, NGC_NACK_RETRY_MS);"));
+        // KHANDAQ (MED-16): every 15 s while it waits for its sender (GroupFileSenderAwayTest).
+        assertTrue(arm.contains("NgcWatchdog.HANDLER.postDelayed(timeoutTask, NgcGroupFileTransfer"
+                                + ".isReceiveWaitingForSender(groupId, msgIdHash)"));
+        assertTrue(arm.contains("? NGC_SENDER_AWAY_ROUND_MS : NGC_NACK_RETRY_MS);"));
         assertFalse(arm.contains("main_handler_s"));
         final String disarm = body(helper, "static void disarm_ngc_incoming_file_timeout(");
         assertTrue(disarm.contains("NgcWatchdog.HANDLER.removeCallbacks(timeoutTask);"));

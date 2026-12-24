@@ -1265,6 +1265,19 @@ release. Nothing is listed as tested without a run.
   it and draws its entry. Not used by hand. By hand first, in a group with an iPhone of this build: a file of a member
   who then leaves the group, under Never: Accept, and a minute later the entry says "<name> did not send it again. It
   may no longer be on their device." with Download again; Download again once they are back brings it.
+- MED-16, a member's file whose sender left the group on Android (24.12.2026): JVM unit tests (the rules of the wait:
+  24 hours at most, no silence counted, a chunk it missed ends it and one it has or a BEGIN does not, the return of
+  its sender gives a new window whose first request goes at once; the watchdog round by round against a stand-in
+  toxcore: a file half here whose sender left waits from the first round that finds nothing of it for 2 s, asks
+  nothing and writes its bitmap once in ten minutes of rounds 15 s apart, then on their return, by their join or by a
+  round, asks at once for every chunk it misses, 256 to a packet, its window spent before; 24 hours on a clock that
+  goes on in sleep, then given up with its part kept; nothing here, a row of the history that its sources bring, or
+  Cancel, gives up as before, and one given up stays so though a chunk of it came late; its entry waits for the
+  connection with its bar and Cancel, and its item in the gallery is coming; a send that waits for a member keeps the
+  chunk it reached). Not used by hand. By hand first: a group file of 205 MiB from an iPhone with the sender's
+  connection cut for 90 s and for 3 minutes at its half; its entry "Waiting for the connection" with its bar, then the
+  rest asked once the sender is back, and the file whole by its hash; the same file from Android to an iPhone goes on
+  from where it stood.
 - MED-16, the window of requests and the time left on iOS (task 14, part 2): unit tests on simulator 24E578AA (a file
   that makes progress asking far more than 24 times; the window at its edge; the pass, the redraw and the words in
   every language; the line drawn by its bytes and its clock, never off screen; an entry running its clock only while

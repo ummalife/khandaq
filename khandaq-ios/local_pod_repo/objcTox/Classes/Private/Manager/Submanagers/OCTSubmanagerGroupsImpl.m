@@ -326,6 +326,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @synthesize delegate = _delegate;
 @synthesize groupFileComesByItself = _groupFileComesByItself;
 @synthesize groupFileWouldComeByItself = _groupFileWouldComeByItself;
+@synthesize groupFileNoRoom = _groupFileNoRoom;
 @synthesize largeFileNoticeNamed = _largeFileNoticeNamed;
 @synthesize largeFileNoticeFate = _largeFileNoticeFate;
 @synthesize groupMessageHoldsPace = _groupMessageHoldsPace;
@@ -9270,6 +9271,28 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                          senderPublicKeyHex:senderPublicKeyHex
                                                    msgIdHex:msgIdHex];
     };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file whose sender left the group waits for them with
+    // what came, its row still loading, and goes on once they are back.
+    self.fileTransfer.incomingSenderAwayBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex,
+                                                  NSString *msgIdHex, BOOL away) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self handleIncomingGroupFileSenderAwayWithGroupNumber:groupNumber
+                                            senderPublicKeyHex:senderPublicKeyHex
+                                                      msgIdHex:msgIdHex
+                                                          away:away];
+    };
+    // KHANDAQ (MED-16): one given up for want of room for what it misses says so, before its row ends.
+    self.fileTransfer.incomingNoRoomBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex,
+                                              NSString *fileName, uint64_t missingBytes) {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTChat *chat = self ? [self chatForGroupNumber:groupNumber createIfNeeded:NO] : nil;
+        void (^noRoom)(OCTChat *, NSString *, OCTToxFileSize) = self.groupFileNoRoom;
+
+        if (chat && noRoom) {
+            noRoom(chat, fileName, (OCTToxFileSize)MIN(missingBytes, (uint64_t)LLONG_MAX));
+        }
+    };
     // KHANDAQ (0.2.60): a member asks for chunks of a group file the transfer does not hold: a file of ours from
     // before a restart, maybe. On the main thread, where the Realm lives.
     self.fileTransfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
@@ -9515,6 +9538,48 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         OCTLogInfo(@"NGC group file dropped before it was complete, its card ends failed group=%u msgId=%@",
                    groupNumber, msgIdHex);
     }
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sender of a member's file that comes is not in the group
+ * (`away`): the file waits for them with what came, and its row, still loading, says "Waiting for the connection" with
+ * its bar (OCTMessageFilePausedByConnection); or the file waits no more, going on or ended, and the mark goes. A row of
+ * ours is never marked.
+ */
+- (void)handleIncomingGroupFileSenderAwayWithGroupNumber:(uint32_t)groupNumber
+                                      senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                                msgIdHex:(NSString *)msgIdHex
+                                                    away:(BOOL)away
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTMessageAbstract *row = chat ? [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                       senderPubkey:senderPublicKeyHex
+                                                                               chat:chat] : nil;
+    OCTMessageFile *file = row.messageFile;
+
+    if (! file || row.isInvalidated || [row isOutgoing]) {
+        return;
+    }
+
+    const BOOL marked = (file.pausedBy & OCTMessageFilePausedByConnection) != 0;
+    if (away == marked || (away && file.fileType != OCTMessageFileTypeLoading)) {
+        return;
+    }
+
+    [realmManager updateObject:file withBlock:^(OCTMessageFile *theFile) {
+        if (away) {
+            theFile.pausedBy |= OCTMessageFilePausedByConnection;
+        }
+        else {
+            theFile.pausedBy &= ~OCTMessageFilePausedByConnection;
+        }
+    }];
+    [realmManager updateObject:row withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.dateInterval = abstract.dateInterval;
+    }];
+    OCTLogInfo(@"NGC group file of a member, its row %@ group=%u msgId=%@",
+               away ? @"waits for its sender" : @"waits for its sender no more", groupNumber, msgIdHex);
 }
 
 - (void)setupLiveAudioIfNeeded

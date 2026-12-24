@@ -112,6 +112,13 @@ class AutomationCoordinator: NSObject {
         submanagerGroups?.groupFileWouldComeByItself = { [weak self] chat, fileName, fileSize in
             return self?.groupFileComesByRule(chat: chat, fileName: fileName, fileSize: fileSize) ?? false
         }
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file given up for want of room for what it misses
+        // says the room it needs over the screen, as a file that waits for room does.
+        submanagerGroups?.groupFileNoRoom = { _, fileName, missingBytes in
+            if let words = AirFileLimits.noRoomText(name: fileName, sizeBytes: missingBytes) {
+                AirFileLimits.sayOverTheScreen(words)
+            }
+        }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a blocked person's ask for a file of ours again
         // is not answered.

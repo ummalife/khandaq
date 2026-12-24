@@ -315,7 +315,14 @@ from zero while the part is there.
     entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent yet: a file goes
     again from its start.
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset.
-  - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back.
+  - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
+    24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry
+    "Waiting for the connection" with its bar and Cancel: it sends no request and counts no silence meanwhile, and
+    once they are back it asks at once for what it misses, from its first missing chunk, with a new window of
+    requests. It is given up after a minute without a packet of its sender while they are in the group (a chunk or a
+    BEGIN that comes again counts, as on Android), after 24 hours of waiting, or without room for what it misses and
+    max(5 %, 100 MB), looked at when the wait starts, each minute of it and before it asks again ("Not enough space"
+    says so). At most 16 files come at once, those that wait counted; a restart of the app still ends them.
   - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every
     progress, a missing chunk that came. A file that makes progress never runs out of requests. Vectors: `nack`.
 
@@ -334,7 +341,9 @@ The transfer is offered again with its id.
 **Retry** keeps the same id and what is there. It never makes a new message. In a group, Download again on a file
 of a member that stopped, was declined or was cancelled asks its sender with REQUEST: the 44 bytes of the whole file,
 a count of 0, while nothing of it is here (every client answers them with the BEGIN and every chunk, to that member
-alone), then the chunks still missing; it comes while its sender keeps the file (inbox #106). A file its author signed
+alone), then the chunks still missing; it comes while its sender keeps the file (inbox #106). With part of it here,
+Android lists every chunk it misses at once, 256 to a packet, and iOS the first 256; the senders of every client serve
+such a list as any REQUEST. A file its author signed
 comes from a member that holds it too, asked alone (DESIGN-ngc-signed-history-sync.md section 12, 22.12.2026).
 
 **Background.**

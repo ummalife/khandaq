@@ -350,6 +350,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                                                          OCTToxFileSize fileSize);
 
 /**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file whose sender left the group was given up for want of
+ * room for the bytes it misses (`missingBytes`) and max(5 %, 100 MB), as its wait would start, during it or once they
+ * are back; told on the main thread, before its row ends. nil says nothing.
+ */
+@property (nonatomic, copy, nullable) void (^groupFileNoRoom)(OCTChat *_Nonnull chat,
+                                                              NSString *_Nonnull fileName,
+                                                              OCTToxFileSize missingBytes);
+
+/**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2.
  * largeFileNoticeNamed hears that a BEGIN of v2 named it, by its hash, on the main thread, whether the file is taken or
  * not. largeFileNoticeFate answers for a member's text (its sender's key in upper case, when it came): shown, hidden,

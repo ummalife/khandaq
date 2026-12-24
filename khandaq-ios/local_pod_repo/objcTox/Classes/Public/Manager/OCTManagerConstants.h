@@ -71,7 +71,9 @@ typedef NS_ENUM(NSInteger, OCTMessageFilePausedBy) {
      * connection went. It waits, fileType WaitingConfirmation and no live file number, and goes on by itself
      * from where it stopped once the friend is back: we offer the same file id again, or they do and this
      * side seeks to the bytes it has before accepting. On a canceled incoming file it means the person
-     * cancelled it while nothing was live, so the next offer of it is refused.
+     * cancelled it while nothing was live, so the next offer of it is refused. KHANDAQ (MED-16): on a member's
+     * group file under way (Loading), its sender is not in the group: the file waits for them with what came,
+     * and goes on by itself once they are back.
      */
     OCTMessageFilePausedByConnection = 1 << 2,
 

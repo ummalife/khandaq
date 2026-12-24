@@ -23,6 +23,13 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
         return (cutByConnection && !(outgoing && offered)) ? .waitingConnection : .waitingConfirmation
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the state of a group file under way. A member's whose sender
+    /// is not in the group (`cutByConnection`, OCTMessageFilePausedByConnection) waits for them with its bar and goes
+    /// on by itself once they are back; ours never waits so.
+    static func groupLoadingState(cutByConnection: Bool, outgoing: Bool) -> State {
+        return (cutByConnection && !outgoing) ? .waitingConnection : .loading
+    }
+
     var state: State = .waitingConfirmation
     var fileName: String?
     var fileSize: String?

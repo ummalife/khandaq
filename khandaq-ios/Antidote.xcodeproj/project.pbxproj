@@ -665,6 +665,7 @@
 		KQS2I9TESTSW000000000002 /* SpaceSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS2I9TESTSW000000000001 /* SpaceSwitchTests.swift */; };
 		KQI7LEVEL200000000000004 /* LockLevelTwoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI7LEVEL200000000000003 /* LockLevelTwoTests.swift */; };
 		KQI6NOTIFY00000000000002 /* NotifyLevelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI6NOTIFY00000000000001 /* NotifyLevelTests.swift */; };
+		KQT48NFRESH0000000000002 /* NotificationFreshRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT48NFRESH0000000000001 /* NotificationFreshRowsTests.swift */; };
 		KQI5LOCKS000000000000004 /* LockBiometricTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI5LOCKS000000000000003 /* LockBiometricTests.swift */; };
 		KQI4LOCKS000000000000004 /* AirLockSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */; };
 		KQI3LOCKS000000000000008 /* LockTriesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI3LOCKS000000000000007 /* LockTriesTests.swift */; };
@@ -1627,6 +1628,7 @@
 		KQS2I9TESTSW000000000001 /* SpaceSwitchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpaceSwitchTests.swift; sourceTree = "<group>"; };
 		KQI7LEVEL200000000000003 /* LockLevelTwoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockLevelTwoTests.swift; sourceTree = "<group>"; };
 		KQI6NOTIFY00000000000001 /* NotifyLevelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotifyLevelTests.swift; sourceTree = "<group>"; };
+		KQT48NFRESH0000000000001 /* NotificationFreshRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationFreshRowsTests.swift; sourceTree = "<group>"; };
 		KQI5LOCKS000000000000003 /* LockBiometricTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockBiometricTests.swift; sourceTree = "<group>"; };
 		KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLockSettingsTests.swift; sourceTree = "<group>"; };
 		KQI3LOCKS000000000000007 /* LockTriesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockTriesTests.swift; sourceTree = "<group>"; };
@@ -1937,6 +1939,7 @@
 				KQS2I9TESTSW000000000001 /* SpaceSwitchTests.swift */,
 				KQI7LEVEL200000000000003 /* LockLevelTwoTests.swift */,
 				KQI6NOTIFY00000000000001 /* NotifyLevelTests.swift */,
+				KQT48NFRESH0000000000001 /* NotificationFreshRowsTests.swift */,
 				KQI5LOCKS000000000000003 /* LockBiometricTests.swift */,
 				KQI4LOCKS000000000000003 /* AirLockSettingsTests.swift */,
 				KQI3LOCKS000000000000007 /* LockTriesTests.swift */,
@@ -4014,6 +4017,7 @@
 				KQS2I9TESTSW000000000002 /* SpaceSwitchTests.swift in Sources */,
 				KQI7LEVEL200000000000004 /* LockLevelTwoTests.swift in Sources */,
 				KQI6NOTIFY00000000000002 /* NotifyLevelTests.swift in Sources */,
+				KQT48NFRESH0000000000002 /* NotificationFreshRowsTests.swift in Sources */,
 				KQI5LOCKS000000000000004 /* LockBiometricTests.swift in Sources */,
 				KQI4LOCKS000000000000004 /* AirLockSettingsTests.swift in Sources */,
 				KQI3LOCKS000000000000008 /* LockTriesTests.swift in Sources */,

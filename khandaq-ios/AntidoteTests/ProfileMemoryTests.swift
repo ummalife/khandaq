@@ -1028,6 +1028,170 @@ final class ProfileMemoryTests: XCTestCase {
     }
 
     /**
+     The notifications hear the messages without sorting the history (task 48): NotificationCoordinator heard every
+     message sorted by date, which sorted the whole history again at each write and kept the date of every message
+     decrypted. 200,000 texts in one chat and a contact's chat, the file closed and copied; then, each on its own copy
+     opened anew, 20 texts of the contact, each a write of its own heard before the next, by an observer of every
+     message unsorted alone, as Realm's own share of hearing them, and by the coordinator as the app makes it (at the
+     level Off, put back afterwards). The coordinator grows the decrypted bytes from the open to its last text by at
+     most 2 MB more than the observer alone (heard sorted, some 11 MB more), and tells of each text; both are printed,
+     with what putting each in grew them by.
+     */
+    func testTheNotificationsHearTheMessagesWithoutSortingTheHistory() throws {
+        try requireProbe()
+        let keptLevel = notificationsOff()
+        defer {
+            putBackNotificationLevel(keptLevel)
+        }
+        let (profile, sender, chatId) = try notificationsHistory("notify-heard")
+        let copy = try makeCopy(of: profile, "notify-heard-copy")
+
+        let alone = try textsHeard(profile, coordinator: false, chatId: chatId, sender: sender)
+        let coordinator = try textsHeard(copy, coordinator: true, chatId: chatId, sender: sender)
+        report("notifications heard", ["history=200000",
+                                       "texts=\(T48Heard.textCount)",
+                                       "alone_put_in=\(mb(alone.puttingIn))",
+                                       "alone_texts=\(mb(alone.byTexts))",
+                                       "alone=\(mb(alone.growth))",
+                                       "coordinator_put_in=\(mb(coordinator.puttingIn))",
+                                       "coordinator_texts=\(mb(coordinator.byTexts))",
+                                       "coordinator=\(mb(coordinator.growth))",
+                                       "notified=\(coordinator.notified)",
+                                       "file=\(mb(T48Probe.fileSize(copy.fileURL)))"])
+
+        XCTAssertEqual(alone.heard, T48Heard.textCount, "the observer alone did not hear every text")
+        XCTAssertEqual(coordinator.heard, T48Heard.textCount, "the coordinator did not hear every text")
+        XCTAssertEqual(coordinator.notified, T48Heard.textCount, "a text of the contact told of nothing")
+        if let grownAlone = alone.growth, let grown = coordinator.growth {
+            XCTAssertLessThanOrEqual(grown, grownAlone + 2 * 1024 * 1024,
+                                     "the notifications read more of the history than an observer of every message")
+        }
+    }
+
+    private static let notificationLevelKey = "user-info/notification-level"
+
+    /// The level of the notifications set to Off through the raw key of the app's defaults, as NotifyLevelTests sets
+    /// it: a change of the messages still picks the row it tells of, and nothing is shown or rung. What the key held
+    /// comes back, for putBackNotificationLevel.
+    private func notificationsOff() -> Any? {
+        let kept = UserDefaults.standard.object(forKey: ProfileMemoryTests.notificationLevelKey)
+        UserDefaults.standard.set(NotifyLevel.off.rawValue, forKey: ProfileMemoryTests.notificationLevelKey)
+        return kept
+    }
+
+    private func putBackNotificationLevel(_ kept: Any?) {
+        if let level = kept {
+            UserDefaults.standard.set(level, forKey: ProfileMemoryTests.notificationLevelKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: ProfileMemoryTests.notificationLevelKey)
+        }
+    }
+
+    /// A profile with 200,000 texts of 16 bytes in a chat, and a contact with its chat, closed: the profile, the
+    /// contact's uniqueIdentifier and its chat's.
+    private func notificationsHistory(_ name: String) throws -> (T48Profile, String, String) {
+        let profile = try makeProfile(name)
+        var sender = ""
+        var chatId = ""
+        try autoreleasepool {
+            let realmManager = try profile.open()
+            try profile.addTexts(200_000, size: 16, chatId: UUID().uuidString)
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.publicKey = contactKey(1)
+            friend.nickname = "Contact 1"
+            realmManager.add(friend)
+            sender = friend.uniqueIdentifier
+            chatId = try XCTUnwrap(realmManager.getOrCreateChat(with: friend)).uniqueIdentifier
+        }
+        profile.close()
+        settle(1.5)
+        return (profile, sender, chatId)
+    }
+
+    /// A text of the contact `sender` in its chat, dated `date`, not yet written.
+    private func contactText(_ index: Int, chatId: String, sender: String,
+                             at date: Double) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.uniqueIdentifier = UUID().uuidString
+        text.text = "\(index) from the contact"
+        text.isDelivered = true
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.uniqueIdentifier = UUID().uuidString
+        message.chatUniqueIdentifier = chatId
+        message.senderUniqueIdentifier = sender
+        message.dateInterval = date
+        message.messageText = text
+        return message
+    }
+
+    /// Opens `profile`, puts in an observer of every message unsorted alone, or the notifications as the app makes
+    /// them, and writes T48Heard.textCount texts of the contact `sender` into its chat, each in a write of its own,
+    /// dated a second apart from a second on, and heard before the next; the decrypted bytes counted at the open, with
+    /// the listener in and after the last text; the profile closed again.
+    private func textsHeard(_ profile: T48Profile, coordinator: Bool, chatId: String,
+                            sender: String) throws -> T48Heard {
+        let name = coordinator ? "coordinator" : "observer alone"
+        var seen = T48Heard()
+        var heard = 0
+        var notified = 0
+        try autoreleasepool {
+            let realm: RLMRealm = try profile.open().realm
+            seen.opened = try countedDecryptedBytes("notifications, \(name), opened", verdict: true)
+            // The coordinator holds what it reads weakly, as the app's manager keeps its own.
+            let objects = OCTSubmanagerObjectsMock(realm: realm)
+            try withExtendedLifetime(objects) {
+                var token: RLMNotificationToken?
+                var notifications: NotificationCoordinator?
+                if coordinator {
+                    notifications = NotificationCoordinator(theme: ThemeAppearance.resolvedTheme(),
+                                                            submanagerObjects: objects)
+                    notifications?.messagesHeard = { change in
+                        heard += 1
+                        notified += change.notified == nil ? 0 : 1
+                    }
+                } else {
+                    let messages = objects.objects(for: .messageAbstract, predicate: nil)
+                    token = messages?.addNotificationBlock({ results, change, _ in
+                        guard let results = results, let change = change, !change.insertions.isEmpty else {
+                            return
+                        }
+                        for place in change.insertions where place.uintValue < results.count {
+                            _ = (results.object(at: place.uintValue) as? OCTMessageAbstract)?.dateInterval
+                        }
+                        heard += 1
+                    }, keyPaths: ["dateInterval"])
+                }
+                settle(0.5)
+                seen.listening = try countedDecryptedBytes("notifications, \(name), listening", verdict: true,
+                                                           atLeast: seen.opened)
+                let start = Date().timeIntervalSince1970 + 1
+                for index in 0..<T48Heard.textCount {
+                    try autoreleasepool {
+                        let message = try contactText(index, chatId: chatId, sender: sender, at: start + Double(index))
+                        realm.beginWriteTransaction()
+                        realm.add(message)
+                        try realm.commitWriteTransaction()
+                    }
+                    let written = CACurrentMediaTime()
+                    while heard <= index && CACurrentMediaTime() - written < 10 {
+                        settle(0.02)
+                    }
+                }
+                seen.written = try countedDecryptedBytes("notifications, \(name), texts heard", verdict: true,
+                                                         atLeast: seen.listening)
+                token?.invalidate()
+                notifications?.messagesHeard = nil
+                notifications = nil
+            }
+        }
+        profile.close()
+        settle(1)
+        seen.heard = heard
+        seen.notified = notified
+        return seen
+    }
+
+    /**
      The copies of a text are found as before: by their exact words, in their own chat, public or private as asked, by
      id, by time and the sender's name, and by the author's key in any case. The words are now compared on the rows the
      other conditions of the lookup leave, no longer by Realm; this holds both ways. Also reported: whether a row 20 s
@@ -2007,6 +2171,39 @@ struct T48TextsComingIn {
     var stored: [Int] = []
     var recordTaken = false
     var copyTaken = false
+}
+
+/// What ProfileMemoryTests.textsHeard saw: the decrypted bytes at the open, with the listener in and after the texts,
+/// the changes the listener heard and the texts the coordinator told of.
+struct T48Heard {
+    static let textCount = 20
+    var opened: UInt64?
+    var listening: UInt64?
+    var written: UInt64?
+    var heard = 0
+    var notified = 0
+
+    /// From the open to the last text heard.
+    var growth: UInt64? {
+        return T48Heard.grown(opened, written)
+    }
+
+    /// What putting the listener in grew the bytes by.
+    var puttingIn: UInt64? {
+        return T48Heard.grown(opened, listening)
+    }
+
+    /// What the texts grew them by.
+    var byTexts: UInt64? {
+        return T48Heard.grown(listening, written)
+    }
+
+    private static func grown(_ from: UInt64?, _ to: UInt64?) -> UInt64? {
+        guard let from = from, let to = to else {
+            return nil
+        }
+        return to > from ? to - from : 0
+    }
 }
 
 /// The dedup of the group's history (OCTNgcGroupHistSyncMessageExistsBlock): chat, message id, peer, author's key, name,

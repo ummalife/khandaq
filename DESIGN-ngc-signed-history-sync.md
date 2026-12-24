@@ -155,6 +155,9 @@ Ids observed in use today, under `version=0x01`:
 | `0x21` | live audio |
 | `0x31` | live video |
 | `0x41` / `0x42` / `0x43` | message edit / delete / reaction |
+| `0x44` | a member's notice that it leaves the group for good, to the whole group right before it leaves or deletes it and never when the app closes; nothing after the id (docs/MEMBERS.md; GroupPeerKeys on Android, `kOCTGroupLeaveNotice` on iOS, airgroupleave.h on the desktop) |
+| `0x45` | the reply a file was sent as: anchor `02`, the file's id (the msg_id of its `0x11` or `0x12`), its time and the header of the reply, after the file to the group or privately to the member its BEGIN went to (HelperFileReply on Android, OCTFileReplyPacket on iOS, core.cpp on the desktop) |
+| `0x61` / `0x62` / `0x63` | private: a member's offer to become a contact, its accept, and the silent offer to a contact who joined by our invitation, which the desktop does not send and drops (DESIGN-group-contacts-private-mentions.md section 1, docs/DESIGN-group-member-proof.md section 13) |
 | `0x72` | whether a member shows that they are online, one byte of flags (docs/DESIGN-online-badge.md, sections 6 and 12.2) |
 
 `0x50` is free, which is why §4.2 uses it. **Anything new must be added to this table in the same commit that introduces it** — the ids are spread across three codebases and there is no other place they are written down.

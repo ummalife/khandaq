@@ -284,8 +284,19 @@ does; a head that still holds `r` bytes or more is cut as the words are (7.2, wi
 The author's own log shows the message as one from when it is sent (7.4). Waiting for the group
 (docs/MESSAGE-TIME-AND-EDITS.md 2.5) it waits whole, and when it goes, it goes as above: its parts cut from its words
 as they are then, the map right before the first.
+When a part after the first waits for the group, the parts from it on wait, each a row of its own, and then go in
+their order, one right after the other with no map, before any other text of ours to the group: until they went,
+every other text of ours to that group waits behind them, the notice of a large file excepted, which goes right after
+its file's BEGIN (docs/LARGE-FILES.md section 3). A receiver whose map still waits takes them as its parts (7.4); one
+whose map ended shows them as messages of their own, and the history puts them together (7.5).
 When toxcore refuses a part, the text stops there as before: the parts that went stay in the log as messages of their
 own, and the field takes the words from that part on.
+
+In the author's log the rows of a text are dated by when it was written, `t`: its message `m`, from 0, at `t + 16m`
+ms and the part `k` of that message, from 0, at `t + 16m + k`, 16 being the most parts a map names; and `t` is at
+least 16 ms for each message after the `t` of the text of ours to the group before it. So no row of another text
+stands among them, also when a message changed in place as it waits (7.6, rule 2) goes in more parts than before,
+and a queue that takes the oldest first sends them in their order.
 
 ### 7.2 The parts
 
@@ -346,15 +357,26 @@ A receiver of this version keeps the maps that wait for their parts in the order
 the group (a private message is none, and neither is a copy of a text here, which is dropped as before):
 
 1. when no map of theirs waits, is a message of its own;
-2. is the next part of their first map that waits when its UTF-8 has that part's length, the block of a topic it
+2. is the next part of a map of theirs that waits when its UTF-8 has that part's length, the block of a topic it
    opens with (docs/DESIGN-group-topics.md 12.2, rule 4) not counted, and, after the first part, it opens with the
-   block the first part opened with, or with none as that one did; where it would be the first part, a text of
-   another length is a message of its own and the map waits on;
-3. otherwise ends that map, and is tried by 2 against their next map that waits.
+   block the first part opened with, or with none as that one did. It is tried against the map of theirs that took a
+   part, when one did, and then against those that took none, in the order they came;
+3. ends a map that took a part when it is not that map's next part; a map that took none waits on. A text that no
+   map takes is a message of its own.
 
 A map that ends, pushed out, past its 60 s or by 3, gives the texts it took back as messages of their own. When a map
 has all its parts they are a **whole** when the SHA-256 of them put together, without their blocks, is the map's, and
 messages of their own otherwise.
+
+A map names the bytes of each part and the hash of them all, not a hash of each, so a text is taken for a part by its
+length: one of the length of a waiting map's first part that is no part of it waits for its notification until the next
+text of its author ends that map by 3, or until the map's 60 s, and is then a message of its own (`j22` of `wholeRuns`,
+section 9). Since a whole is made only of parts whose hash is the map's, the worst such a text does is a whole whose
+parts are messages of their own, as with no map (`j24`), until the history puts them together (7.5). A map that took
+none is passed over, not ended, for two cases. Toxcore holds back the texts of a member it has not confirmed yet, not
+their packets (docs/DESIGN-online-badge.md 12.2, rule 5), so from such a member the maps of two wholes can come before
+the parts of the first (`j07`). And a map whose first part toxcore did not take (7.1) waits its 60 s with no part, while
+a whole after it is put together all the same (`j20`, `j21`).
 
 A whole is one message. Its words are the block of its first part, when it has one, and its parts put together
 without theirs (each part was cut between two code points, so they are UTF-8). It stands where its first part
@@ -471,7 +493,7 @@ and that key's public `hsk`).
   where it reads one, whether it `verifies` with the history-signing key of member A.
 - `relayedWrites` (1) and `relayedReads` (5): the private `02 6E` of the history (7.5), its `map`, `author`, `ids`
   and `packet`; what a receiver `reads` of one (`lengths`, `author`, `ids`), or null.
-- `wholeRuns` (27): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
+- `wholeRuns` (32): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
   `events`, each its time `at` in ms, the member it comes `from` and its `kind`: `map` and `relayed` with their
   `packet`, `text` and `history` with the `id` and `words` of a text (the block of a topic opening them where it is
   in one), `delete` of an `id` and `edit` of an `id` to its `words`; the messages it shows, `shown`, in the order of
@@ -504,7 +526,9 @@ Version 2:
 9. **The map goes before the parts**, so a receiver knows at the first part that a whole comes and holds its
    notification; a map after them could name their ids, but would come after their notifications. A text of
    another length than the first part does not end a map that took nothing yet (7.4, rule 2): a text written
-   before the map, which the group held while the receiver did not know its author yet, stands on its own.
+   before the map, which the group held while the receiver did not know its author yet, stands on its own. Nor
+   does such a map stop the next: it is passed over, so the maps of two wholes that came before their parts make
+   both, and a map whose first part never came stops no whole after it.
 10. **The map holds no words:** the parts are the words, and their lengths and their hash say which they are;
     its author's signature over the hash confirms the whole as `02 02` confirms a row.
 11. **A part ends in the last quarter of its room**, so a message of 4096 units goes in at most 14 parts, within
@@ -520,3 +544,7 @@ Version 2:
 16. **A word a cut went through is found** by the search: a whole is one text.
 17. **In a topic the block opens every part** (docs/DESIGN-group-topics.md 12.2) and is not in the map's lengths and
     hash: a client before this version shows each part in its topic, and a whole is of one topic.
+18. **The rest of a whole goes before any other text of ours** (7.1), so a receiver whose map still waits puts the
+    whole together; a text sent meanwhile waits for the next pass of the queue.
+19. **A message has 16 ms of the author's log** (7.1), the most parts a map names, so a message changed in place as
+    it waits never dates a part past the next text.

@@ -742,12 +742,15 @@ class Receiver:
                 "whole": None, "held": False}
 
     def on_text(self, member, id_, words, at):
-        """A text of a member to the group (rule 4.1 to 4.3)."""
+        """A text of a member to the group (rule 4.1 to 4.3): tried against the map of theirs that took a part, then
+        against those that took none, in the order they came. The one that took a part ends when the text is not its
+        next part; one that took none waits on, passed over."""
         if self.copy(member, id_, words):
             return
         row = self.row(member, id_, words)
         self.rows.append(row)
-        for waits in [m for m in self.waiting if m["member"] == member]:
+        theirs = [m for m in self.waiting if m["member"] == member]
+        for waits in [m for m in theirs if m["taken"]] + [m for m in theirs if not m["taken"]]:
             k = len(waits["taken"])
             same_topic = k == 0 or row["block"] == waits["taken"][0]["block"]
             if len(row["part"]) == waits["read"]["lengths"][k] and same_topic:
@@ -757,9 +760,8 @@ class Receiver:
                     self.waiting.remove(waits)
                     self.finish(waits["taken"], waits["read"]["sha"], at)
                 return
-            if k == 0:
-                break
-            self.end(waits, at)
+            if k > 0:
+                self.end(waits, at)
         self.notify([row], at)
 
     def finish(self, rows, sha, at):
@@ -1339,6 +1341,10 @@ def ev(kind, member=None, at=None, **fields):
 
 def run_cases():
     whole = [[P1, 1], [P2, 1], [P3, 1]]
+    # A whole whose parts are of three lengths, and maps that wait with no part taken: of a text whose first part
+    # toxcore did not take, or of its words before they were changed in place.
+    salam = [["Salam ", 1], ["alaykum ", 1], ["wa rahmatullah", 1]]
+    salam_texts = ((1, "Salam "), (2, "alaykum "), (3, "wa rahmatullah"))
 
     def live(*texts):
         return [ev("text", "A", id=i, words=w) for i, w in texts]
@@ -1414,6 +1420,31 @@ def run_cases():
          "events": [ev("map", "A", parts=whole)] + live((1, BLOCK_ONE + P1), (2, BLOCK_TWO + P2), (3, BLOCK_ONE + P3)),
          "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[2, [1]], [2, [2]], [3, [3]]],
          "words": [BLOCK_ONE + P1, BLOCK_TWO + P2, BLOCK_ONE + P3]},
+        {"name": "j20", "why": "a map that took no part waits on, passed over, while the parts of the map after it "
+                               "make a whole", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Gone ", 1], ["away", 1]]), ev("map", "A", parts=salam)]
+                   + live(*salam_texts),
+         "shown": [["A", [1, 2, 3]]], "notified": [[4, [1, 2, 3]]]},
+        {"name": "j21", "why": "a map passed over ends at its 60 s all the same: a text of its first part's length is "
+                               "then a message of its own", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Gone ", 1], ["away", 1]]), ev("map", "A", parts=salam)]
+                   + live(*salam_texts) + [ev("text", "A", at=60001, id=4, words="Gone ")],
+         "shown": [["A", [1, 2, 3]], ["A", [4]]], "notified": [[4, [1, 2, 3]], [60001, [4]]]},
+        {"name": "j22", "why": "a text of the length of a waiting map's first part is taken for it until the next text "
+                               "of its author ends that map", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Gone ", 1], ["away", 1]]), ev("map", "A", parts=salam),
+                    ev("text", "A", id=7, words="Hello")] + live(*salam_texts),
+         "shown": [["A", [7]], ["A", [1, 2, 3]]], "notified": [[3, [7]], [5, [1, 2, 3]]]},
+        {"name": "j23", "why": "the map that took a part is tried first: a map that took none and names the length of "
+                               "a later part takes nothing", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Not this", 1], ["one", 1]]), ev("map", "A", parts=salam)]
+                   + live(*salam_texts),
+         "shown": [["A", [1, 2, 3]]], "notified": [[4, [1, 2, 3]]]},
+        {"name": "j24", "why": "a map that took no part and names the first part's length takes it: the parts are then "
+                               "messages of their own, as with no map, never other words", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Salam ", 1], ["alaykum wa", 1]]), ev("map", "A", parts=salam)]
+                   + live(*salam_texts),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[3, [1]], [3, [2]], [4, [3]]]},
         {"name": "h01", "why": "a map of the history, then its rows with another's between: one whole, no notification",
          "known": ["A"], "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
                                    + history((1, P1)) + history((21, "x"), member="B") + history((2, P2), (3, P3)),

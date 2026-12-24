@@ -4285,6 +4285,383 @@
     ]
    },
    {
+    "name": "j20",
+    "why": "a map that took no part waits on, passed over, while the parts of the map after it make a whole",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E00020005000400C9C1F09D114A5E77AA9652ECC769701E9F72AC337E6B69531BB939494FB2191643DBE31DA7676D1B8C956A290FCF960EA30B4A5B3CD4F2E990248EDA918DAE3AA5FF72D473D2C690416983E39DBB2D61102DEA84A793CD497759761C19010A"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000300060008000E5B8D35EF9932CBB17AC628CE256E3DEA678A71D713399F96FE4914B05C40478CEE3049218BAE20D7D6246B56338A2E131975C884DFE68574B054BC75A609566FFA5A1BC8A1562E8D825B4AF2D9EC2C3D9EECC07C98D36522F61F95FADA14020D"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Salam "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "alaykum "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "wa rahmatullah"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Salam alaykum wa rahmatullah"
+     }
+    ],
+    "notified": [
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j21",
+    "why": "a map passed over ends at its 60 s all the same: a text of its first part's length is then a message of its own",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E00020005000400C9C1F09D114A5E77AA9652ECC769701E9F72AC337E6B69531BB939494FB2191643DBE31DA7676D1B8C956A290FCF960EA30B4A5B3CD4F2E990248EDA918DAE3AA5FF72D473D2C690416983E39DBB2D61102DEA84A793CD497759761C19010A"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000300060008000E5B8D35EF9932CBB17AC628CE256E3DEA678A71D713399F96FE4914B05C40478CEE3049218BAE20D7D6246B56338A2E131975C884DFE68574B054BC75A609566FFA5A1BC8A1562E8D825B4AF2D9EC2C3D9EECC07C98D36522F61F95FADA14020D"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Salam "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "alaykum "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "wa rahmatullah"
+     },
+     {
+      "at": 60001,
+      "kind": "text",
+      "from": "A",
+      "id": "00000004",
+      "words": "Gone "
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Salam alaykum wa rahmatullah"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000004"
+      ],
+      "words": "Gone "
+     }
+    ],
+    "notified": [
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     },
+     {
+      "at": 60001,
+      "ids": [
+       "00000004"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j22",
+    "why": "a text of the length of a waiting map's first part is taken for it until the next text of its author ends that map",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E00020005000400C9C1F09D114A5E77AA9652ECC769701E9F72AC337E6B69531BB939494FB2191643DBE31DA7676D1B8C956A290FCF960EA30B4A5B3CD4F2E990248EDA918DAE3AA5FF72D473D2C690416983E39DBB2D61102DEA84A793CD497759761C19010A"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000300060008000E5B8D35EF9932CBB17AC628CE256E3DEA678A71D713399F96FE4914B05C40478CEE3049218BAE20D7D6246B56338A2E131975C884DFE68574B054BC75A609566FFA5A1BC8A1562E8D825B4AF2D9EC2C3D9EECC07C98D36522F61F95FADA14020D"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000007",
+      "words": "Hello"
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Salam "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "alaykum "
+     },
+     {
+      "at": 5,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "wa rahmatullah"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000007"
+      ],
+      "words": "Hello"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Salam alaykum wa rahmatullah"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000007"
+      ]
+     },
+     {
+      "at": 5,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j23",
+    "why": "the map that took a part is tried first: a map that took none and names the length of a later part takes nothing",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000200080003453FA3DA0F27D98DDE9F201657D2F2446207BAE19B61B7C2DC70414EFB724CE43C28561A6F9035839B58E3BED752D2D3853DD924EFB88FCC985C9E0894CFAD8F36A444AFE5A78E1D461524B30757DF122829C27671F57671DC3E12A932082C0A"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000300060008000E5B8D35EF9932CBB17AC628CE256E3DEA678A71D713399F96FE4914B05C40478CEE3049218BAE20D7D6246B56338A2E131975C884DFE68574B054BC75A609566FFA5A1BC8A1562E8D825B4AF2D9EC2C3D9EECC07C98D36522F61F95FADA14020D"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Salam "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "alaykum "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "wa rahmatullah"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Salam alaykum wa rahmatullah"
+     }
+    ],
+    "notified": [
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j24",
+    "why": "a map that took no part and names the first part's length takes it: the parts are then messages of their own, as with no map, never other words",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E00020006000ADE953996D983E2E435C8E306C38ED0D45876E414800BE2D1072F56FD0A87CB3D59DBCEC2C35AA28F9100E42AEE22562B9BA064263BE7C2EE07756BE9BB6C47B01247E677568707E3956A043209E212F465B22447C342051503AB66A23817E505"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000300060008000E5B8D35EF9932CBB17AC628CE256E3DEA678A71D713399F96FE4914B05C40478CEE3049218BAE20D7D6246B56338A2E131975C884DFE68574B054BC75A609566FFA5A1BC8A1562E8D825B4AF2D9EC2C3D9EECC07C98D36522F61F95FADA14020D"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Salam "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "alaykum "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "wa rahmatullah"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Salam "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "alaykum "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "wa rahmatullah"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
     "name": "h01",
     "why": "a map of the history, then its rows with another's between: one whole, no notification",
     "known": [

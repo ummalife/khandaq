@@ -759,6 +759,10 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
     if (k->ops->kick(k->ops->ctx, peer_id)) {
         out->removed = true;
         k->hour.banned_out++;
+        /* toxcore made a moderator a member before it removed them (rule 8, step 3): kept so (rule 1). */
+        if (role == MOD_ROLE_MODERATOR) {
+            keeper_keep_role(k, key, MOD_ROLE_USER);
+        }
         keeper_log(k, "removed %s: banned by a command", tag);
     } else {
         keeper_log(k, "could not remove %s after its ban", tag);

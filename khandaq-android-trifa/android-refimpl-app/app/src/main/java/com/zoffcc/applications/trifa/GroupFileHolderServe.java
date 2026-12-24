@@ -180,8 +180,11 @@ final class GroupFileHolderServe
         @Override
         public boolean deleted(final GroupMessage row)
         {
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 37 and 38): and one that an entry of the group's
+            // moderation keeps out, as a deletion of today is kept.
             return HelperMessageDelete.isDeletedGroupFile(row.group_identifier, row.tox_group_peer_pubkey,
-                                                          row.msg_id_hash);
+                                                          row.msg_id_hash)
+                   || !GroupModeration.serves(row);
         }
 
         @Override

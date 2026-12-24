@@ -903,6 +903,11 @@ public class HelperMessageReaction
             catch (Exception ignored)
             {
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 32): nor a reaction while its sender is banned here.
+            if (!GroupModeration.admitsLive(groupIdentifier, senderPubkey, GroupModerationRules.WHAT_REACTION, null))
+            {
+                return;
+            }
             // null only for a file anchor with a zero author (iOS up to 0.2.62): the hash finds it alone
             final String authorPubkey = groupReactionAuthor(anchorType, data);
 

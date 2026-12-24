@@ -230,12 +230,6 @@ final class GroupModeration
     private final Map<String, Runnable> askWaits = new HashMap<>();
     private final Map<String, GroupModerationRules.AnswerPace> paces = new HashMap<>();
 
-    /** The red step of the series: the code of this rule comes in the next commit. */
-    private static UnsupportedOperationException notYet(final int rule)
-    {
-        return new UnsupportedOperationException("docs/GROUP-MODERATION.md rule " + rule + " is not here yet");
-    }
-
     GroupModeration(final Platform platform)
     {
         this.platform = platform;
@@ -410,28 +404,96 @@ final class GroupModeration
      */
     static boolean serves(@Nullable final com.zoffcc.applications.sorm.GroupMessage row)
     {
-        throw notYet(37);
+        if (row == null || row.private_message != 0)
+        {
+            return true;
+        }
+        final boolean file = row.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        return get().admits(row.group_identifier, row.tox_group_peer_pubkey, GroupModerationRules.WAY_HELD,
+                            file ? GroupModerationRules.WHAT_FILE : GroupModerationRules.WHAT_MESSAGE,
+                            file ? row.msg_id_hash : row.message_id_tox, MessageClock.shownMs(row));
     }
 
     /** Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out. */
     boolean admits(@Nullable final String groupId, @Nullable final String author, final String way, final String what,
                    @Nullable final String anchorHex, final long timeMs)
     {
-        throw notYet(36);
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null)
+        {
+            return true;
+        }
+        // Read on any thread, a row at a time where history is served: with nothing held, nothing more is read.
+        final GroupModerationRules.Store held = view(g);
+        final String key = GroupPhotoRules.key(author == null ? null : author.trim());
+        if (held.count() == 0 || GroupContactPackets.fromHex(key, GroupModerationRules.KEY_SIZE) == null)
+        {
+            return true;
+        }
+        int anchorKind = GroupModerationRules.ANCHOR_NONE;
+        byte[] anchor = null;
+        if (GroupModerationRules.WHAT_MESSAGE.equals(what))
+        {
+            anchorKind = GroupModerationRules.ANCHOR_TEXT;
+            anchor = textAnchor(anchorHex);
+        }
+        else if (GroupModerationRules.WHAT_FILE.equals(what))
+        {
+            anchorKind = GroupModerationRules.ANCHOR_FILE;
+            anchor = fileAnchor(anchorHex);
+        }
+        final long now = nowS();
+        final GroupModerationRules.Admit admit = GroupModerationRules.admits(
+                held, key, anchorKind, anchor, way, what, timeMs / 1000L, now);
+        // A serve asks of each row it reads: what it leaves out is not logged.
+        if (!admit.admitted && !GroupModerationRules.WAY_HELD.equals(way))
+        {
+            Log.i(TAG, "admits:" + way + ":" + what + ":kept out by " + admit.reason);
+        }
+        return admit.admitted;
     }
 
     /** The anchor of a text by its id as its row keeps it, up to 8 hex digits; null for none and for 0 (rule 18). */
     @Nullable
     static byte[] textAnchor(@Nullable final String idHex)
     {
-        throw notYet(36);
+        final String s = idHex == null ? "" : idHex.trim();
+        if (s.isEmpty() || s.length() > 8)
+        {
+            return null;
+        }
+        long id = 0L;
+        for (int i = 0; i < s.length(); i++)
+        {
+            final char c = s.charAt(i);
+            final int digit = c < 128 ? Character.digit(c, 16) : -1;
+            if (digit < 0)
+            {
+                return null;
+            }
+            id = (id << 4) | digit;
+        }
+        return id == 0L ? null : GroupModerationRules.textAnchor(id);
     }
 
     /** The anchor of a file by its 32-byte id in hex; null for any other, and for 32 zero bytes (rule 18). */
     @Nullable
     static byte[] fileAnchor(@Nullable final String idHex)
     {
-        throw notYet(36);
+        final byte[] id = idHex == null ? null
+                                        : GroupContactPackets.fromHex(idHex.trim(), GroupModerationRules.KEY_SIZE);
+        if (id == null)
+        {
+            return null;
+        }
+        for (final byte b : id)
+        {
+            if (b != 0)
+            {
+                return id;
+            }
+        }
+        return null;
     }
 
     /**

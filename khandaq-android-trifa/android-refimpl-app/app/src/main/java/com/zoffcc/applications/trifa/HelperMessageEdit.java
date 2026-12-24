@@ -452,6 +452,11 @@ public class HelperMessageEdit
             {
                 return;
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 32): nor an edit while its author is banned here.
+            if (!GroupModeration.admitsLive(groupIdentifier, senderPubkey, GroupModerationRules.WHAT_EDIT, null))
+            {
+                return;
+            }
 
             GroupMessage gm = null;
             try

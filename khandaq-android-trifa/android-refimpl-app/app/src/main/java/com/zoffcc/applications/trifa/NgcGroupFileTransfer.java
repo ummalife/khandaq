@@ -1168,6 +1168,12 @@ public final class NgcGroupFileTransfer
                 HelperGeneric.logI(TAG, "handleBegin:deleted here msg=" + msgIdHex.substring(0, 8));
                 return;
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one that an entry of the group's
+            // moderation keeps out, by the member that sends it: no row and no transfer.
+            if (!GroupModeration.admitsLive(groupId, beginFromPubkey, GroupModerationRules.WHAT_FILE, msgIdHex))
+            {
+                return;
+            }
 
             final IncomingAssembly existingAsm = assemblies.get(assemblyKey);
             boolean replaceExisting = false;

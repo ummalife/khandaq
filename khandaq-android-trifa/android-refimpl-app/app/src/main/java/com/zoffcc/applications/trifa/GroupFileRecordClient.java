@@ -431,8 +431,10 @@ final class GroupFileRecordClient
         // 24 hours and 5 minutes when it is signed and verifies, which is known below.
         final boolean catchUp = session == NewMemberHistory.ACCEPT_TODAY
                                 && NgcHistoryCatchUp.byAge(nowMs / 1000L - r.ts) == NgcHistoryCatchUp.AGE_PROVED;
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one that the group's moderation keeps out.
         if ((!catchUp && !inWindow(session, r.ts, nowMs / 1000L)) || !d.takesRecent(groupNumber, sessionRow)
-            || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex))
+            || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex)
+            || d.keptOut(groupId, author, r.fileIdHex, r.ts))
         {
             return DROPPED;
         }

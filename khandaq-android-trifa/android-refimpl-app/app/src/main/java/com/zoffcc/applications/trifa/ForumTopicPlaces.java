@@ -27,9 +27,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * message that comes later leaves the rows stored before it where they are.
  * <ul>
  * <li>A file: in the topic of its id (ForumTopicRules.fileTopic).</li>
- * <li>The caption of a photo or an album, the line of a forwarded file: where its file stands, the file as the chat
- * draws them together today, among the latest rows of the group ({@link #LATEST_ROWS}: they come within 5 s of it). An
- * event is the caption and the line of no file.</li>
+ * <li>The caption of a photo or an album, the line of a forwarded file: where its file stands, as the row of the file
+ * keeps it, the file as the chat draws them together today, among the latest rows of the group ({@link #LATEST_ROWS}:
+ * they come within 5 s of it). A file stored before the topics stands in General, whatever its id names, and so do
+ * its caption and its line, with it. An event is the caption and the line of no file.</li>
  * <li>An event: in the topic that it names.</li>
  * <li>A reply: where the message that it quotes stands, when it is here: the message of the author the head names, found
  * as the quote over the reply finds it (ReplyTargetMatcher.find); else as a text.</li>
@@ -239,13 +240,10 @@ final class ForumTopicPlaces
             final GroupMessage file = fileOf(m, rows.latest(m.group_identifier, LATEST_ROWS));
             if (file != null)
             {
-                message.kind = ForumTopicRules.Kind.CAPTION;
-                message.fileId = file.msg_id_hash;
+                // Rule 33: where their file stands, as its row keeps it (rule 34), not as its id names.
+                return topicOf(file.forum_topic);
             }
-            else
-            {
-                message.quotedStandsIn = quotedPlace(m, rows);
-            }
+            message.quotedStandsIn = quotedPlace(m, rows);
         }
         return topicOf(ForumTopicRules.standsIn(message));
     }

@@ -72,6 +72,15 @@ public class ForumTopicPlacesTest
             return m;
         }
 
+        /** A row stored before this version: it stands in General (rule 34), whatever it carries. */
+        GroupMessage storedBefore(final GroupMessage m)
+        {
+            m.forum_topic = null;
+            m.id = rows.size() + 1;
+            rows.add(m);
+            return m;
+        }
+
         @Override
         public List<GroupMessage> latest(final String group, final int max)
         {
@@ -282,6 +291,34 @@ public class ForumTopicPlacesTest
         final Kept older = new Kept();
         older.store(file(AMINA, T, FORWARDED, "sea.jpg"));
         assertEquals(LESSONS, older.store(text(AMINA, T + 300L, "\u21AA Omar")).forum_topic);
+    }
+
+    /**
+     * Rule 33, "where their file stands": a file of a topic stored before this version stands in General, whatever its
+     * id names (rule 34), and so do its caption and its line that come after the change: with their file, as the chat
+     * draws them, never in the topic of its id away from it. In a group with topics, so the latest rows are read.
+     */
+    @Test
+    public void the_caption_and_the_line_of_a_file_stored_before_the_topics_stand_with_it_in_general()
+    {
+        ForumTopicPlaces.groupHasTopics(GROUP);
+        final Kept photo = new Kept();
+        photo.storedBefore(file(AMINA, T, PHOTO_OF_QA, "sea.jpg"));
+        assertNull(photo.store(text(AMINA, T + 2_000L, "The sea at dawn")).forum_topic);
+        assertEquals(1, photo.latest);
+
+        final Kept forwarded = new Kept();
+        forwarded.storedBefore(file(AMINA, T, FORWARDED, "sea.jpg"));
+        assertNull(forwarded.store(text(AMINA, T + 300L, "\u21AA Omar")).forum_topic);
+
+        final Kept album = new Kept();
+        for (int index = 0; index < 3; index++)
+        {
+            album.storedBefore(file(AMINA, T + index * 100L, ALBUM + "0" + index + "03" + ALBUM_TAIL, index + ".jpg"));
+        }
+        assertNull(album.store(text(AMINA, T + 1_500L, in(LESSONS, "The sea at dawn"))).forum_topic);
+        // A text after the caption is a text.
+        assertEquals(LESSONS, album.store(text(AMINA, T + 1_600L, in(LESSONS, "And at noon"))).forum_topic);
     }
 
     @Test

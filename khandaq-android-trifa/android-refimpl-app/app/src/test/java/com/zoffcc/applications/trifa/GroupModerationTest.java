@@ -167,6 +167,16 @@ public class GroupModerationTest
                      new GroupModeration(tox).held(GROUP));
         tox.prefs.edit().putString("entries:" + GROUP, "not what was written").commit();
         assertTrue(new GroupModeration(tox).held(GROUP).isEmpty());
+
+        // A group whose id is no chat id keeps nothing and says nothing.
+        tox.prefs.edit().clear().commit();
+        tox.changed.clear();
+        tox.groupId = "../x";
+        receive(1, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_CHANGE,
+                                                      Collections.singletonList(ban)));
+        assertTrue("nothing kept", tox.prefs.getAll().isEmpty());
+        assertTrue("nothing said", tox.changed.isEmpty());
+        assertTrue("nothing held", moderation.held("../x").isEmpty());
     }
 
     // ---- a peer that joins (rules 24, 26 and 28) ----
@@ -322,6 +332,50 @@ public class GroupModerationTest
         assertEquals(1, tox.sent.size());
     }
 
+    /**
+     * Rule 25: the packet with bit 1 of the manager asked ends its ask, and the next manager whose state still differs
+     * from what is held then is asked at once, not after the wait of 10 s.
+     */
+    @Test
+    public void the_end_of_an_answer_asks_the_next_manager_whose_state_still_differs_at_once()
+    {
+        tox.peer(1, MODERATOR, GroupPhotoRules.ROLE_MODERATOR);
+        tox.peer(9, FOUNDER, GroupPhotoRules.ROLE_FOUNDER);
+        final List<Entry> first = Collections.singletonList(Entry.ban(key(USER), nowS() - 50L));
+        final List<Entry> more = sorted(first.get(0), Entry.purge(key(USER2), nowS() - 40L));
+        receive(1, GroupModerationRules.statePacket(GroupModerationRules.STATE_KIND_STATE, 1,
+                                                    GroupModerationRules.digest(first)));
+        receive(9, GroupModerationRules.statePacket(GroupModerationRules.STATE_KIND_STATE, 2,
+                                                    GroupModerationRules.digest(more)));
+        assertEquals(Collections.singletonList("to 1 ask 0"), tox.sentNames());
+
+        receive(9, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_LAST, Collections.emptyList()));
+        assertEquals("bit 1 of a manager not asked", Collections.singletonList("to 1 ask 0"), tox.sentNames());
+
+        receive(1, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_LAST, first));
+        assertEquals(first, moderation.held(GROUP));
+        assertEquals("at once, with what is held now", Arrays.asList("to 1 ask 0", "to 9 ask 1"), tox.sentNames());
+    }
+
+    /** Rule 25: bit 1 of a manager that was not asked ends nothing: the ask still ends when its 10 s run out. */
+    @Test
+    public void bit_1_of_a_manager_not_asked_leaves_the_ask_its_10_s()
+    {
+        tox.peer(1, MODERATOR, GroupPhotoRules.ROLE_MODERATOR);
+        tox.peer(9, FOUNDER, GroupPhotoRules.ROLE_FOUNDER);
+        final byte[] other = new byte[32];
+        Arrays.fill(other, (byte) 7);
+        receive(1, GroupModerationRules.statePacket(GroupModerationRules.STATE_KIND_STATE, 1, other));
+        receive(9, GroupModerationRules.statePacket(GroupModerationRules.STATE_KIND_STATE, 1, other));
+        assertEquals(Collections.singletonList("to 1 ask 0"), tox.sentNames());
+
+        receive(9, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_LAST, Collections.emptyList()));
+        tox.advance(9_999L);
+        assertEquals(Collections.singletonList("to 1 ask 0"), tox.sentNames());
+        tox.advance(1L);
+        assertEquals("the 10 s of the ask of 1 ran out", Arrays.asList("to 1 ask 0", "to 9 ask 0"), tox.sentNames());
+    }
+
     @Test
     public void an_ask_waits_10_s_and_a_join_of_our_own_asks_at_most_three_times()
     {
@@ -452,6 +506,7 @@ public class GroupModerationTest
             assertEquals(nowS(), e.at());
         }
         assertEquals(22, moderation.held(GROUP).size());
+        assertEquals("kept with the profile (rule 73)", moderation.held(GROUP), new GroupModeration(tox).held(GROUP));
         assertEquals(21, tox.applied.size());
         for (final String a : tox.applied)
         {
@@ -677,7 +732,10 @@ public class GroupModerationTest
         receive(1, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_CHANGE,
                                                       Collections.singletonList(Entry.ban(key(USER), nowS()))));
         GroupModeration.onRemoved(NUMBER);
+        final int changes = tox.changed.size();
         GroupModeration.groupGone(GROUP);
+        assertEquals("said once more", changes + 1, tox.changed.size());
+        assertEquals(GROUP, tox.changed.get(changes));
         assertTrue(moderation.held(GROUP).isEmpty());
         assertNull(GroupModeration.line(GROUP));
         assertTrue(tox.prefs.getAll().isEmpty());

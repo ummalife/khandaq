@@ -2,8 +2,9 @@
 # Build the Khandaq Community founder (khandaq-community), its probe (community-probe), the local
 # admin test client (community-admin-test), the unit test of the shared helpers (community-unit-test),
 # the test of the moderation rules against tools/groups/group_moderation_vectors.json and
-# tools/group-contacts/member_proof_vectors.json (community-moderation-test) and the test of the
-# founder keeping the entries (community-keeper-test), then run the three tests.
+# tools/group-contacts/member_proof_vectors.json (community-moderation-test), the test of the
+# founder keeping the entries (community-keeper-test) and the test of the founder linking its admins
+# to their keys in the group (community-links-test), then run the four tests.
 #
 # All of them link the toxcore the iOS client ships, taken from khandaq-ios/local_pod_repo/toxcore,
 # for the reason infra/demo-contact/build.sh gives: NGC moderation, the topic lock and msgV3 must
@@ -128,13 +129,15 @@ link_tool khandaq-community khandaq_community.c "${FOUNDER_OBJS[@]}"
 link_tool community-probe probe.c "${CLIENT_OBJS[@]}"
 link_tool community-admin-test community_admin_test.c "${CLIENT_OBJS[@]}"
 link_tool community-unit-test community_unit_test.c "${CLIENT_OBJS[@]}"
-# The rules of community_moderation.h and the keeper of community_keeper.h take no Tox instance:
-# libsodium alone.
+# The rules of community_moderation.h, the keeper of community_keeper.h and the links of
+# community_links.h take no Tox instance: libsodium alone.
 link_tool community-moderation-test community_moderation_test.c
 link_tool community-keeper-test community_keeper_test.c
+link_tool community-links-test community_links_test.c
 
 "$OUT/community-unit-test"
 "$OUT/community-moderation-test" "$ROOT/tools/groups/group_moderation_vectors.json" \
   "$ROOT/tools/group-contacts/member_proof_vectors.json"
 "$OUT/community-keeper-test"
+"$OUT/community-links-test"
 echo "built $OUT/khandaq-community, $OUT/community-probe and $OUT/community-admin-test"

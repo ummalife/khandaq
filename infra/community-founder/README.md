@@ -96,8 +96,10 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `community_moderation_test.c` | every founder family of `tools/groups/group_moderation_vectors.json` and `tools/group-contacts/member_proof_vectors.json` against those rules; `build.sh` runs it |
 | `community_keeper.h` | the founder keeping the entries (`docs/GROUP-MODERATION.md` section 10.3): `moderation.txt`, the packets of its group, the state at a join, the asks and answers, a banned peer at its join; all it asks of toxcore, the clocks and the data dir goes through `Keeper_Ops` |
 | `community_keeper_test.c` | the keeper on a world of its own that plays toxcore, the clocks and the data dir; `build.sh` runs it |
+| `community_links.h` | the founder linking its admins to their keys in its group (`docs/GROUP-MODERATION.md` section 10.1): the questions of member proof to its admins, `admin-keys.txt`, the role moderator a link gives and takes back, and its own answers; all it asks of toxcore, the clock and the data dir goes through `Links_Ops` |
+| `community_links_test.c` | the links on a world of its own that plays toxcore, the founder's contacts, the clock and the data dir; `build.sh` runs it |
 | `toxcore-founder-connected.patch`, `toxcore-founder-announce.patch` | the two changes above |
-| `build.sh` | builds the bot, the probe, the test client and the three tests against the pod toxcore (Linux and macOS) |
+| `build.sh` | builds the bot, the probe, the test client and the four tests against the pod toxcore (Linux and macOS) |
 | `assets/nodes.txt` | bootstrap nodes and TCP relays: a copy of `infra/demo-contact/assets/nodes.txt` |
 
 ## State: the `--data` directory

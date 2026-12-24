@@ -206,26 +206,34 @@ public class HelperConference
     static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
                                                final String dialog_text, final boolean for_everyone)
     {
+        delete_selected_group_messages(c, update_group_message_list, dialog_text, for_everyone, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8, step 2): as above, then {@code after}, when given, on the main
+     * thread once each of them was deleted here and ours went for everyone or could not, and at once when the task
+     * could not start: the moderation sheet removes the member it bans once ours went.
+     */
+    static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
+                                               final String dialog_text, final boolean for_everyone,
+                                               @Nullable final Runnable after)
+    {
         ProgressDialog progressDialog2 = null;
 
         try
         {
             new MainActivity.delete_selected_group_messages_asynchtask(c, progressDialog2, update_group_message_list,
-                                                                       dialog_text, for_everyone).execute();
+                                                                       dialog_text, for_everyone, after).execute();
         }
         catch (Exception e)
         {
             e.printStackTrace();
             Log.i(TAG, "delete_selected_conference_messages:EE2:" + e.getMessage());
+            if (after != null)
+            {
+                after.run();
+            }
         }
-    }
-
-    /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8, step 2). A skeleton: its rule is not here yet. */
-    static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
-                                               final String dialog_text, final boolean for_everyone,
-                                               @Nullable final Runnable after)
-    {
-        throw new UnsupportedOperationException("rule 8, step 2 is not here yet");
     }
 
     static void add_conference_wrapper(final long friend_number, long conference_num, String conference_identifier_in, final int a_TOX_CONFERENCE_TYPE, boolean has_conference_identifier)

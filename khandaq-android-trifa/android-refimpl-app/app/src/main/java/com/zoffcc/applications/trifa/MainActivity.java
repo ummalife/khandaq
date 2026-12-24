@@ -12237,6 +12237,10 @@ public class MainActivity extends KqActivity
         final List<Long> ids_snapshot;
         // KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): Delete for everyone, or Delete for me.
         final boolean for_everyone;
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8): what goes on, on the main thread, once each of them was
+        // deleted here and ours went or could not; null for nothing.
+        @Nullable
+        final Runnable after;
 
         delete_selected_group_messages_asynchtask(Context c, ProgressDialog progressDialog2, boolean update_group_message_list, String dialog_text)
         {
@@ -12247,12 +12251,20 @@ public class MainActivity extends KqActivity
                                                   boolean update_group_message_list, String dialog_text,
                                                   boolean for_everyone)
         {
+            this(c, progressDialog2, update_group_message_list, dialog_text, for_everyone, null);
+        }
+
+        delete_selected_group_messages_asynchtask(Context c, ProgressDialog progressDialog2,
+                                                  boolean update_group_message_list, String dialog_text,
+                                                  boolean for_everyone, @Nullable Runnable after)
+        {
             this.weakContext = new WeakReference<>(c);
             this.progressDialog2 = progressDialog2;
             this.update_group_message_list = update_group_message_list;
             this.dialog_text = dialog_text;
             this.ids_snapshot = new ArrayList<>(selected_group_messages);
             this.for_everyone = for_everyone;
+            this.after = after;
         }
 
         @Override
@@ -12397,6 +12409,19 @@ public class MainActivity extends KqActivity
             {
                 e4.printStackTrace();
                 HelperGeneric.logI(TAG, "delete_selected_group_messages_asynchtask:EE3:" + e4.getMessage());
+            }
+
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8): whatever went, what follows them goes on.
+            if (after != null)
+            {
+                try
+                {
+                    after.run();
+                }
+                catch (Exception e5)
+                {
+                    HelperGeneric.logI(TAG, "delete_selected_group_messages_asynchtask:EE4:" + e5.getMessage());
+                }
             }
         }
 

@@ -32,11 +32,12 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * member's. It shows today's title, then, while the members' messages have one author, More actions with the boxes
  * of rule 7, all off, then Continue in the danger colour and Cancel. Continue makes the entries off the main thread:
  * the deletion of each member's message with what goes with it, Delete all from, then the ban (rule 8, step 1); once
- * they went, the rest of rule 8 comes on the main thread in its order: ours by {@code 01 42}, Make observer, the mail
- * of Report, the toast of the ban. When the entries cannot be made, nothing of it is done, and a toast says why.
+ * they went, the rest of rule 8 in its order: ours by {@code 01 42}; once those went or could not, the removal of the
+ * banned author off the main thread; then on it Make observer, the mail of Report, the toast of the ban. When the
+ * entries cannot be made, nothing of it is done, and a toast says why.
  *
  * <p>A moderation of the other screens (Ban and Unban of the member's sheet and page, Unban of the ban list) goes
- * through {@link #moderateThen} too: never on the main thread.
+ * through {@link #moderateThen} too, never on the main thread, its removal right after the entries.
  */
 final class GroupModerationSheet
 {
@@ -231,54 +232,85 @@ final class GroupModerationSheet
     }
 
     /**
-     * Continue: the entries off the main thread, then on it the rest of rule 8 in its order, or nothing of it with the
-     * words of why. {@code name} is the author's, for the toast of the ban.
+     * Continue, rule 8 in its order: the entries off the main thread; once they went, ours by {@code 01 42}; once
+     * those went or could not, the removal of the ban off the main thread; then on it the rest. When the entries
+     * cannot be made, nothing of it is done, with the words of why. {@code name} is the author's, for the toast of
+     * the ban.
      */
     static void proceed(final Context context, final Offer offer, final Ticks ticks, final CharSequence name,
                         final Steps steps)
     {
-        moderateThen(offer.groupId, action(offer, ticks), result -> {
+        final GroupModeration.Action action = action(offer, ticks);
+        moderateThen(offer.groupId, action, false, result -> {
             if (result != GroupModeration.Result.DONE)
             {
                 steps.say(notDoneWords(context, result));
                 steps.notDone();
                 return;
             }
-            if (!offer.own.isEmpty())
+            // Step 3 waits for the end of step 2, whether ours went or not: only entries not made stop rule 8.
+            final Runnable removal = () -> removeThen(offer.groupId, action, () -> rest(context, offer, ticks, name,
+                                                                                         steps));
+            if (offer.own.isEmpty())
             {
-                // A skeleton: the order of rule 8 is not here yet.
-                steps.deleteOwn(offer.own, () -> {
-                });
+                removal.run();
             }
-            if (offer.author != null && offer.offers(GroupModerationRules.BOX_MAKE_OBSERVER) && ticks.observer
-                && !ticks.ban)
+            else
             {
-                steps.makeObserver(offer.groupId, offer.author);
+                steps.deleteOwn(offer.own, removal);
             }
-            if (offer.offers(GroupModerationRules.BOX_REPORT) && ticks.report)
-            {
-                steps.report();
-            }
-            if (offer.author != null && offer.offers(GroupModerationRules.BOX_BAN) && ticks.ban)
-            {
-                steps.say(banWords(context, GroupModeration.Result.DONE, true, name));
-            }
-            steps.done();
         });
     }
 
-    /** A moderation made on the worker, never on the main thread; its result is told on the main thread. */
+    /** Rule 8, steps 4 and 5, then the toast of the ban, on the main thread. */
+    private static void rest(final Context context, final Offer offer, final Ticks ticks, final CharSequence name,
+                             final Steps steps)
+    {
+        if (offer.author != null && offer.offers(GroupModerationRules.BOX_MAKE_OBSERVER) && ticks.observer
+            && !ticks.ban)
+        {
+            steps.makeObserver(offer.groupId, offer.author);
+        }
+        if (offer.offers(GroupModerationRules.BOX_REPORT) && ticks.report)
+        {
+            steps.report();
+        }
+        if (offer.author != null && offer.offers(GroupModerationRules.BOX_BAN) && ticks.ban)
+        {
+            steps.say(banWords(context, GroupModeration.Result.DONE, true, name));
+        }
+        steps.done();
+    }
+
+    /**
+     * A moderation made on the worker, never on the main thread; its result is told on the main thread. These screens
+     * send none of ours, so the removal of a ban comes right after the entries (rule 8, step 3).
+     */
     static void moderateThen(final String groupId, final GroupModeration.Action action,
                              final Consumer<GroupModeration.Result> then)
     {
+        moderateThen(groupId, action, true, then);
+    }
+
+    private static void moderateThen(final String groupId, final GroupModeration.Action action,
+                                     final boolean removeAtOnce, final Consumer<GroupModeration.Result> then)
+    {
         WORK.execute(() -> {
             final GroupModeration.Result result = GroupModeration.moderate(groupId, action);
-            if (result == GroupModeration.Result.DONE)
+            if (removeAtOnce && result == GroupModeration.Result.DONE)
             {
-                // Rule 8, step 3, right after the entries.
                 GroupModeration.removeTheBanned(groupId, action);
             }
             MAIN.post(() -> then.accept(result));
+        });
+    }
+
+    /** Rule 8, step 3 on the worker, then {@code then} on the main thread. */
+    private static void removeThen(final String groupId, final GroupModeration.Action action, final Runnable then)
+    {
+        WORK.execute(() -> {
+            GroupModeration.removeTheBanned(groupId, action);
+            MAIN.post(then);
         });
     }
 
@@ -438,10 +470,11 @@ final class GroupModerationSheet
             public void deleteOwn(final List<Long> ids, final Runnable then)
             {
                 // Ours go by 01 42, as Delete for everyone sends them (rule 9); the entries took the members'. The
-                // ones the sheet was opened for, whatever the selection became while the entries were made.
+                // ones the sheet was opened for, whatever the selection became while the entries were made. Its task
+                // goes on with the rest of rule 8 once it ended.
                 MainActivity.selected_group_messages.clear();
                 MainActivity.selected_group_messages.addAll(ids);
-                HelperConference.delete_selected_group_messages(context, true, "deleting Messages ...", true);
+                HelperConference.delete_selected_group_messages(context, true, "deleting Messages ...", true, then);
             }
 
             @Override

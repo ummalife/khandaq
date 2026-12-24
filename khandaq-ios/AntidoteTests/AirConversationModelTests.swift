@@ -4290,6 +4290,56 @@ final class ContactKeyCodeTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (tester #9700): a swipe back from the code over the dossier runs its course. While it runs, the swipe
+    /// that drives it stays on: the dossier, back in the window under it, does not turn it off (UIKit then left the
+    /// transition at its start, every touch off). Given up, the code stands with the swipe on; taken, the chat is back
+    /// with its dossier open, which holds the swipe again, and gives it back as it closes. The swipe is driven by hand,
+    /// as a finger drives UIKit's (StackGuardTests).
+    func testASwipeBackFromTheCodeOverTheDossierRunsItsCourse() throws {
+        AppLanguage.set("en")
+        let (stack, screen) = try chatWithAmina()
+        let edge = try XCTUnwrap(stack.interactivePopGestureRecognizer, "the stack has no swipe back")
+        _ = try openTheQRCode(of: screen, "en")
+        XCTAssertTrue(turn { stack.topViewController is QRViewerController && stack.transitionCoordinator == nil },
+                      "the code did not come")
+        XCTAssertTrue(turn { edge.isEnabled }, "the code came without the swipe back")
+        defer {
+            stack.delegate = nil
+        }
+        for takes in [false, true] {
+            let way = takes ? "taken" : "given up"
+            let swipe = HandSwipeBack()
+            stack.delegate = swipe
+            _ = stack.popViewController(animated: true)
+            XCTAssertTrue(turn { swipe.began }, "\(way): the swipe did not begin")
+            swipe.interaction.update(takes ? 0.6 : 0.3)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            XCTAssertNotNil(stack.transitionCoordinator, "\(way): the swipe ended by itself")
+            XCTAssertTrue(edge.isEnabled, "\(way): the dossier turned off the swipe that drives the way back")
+            if takes {
+                swipe.interaction.finish()
+            }
+            else {
+                swipe.interaction.cancel()
+            }
+            XCTAssertTrue(turn { stack.transitionCoordinator == nil && !stack.isChangingStack },
+                          "\(way): the swipe did not end")
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+            if takes {
+                XCTAssertTrue(stack.topViewController === screen, "taken: the chat is not back")
+                XCTAssertFalse(edge.isEnabled, "taken: the dossier does not hold the swipe again")
+            }
+            else {
+                XCTAssertTrue(stack.topViewController is QRViewerController, "given up: the code went")
+                XCTAssertTrue(edge.isEnabled, "given up: the code stands without the swipe back")
+            }
+        }
+        let close = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?
+            .first { $0.accessibilityIdentifier == "air.chat.dossier.close" }, "the dossier is not open")
+        _ = (close.target as? NSObject)?.perform(try XCTUnwrap(close.action))
+        XCTAssertTrue(turn { edge.isEnabled }, "the dossier closed and kept the swipe off")
+    }
+
     // MARK: - Helpers
 
     /// Opens the dossier by a tap on the title of the chat, then the code by a tap on the dossier's row QR code, as a
@@ -4469,6 +4519,53 @@ final class ConversationHintNameTests: XCTestCase {
             }
         }
         return nil
+    }
+}
+
+/// The swipe back of ContactKeyCodeTests: a pop the test drives by hand, as a finger drives UIKit's, to give up or to
+/// take (StackGuardTests' SwipeBack).
+private final class HandSwipeBack: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    let interaction = UIPercentDrivenInteractiveTransition()
+    private(set) var began = false
+
+    func navigationController(_ navigationController: UINavigationController,
+                              animationControllerFor operation: UINavigationControllerOperation,
+                              from fromVC: UIViewController,
+                              to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+        return operation == .pop ? self : nil
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              interactionControllerFor animationController: UIViewControllerAnimatedTransitioning)
+        -> UIViewControllerInteractiveTransitioning? {
+        return interaction
+    }
+
+    func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
+        return 0.3
+    }
+
+    func animateTransition(using transitionContext: UIViewControllerContextTransitioning) {
+        began = true
+        guard let from = transitionContext.view(forKey: .from), let to = transitionContext.view(forKey: .to),
+              let coming = transitionContext.viewController(forKey: .to) else {
+            transitionContext.completeTransition(false)
+            return
+        }
+        to.frame = transitionContext.finalFrame(for: coming)
+        transitionContext.containerView.insertSubview(to, belowSubview: from)
+        UIView.animate(withDuration: transitionDuration(using: transitionContext), delay: 0, options: .curveLinear,
+                       animations: {
+            from.transform = CGAffineTransform(translationX: from.bounds.width, y: 0)
+        }, completion: { _ in
+            from.transform = .identity
+            let givenUp = transitionContext.transitionWasCancelled
+            if givenUp {
+                // As UIKit's own swipe back: the screen that was to come leaves the window again.
+                to.removeFromSuperview()
+            }
+            transitionContext.completeTransition(!givenUp)
+        })
     }
 }
 

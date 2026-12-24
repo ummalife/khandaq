@@ -1941,12 +1941,27 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     /// While the page stands on the screen the stack's own swipe back is off: from the leading edge it closes the
     /// page, not the conversation.
+    ///
+    /// KHANDAQ (tester #9700, 24.12.2026): not while the stack changes. A swipe back from a screen pushed over the
+    /// conversation (the code of a key) brings the conversation, and the page in it, back into the window: the page
+    /// turned off the very swipe that drove the way back, and UIKit left the transition at its start with every touch
+    /// off, Back and Done too. Once the change has ended, the page holds the swipe if it still stands on the screen.
     private func holdStackSwipe(_ hold: Bool) {
         var responder: UIResponder? = self
         while let next = responder, !(next is UIViewController) {
             responder = next.next
         }
-        guard let swipe = (responder as? UIViewController)?.navigationController?.interactivePopGestureRecognizer else {
+        guard let stack = (responder as? UIViewController)?.navigationController,
+              let swipe = stack.interactivePopGestureRecognizer else {
+            return
+        }
+        if hold, let changing = stack as? KhandaqNavigationController, changing.isChangingStack {
+            changing.afterChanges { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                self.holdStackSwipe(self.window != nil && self.isOpen)
+            }
             return
         }
         if hold {

@@ -318,7 +318,9 @@ public class GroupPeerInfoActivity extends AirScreenActivity
                 self = self || (selfKey != null && selfKey.equalsIgnoreCase(peerKey));
                 if (!self && member != null && member.online)
                 {
-                    final long peerId = MainActivity.tox_group_peer_by_public_key(groupNum, peerKey);
+                    // KHANDAQ (task 48): the link of the peer toxcore lists by the key, as the rows of the members
+                    // read it; its lookup by key alone finds one it has not confirmed too.
+                    final long peerId = HelperGroup.group_peer_number_listed(groupNum, peerKey);
                     if (peerId >= 0)
                     {
                         link = MainActivity.tox_group_peer_get_connection_status(groupNum, peerId);
@@ -357,7 +359,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             {
                 try
                 {
-                    final long peerId = MainActivity.tox_group_peer_by_public_key(groupNum, peerKey);
+                    // KHANDAQ (task 48): among the peers toxcore lists, never one it has not confirmed yet.
+                    final long peerId = HelperGroup.group_peer_number_listed(groupNum, peerKey);
                     if (peerId >= 0 && GroupContactExchange.contactOfMember(groupId, peerKey) == null)
                     {
                         link = MainActivity.tox_group_peer_get_connection_status(groupNum, peerId);

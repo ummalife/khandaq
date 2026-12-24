@@ -68,7 +68,7 @@ final class MediaAlbumLog {
         }
     }
 
-    static let empty = MediaAlbumLog(albums: [], hidden: [], quietAtMs: nil, textQueries: 0)
+    static let empty = MediaAlbumLog(albums: [], hidden: [], quietAtMs: nil, textQueries: 0, newestFileDate: nil)
 
     /// By the unique identifier of the anchor.
     private let byAnchor: [String: Album]
@@ -81,9 +81,12 @@ final class MediaAlbumLog {
     let signature: String
     /// How many queries of the texts that may be group captions build made: each reads the whole log.
     let textQueries: Int
+    /// KHANDAQ (task 48 A): when the newest file of an album the reading took came (its dateInterval); nil for none. A
+    /// text that comes more than MediaAlbum.captionWindowMs after it is the caption of no album (AlbumLogGate).
+    let newestFileDate: TimeInterval?
 
     /// `hidden`: the rows drawn by an album's entry, or hidden as a second copy of an item (MediaAlbum.Assembly.hidden).
-    private init(albums: [Album], hidden: Set<String>, quietAtMs: Int64?, textQueries: Int) {
+    private init(albums: [Album], hidden: Set<String>, quietAtMs: Int64?, textQueries: Int, newestFileDate: TimeInterval?) {
         var byAnchor: [String: Album] = [:]
         var anchorOfRow: [String: String] = [:]
         var signature = ""
@@ -107,6 +110,7 @@ final class MediaAlbumLog {
         self.hiddenRows = hidden
         self.quietAtMs = quietAtMs
         self.textQueries = textQueries
+        self.newestFileDate = newestFileDate
         self.signature = signature + "|" + hidden.sorted().joined(separator: ",")
     }
 
@@ -221,6 +225,7 @@ final class MediaAlbumLog {
             }
             noting?(message, id)
         }
+        let newestFileDate = picked.lazy.filter { $0.messageFile != nil }.map { $0.dateInterval }.max()
 
         var textQueries = 0
         if isGroup {
@@ -272,7 +277,8 @@ final class MediaAlbumLog {
         let hidden = Set(assembly.hidden.compactMap { n in
             ordered.indices.contains(n) ? ordered[n].uniqueIdentifier : nil
         })
-        return MediaAlbumLog(albums: albums, hidden: hidden, quietAtMs: assembly.quietAtMs, textQueries: textQueries)
+        return MediaAlbumLog(albums: albums, hidden: hidden, quietAtMs: assembly.quietAtMs, textQueries: textQueries,
+                             newestFileDate: newestFileDate)
     }
 
     /// The texts within any of `windows`, its ends included.
@@ -462,5 +468,85 @@ extension MediaAlbumAlertGate {
             return groupText(chat: chat, author: author, plain: MediaAlbumLog.isPlainText(message), words: words, nowMs: nowMs)
         }
         return personText(chat: chat, author: author, wireId: text.msgv3HashHex, words: words, nowMs: nowMs)
+    }
+}
+
+/// KHANDAQ (task 48 A): whether the albums of a chat's log and the lines of its forwarded files (MediaAlbumLog,
+/// ForwardLineLog) are to be read again for the changes of the log heard since they were last read. A reading is a
+/// query of the whole log, and it ran for every change, every text that came in. The changes are noted as they are
+/// heard, no row read (note); as they go on the log, the rows that came on top since the last reading are looked at,
+/// newest first, down to the newest row of that reading and rowsLookedAt of them at most (needsReading). A first list,
+/// a removal, a row that came below the top, a change of a row below those that came, and more rows than are looked at
+/// read the logs again; so does a row on top that the log's own rule says may change them. Main thread.
+struct AlbumLogGate {
+    /// The rows that came on top that are looked at, at most.
+    static let rowsLookedAt = 64
+
+    /// The newest row of the log as the logs were last read; nil for an empty log.
+    private var newestRead: String?
+    /// A change heard since then reads the logs again, whatever came; so before their first reading.
+    private var readAgain = true
+    /// The rows that came on top since then, as the changes heard count them.
+    private var cameOnTop = 0
+
+    /// The logs were read, `newest` the newest row of the log then: what came before it is in them.
+    mutating func read(newest: String?) {
+        newestRead = newest
+        readAgain = false
+        cameOnTop = 0
+    }
+
+    /// A change of the log as its notification gives it. Rows that came on top alone are inserted at 0, 1, and so on;
+    /// a change of any row but those that came since the last reading reads the logs again.
+    mutating func note(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, let deletions, let insertions, let modifications) = change else {
+            readAgain = true
+            return
+        }
+        guard deletions.isEmpty, insertions.sorted() == Array(0 ..< insertions.count) else {
+            readAgain = true
+            return
+        }
+        // The rows that came before this change are the top of the log before it, and below those that came in it
+        // after it: a changed row past them, its index of either log, was read.
+        if modifications.contains(where: { $0 >= cameOnTop }) {
+            readAgain = true
+        }
+        cameOnTop += insertions.count
+    }
+
+    /// Whether the logs are to be read again for the changes noted: `messages`, the log as it is now, newest first;
+    /// `mayChange` says of a row that came on top whether it may change them. When they are not, the rows that came
+    /// count as read.
+    mutating func needsReading(_ messages: Results<OCTMessageAbstract>,
+                               mayChange: (OCTMessageAbstract) -> Bool) -> Bool {
+        if readAgain {
+            return true
+        }
+        guard cameOnTop > 0 else {
+            return false
+        }
+        // The log as it is now may hold rows whose change is not heard yet: they are looked at with the others.
+        let count = messages.count
+        var reachedTheReading = false
+        for index in 0 ..< min(count, AlbumLogGate.rowsLookedAt) {
+            guard let row = messages.object(at: index), !row.isInvalidated else {
+                return true
+            }
+            if let newest = newestRead, row.uniqueIdentifier == newest {
+                reachedTheReading = true
+                break
+            }
+            if mayChange(row) {
+                return true
+            }
+        }
+        // Each row of a log that had none as the logs were read is looked at; else the newest row read was reached.
+        guard reachedTheReading || (newestRead == nil && count <= AlbumLogGate.rowsLookedAt) else {
+            return true
+        }
+        newestRead = messages.object(at: 0)?.uniqueIdentifier ?? newestRead
+        cameOnTop = 0
+        return false
     }
 }

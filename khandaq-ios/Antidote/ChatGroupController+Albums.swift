@@ -21,6 +21,8 @@ extension ChatGroupController {
     /// again after it. A row of an album moved when it came since the feed was last read, or while its file moves; the
     /// feed's first reading moves nothing.
     func refreshAlbumLog() {
+        albumReadings += 1
+        albumGate.read(newest: messages.object(at: 0)?.uniqueIdentifier)
         let known = albumRowsSeen
         var seen = Set<String>()
         albumLog = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: MediaAlbumMotion.shared.now(),
@@ -42,6 +44,20 @@ extension ChatGroupController {
                 self?.refreshAlbumLog()
                 self?.tableView?.reloadData()
             }
+        }
+    }
+
+    /// KHANDAQ (task 48 A): the albums and lines of the feed read again when the changes heard since their last reading
+    /// may have changed them (AlbumLogGate): a file that came, or a text within 5 s after the newest file they took, may
+    /// be an album's item, caption or line; a text later than that is none of them, and changes neither.
+    func refreshAlbumLogIfChanged() {
+        let window = TimeInterval(max(MediaAlbum.captionWindowMs, ForwardLine.lineMs)) / 1000
+        let newestFile = [albumLog.newestFileDate, lineLog.newestFileDate].compactMap { $0 }.max()
+        let changed = albumGate.needsReading(messages) { row in
+            row.messageFile != nil || newestFile.map { row.dateInterval <= $0 + window } ?? false
+        }
+        if changed {
+            refreshAlbumLog()
         }
     }
 

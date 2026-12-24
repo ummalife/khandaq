@@ -519,7 +519,10 @@ public class InMemoryOrma extends OrmaDatabase
         private static final Pattern FIRST_CHARACTERS = Pattern.compile(
                 "^substr\\(\\s*\"?([A-Za-z0-9_]+)\"?\\s*,\\s*1\\s*,\\s*([1-9][0-9]*)\\s*\\)"
                 + "\\s*=\\s*substr\\(\\s*\\?(\\d+)\\s*,\\s*1\\s*,\\s*([1-9][0-9]*)\\s*\\)$");
-        private static final Pattern NULL_TEST = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+IS\\s+(NOT\\s+)?NULL$");
+        // KHANDAQ (GRP-16, task 48): "sent_timestamp + 0 IS NOT NULL", the term of the rows sent near a time
+        // (GroupMessage.sent_timestampDatedBetween), tests the column itself.
+        private static final Pattern NULL_TEST =
+                Pattern.compile("^\"?([A-Za-z0-9_]+)\"?(?:\\s*\\+\\s*0)?\\s+IS\\s+(NOT\\s+)?NULL$");
         private static final Pattern LIKE =
                 Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");
         private static final Pattern ORDER = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(ASC|DESC)$");

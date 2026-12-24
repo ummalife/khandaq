@@ -91,7 +91,33 @@ final class MessageReplyHelper
     {
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 4 and 5): a text of a topic opens with its block, which
+     * nothing shows, copies, quotes or searches: the rest is read as a text without one is read. A block with nothing
+     * after it says so in words, as markup with nothing after it does. A block is read so in any chat; only a file's id
+     * names a topic in a group alone (ForumTopicRules.fileTopic).
+     */
     static ParsedMessage parse(final String rawText)
+    {
+        final ForumTopicRules.Block block = ForumTopicRules.readBlock(rawText);
+        if (block.topic == null)
+        {
+            return parseAfterBlock(rawText);
+        }
+        if (block.rest.isEmpty())
+        {
+            final ParsedMessage parsed = new ParsedMessage();
+            parsed.bodyText = unknownFormatSentence();
+            return parsed;
+        }
+        return parseAfterBlock(block.rest);
+    }
+
+    /**
+     * A text as {@link #parse} reads it once its block is gone: the head of a reply, a legacy quote, else its readable
+     * body. A whole text is read here as every build before topics reads it (tools/topics/topic_vectors.json, oldView).
+     */
+    static ParsedMessage parseAfterBlock(final String rawText)
     {
         final ParsedMessage parsed = new ParsedMessage();
         if (rawText == null || rawText.isEmpty())
@@ -338,9 +364,13 @@ final class MessageReplyHelper
                ? "" : reply.senderPubkeyTail.trim();
     }
 
-    /** The time in the head a text opens with, without the rest of the head; 0 for a text that opens with none. */
-    static long headTimeMs(@Nullable final String rawText)
+    /**
+     * The time in the head a text opens with, without the rest of the head; 0 for a text that opens with none. KHANDAQ
+     * (GRP-16): a text of a topic opens with it after its block.
+     */
+    static long headTimeMs(@Nullable final String raw)
     {
+        final String rawText = ForumTopicRules.withoutBlock(raw);
         if ((rawText == null) || !rawText.startsWith(HEADER_PREFIX))
         {
             return 0L;

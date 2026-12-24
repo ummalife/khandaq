@@ -717,6 +717,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             {
                 NgcGroupFileTransfer.dateTheirFile(m, BackupContent.whole(line.get("sentAt")), t);
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where it stands, as a row that comes does.
+            ForumTopicPlaces.beforeInsert(m);
             final long id = orma.insertIntoGroupMessage(m);
             endOf(line, AutoDeleteBook.groupChat(chatId), id);
             if (sha != null)
@@ -739,6 +741,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         {
             m.written_timestamp = BackupContent.whole(line.get("written"));
         }
+        ForumTopicPlaces.beforeInsert(m);
         final long id = orma.insertIntoGroupMessage(m);
         endOf(line, AutoDeleteBook.groupChat(chatId), id);
         pinned(line, id, MessagePins.groupKey(chatId));

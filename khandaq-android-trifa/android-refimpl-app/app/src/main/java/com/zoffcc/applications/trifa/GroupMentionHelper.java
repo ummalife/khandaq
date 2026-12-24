@@ -64,8 +64,16 @@ final class GroupMentionHelper
 
     static ParsedGroupText parse(final String rawText)
     {
+        return withMentions(MessageReplyHelper.parse(rawText));
+    }
+
+    /**
+     * The mentions at the start of what the head of a reply leaves (parse). KHANDAQ (GRP-16): after the block of a
+     * topic, which MessageReplyHelper.parse reads first.
+     */
+    static ParsedGroupText withMentions(final MessageReplyHelper.ParsedMessage replyParsed)
+    {
         final ParsedGroupText parsed = new ParsedGroupText();
-        final MessageReplyHelper.ParsedMessage replyParsed = MessageReplyHelper.parse(rawText);
         parsed.reply = replyParsed.reply;
 
         String body = replyParsed.bodyText == null ? "" : replyParsed.bodyText;

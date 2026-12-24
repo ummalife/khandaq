@@ -546,6 +546,8 @@ public class HelperGroup
         GroupWrittenTime.beforeInsert(m, System.currentTimeMillis());
         // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11): and its author's signature (02 51).
         GroupLiveSignature.beforeInsert(m, System.currentTimeMillis());
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where it stands, once, whichever way it came.
+        ForumTopicPlaces.beforeInsert(m);
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
         // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
         final boolean hidden_author = GroupHiddenMembers.hides(m);

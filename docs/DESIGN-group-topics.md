@@ -392,6 +392,7 @@ three things of §3 (decided on 24.12.2026):
     13).
 21. The topics held stand apart from the messages: clearing the history, deleting an event and a purge leave them.
     Leaving the group forgets them.
+    A profile's backup (docs/PROFILE-BACKUP.md) carries none: a manager sends them at the next join (rules 29 to 31).
 
 ### 12.6 The packet `02 71`
 

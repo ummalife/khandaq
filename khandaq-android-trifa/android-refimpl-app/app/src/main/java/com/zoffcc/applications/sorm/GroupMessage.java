@@ -173,6 +173,18 @@ public class GroupMessage
     @Column(helpers = Column.Helpers.ALL)
     public String file_tail_sha256;
 
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): where the message stands, set once as its row is stored
+    // (ForumTopicPlaces): the id of its topic, 16 small hex digits; null for General, a private message, a line of this
+    // device and every row stored before schema step 10264. Nothing changes it after (rule 34).
+    @Column(helpers = Column.Helpers.ALL)
+    public String forum_topic;
+
+    // KHANDAQ (GRP-16, 12.3 rules 9 and 10): the row is an event of a topic that this device took, shown as a service
+    // line in the reader's words; false for every other row, an event not taken among them, which shows as its
+    // writer's words.
+    @Column(helpers = Column.Helpers.ALL)
+    public boolean forum_topic_taken = false;
+
     static GroupMessage deep_copy(GroupMessage in)
     {
         GroupMessage out = new GroupMessage();
@@ -221,6 +233,8 @@ public class GroupMessage
         out.file_sha256 = in.file_sha256;
         out.file_sig = in.file_sig;
         out.file_tail_sha256 = in.file_tail_sha256;
+        out.forum_topic = in.forum_topic;
+        out.forum_topic_taken = in.forum_topic_taken;
 
         return out;
     }
@@ -228,7 +242,7 @@ public class GroupMessage
     @Override
     public String toString()
     {
-        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp + ", file_name_came=" + file_name_came + ", author_sig_ts=" + author_sig_ts + ", author_sig=" + author_sig + ", file_sig_ts=" + file_sig_ts + ", file_sha256=" + file_sha256 + ", file_sig=" + file_sig + ", file_tail_sha256=" + file_tail_sha256;
+        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp + ", file_name_came=" + file_name_came + ", author_sig_ts=" + author_sig_ts + ", author_sig=" + author_sig + ", file_sig_ts=" + file_sig_ts + ", file_sha256=" + file_sha256 + ", file_sig=" + file_sig + ", file_tail_sha256=" + file_tail_sha256 + ", forum_topic=" + forum_topic + ", forum_topic_taken=" + forum_topic_taken;
     }
 
 
@@ -321,6 +335,8 @@ public class GroupMessage
                 out.file_sha256 = rs.getString("file_sha256");
                 out.file_sig = rs.getString("file_sig");
                 out.file_tail_sha256 = rs.getString("file_tail_sha256");
+                out.forum_topic = rs.getString("forum_topic");
+                out.forum_topic_taken = rs.getBoolean("forum_topic_taken");
 
                 list.add(out);
             }
@@ -406,6 +422,8 @@ public class GroupMessage
                     + ",file_sha256"
                     + ",file_sig"
                     + ",file_tail_sha256"
+                    + ",forum_topic"
+                    + ",forum_topic_taken"
                     + ")" +
                     "values" +
                     "("
@@ -453,6 +471,8 @@ public class GroupMessage
                     + ",?42"
                     + ",?43"
                     + ",?44"
+                    + ",?45"
+                    + ",?46"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -502,6 +522,8 @@ public class GroupMessage
             insert_pstmt.setString(42, this.file_sha256);
             insert_pstmt.setString(43, this.file_sig);
             insert_pstmt.setString(44, this.file_tail_sha256);
+            insert_pstmt.setString(45, this.forum_topic);
+            insert_pstmt.setBoolean(46, this.forum_topic_taken);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -1130,6 +1152,38 @@ public class GroupMessage
         }
         this.sql_set = this.sql_set + " file_tail_sha256=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, file_tail_sha256));
+        bind_set_count++;
+        return this;
+    }
+
+    public GroupMessage forum_topic(String forum_topic)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " forum_topic=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, forum_topic));
+        bind_set_count++;
+        return this;
+    }
+
+    public GroupMessage forum_topic_taken(boolean forum_topic_taken)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " forum_topic_taken=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Boolean, forum_topic_taken));
         bind_set_count++;
         return this;
     }
@@ -2235,6 +2289,35 @@ public class GroupMessage
     public GroupMessage is_newUnread()
     {
         this.sql_where = this.sql_where + " and is_new + 0=1 ";
+        return this;
+    }
+
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33; task 48): the terms of the rows of a group dated near
+    // the message a reply quotes, read as a row of the group is stored (ForumTopicPlaces). The sent ones only
+    // index_dated_on_GroupMessage (MainActivity, schema 10264) serves, in the order of sending: it is partial on
+    // "sent_timestamp + 0 IS NOT NULL", which only this term writes, and SQLite takes a partial index only for a query
+    // whose own terms imply its WHERE, so no other query's plan changes with it, a count of the table's rows neither.
+    // The received ones index_rcvd_timestamp_on_GroupMessage serves. Each reads the few rows of those seconds, of every
+    // group; the "+" keeps index_group_identifier_on_GroupMessage out of both plans, through which SQLite would read
+    // every row of the group. The rows are those of group_identifierEq and sent_timestampBetween: the term of the index
+    // holds for every row the range takes, and a database without the index gives the same (ForumTopicMigrationTest).
+    public GroupMessage group_identifierDatedEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage sent_timestampDatedBetween(long sent_timestamp1, long sent_timestamp2)
+    {
+        this.sql_where = this.sql_where + " and sent_timestamp + 0 IS NOT NULL and sent_timestamp>?"
+                         + (BINDVAR_OFFSET_WHERE + bind_where_count) + " and sent_timestamp<?"
+                         + (BINDVAR_OFFSET_WHERE + 1 + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, sent_timestamp1));
+        bind_where_count++;
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, sent_timestamp2));
+        bind_where_count++;
         return this;
     }
 

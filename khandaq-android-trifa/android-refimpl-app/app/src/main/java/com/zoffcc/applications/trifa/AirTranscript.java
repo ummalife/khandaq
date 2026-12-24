@@ -1705,7 +1705,9 @@ final class AirTranscript
         {
             return new AirConversationModel.RunKey("unattributed:" + author, ms, false);
         }
-        return new AirConversationModel.RunKey(author, ms, !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(KhandaqEmojiShown.drawn(m.text))));
+        // KHANDAQ (GRP-16): the block of a topic is no part of what it says (ForumTopicRules.withoutBlock).
+        return new AirConversationModel.RunKey(author, ms, !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(
+                KhandaqEmojiShown.drawn(ForumTopicRules.withoutBlock(m.text)))));
     }
 
     /** Who wrote a message of the conversation with one person, when, and whether it takes part in runs. */

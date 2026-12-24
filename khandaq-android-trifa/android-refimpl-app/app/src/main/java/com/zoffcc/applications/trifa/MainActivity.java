@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10263; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10264; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2567,12 +2567,34 @@ public class MainActivity extends KqActivity
             GroupFileTailBook.setTriggers();
             GroupFileTailBook.fromServedTails();
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md section 12): the topics inside a group. forum_topic is where a
+        // message stands, set once as its row is stored (ForumTopicPlaces, rule 33): its topic's id, null for General.
+        // A row from before names none and stands in General, as it stood. forum_topic_taken: an event of a topic that
+        // this device took (rule 9); no row was one before. index_forum_topic_on_GroupMessage reads the messages of one
+        // topic of a group and the latest of each, for the list of its topics. It is partial on "forum_topic IS NOT
+        // NULL", which only a query with a term of forum_topic implies, so no other query's plan changes with it, and
+        // it is empty at the step. index_dated_on_GroupMessage reads the rows sent near the time a reply's head names,
+        // as the reply is stored, for the place of the message it quotes (task 48: the few rows of those seconds, not
+        // every row of the group). It holds each row's time of sending and its id, and is partial on
+        // "sent_timestamp + 0 IS NOT NULL", which only that query writes (GroupMessage.sent_timestampDatedBetween), so
+        // no other query's plan changes with it either (ForumTopicMigrationTest). The step reads GroupMessage once for
+        // each index: 186 to 202 ms for 200k rows on a computer, on a file. The topics held (ForumTopicBook) start
+        // empty: they come from the managers of each group (rule 21), and a profile's backup carries none.
+        if (new_version == 10264) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN forum_topic TEXT");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN forum_topic_taken BOOLEAN NOT NULL DEFAULT false");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_forum_topic_on_GroupMessage` ON `GroupMessage` (`group_identifier`, `forum_topic`, `sent_timestamp`, `rcvd_timestamp`) WHERE `forum_topic` IS NOT NULL");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_dated_on_GroupMessage` ON `GroupMessage` (`sent_timestamp`) WHERE sent_timestamp + 0 IS NOT NULL");
+            run_multi_sql(ForumTopicBook.SCHEMA_SQL);
+        }
     }
 
     /** KHANDAQ (task 16, stage 2): the profile's database into orma (ProfileStore.open, on its thread). */
     static void open_profile_database(final String dbs_path, final String pref__db_secrect_key)
     {
         orma = OrmaDatabase_wrapper(dbs_path, pref__db_secrect_key, PREF__DB_wal_mode);
+        // KHANDAQ (GRP-16, task 48): the groups of the profile with topics, before a row of it is stored.
+        ForumTopicPlaces.readGroupsWithTopics();
     }
 
     private static OrmaDatabase OrmaDatabase_wrapper(String dbs_path, String pref__db_secrect_key, boolean pref__db_wal_mode)

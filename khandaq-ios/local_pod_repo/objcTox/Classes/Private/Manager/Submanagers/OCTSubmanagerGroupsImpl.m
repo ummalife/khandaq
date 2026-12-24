@@ -160,6 +160,9 @@ NSNotificationName const kOCTGroupPeersUpdatedNotification = @"kOCTGroupPeersUpd
 NSString *const kOCTGroupPeersUpdatedChatUniqueIdentifierKey = @"chatUniqueIdentifier";
 NSNotificationName const kOCTGroupLiveVideoActivityNotification = @"kOCTGroupLiveVideoActivityNotification";
 NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
+NSNotificationName const kOCTGroupSelfNameChangedNotification = @"kOCTGroupSelfNameChangedNotification";
+NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueIdentifier";
+NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
@@ -2818,6 +2821,14 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     // profile after a rename: the next start loaded the name of before, and the members got that one from us again.
     // Saved now, on the main queue, as after a create or a leave.
     [self.dataSource managerSaveTox];
+    // KHANDAQ (task 48, 24.12.2026): the name toxcore took, told to the open screens of the group at once: a row
+    // tells a mention of us by the name its screen keeps, and reads no name of toxcore while it is drawn.
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupSelfNameChangedNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTGroupSelfNameChangedChatUniqueIdentifierKey: chat.uniqueIdentifier ?: @"",
+        kOCTGroupSelfNameChangedNameKey: trimmed,
+    }];
     return YES;
 }
 
@@ -3308,16 +3319,30 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTTox *tox = [self.dataSource managerGetTox];
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
-    NSString *topic = [tox groupTopicForGroupNumber:groupNumber error:nil];
-    // KHANDAQ (#15): pull the authoritative group name from toxcore so the chat list shows the real
-    // name (e.g. "Gggg") instead of a stale placeholder / the topic (e.g. "11AE2E"). This also
-    // repairs already-corrupted chats where the topic previously overwrote the name.
-    NSString *liveName = [tox groupNameForGroupNumber:groupNumber error:nil];
-    NSString *password = [tox groupPasswordForGroupNumber:groupNumber error:nil];
-    OCTToxGroupTopicLock topicLock = [tox groupTopicLockForGroupNumber:groupNumber error:nil];
-    uint16_t peerLimit = [tox groupPeerLimitForGroupNumber:groupNumber error:nil];
-    OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
-    OCTToxGroupVoiceState voiceState = [tox groupVoiceStateForGroupNumber:groupNumber error:nil];
+    // Without a Tox, what a message to nil answered: nothing and zero.
+    __block NSString *topic = nil;
+    __block NSString *liveName = nil;
+    __block NSString *password = nil;
+    __block OCTToxGroupTopicLock topicLock = OCTToxGroupTopicLockEnabled;
+    __block uint16_t peerLimit = 0;
+    __block OCTToxGroupPrivacyState privacyState = OCTToxGroupPrivacyStatePublic;
+    __block OCTToxGroupVoiceState voiceState = OCTToxGroupVoiceStateAll;
+
+    // KHANDAQ (task 48, 24.12.2026): what toxcore holds of the group, read in one block of the tox queue: values of one
+    // moment, which tox_iterate does not change between two of them, and one wait of the main thread for the queue, not
+    // one a value. The Realm is written after the block: the tox queue takes no lock of the Realm.
+    [tox performSyncBlockOnToxQueue:^{
+        topic = [tox groupTopicForGroupNumber:groupNumber error:nil];
+        // KHANDAQ (#15): pull the authoritative group name from toxcore so the chat list shows the real
+        // name (e.g. "Gggg") instead of a stale placeholder / the topic (e.g. "11AE2E"). This also
+        // repairs already-corrupted chats where the topic previously overwrote the name.
+        liveName = [tox groupNameForGroupNumber:groupNumber error:nil];
+        password = [tox groupPasswordForGroupNumber:groupNumber error:nil];
+        topicLock = [tox groupTopicLockForGroupNumber:groupNumber error:nil];
+        peerLimit = [tox groupPeerLimitForGroupNumber:groupNumber error:nil];
+        privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:nil];
+        voiceState = [tox groupVoiceStateForGroupNumber:groupNumber error:nil];
+    }];
 
     // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6, and section 3, rule 2): before the group synced toxcore
     // holds its own defaults, public and 100, not the group's: what the profile has of who can join stays, and the
@@ -4938,6 +4963,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
 /// KHANDAQ (PWR-01 step 4, inbox #87): a member's text holds toxcore's pace only when the app's rule says it is for us
 /// (groupMessageHoldsPace): a private group, a mention of us, a private text to us, a reply to ours.
+/// KHANDAQ (task 48, 24.12.2026): decided in a block of the tox queue, which reads our name and the group's privacy
+/// there: the main thread takes nothing from the decision, so it hands the text over and waits for no block of the
+/// queue. The rule reads the text alone (GroupMessagePace.textHolds).
 - (void)holdPaceForGroupText:(NSString *)text
                  groupNumber:(OCTToxGroupNumber)groupNumber
                   selfKeyHex:(nullable NSString *)selfKeyHex
@@ -4948,13 +4976,22 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     if (holds == nil) {
         return;
     }
-    NSError *privacyError = nil;
-    const OCTToxGroupPrivacyState privacy = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
-    NSString *selfName = [tox groupSelfNameForGroupNumber:groupNumber error:nil];
-    if (holds(text ?: @"", selfKeyHex, selfName, privacyError != nil || privacy != OCTToxGroupPrivacyStatePublic,
-              privateMessage)) {
-        [tox holdToxcorePace];
-    }
+    NSString *words = text ?: @"";
+    __weak OCTTox *weakTox = tox;
+    [tox performBlockOnToxQueue:^{
+        OCTTox *strongTox = weakTox;
+        if (! strongTox) {
+            return;
+        }
+        NSError *privacyError = nil;
+        const OCTToxGroupPrivacyState privacy = [strongTox groupPrivacyStateForGroupNumber:groupNumber
+                                                                                     error:&privacyError];
+        NSString *selfName = [strongTox groupSelfNameForGroupNumber:groupNumber error:nil];
+        if (holds(words, selfKeyHex, selfName, privacyError != nil || privacy != OCTToxGroupPrivacyStatePublic,
+                  privateMessage)) {
+            [strongTox holdToxcorePace];
+        }
+    }];
 }
 
 - (void)tox:(OCTTox *)tox groupMessage:(NSString *)message

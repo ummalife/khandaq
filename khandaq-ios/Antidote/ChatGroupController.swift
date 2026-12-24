@@ -227,6 +227,10 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): the group's member list is hidden from us, as read with
     /// `groupMembers`.
     var groupMemberListHidden = false
+    /// KHANDAQ (task 48, 24.12.2026): your name in this group as it was read with `groupMembers` (selfGroupName), or as
+    /// you renamed yourself since: what a row tells a mention of you by name with. A row reads no name of toxcore while
+    /// it is drawn.
+    var groupSelfNameRead: String?
     /// KHANDAQ (GRP-31, rule 21): the authors of the group's log as "@" last read them, and when (groupLogAuthorKeys).
     var groupLogAuthors: (readAt: TimeInterval, keys: Set<String>)?
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.

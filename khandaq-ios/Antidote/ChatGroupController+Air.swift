@@ -120,6 +120,21 @@ extension ChatGroupController {
             }
             self.refreshGroupAir(animated: true)
         })
+        // KHANDAQ (task 48, 24.12.2026): you renamed yourself in this group: a mention of the new name is yours at
+        // once, before the members are read again (groupSelfNameRead).
+        groupAirObservers.append(center.addObserver(forName: .octGroupSelfNameChanged, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear(),
+                  (note.userInfo?[kOCTGroupSelfNameChangedChatUniqueIdentifierKey] as? String) == chatId else {
+                return
+            }
+            let clean = NameDisplay.clean(note.userInfo?[kOCTGroupSelfNameChangedNameKey] as? String)
+            let name: String? = clean.isEmpty ? nil : clean
+            guard name != self.groupSelfNameRead else {
+                return
+            }
+            self.groupSelfNameRead = name
+            self.tableView?.reloadVisibleRowsKeepingSelection()
+        })
         groupAirObservers.append(center.addObserver(forName: .UIContentSizeCategoryDidChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
                 return
@@ -192,9 +207,12 @@ extension ChatGroupController {
         groupMemberListHidden = submanagerGroups.groupMemberListHiddenFromUs(in: chat)
         // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
         let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
-        let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)
+        let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), groupSelfNameRead)
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
+        // KHANDAQ (task 48, 24.12.2026): your name read here, with the members, for the rows to tell a mention of
+        // you by.
+        groupSelfNameRead = selfGroupName
         mentionPicker.follow(members)
 
         let reach = counts.reach
@@ -256,7 +274,7 @@ extension ChatGroupController {
         // KHANDAQ (0.2.63): and the role over an entry is its author's among the members now, so the rows are drawn
         // again when who the founders and moderators are changes, the members a group gets once it connects among
         // them.
-        if mentionsBefore.0 != AirGroupMembers.selfKey(in: members) || mentionsBefore.1 != selfGroupName
+        if mentionsBefore.0 != AirGroupMembers.selfKey(in: members) || mentionsBefore.1 != groupSelfNameRead
             || authorsBefore != AirGroupTranscript.authorFacts(of: members) || photosChanged {
             tableView?.reloadVisibleRowsKeepingSelection()
         }
@@ -606,12 +624,13 @@ extension ChatGroupController {
         AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate("@" + handle)), in: view, above: groupToastAnchor)
     }
 
-    /// Whether a message names you, by your key in this group or by your name.
+    /// Whether a message names you, by your key in this group or by your name. KHANDAQ (task 48, 24.12.2026): by your
+    /// name as the screen keeps it (groupSelfNameRead): a row asks toxcore for nothing while it is drawn.
     func groupMessageMentionsMe(_ mentions: [GroupMentionHelper.MentionEntry]) -> Bool {
         guard !mentions.isEmpty else {
             return false
         }
-        return AirGroupTranscript.mentionsMe(mentions, selfKey: AirGroupMembers.selfKey(in: groupMembers), selfName: selfGroupName)
+        return AirGroupTranscript.mentionsMe(mentions, selfKey: AirGroupMembers.selfKey(in: groupMembers), selfName: groupSelfNameRead)
     }
 
     /// The member's tone comes from their key in the group, as on their tile in the band and the

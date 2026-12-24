@@ -490,15 +490,21 @@ final class ForumTopicPlacedTests: ForumTopicTestCase {
     func testEachRowOfTheVectorsStandsWhereTheReferencePutsIt() throws {
         let vectors = try AppearanceCascadeTests.json("tools/topics/topic_vectors.json")
         let cases = try XCTUnwrap(vectors["placed"] as? [[String: Any]], "the vectors \"placed\"")
-        XCTAssertEqual(cases.count, 20)
+        let names = cases.compactMap { $0["id"] as? String }
+        XCTAssertFalse(names.isEmpty, "the vectors \"placed\" hold cases")
+        XCTAssertEqual(Set(names).count, cases.count, "each case of the vectors \"placed\" has a name of its own")
         let groupsBefore = ForumTopicPlacer.shared.groups
         defer { ForumTopicPlacer.shared.groups = groupsBefore }
+        var placed = Set<String>()
         for one in cases {
-            try place(one)
+            placed.insert(try place(one))
         }
+        // Every case of the vectors runs here, whatever their number: one left out shows by its name.
+        XCTAssertEqual(placed, Set(names), "the cases run are those of the vectors")
     }
 
-    private func place(_ one: [String: Any]) throws {
+    /// Stores the rows of the case `one` in its order and checks where each stands; the name of the case.
+    private func place(_ one: [String: Any]) throws -> String {
         let id = try XCTUnwrap(one["id"] as? String)
         let log = try XCTUnwrap(one["log"] as? [[String: Any]], id)
         let expect = try XCTUnwrap((one["expect"] as? [String: Any])?["standsIn"] as? [String: String], id)
@@ -508,9 +514,11 @@ final class ForumTopicPlacedTests: ForumTopicTestCase {
         let proofs = RowProofs()
         ForumTopicPlacer.shared.groups = proofs
         var stored: [(row: Int, message: OCTMessageAbstract)] = []
+        var cameMs: Int64?
         for item in log {
             let number = try XCTUnwrap(item["row"] as? Int, id)
             let message = try made(item, in: bed, proofs: proofs, id: id)
+            cameMs = try came(item, message, after: cameMs, id: id)
             if item["before"] as? Bool == true {
                 try bed.storedBefore(message)
             } else {
@@ -524,6 +532,26 @@ final class ForumTopicPlacedTests: ForumTopicTestCase {
             XCTAssertEqual(message.forumTopic, want == "general" || want == "none" ? nil : want, "\(id): row \(number)")
         }
         withExtendedLifetime(proofs) {}
+        return id
+    }
+
+    /// When the row of `item` came here, in ms, `message` dated so. A live row of a group is dated as iOS dates one
+    /// (OCTRealmManager, KHANDAQ #H5): where it came, by its arrival in dateInterval and sortTimestamp, and the time it
+    /// says in tssent, never later than it came. The rows of a case come in its order, so a live row comes at its time,
+    /// or 1 ms after the row stored before it when that one came later. A row of the history keeps its own time: iOS
+    /// sorts it by that time (-sortTimestampOfSyncedRowAt:inChat:), not where it came, which the reference does (GRP-16
+    /// in docs/PARITY.md, case 2).
+    private func came(_ item: [String: Any], _ message: OCTMessageAbstract, after earlierMs: Int64?,
+                      id: String) throws -> Int64 {
+        let saysMs = try ForumTopicBed.t + Int64(XCTUnwrap(item["ms"] as? Int, id))
+        guard item["history"] as? Bool != true, let earlierMs = earlierMs else {
+            return saysMs
+        }
+        let cameMs = max(saysMs, earlierMs + 1)
+        message.dateInterval = Double(cameMs) / 1000
+        message.sortTimestamp = message.dateInterval
+        message.tssent = Double(saysMs) / 1000
+        return cameMs
     }
 
     /// The row of `item` as the client keeps one: a photo by its id, a text with its block, the head of its reply and

@@ -1009,9 +1009,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertFalse(Self.within(seconds: 2.5) { row.messageFile?.fileType != .loading },
                        "the row of a file whose sender left ended")
         XCTAssertTrue(waits(row), "the row of a file whose sender left waits no more")
-        XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: waits(row),
-                                                                  outgoing: row.isOutgoing()),
-                       .waitingConnection)
+        XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: waits(row)), .waitingConnection)
 
         inGroup.value = true
         XCTAssertTrue(Self.within(seconds: 10) { !waits(row) }, "the row of a file whose sender is back still waits")

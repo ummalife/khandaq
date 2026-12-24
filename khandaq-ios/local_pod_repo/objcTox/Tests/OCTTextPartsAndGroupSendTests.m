@@ -63,6 +63,12 @@ static uint32_t mocked_tox_file_send(Tox *tox, uint32_t friend_number, uint32_t 
 - (BOOL)precheckCanSendInChat:(OCTChat *)chat error:(NSError **)error;
 - (void)scheduleHistSyncBroadcastForGroupNumber:(OCTToxGroupNumber)groupNumber;
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
+- (void)autoDeleteOwnGroupMessage:(OCTMessageAbstract *)message
+                           inChat:(OCTChat *)chat
+                          sendEnd:(BOOL)sendEnd;
+- (void)wakeAwayContactsForGroupFileWithMsgIdHex:(NSString *)msgIdHex
+                                        fileName:(NSString *)fileName
+                                     groupNumber:(OCTToxGroupNumber)groupNumber;
 
 @end
 
@@ -587,6 +593,108 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     [rig[@"partial"] stopMocking];
 }
 
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a queued file of ours whose group had nobody to send to for a few
+// seconds (OCTNgcGroupFileTransferErrorNoMember) stays queued, its entry "Waiting for the connection" with its bar, and
+// goes again at the next flush; once a chunk of it goes again its entry waits no more. Before, the transfer went on to
+// nobody to its end and the file was marked sent.
+- (void)testAQueuedFileWhoseGroupHadNoMemberWaitsForOneAndGoesOn
+{
+    OCTMessageAbstract *held = [self queuedFileWithTransferId:@"a7"];
+    NSDictionary *rig = [self rigWithQueue:@[held]];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    NSMutableArray *completions = rig[@"completions"];
+    NSMutableArray *progresses = rig[@"progresses"];
+
+    [submanager flushPendingGroupMessagesForChat:rig[@"chat"]];
+    XCTAssertEqual(completions.count, 1u);
+
+    // Its members all left in the middle of it.
+    void (^completion)(BOOL, NSError *) = completions.firstObject;
+    completion(NO, [NSError errorWithDomain:kOCTNgcGroupFileTransferErrorDomain
+                                       code:OCTNgcGroupFileTransferErrorNoMember
+                                   userInfo:nil]);
+    XCTAssertTrue(held.groupPendingSend, @"the file left the queue while its group had nobody");
+    XCTAssertEqual(held.messageFile.fileType, OCTMessageFileTypeLoading);
+    XCTAssertTrue((held.messageFile.pausedBy & OCTMessageFilePausedByConnection) != 0,
+                  @"its entry does not say it waits for the connection");
+    XCTAssertFalse(held.messageFile.isDelivered, @"a file nobody got was marked sent");
+
+    // A member is there again: the next flush sends it again, and the first chunk of it that goes takes the wait away.
+    [submanager flushPendingGroupMessagesForChat:rig[@"chat"]];
+    XCTAssertEqual(completions.count, 2u, @"the file was not sent again");
+    void (^progress)(float) = progresses.lastObject;
+    progress(0.6f);
+    XCTAssertFalse((held.messageFile.pausedBy & OCTMessageFilePausedByConnection) != 0,
+                   @"its entry still waits for the connection once it goes on");
+    void (^again)(BOOL, NSError *) = completions.lastObject;
+    again(YES, nil);
+    XCTAssertEqual(held.messageFile.fileType, OCTMessageFileTypeReady);
+    XCTAssertTrue(held.messageFile.isDelivered);
+    XCTAssertFalse(held.groupPendingSend);
+
+    [rig[@"partial"] stopMocking];
+}
+
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours sent at once whose members all left while it went
+// (OCTNgcGroupFileTransferErrorNoMember) waits for one in the queue, as one sent while nobody could get it does: its
+// entry "Waiting for the connection" with its bar, the person not told it failed, the away contacts woken.
+- (void)testAFileOfOursWhoseMembersAllLeftWhileItWentWaitsInTheQueue
+{
+    NSDictionary *rig = [self rigWithQueue:@[]];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    id partial = rig[@"partial"];
+    id realmManager = rig[@"mocks"][2];
+    NSMutableArray *completions = rig[@"completions"];
+    OCTMessageAbstract *row = [self queuedFileWithTransferId:@"b1"];
+    row.groupPendingSend = NO;
+    [[[[realmManager stub] ignoringNonObjectArgs] andReturn:row] addGroupMessageWithFileName:[OCMArg any]
+                                                                                    fileSize:0
+                                                                                    filePath:[OCMArg any]
+                                                                                    fileType:0
+                                                                                        chat:[OCMArg any]
+                                                                                      peerId:0
+                                                                                     fileUTI:[OCMArg any]
+                                                                           groupMsgIdHashHex:[OCMArg any]
+                                                                       groupTransferProgress:0];
+    [[[partial stub] ignoringNonObjectArgs] autoDeleteOwnGroupMessage:[OCMArg any] inChat:[OCMArg any] sendEnd:NO];
+    __block NSUInteger wakes = 0;
+    [[[[partial stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        wakes++;
+    }] wakeAwayContactsForGroupFileWithMsgIdHex:[OCMArg any] fileName:[OCMArg any] groupNumber:0];
+
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"members-left.bin"];
+    XCTAssertTrue([[NSMutableData dataWithLength:1000] writeToFile:path atomically:YES]);
+    __block NSUInteger answers = 0;
+    __block NSError *failure = nil;
+    [submanager sendFileAtPath:path toChat:rig[@"chat"] moveToUploads:NO successBlock:^(OCTMessageAbstract *message) {
+        answers++;
+    } failureBlock:^(NSError *error) {
+        answers++;
+        failure = error;
+    }];
+    XCTAssertEqual(completions.count, 1u, @"the file did not go");
+    if (completions.count == 1) {
+        // Its members all left in the middle of it.
+        void (^completion)(BOOL, NSError *) = completions.firstObject;
+        completion(NO, [NSError errorWithDomain:kOCTNgcGroupFileTransferErrorDomain
+                                           code:OCTNgcGroupFileTransferErrorNoMember
+                                       userInfo:nil]);
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.2]];
+
+        XCTAssertTrue(row.groupPendingSend, @"the file is not queued for the group");
+        XCTAssertEqual(row.messageFile.fileType, OCTMessageFileTypeLoading);
+        XCTAssertTrue((row.messageFile.pausedBy & OCTMessageFilePausedByConnection) != 0,
+                      @"its entry does not say it waits for the connection");
+        XCTAssertFalse(row.messageFile.isDelivered, @"a file nobody got was marked sent");
+        XCTAssertEqual(answers, 1u);
+        XCTAssertNil(failure, @"the person was told the file failed");
+        XCTAssertEqual(wakes, 1u, @"the away contacts were not woken");
+    }
+
+    [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+    [partial stopMocking];
+}
+
 - (void)testAFileThatWentIsNotTakenBackByASendThatFailed
 {
     OCTMessageAbstract *held = [self queuedFileWithTransferId:@"a3"];
@@ -861,8 +969,8 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
  * does. toxcore takes every text, into "sent", unless "refusals" names the error code it refuses it with;
  * "passes" counts the passes on the tox queue, "outside" the calls into toxcore made outside one. A text
  * queued is added to "queue", and so is a text stored as sent at once. The file transfer keeps the
- * completion of each send in "completions" instead of sending. Keeps every mock alive: the submanager
- * holds its data source weakly.
+ * completion of each send in "completions" instead of sending, and its progress in "progresses". Keeps
+ * every mock alive: the submanager holds its data source weakly.
  */
 - (NSDictionary *)rigWithQueue:(NSArray<OCTMessageAbstract *> *)messages
 {
@@ -981,10 +1089,14 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     }] addGroupMessageWithText:[OCMArg any] type:0 chat:[OCMArg any] peerId:0 peerName:[OCMArg any] messageId:0];
 
     NSMutableArray *completions = [NSMutableArray new];
+    NSMutableArray *progresses = [NSMutableArray new];
     // KHANDAQ (GRP-24): a queued file goes saying the time of its row (sentAt).
     [[[[transfer stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        void (^__unsafe_unretained progress)(float) = nil;
         void (^__unsafe_unretained completion)(BOOL, NSError *) = nil;
+        [invocation getArgument:&progress atIndex:7];
         [invocation getArgument:&completion atIndex:8];
+        [progresses addObject:progress ? (id)[progress copy] : (id)[NSNull null]];
         [completions addObject:[completion copy]];
     }] sendFileAtPath:[OCMArg any] groupNumber:0 msgIdHex:[OCMArg any] sentAt:0 offered:[OCMArg any]
              progress:[OCMArg any] completion:[OCMArg any]];
@@ -1011,6 +1123,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         @"sent": sent,
         @"refusals": refusals,
         @"completions": completions,
+        @"progresses": progresses,
         @"mocks": @[dataSource, tox, realmManager, transfer, answers],
     };
 }

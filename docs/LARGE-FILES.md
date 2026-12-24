@@ -315,7 +315,13 @@ from zero while the part is there.
     entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent on disk yet: after a
     restart a file goes again from its start. On Android (MED-16, 24.12.2026) a file that waits for a member, all of
     them gone, goes on from the chunk it reached in this run once one is back, after its BEGIN, and a member asks for
-    what it missed; it went again from its start.
+    what it missed; it went again from its start. On iOS (MED-16, 24.12.2026) a file of ours, one of one packet too,
+    stops before its next packet once its group has had no member to send to for 5 s (none confirmed by toxcore but
+    this device, or our own node offline: toxcore keeps the members confirmed for a while after the network goes),
+    and waits in the group's queue, its entry "Waiting for the connection" with its bar and Cancel. Once one is there
+    it goes on from the chunk it reached in this run, after its BEGIN, and a member asks for what it missed. A member
+    away for less than 5 s stops nothing. It went on to nobody, at the pace of one member, to its end, and was marked
+    sent.
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
     24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry

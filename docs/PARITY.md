@@ -1403,6 +1403,18 @@ release. Nothing is listed as tested without a run.
   to Ready). Not used by hand. By hand first: a group file of 205 MiB from Android with the sender's connection cut
   for 90 s and for 3 minutes at its half; its entry "Waiting for the connection" with its bar, then the rest asked
   once the sender is back, and the file whole by its hash.
+- MED-16, a group file of ours that waits for a member on iOS (24.12.2026): unit tests on the simulator (the transfer
+  on a clock of its own: it stops before its next packet once the group has had no member to send to for 5 s, and
+  goes on from the chunk it reached, after its BEGIN, once one is there; a group with nobody from the start; a file of
+  one packet, which waits too and goes whole; a member away for less than 5 s stops nothing; a cancel while it waits
+  ends it cancelled; another file under the same id goes from its start; a queued file that found no member, and a
+  direct send whose members all left, wait with their progress and their mark; the member to send to is a peer
+  toxcore confirmed besides this device, with our own node online). By hand (25.12.2026): a group file of 205 MiB
+  from the iPhone 17 Pro simulator to an Android emulator, the app on Android stopped for 3 minutes at 30 %: toxcore
+  on the iPhone let the member go 57 s after the stop, and 5 s later the file waited for a member, its entry for the
+  connection with its bar; 9 s after the app went on toxcore listed the member again, 3 s later the file went on from
+  the chunk it reached, 2056 of 5818, the member asked for what it missed, and the file came whole by its hash. Not
+  used on an iPhone. By hand first: the same file with the iPhone's network off for a minute at its half.
 - MED-17 on Android (task 14, part 2): JVM unit tests of the cases of a phone in `autoDownload` and of where each path
   asks the rule. Not used by hand. By hand first, under Never and under Wi-Fi only on mobile data: a voice note of a
   person and of a group comes by itself; a sound of 1 MB that is not a voice note, and a file named as a voice note of

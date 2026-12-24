@@ -140,6 +140,14 @@ static BOOL OCTGroupIsReadyToSend(OCTTox *tox, OCTToxGroupNumber groupNumber, in
     return connectionStatus >= 0 && [tox groupPeerCountForGroupNumber:groupNumber error:nil] > 1;
 }
 
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send of a group file of ours ended for want of a member: its
+/// group had nobody to send to for a few seconds (OCTNgcGroupFileTransfer memberToSendToBlock).
+static BOOL OCTGroupFileSendFoundNoMember(NSError *error)
+{
+    return [error.domain isEqualToString:kOCTNgcGroupFileTransferErrorDomain] &&
+           error.code == OCTNgcGroupFileTransferErrorNoMember;
+}
+
 NSString *const kOCTSubmanagerGroupsErrorDomain = @"OCTSubmanagerGroupsErrorDomain";
 
 typedef NS_ENUM(NSInteger, OCTSubmanagerGroupsError) {
@@ -2214,6 +2222,22 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                    message.messageFile.fileType == OCTMessageFileTypeCanceled) {
                                    if (failureBlock) {
                                        failureBlock(sendError);
+                                   }
+                                   return;
+                               }
+
+                               // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its members all left in the middle
+                               // of it: it waits for one, whoever is in the group by the time this runs.
+                               if (OCTGroupFileSendFoundNoMember(sendError)) {
+                                   [self waitForMemberWithGroupFile:message chat:chat];
+                                   dispatch_async(dispatch_get_main_queue(), ^{
+                                       [weakSelf wakeAwayContactsForGroupFileWithMsgIdHex:msgIdHex
+                                                                                 fileName:fileName
+                                                                              groupNumber:groupNumber];
+                                   });
+
+                                   if (successBlock) {
+                                       successBlock(message);
                                    }
                                    return;
                                }
@@ -9331,6 +9355,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
         return count > 1 ? (NSUInteger)(count - 1) : 0;
     };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a packet of a file of ours reaches a member now: our own
+    // node online (UX-1, NET-01: toxcore keeps the members confirmed for a while after the network goes) and a
+    // confirmed peer but this one, as the count above. With none for a few seconds the file waits for one.
+    self.fileTransfer.memberToSendToBlock = ^BOOL (uint32_t groupNumber) {
+        __strong typeof(weakSelf) self = weakSelf;
+        if (! self || ! [self.dataSource managerIsToxConnected]) {
+            return NO;
+        }
+        __block uint32_t count = 0;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            count = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
+        }];
+        return count > 1;
+    };
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members
     // its sender sends with it: the app keeps it, so that text is hidden here. On the main thread.
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of ours over 200 MiB goes as v2 behind its switch,
@@ -12009,6 +12047,29 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return YES;
 }
 
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): our file `message`, whose members all left in the middle of its
+ * send, waits for one: queued for the group with its progress, its entry "Waiting for the connection" with its bar
+ * (OCTMessageFilePausedByConnection, which its next chunk takes away), and it goes on from the chunk it reached once a
+ * member is there (the transfer keeps it). The queue is looked at again shortly, for a member back meanwhile. While
+ * nobody at all was left it went on to nobody to its end, and was marked sent.
+ */
+- (void)waitForMemberWithGroupFile:(OCTMessageAbstract *)message chat:(OCTChat *)chat
+{
+    OCTRealmManager *realm = [self.dataSource managerGetRealmManager];
+
+    [realm updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
+        file.fileType = OCTMessageFileTypeLoading;
+        file.pausedBy |= OCTMessageFilePausedByConnection;
+    }];
+    [realm updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.groupPendingSend = YES;
+        abstract.dateInterval = abstract.dateInterval;
+    }];
+    OCTLogInfo(@"NGC group file of ours waits for a member chat=%@", chat.uniqueIdentifier);
+    [self schedulePendingGroupMessagesFlushForChatUniqueIdentifier:chat.uniqueIdentifier];
+}
+
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat
 {
     if (! chat || chat.isInvalidated) {
@@ -12234,6 +12295,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                  OCTRealmManager *realm = [self.dataSource managerGetRealmManager];
                                  [realm updateObject:messageFile withBlock:^(OCTMessageFile *file) {
                                      file.groupTransferProgress = progress;
+                                     // KHANDAQ (MED-16): it goes on: it waits for a member no more.
+                                     file.pausedBy &= ~OCTMessageFilePausedByConnection;
                                  }];
                              }
                            completion:^(BOOL success, NSError *sendError) {
@@ -12288,6 +12351,13 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                    [realm updateObject:pendingMessage withBlock:^(OCTMessageAbstract *abstract) {
                                        abstract.groupPendingSend = NO;
                                    }];
+                                   return;
+                               }
+
+                               // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its members all left in the middle
+                               // of it: it waits for one, whoever is in the group by the time this runs.
+                               if (OCTGroupFileSendFoundNoMember(sendError)) {
+                                   [self waitForMemberWithGroupFile:pendingMessage chat:chat];
                                    return;
                                }
 

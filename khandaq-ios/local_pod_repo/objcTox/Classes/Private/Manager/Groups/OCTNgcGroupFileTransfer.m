@@ -48,6 +48,12 @@ static const uint64_t kOCTNgcUploadBurstMs = 250;
 static const int64_t kOCTNgcUploadLongestPauseMs = 60 * 60 * 1000;
 // The longest a paced send sleeps in one go, so that a cancel stops it soon.
 static const uint64_t kOCTNgcUploadLongestSleepMs = 50;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours whose group has had no member to send to for this
+// long stops and waits for one (Android's NO_MEMBER_GRACE_MS): a member a moment away, a peer count read between two of
+// toxcore's updates or a link that drops for a second, does not stop it. And how often the group is looked at
+// meanwhile.
+static const uint64_t kOCTNgcNoMemberGraceMs = 5000;
+static const uint64_t kOCTNgcNoMemberLookMs = 500;
 
 static const size_t kOCTNgcMaxFileSize = 36701;
 static const size_t kOCTNgcMaxPacketSize = 37000;
@@ -235,6 +241,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // takes seconds, and a member that hears nothing for a round asks for every chunk it lacks. Guarded by the object.
 @property (nonatomic, assign) BOOL uploadUnderWay;
 @property (nonatomic, assign) NSUInteger chunksHandedOver;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its send ended with OCTNgcGroupFileTransferErrorNoMember: sent
+// again in this run it goes on from chunksHandedOver. Guarded by the object.
+@property (nonatomic, assign) BOOL waitsForMember;
 // KHANDAQ (0.2.57): the BEGIN the file went with: it goes first to a member that asks for the whole file.
 @property (nonatomic, copy) NSData *beginPacket;
 // KHANDAQ (0.2.57): the member the whole file goes to now, alone, for its request (wholeFileQueue), and the chunks still
@@ -972,7 +981,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // goes right after it to the group; the file went whether it goes or not.
     NSData *signature = [self ownFileSignatureOfOffer:packet filePath:filePath groupNumber:groupNumber msgIdHex:msgIdHex];
 
-    if (! [self sendPacedPacket:packet groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to a group with a member only.
+    if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:error] ||
+        ! [self sendPacedPacket:packet groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return NO;
     }
 
@@ -1049,6 +1060,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         noticeHash = [OCTLargeFileRules noticeHashOfText:noticeText];
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send of it that ended for want of a member goes on from the
+    // chunk it reached.
+    const NSUInteger firstChunk = [self chunkToGoOnFromForMsgIdHex:msgIdHex
+                                                          filePath:filePath
+                                                       groupNumber:groupNumber
+                                                          fileSize:fileSize
+                                                           version:version];
+
     // KHANDAQ (#15): remember this send so we can re-serve chunks a receiver NACKs for.
     OCTNgcSentChunkedFile *sentContext = [self sentContextOfFileAtPath:filePath
                                                           groupNumber:groupNumber
@@ -1062,11 +1081,31 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     const int totalChunks = sentContext.totalChunks;
     NSData *beginPacket = sentContext.beginPacket;
     sentContext.uploadUnderWay = YES;
+    // The chunks before it went to the members that were there (a request of one is answered for them meanwhile).
+    sentContext.chunksHandedOver = MIN(firstChunk, (NSUInteger)totalChunks);
     BOOL (^endUpload)(BOOL) = ^BOOL (BOOL sent) {
         @synchronized (sentContext) {
             sentContext.uploadUnderWay = NO;
         }
         return sent;
+    };
+    // KHANDAQ (MED-16): its group had no member (awaitMemberOfGroupNumber:msgIdHex:error:): it stops where it is and
+    // waits for one; or it was cancelled meanwhile.
+    BOOL (^endWithoutMember)(NSError *) = ^BOOL (NSError *why) {
+        if ([why.domain isEqualToString:kOCTNgcGroupFileTransferErrorDomain] &&
+            why.code == OCTNgcGroupFileTransferErrorNoMember) {
+            NSUInteger reached = 0;
+            @synchronized (sentContext) {
+                sentContext.waitsForMember = YES;
+                reached = sentContext.chunksHandedOver;
+            }
+            OCTLogInfo(@"NGC group file %@ waits for a member of group %u at chunk %lu of %d",
+                       OCTNgcShortMsgId(msgIdHex), groupNumber, (unsigned long)reached, totalChunks);
+        }
+        if (error) {
+            *error = why;
+        }
+        return endUpload(NO);
     };
     [self keepSentContext:sentContext msgIdHex:msgIdHex];
 
@@ -1074,6 +1113,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // BEGIN goes (the file is read for its hash), goes right after it to the group; the file goes whether it goes or not.
     NSData *signature = [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
 
+    NSError *noMember = nil;
+    if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
+        return endWithoutMember(noMember);
+    }
     if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return endUpload(NO);
     }
@@ -1115,7 +1158,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return endUpload(NO);
     }
 
-    for (int chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+    if (firstChunk > 0) {
+        OCTLogInfo(@"NGC group file %@ goes on from chunk %lu of %d", OCTNgcShortMsgId(msgIdHex),
+                   (unsigned long)firstChunk, totalChunks);
+    }
+
+    for (int chunkIndex = (int)MIN(firstChunk, (NSUInteger)totalChunks); chunkIndex < totalChunks; chunkIndex++) {
         uint64_t offset = (uint64_t)chunkIndex * kOCTNgcChunkPayloadMax;
         NSUInteger toRead = (NSUInteger)MIN(kOCTNgcChunkPayloadMax, fileSize - offset);
         [handle seekToFileOffset:offset];
@@ -1135,6 +1183,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self appendU32BE:(uint32_t)payload.length toData:chunkPacket];
         [chunkPacket appendData:payload];
 
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to a group with a member only. With none it went on to
+        // nobody, at the pace of one member, to its end, and was marked sent.
+        if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
+            [handle closeFile];
+            return endWithoutMember(noMember);
+        }
         // KHANDAQ (0.2.57): at the pace, so a member's send array never fills.
         if (! [self sendPacedPacket:chunkPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
             [handle closeFile];
@@ -1163,6 +1217,65 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     [handle closeFile];
     return endUpload(YES);
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): YES once the group of the file of ours `msgIdHex` has a member to
+ * send to (memberToSendToBlock), at once or within kOCTNgcNoMemberGraceMs; NO, with
+ * OCTNgcGroupFileTransferErrorNoMember, when it has none for that long, and with the error "cancelled" once the file is
+ * cancelled meanwhile.
+ */
+- (BOOL)awaitMemberOfGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex error:(NSError **)error
+{
+    BOOL (^member)(uint32_t) = self.memberToSendToBlock;
+
+    if (! member || member(groupNumber)) {
+        return YES;
+    }
+
+    const uint64_t since = self.nowMsBlock();
+    while (YES) {
+        if ([self isSendCancelledForMsgIdHex:msgIdHex]) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorCancelled reason:@"Transfer cancelled"];
+            return NO;
+        }
+        const uint64_t now = self.nowMsBlock();
+        if (now >= since && now - since >= kOCTNgcNoMemberGraceMs) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorNoMember reason:@"No member to send to"];
+            return NO;
+        }
+        self.sleepMsBlock(kOCTNgcNoMemberLookMs);
+        if (member(groupNumber)) {
+            return YES;
+        }
+    }
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunk a send of the file of ours `msgIdHex` goes on from: the
+ * one its send before in this run reached, when that send ended for want of a member (waitsForMember) with the same
+ * file to the same group; 0 for any other. A restart forgets it: the file goes from its start then.
+ */
+- (NSUInteger)chunkToGoOnFromForMsgIdHex:(NSString *)msgIdHex
+                                filePath:(NSString *)filePath
+                             groupNumber:(uint32_t)groupNumber
+                                fileSize:(uint64_t)fileSize
+                                 version:(uint8_t)version
+{
+    OCTNgcSentChunkedFile *before = nil;
+    @synchronized (self.sentChunkedFiles) {
+        before = self.sentChunkedFiles[msgIdHex.lowercaseString];
+    }
+
+    if (! before) {
+        return 0;
+    }
+
+    @synchronized (before) {
+        const BOOL same = before.groupNumber == groupNumber && before.fileSize == fileSize &&
+                          before.version == version && [before.filePath isEqualToString:filePath];
+        return (before.waitsForMember && same) ? before.chunksHandedOver : 0;
+    }
 }
 
 /**

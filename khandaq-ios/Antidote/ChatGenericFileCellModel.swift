@@ -23,11 +23,11 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
         return (cutByConnection && !(outgoing && offered)) ? .waitingConnection : .waitingConfirmation
     }
 
-    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the state of a group file under way. A member's whose sender
-    /// is not in the group (`cutByConnection`, OCTMessageFilePausedByConnection) waits for them with its bar and goes
-    /// on by itself once they are back; ours never waits so.
-    static func groupLoadingState(cutByConnection: Bool, outgoing: Bool) -> State {
-        return (cutByConnection && !outgoing) ? .waitingConnection : .loading
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the state of a group file under way. One whose other end is not
+    /// in the group (`cutByConnection`, OCTMessageFilePausedByConnection) waits for it with its bar and goes on by
+    /// itself once it is back: a member's whose sender left, and ours whose members all left in the middle of its send.
+    static func groupLoadingState(cutByConnection: Bool) -> State {
+        return cutByConnection ? .waitingConnection : .loading
     }
 
     var state: State = .waitingConfirmation

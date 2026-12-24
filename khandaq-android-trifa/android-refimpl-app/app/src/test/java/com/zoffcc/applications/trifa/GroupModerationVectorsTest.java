@@ -876,4 +876,59 @@ public class GroupModerationVectorsTest
                                                           flag(c, "listed"), role(text(c, "targetRole"))));
         }
     }
+
+    /**
+     * Rule 43 on the member's sheet and page (AirGroupMemberChoices.sheet): Ban, or Unban in its place, for each case
+     * of the member menu, and neither where the case has none.
+     */
+    @Test
+    public void the_members_sheet_offers_ban_or_unban_as_the_menu_cases_say()
+    {
+        for (final JsonElement e : family("menu"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String id = c.get("id").getAsString();
+            final AirGroupMemberChoices.Member m = new AirGroupMemberChoices.Member();
+            m.self = flag(c, "self");
+            m.banned = flag(c, "banned");
+            m.connected = flag(c, "connected");
+            m.key = flag(c, "keyKnown");
+            m.listed = flag(c, "listed");
+            m.role = role(text(c, "targetRole"));
+            m.selfRole = role(text(c, "ourRole"));
+            final List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(m);
+            final String expect = text(c, "expect");
+            assertEquals(id, GroupModerationRules.ITEM_BAN.equals(expect),
+                         choices.contains(AirGroupMemberChoices.Choice.BAN));
+            assertEquals(id, GroupModerationRules.ITEM_UNBAN.equals(expect),
+                         choices.contains(AirGroupMemberChoices.Choice.UNBAN));
+        }
+    }
+
+    /**
+     * Rule 52 on the member's sheet and page: Make moderator or Make member of the founder for each case of the word,
+     * and neither where the case has none. The word stands once it is "you are my admin" and its contact said yes.
+     */
+    @Test
+    public void the_members_sheet_offers_the_founders_items_as_the_word_cases_say()
+    {
+        for (final JsonElement e : family("word"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String id = c.get("id").getAsString();
+            final AirGroupMemberChoices.Member m = new AirGroupMemberChoices.Member();
+            m.founderWord = c.get("admin").getAsInt() == 1 && "yes".equals(c.get("proof").getAsString());
+            m.connected = true;
+            m.self = flag(c, "self");
+            m.listed = flag(c, "listed");
+            m.role = role(text(c, "targetRole"));
+            m.selfRole = role(text(c, "ourRole"));
+            final List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(m);
+            final String expect = text(c, "expect");
+            assertEquals(id, GroupModerationRules.ITEM_MAKE_MODERATOR.equals(expect),
+                         choices.contains(AirGroupMemberChoices.Choice.FOUNDER_MAKE_MODERATOR));
+            assertEquals(id, GroupModerationRules.ITEM_MAKE_MEMBER.equals(expect),
+                         choices.contains(AirGroupMemberChoices.Choice.FOUNDER_MAKE_MEMBER));
+        }
+    }
 }

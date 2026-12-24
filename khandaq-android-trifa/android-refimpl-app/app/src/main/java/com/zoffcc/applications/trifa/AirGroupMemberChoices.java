@@ -36,7 +36,13 @@ final class AirGroupMemberChoices
         /** The member's own screen: their key in full and how this phone reaches them. */
         DETAILS,
         /** What an automated test client in a public group is. */
-        BOT_INFO
+        BOT_INFO,
+        /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): Ban, and Unban for a key banned here. */
+        BAN,
+        UNBAN,
+        /** KHANDAQ (GRP-33, rule 52): the founder's Make moderator and Make member, asked of its contact. */
+        FOUNDER_MAKE_MODERATOR,
+        FOUNDER_MAKE_MEMBER
     }
 
     /** What the menu of a member reads of them (GROUP-SETTINGS.md section 7, the fields of a {@code menu} case). */
@@ -66,6 +72,12 @@ final class AirGroupMemberChoices
         /** Their role and ours, as the group screens show them; ROLE_UNKNOWN while not known. */
         int role = AirGroupModel.ROLE_UNKNOWN;
         int selfRole = AirGroupModel.ROLE_UNKNOWN;
+        /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): the group is connected. */
+        boolean connected;
+        /** Their key is banned here. */
+        boolean banned;
+        /** KHANDAQ (GRP-33, rule 52): the founder's word stands for the group (GroupFounderWord.stands). */
+        boolean founderWord;
     }
 
     private AirGroupMemberChoices()
@@ -181,6 +193,12 @@ final class AirGroupMemberChoices
             default:
                 return Choice.KICK;
         }
+    }
+
+    /** KHANDAQ (GRP-33, rule 52): the role that the founder is asked to give. A skeleton. */
+    static int founderRole(final Choice choice)
+    {
+        throw new UnsupportedOperationException("rule 52 is not here yet");
     }
 
     /** The change of role or the removal behind a choice; null for every other choice. */

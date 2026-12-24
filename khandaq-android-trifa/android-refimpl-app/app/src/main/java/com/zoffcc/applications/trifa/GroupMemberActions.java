@@ -184,6 +184,13 @@ final class GroupMemberActions
         sheet.show();
     }
 
+    /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 52): what the founder's answer comes to. A skeleton. */
+    static String founderWords(final Context context, final GroupFounderWord.Outcome outcome, final int role,
+                               final String display_name)
+    {
+        throw new UnsupportedOperationException("rule 52 is not here yet");
+    }
+
     /** The words of a choice, on the sheet and on the member's own screen. */
     @StringRes
     static int choiceLabel(final AirGroupMemberChoices.Choice choice)

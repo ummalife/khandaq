@@ -359,6 +359,20 @@ final class GroupModeration
                ? R.string.air_group_moderation_banned : otherwise;
     }
 
+    /** What the sheet and the member's menu read of a group now (rules 1, 6 and 43). A skeleton. */
+    static final class Here
+    {
+        final String groupId = "";
+        final boolean connected = false;
+        final int selfRole = GroupModerationRules.ROLE_NONE;
+    }
+
+    @Nullable
+    static Here here(@Nullable final String groupId)
+    {
+        throw new UnsupportedOperationException("rule 6 is not here yet");
+    }
+
     /** Whether a member's key is banned here (rule 11). */
     static boolean banned(@Nullable final String groupId, @Nullable final String key)
     {

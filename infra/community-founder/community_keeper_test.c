@@ -1238,6 +1238,77 @@ static void case_lines_of_what_is_dropped_are_counted(void)
     check(lines_with("entries from 21212121 dropped: role") == 21, "no line again in the next hour");
 }
 
+/* --- places that the cases above leave unheld --- */
+
+static void case_a_line_longer_than_an_entry_is_ignored(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x21, NOW - 100);
+    const Mod_Entry longer = entry_of(MOD_BAN, 0x22, NOW - 50);
+    char hex[2][KEEPER_LINE_LEN + 1];
+    bin_to_hex(ban.raw, MOD_ENTRY_SIZE, hex[0]);
+    bin_to_hex(longer.raw, MOD_ENTRY_SIZE, hex[1]);
+    static char text[2 * (KEEPER_LINE_LEN + 4)];
+    snprintf(text, sizeof text, "%s\n%s00\n", hex[0], hex[1]);
+    file_text(text);
+    start();
+    check(keeper_held(&keeper) == 1, "held %zu, not the one line of an entry's length", keeper_held(&keeper));
+    check(!mod_store_banned(&keeper.store, key_of(0x22)), "an entry with two more digits after it is held");
+    check(logged("moderation.txt: 1 line(s) ignored, not an entry"), "no line of the longer line ignored");
+}
+
+static void case_the_role_kept_from_a_packet(void)
+{
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    World_Peer *m2 = add_peer(0x12, MOD_ROLE_MODERATOR);
+    /* No join of m2 was seen: what the keeper keeps of its role comes from its packet (rule 1). */
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x29, NOW);
+    send_entries(m2, MOD_FLAG_CHANGE, &ban, 1);
+    m2->here = false;
+    const Mod_Entry of_m2 = entry_of(MOD_BAN, 0x12, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &of_m2, 1);
+    check(keeper_held(&keeper) == 1, "held %zu, not the one of the moderator gone", keeper_held(&keeper));
+    check(!mod_store_banned(&keeper.store, key_of(0x12)), "a moderator gone, seen by its packet, is banned");
+    check(logged("entries from 11111111: none of 1 taken; not taken: moderator"),
+          "a moderator gone is not one by the role kept from its packet");
+}
+
+static void case_the_role_kept_from_a_change(void)
+{
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    World_Peer *u1 = add_peer(0x21, MOD_ROLE_USER);
+    keeper_peer_joined(&keeper, u1->id);
+    /* Made moderator after its join, then gone: the role kept is the one it was given (rule 1). */
+    u1->role = MOD_ROLE_MODERATOR;
+    keeper_role_changed(&keeper, u1->id, MOD_ROLE_MODERATOR);
+    u1->here = false;
+    const Mod_Entry of_u1 = entry_of(MOD_BAN, 0x21, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &of_u1, 1);
+    check(keeper_held(&keeper) == 0, "held %zu, not 0", keeper_held(&keeper));
+    check(logged("entries from 11111111: none of 1 taken; not taken: moderator"),
+          "one made moderator and gone is not one by the role kept from the change");
+}
+
+static void case_the_hour_counts_asks_drops_and_what_is_not_taken(void)
+{
+    start();
+    keeper_self_joined(&keeper);
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    uint8_t d1[MOD_DIGEST_SIZE];
+    some_digest(0xD1, d1);
+    send_state(m1, MOD_STATE_STATE, 1, d1);
+    const Mod_Entry of_founder = entry_of(MOD_BAN, 0xF0, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &of_founder, 1);
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    const size_t len = mod_entries_packet(packet, MOD_FLAG_CHANGE, &of_founder, 1);
+    keeper_packet(&keeper, m1->id, packet, len - 1);
+    keeper_hour(&keeper);
+    check(logged("moderation, last hour: taken 0, not taken 1, packets dropped 1, states 0, asks 1, answers 0, "
+                 "removed at a join 0; held 0"),
+          "the line of the hour does not count the ask, the packet dropped and the entry not taken");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -1285,6 +1356,10 @@ static const Case CASES[] = {
     {"no-ban-for-a-key-not-banned", case_no_ban_for_a_key_not_banned},
     {"the-line-of-the-hour", case_the_line_of_the_hour},
     {"lines-of-what-is-dropped-are-counted", case_lines_of_what_is_dropped_are_counted},
+    {"a-line-longer-than-an-entry-is-ignored", case_a_line_longer_than_an_entry_is_ignored},
+    {"the-role-kept-from-a-packet", case_the_role_kept_from_a_packet},
+    {"the-role-kept-from-a-change", case_the_role_kept_from_a_change},
+    {"the-hour-counts-asks-drops-and-what-is-not-taken", case_the_hour_counts_asks_drops_and_what_is_not_taken},
 };
 
 int main(void)

@@ -689,7 +689,9 @@ def edit_read_cases():
          "packets": [v2(0, 2, b"one "), v2(0, 2, b"two ", time_=later), v2(1, 2, b"done", time_=later),
                      v2(1, 2, b"done")], "edits": 2},
         {"name": "v05", "why": "no count", "packets": [v2(0, 0, b"x")], "edits": 0},
-        {"name": "v06", "why": "more than 16 packets", "packets": [v2(0, 17, b"x")], "edits": 0},
+        # All 17 of them: a receiver that took a count of 17 would put them together, and show it.
+        {"name": "v06", "why": "more than 16 packets, all of them sent",
+         "packets": [v2(index, 17, b"x") for index in range(17)], "edits": 0},
         {"name": "v07", "why": "an index past the count", "packets": [v2(1, 1, b"x")], "edits": 0},
         {"name": "v08", "why": "an empty slice", "packets": [v2(0, 1, b"")], "edits": 0},
         {"name": "v09", "why": "a count that differs from the first packet's is dropped",

@@ -542,7 +542,8 @@
 
 "media_send_remove" = "حذف";
 
-"media_send_reorder_hint" = "برای تغییر ترتیب بکشید";
+"media_album_move_earlier" = "انتقال به قبل";
+"media_album_move_later" = "انتقال به بعد";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

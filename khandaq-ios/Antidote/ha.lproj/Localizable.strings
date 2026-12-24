@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Cire";
 
-"media_send_reorder_hint" = "Ja don canza tsari";
+"media_album_move_earlier" = "Matsar zuwa gaba";
+"media_album_move_later" = "Matsar zuwa baya";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

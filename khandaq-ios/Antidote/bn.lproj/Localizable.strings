@@ -542,7 +542,8 @@
 
 "media_send_remove" = "সরান";
 
-"media_send_reorder_hint" = "ক্রম বদলাতে টেনে আনুন";
+"media_album_move_earlier" = "আগে সরান";
+"media_album_move_later" = "পরে সরান";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

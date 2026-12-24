@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Прибрати";
 
-"media_send_reorder_hint" = "Перетягніть, щоб змінити порядок";
+"media_album_move_earlier" = "Перемістити раніше";
+"media_album_move_later" = "Перемістити пізніше";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

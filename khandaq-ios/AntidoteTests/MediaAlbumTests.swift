@@ -596,7 +596,8 @@ final class MediaAlbumMenuTests: XCTestCase {
     func testTheItemsOfTheAlbumAreWordedInEachLanguage() throws {
         let keys = ["media_album_copy_caption", "media_album_save_all", "media_album_download_all", "media_album_counter_format",
                     "media_album_group_switch", "media_album_limit", "media_album_caption_too_long", "media_send_remove",
-                    "media_send_reorder_hint", "media_send_summary_format", "media_send_chosen_format",
+                    "media_album_move_earlier", "media_album_move_later", "media_send_summary_format",
+                    "media_send_chosen_format",
                     "media_album_sending_format", "media_album_received_format", "media_album_not_sent_format"]
         let english = try strings("en")
         for language in ["en", "ru", "ar", "zh"] {
@@ -2017,6 +2018,327 @@ final class MediaAlbumPreviewTests: XCTestCase {
             return button
         }
         return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}
+
+// MARK: - Move earlier and Move later
+
+/// KHANDAQ (accessibility A-14, WCAG 2.5.7, as Android's MediaStripSpokenTest and MediaPreviewMovesTest): a
+/// thumbnail of the preview's strip says its kind and its place and moves by its actions, Move earlier and Move later,
+/// VoiceOver's focus going with the one moved; Move earlier and Move later at the sides of the strip move the item on
+/// screen, its new place said once with VoiceOver on, the focus left on the button. What the preview tells VoiceOver is
+/// heard through MediaSendPreviewController.post; where VoiceOver's focus stands and whether VoiceOver runs, the test
+/// says.
+final class MediaPreviewMovesTests: XCTestCase {
+    private var window: UIWindow?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var isFocusedBefore: ((UIView) -> Bool)?
+    private var voiceOverBefore: (() -> Bool)?
+    private var videos: [URL] = []
+    /// What the preview told VoiceOver: each notification and its argument.
+    private var sent: [(notification: UIAccessibilityNotifications, argument: AnyObject?)] = []
+    /// The element VoiceOver's focus stands on, as the preview asks it.
+    private var focus: UIView?
+    private var voiceOver = false
+
+    override func setUp() {
+        super.setUp()
+        postBefore = MediaSendPreviewController.post
+        isFocusedBefore = MediaSendPreviewController.isFocused
+        voiceOverBefore = MediaSendPreviewController.voiceOverRunning
+        sent = []
+        focus = nil
+        voiceOver = false
+        MediaSendPreviewController.post = { [weak self] notification, argument in
+            self?.sent.append((notification, argument as AnyObject?))
+        }
+        MediaSendPreviewController.isFocused = { [weak self] view in
+            return self?.focus === view
+        }
+        MediaSendPreviewController.voiceOverRunning = { [weak self] in
+            return self?.voiceOver == true
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            MediaSendPreviewController.post = post
+        }
+        if let isFocused = isFocusedBefore {
+            MediaSendPreviewController.isFocused = isFocused
+        }
+        if let running = voiceOverBefore {
+            MediaSendPreviewController.voiceOverRunning = running
+        }
+        window?.isHidden = true
+        window = nil
+        videos.forEach { try? FileManager.default.removeItem(at: $0) }
+        super.tearDown()
+    }
+
+    /// A thumbnail says its kind and its place, "Photo, 2 of 3", the one on screen selected; Move earlier and Move
+    /// later are its actions, none past an end, in place of the words of a drag. An action moves it as a drag does: the
+    /// item on screen stays on screen, and every thumbnail says its new place. With VoiceOver's focus elsewhere nothing
+    /// is told.
+    func testTheThumbnailsSayTheirKindAndPlaceAndMoveByTheirActions() throws {
+        let preview = try self.preview(["a", "v", "c"])
+        let expected: [(words: String, actions: [String])] = [
+            (photoWords(place(1, of: 3)), [later]),
+            (videoWords(place(2, of: 3)), [earlier, later]),
+            (photoWords(place(3, of: 3)), [earlier]),
+        ]
+        for (index, one) in expected.enumerated() {
+            let cell = try thumbnail(index, of: preview)
+            XCTAssertEqual(cell.accessibilityLabel, one.words, "thumbnail \(index + 1)")
+            XCTAssertNil(cell.accessibilityHint, "thumbnail \(index + 1) still says the words of a drag")
+            XCTAssertEqual(actionNames(of: cell), one.actions, "thumbnail \(index + 1)")
+            XCTAssertTrue(cell.accessibilityTraits & UIAccessibilityTraitButton != 0,
+                          "thumbnail \(index + 1) is no button")
+            XCTAssertEqual(cell.accessibilityTraits & UIAccessibilityTraitSelected != 0, index == 0,
+                           "thumbnail \(index + 1): selected only while on screen")
+        }
+
+        XCTAssertTrue(perform(later, on: try thumbnail(0, of: preview)), "Move later did nothing")
+        XCTAssertEqual(names(preview), ["v", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1, "the item on screen did not stay on screen")
+        let moved = try thumbnail(1, of: preview)
+        XCTAssertEqual(moved.accessibilityLabel, photoWords(place(2, of: 3)),
+                       "the thumbnail moved does not say its new place")
+        XCTAssertTrue(moved.accessibilityTraits & UIAccessibilityTraitSelected != 0,
+                      "the item on screen is not selected")
+        XCTAssertEqual(try thumbnail(0, of: preview).accessibilityLabel, videoWords(place(1, of: 3)))
+        XCTAssertEqual(actionNames(of: try thumbnail(0, of: preview)), [later])
+        XCTAssertEqual(actionNames(of: moved), [earlier, later])
+
+        XCTAssertTrue(perform(earlier, on: try thumbnail(2, of: preview)), "Move earlier did nothing")
+        XCTAssertEqual(names(preview), ["v", "c", "a"])
+        XCTAssertEqual(preview.currentIndex, 2, "the item on screen did not stay on screen")
+        XCTAssertEqual(try thumbnail(2, of: preview).accessibilityLabel, photoWords(place(3, of: 3)))
+        XCTAssertTrue(sent.isEmpty, "a move with VoiceOver's focus elsewhere told VoiceOver: \(sent)")
+    }
+
+    /// The thumbnail moved by its action keeps VoiceOver's focus: a layout change names it at its new place, where it
+    /// says its words, and nothing else is told; a thumbnail moved with the focus on another moves no focus.
+    func testAThumbnailMovedByItsActionKeepsVoiceOversFocus() throws {
+        voiceOver = true
+        let preview = try self.preview(["a", "b", "c", "d"])
+        let first = try thumbnail(0, of: preview)
+        focus = first
+        XCTAssertTrue(perform(later, on: first), "Move later did nothing")
+        XCTAssertEqual(names(preview), ["b", "a", "c", "d"])
+        let moved = try thumbnail(1, of: preview)
+        XCTAssertEqual(moved.accessibilityLabel, photoWords(place(2, of: 4)))
+        XCTAssertEqual(sent.count, 1, "not one change told: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityLayoutChangedNotification, "the focus was not moved")
+        XCTAssertTrue(sent.first?.argument === moved, "the focus did not go with the thumbnail moved")
+
+        sent = []
+        focus = moved
+        XCTAssertTrue(perform(earlier, on: try thumbnail(3, of: preview)), "Move earlier did nothing")
+        XCTAssertEqual(names(preview), ["b", "a", "d", "c"])
+        XCTAssertTrue(sent.isEmpty, "a thumbnail moved with the focus on another moved the focus: \(sent)")
+    }
+
+    /// Move earlier and Move later stand at the sides of the strip, in its row and no higher than it, a finger's target
+    /// each, with their arrows, named with the words of the thumbnails' actions. A tap moves the item on screen one
+    /// place: it stays on screen, the ring and the places follow it, and so do the buttons, each off and dimmed at its
+    /// end and still an element for VoiceOver. Without VoiceOver nothing is told.
+    func testMoveEarlierAndLaterAtTheSidesMoveTheItemOnScreen() throws {
+        let preview = try self.preview(["a", "b", "c"])
+        let strip = try self.strip(of: preview)
+        let earlierButton = try button("media.preview.earlier", of: preview)
+        let laterButton = try button("media.preview.later", of: preview)
+        XCTAssertEqual(earlierButton.accessibilityLabel, earlier)
+        XCTAssertEqual(laterButton.accessibilityLabel, later)
+        for button in [earlierButton, laterButton] {
+            XCTAssertFalse(button.isHidden, "\(button.accessibilityLabel ?? "") does not show")
+            XCTAssertEqual(button.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+            XCTAssertEqual(button.frame.midY, strip.frame.midY, accuracy: 0.5, "a button out of the strip's row")
+            XCTAssertLessThanOrEqual(button.frame.height, strip.frame.height, "the row is higher than the strip")
+            XCTAssertNotNil(button.image(for: .normal), "a button with no arrow")
+        }
+        XCTAssertLessThanOrEqual(earlierButton.frame.maxX, strip.frame.minX, "Move earlier is not before the strip")
+        XCTAssertGreaterThanOrEqual(laterButton.frame.minX, strip.frame.maxX, "Move later is not after the strip")
+
+        XCTAssertFalse(earlierButton.isEnabled, "Move earlier is on for the first item")
+        XCTAssertEqual(earlierButton.alpha, 0.4, accuracy: 0.01, "Move earlier off is not dimmed")
+        XCTAssertTrue(laterButton.isEnabled)
+        XCTAssertEqual(laterButton.alpha, 1)
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1, "the item on screen did not stay on screen")
+        XCTAssertTrue(earlierButton.isEnabled && laterButton.isEnabled)
+        let ring = try thumbnail(1, of: preview)
+        XCTAssertTrue(ring.accessibilityTraits & UIAccessibilityTraitSelected != 0, "the ring did not follow the item")
+        XCTAssertEqual(ring.accessibilityLabel, photoWords(place(2, of: 3)))
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "c", "a"])
+        XCTAssertEqual(preview.currentIndex, 2)
+        XCTAssertFalse(laterButton.isEnabled, "Move later is on at the end")
+        XCTAssertEqual(laterButton.alpha, 0.4, accuracy: 0.01, "Move later off is not dimmed")
+        XCTAssertTrue(laterButton.isAccessibilityElement && !laterButton.isHidden,
+                      "VoiceOver loses the button that is off")
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "c", "a"], "Move later moved past the end")
+        earlierButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertTrue(sent.isEmpty, "a move without VoiceOver told VoiceOver: \(sent)")
+    }
+
+    /// With VoiceOver on, the new place of the item on screen is said once each move, after what VoiceOver says, in the
+    /// words a thumbnail says its place with ("2 of 3"); VoiceOver's focus stays on the button, also at the end, where
+    /// a tap on the button off says nothing.
+    func testWithVoiceOverTheNewPlaceIsSaidOnceAndTheFocusStaysOnTheButton() throws {
+        voiceOver = true
+        let preview = try self.preview(["a", "b", "c"])
+        let laterButton = try button("media.preview.later", of: preview)
+        focus = laterButton
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 1, "not one word told: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityAnnouncementNotification)
+        let words = try XCTUnwrap(sent.first?.argument as? NSAttributedString, "the words do not wait for VoiceOver")
+        XCTAssertEqual(words.string, place(2, of: 3))
+        XCTAssertTrue(words.isEqual(to: TheirVideosAskedFor.queued(words.string)),
+                      "the words do not wait for what VoiceOver says")
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.map { ($0.argument as? NSAttributedString)?.string ?? "" },
+                       [place(2, of: 3), place(3, of: 3)])
+        XCTAssertEqual(sent.map { $0.notification }, [UIAccessibilityAnnouncementNotification,
+                                                      UIAccessibilityAnnouncementNotification],
+                       "VoiceOver's focus was moved off the button")
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 2, "Move later off at the end told VoiceOver: \(sent)")
+    }
+
+    /// With one item neither button shows, and with two they do; right to left Move earlier stands at the right, where
+    /// the strip starts, and both arrows turn.
+    func testWithOneItemNeitherShowsAndRightToLeftTheyStandMirrored() throws {
+        let preview = try self.preview(["a"])
+        let earlierButton = try button("media.preview.earlier", of: preview)
+        let laterButton = try button("media.preview.later", of: preview)
+        XCTAssertTrue(earlierButton.isHidden && laterButton.isHidden, "a button shows for one item")
+
+        preview.appendItems([.image(photo(), fileName: "b")])
+        preview.view.layoutIfNeeded()
+        XCTAssertFalse(earlierButton.isHidden || laterButton.isHidden, "the buttons do not show for two items")
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertTrue(earlierButton.isEnabled)
+        XCTAssertFalse(laterButton.isEnabled)
+        XCTAssertLessThan(earlierButton.frame.minX, laterButton.frame.minX)
+        let leftToRight = arrows(of: [earlierButton, laterButton])
+
+        forceRightToLeft(preview.view)
+        preview.view.setNeedsLayout()
+        preview.view.layoutIfNeeded()
+        XCTAssertGreaterThan(earlierButton.frame.minX, laterButton.frame.minX,
+                             "Move earlier does not stand where the strip starts right to left")
+        let rightToLeft = arrows(of: [earlierButton, laterButton])
+        XCTAssertNotNil(rightToLeft[0])
+        XCTAssertNotEqual(rightToLeft[0], leftToRight[0], "the arrow of Move earlier does not turn right to left")
+        XCTAssertNotEqual(rightToLeft[1], leftToRight[1], "the arrow of Move later does not turn right to left")
+
+        preview.removeItem(at: 0)
+        XCTAssertTrue(earlierButton.isHidden && laterButton.isHidden, "a button shows for the one item left")
+    }
+
+    private var earlier: String {
+        return String(localized: "media_album_move_earlier")
+    }
+
+    private var later: String {
+        return String(localized: "media_album_move_later")
+    }
+
+    private func place(_ place: Int, of count: Int) -> String {
+        return String(localized: "media_album_counter_format", place, count)
+    }
+
+    private func photoWords(_ place: String) -> String {
+        return String(localized: "media_label_photo") + SpokenJoin.current.parts + place
+    }
+
+    private func videoWords(_ place: String) -> String {
+        return String(localized: "media_label_video") + SpokenJoin.current.parts + place
+    }
+
+    /// A preview of an album on the screen of a phone, one item a name: a video for a name that starts with "v", a
+    /// photo for any other.
+    private func preview(_ names: [String]) throws -> MediaSendPreviewController {
+        var items: [MediaSendPreviewItem] = []
+        for name in names {
+            guard name.hasPrefix("v") else {
+                items.append(.image(photo(), fileName: name))
+                continue
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("moves-\(UUID().uuidString).mov")
+            try Data([0]).write(to: url)
+            videos.append(url)
+            items.append(.video(url, fileName: name))
+        }
+        let preview = MediaSendPreviewController(items: items, maxItemCount: ChatInputViewManager.mediaPerSendLimit,
+                                                 offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = preview
+        window.isHidden = false
+        preview.view.frame = window.bounds
+        self.window = window
+        preview.view.layoutIfNeeded()
+        try strip(of: preview).layoutIfNeeded()
+        return preview
+    }
+
+    private func strip(of preview: MediaSendPreviewController) throws -> UICollectionView {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "media.preview.strip" }, "no strip")
+    }
+
+    private func button(_ identifier: String, of preview: MediaSendPreviewController) throws -> UIButton {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UIButton }
+            .first { $0.accessibilityIdentifier == identifier }, "no button \(identifier)")
+    }
+
+    /// The thumbnail at `index` as the strip lays it out now.
+    private func thumbnail(_ index: Int, of preview: MediaSendPreviewController) throws -> UICollectionViewCell {
+        let strip = try self.strip(of: preview)
+        strip.layoutIfNeeded()
+        return try XCTUnwrap(strip.cellForItem(at: IndexPath(item: index, section: 0)), "no thumbnail \(index + 1)")
+    }
+
+    /// The arrows of `buttons`, drawn as PNG.
+    private func arrows(of buttons: [UIButton]) -> [Data?] {
+        return buttons.map { $0.image(for: .normal).flatMap { UIImagePNGRepresentation($0) } }
+    }
+
+    private func actionNames(of cell: UIView) -> [String] {
+        return (cell.accessibilityCustomActions ?? []).map { $0.name }
+    }
+
+    /// The action `name` of `cell` done as VoiceOver does it; false when it has none so named.
+    private func perform(_ name: String, on cell: UIView) -> Bool {
+        guard let action = cell.accessibilityCustomActions?.first(where: { $0.name == name }),
+              let handler = action.actionHandler else {
+            return false
+        }
+        return handler(action)
+    }
+
+    private func names(_ preview: MediaSendPreviewController) -> [String] {
+        return preview.items.map { item in
+            switch item {
+                case .image(_, let name), .video(_, let name):
+                    return name ?? ""
+            }
+        }
+    }
+
+    private func forceRightToLeft(_ view: UIView) {
+        view.semanticContentAttribute = .forceRightToLeft
+        view.subviews.forEach { forceRightToLeft($0) }
     }
 }
 

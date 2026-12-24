@@ -542,7 +542,8 @@
 
 "media_send_remove" = "هٽايو";
 
-"media_send_reorder_hint" = "ترتيب بدلائڻ لاءِ ڇڪيو";
+"media_album_move_earlier" = "اڳئين جاءِ تي آڻيو";
+"media_album_move_later" = "ايندڙ جاءِ تي آڻيو";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

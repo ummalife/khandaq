@@ -542,7 +542,8 @@
 
 "media_send_remove" = "چىقىرىۋېتىش";
 
-"media_send_reorder_hint" = "تەرتىپنى ئۆزگەرتىش ئۈچۈن سۆرەڭ";
+"media_album_move_earlier" = "ئالدىنقى ئورۇنغا يۆتكە";
+"media_album_move_later" = "كېيىنكى ئورۇنغا يۆتكە";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

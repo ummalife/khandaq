@@ -542,7 +542,8 @@
 
 "media_send_remove" = "አስወግድ";
 
-"media_send_reorder_hint" = "ቅደም ተከተሉን ለመቀየር ይጎትቱ";
+"media_album_move_earlier" = "ወደ ቀድሞ ቦታ አንቀሳቅስ";
+"media_album_move_later" = "ወደ ቀጣይ ቦታ አንቀሳቅስ";
 
 "media_send_summary_format" = "%1$@፣ %2$@";
 

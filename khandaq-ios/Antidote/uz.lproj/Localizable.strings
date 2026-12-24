@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Olib tashlash";
 
-"media_send_reorder_hint" = "Tartibni o‘zgartirish uchun torting";
+"media_album_move_earlier" = "Oldingi o‘ringa surish";
+"media_album_move_later" = "Keyingi o‘ringa surish";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

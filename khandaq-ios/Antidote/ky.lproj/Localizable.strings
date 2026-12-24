@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Алып салуу";
 
-"media_send_reorder_hint" = "Тартибин өзгөртүү үчүн сүйрөңүз";
+"media_album_move_earlier" = "Мурунку орунга жылдыруу";
+"media_album_move_later" = "Кийинки орунга жылдыруу";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

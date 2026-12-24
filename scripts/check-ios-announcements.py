@@ -76,6 +76,7 @@ KEPT = {
     ("ChatPrivateController.swift", "ChatPrivateController.wireDossier"): (1, TOUCH),
     ("CopyLabel.swift", "CopyLabel.copy"): (1, TOUCH),
     ("QuickLookPreviewController.swift", "QuickLookPreviewController.present"): (1, TOUCH),
+    ("MediaSendPreviewController.swift", "MediaSendPreviewController.moveShown"): (1, TOUCH),
     ("EnterPinController.swift", "EnterPinController.say"): (1, LOCK),
     ("PinAuthorizationCoordinator.swift", "PinAuthorizationCoordinator.eraseAfterTen"): (1, LOCK),
     ("AirLockRecovery.swift", "AirEraseController.pressedWithoutHold"): (1, LOCK),

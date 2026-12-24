@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Hiq";
 
-"media_send_reorder_hint" = "Tërhiqeni për të ndryshuar radhën";
+"media_album_move_earlier" = "Zhvendose më përpara";
+"media_album_move_later" = "Zhvendose më pas";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

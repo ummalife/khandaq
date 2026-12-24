@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Хориҷ кардан";
 
-"media_send_reorder_hint" = "Барои иваз кардани тартиб кашед";
+"media_album_move_earlier" = "Ба ҷои пештар гузоштан";
+"media_album_move_later" = "Ба ҷои баъдтар гузоштан";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

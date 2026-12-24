@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Hapus";
 
-"media_send_reorder_hint" = "Seret untuk mengubah urutan";
+"media_album_move_earlier" = "Pindahkan ke depan";
+"media_album_move_later" = "Pindahkan ke belakang";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

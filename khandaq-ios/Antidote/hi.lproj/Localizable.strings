@@ -542,7 +542,8 @@
 
 "media_send_remove" = "हटाएँ";
 
-"media_send_reorder_hint" = "क्रम बदलने के लिए खींचें";
+"media_album_move_earlier" = "पहले ले जाएं";
+"media_album_move_later" = "बाद में ले जाएं";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

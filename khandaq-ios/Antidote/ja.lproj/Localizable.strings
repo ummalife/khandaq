@@ -542,7 +542,8 @@
 
 "media_send_remove" = "削除";
 
-"media_send_reorder_hint" = "ドラッグして並べ替え";
+"media_album_move_earlier" = "前に移動";
+"media_album_move_later" = "後ろに移動";
 
 "media_send_summary_format" = "%1$@、%2$@";
 

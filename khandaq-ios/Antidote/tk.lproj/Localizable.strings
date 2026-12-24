@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Aýyr";
 
-"media_send_reorder_hint" = "Tertibini üýtgetmek üçin süýşüriň";
+"media_album_move_earlier" = "Öňki orna süýşür";
+"media_album_move_later" = "Indiki orna süýşür";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

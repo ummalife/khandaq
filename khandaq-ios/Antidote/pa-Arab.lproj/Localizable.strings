@@ -542,7 +542,8 @@
 
 "media_send_remove" = "ہٹاؤ";
 
-"media_send_reorder_hint" = "ترتیب بدلݨ لئی کھچو";
+"media_album_move_earlier" = "پہلاں لے جاؤ";
+"media_album_move_later" = "بعد وچ لے جاؤ";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

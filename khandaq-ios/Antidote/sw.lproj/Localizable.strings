@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Ondoa";
 
-"media_send_reorder_hint" = "Buruta ili ubadilishe mpangilio";
+"media_album_move_earlier" = "Sogeza mbele";
+"media_album_move_later" = "Sogeza nyuma";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

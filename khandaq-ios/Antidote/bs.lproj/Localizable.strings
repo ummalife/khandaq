@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Ukloni";
 
-"media_send_reorder_hint" = "Prevucite da promijenite redoslijed";
+"media_album_move_earlier" = "Pomjeri ranije";
+"media_album_move_later" = "Pomjeri kasnije";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

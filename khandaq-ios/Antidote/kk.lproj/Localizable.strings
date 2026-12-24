@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Алып тастау";
 
-"media_send_reorder_hint" = "Ретін өзгерту үшін сүйреңіз";
+"media_album_move_earlier" = "Алдыңғы орынға жылжыту";
+"media_album_move_later" = "Келесі орынға жылжыту";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

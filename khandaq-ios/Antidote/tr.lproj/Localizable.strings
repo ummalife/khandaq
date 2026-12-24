@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Kaldır";
 
-"media_send_reorder_hint" = "Sırayı değiştirmek için sürükleyin";
+"media_album_move_earlier" = "Öne taşı";
+"media_album_move_later" = "Arkaya taşı";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

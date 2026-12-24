@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Quitar";
 
-"media_send_reorder_hint" = "Arrastra para cambiar el orden";
+"media_album_move_earlier" = "Mover antes";
+"media_album_move_later" = "Mover después";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

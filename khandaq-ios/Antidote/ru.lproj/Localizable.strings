@@ -348,7 +348,8 @@
 "media_album_download_all" = "Скачать все";
 "media_album_show_all" = "Показать все";
 "media_send_remove" = "Удалить";
-"media_send_reorder_hint" = "Перетащите, чтобы изменить порядок";
+"media_album_move_earlier" = "Переместить раньше";
+"media_album_move_later" = "Переместить позже";
 "media_send_summary_format" = "%1$@, %2$@";
 /* Error */
 "error_wrong_password_title" = "Неверный пароль";

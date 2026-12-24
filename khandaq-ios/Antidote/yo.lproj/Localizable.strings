@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Yọ kúrò";
 
-"media_send_reorder_hint" = "Ẹ fà á láti yí ìtòlẹ́sẹẹsẹ padà";
+"media_album_move_earlier" = "Gbé e síwájú";
+"media_album_move_later" = "Gbé e sẹ́yìn";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

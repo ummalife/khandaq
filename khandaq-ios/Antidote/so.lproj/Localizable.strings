@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Ka saar";
 
-"media_send_reorder_hint" = "Jiid si aad u beddesho kala horreynta";
+"media_album_move_earlier" = "U wareeji meel hore";
+"media_album_move_later" = "U wareeji meel dambe";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

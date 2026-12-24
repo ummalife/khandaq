@@ -542,7 +542,8 @@
 
 "media_send_remove" = "ہٹائیں";
 
-"media_send_reorder_hint" = "ترتیب بدلنے کے لیے گھسیٹیں";
+"media_album_move_earlier" = "پہلے لے جائیں";
+"media_album_move_later" = "بعد میں لے جائیں";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

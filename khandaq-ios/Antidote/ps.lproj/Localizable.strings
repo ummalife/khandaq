@@ -542,7 +542,8 @@
 
 "media_send_remove" = "لرې کول";
 
-"media_send_reorder_hint" = "د ترتیب بدلولو لپاره یې کش کړئ";
+"media_album_move_earlier" = "مخکې ځای ته یې یوسئ";
+"media_album_move_later" = "وروسته ځای ته یې یوسئ";
 
 "media_send_summary_format" = "%1$@، %2$@";
 

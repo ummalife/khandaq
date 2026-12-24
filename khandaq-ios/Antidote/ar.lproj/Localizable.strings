@@ -437,7 +437,8 @@
 "media_album_download_all" = "تنزيل الكل";
 "media_album_show_all" = "عرض الكل";
 "media_send_remove" = "إزالة";
-"media_send_reorder_hint" = "اسحب لتغيير الترتيب";
+"media_album_move_earlier" = "نقل إلى موضع سابق";
+"media_album_move_later" = "نقل إلى موضع لاحق";
 "media_send_summary_format" = "%1$@، %2$@";
 "call_error_codec" = "تعذر تهيئة برامج ترميز الصوت أو الفيديو";
 "call_error_connection" = "تعذرت المزامنة مع المتصل. حاول مرة أخرى.";

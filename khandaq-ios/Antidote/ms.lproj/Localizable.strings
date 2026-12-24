@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Alih keluar";
 
-"media_send_reorder_hint" = "Seret untuk menukar susunan";
+"media_album_move_earlier" = "Alih ke depan";
+"media_album_move_later" = "Alih ke belakang";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

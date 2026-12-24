@@ -437,7 +437,8 @@
 "media_album_download_all" = "全部下载";
 "media_album_show_all" = "全部显示";
 "media_send_remove" = "移除";
-"media_send_reorder_hint" = "拖动以调整顺序";
+"media_album_move_earlier" = "前移";
+"media_album_move_later" = "后移";
 "media_send_summary_format" = "%1$@，%2$@";
 "call_error_codec" = "无法初始化音频或视频编解码器";
 "call_error_connection" = "无法与对方同步，请重试。";

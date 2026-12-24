@@ -190,6 +190,13 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     let offersAlbum: Bool
     private let stripLayout = UICollectionViewFlowLayout()
     private lazy var strip = UICollectionView(frame: .zero, collectionViewLayout: stripLayout)
+    /// KHANDAQ (accessibility A-14, WCAG 2.5.7 and 2.1.1, as Android's #2130): Move earlier and Move later
+    /// at the sides of the strip, in its row: they move the item on screen one place, as a drag moves its thumbnail,
+    /// for a finger that does not drag, a switch, a voice and a keyboard.
+    private let earlierButton = UIButton(type: .system)
+    private let laterButton = UIButton(type: .system)
+    /// Whether the arrows of Move earlier and Move later point right to left now; nil before they are drawn.
+    private var moveGlyphsRightToLeft: Bool?
     private let removeButton = UIButton(type: .system)
     /// Over the caption: what goes ("Album: 5 photos, 12.4 MB"), or why Send is off, and the "Group" switch.
     private let albumBar = UIView()
@@ -213,6 +220,21 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     }
     /// KHANDAQ (task 24, D2): the caption the screen opens with (Send in a personal chat of a group's send).
     var initialCaption = ""
+
+    /// KHANDAQ (accessibility A-14): what tells VoiceOver where a thumbnail moved by its action stands now, and the new
+    /// place of the item on screen moved by Move earlier or Move later; the tests listen here, as for
+    /// ChatVoiceMessageView.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
+    /// Whether VoiceOver runs; the tests say whether it does.
+    static var voiceOverRunning: () -> Bool = {
+        return UIAccessibilityIsVoiceOverRunning()
+    }
 
     init(items: [MediaSendPreviewItem], maxItemCount: Int = 1, offersAlbum: Bool = false) {
         self.items = Array(items.prefix(maxItemCount))
@@ -242,6 +264,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        pointMoveButtons(rightToLeft: rightToLeft)
         guard rightToLeft != sendGlyphMirrored else {
             return
         }
@@ -810,9 +833,39 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         drag.minimumPressDuration = 0.2
         strip.addGestureRecognizer(drag)
         view.addSubview(strip)
-        strip.snp.makeConstraints { make in
+        // KHANDAQ (accessibility A-14, WCAG 2.5.7): Move earlier and Move later at the sides of the strip,
+        // in its row, which is no higher than the strip: the bottom of the screen grows by nothing. The kit's arrows,
+        // fixed-white on round plates of the dark shade over media, which holds them at 4.5:1 over any picture; named
+        // with the words of the thumbnails' actions.
+        for (button, words, identifier, action) in [
+            (earlierButton, "media_album_move_earlier", "media.preview.earlier", #selector(moveShownEarlier)),
+            (laterButton, "media_album_move_later", "media.preview.later", #selector(moveShownLater)),
+        ] {
+            button.tintColor = KQColor.fixedWhite
+            button.accessibilityLabel = String(localized: words)
+            button.accessibilityIdentifier = identifier
+            // UIKit makes a button an element only while an assistive technology runs (MenuAccessibilityTests).
+            button.isAccessibilityElement = true
+            button.backgroundColor = KQColor.mediaShade
+            button.layer.cornerRadius = KQSize.targetIos / 2
+            button.addTarget(self, action: action, for: .touchUpInside)
+            button.isHidden = true
+            view.addSubview(button)
+            button.snp.makeConstraints { make in
+                make.centerY.equalTo(strip)
+                make.width.height.equalTo(KQSize.targetIos)
+            }
+        }
+        earlierButton.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(8)
+        }
+        laterButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-8)
+        }
+        pointMoveButtons(rightToLeft: view.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        strip.snp.makeConstraints { make in
+            make.leading.equalTo(earlierButton.snp.trailing)
+            make.trailing.equalTo(laterButton.snp.leading)
             make.bottom.equalTo(bottomBar.snp.top).offset(-8)
             make.height.equalTo(KQSize.stripThumb + 2 * KQSpace.x2)
         }
@@ -853,6 +906,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
         let several = items.count >= MediaAlbum.minCount
         strip.isHidden = !several
+        showMoveButtons(shown: several)
         strip.reloadData()
         if several, items.indices.contains(currentIndex) {
             strip.scrollToItem(at: IndexPath(item: currentIndex, section: 0), at: .centeredHorizontally, animated: false)
@@ -936,6 +990,101 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         if redraw {
             showItem(at: currentIndex)
         }
+    }
+
+    /// Whether the item at `index` moves `step` places and stays among the `count` that go (Android's movable).
+    static func movable(_ index: Int, by step: Int, count: Int) -> Bool {
+        return index >= 0 && index < count && index + step >= 0 && index + step < count
+    }
+
+    @objc private func moveShownEarlier() {
+        moveShown(by: -1)
+    }
+
+    @objc private func moveShownLater() {
+        moveShown(by: 1)
+    }
+
+    /**
+     KHANDAQ (accessibility A-14, WCAG 2.5.7 and 2.1.1; Android's moveShown): the item on screen moved one
+     place by Move earlier or Move later, by the code a drag moves it with (moveItem). It stays on screen; the strip's
+     ring, the places its thumbnails say and the buttons follow it. VoiceOver's focus stays on the button, at an end
+     too, where the button is off. With VoiceOver on, the new place is said once, after what VoiceOver says, in the
+     words a thumbnail says its place with ("3 of 5"): the ring that shows it is no element of its own
+     (docs/SPOKEN.md section 5). Nothing is said without VoiceOver: the strip shows it.
+     */
+    func moveShown(by step: Int) {
+        let from = currentIndex
+        guard Self.movable(from, by: step, count: items.count) else {
+            return
+        }
+        moveItem(from: from, to: from + step)
+        if Self.voiceOverRunning() {
+            let place = String(localized: "media_album_counter_format", from + step + 1, items.count)
+            Self.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(place))
+        }
+    }
+
+    /// KHANDAQ (accessibility A-14, WCAG 2.5.7; Android's showMoves): Move earlier and Move later for the
+    /// item on screen: none for one item; each off at its end, in its place, and dimmed, which tells the end.
+    /// VoiceOver's focus stays on one that goes off, which reads as dimmed.
+    private func showMoveButtons(shown: Bool) {
+        for (button, step) in [(earlierButton, -1), (laterButton, 1)] {
+            let on = Self.movable(currentIndex, by: step, count: items.count)
+            button.isHidden = !shown
+            button.isEnabled = on
+            button.alpha = on ? 1 : 0.4
+        }
+    }
+
+    /// KHANDAQ (accessibility A-14): the arrows of Move earlier and Move later point the way the strip runs, mirrored
+    /// right to left as the strip is, drawn once for each way (AirIcon.image(_:side:rightToLeft:), as the way back of a
+    /// stack).
+    private func pointMoveButtons(rightToLeft: Bool) {
+        guard offersAlbum, moveGlyphsRightToLeft != rightToLeft else {
+            return
+        }
+        moveGlyphsRightToLeft = rightToLeft
+        earlierButton.setImage(AirIcon.image("arrow-left", side: KQSize.icon, rightToLeft: rightToLeft), for: .normal)
+        laterButton.setImage(AirIcon.image("arrow-right", side: KQSize.icon, rightToLeft: rightToLeft), for: .normal)
+    }
+
+    /// KHANDAQ (accessibility A-14): Move earlier and Move later of the thumbnail at `index`, none past an
+    /// end, as Android's thumbnails have them; VoiceOver offers them in place of the words of a drag.
+    private func moveActions(at index: Int) -> [UIAccessibilityCustomAction] {
+        var actions: [UIAccessibilityCustomAction] = []
+        for (step, words) in [(-1, "media_album_move_earlier"), (1, "media_album_move_later")]
+            where Self.movable(index, by: step, count: items.count) {
+            actions.append(UIAccessibilityCustomAction(name: String(localized: words)) { [weak self] _ in
+                return self?.moveThumbnail(at: index, by: step) ?? false
+            })
+        }
+        return actions
+    }
+
+    /**
+     KHANDAQ (accessibility A-14; Android's moveByAction): the thumbnail at `index` moved one place by its
+     action, as a drag moves it (moveItem): the item on screen stays on screen, and every thumbnail says its new place.
+     VoiceOver's focus on the thumbnail goes with it to its new place, by a layout change that names it there, where it
+     says its words ("Photo, 3 of 5"; docs/SPOKEN.md section 4, the third way); a focus elsewhere stays.
+     */
+    @discardableResult
+    func moveThumbnail(at index: Int, by step: Int) -> Bool {
+        guard Self.movable(index, by: step, count: items.count) else {
+            return false
+        }
+        let focused = strip.cellForItem(at: IndexPath(item: index, section: 0)).map { Self.isFocused($0) } ?? false
+        moveItem(from: index, to: index + step)
+        guard focused else {
+            return true
+        }
+        let moved = IndexPath(item: index + step, section: 0)
+        strip.scrollToItem(at: moved, at: .centeredHorizontally, animated: false)
+        strip.layoutIfNeeded()
+        if let cell = strip.cellForItem(at: moved) {
+            Self.post(UIAccessibilityLayoutChangedNotification, cell)
+        }
+        return true
     }
 
     fileprivate func showLimitNotice() {
@@ -1023,8 +1172,18 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         let key = Self.itemKey(item)
         cell.key = key
         cell.isCurrent = indexPath.item == currentIndex
-        cell.accessibilityLabel = String(localized: "media_album_counter_format", indexPath.item + 1, items.count)
-        cell.accessibilityHint = String(localized: "media_send_reorder_hint")
+        // KHANDAQ (accessibility A-14, as Android's thumbnails): its kind and its place in the order they go
+        // in, "Photo, 2 of 5", the one on screen selected; Move earlier and Move later in place of the words of a drag.
+        let kind: String
+        switch item {
+            case .image:
+                kind = String(localized: "media_label_photo")
+            case .video:
+                kind = String(localized: "media_label_video")
+        }
+        let place = String(localized: "media_album_counter_format", indexPath.item + 1, items.count)
+        cell.accessibilityLabel = [kind, place].joined(separator: SpokenJoin.current.parts)
+        cell.accessibilityCustomActions = moveActions(at: indexPath.item)
         switch item {
             case .image(let image, _):
                 cell.imageView.image = image
@@ -1088,6 +1247,10 @@ private final class MediaSendStripCell: UICollectionViewCell {
     var isCurrent = false {
         didSet {
             contentView.layer.borderWidth = isCurrent ? KQStroke.rule : 0
+            // KHANDAQ (accessibility A-14): the thumbnail of the item on screen, which its ring shows, is
+            // selected to VoiceOver too.
+            accessibilityTraits = isCurrent
+                ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         }
     }
 

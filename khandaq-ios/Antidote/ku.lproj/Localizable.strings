@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Rakin";
 
-"media_send_reorder_hint" = "Ji bo guhertina rêzê bikişînin";
+"media_album_move_earlier" = "Bibe cihê berê";
+"media_album_move_later" = "Bibe cihê paşê";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

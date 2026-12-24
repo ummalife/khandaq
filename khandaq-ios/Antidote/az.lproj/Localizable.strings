@@ -542,7 +542,8 @@
 
 "media_send_remove" = "Çıxar";
 
-"media_send_reorder_hint" = "Sıranı dəyişmək üçün sürüşdürün";
+"media_album_move_earlier" = "Əvvələ köçür";
+"media_album_move_later" = "Sonraya köçür";
 
 "media_send_summary_format" = "%1$@, %2$@";
 

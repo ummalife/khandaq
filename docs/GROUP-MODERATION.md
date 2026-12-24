@@ -81,7 +81,7 @@ share no store and no words with either.
     `OCTSubmanagerGroupsImpl`), so a moderator on iOS has only Remove.
 - **Khandaq Community** (the constant `KhandaqCommunity` of each client) has a bot for its founder, which runs on the
   project's server.
-  - Its code is `infra/community-founder` on the branch `feat/community-founder`, not merged into master.
+  - Its code is `infra/community-founder`.
   - Its admins, a list of Tox IDs that it keeps, are its contacts and give it commands in text: `/peers`, `/mod`,
     `/unmod`, `/mute`, `/unmute`, `/kick`, `/topic` and `/limit`.
   - At each join it makes observer again the keys that it keeps muted.
@@ -519,10 +519,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     A prefix names a member that toxcore lists, as `/kick` does. A whole key, 64 hex characters, names one who is
     not online. The entries go to the group by rule 23, and `/ban` removes the member while toxcore
     lists them.
-56. **Its branch** (Q11): `feat/community-founder`, 8 commits on a base that master holds, touching
-    `infra/community-founder/` alone. Before it is merged, its README and its code lose the name of the server, the
-    paths on it and its address, as the repository is public. It is merged on its own, before the founder's series,
-    whose changes follow it. Running the founder on the server is not part of the clients' work.
+56. **Its code** (Q11): `infra/community-founder/` in master, merged on its own before the founder's series, whose
+    changes follow it there. Its README and its code name no server, no path on one and no address, as the
+    repository is public. Running the founder on the server is not part of the clients' work.
 
 ### 10.4 Packet 162 of the founder
 

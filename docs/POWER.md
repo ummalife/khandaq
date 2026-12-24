@@ -813,14 +813,73 @@ came to each node from one port, but the emulator's NAT answered from the port a
 counts, so it moved the entry there, and the next request of the phone from its own port cost a ping. The old toxcore
 asked the same way after its switch, and those answers could not move an entry with no address.
 
+**Android as the node that holds the other** (a measurement on the emulator, 24.12.2026). Two debug builds of the app
+with the same app code, one with Android's native libraries without the change and one with them, ran in four positions,
+two for each build, the build without the change first and last, each over the one before by an install that kept the
+profile. The four nodes of the stand that run the desktop's toxcore all ran it with the change, so that none of them
+kept the phone's own new key after an install as a zombie of its own; the fifth, the stand's own, ran its old toxcore.
+At each position one node started again on its port with a new key as the measured minutes began (2.5 minutes, the app
+in the background, about 3 minutes after that start of the phone's Tox). It was picked before from the guest's
+connection tracking, as the first node whose flow from the app had kept the app's own port; the controls were the other
+nodes the phone held at one address alone, three at each position. The threshold was written before the run: a position
+counts if the node came back under a key it did not have, its first answer went to the port of the phone its last answer
+before had gone to, it sent the phone at least 4 bursts of requests there, the phone had asked it for nodes in the
+minute before, and there was a control; a zombie if the phone sent it at least 3 pings more than to the control it
+pinged most and at least one for every two bursts, none if at most 2 more. Without the change the phone pinged the node
+that changed its key 8 and 11 times at 6 and 9 bursts, each of the node's requests followed by a ping of the phone
+within 2.5 s: a zombie at both positions. With the change it pinged it 0 and 1 times at 5 and 6 bursts: none at both. It
+pinged no control at any position. The controls are the nodes held at one address alone because a node behind two
+addresses (below) was pinged 48 times in the same minutes of the last two positions, with both builds. The stand's own
+node, one of the controls, held the phone's new key as a zombie after the first and the third install and not after the
+second, as in the windows before the change: it pinged the phone about 30 times a minute, the other way, which the
+threshold does not count.
+
+**The packets** (the capture of the Mac's loopback, from each restart to the next install or the end of the run, an
+hour). The pings and their answers between the phone and the node that changed its key came to 368 and 523 without the
+change and 46 and 46 with it. All their DHT packets came to 4373 and 46055 without the change and 12714 and 7991 with
+it, against 1565 and 7946, 9006 and 7717 for the two controls of the same toxcore in the same minutes, on average.
+Almost all of the excess was the phone's get nodes to the node that changed its key and its send nodes back: the phone
+asked it 3.0 and 8.1 times as often as those controls without the change, and 1.9 times at both positions with it (seen,
+not looked into yet). Read from the code, not proven: `ping_node_from_getnodes_ok` lets a node named in a send nodes be
+asked unless the bucket of its key in the close list, or the list of a friend, holds the key with an address. Without
+the change the entry of the new key has no address, so the phone asks again each time another node names it; with the
+change the lists of friends hold the key with its address, and the close list holds it in the bucket of the key before,
+where `is_pk_in_close_list` does not look.
+
+**The CPU** (the process, over the measured minutes). 43.1 and 42.2 s an hour without the change, 60.2 and 45.3 with it;
+two runs of one build differed by 1.0 and 14.9 s an hour. The extra of the first position with the change was in the
+loop's thread, at as many packets of the phone as at the second position without it (84.5 a second); in that run the
+nodes asked the phone for nodes most often. The measurement does not tell the builds apart by the CPU. By calculation,
+an upper bound: in these runs the loop's thread spent 0.14 to 0.23 ms for each packet of the phone, its fixed work
+included. At that bound the pings the change saves cost at most about 0.1 s of CPU an hour, and the extra get nodes
+without the change at most about 9 s an hour at the phone's highest rate of requests, which the measurement did not
+show: the second position without the change had the lowest CPU, 42.2 s an hour. No claim is made on the CPU, the radio
+or the battery. The runs were taken after the Mac had passed its checks of free memory, swapping and load ten times in a
+row, about five minutes, with no other emulator running; over the runs it was idle 24 to 79% of the time.
+
+**The stand's NAT** (the guest's connection tracking, read before each restart). The stand's rules in the guest send the
+app's packets for the nodes' ports on the loopback to the host and masquerade them. The masquerade keeps the app's port
+unless a flow a node started already holds that tuple; then it takes another port. One node was held that way at every
+position: the app held it at two addresses, through its own flow and through the node's, and the node held the phone at
+two ports. In the capture the remainder came only there, with both builds: the phone pinged that node 16 to 25 times a
+minute, and the node, with the change, pinged the phone about 30 times a minute while the phone's requests came to it
+from both ports about evenly; in the runs where one port carried most of them, it sent the phone 2 and 7 pings. Read
+from the code, not proven: `ping_add` leaves a key unpinged only if the close list holds it at the very address the
+request came from (`in_list` in `ping.c`), so a peer seen at two ports is pinged at its requests from the port its entry
+does not hold, every 2 s at most, with or without the change. Read so, not proven: the remainder of the window with the
+change above, where the phone came to the nodes from three ports, is the same.
+
 **Open.** A NAT whose mapping depends on the destination either keeps from the phone a node's request to the port of
 another node's mapping, or sends the answer through the mapping of the node that asked, from its own port, and
 toxcore drops an answer from another address than the one asked: by the code there is no remainder behind such a
 NAT, only those requests left without an answer. There is one behind a NAT that lets a node in on a mapping made for
 another and answers through it, as the emulator's did; whether carrier NATs do that is not known. A possible next
 step, not done: `is_pk_in_close_list` could look for a key in the whole close list, as `client_or_ip_port_in_list`
-and `ping_add` already do, and a node would not ask a key it holds again at another port.
+and `ping_add` already do, and a node would not ask a key it holds again at another port. Read so, not proven: on the
+stand the remainder came where its own NAT held one peer at two ports (above); whether a NAT of a real network does that
+is not known.
 
-**What it does not show.** A phone and a real LAN; iOS, whose copy only the toxcore test runs (its DHT has the bytes of
-the desktop's, which the stand's nodes ran); Android's copy as the node that holds the other; the effect on the CPU,
-which these windows do not measure.
+**What it does not show.** A phone and a real LAN, for every client; iOS, whose copy only the toxcore test runs (its DHT
+has the bytes of the desktop's, which the stand's nodes ran); a difference in the CPU, which the measurement on the
+emulator does not tell apart; why with the change the phone asked a node that had changed its key for nodes about twice
+as often as the controls, seen and not looked into.

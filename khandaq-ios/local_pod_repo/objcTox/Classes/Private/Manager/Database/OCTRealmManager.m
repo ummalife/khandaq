@@ -52,6 +52,8 @@ static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
 static NSString *const kOCTGroupMutedMembersKeyPrefix = @"kqgroupmuted:";
 // KHANDAQ (X-3, section 8, rule 2): a group left with its history, by the chat.
 static NSString *const kOCTGroupLeftKeyPrefix = @"kqgroupleft:";
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): the line of a group that removed or banned us, by the chat.
+static NSString *const kOCTGroupOutKeyPrefix = @"kqgroupout:";
 /// The newest removals a chat keeps; a reply to an older one shows its quote again.
 static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
@@ -1475,6 +1477,26 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
                                forPrimaryKey:[kOCTGroupLeftKeyPrefix stringByAppendingString:chatUniqueIdentifier]] != nil;
     });
     return left;
+}
+
+- (nullable NSString *)groupOutLineForChat:(OCTChat *)chat
+{
+    NSString *chatUniqueIdentifier = chat.isInvalidated ? nil : chat.uniqueIdentifier;
+
+    if (chatUniqueIdentifier.length == 0) {
+        return nil;
+    }
+    return [self ngcValueForKey:[kOCTGroupOutKeyPrefix stringByAppendingString:chatUniqueIdentifier]];
+}
+
+- (BOOL)setGroupOutLine:(NSString *)line forChat:(OCTChat *)chat
+{
+    NSString *chatUniqueIdentifier = chat.isInvalidated ? nil : chat.uniqueIdentifier;
+
+    if (chatUniqueIdentifier.length == 0 || line.length == 0) {
+        return NO;
+    }
+    return [self setNgcValue:line forKey:[kOCTGroupOutKeyPrefix stringByAppendingString:chatUniqueIdentifier]];
 }
 
 - (void)setGroupPeerPrivateLastReadDateInterval:(NSTimeInterval)interval peerId:(uint32_t)peerId chat:(OCTChat *)chat

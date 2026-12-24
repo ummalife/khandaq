@@ -1864,3 +1864,15 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md): the rules of a group's moderation, from their own header (Foundation
 // only), which GroupModerationVectorTests runs against every case of the vectors.
 #import <objcTox/OCTGroupModeration.h>
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md sections 5, 8 and 10): a group's moderation on this device, the runtime
+// over the rules (OCTGroupModerations.h, Foundation only), which GroupModerationRuntimeTests runs over a platform of its
+// own; the runtime of the groups submanager and the line the profile keeps with a group that removed or banned us
+// (GroupModerationStoreTests). objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupModerations.h"
+@interface OCTSubmanagerGroupsImpl (Moderation)
+@property (nonatomic, strong, readonly, nonnull) OCTGroupModerations *groupModerations;
+@end
+@interface OCTRealmManager (Moderation)
+- (nullable NSString *)groupOutLineForChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupOutLine(for:));
+@end

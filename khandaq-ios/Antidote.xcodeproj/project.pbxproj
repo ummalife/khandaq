@@ -658,6 +658,9 @@
 		KQGHLST00000000000000001 /* GroupHiddenListStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */; };
 		KQGHLCT00000000000000001 /* GroupHiddenListScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */; };
 		KQGMDVT00000000000000001 /* GroupModerationVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */; };
+		KQGMDRT00000000000000001 /* GroupModerationRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */; };
+		KQGMDWT00000000000000001 /* GroupModerationWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */; };
+		KQGMDST00000000000000001 /* GroupModerationStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */; };
 		KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */; };
 		KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGC00000000000000000002 /* GroupConversationLookTests.swift */; };
 		KQGC00000000000000000003 /* GroupConversationSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */; };
@@ -1673,6 +1676,9 @@
 		KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenListStoreTests.swift; sourceTree = "<group>"; };
 		KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenListScreensTests.swift; sourceTree = "<group>"; };
 		KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationVectorTests.swift; sourceTree = "<group>"; };
+		KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationRuntimeTests.swift; sourceTree = "<group>"; };
+		KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationWiringTests.swift; sourceTree = "<group>"; };
+		KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationStoreTests.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoScreensTests.swift; sourceTree = "<group>"; };
 		KQGC00000000000000000002 /* GroupConversationLookTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupConversationLookTests.swift; sourceTree = "<group>"; };
 		KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupConversationSnapshotTest.swift; sourceTree = "<group>"; };
@@ -2206,6 +2212,9 @@
 				KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */,
 				KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */,
 				KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */,
+				KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */,
+				KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */,
+				KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */,
 				KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */,
 				KQGC00000000000000000002 /* GroupConversationLookTests.swift */,
 				KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */,
@@ -4357,6 +4366,9 @@
 				KQGHLST00000000000000001 /* GroupHiddenListStoreTests.swift in Sources */,
 				KQGHLCT00000000000000001 /* GroupHiddenListScreensTests.swift in Sources */,
 				KQGMDVT00000000000000001 /* GroupModerationVectorTests.swift in Sources */,
+				KQGMDRT00000000000000001 /* GroupModerationRuntimeTests.swift in Sources */,
+				KQGMDWT00000000000000001 /* GroupModerationWiringTests.swift in Sources */,
+				KQGMDST00000000000000001 /* GroupModerationStoreTests.swift in Sources */,
 				KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */,
 				KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */,
 				KQGC00000000000000000003 /* GroupConversationSnapshotTest.swift in Sources */,

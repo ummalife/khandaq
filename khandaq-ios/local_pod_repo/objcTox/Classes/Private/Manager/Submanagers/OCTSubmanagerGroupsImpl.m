@@ -63,6 +63,7 @@
 #import "OCTForumTopics.h"
 #import "OCTForumTopicListRules.h"
 #import "OCTForumTopicRules.h"
+#import "OCTGroupModerations.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -171,7 +172,7 @@ NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueId
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
-                                       OCTForumTopicsPlatform>
+                                       OCTForumTopicsPlatform, OCTGroupModerationsPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -225,6 +226,9 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.5): the topics of the groups as their events come. Made when first
 // asked for (-forumTopics). Main thread.
 @property (nonatomic, strong) OCTForumTopics *forumTopics;
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): the moderation of the groups: their entries, the states, asks and answers,
+// the bans at a join, our actions and our own removal or ban. Made when first asked for (-groupModerations).
+@property (nonatomic, strong) OCTGroupModerations *groupModerations;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -15322,6 +15326,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return _groupHiddenLists;
 }
 
+- (OCTGroupModerations *)groupModerations
+{
+    if (! _groupModerations) {
+        _groupModerations = [[OCTGroupModerations alloc] initWithPlatform:self];
+    }
+    return _groupModerations;
+}
+
 /// Our role in the group as toxcore gives it; -1 for a group we left with its history, whose role is not known (rule 17).
 - (NSInteger)hiddenListOurRoleInChat:(OCTChat *)chat
 {
@@ -15526,6 +15538,146 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                 userInfo:@{
         kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier,
     }];
+}
+
+#pragma mark OCTGroupModerationsPlatform
+
+- (int64_t)moderationNowMs
+{
+    return [self groupPhotoNowMs];
+}
+
+- (uint32_t)moderationRandom:(uint32_t)bound
+{
+    return [self groupPhotoRandom:bound];
+}
+
+- (dispatch_block_t)moderationAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (int64_t)moderationGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+- (NSString *)moderationChatIdOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self groupPhotoChatIdOfGroupNumber:groupNumber];
+}
+
+- (BOOL)moderationConnected:(uint32_t)groupNumber
+{
+    return [self groupPhotoConnected:groupNumber];
+}
+
+- (NSInteger)moderationSelfRole:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfRole:groupNumber];
+}
+
+- (NSString *)moderationSelfKey:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfKey:groupNumber];
+}
+
+- (NSInteger)moderationRoleOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoRoleOfPeer:peerId group:groupNumber];
+}
+
+- (NSString *)moderationKeyOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoKeyOfPeer:peerId group:groupNumber];
+}
+
+- (int64_t)moderationPeerOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    return [self groupPhotoPeerOfKey:key group:groupNumber];
+}
+
+/// Rule 1: toxcore's role while it lists the member, else the one this device kept with their key, else member.
+- (NSInteger)moderationMemberRoleOfKey:(NSString *)key chatId:(NSString *)chatId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId];
+    const NSInteger role = chat && ! chat.isInvalidated ? [self lastKnownRoleOfMemberWithPublicKey:key inChat:chat] : -1;
+    return role >= 0 ? role : OCTToxGroupRoleUser;
+}
+
+- (BOOL)moderationSendToGroup:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToGroup:groupNumber packet:packet];
+}
+
+- (BOOL)moderationSendToPeer:(uint32_t)peerId group:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToPeer:peerId group:groupNumber packet:packet];
+}
+
+/// As Remove from the group removes a member: toxcore's removal, and the member goes from the lists here at once.
+- (BOOL)moderationRemovePeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    NSError *error = nil;
+    const BOOL removed = [self kickPeerWithId:peerId inChat:chat error:&error];
+    if (! removed) {
+        OCTLogInfo(@"moderation: group %u, toxcore did not remove a member: %ld", groupNumber, (long)error.code);
+    }
+    return removed;
+}
+
+/// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq
+/// Community included.
+- (void)moderationLeaveChatId:(NSString *)chatId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    const int32_t groupNumber = chat.groupNumber;
+    NSError *error = nil;
+    if (! [self leaveGroupKeepingHistoryInChat:chat error:&error]) {
+        OCTLogWarn(@"moderation: group %d, the leave did not go: %ld", groupNumber, (long)error.code);
+    }
+}
+
+- (NSString *)moderationLineOfChatId:(NSString *)chatId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    return chat && ! chat.isInvalidated ? [realmManager groupOutLineForChat:chat] : nil;
+}
+
+- (BOOL)moderationKeepLine:(NSString *)line chatId:(NSString *)chatId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    return chat && ! chat.isInvalidated && [realmManager setGroupOutLine:line forChat:chat];
+}
+
+- (NSString *)moderationValueForKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] ngcValueForKey:key];
+}
+
+- (BOOL)moderationSetValue:(NSString *)value forKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
+}
+
+- (void)moderationRemoveValueForKey:(NSString *)key
+{
+    [[self.dataSource managerGetRealmManager] removeNgcValueForKey:key];
+}
+
+/// As a change of the hidden list: the screens of the group read it again.
+- (void)moderationChangedOfChatId:(NSString *)chatId
+{
+    [self hiddenListChangedOfChatId:chatId];
 }
 
 #pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)

@@ -67,6 +67,18 @@ typedef NS_ENUM(NSInteger, OCTGroupModerationResult) {
     OCTGroupModerationResultTooMany = 0x06,
 };
 
+/// What an action made on this device came to (OCTGroupModerationAction), as Android's GroupModeration.Result.
+typedef NS_ENUM(NSInteger, OCTGroupModerationActionResult) {
+    OCTGroupModerationActionResultDone = 0,
+    /// Not a founder or moderator of the group now, a member whom rule 1 keeps from us, our own key, nothing to do, or
+    /// a group that we left (rules 1 and 3).
+    OCTGroupModerationActionResultNotAllowed = 1,
+    /// The group is not connected on this device (rule 3).
+    OCTGroupModerationActionResultNotConnected = 2,
+    /// The profile did not keep it, or an entry would not read (rule 18).
+    OCTGroupModerationActionResultFailed = 3,
+};
+
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationVersion;
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationPacketEntries;
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationPacketState;
@@ -431,6 +443,24 @@ FOUNDATION_EXPORT NSString *const kOCTGroupModerationSendBeforeRemoval;
 @property (nonatomic, assign, readonly) NSInteger own;
 /// The one author of the members' messages, upper case; empty with several (rule 10).
 @property (nonatomic, copy, readonly) NSArray<NSString *> *authors;
+
+@end
+
+/**
+ * What a manager does at once (rules 8, 10 and 43), in the order its entries go: the deletion of each message chosen,
+ * Delete all from, Ban, or Unban. A member is named by their key in the group, in hex of any case. Each entry takes its
+ * `at` when it is made, from what the device holds then (rule 13). As Android's GroupModeration.Action.
+ */
+@interface OCTGroupModerationAction : NSObject
+
+/// The deletion of a member's text by its id, the u32 of its `01 42` (rule 18).
+- (instancetype)deleteTextOfAuthor:(NSString *)author textId:(uint32_t)textId NS_SWIFT_NAME(deleteText(author:textId:));
+/// The deletion of a member's file by its 32-byte id; any other length reads as no entry (rule 18).
+- (instancetype)deleteFileOfAuthor:(NSString *)author fileId:(NSData *)fileId NS_SWIFT_NAME(deleteFile(author:fileId:));
+/// Delete all from: every message of the group that the member sent up to now (rule 31).
+- (instancetype)purgeOfAuthor:(NSString *)author NS_SWIFT_NAME(purge(author:));
+- (instancetype)banOfAuthor:(NSString *)author NS_SWIFT_NAME(ban(author:));
+- (instancetype)unbanOfAuthor:(NSString *)author NS_SWIFT_NAME(unban(author:));
 
 @end
 

@@ -652,6 +652,8 @@ typedef NS_ENUM(NSInteger, OCTToxErrorGroupJoin) {
     OCTToxErrorGroupJoinTooLong,
     OCTToxErrorGroupJoinPassword,
     OCTToxErrorGroupJoinCore,
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): the group banned us here; refused until it is deleted.
+    OCTToxErrorGroupJoinBanned,
 };
 
 typedef NS_ENUM(NSInteger, OCTToxErrorGroupLeave) {
@@ -773,6 +775,8 @@ typedef NS_ENUM(NSInteger, OCTToxErrorGroupInviteAccept) {
     OCTToxErrorGroupInviteAcceptPassword,
     OCTToxErrorGroupInviteAcceptCore,
     OCTToxErrorGroupInviteAcceptFailSend,
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): the group banned us here; refused until it is deleted.
+    OCTToxErrorGroupInviteAcceptBanned,
 };
 
 typedef NS_ENUM(NSInteger, OCTToxErrorGroupInviteFriend) {

@@ -1309,6 +1309,9 @@
 "air_call_camera_on" = "включена";
 "air_call_camera_off" = "выключена";
 "air_call_switch_camera" = "Сменить камеру";
+"air_call_self_view" = "Ваша камера";
+"air_call_their_view" = "Видео собеседника";
+"air_call_swap_views" = "Поменять местами";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Поделиться профилем";

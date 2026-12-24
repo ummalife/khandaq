@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "बंद";
 
 "air_call_switch_camera" = "कैमरा बदलें";
+"air_call_self_view" = "आपका कैमरा";
+"air_call_their_view" = "उनका वीडियो";
+"air_call_swap_views" = "तस्वीरों की जगह बदलें";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "प्रोफ़ाइल शेयर करें";

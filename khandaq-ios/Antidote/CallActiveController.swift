@@ -37,6 +37,11 @@ private struct Constants {
 /// gradient of call-ground; your box inside it with the call-self corners; the switch of the camera at
 /// the end of the top bar. Hidden, the stage takes the whole screen as before.
 class CallActiveController: CallBaseController {
+    /// KHANDAQ (APP-13 i6): what tells VoiceOver where its focus goes after the pictures swap; the tests listen here.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
     enum State {
         case none
         case reaching
@@ -484,6 +489,21 @@ extension CallActiveController {
         updateStage()
     }
 
+    /// KHANDAQ (APP-13 i6, docs/SPOKEN.md section 5, as Android's AirCallStageController.swap): VoiceOver's double tap
+    /// on the box swaps the pictures as a tap does, and its focus goes to the box, the other picture now, which says
+    /// what it is; the picture tapped is the big one, which VoiceOver does not see. Their video coming or going moves
+    /// no focus: only the person's own double tap does.
+    func swapForVoiceOver() {
+        guard videoFeed != nil, videoPreviewLayer != nil else {
+            return
+        }
+        boxTapped()
+        view.layoutIfNeeded()
+        if let box = currentBox {
+            CallActiveController.post(UIAccessibilityLayoutChangedNotification, box)
+        }
+    }
+
     /// R6: the box follows the finger anywhere on the stage and, let go, snaps to the corner nearest to
     /// where its speed carries it.
     @objc func boxPanned(_ pan: UIPanGestureRecognizer) {
@@ -612,6 +632,14 @@ private extension CallActiveController {
         ownSlot.isHidden = true
         remoteSlot.accessibilityIdentifier = "air.call.video.remote"
         ownSlot.accessibilityIdentifier = "air.call.video.own"
+        // KHANDAQ (APP-13 i6): the box is named to VoiceOver, and its double tap swaps the pictures.
+        remoteSlot.spokenName = String(localized: "air_call_their_view")
+        ownSlot.spokenName = String(localized: "air_call_self_view")
+        for slot in [remoteSlot, ownSlot] {
+            slot.onSwap = { [weak self] in
+                self?.swapForVoiceOver()
+            }
+        }
         cardGround.isUserInteractionEnabled = false
         cardGround.backgroundColor = KQColor.callTile
         cardGround.isHidden = true
@@ -787,6 +815,7 @@ private extension CallActiveController {
         }
         switchCameraButton.isHidden = false
         box.isBox = true
+        box.swaps = current.stage != nil
         box.isCard = false
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
         let area = ownArea()

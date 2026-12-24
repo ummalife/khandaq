@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "хомӯш";
 
 "air_call_switch_camera" = "Иваз кардани камера";
+"air_call_self_view" = "Камераи шумо";
+"air_call_their_view" = "Видеои ҳамсӯҳбат";
+"air_call_swap_views" = "Иваз кардани ҷойи тасвирҳо";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Мубодилаи профил";

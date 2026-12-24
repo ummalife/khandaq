@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "aus";
 
 "air_call_switch_camera" = "Kamera wechseln";
+"air_call_self_view" = "Ihre Kamera";
+"air_call_their_view" = "Video der anderen Person";
+"air_call_swap_views" = "Bilder tauschen";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Profil teilen";

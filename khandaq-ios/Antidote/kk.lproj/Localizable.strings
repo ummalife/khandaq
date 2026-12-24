@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "өшірулі";
 
 "air_call_switch_camera" = "Камераны ауыстыру";
+"air_call_self_view" = "Сіздің камераңыз";
+"air_call_their_view" = "Әңгімелесушінің бейнесі";
+"air_call_swap_views" = "Суреттердің орнын ауыстыру";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Профильмен бөлісу";

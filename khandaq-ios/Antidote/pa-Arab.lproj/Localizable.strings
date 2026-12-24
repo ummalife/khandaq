@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "بند";
 
 "air_call_switch_camera" = "کیمرہ بدلو";
+"air_call_self_view" = "تہاڈا کیمرہ";
+"air_call_their_view" = "اوہناں دی ویڈیو";
+"air_call_swap_views" = "تصویراں دی تھاں بدلو";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "پروفائل سانجھا کرو";

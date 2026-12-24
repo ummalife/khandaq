@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "بند";
 
 "air_call_switch_camera" = "ڪئميرا بدلايو";
+"air_call_self_view" = "اوهان جو ڪئميرا";
+"air_call_their_view" = "سندن وڊيو";
+"air_call_swap_views" = "تصويرن جي جاءِ مٽايو";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "پروفائل ونڊيو";

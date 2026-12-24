@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "オフ";
 
 "air_call_switch_camera" = "カメラを切り替え";
+"air_call_self_view" = "あなたのカメラ";
+"air_call_their_view" = "相手の映像";
+"air_call_swap_views" = "画面を入れ替え";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "プロファイルを共有";

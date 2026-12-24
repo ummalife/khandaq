@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "вимкнено";
 
 "air_call_switch_camera" = "Перемкнути камеру";
+"air_call_self_view" = "Ваша камера";
+"air_call_their_view" = "Відео співрозмовника";
+"air_call_swap_views" = "Поміняти місцями";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Поділитися профілем";

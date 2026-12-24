@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "imezimwa";
 
 "air_call_switch_camera" = "Badilisha kamera";
+"air_call_self_view" = "Kamera yako";
+"air_call_their_view" = "Video yake";
+"air_call_swap_views" = "Badilisha nafasi za picha";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Shiriki wasifu";

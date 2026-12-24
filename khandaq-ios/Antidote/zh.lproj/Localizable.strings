@@ -1293,6 +1293,9 @@
 "air_call_camera_on" = "已开启";
 "air_call_camera_off" = "已关闭";
 "air_call_switch_camera" = "切换摄像头";
+"air_call_self_view" = "你的摄像头";
+"air_call_their_view" = "对方的视频";
+"air_call_swap_views" = "交换画面";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "分享个人资料";

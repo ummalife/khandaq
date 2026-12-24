@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "o‘chiq";
 
 "air_call_switch_camera" = "Kamerani almashtirish";
+"air_call_self_view" = "Sizning kamerangiz";
+"air_call_their_view" = "Suhbatdosh videosi";
+"air_call_swap_views" = "Tasvirlarni almashtirish";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Profilni ulashish";

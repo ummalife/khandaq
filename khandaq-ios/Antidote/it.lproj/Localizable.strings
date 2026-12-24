@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "disattivata";
 
 "air_call_switch_camera" = "Cambia fotocamera";
+"air_call_self_view" = "La tua fotocamera";
+"air_call_their_view" = "Video dell’altra persona";
+"air_call_swap_views" = "Scambia le immagini";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Condividi profilo";

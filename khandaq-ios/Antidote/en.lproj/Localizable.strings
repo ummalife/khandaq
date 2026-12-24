@@ -1313,6 +1313,9 @@
 "air_call_camera_on" = "on";
 "air_call_camera_off" = "off";
 "air_call_switch_camera" = "Switch camera";
+"air_call_self_view" = "Your camera";
+"air_call_their_view" = "Their video";
+"air_call_swap_views" = "Swap the pictures";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Share profile";

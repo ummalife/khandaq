@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "dansan";
 
 "air_call_switch_camera" = "Beddel kamarada";
+"air_call_self_view" = "Kamaradaada";
+"air_call_their_view" = "Muuqaalka qofka kale";
+"air_call_swap_views" = "Isku beddel sawirrada";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "La wadaag profile-ka";

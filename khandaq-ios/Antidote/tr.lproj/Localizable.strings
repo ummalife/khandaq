@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "kapalı";
 
 "air_call_switch_camera" = "Kamerayı değiştir";
+"air_call_self_view" = "Kameranız";
+"air_call_their_view" = "Karşı tarafın videosu";
+"air_call_swap_views" = "Görüntülerin yerini değiştir";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Profili paylaş";

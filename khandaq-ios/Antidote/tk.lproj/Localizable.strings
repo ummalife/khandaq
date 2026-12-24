@@ -2333,6 +2333,9 @@
 "air_call_camera_off" = "öçük";
 
 "air_call_switch_camera" = "Kamerany çalyş";
+"air_call_self_view" = "Siziň kameraňyz";
+"air_call_their_view" = "Gürrüňdeşiň wideosy";
+"air_call_swap_views" = "Şekilleri çalyş";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Profili paýlaş";

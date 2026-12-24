@@ -9032,6 +9032,49 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(try shownWords(of: plain, in: screen).contains(String(timeInterval: 65)))
     }
 
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a member's video of the history is drawn
+    /// with the tail its row keeps when this run keeps none, as after the app starts again: the shape of the original,
+    /// its poster and its length. A photo whose row keeps the tail of a video is a photo with no tail.
+    func testAFileOfTheHistoryIsDrawnWithTheTailItsRowKeeps() throws {
+        let (chat, realmManager) = try group()
+        let tail = try squareVideoTail()
+        let video = try storeTheirs("lesson.mp4", type: .waitingConfirmation, at: lastRead - 60, in: chat, realmManager,
+                                    tail: tail)
+        let photo = try storeTheirs("beach.jpg", type: .waitingConfirmation, at: lastRead - 30, in: chat, realmManager,
+                                    tail: tail)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        let cell = try fileCell(of: video, in: screen)
+        XCTAssertNotNil(cell.loadingView.imageButton.image(for: .normal), "the poster is not drawn")
+        XCTAssertEqual(cell.loadingView.box.width / cell.loadingView.box.height, 1, accuracy: 0.05,
+                       "not the shape of the original")
+        XCTAssertTrue(try shownWords(of: video, in: screen).contains(String(timeInterval: 65)))
+        let photoCell = try fileCell(of: photo, in: screen)
+        XCTAssertNil(photoCell.loadingView.imageButton.image(for: .normal))
+        XCTAssertEqual(photoCell.loadingView.box.width / photoCell.loadingView.box.height, 4.0 / 3.0, accuracy: 0.05)
+        XCTAssertFalse(try shownWords(of: photo, in: screen).contains(String(timeInterval: 65)))
+    }
+
+    /// KHANDAQ (GRP-28, section 12 rule 5, and task 24): in Khandaq Community a member's video of the history that
+    /// waits for its tap takes the shape of the tail its row keeps, and no poster before Show.
+    func testInKhandaqCommunityTheTailOfARowGivesItsShapeButNoPosterBeforeShow() throws {
+        let (chat, realmManager) = try group()
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.groupChatIdHex = KhandaqCommunity.chatIdHex
+        try realm.commitWriteTransaction()
+        let video = try storeTheirs("lesson.mp4", type: .waitingConfirmation, at: lastRead - 60, in: chat, realmManager,
+                                    tail: try squareVideoTail())
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        let cell = try fileCell(of: video, in: screen)
+        XCTAssertEqual(cell.loadingView.box.width / cell.loadingView.box.height, 1, accuracy: 0.05,
+                       "not the shape of the original")
+        XCTAssertNil(cell.loadingView.imageButton.image(for: .normal), "a poster before Show")
+    }
+
     func testAFileThatStoppedSaysWhy() throws {
         let (chat, realmManager) = try group()
         let byYou = try storeTheirs("a.mp4", type: .canceled, pausedBy: .userCancel, at: lastRead - 90, in: chat, realmManager)
@@ -9220,11 +9263,12 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         try shoot("d1-2-stopped")
     }
 
-    /// A file of the member on the desktop, as objcTox keeps one: nothing under its name.
+    /// A file of the member on the desktop, as objcTox keeps one: nothing under its name; `tail`, the tail its row
+    /// keeps with its author's signature (GRP-28).
     @discardableResult
     private func storeTheirs(_ name: String, type: OCTMessageFileType, progress: Float = 0,
                              pausedBy: OCTMessageFilePausedBy = .none, at date: TimeInterval, in chat: OCTChat,
-                             _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+                             _ realmManager: OCTRealmManager, tail: Data? = nil) throws -> OCTMessageAbstract {
         let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = name
         file.internalFilePath = "Documents/their-media-tests/\(UUID().uuidString)/\(name)"
@@ -9234,6 +9278,7 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         file.pausedBy = pausedBy
         file.groupSenderPubkey = desktop.lowercased()
         file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "") + "00000000000000000000000000000000"
+        file.fileTail = tail
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = date
@@ -9242,6 +9287,27 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         message.messageFile = file
         realmManager.add(message)
         return message
+    }
+
+    /// The tail of a BEGIN of a square video of 65 s, with a poster of one colour, as objcTox writes one.
+    private func squareVideoTail() throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 360), format: format).image { context in
+            UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 360, height: 360))
+        }
+        let poster = try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(frame.cgImage)))
+        return try XCTUnwrap(OCTBeginTail.write(kind: .video, width: 720, height: 720, durationMs: 65_000,
+                                                poster: poster))
+    }
+
+    /// The cell of the file `message` as the screen draws it.
+    private func fileCell(of message: OCTMessageAbstract,
+                          in screen: ChatGroupController) throws -> ChatGenericFileCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let at = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+        return try XCTUnwrap(screen.tableView(table, cellForRowAt: at) as? ChatGenericFileCell)
     }
 }
 

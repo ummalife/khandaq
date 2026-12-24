@@ -677,8 +677,11 @@ This section takes the second way.
        author. Section 13 says how such a row is shown.
    - **The row.** It is a file of theirs before its bytes (docs/LARGE-FILES.md section 11.1). It is drawn from its name,
      its size and its tail, with the reading rules of section 11.3 there. A record that withholds its tail is drawn as
-     a file without one, until a BEGIN of the file brings a tail with that hash. It is dated by `ts`, never later than
-     it came.
+     a file without one, until a BEGIN of the file brings a tail with that hash. A row that keeps its author's
+     signature is drawn with the tail it keeps (rule 11) for as long as it lives, after the app starts again too, never
+     from a store that ends before it (24 Dec 2026). On iOS it is `OCTMessageFile.fileTail` when the run keeps no tail
+     of the file; a BEGIN with the signed hash gives it to a row whose record withheld it, whoever sends the BEGIN and
+     whether or not the file comes. It is dated by `ts`, never later than it came.
    - **A file with that `file_id` already here** gets no second row. A record that proves it (signed and verified, for
      the same author, and with the same hash when the bytes are here) names it.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
@@ -814,8 +817,9 @@ This section takes the second way.
       and in a new member's session of a group whose founder made its history visible. The bytes go only to a member
       who holds the file's id.
 11. **Storage.** Each file row that keeps a signature keeps its `ts`, `sha256`, `sig`, `tail_sha256` and the tail as it
-    came, none while a record withheld it: on Android in `GroupMessage` (or a table by `file_id`), on iOS in
-    properties of `OCTMessageFile` in the next Realm schema. Each row keeps the relayer of section 11, rule 5.
+    came, none while a record withheld it and no BEGIN brought the tail with that hash (rule 5): on Android in
+    `GroupMessage` (or a table by `file_id`), on iOS in properties of `OCTMessageFile` in the next Realm schema. Each
+    row keeps the relayer of section 11, rule 5.
 12. **Tests.**
     - The vectors of section 9.
       - The `file-*` vectors freeze the pre-image: a UTF-8 name, a name of 255 bytes, a size and a time over 32 bits, and

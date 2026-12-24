@@ -186,6 +186,9 @@ struct AirUnreadBand {
     /// The read date is taken this much earlier: a new chat stamps its read date as it is made,
     /// microseconds after the message that made it, and a strict compare took that message for read.
     static let creationLead: TimeInterval = 2.0
+    /// KHANDAQ (task 48 F): the messages the band is looked for among one by one, newest first, at most, where the
+    /// log can say which of its messages is the first that came by the read date (index(boundary:)).
+    static let messagesWalked = 64
 
     /// The message the band sits on.
     let messageId: String?
@@ -207,28 +210,57 @@ struct AirUnreadBand {
     }
 
     /// Over `count` messages, newest first: `arrival(i)` is when message i came to this device,
-    /// `countsAsUnread(i)` whether it is one the unread count counts, `id(i)` its id.
+    /// `countsAsUnread(i)` whether it is one the unread count counts, `id(i)` its id; `boundary` as index takes it.
     init(count: Int,
          lastRead: TimeInterval,
          arrival: (Int) -> TimeInterval,
          countsAsUnread: (Int) -> Bool,
-         id: (Int) -> String?) {
-        let index = AirUnreadBand.index(count: count, lastRead: lastRead, arrival: arrival, countsAsUnread: countsAsUnread)
+         id: (Int) -> String?,
+         boundary: ((TimeInterval) -> Int?)? = nil) {
+        let index = AirUnreadBand.index(count: count, lastRead: lastRead, arrival: arrival,
+                                        countsAsUnread: countsAsUnread, boundary: boundary)
         self.init(messageId: index.flatMap(id), jumpIndex: index)
     }
 
     /// The band goes on the oldest message that counts as unread among those that came after `lastRead`,
     /// looking no further back than the first message that came before it: everything under the band is
     /// new. Nil when nothing new counts.
+    /// KHANDAQ (task 48 F): `boundary`, given the date read until, says which message is the first that came by then
+    /// (its index, newest first; `count` for none; nil when it cannot say). With it the messages are walked one by one
+    /// no further than messagesWalked: past them the band is the newest message that counts above that first one,
+    /// looked for from it up, and a long run of new messages is no longer read whole. The band is where the walk of all
+    /// of them put it.
     static func index(count: Int,
                       lastRead: TimeInterval,
                       arrival: (Int) -> TimeInterval,
-                      countsAsUnread: (Int) -> Bool) -> Int? {
+                      countsAsUnread: (Int) -> Bool,
+                      boundary: ((TimeInterval) -> Int?)? = nil) -> Int? {
         let readUntil = lastRead - creationLead
+        let count = max(count, 0)
+        let walked = boundary == nil ? count : min(count, messagesWalked)
         var found: Int?
-        for index in 0..<max(count, 0) {
+        for index in 0..<walked {
             if arrival(index) <= readUntil {
-                break
+                return found
+            }
+            if countsAsUnread(index) {
+                found = index
+            }
+        }
+        guard walked < count else {
+            return found
+        }
+        // Every message above the first that came by the read date came after it.
+        if let first = boundary?(readUntil), (walked...count).contains(first) {
+            for index in (walked..<first).reversed() where countsAsUnread(index) {
+                return index
+            }
+            return found
+        }
+        // The log could not say: the walk goes on, as before.
+        for index in walked..<count {
+            if arrival(index) <= readUntil {
+                return found
             }
             if countsAsUnread(index) {
                 found = index

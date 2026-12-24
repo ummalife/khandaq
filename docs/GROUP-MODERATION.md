@@ -557,7 +557,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     coming back from a holder that missed it, nor a banned key from coming back.
 64. **Clocks.** A purge taken late (rule 31), and a ban against what history brings
     (rule 36), compare the time that a device shows with the manager's clock. A few minutes either way may
-    keep or take a message written then.
+    keep or take a message written then. That time is the one that the author's app wrote, taken as it comes: a
+    message that a changed app dated before the ban can still come from an older holder when the ban was made
+    without Delete all from, while one that Delete all from covers (a time at most its `at`) is not taken.
 65. **The time before a removal.** A banned peer is in the group, and reads what comes:
     - between its join and its removal at a join, 3 to 9 s;
     - while no manager is online.
@@ -711,7 +713,8 @@ The founder's answers to its commands are in English, as its other answers are.
 - `word`: whether the app offers Make moderator and Make member (rules 51 and 52).
 
 CI runs `python3 -I tools/groups/build_group_moderation_vectors.py --check`, which fails when the file is not what
-the reference writes or when a case does not come to what is written by hand. Each client reads the file where the
+the reference writes, when a case does not come to what is written by hand, or when, in 3000 random cases made from
+a fixed seed, two devices that met hold different entries (rule 16). Each client reads the file where the
 repository keeps it, and runs every case in its unit tests: Android JUnit, iOS XCTest, desktop ctest, and the
 founder's C unit test. Before a client's commit is done (docs/PARITY.md, Definition of done), it is seen by hand on a
 phone of the other kind:

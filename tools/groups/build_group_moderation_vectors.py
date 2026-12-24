@@ -22,10 +22,12 @@ A "limits" case writes its many entries as a rule ("fill"), which the tests make
 has the kind given, the key made of the two bytes of i (big-endian) sixteen times, `at` = atFrom + atStep * i, and,
 for a deletion, the anchor of a text whose id is i.
 
-What a case comes to is written by hand (BY_HAND) and must be what the reference says.
+What a case comes to is written by hand (BY_HAND) and must be what the reference says. Each run also makes 3000
+random cases of entries, with a fixed seed, and fails when two devices that met hold different entries (rule 16).
 """
 import hashlib
 import json
+import random
 import struct
 import sys
 from pathlib import Path
@@ -72,6 +74,9 @@ RESULT_WORDS = {"done": "the toast of a change of role", "notInGroup": "%1 is no
                 "other": "the failure of a change of role", "none": "The founder did not answer"}
 
 NOW = 1_766_361_600  # 22.12.2025 00:00 UTC, a fixed time for every case
+ORDER_TRIALS = 3000
+ORDER_SEED = 51
+ORDER_LIMITS = (4, 3)  # small, so that most random cases go past them
 MANAGERS = ("founder", "moderator")
 
 
@@ -229,17 +234,21 @@ def keep_rank(raw):
 class Store:
     """The entries of one group on one device: 512 of ban, unban and purge, 256 deletions (rule 16)."""
 
-    def __init__(self, entries=()):
+    def __init__(self, entries=(), limits=None):
+        registers, deletions = limits or (LIMIT_REGISTERS, LIMIT_DELETIONS)
+        self.limits = {"registers": registers, "deletions": deletions}
         self.pools = {"registers": {}, "deletions": {}}
         for raw in entries:
             self.offer(raw)
 
-    def pool(self, raw):
-        return self.pools["deletions" if raw[0] == DELETION else "registers"]
+    @staticmethod
+    def pool_name(raw):
+        return "deletions" if raw[0] == DELETION else "registers"
 
     def offer(self, raw):
         """An entry that passed every other check of rule 14: newer, same, older, or past the limit."""
-        pool = self.pool(raw)
+        name = self.pool_name(raw)
+        pool = self.pools[name]
         here = slot(raw)
         held = pool.get(here)
         if held is not None:
@@ -248,8 +257,7 @@ class Store:
                 return "taken", None
             return ("same" if raw == held else "older"), None
         pool[here] = raw
-        limit = LIMIT_DELETIONS if raw[0] == DELETION else LIMIT_REGISTERS
-        if len(pool) <= limit:
+        if len(pool) <= self.limits[name]:
             return "taken", None
         gone = min(pool.values(), key=keep_rank)
         del pool[slot(gone)]
@@ -1277,6 +1285,45 @@ BY_HAND = {
 }
 
 
+def order_trials(trials=ORDER_TRIALS, seed=ORDER_SEED):
+    """Rule 16: two devices that met hold the same entries, whatever came first. Random entries of five keys, four
+    seconds and three anchors, under limits small enough that most cases go past them; each case taken in five
+    orders, and split between two devices that then take what the other holds, as an answer gives it. The number of
+    cases in which any of these holds other entries than the case taken in its own order."""
+    rng = random.Random(seed)
+
+    def made():
+        kind = rng.choice((BAN, UNBAN, PURGE, DELETION))
+        member = key(rng.choice((0x31, 0x32, 0x33, 0x34, 0x35)))
+        at = NOW + rng.choice((0, 0, 1, 2, 3))
+        if kind == DELETION:
+            return entry(DELETION, member, at, ANCHOR_TEXT, text_anchor(rng.choice((1, 2, 3))))
+        return entry(kind, member, at)
+
+    def held(entries):
+        return Store(entries, limits=ORDER_LIMITS)
+
+    wrong = 0
+    for _ in range(trials):
+        entries = [made() for _ in range(rng.randint(1, 14))]
+        whole = held(entries).entries()
+        same = True
+        for _ in range(4):
+            shuffled = entries[:]
+            rng.shuffle(shuffled)
+            same = same and held(shuffled).entries() == whole
+        cut = rng.randint(0, len(entries))
+        first, second = held(entries[:cut]), held(entries[cut:])
+        first_held, second_held = first.entries(), second.entries()
+        for raw in second_held:
+            first.offer(raw)
+        for raw in first_held:
+            second.offer(raw)
+        if not (same and first.entries() == whole and second.entries() == whole):
+            wrong += 1
+    return wrong
+
+
 def summary(kind, case):
     """A case's outcome in the words of BY_HAND."""
     expect = case.get("expect")
@@ -1395,6 +1442,11 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("group_moderation_vectors.json"))]
     text = json.dumps(vectors(), ensure_ascii=False, indent=1) + "\n"
+    wrong = order_trials()
+    if wrong:
+        print("rule 16: in %d of %d random cases two devices that met hold different entries" % (wrong, ORDER_TRIALS),
+              file=sys.stderr)
+        return 1
     for path in files:
         if check:
             with open(path, encoding="utf-8") as handle:

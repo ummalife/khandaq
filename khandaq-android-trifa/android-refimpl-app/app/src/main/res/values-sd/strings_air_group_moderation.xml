@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">اوهان کي هن گروپ مان ڪڍيو ويو آهي.</string>
     <string name="air_group_moderation_banned">اوهان تي هن گروپ ۾ پابندي لڳائي وئي آهي.</string>
+    <string name="air_group_moderation_more_actions">وڌيڪ ڪارروايون</string>
+    <string name="air_group_moderation_delete_all_from">%1$s جا سڀ پيغام ميٽيو</string>
+    <string name="air_group_moderation_ban_who">%1$s تي پابندي لڳايو</string>
+    <string name="air_group_moderation_continue">جاري رکو</string>
+    <string name="air_group_moderation_banned_toast">%1$s تي پابندي لڳائي وئي</string>
+    <string name="air_group_moderation_ban">پابندي لڳايو</string>
+    <string name="air_group_moderation_ban_question">ڇا %1$s تي پابندي لڳائجي؟</string>
+    <string name="air_group_moderation_ban_message">انهن کي گروپ مان ڪڍيو ويندو آهي، ۽ جڏهن به هو هن ڪنجي سان واپس اچن ته ٻيهر ڪڍيو ويندو آهي. انهن جا پيغام رهن ٿا. نئين ڪنجي سان ٻيهر شامل ٿيڻ کان نه روڪيو ويندو آهي.</string>
+    <string name="air_group_moderation_unban">پابندي هٽايو</string>
+    <string name="air_group_moderation_unban_question">ڇا %1$s تان پابندي هٽائجي؟</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s تي هاڻي پابندي ناهي</string>
+    <string name="air_group_moderation_banned_list">پابندي وارا</string>
+    <string name="air_group_moderation_no_one_banned">ڪنهن تي به پابندي ناهي</string>
+    <string name="air_group_moderation_founder_no_answer">باني جواب نه ڏنو</string>
+    <string name="air_group_moderation_not_done">ممڪن نه ٿيو. ٻيهر ڪوشش ڪريو.</string>
 </resources>

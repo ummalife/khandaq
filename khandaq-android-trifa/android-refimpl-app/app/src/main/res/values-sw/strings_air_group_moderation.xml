@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Umeondolewa kwenye kikundi hiki.</string>
     <string name="air_group_moderation_banned">Umezuiwa kwenye kikundi hiki.</string>
+    <string name="air_group_moderation_more_actions">Vitendo zaidi</string>
+    <string name="air_group_moderation_delete_all_from">Futa jumbe zote za %1$s</string>
+    <string name="air_group_moderation_ban_who">Zuia %1$s</string>
+    <string name="air_group_moderation_continue">Endelea</string>
+    <string name="air_group_moderation_banned_toast">%1$s amezuiwa</string>
+    <string name="air_group_moderation_ban">Zuia</string>
+    <string name="air_group_moderation_ban_question">Umzuie %1$s?</string>
+    <string name="air_group_moderation_ban_message">Anaondolewa kwenye kikundi, na kuondolewa tena kila anaporudi na ufunguo huu. Jumbe zake zinabaki. Kujiunga tena kwa ufunguo mpya hakuzuiwi.</string>
+    <string name="air_group_moderation_unban">Acha kuzuia</string>
+    <string name="air_group_moderation_unban_question">Acha kumzuia %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s hajazuiwa tena</string>
+    <string name="air_group_moderation_banned_list">Waliozuiwa</string>
+    <string name="air_group_moderation_no_one_banned">Hakuna aliyezuiwa</string>
+    <string name="air_group_moderation_founder_no_answer">Mwanzilishi hakujibu</string>
+    <string name="air_group_moderation_not_done">Haikufanyika. Jaribu tena.</string>
 </resources>

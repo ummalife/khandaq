@@ -1063,6 +1063,8 @@ public class TrifaToxService extends Service
                 BeginTail.forgetAll();
                 // KHANDAQ (ANR, 16.12.2026): and the photos found for its rows (PeerPhotos).
                 PeerPhotos.forgetAll();
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founders' words of the last one.
+                GroupFounderWord.forgetAll();
                 // KHANDAQ (inbox #81): and the contacts behind the members of its groups, with their photos.
                 AirMemberContacts.forgetAll();
                 tox_session_number.incrementAndGet();

@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Вас вилучили з цієї групи.</string>
     <string name="air_group_moderation_banned">Вас заблокували в цій групі.</string>
+    <string name="air_group_moderation_more_actions">Інші дії</string>
+    <string name="air_group_moderation_delete_all_from">Видалити все від %1$s</string>
+    <string name="air_group_moderation_ban_who">Заблокувати %1$s</string>
+    <string name="air_group_moderation_continue">Продовжити</string>
+    <string name="air_group_moderation_banned_toast">Користувача %1$s заблоковано</string>
+    <string name="air_group_moderation_ban">Заблокувати</string>
+    <string name="air_group_moderation_ban_question">Заблокувати %1$s?</string>
+    <string name="air_group_moderation_ban_message">Учасника вилучать із групи й вилучатимуть знову щоразу, коли він повертатиметься з цим ключем. Його повідомлення залишаться. Повторному входу з новим ключем це не завадить.</string>
+    <string name="air_group_moderation_unban">Розблокувати</string>
+    <string name="air_group_moderation_unban_question">Розблокувати %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">Користувача %1$s розблоковано</string>
+    <string name="air_group_moderation_banned_list">Заблоковані</string>
+    <string name="air_group_moderation_no_one_banned">Ніхто не заблокований</string>
+    <string name="air_group_moderation_founder_no_answer">Засновник не відповів</string>
+    <string name="air_group_moderation_not_done">Не виконано. Спробуйте ще раз.</string>
 </resources>

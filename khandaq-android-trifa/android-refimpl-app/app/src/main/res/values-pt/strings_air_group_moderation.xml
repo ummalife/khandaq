@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Você foi removido deste grupo.</string>
     <string name="air_group_moderation_banned">Você foi banido deste grupo.</string>
+    <string name="air_group_moderation_more_actions">Mais ações</string>
+    <string name="air_group_moderation_delete_all_from">Excluir tudo de %1$s</string>
+    <string name="air_group_moderation_ban_who">Banir %1$s</string>
+    <string name="air_group_moderation_continue">Continuar</string>
+    <string name="air_group_moderation_banned_toast">%1$s foi banido</string>
+    <string name="air_group_moderation_ban">Banir</string>
+    <string name="air_group_moderation_ban_question">Banir %1$s?</string>
+    <string name="air_group_moderation_ban_message">A pessoa é removida do grupo, e removida de novo sempre que voltar com esta chave. As mensagens dela ficam. Entrar de novo com uma chave nova não é impedido.</string>
+    <string name="air_group_moderation_unban">Remover banimento</string>
+    <string name="air_group_moderation_unban_question">Remover o banimento de %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s não está mais banido</string>
+    <string name="air_group_moderation_banned_list">Banidos</string>
+    <string name="air_group_moderation_no_one_banned">Ninguém está banido</string>
+    <string name="air_group_moderation_founder_no_answer">O fundador não respondeu</string>
+    <string name="air_group_moderation_not_done">Não foi concluído. Tente novamente.</string>
 </resources>

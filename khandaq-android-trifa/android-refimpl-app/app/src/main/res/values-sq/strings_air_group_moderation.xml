@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">U hoqët nga ky grup.</string>
     <string name="air_group_moderation_banned">U bllokuat në këtë grup.</string>
+    <string name="air_group_moderation_more_actions">Më shumë veprime</string>
+    <string name="air_group_moderation_delete_all_from">Fshi gjithçka nga %1$s</string>
+    <string name="air_group_moderation_ban_who">Blloko %1$s</string>
+    <string name="air_group_moderation_continue">Vazhdo</string>
+    <string name="air_group_moderation_banned_toast">%1$s u bllokua</string>
+    <string name="air_group_moderation_ban">Blloko</string>
+    <string name="air_group_moderation_ban_question">Të bllokohet %1$s?</string>
+    <string name="air_group_moderation_ban_message">Hiqet nga grupi dhe hiqet sërish sa herë që kthehet me këtë çelës. Mesazhet mbeten. Ribashkimi me një çelës të ri nuk ndalohet.</string>
+    <string name="air_group_moderation_unban">Zhblloko</string>
+    <string name="air_group_moderation_unban_question">Të zhbllokohet %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s nuk është më i bllokuar</string>
+    <string name="air_group_moderation_banned_list">Të bllokuar</string>
+    <string name="air_group_moderation_no_one_banned">Askush nuk është i bllokuar</string>
+    <string name="air_group_moderation_founder_no_answer">Themeluesi nuk u përgjigj</string>
+    <string name="air_group_moderation_not_done">Nuk u krye. Provoni sërish.</string>
 </resources>

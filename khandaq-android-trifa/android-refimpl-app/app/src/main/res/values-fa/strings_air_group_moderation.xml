@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">شما از این گروه حذف شدید.</string>
     <string name="air_group_moderation_banned">شما از این گروه مسدود شدید.</string>
+    <string name="air_group_moderation_more_actions">اقدامات بیشتر</string>
+    <string name="air_group_moderation_delete_all_from">حذف همهٔ پیام‌های %1$s</string>
+    <string name="air_group_moderation_ban_who">مسدود کردن %1$s</string>
+    <string name="air_group_moderation_continue">ادامه</string>
+    <string name="air_group_moderation_banned_toast">%1$s مسدود شد</string>
+    <string name="air_group_moderation_ban">مسدود کردن</string>
+    <string name="air_group_moderation_ban_question">%1$s مسدود شود؟</string>
+    <string name="air_group_moderation_ban_message">از گروه حذف می‌شود و هر بار که با این کلید برگردد، دوباره حذف می‌شود. پیام‌هایش می‌مانند. پیوستن دوباره با کلید جدید متوقف نمی‌شود.</string>
+    <string name="air_group_moderation_unban">رفع مسدودی</string>
+    <string name="air_group_moderation_unban_question">مسدودی %1$s رفع شود؟</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s دیگر مسدود نیست</string>
+    <string name="air_group_moderation_banned_list">مسدودشده‌ها</string>
+    <string name="air_group_moderation_no_one_banned">هیچ‌کس مسدود نیست</string>
+    <string name="air_group_moderation_founder_no_answer">بنیان‌گذار پاسخ نداد</string>
+    <string name="air_group_moderation_not_done">انجام نشد. دوباره تلاش کنید.</string>
 </resources>

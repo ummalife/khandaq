@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">سىز بۇ گۇرۇپپىدىن چىقىرىۋېتىلدىڭىز.</string>
     <string name="air_group_moderation_banned">سىز بۇ گۇرۇپپىدا چەكلەندىڭىز.</string>
+    <string name="air_group_moderation_more_actions">باشقا مەشغۇلاتلار</string>
+    <string name="air_group_moderation_delete_all_from">%1$s ئەۋەتكەنلەرنىڭ ھەممىسىنى ئۆچۈرۈش</string>
+    <string name="air_group_moderation_ban_who">%1$s نى چەكلەش</string>
+    <string name="air_group_moderation_continue">داۋاملاشتۇرۇش</string>
+    <string name="air_group_moderation_banned_toast">%1$s چەكلەندى</string>
+    <string name="air_group_moderation_ban">چەكلەش</string>
+    <string name="air_group_moderation_ban_question">%1$s نى چەكلەمسىز؟</string>
+    <string name="air_group_moderation_ban_message">ئۇ گۇرۇپپىدىن چىقىرىۋېتىلىدۇ، ھەمدە بۇ ئاچقۇچ بىلەن ھەر قېتىم قايتىپ كەلگەندە يەنە چىقىرىۋېتىلىدۇ. ئۇچۇرلىرى قالىدۇ. يېڭى ئاچقۇچ بىلەن قايتا قوشۇلۇشنىڭ ئالدى ئېلىنمايدۇ.</string>
+    <string name="air_group_moderation_unban">چەكلەشنى بىكار قىلىش</string>
+    <string name="air_group_moderation_unban_question">%1$s نىڭ چەكلىنىشىنى بىكار قىلامسىز؟</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s ئەمدى چەكلەنمىگەن</string>
+    <string name="air_group_moderation_banned_list">چەكلەنگەنلەر</string>
+    <string name="air_group_moderation_no_one_banned">ھېچكىم چەكلەنمىگەن</string>
+    <string name="air_group_moderation_founder_no_answer">قۇرغۇچى جاۋاب بەرمىدى</string>
+    <string name="air_group_moderation_not_done">ئورۇندالمىدى. قايتا سىناڭ.</string>
 </resources>

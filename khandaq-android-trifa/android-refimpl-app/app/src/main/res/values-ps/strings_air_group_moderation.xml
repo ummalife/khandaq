@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">تاسو له دې ګروپ څخه لرې شوي یاست.</string>
     <string name="air_group_moderation_banned">تاسو په دې ګروپ کې بند شوي یاست.</string>
+    <string name="air_group_moderation_more_actions">نورې کړنې</string>
+    <string name="air_group_moderation_delete_all_from">د %1$s ټول پیغامونه ړنګ کړئ</string>
+    <string name="air_group_moderation_ban_who">%1$s بند کړئ</string>
+    <string name="air_group_moderation_continue">دوام</string>
+    <string name="air_group_moderation_banned_toast">%1$s بند شو</string>
+    <string name="air_group_moderation_ban">بند کړئ</string>
+    <string name="air_group_moderation_ban_question">%1$s بند شي؟</string>
+    <string name="air_group_moderation_ban_message">هغوی له ګروپ څخه لرې کېږي، او هر ځل چې په دې کیلي بېرته راشي، بیا لرې کېږي. د هغوی پیغامونه پاتې کېږي. په نوې کیلي د بیا یوځای کېدو مخه نه نیول کېږي.</string>
+    <string name="air_group_moderation_unban">بندیز لرې کړئ</string>
+    <string name="air_group_moderation_unban_question">د %1$s بندیز لرې شي؟</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s نور بند نه دی</string>
+    <string name="air_group_moderation_banned_list">بند شوي</string>
+    <string name="air_group_moderation_no_one_banned">هېڅوک بند نه دي</string>
+    <string name="air_group_moderation_founder_no_answer">بنسټګر ځواب ورنه کړ</string>
+    <string name="air_group_moderation_not_done">ونه شو. بیا هڅه وکړئ.</string>
 </resources>

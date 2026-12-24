@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Anda telah dikeluarkan daripada kumpulan ini.</string>
     <string name="air_group_moderation_banned">Anda telah disekat daripada kumpulan ini.</string>
+    <string name="air_group_moderation_more_actions">Tindakan lain</string>
+    <string name="air_group_moderation_delete_all_from">Padam semua daripada %1$s</string>
+    <string name="air_group_moderation_ban_who">Sekat %1$s</string>
+    <string name="air_group_moderation_continue">Teruskan</string>
+    <string name="air_group_moderation_banned_toast">%1$s disekat</string>
+    <string name="air_group_moderation_ban">Sekat</string>
+    <string name="air_group_moderation_ban_question">Sekat %1$s?</string>
+    <string name="air_group_moderation_ban_message">Mereka dikeluarkan daripada kumpulan, dan dikeluarkan lagi setiap kali kembali dengan kunci ini. Mesej mereka kekal. Menyertai semula dengan kunci baharu tidak dihalang.</string>
+    <string name="air_group_moderation_unban">Nyahsekat</string>
+    <string name="air_group_moderation_unban_question">Nyahsekat %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s tidak lagi disekat</string>
+    <string name="air_group_moderation_banned_list">Disekat</string>
+    <string name="air_group_moderation_no_one_banned">Tiada sesiapa disekat</string>
+    <string name="air_group_moderation_founder_no_answer">Pengasas tidak menjawab</string>
+    <string name="air_group_moderation_not_done">Tidak berjaya. Cuba lagi.</string>
 </resources>

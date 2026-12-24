@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">تمت إزالتك من هذه المجموعة.</string>
     <string name="air_group_moderation_banned">تم حظرك من هذه المجموعة.</string>
+    <string name="air_group_moderation_more_actions">إجراءات أخرى</string>
+    <string name="air_group_moderation_delete_all_from">حذف كل رسائل %1$s</string>
+    <string name="air_group_moderation_ban_who">حظر %1$s</string>
+    <string name="air_group_moderation_continue">متابعة</string>
+    <string name="air_group_moderation_banned_toast">تم حظر %1$s</string>
+    <string name="air_group_moderation_ban">حظر</string>
+    <string name="air_group_moderation_ban_question">حظر %1$s؟</string>
+    <string name="air_group_moderation_ban_message">ستتم إزالته من المجموعة، ثم إزالته مجددًا كلما عاد بهذا المفتاح. تبقى رسائله. لا يُمنع من الانضمام مجددًا بمفتاح جديد.</string>
+    <string name="air_group_moderation_unban">إلغاء الحظر</string>
+    <string name="air_group_moderation_unban_question">إلغاء حظر %1$s؟</string>
+    <string name="air_group_moderation_unbanned_toast">لم يعد %1$s محظورًا</string>
+    <string name="air_group_moderation_banned_list">المحظورون</string>
+    <string name="air_group_moderation_no_one_banned">لا أحد محظور</string>
+    <string name="air_group_moderation_founder_no_answer">لم يرد المؤسس</string>
+    <string name="air_group_moderation_not_done">لم يتم ذلك. حاول مرة أخرى.</string>
 </resources>

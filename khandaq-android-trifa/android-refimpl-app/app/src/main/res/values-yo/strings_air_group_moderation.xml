@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">A ti yọ yín kúrò nínú ẹgbẹ́ yìí.</string>
     <string name="air_group_moderation_banned">A ti fòfin de yín nínú ẹgbẹ́ yìí.</string>
+    <string name="air_group_moderation_more_actions">Àwọn ìgbésẹ̀ míràn</string>
+    <string name="air_group_moderation_delete_all_from">Pa gbogbo ìfiránṣẹ́ %1$s rẹ́</string>
+    <string name="air_group_moderation_ban_who">Fòfin de %1$s</string>
+    <string name="air_group_moderation_continue">Tẹ̀síwájú</string>
+    <string name="air_group_moderation_banned_toast">A ti fòfin de %1$s</string>
+    <string name="air_group_moderation_ban">Fòfin de</string>
+    <string name="air_group_moderation_ban_question">Ṣé kí a fòfin de %1$s?</string>
+    <string name="air_group_moderation_ban_message">A ó yọ wọ́n kúrò nínú ẹgbẹ́ náà, a ó sì tún yọ wọ́n nígbàkúùgbà tí wọ́n bá padà wá pẹ̀lú kọ́kọ́rọ́ yìí. Àwọn ìfiránṣẹ́ wọn yóò wà. Kò dí dídarapọ̀ padà pẹ̀lú kọ́kọ́rọ́ tuntun lọ́wọ́.</string>
+    <string name="air_group_moderation_unban">Mú ìfòfindè kúrò</string>
+    <string name="air_group_moderation_unban_question">Ṣé kí a mú ìfòfindè %1$s kúrò?</string>
+    <string name="air_group_moderation_unbanned_toast">A kò fòfin de %1$s mọ́</string>
+    <string name="air_group_moderation_banned_list">Àwọn tí a fòfin dè</string>
+    <string name="air_group_moderation_no_one_banned">A kò fòfin de ẹnikẹ́ni</string>
+    <string name="air_group_moderation_founder_no_answer">Olùdásílẹ̀ kò dáhùn</string>
+    <string name="air_group_moderation_not_done">A kò lè ṣe é. Ẹ tún gbìyànjú.</string>
 </resources>

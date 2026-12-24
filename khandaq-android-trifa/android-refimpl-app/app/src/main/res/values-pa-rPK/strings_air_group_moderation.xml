@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">تہانوں ایس گروپ وچوں کڈھ دتا گیا اے۔</string>
     <string name="air_group_moderation_banned">تہاڈے اُتے ایس گروپ وچ پابندی لا دتی گئی اے۔</string>
+    <string name="air_group_moderation_more_actions">ہور کارروائیاں</string>
+    <string name="air_group_moderation_delete_all_from">%1$s دے سارے سنیہے مٹاؤ</string>
+    <string name="air_group_moderation_ban_who">%1$s اُتے پابندی لاؤ</string>
+    <string name="air_group_moderation_continue">اگے ودھو</string>
+    <string name="air_group_moderation_banned_toast">%1$s اُتے پابندی لا دتی گئی</string>
+    <string name="air_group_moderation_ban">پابندی لاؤ</string>
+    <string name="air_group_moderation_ban_question">کیہ %1$s اُتے پابندی لانی اے؟</string>
+    <string name="air_group_moderation_ban_message">اوہناں نوں گروپ وچوں کڈھ دتا جاندا اے، تے جدوں وی اوہ ایس کنجی نال واپس آؤن، فیر کڈھ دتا جاندا اے۔ اوہناں دے سنیہے رہندے نیں۔ نویں کنجی نال فیر شامل ہوݨ توں نہیں روکیا جاندا۔</string>
+    <string name="air_group_moderation_unban">پابندی ہٹاؤ</string>
+    <string name="air_group_moderation_unban_question">کیہ %1$s توں پابندی ہٹانی اے؟</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s اُتے ہُݨ پابندی نہیں</string>
+    <string name="air_group_moderation_banned_list">پابندی والے</string>
+    <string name="air_group_moderation_no_one_banned">کسے اُتے پابندی نہیں</string>
+    <string name="air_group_moderation_founder_no_answer">بانی نے جواب نہیں دتا</string>
+    <string name="air_group_moderation_not_done">نہیں ہو سکیا۔ فیر کوشش کرو۔</string>
 </resources>

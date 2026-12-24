@@ -4,4 +4,21 @@
          in place of its field and under its name; the second is also the toast of a join that the ban refuses -->
     <string name="air_group_moderation_removed">You were removed from this group.</string>
     <string name="air_group_moderation_banned">You were banned from this group.</string>
+    <!-- KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 13): the words of the sheet of Delete, the member
+         menu, the ban list, the founder's items, and of what cannot be made -->
+    <string name="air_group_moderation_more_actions">More actions</string>
+    <string name="air_group_moderation_delete_all_from">Delete all from %1$s</string>
+    <string name="air_group_moderation_ban_who">Ban %1$s</string>
+    <string name="air_group_moderation_continue">Continue</string>
+    <string name="air_group_moderation_banned_toast">%1$s is banned</string>
+    <string name="air_group_moderation_ban">Ban</string>
+    <string name="air_group_moderation_ban_question">Ban %1$s?</string>
+    <string name="air_group_moderation_ban_message">They are removed from the group, and removed again whenever they come back with this key. Their messages stay. Joining again with a new key is not stopped.</string>
+    <string name="air_group_moderation_unban">Unban</string>
+    <string name="air_group_moderation_unban_question">Unban %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s is no longer banned</string>
+    <string name="air_group_moderation_banned_list">Banned</string>
+    <string name="air_group_moderation_no_one_banned">No one is banned</string>
+    <string name="air_group_moderation_founder_no_answer">The founder did not answer</string>
+    <string name="air_group_moderation_not_done">Not done. Try again.</string>
 </resources>

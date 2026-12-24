@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">आपको इस ग्रुप से हटा दिया गया है।</string>
     <string name="air_group_moderation_banned">आपको इस ग्रुप से प्रतिबंधित कर दिया गया है।</string>
+    <string name="air_group_moderation_more_actions">और कार्रवाइयाँ</string>
+    <string name="air_group_moderation_delete_all_from">%1$s के सभी मैसेज डिलीट करें</string>
+    <string name="air_group_moderation_ban_who">%1$s को प्रतिबंधित करें</string>
+    <string name="air_group_moderation_continue">जारी रखें</string>
+    <string name="air_group_moderation_banned_toast">%1$s को प्रतिबंधित किया गया</string>
+    <string name="air_group_moderation_ban">प्रतिबंधित करें</string>
+    <string name="air_group_moderation_ban_question">%1$s को प्रतिबंधित करें?</string>
+    <string name="air_group_moderation_ban_message">उन्हें ग्रुप से हटा दिया जाता है, और जब भी वे इस कुंजी से लौटते हैं, फिर से हटा दिया जाता है। उनके मैसेज बने रहते हैं। नई कुंजी से फिर से जुड़ने से नहीं रोका जाता।</string>
+    <string name="air_group_moderation_unban">प्रतिबंध हटाएँ</string>
+    <string name="air_group_moderation_unban_question">%1$s से प्रतिबंध हटाएँ?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s अब प्रतिबंधित नहीं है</string>
+    <string name="air_group_moderation_banned_list">प्रतिबंधित</string>
+    <string name="air_group_moderation_no_one_banned">कोई भी प्रतिबंधित नहीं है</string>
+    <string name="air_group_moderation_founder_no_answer">संस्थापक ने जवाब नहीं दिया</string>
+    <string name="air_group_moderation_not_done">नहीं हो सका। फिर से कोशिश करें।</string>
 </resources>

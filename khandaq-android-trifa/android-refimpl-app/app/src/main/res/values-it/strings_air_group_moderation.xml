@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Sei stato rimosso da questo gruppo.</string>
     <string name="air_group_moderation_banned">Sei stato bloccato in questo gruppo.</string>
+    <string name="air_group_moderation_more_actions">Altre azioni</string>
+    <string name="air_group_moderation_delete_all_from">Elimina tutto di %1$s</string>
+    <string name="air_group_moderation_ban_who">Blocca %1$s</string>
+    <string name="air_group_moderation_continue">Continua</string>
+    <string name="air_group_moderation_banned_toast">%1$s è bloccato</string>
+    <string name="air_group_moderation_ban">Blocca</string>
+    <string name="air_group_moderation_ban_question">Bloccare %1$s?</string>
+    <string name="air_group_moderation_ban_message">Viene rimosso dal gruppo, e rimosso di nuovo ogni volta che torna con questa chiave. I suoi messaggi restano. Rientrare con una nuova chiave non viene impedito.</string>
+    <string name="air_group_moderation_unban">Sblocca</string>
+    <string name="air_group_moderation_unban_question">Sbloccare %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s non è più bloccato</string>
+    <string name="air_group_moderation_banned_list">Bloccati</string>
+    <string name="air_group_moderation_no_one_banned">Nessuno è bloccato</string>
+    <string name="air_group_moderation_founder_no_answer">Il fondatore non ha risposto</string>
+    <string name="air_group_moderation_not_done">Non eseguito. Riprova.</string>
 </resources>

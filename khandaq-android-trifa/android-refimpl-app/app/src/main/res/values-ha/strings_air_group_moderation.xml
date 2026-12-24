@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">An cire ku daga wannan rukuni.</string>
     <string name="air_group_moderation_banned">An hana ku shiga wannan rukuni.</string>
+    <string name="air_group_moderation_more_actions">Ƙarin ayyuka</string>
+    <string name="air_group_moderation_delete_all_from">Goge duk saƙonnin %1$s</string>
+    <string name="air_group_moderation_ban_who">Hana %1$s shiga</string>
+    <string name="air_group_moderation_continue">Ci gaba</string>
+    <string name="air_group_moderation_banned_toast">An hana %1$s shiga</string>
+    <string name="air_group_moderation_ban">Hana shiga</string>
+    <string name="air_group_moderation_ban_question">A hana %1$s shiga?</string>
+    <string name="air_group_moderation_ban_message">Za a cire su daga rukunin, kuma a sake cire su duk lokacin da suka dawo da wannan maɓalli. Saƙonninsu za su kasance. Ba a hana sake shiga da sabon maɓalli ba.</string>
+    <string name="air_group_moderation_unban">Ɗage hani</string>
+    <string name="air_group_moderation_unban_question">A ɗage hanin %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">An ɗage hanin %1$s</string>
+    <string name="air_group_moderation_banned_list">Waɗanda aka hana</string>
+    <string name="air_group_moderation_no_one_banned">Ba a hana kowa ba</string>
+    <string name="air_group_moderation_founder_no_answer">Wanda ya kafa bai amsa ba</string>
+    <string name="air_group_moderation_not_done">Ba a yi ba. Ku sake gwadawa.</string>
 </resources>

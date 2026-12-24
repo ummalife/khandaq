@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Шуморо аз ин гурӯҳ хориҷ карданд.</string>
     <string name="air_group_moderation_banned">Шуморо дар ин гурӯҳ манъ карданд.</string>
+    <string name="air_group_moderation_more_actions">Амалҳои дигар</string>
+    <string name="air_group_moderation_delete_all_from">Нест кардани ҳамаи паёмҳои %1$s</string>
+    <string name="air_group_moderation_ban_who">Манъ кардани %1$s</string>
+    <string name="air_group_moderation_continue">Идома додан</string>
+    <string name="air_group_moderation_banned_toast">%1$s манъ карда шуд</string>
+    <string name="air_group_moderation_ban">Манъ кардан</string>
+    <string name="air_group_moderation_ban_question">%1$s манъ карда шавад?</string>
+    <string name="air_group_moderation_ban_message">Ӯ аз гурӯҳ хориҷ карда мешавад ва ҳар дафъае ки бо ҳамин калид баргардад, боз хориҷ карда мешавад. Паёмҳояш мемонанд. Дубора пайвастан бо калиди нав манъ карда намешавад.</string>
+    <string name="air_group_moderation_unban">Аз манъ баровардан</string>
+    <string name="air_group_moderation_unban_question">%1$s аз манъ бароварда шавад?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s дигар манъ нест</string>
+    <string name="air_group_moderation_banned_list">Манъшудагон</string>
+    <string name="air_group_moderation_no_one_banned">Ҳеҷ кас манъ нашудааст</string>
+    <string name="air_group_moderation_founder_no_answer">Асосгузор ҷавоб надод</string>
+    <string name="air_group_moderation_not_done">Иҷро нашуд. Боз кӯшиш кунед.</string>
 </resources>

@@ -273,10 +273,11 @@ final class GroupModeration
         get().packet(groupNumber, peerId, data, length);
     }
 
-    /** toxcore's peer join (rules 24 and 28). */
+    /** toxcore's peer join (rules 24 and 28); a founder's word that waits for the founder is checked (rule 51). */
     static void onPeerJoined(final long groupNumber, final long peerId)
     {
         get().peerJoined(groupNumber, peerId, true);
+        GroupFounderWord.peerCame(groupNumber);
     }
 
     /** A manager made a peer member, from observer or from moderator: it counts as a peer that joins (rule 24). */
@@ -285,10 +286,11 @@ final class GroupModeration
         get().peerJoined(groupNumber, peerId, false);
     }
 
-    /** toxcore's join of our own: three asks again (rule 25). */
+    /** toxcore's join of our own: three asks again (rule 25), and a founder's word that waits is checked (rule 51). */
     static void onSelfJoined(final long groupNumber)
     {
         get().selfJoined(groupNumber);
+        GroupFounderWord.peerCame(groupNumber);
     }
 
     /**
@@ -300,12 +302,13 @@ final class GroupModeration
         get().removed(groupNumber);
     }
 
-    /** A group went from this device, deleted or left with its history deleted (rule 74). */
+    /** A group went from this device, deleted or left with its history deleted (rule 74), with its founder's word. */
     static void groupGone(@Nullable final String groupId)
     {
         if (GroupPhotoBook.id(groupId) != null)
         {
             get().gone(groupId);
+            GroupFounderWord.groupGone(groupId);
         }
     }
 
@@ -359,18 +362,53 @@ final class GroupModeration
                ? R.string.air_group_moderation_banned : otherwise;
     }
 
-    /** What the sheet and the member's menu read of a group now (rules 1, 6 and 43). A skeleton. */
+    /**
+     * What the sheet and the member's menu read of a group now (rules 1, 6 and 43): whether it is connected, our role,
+     * and each member's role and whether toxcore lists them, read when asked, on the caller's thread.
+     */
     static final class Here
     {
-        final String groupId = "";
-        final boolean connected = false;
-        final int selfRole = GroupModerationRules.ROLE_NONE;
+        /** In lower case, as the entries keep it. */
+        final String groupId;
+        final boolean connected;
+        final int selfRole;
+        private final long groupNumber;
+        private final Platform platform;
+
+        private Here(final String groupId, final long groupNumber, final Platform platform)
+        {
+            this.groupId = groupId;
+            this.groupNumber = groupNumber;
+            this.platform = platform;
+            this.connected = platform.connected(groupNumber);
+            this.selfRole = platform.selfRole(groupNumber);
+        }
+
+        /** A member's role by rule 1: toxcore's while it lists them, else the one kept here, else member. */
+        int role(final String key)
+        {
+            return platform.memberRole(groupId, groupNumber, key);
+        }
+
+        /** Whether toxcore lists the member now. */
+        boolean listed(final String key)
+        {
+            return platform.peerId(groupId, key) >= 0;
+        }
     }
 
+    /** The group as toxcore holds it now; null for an id that is none or a group that toxcore does not hold. */
     @Nullable
     static Here here(@Nullable final String groupId)
     {
-        throw new UnsupportedOperationException("rule 6 is not here yet");
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null)
+        {
+            return null;
+        }
+        final Platform platform = get().platform;
+        final long groupNumber = platform.groupNumber(g);
+        return groupNumber < 0 ? null : new Here(g, groupNumber, platform);
     }
 
     /** Whether a member's key is banned here (rule 11). */

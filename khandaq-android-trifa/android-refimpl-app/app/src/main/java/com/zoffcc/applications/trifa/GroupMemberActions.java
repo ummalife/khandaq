@@ -141,6 +141,12 @@ final class GroupMemberActions
         member.selfRole = self_role;
         // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): no Add to contacts for a member the list hides from us.
         member.hiddenByList = GroupHiddenList.hidesMember(group_id, group_num, self_role, peer_pubkey);
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): Ban or Unban, and the founder's items while its
+        // word stands.
+        final GroupModeration.Here here = GroupModeration.here(group_id);
+        member.connected = here != null && here.connected;
+        member.banned = GroupModeration.banned(group_id, peer_pubkey);
+        member.founderWord = GroupFounderWord.stands(group_id);
         final java.util.List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(member);
         // A menu with no item does not open.
         if (choices.isEmpty())
@@ -157,7 +163,7 @@ final class GroupMemberActions
         for (final AirGroupMemberChoices.Choice choice : choices)
         {
             final AirSettingRow row = new AirSettingRow(sheet.context, context.getString(choiceLabel(choice)), false);
-            if (choice == AirGroupMemberChoices.Choice.KICK)
+            if (choice == AirGroupMemberChoices.Choice.KICK || choice == AirGroupMemberChoices.Choice.BAN)
             {
                 row.danger();
             }
@@ -184,11 +190,25 @@ final class GroupMemberActions
         sheet.show();
     }
 
-    /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 52): what the founder's answer comes to. A skeleton. */
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 52): the words of what the founder's answer came to: done is
+     * today's toast of a change of role, as it words the name; not in the group is what a member who went is told.
+     */
     static String founderWords(final Context context, final GroupFounderWord.Outcome outcome, final int role,
                                final String display_name)
     {
-        throw new UnsupportedOperationException("rule 52 is not here yet");
+        switch (outcome)
+        {
+            case DONE:
+                return context.getString(nowLabel(role), display_name);
+            case NOT_HERE:
+                return context.getString(R.string.air_group_member_not_here_format, NameRules.isolate(display_name));
+            case NO_ANSWER:
+                return context.getString(R.string.air_group_moderation_founder_no_answer);
+            case FAILED:
+            default:
+                return context.getString(R.string.group_role_set_failed);
+        }
     }
 
     /** The words of a choice, on the sheet and on the member's own screen. */
@@ -218,6 +238,16 @@ final class GroupMemberActions
                 return R.string.air_group_member_details;
             case BOT_INFO:
                 return R.string.group_member_action_bot_info;
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): Ban, Unban, and the founder's items in the
+            // words of toxcore's.
+            case BAN:
+                return R.string.air_group_moderation_ban;
+            case UNBAN:
+                return R.string.air_group_moderation_unban;
+            case FOUNDER_MAKE_MODERATOR:
+                return R.string.air_group_make_moderator;
+            case FOUNDER_MAKE_MEMBER:
+                return R.string.air_group_make_user;
             default:
                 final AirGroupModel.MemberAction action = AirGroupMemberChoices.action(choice);
                 return actionLabel(action == null ? AirGroupModel.MemberAction.KICK : action);
@@ -311,6 +341,17 @@ final class GroupMemberActions
                     break;
                 case BOT_INFO:
                     showBotInfoDialog(context, peer_pubkey);
+                    break;
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52).
+                case BAN:
+                    confirmBan(context, group_id, peer_pubkey, display_name, after);
+                    break;
+                case UNBAN:
+                    confirmUnban(context, group_id, peer_pubkey, display_name, after);
+                    break;
+                case FOUNDER_MAKE_MODERATOR:
+                case FOUNDER_MAKE_MEMBER:
+                    askFounder(context, choice, group_id, peer_pubkey, display_name, after);
                     break;
                 default:
                 {
@@ -622,6 +663,22 @@ final class GroupMemberActions
                                     final String display_name, final AirGroupModel.MemberAction action,
                                     final int peer_role, @Nullable final Runnable after)
     {
+        askChange(context, display_name, action, () -> {
+            if (action == AirGroupModel.MemberAction.KICK)
+            {
+                kickPeer(context, group_id, peer_pubkey, display_name, after);
+            }
+            else
+            {
+                changeRole(context, group_id, peer_pubkey, display_name, action.role, peer_role, after);
+            }
+        });
+    }
+
+    /** The question of a change of role or of a removal, in one sentence that starts with the name; then onVerb. */
+    private static void askChange(final Context context, final String display_name,
+                                  final AirGroupModel.MemberAction action, final Runnable onVerb)
+    {
         final int title;
         final int message;
         switch (action)
@@ -647,16 +704,88 @@ final class GroupMemberActions
         // E21: asked from below, the verb on the button; removing cannot be undone, so it is in the danger
         // colour.
         AirQuestion.ask(context, context.getString(title, display_name), context.getString(message),
-                        context.getString(actionLabel(action)), action == AirGroupModel.MemberAction.KICK, () -> {
-                    if (action == AirGroupModel.MemberAction.KICK)
-                    {
-                        kickPeer(context, group_id, peer_pubkey, display_name, after);
-                    }
-                    else
-                    {
-                        changeRole(context, group_id, peer_pubkey, display_name, action.role, peer_role, after);
-                    }
-                });
+                        context.getString(actionLabel(action)), action == AirGroupModel.MemberAction.KICK, onVerb);
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): Ban, asked once from below in the danger colour; made off the
+     * main thread, then told by a toast, or why not where the member's actions say it.
+     */
+    private static void confirmBan(final Context context, final String group_id, final String peer_pubkey,
+                                   final String display_name, @Nullable final Runnable after)
+    {
+        AirQuestion.ask(context, context.getString(R.string.air_group_moderation_ban_question,
+                                                   NameRules.isolate(display_name)),
+                        context.getString(R.string.air_group_moderation_ban_message),
+                        context.getString(R.string.air_group_moderation_ban), true,
+                        () -> GroupModerationSheet.moderateThen(group_id, new GroupModeration.Action().ban(peer_pubkey),
+                                                                result -> moderated(context, result, true,
+                                                                                    display_name, after)));
+    }
+
+    /** KHANDAQ (GRP-33, rule 43): Unban, asked once from below; what it took away does not come back by itself. */
+    private static void confirmUnban(final Context context, final String group_id, final String peer_pubkey,
+                                     final String display_name, @Nullable final Runnable after)
+    {
+        AirQuestion.ask(context, context.getString(R.string.air_group_moderation_unban_question,
+                                                   NameRules.isolate(display_name)), null,
+                        context.getString(R.string.air_group_moderation_unban), false,
+                        () -> GroupModerationSheet.moderateThen(group_id,
+                                                                new GroupModeration.Action().unban(peer_pubkey),
+                                                                result -> moderated(context, result, false,
+                                                                                    display_name, after)));
+    }
+
+    /**
+     * What a Ban or an Unban came to: done by a toast, else why not; the screen is read again either way, so that an
+     * item that is no longer allowed goes at once (rule 8).
+     */
+    private static void moderated(final Context context, final GroupModeration.Result result, final boolean ban,
+                                  final String display_name, @Nullable final Runnable after)
+    {
+        final String words = GroupModerationSheet.banWords(context, result, ban, display_name);
+        if (result == GroupModeration.Result.DONE)
+        {
+            toast(context, words, null);
+        }
+        else
+        {
+            sayRefusal(context, words, true, OLDER_PLACES, null);
+        }
+        if (after != null)
+        {
+            after.run();
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 52): the founder's Make moderator or Make member, asked once as a
+     * change of role is, then of the founder's contact; done is told by today's toast without its Undo, which would be
+     * another ask, and the screen is read again; otherwise why not.
+     */
+    private static void askFounder(final Context context, final AirGroupMemberChoices.Choice choice,
+                                   final String group_id, final String peer_pubkey, final String display_name,
+                                   @Nullable final Runnable after)
+    {
+        final int role = AirGroupMemberChoices.founderRole(choice);
+        final AirGroupModel.MemberAction action = AirGroupModel.MemberAction.giving(role);
+        if (action == null)
+        {
+            return;
+        }
+        askChange(context, display_name, action, () -> GroupFounderWord.ask(group_id, peer_pubkey, role, outcome -> {
+            final String words = founderWords(context, outcome, role, display_name);
+            if (outcome == GroupFounderWord.Outcome.DONE)
+            {
+                toast(context, words, null);
+                if (after != null)
+                {
+                    after.run();
+                }
+                return;
+            }
+            sayRefusal(context, words, outcome != GroupFounderWord.Outcome.NOT_HERE, OLDER_PLACES, null);
+        }));
     }
 
     @StringRes
@@ -849,8 +978,11 @@ final class GroupMemberActions
         return true;
     }
 
-    /** The design's toast over the screen the menu was opened from, with Undo when one is given. */
-    private static void toast(final Context context, final CharSequence text, @Nullable final Runnable undo)
+    /**
+     * The design's toast over the screen the menu was opened from, with Undo when one is given; KHANDAQ (GRP-33): and
+     * over the chat of the moderation sheet (GroupModerationSheet).
+     */
+    static void toast(final Context context, final CharSequence text, @Nullable final Runnable undo)
     {
         final Activity activity = activityOf(context);
         final View anchor = activity == null ? null : activity.findViewById(android.R.id.content);

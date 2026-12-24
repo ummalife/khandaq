@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Sie wurden aus dieser Gruppe entfernt.</string>
     <string name="air_group_moderation_banned">Sie wurden für diese Gruppe gesperrt.</string>
+    <string name="air_group_moderation_more_actions">Weitere Aktionen</string>
+    <string name="air_group_moderation_delete_all_from">Alles von %1$s löschen</string>
+    <string name="air_group_moderation_ban_who">%1$s sperren</string>
+    <string name="air_group_moderation_continue">Fortfahren</string>
+    <string name="air_group_moderation_banned_toast">%1$s ist gesperrt</string>
+    <string name="air_group_moderation_ban">Sperren</string>
+    <string name="air_group_moderation_ban_question">%1$s sperren?</string>
+    <string name="air_group_moderation_ban_message">Die Person wird aus der Gruppe entfernt und jedes Mal wieder entfernt, wenn sie mit diesem Schlüssel zurückkommt. Ihre Nachrichten bleiben. Ein erneuter Beitritt mit einem neuen Schlüssel wird nicht verhindert.</string>
+    <string name="air_group_moderation_unban">Entsperren</string>
+    <string name="air_group_moderation_unban_question">%1$s entsperren?</string>
+    <string name="air_group_moderation_unbanned_toast">%1$s ist nicht mehr gesperrt</string>
+    <string name="air_group_moderation_banned_list">Gesperrt</string>
+    <string name="air_group_moderation_no_one_banned">Niemand ist gesperrt</string>
+    <string name="air_group_moderation_founder_no_answer">Der Gründer hat nicht geantwortet</string>
+    <string name="air_group_moderation_not_done">Nicht ausgeführt. Versuchen Sie es erneut.</string>
 </resources>

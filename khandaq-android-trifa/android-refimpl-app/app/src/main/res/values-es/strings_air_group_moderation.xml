@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">Te han expulsado de este grupo.</string>
     <string name="air_group_moderation_banned">Te han bloqueado en este grupo.</string>
+    <string name="air_group_moderation_more_actions">Más acciones</string>
+    <string name="air_group_moderation_delete_all_from">Eliminar todo de %1$s</string>
+    <string name="air_group_moderation_ban_who">Bloquear a %1$s</string>
+    <string name="air_group_moderation_continue">Continuar</string>
+    <string name="air_group_moderation_banned_toast">Se bloqueó a %1$s</string>
+    <string name="air_group_moderation_ban">Bloquear</string>
+    <string name="air_group_moderation_ban_question">¿Bloquear a %1$s?</string>
+    <string name="air_group_moderation_ban_message">Se le expulsa del grupo, y se le vuelve a expulsar cada vez que regrese con esta clave. Sus mensajes se quedan. No se impide que vuelva a unirse con una clave nueva.</string>
+    <string name="air_group_moderation_unban">Desbloquear</string>
+    <string name="air_group_moderation_unban_question">¿Desbloquear a %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">Se desbloqueó a %1$s</string>
+    <string name="air_group_moderation_banned_list">Bloqueados</string>
+    <string name="air_group_moderation_no_one_banned">No hay nadie bloqueado</string>
+    <string name="air_group_moderation_founder_no_answer">El fundador no respondió</string>
+    <string name="air_group_moderation_not_done">No se ha podido hacer. Inténtalo de nuevo.</string>
 </resources>

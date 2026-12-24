@@ -2,4 +2,19 @@
 <resources>
     <string name="air_group_moderation_removed">このグループから削除されました。</string>
     <string name="air_group_moderation_banned">このグループへの参加を禁止されました。</string>
+    <string name="air_group_moderation_more_actions">その他の操作</string>
+    <string name="air_group_moderation_delete_all_from">%1$sのメッセージをすべて削除</string>
+    <string name="air_group_moderation_ban_who">%1$sの参加を禁止</string>
+    <string name="air_group_moderation_continue">続ける</string>
+    <string name="air_group_moderation_banned_toast">%1$sの参加を禁止しました</string>
+    <string name="air_group_moderation_ban">参加を禁止</string>
+    <string name="air_group_moderation_ban_question">%1$sの参加を禁止しますか？</string>
+    <string name="air_group_moderation_ban_message">グループから削除され、この公開鍵で戻るたびに再び削除されます。メッセージは残ります。新しい公開鍵での再参加は止められません。</string>
+    <string name="air_group_moderation_unban">禁止を解除</string>
+    <string name="air_group_moderation_unban_question">%1$sの参加禁止を解除しますか？</string>
+    <string name="air_group_moderation_unbanned_toast">%1$sの参加禁止を解除しました</string>
+    <string name="air_group_moderation_banned_list">参加禁止</string>
+    <string name="air_group_moderation_no_one_banned">参加を禁止されている人はいません</string>
+    <string name="air_group_moderation_founder_no_answer">創設者から応答がありませんでした</string>
+    <string name="air_group_moderation_not_done">完了できませんでした。もう一度お試しください。</string>
 </resources>

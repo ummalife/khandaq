@@ -503,6 +503,8 @@ final class GroupMemberProof
             return;
         }
         answered(contact, packet.subject, packet.why == WHY_YES);
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and to the founder's word it was asked for, if any.
+        GroupFounderWord.answered(contact, packet.subject, packet.why == WHY_YES);
     }
 
     /** Section 4: the contact's yes makes their claims with this subject links; their no drops them. */
@@ -565,6 +567,8 @@ final class GroupMemberProof
         if (connectionNow == ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value)
         {
             forgetAsked(contact);
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): its founder's words go with it.
+            GroupFounderWord.contactWent(contact);
             return;
         }
         if (FileResume.friendCameBack(connectionBefore, connectionNow))

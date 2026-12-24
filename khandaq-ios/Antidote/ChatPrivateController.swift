@@ -5991,10 +5991,13 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
+        // KHANDAQ (tester #9700, 24.12.2026): titled by the row QR code that opens it; "My QR code" said the key
+        // under it was your own.
         let controller = QRViewerController(theme: theme,
                                             text: friend.publicKey,
                                             heading: String(localized: "air_qr_key_heading_format", NameDisplay.isolate(AirTranscript.shortName(personName(friend)))),
-                                            subtitle: String(localized: "air_qr_key_subtitle"))
+                                            subtitle: String(localized: "air_qr_key_subtitle"),
+                                            screenTitle: String(localized: "air_dossier_qr"))
         navigationController?.pushViewController(controller, animated: true)
     }
 

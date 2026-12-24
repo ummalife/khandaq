@@ -625,6 +625,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.p
 # after the prompt ack, whose acknowledgement it counts. The desktop and iOS copies of toxcore carry the same change.
 # Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_quiet.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (DHT key switch): a node of the DHT's lists whose address comes again under a new key keeps that address,
+# as TokTok c-toxcore b66b8ded (PR #2938) has it. It lost it, and a node of the LAN that started again on the same
+# port was pinged every 2 s for as long as it sent requests. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_key_switch.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (DHT save): the DHT saves at most 2080 nodes and each of them once, as TokTok c-toxcore does since
 # 03accfd9ca and 2f1b711a9c: a start that reaches only the LAN no longer saves its loaded nodes again. The nodes are
 # packed one at a time, so that dht_save writes what dht_size counted. The format of the save does not change. The
@@ -1309,6 +1314,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.p
 # after the prompt ack, whose acknowledgement it counts. The desktop and iOS copies of toxcore carry the same change.
 # Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_quiet.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (DHT key switch): a node of the DHT's lists whose address comes again under a new key keeps that address,
+# as TokTok c-toxcore b66b8ded (PR #2938) has it. It lost it, and a node of the LAN that started again on the same
+# port was pinged every 2 s for as long as it sent requests. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_key_switch.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (DHT save): the DHT saves at most 2080 nodes and each of them once, as TokTok c-toxcore does since
 # 03accfd9ca and 2f1b711a9c: a start that reaches only the LAN no longer saves its loaded nodes again. The nodes are
 # packed one at a time, so that dht_save writes what dht_size counted. The format of the save does not change. The
@@ -1994,6 +2004,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.p
 # after the prompt ack, whose acknowledgement it counts. The desktop and iOS copies of toxcore carry the same change.
 # Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_quiet.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (DHT key switch): a node of the DHT's lists whose address comes again under a new key keeps that address,
+# as TokTok c-toxcore b66b8ded (PR #2938) has it. It lost it, and a node of the LAN that started again on the same
+# port was pinged every 2 s for as long as it sent requests. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_key_switch.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (DHT save): the DHT saves at most 2080 nodes and each of them once, as TokTok c-toxcore does since
 # 03accfd9ca and 2f1b711a9c: a start that reaches only the LAN no longer saves its loaded nodes again. The nodes are
 # packed one at a time, so that dht_save writes what dht_size counted. The format of the save does not change. The
@@ -2525,6 +2540,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.p
 # after the prompt ack, whose acknowledgement it counts. The desktop and iOS copies of toxcore carry the same change.
 # Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_quiet.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (DHT key switch): a node of the DHT's lists whose address comes again under a new key keeps that address,
+# as TokTok c-toxcore b66b8ded (PR #2938) has it. It lost it, and a node of the LAN that started again on the same
+# port was pinged every 2 s for as long as it sent requests. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_key_switch.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (DHT save): the DHT saves at most 2080 nodes and each of them once, as TokTok c-toxcore does since
 # 03accfd9ca and 2f1b711a9c: a start that reaches only the LAN no longer saves its loaded nodes again. The nodes are
 # packed one at a time, so that dht_save writes what dht_size counted. The format of the save does not change. The

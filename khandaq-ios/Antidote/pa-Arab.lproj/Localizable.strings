@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "اگلے کیمرے دے ویڈیو سنیہے شیشے وانگوں پُٹھے بھیجے جاندے نیں، جیویں ریکارڈنگ ویلے تسیں اپنے آپ نوں ویکھدے او۔ ایس ویلے تہاڈے پچھے لکھیاں گلاں پُٹھیاں پڑھیاں جاندیاں نیں۔";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "دو واری دباوݨ نال ری ایکشن";
+
+"quick_reaction_setting_note" = "ایہہ ری ایکشن دیݨ لئی کسے سنیہے نوں دو واری دباؤ، تے ہٹاوݨ لئی فیر دو واری دباؤ۔";
+
+"quick_reaction_off" = "بند";
+
+"quick_reaction_react_with" = "%@ نال ری ایکشن دیو";
+
+"quick_reaction_remove" = "%@ ری ایکشن ہٹاؤ";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "اگلا آواز سنیہا";
 

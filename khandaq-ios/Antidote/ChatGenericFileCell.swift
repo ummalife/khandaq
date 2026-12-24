@@ -451,6 +451,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
         // takes no touch on a control now (ChatFileRowTapFilter).
         let rowTap = UITapGestureRecognizer(target: self, action: #selector(ChatGenericFileCell.fileRowTapped))
         rowTap.delegate = fileRowTapFilter
+        // KHANDAQ (MSG-45, task 52): on a line that takes the double tap it waits for it (QuickReactionTaps).
+        rowTap.name = QuickReactionTaps.waitsName
         fileRow.addGestureRecognizer(rowTap)
 
         voiceMessageView = ChatVoiceMessageView()
@@ -510,6 +512,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
 
     override var bubble: BubbleView? {
         return bubbleView
+    }
+
+    override var bubbleEntry: AirBubbleEntry? {
+        return entry
     }
 
     override func setEditing(_ editing: Bool, animated: Bool) {

@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "A ń fi ìfiránṣẹ́ fídíò láti kámẹ́rà iwájú ránṣẹ́ ní yíyí padà bíi dígí, bí ẹ ṣe ń rí ara yín nígbà tí ẹ ń gbà á sílẹ̀. Àkọsílẹ̀ tó wà lẹ́yìn yín yóò wá hàn ní ìfàsẹ́yìn.";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "Àmì ìmọ̀lára títẹ̀ lẹ́ẹ̀mejì";
+
+"quick_reaction_setting_note" = "Ẹ tẹ ìfiránṣẹ́ kan lẹ́ẹ̀mejì láti fi àmì ìmọ̀lára yìí sí i, kí ẹ sì tún tẹ̀ ẹ́ lẹ́ẹ̀mejì láti yọ ọ́ kúrò.";
+
+"quick_reaction_off" = "Pípa";
+
+"quick_reaction_react_with" = "Fi àmì ìmọ̀lára %@ sí i";
+
+"quick_reaction_remove" = "Yọ àmì ìmọ̀lára %@ kúrò";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Ìfiránṣẹ́ ohùn tó kàn";
 

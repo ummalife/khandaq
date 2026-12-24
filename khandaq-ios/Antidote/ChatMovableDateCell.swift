@@ -76,6 +76,40 @@ class ChatMovableDateCell: BaseCell {
         }
     }
 
+    /// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.6): the double-tap reaction as an action of the entry, "React
+    /// with E" or "Remove reaction E", which a screen reader offers first among the actions of the row, as its double
+    /// tap is the activation (QuickReactionTaps.offerAction). Nil where the line takes none or the setting is Off.
+    var quickReactionAction: UIAccessibilityCustomAction? {
+        didSet {
+            // In place of the one before, before any other action of the row; the actions as they are kept, not asked
+            // again (accessibilityCustomActions below).
+            var actions = (super.accessibilityCustomActions ?? []).filter { $0 !== oldValue }
+            if let action = quickReactionAction {
+                actions.insert(action, at: 0)
+            }
+            super.accessibilityCustomActions = actions.isEmpty ? nil : actions
+        }
+    }
+
+    /// KHANDAQ (MSG-45, task 52): what offers quickReactionAction, the double tap of the log the row stands in.
+    weak var quickReactionTaps: QuickReactionTaps?
+
+    /// KHANDAQ (MSG-45, task 52; 2.6): asks again for quickReactionAction, so a screen reader finds it as the setting,
+    /// Off and Select are now, not as they were when the row was drawn.
+    func refreshQuickReactionAction() {
+        quickReactionTaps?.offerAction(on: self)
+    }
+
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            refreshQuickReactionAction()
+            return super.accessibilityCustomActions
+        }
+        set {
+            super.accessibilityCustomActions = newValue
+        }
+    }
+
     /// KHANDAQ (redesign stage 2): false for a transcript entry, which shows its time in its own column,
     /// so the pan that reveals the time and the permanent shift of "time on every message" do nothing.
     /// Set it in createViews of the subclass, before the constraints are installed.
@@ -307,6 +341,12 @@ class ChatMovableDateCell: BaseCell {
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): the bubble of the row; nil for a row without one.
     var bubble: BubbleView? {
+        return nil
+    }
+
+    /// KHANDAQ (MSG-45, task 52): the bubble with its meta, chips and tile, where the row has one: where a double tap
+    /// finds "edited" (QuickReactionTaps.part). Nil for a row without.
+    var bubbleEntry: AirBubbleEntry? {
         return nil
     }
 

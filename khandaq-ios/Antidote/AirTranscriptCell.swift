@@ -627,6 +627,10 @@ final class AirEntryTextCell: ChatBaseTextCell {
         return row.authorTile
     }
 
+    override var bubbleEntry: AirBubbleEntry? {
+        return row
+    }
+
     override func createViews() {
         revealsTime = false
         super.createViews()

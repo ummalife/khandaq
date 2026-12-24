@@ -132,9 +132,11 @@ extension ChatGroupController {
     }
 
     /// Whether the quick reactions are offered on `message`: where our reactions can go, and not on a private message of
-    /// the group, which has no id the other side could match (Android `groupRowAddressable`).
+    /// the group, which has no id the other side could match (Android `groupRowAddressable`). KHANDAQ (MSG-45, task 52,
+    /// D10): the one rule of the lines that take a reaction, the double tap's too: no text still in transit, no file
+    /// without its id.
     func offersQuickReactions(on message: OCTMessageAbstract) -> Bool {
-        return mayReactInGroup && !message.groupPrivateMessage
+        return QuickReaction.takes(message, in: .group, groupMayReact: mayReactInGroup, choosing: tableView.isEditing)
     }
 
     /// `quoting`: what the quote says instead of the message's words (an album's, ChatReplyController.startReply).
@@ -896,6 +898,17 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         return caption
     }
 
+    // MARK: The double-tap reaction
+
+    /// The row of `cell` is drawn again: its action of a screen reader, and the chip of a double tap coming in.
+    func quickReactionRowDrawn(_ cell: UITableViewCell) {
+        guard let cell = cell as? ChatMovableDateCell else {
+            return
+        }
+        quickReactionTaps?.offerAction(on: cell)
+        QuickReactionFeedback.arrive(in: cell, messageId: quickReactionMessage(of: cell)?.uniqueIdentifier)
+    }
+
     // KHANDAQ (#192): Telegram-style horizontal reaction bar above the group message (chip-tap path).
     func presentGroupReactionPicker(for message: OCTMessageAbstract, sourceView: UIView) {
         let rect = sourceView.convert(sourceView.bounds, to: view)
@@ -1232,5 +1245,29 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         presentOverLog(AirWhoReactedController(rows: rows))
+    }
+}
+
+/// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md): the double tap on the messages of a group, through the function the
+/// bar of the menu calls, where our reactions can go (offersQuickReactions).
+extension ChatGroupController: QuickReactionScreen {
+    var quickReactionLog: UITableView? {
+        return tableView
+    }
+
+    func quickReactionMessage(of cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return nil
+        }
+        // An album's reaction anchors on its item 0 (DESIGN-media-albums.md 5.4).
+        return (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+    }
+
+    func quickReactionTakes(_ message: OCTMessageAbstract) -> Bool {
+        return offersQuickReactions(on: message)
+    }
+
+    func quickReactionToggle(_ message: OCTMessageAbstract, emoji: String) {
+        submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: chat)
     }
 }

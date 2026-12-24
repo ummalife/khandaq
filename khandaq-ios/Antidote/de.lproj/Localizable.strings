@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "Videonachrichten der Frontkamera werden gespiegelt gesendet, so wie Sie sich bei der Aufnahme sehen. Schrift hinter Ihnen ist dann spiegelverkehrt.";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "Reaktion per Doppeltippen";
+
+"quick_reaction_setting_note" = "Tippen Sie zweimal auf eine Nachricht, um diese Reaktion hinzuzufügen, und noch einmal, um sie zu entfernen.";
+
+"quick_reaction_off" = "Aus";
+
+"quick_reaction_react_with" = "Mit %@ reagieren";
+
+"quick_reaction_remove" = "Reaktion %@ entfernen";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Nächste Sprachnachricht";
 

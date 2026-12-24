@@ -60,12 +60,7 @@ CLIENTS = ("android", "ios", "desktop")
 # Cases of "takes" a client does not follow yet (section 2.2): its test takes them out, and nothing else. A client
 # takes a name out of its list in the commit that brings it to the rule.
 PENDING = {
-    "ios": [
-        "takes a call line of a person",
-        "takes our text of a group still in transit",
-        "takes a text of a person without its id",
-        "takes a file of a person without its id",
-    ],
+    "ios": [],
     "android": [],
 }
 

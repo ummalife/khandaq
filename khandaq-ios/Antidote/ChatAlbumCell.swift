@@ -189,6 +189,8 @@ final class MediaAlbumTileView: UIControl {
     }
     private(set) var model = MediaAlbumTileModel.empty
     private var loadingPath: String?
+    /// KHANDAQ (MSG-45, task 52): the tap a finger opens the tile with, which can wait for the double tap.
+    private let waitingTap = UITapGestureRecognizer()
 
     /// "2 of 5", for VoiceOver.
     var place = ""
@@ -268,6 +270,31 @@ final class MediaAlbumTileView: UIControl {
 
         isAccessibilityElement = true
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
+        // KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.4): a finger opens it through a tap that waits for the
+        // double tap of the album, on a line that takes one (QuickReactionTaps); the press still shows.
+        waitingTap.name = QuickReactionTaps.waitsName
+        waitingTap.delaysTouchesEnded = false
+        waitingTap.addTarget(self, action: #selector(waitingTapped))
+        addGestureRecognizer(waitingTap)
+    }
+
+    /// The tile's own action of a touch is the waiting tap's: dropped here, sent by the tap once it is a tap. The
+    /// system's action without a touch (a switch, a keyboard) acts at once.
+    override func sendAction(_ action: Selector, to target: Any?, for event: UIEvent?) {
+        guard event?.type != .touches else {
+            return
+        }
+        super.sendAction(action, to: target, for: event)
+    }
+
+    /// VoiceOver's activation opens it at once (section 2.4): it is one action.
+    override func accessibilityActivate() -> Bool {
+        tapped()
+        return true
+    }
+
+    @objc private func waitingTapped() {
+        sendActions(for: .touchUpInside)
     }
 
     required init?(coder: NSCoder) {

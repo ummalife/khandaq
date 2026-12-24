@@ -7,7 +7,7 @@ Task 52. The owner, 24.12.2026: «Также добавь возможность
 message, a double click on a computer, puts a reaction, a thumbs up by default; a setting chooses which one.")
 
 **Status:** contract, version 1 (24.12.2026); its decisions (section 10) approved by the coordinator the same day.
-Android follows it (its series of task 52, section 7); iOS and the desktop to come.
+Android and iOS follow it (their series of task 52, section 7); the desktop to come.
 **Clients:** Android, iOS, the desktop (macOS, Windows, Linux), in that order (section 9). **PARITY:**
 MSG-45, beside MSG-07 (reactions); Settings > Chats, row 6, in [PARITY-settings.md](PARITY-settings.md). Nothing new
 travels: a double tap sends what a pick in the bar of the menu sends (MSG-07), and the setting stays with the profile on
@@ -83,10 +83,11 @@ One function of each client answers for the bar of the menu, a tap on a chip and
 
 Our own messages take it, as the menu offers the bar on them on every client.
 
-The clients' known differences are the vectors' `pending` (section 10, D10): the iOS bar shows on a call line, on a
-group's text in transit and on a person's message without its id, and keeps such a reaction on this device only;
-Android's shows on a person's file without its id. A client takes a case out of `pending` in the commit that brings its
-function to the rule.
+The clients' known differences were the vectors' `pending` (section 10, D10): the iOS bar showed on a call line, on a
+group's text in transit and on a person's message without its id, and kept such a reaction on this device only;
+Android's showed on a person's file without its id. Each phone took its cases out of `pending` in the commit that
+brought its function to the rule, and `pending` is empty now. A client takes a case out of `pending` in the commit that
+brings its function to the rule.
 
 ### 2.3 Where on the message (`targets` cases)
 
@@ -112,10 +113,17 @@ opens nothing:
   (`ViewConfiguration.getDoubleTapTimeout`), as `GestureDetector.onSingleTapConfirmed` would; a tap held longer
   passes at its lift. After a tap of 100 ms it opens about 200 ms later than today; the test measures 250 ms after a
   tap of 50 ms. A second touch within the window, as close as a double tap's, is the double tap: nothing opens.
-- **iOS:** the single tap of what opens requires the double tap of the message to fail (`require(toFail:)`), as the
-  viewer's single tap already waits for its double tap (`MediaGalleryCells.swift:82-90`). The picture's `UIButton`
-  becomes a tap that can wait, keeping its name and its role of a button (MEDIA-BOX.md 7.3). UIKit's window is not
-  documented: the iOS series measures the time from the lift to the viewer on the simulator and writes it here.
+- **iOS:** the double tap of the log is a recognizer of its own (`QuickReactionDoubleTap` in `QuickReactionTaps.swift`):
+  two taps of one finger, the second down within 300 ms of the first one's lift (`QuickReaction.window`) and within 44
+  points of it, neither moved more than 16 points nor held 0.35 s, which the menu's long press takes at 0.4 s. It gives
+  up 300 ms after the lift, by a timer of every mode of the loop, so a scroll does not hold it. The single tap of what
+  opens requires it to fail: the taps of a picture, of an item of an album, of a circle, of the row of a file and of
+  the map are named `kq.quickReaction.waits`, and the double tap's delegate says they wait for it, as the viewer's
+  single tap already waits for its double tap (`MediaGalleryCells.swift:82-90`); the text view's own double tap, which
+  would choose a word, waits for it too. The picture's button (`AirWaitingTapButton`) and an item of an album take a
+  finger's tap through such a tap and drop the action of their own tracking, so the press still shows; they keep their
+  name and their role of a button, and VoiceOver's activation, Switch Control and a keyboard open them at once
+  (MEDIA-BOX.md 7.3). A tap of UIKit of two taps is not used: its window is not documented.
 - **The limit:** a single tap opens at most 350 ms after the lift. iOS measures UIKit's window in a window of the
   simulator; where it is longer, a recognizer of its own takes its place, whose window ends 350 ms after the lift.
 - **What does not wait:** a long press (the menu, 0.4 s); a screen reader's activation, Switch Access and a
@@ -245,13 +253,21 @@ the commit that adds the row.
   2.4; the haptic and the chip's motion; the custom action, the row's only one; the row in `SettingsTabFragment`
   CHATS with the bar of `AirMessagePopup` (`AirReactionBar.pill`) and `AirReactionList`, which leaves out the emoji of
   more than 16 bytes (D13).
-- **iOS:** a recognizer of two taps on the entry, which the text view's own double tap and the single taps of what
-  opens require to fail; the picture's button as a tap that waits (2.4); the double tap calls the same
-  `toggleReaction` the popup's `onPick` calls, in a person's chat and in a group; the haptic and the chip's motion; the
-  custom action first, before Who reacted; the row in `AirChatsController` with `ChatReactionBar` and the full list
-  (`EmojiKeyboardView(theme:forReaction:)`); the bar says to VoiceOver which reaction is ours and names the button of
-  the full list (D8), its words in every language, with a test and a mutant. Built on master once the accessibility
-  work on the same cells (APP-13) is in.
+- **iOS:** `QuickReaction`, the rules: the value of 4.2, the choices of 4.3, the one function of the lines (2.2) that
+  the bar of the menu asks too (`presentContextPopup`, the React action and a pick in a person's chat,
+  `offersQuickReactions` in a group), and the parts of 2.3; open to the tests by its name in the runtime,
+  `KQQuickReaction`. `QuickReactionTaps`, the gesture: the double tap on the log of a person's chat, of Saved Messages
+  and of a group, which takes a touch only on a part that reacts, on a line that takes a reaction, with the setting not
+  Off, nothing chosen and no VoiceOver nor Switch Control running. It finds the part from the view the finger landed on
+  out to the bubble: a view inside the text view is the words; a tap that waits names its part; a quote, a control,
+  the author's name and a view with a tap of its own keep their taps; a chip by its plate; a link or a mention where
+  the words take the tap; "edited" by its mark; else the words and the bubble around them. The double tap calls the
+  same `toggleReaction` a pick in the bar calls, with the value of 4.2, and chooses no word. The waiting taps of 2.4;
+  the tick and the chip's motion (`QuickReactionFeedback`, `KQQuickReactionFeedback` to the tests); the custom action
+  first, before Who reacted (`ChatMovableDateCell.quickReactionAction`); the row in `AirChatsController` with the bar
+  of `ChatReactionPopup.presentMenu` and Off under it; the full list (`EmojiKeyboardView(theme:forReaction:)`) without
+  the emoji of more than 16 bytes, its recents too (D13); the bar says to VoiceOver which reaction is ours and names
+  the button of the full list (`air_emoji_all`, D8); the words in the 37 languages the app ships.
 - **The desktop:** `ChatWidget::mouseDoubleClickEvent` asks the form whether the line under the pointer takes it and
   whether the pointer is on its words or its bubble; if so it calls the form's `reactTo` with the value of 4.2 and
   chooses no word, else it chooses one as today; the row in `AirSettingsPage::buildChats` with the bar of

@@ -3644,6 +3644,17 @@
 
 "video_message_mirror_setting_note" = "Pesan video dari kamera depan dikirim dalam keadaan dicerminkan, seperti Anda melihat diri sendiri saat merekam. Tulisan di belakang Anda pun akan terbaca terbalik.";
 
+/* KHANDAQ (MSG-45, task 52, docs/QUICK-REACTION.md section 5): Settings > Chats, the phones: the row, its line (the note under its card) and its choice Off; the actions a screen reader offers in place of the double tap, with the emoji. */
+"quick_reaction_setting" = "Reaksi ketuk dua kali";
+
+"quick_reaction_setting_note" = "Ketuk dua kali pada pesan untuk memberi reaksi ini, dan ulangi untuk menghapusnya.";
+
+"quick_reaction_off" = "Nonaktif";
+
+"quick_reaction_react_with" = "Beri reaksi %@";
+
+"quick_reaction_remove" = "Hapus reaksi %@";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Pesan suara berikutnya";
 

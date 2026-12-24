@@ -646,6 +646,8 @@ final class AirChatsController: AirScrollController {
                                               identifier: "settings.hide-living-emoji",
                                               hint: hideLivingLine) { [weak self] on in
             self?.userDefaults.hideLivingEmoji = on
+            // KHANDAQ (MSG-45, task 52): the double-tap reaction it hides now gives way to a thumbs up, and comes back.
+            self?.quickReactionRow.setValue(QuickReaction.shownValue)
         }
         addSection(nil, rows: [groupEvents], note: groupEventsLine)
         addSection(nil, rows: [hideLiving], note: hideLivingLine)
@@ -673,6 +675,41 @@ final class AirChatsController: AirScrollController {
             self?.userDefaults.mirrorVideoMessages = on
         }
         addSection(nil, rows: [mirror], note: mirrorLine)
+        // KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 4.1): row 6, after Mirror video messages, on a card of its own
+        // with its line as the note, as on Android: the reaction a double tap on a message puts, or Off.
+        let quickReactionLine = String(localized: "quick_reaction_setting_note")
+        quickReactionRow.accessibilityIdentifier = "settings.double-tap-reaction"
+        quickReactionRow.accessibilityHint = quickReactionLine
+        quickReactionRow.setValue(QuickReaction.shownValue)
+        quickReactionRow.onTap { [weak self] in
+            self?.chooseQuickReaction()
+        }
+        addSection(nil, rows: [quickReactionRow], note: quickReactionLine)
+    }
+
+    /// KHANDAQ (MSG-45, task 52): Settings > Chats > Double-tap reaction; its end shows the reaction, or Off.
+    private(set) lazy var quickReactionRow = AirSettingRow(title: String(localized: "quick_reaction_setting"), opens: false)
+    /// The bar of the menu, over the row while the reaction is chosen.
+    private(set) lazy var quickReactionPopup = ChatReactionPopup()
+
+    /// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 4.3): the bar of the menu over the row, the quick reactions the
+    /// rules offer now with the one chosen marked as ours and the button of the full list at their end, and under it one
+    /// item, Off. A pick is kept at once and closes it; a tap off it closes it and keeps what was.
+    func chooseQuickReaction() {
+        let off = ChatContextMenuAction(title: String(localized: "quick_reaction_off"), systemImageName: "nosign",
+                                        selected: QuickReaction.now() == nil) { [weak self] in
+            self?.keepQuickReaction(QuickReaction.off)
+        }
+        quickReactionPopup.presentMenu(in: view, aroundRect: quickReactionRow.convert(quickReactionRow.bounds, to: view),
+                                       currentEmoji: QuickReaction.now(), dark: ThemeAppearance.isDarkMode,
+                                       actions: [off], onPick: { [weak self] emoji in
+                                           self?.keepQuickReaction(emoji)
+                                       })
+    }
+
+    private func keepQuickReaction(_ picked: String) {
+        QuickReaction.keep(picked)
+        quickReactionRow.setValue(QuickReaction.shownValue)
     }
 
     /// Off, Keep the marks, Hide the marks, in the order of TextFormat.Mode.

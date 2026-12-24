@@ -286,7 +286,10 @@ final class ChatCircleCell: ChatGenericFileCell {
             let elements = super.accessibilityElements ?? []
             if let first = elements.first as? UIAccessibilityElement {
                 // KHANDAQ (inbox #172): and Who reacted where the row offers it (ChatMovableDateCell.whoReactedAction).
-                first.accessibilityCustomActions = spokenActions() + (whoReactedAction.map { [$0] } ?? [])
+                // KHANDAQ (MSG-45, task 52): the double-tap reaction first, in place of the gesture, as it is now.
+                refreshQuickReactionAction()
+                first.accessibilityCustomActions = (quickReactionAction.map { [$0] } ?? []) + spokenActions()
+                    + (whoReactedAction.map { [$0] } ?? [])
             }
             return elements
         }
@@ -430,7 +433,10 @@ final class VideoCircleView: UIView {
         unreadDot.isUserInteractionEnabled = false
         addSubview(unreadDot)
 
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(VideoCircleView.tapped)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(VideoCircleView.tapped))
+        // KHANDAQ (MSG-45, task 52): on a line that takes the double tap it waits for it (QuickReactionTaps).
+        tap.name = QuickReactionTaps.waitsName
+        addGestureRecognizer(tap)
         isAccessibilityElement = false
     }
 

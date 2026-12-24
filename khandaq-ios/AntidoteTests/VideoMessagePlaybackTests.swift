@@ -359,6 +359,14 @@ final class VideoMessagePlaybackTests: XCTestCase {
     }
 
     func testAScreenReaderHearsOneElementWithItsLengthAuthorAndPlay() throws {
+        // KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.6): the double-tap reaction as a new profile has it, a thumbs
+        // up, not what the simulator keeps; its action stands first on the element, before Play and before Pause.
+        let keptReaction = SpaceDefaults.object(forKey: QuickReactionRules.key)
+        SpaceDefaults.removeObject(forKey: QuickReactionRules.key)
+        defer {
+            SpaceDefaults.set(keptReaction, forKey: QuickReactionRules.key)
+        }
+        let react = String(localized: "quick_reaction_react_with", QuickReactionRules.thumbsUp)
         let world = try open()
         let theirs = try world.cell(of: world.theirs)
         let length = AppDigits.local(VideoMessage.lengthText(durationMs: world.clipSeconds * 1_000 + 300))
@@ -367,11 +375,11 @@ final class VideoMessagePlaybackTests: XCTestCase {
         let ours = try XCTUnwrap(try world.cell(of: world.ours).ownAttachmentSpokenText)
         XCTAssertEqual(ours, String(localized: "video_message_list_format", length))
         let element = try XCTUnwrap(theirs.accessibilityElements?.first as? UIAccessibilityElement)
-        XCTAssertEqual(element.accessibilityCustomActions?.map { $0.name }, [String(localized: "air_media_play_video")])
+        XCTAssertEqual(element.accessibilityCustomActions?.map { $0.name }, [react, String(localized: "air_media_play_video")])
         XCTAssertTrue(theirs.accessibilityActivate())
         XCTAssertTrue(VideoCirclePlayer.shared.playsWithSound(id: world.theirs.uniqueIdentifier))
         let pause = try XCTUnwrap(theirs.accessibilityElements?.first as? UIAccessibilityElement)
-        XCTAssertEqual(pause.accessibilityCustomActions?.map { $0.name }, [String(localized: "air_voice_pause")])
+        XCTAssertEqual(pause.accessibilityCustomActions?.map { $0.name }, [react, String(localized: "air_voice_pause")])
     }
 
     func testTheirsStandsAtTheStartSideAndOursAtTheEndInBothDirections() throws {

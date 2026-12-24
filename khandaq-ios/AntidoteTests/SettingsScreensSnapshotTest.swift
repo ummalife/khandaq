@@ -506,7 +506,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         // KHANDAQ (X-6): Text formatting and Colored names in groups under it.
         // KHANDAQ (task 43, SET-16): then Mirror video messages, its card and the three lines of its note under it, the
         // last whole with the margin under it (at 660 it was cut in half).
-        host(controller, size: CGSize(width: 390, height: 720), style: .light)
+        // KHANDAQ (MSG-45, task 52): then Double-tap reaction, its card and the two lines of its note under it, whole
+        // with the same margin (at 720 the card was cut).
+        host(controller, size: CGSize(width: 390, height: 840), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

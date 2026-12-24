@@ -232,7 +232,9 @@ final class EmojiKeyboardView: UIView, UICollectionViewDataSource, UICollectionV
     init(theme: Theme, forReaction: Bool = false) {
         self.forReaction = forReaction
         let hiding = EmojiShown.hidesLivingBeings
-        pages = EmojiCategory.allCases.map { EmojiSet.offered($0, hidingLivingBeings: hiding) }
+        pages = EmojiCategory.allCases.map {
+            EmojiKeyboardView.offered($0, hidingLivingBeings: hiding, forReaction: forReaction)
+        }
         backspaceButton = EmojiBarButton(icon: "delete", title: String(localized: "pin_delete"),
                                          identifier: "air.emoji.backspace")
 
@@ -385,7 +387,8 @@ final class EmojiKeyboardView: UIView, UICollectionViewDataSource, UICollectionV
     private func refresh() {
         let hiding = EmojiShown.hidesLivingBeings
         for category in EmojiCategory.ofTheSet {
-            pages[category.rawValue] = EmojiSet.offered(category, hidingLivingBeings: hiding)
+            pages[category.rawValue] = EmojiKeyboardView.offered(category, hidingLivingBeings: hiding,
+                                                                 forReaction: forReaction)
         }
         pages[EmojiCategory.recent.rawValue] = offeredRecents()
         if !opened {
@@ -397,6 +400,13 @@ final class EmojiKeyboardView: UIView, UICollectionViewDataSource, UICollectionV
         showCurrent()
         grids.forEach { $0.reloadData() }
         placePager()
+    }
+
+    /// What a page offers: the rules' emoji; the list of a reaction only those a reaction packet carries, of at most 16
+    /// bytes (MSG-45, D13; docs/QUICK-REACTION.md 11): a pick of a longer one went nowhere.
+    private static func offered(_ category: EmojiCategory, hidingLivingBeings: Bool, forReaction: Bool) -> [String] {
+        let offered = EmojiSet.offered(category, hidingLivingBeings: hidingLivingBeings)
+        return forReaction ? offered.filter { QuickReaction.carried($0) } : offered
     }
 
     /// The recents the rules offer now, of those the set holds, in their order.

@@ -352,6 +352,23 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 4.4): Settings > Chats > Double-tap reaction, as it is kept: an
+    /// emoji, or "off"; nil until the person chooses, a thumbs up (QuickReaction.value). A setting of this device: each
+    /// space keeps its own, and no backup carries it.
+    var doubleTapReaction: String? {
+        get {
+            return stringForKey(Keys.DoubleTapReaction)
+        }
+        set {
+            if let newValue = newValue {
+                setObject(newValue as NSString, forKey: Keys.DoubleTapReaction)
+            }
+            else {
+                removeObjectForKey(Keys.DoubleTapReaction)
+            }
+        }
+    }
+
     /// KHANDAQ (GRP-08): Settings > Notifications > Groups > Only when someone mentions you, off until the person turns
     /// it on, as on the desktop. On, a group's message that does not mention us counts on the group's row without a
     /// sound, a band or a notification (GroupMentionsOnly). The push extension reads it from the Keychain.
@@ -664,6 +681,7 @@ private extension UserDefaultsManager {
         static let BusySound = "user-info/busy-sound"
         static let HideLivingEmoji = "user-info/hide-living-emoji"
         static let MirrorVideoMessages = "user-info/mirror-video-messages"
+        static let DoubleTapReaction = QuickReaction.key
         static let SoundSet = "user-info/sound-set"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
         static let AudioFilePlaybackSpeed = "user-info/audio-file-playback-speed"

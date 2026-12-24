@@ -123,6 +123,8 @@ class ChatGroupController: PortraitChatController {
     let searchStepper = ChatSearchStepper()
 
     var tableView: UITableView!
+    /// KHANDAQ (MSG-45, task 52): the double tap that puts the double-tap reaction on a message (QuickReactionTaps).
+    var quickReactionTaps: QuickReactionTaps?
     var chatInputView: ChatInputView!
     // KHANDAQ (#93-task): floating "jump to latest" button, shown when scrolled up.
     fileprivate var scrollDownButton: AirJumpButton!
@@ -342,6 +344,8 @@ class ChatGroupController: PortraitChatController {
         let longPressGR = UILongPressGestureRecognizer(target: self, action: #selector(ChatGroupController.longPressOnGroupTable(_:)))
         longPressGR.minimumPressDuration = 0.4
         tableView.addGestureRecognizer(longPressGR)
+        // KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md): a double tap on a message puts the double-tap reaction.
+        quickReactionTaps = QuickReactionTaps(screen: self, log: tableView)
 
         chatInputView = ChatInputView(theme: theme)
         // KHANDAQ (redesign stage 3, E13): the composer of the design system, with the line under the
@@ -1640,6 +1644,7 @@ extension ChatGroupController: UITableViewDataSource {
         noteDrawn(cell, as: entry.message.uniqueIdentifier)
         // KHANDAQ (inbox #172): a screen reader offers Who reacted where the row shows reactions.
         offerWhoReacted(on: cell)
+        quickReactionRowDrawn(cell)
         return cell
     }
 

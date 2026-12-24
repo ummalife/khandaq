@@ -36,12 +36,7 @@
   "computer"
  ],
  "pending": {
-  "ios": [
-   "takes a call line of a person",
-   "takes our text of a group still in transit",
-   "takes a text of a person without its id",
-   "takes a file of a person without its id"
-  ],
+  "ios": [],
   "android": []
  },
  "cases": {

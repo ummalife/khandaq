@@ -378,6 +378,8 @@
 		11B0A02C4E8FDC00A1ECB6 /* ChatGroupController+MessageTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0281C45229500DCE003 /* ChatGroupController+MessageTools.swift */; };
 		11B0A02D4E8FDC00A1ECB6 /* GroupMessageQuoteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B0A0291C45229500DCE003 /* GroupMessageQuoteFormatter.swift */; };
 		11B253021C4A61D00068F47C /* ChatMovableDateCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */; };
+		KQ52QUICKREACT000000B001 /* QuickReaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R001 /* QuickReaction.swift */; };
+		KQ52QUICKREACT000000B002 /* QuickReactionTaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R002 /* QuickReactionTaps.swift */; };
 		B2RSWIPE0000000000000001 /* ChatReplySwipeGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */; };
 		B2MDSWIPE000000000000001 /* MediaDismissSwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */; };
 		KHSEARCHSTEP291100000001 /* ChatSearchStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */; };
@@ -1348,6 +1350,8 @@
 		11B0A0281C45229500DCE003 /* ChatGroupController+MessageTools.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+MessageTools.swift"; sourceTree = "<group>"; };
 		11B0A0291C45229500DCE003 /* GroupMessageQuoteFormatter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMessageQuoteFormatter.swift; sourceTree = "<group>"; };
 		11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMovableDateCell.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R001 /* QuickReaction.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReaction.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R002 /* QuickReactionTaps.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionTaps.swift; sourceTree = "<group>"; };
 		B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplySwipeGeometry.swift; sourceTree = "<group>"; };
 		B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaDismissSwipe.swift; sourceTree = "<group>"; };
 		KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSearchStepper.swift; sourceTree = "<group>"; };
@@ -2590,6 +2594,8 @@
 				9CE0BDEF1C4522BF00DCE357 /* ChatListCell.swift */,
 				9CE0BDF21C4522C800DCE357 /* ChatListCellModel.swift */,
 				11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */,
+				KQ52QUICKREACT000000R001 /* QuickReaction.swift */,
+				KQ52QUICKREACT000000R002 /* QuickReactionTaps.swift */,
 				B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */,
 				B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */,
 				KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */,
@@ -3741,6 +3747,8 @@
 				116634EC1C7B90F20072C980 /* FriendRequestController.swift in Sources */,
 				11CFCD0B1C2745230046BD94 /* UserStatus.swift in Sources */,
 				11B253021C4A61D00068F47C /* ChatMovableDateCell.swift in Sources */,
+				KQ52QUICKREACT000000B001 /* QuickReaction.swift in Sources */,
+				KQ52QUICKREACT000000B002 /* QuickReactionTaps.swift in Sources */,
 				B2RSWIPE0000000000000001 /* ChatReplySwipeGeometry.swift in Sources */,
 				B2MDSWIPE000000000000001 /* MediaDismissSwipe.swift in Sources */,
 				KHSEARCHSTEP291100000001 /* ChatSearchStepper.swift in Sources */,

@@ -1046,9 +1046,45 @@ enum GlobalChatSearch {
         var author = ""
     }
     struct Outcome { let chats: [ChatHit]; let messages: [MessageHit] }
+    /// KHANDAQ (task 48): a message a query found, as read where it was looked for, on the main thread or off it.
+    struct MessageRow: Equatable {
+        let messageId: String
+        let chatId: String
+        let snippet: String
+        let date: Date
+    }
+
+    /// KHANDAQ (task 48): a look for messages to make off the main thread: its query, what it looks for, and the
+    /// profile's file, opened by a Realm of the look's own.
+    struct Request {
+        let query: String
+        let predicate: NSPredicate
+        let configuration: RLMRealmConfiguration
+    }
 
     // Cap message results so a huge history can't stall the UI on every keystroke.
     private static let messageResultLimit = 80
+
+    /// KHANDAQ (task 48): where the list of chats looks for messages, off the main thread, one look after another.
+    static let queue = DispatchQueue(label: "khandaq.list.search", qos: .userInitiated)
+
+    /// KHANDAQ (task 48): the look of the list of chats under way, from its query until what it found is back on the
+    /// main thread; read and written on the main thread.
+    static var lookUnderWay: SearchLook?
+
+    /// KHANDAQ (task 48): the profile closes (a logout, its deletion, a restart of Tox, a switch of spaces): the look
+    /// under way is cancelled, and its Realm of the profile's file goes at its next row.
+    static func cancelSearch() {
+        lookUnderWay?.cancel()
+        lookUnderWay = nil
+    }
+
+    /// `look` ended: what it found is back on the main thread, or it never began.
+    static func ended(_ look: SearchLook) {
+        if lookUnderWay === look {
+            lookUnderWay = nil
+        }
+    }
 
     static func run(query: String, submanagerObjects: OCTSubmanagerObjects,
                     submanagerGroups: OCTSubmanagerGroups) -> Outcome {
@@ -1072,31 +1108,40 @@ enum GlobalChatSearch {
 
         // 2) messages by text or file name (skip group system notices). Realm does the filtering;
         //    we sort newest-first and take a bounded slice.
-        // KHANDAQ (GRP-09): not the messages of the members hidden here. KHANDAQ (task 31): nor those past their end.
-        let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(
+        let rows = messageRows(of: submanagerObjects.objects(for: .messageAbstract,
+                                                             predicate: messagesPredicate(trimmed)),
+                               query: trimmed) ?? []
+        return Outcome(chats: chatHits, messages: messageHits(of: rows, submanagerObjects: submanagerObjects,
+                                                              submanagerGroups: submanagerGroups))
+    }
+
+    /// The messages `trimmed` looks for: by text or file name, not the notices of a group. KHANDAQ (GRP-09): not the
+    /// messages of the members hidden here. KHANDAQ (task 31): nor those past their end. Made on the main thread, which
+    /// knows the members hidden.
+    static func messagesPredicate(_ trimmed: String) -> NSPredicate {
+        return AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(
             format: "groupSystemMessage == NO AND ((messageText.text CONTAINS[cd] %@) OR (messageFile.fileName CONTAINS[cd] %@))",
             trimmed, trimmed)))
-        let msgs = submanagerObjects.messages(predicate: predicate)
-            .sortedResultsUsingProperty("dateInterval", ascending: false)
+    }
 
-        var messageHits: [MessageHit] = []
-        var chatCache: [String: OCTChat] = [:]
-        let cap = min(msgs.count, messageResultLimit)
+    /// The rows of `messages` that `trimmed` finds, the newest first, from the first messageResultLimit of them; nil once
+    /// `isCancelled` says so. Reads the messages where they live, on the main thread or off it.
+    static func messageRows(of messages: RLMResults<AnyObject>?, query trimmed: String,
+                            isCancelled: () -> Bool = { false }) -> [MessageRow]? {
+        guard let messages = messages else {
+            return []
+        }
+        let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        let msgs = messages.sortedResults(usingKeyPath: "dateInterval", ascending: false)
+        var rows: [MessageRow] = []
+        let cap = min(Int(msgs.count), messageResultLimit)
         for index in 0..<cap {
-            let message = msgs[index]
-            let chatId = message.chatUniqueIdentifier
-            let chat: OCTChat
-            if let cached = chatCache[chatId] {
-                chat = cached
+            if isCancelled() {
+                return nil
             }
-            else if let resolved = submanagerObjects.object(withUniqueIdentifier: chatId, for: .chat) as? OCTChat {
-                chatCache[chatId] = resolved
-                chat = resolved
-            }
-            else {
+            guard let message = msgs.object(at: UInt(index)) as? OCTMessageAbstract else {
                 continue
             }
-
             let snippet = (MessageReplyHelper.plainBody(for: message) ?? "")
                 .replacingOccurrences(of: "\n", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1108,18 +1153,79 @@ enum GlobalChatSearch {
                fileName.range(of: trimmed, options: opts) == nil {
                 continue
             }
+            rows.append(MessageRow(messageId: message.uniqueIdentifier ?? "", chatId: message.chatUniqueIdentifier,
+                                   snippet: snippet, date: message.date()))
+        }
+        return rows
+    }
+
+    /// The hits of `rows` on the main thread, each with its chat as the list names it; a row whose chat or, in a
+    /// group, whose message went since it was read is left out.
+    static func messageHits(of rows: [MessageRow], submanagerObjects: OCTSubmanagerObjects,
+                            submanagerGroups: OCTSubmanagerGroups) -> [MessageHit] {
+        var messageHits: [MessageHit] = []
+        var chatCache: [String: OCTChat] = [:]
+        for row in rows {
+            let chat: OCTChat
+            if let cached = chatCache[row.chatId] {
+                chat = cached
+            }
+            else if let resolved = submanagerObjects.object(withUniqueIdentifier: row.chatId, for: .chat) as? OCTChat {
+                chatCache[row.chatId] = resolved
+                chat = resolved
+            }
+            else {
+                continue
+            }
             // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): named as the row of its chat
             // names it, "Author not confirmed" for a row its chat names nobody over.
-            let author = chat.isGroup
-                ? ChatListContent.previewAuthor(of: message, shownAsMessage: true, confirmed: {
+            var author = ""
+            if chat.isGroup {
+                guard let message = submanagerObjects.object(withUniqueIdentifier: row.messageId,
+                                                             for: .messageAbstract) as? OCTMessageAbstract else {
+                    continue
+                }
+                author = ChatListContent.previewAuthor(of: message, shownAsMessage: true, confirmed: {
                     submanagerGroups.isGroupMessageAttributable($0, in: chat)
                 })
-                : ""
+            }
             messageHits.append(MessageHit(chat: chat, title: MessageForwarder.displayName(for: chat),
-                                          snippet: snippet, messageId: message.uniqueIdentifier ?? "",
-                                          date: message.date(), author: author))
+                                          snippet: row.snippet, messageId: row.messageId, date: row.date,
+                                          author: author))
         }
+        return messageHits
+    }
 
-        return Outcome(chats: chatHits, messages: messageHits)
+    /// KHANDAQ (task 48): the look for `trimmed` in the profile `submanagerObjects` reads, made on the main thread; nil
+    /// without the profile's file. A look's Realm opens the file the profile has open with the configuration it runs
+    /// with, less what Realm would run on an open of the file afresh: Realm 13.4.1 compacts only when it opens a file no
+    /// Realm of the process has open, and takes the schema of one already open without migrating; read-only, in memory,
+    /// the key, the mode and the version of the schema, all it compares with the Realm open, stay as they are.
+    static func request(_ trimmed: String, submanagerObjects: OCTSubmanagerObjects) -> Request? {
+        guard let open = submanagerObjects.objects(for: .messageAbstract, predicate: nil)?.realm else {
+            return nil
+        }
+        let configuration = open.configuration
+        configuration.shouldCompactOnLaunch = nil
+        configuration.migrationBlock = nil
+        return Request(query: trimmed, predicate: messagesPredicate(trimmed), configuration: configuration)
+    }
+
+    /// KHANDAQ (task 48): the rows `request` finds, read off the main thread in a Realm of the look's own, let go of
+    /// before this returns; nil once `isCancelled` says so, or when the file does not open.
+    static func messageRows(_ request: Request, isCancelled: () -> Bool) -> [MessageRow]? {
+        guard !isCancelled() else {
+            return nil
+        }
+        return autoreleasepool { () -> [MessageRow]? in
+            guard let realm = try? RLMRealm(configuration: request.configuration) else {
+                return nil
+            }
+            defer {
+                realm.invalidate()
+            }
+            return messageRows(of: OCTMessageAbstract.objects(in: realm, with: request.predicate),
+                               query: request.query, isCancelled: isCancelled)
+        }
     }
 }

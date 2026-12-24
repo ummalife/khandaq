@@ -39,6 +39,7 @@ enum SpaceSingletons {
         PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
         ChatBadgeBook.forget()
+        GlobalChatSearch.cancelSearch()
         EmojiRecents.forget()
         // Set only when it is not already: each setting writes the push extension's record.
         if AirOwnStatus.current != OCTToxUserStatus.none {

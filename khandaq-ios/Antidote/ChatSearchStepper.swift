@@ -204,6 +204,29 @@ struct ChatSearchLine: Equatable {
     }
 }
 
+/// KHANDAQ (task 48): a look of a query, cancelled by a newer one, on the main thread and off it: the steps through a
+/// conversation's matches (ChatSearchStepper) and the search of the list of chats (GlobalChatSearch). It was a work item
+/// that held itself through its own block, and that block held what every message is searched by: each look kept such a
+/// copy of the conversation for good, one more at each message that came while the search was open.
+final class SearchLook {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return cancelled
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}
+
 /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches of a search in a conversation, on the bar that takes
 /// the place of the field of the message while the search is open. Up goes to an older match, loading the history the
 /// log has not loaded yet when the log shows no older one; down goes to a newer one; each match is brought to the
@@ -270,27 +293,7 @@ final class ChatSearchStepper {
     /// What a query found: the storage indices of the messages it finds, the newest first, among `messages`.
     private typealias Found = (query: String, messages: Marker, indices: [Int])
 
-    /// KHANDAQ (task 48): a look of a query, cancelled by a newer one, on the main thread and off it. It was a work
-    /// item that held itself through its own block, and that block held what every message is searched by: each look
-    /// kept such a copy of the conversation for good, one more at each message that came while the search was open.
-    private final class Look {
-        private let lock = NSLock()
-        private var cancelled = false
-
-        var isCancelled: Bool {
-            lock.lock()
-            defer {
-                lock.unlock()
-            }
-            return cancelled
-        }
-
-        func cancel() {
-            lock.lock()
-            cancelled = true
-            lock.unlock()
-        }
-    }
+    private typealias Look = SearchLook
 
     init() {
         bar.onOlder = { [weak self] in

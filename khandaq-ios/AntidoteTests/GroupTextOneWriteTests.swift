@@ -113,8 +113,11 @@ final class GroupTextOneWriteTests: XCTestCase {
     /// lower case, in the same one write.
     func testAKeyToxcoreDidNotGiveIsTheOneTheMembersOfTheGroupKept() throws {
         let bed = try XCTUnwrap(self.bed)
+        let chatId = try XCTUnwrap(bed.chat.uniqueIdentifier)
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+        // Keyed as objcTox keys a member of a group: by the chat and the number (-groupPeerForChat:peerId:).
+        peer.uniqueIdentifier = "\(chatId):\(Self.yusufPeer)"
+        peer.chatUniqueIdentifier = chatId
         peer.peerId = Int32(Self.yusufPeer)
         peer.peerName = "Yusuf"
         peer.peerPublicKeyHex = Self.yusufKey

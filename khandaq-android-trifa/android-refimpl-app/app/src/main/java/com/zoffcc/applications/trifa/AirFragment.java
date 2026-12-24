@@ -179,6 +179,12 @@ public class AirFragment extends Fragment
     /** KHANDAQ (accessibility A-19): a card answered by Accept, until the list shows it gone; null for none. */
     @Nullable
     private Accepted accepted = null;
+    /** KHANDAQ (accessibility A-61): a card declined whose toast has not come yet; null for none. */
+    @Nullable
+    private Declined declined = null;
+    /** KHANDAQ (accessibility A-61): the row of a card Undo brought back from TalkBack's focus; null for none. */
+    @Nullable
+    private String undone = null;
 
     private final Runnable tick = new Runnable()
     {
@@ -360,8 +366,10 @@ public class AirFragment extends Fragment
         {
             clipboard.removePrimaryClipChangedListener(clipChanged);
         }
-        // A card accepted just before the screen was left says nothing when it comes back (A-19).
+        // A card accepted just before the screen was left says nothing when it comes back (A-19), and a card Undo
+        // brought back then takes no focus (A-61).
         accepted = null;
+        undone = null;
     }
 
     @Override
@@ -377,6 +385,8 @@ public class AirFragment extends Fragment
             foldAnimator.cancel();
             foldAnimator = null;
         }
+        // A card declined whose toast has not come yet goes as one whose toast went (A-61).
+        endWaiting();
         if (undoBar != null)
         {
             undoBar.dismiss();
@@ -1607,6 +1617,8 @@ public class AirFragment extends Fragment
                 revealed = true;
                 revealOnFirstDraw();
             }
+            sayDeclined(snapshot.rows);
+            sayUndone(snapshot.rows);
             sayAccepted(snapshot.rows);
         });
         // While "New contact with this ID", the group row or the member row stands over the list, "nothing found"
@@ -2273,55 +2285,173 @@ public class AirFragment extends Fragment
      * No question first (E12): the card leaves at once and a toast offers Undo for five seconds. The
      * request or invitation is removed only when the toast goes without Undo, also when another toast
      * takes its place; if the app is closed in those seconds, the card is back next time. Nothing is sent
-     * to the other side.
+     * to the other side. KHANDAQ (accessibility A-61): the toast comes once the list shows the card gone
+     * (sayDeclined).
      */
     @Override
-    public void onDecline(final AirModel.Request request)
+    public void onDecline(final View control, final AirModel.Request request)
     {
-        final View root = getView();
-        if (root == null || declining.contains(request.id))
+        if (getView() == null || declining.contains(request.id))
         {
             return;
         }
-        final String id = request.id;
-        final boolean invite = request.kind == AirModel.Request.Kind.GROUP_INVITE;
-        final String publicKey = request.publicKey;
-        declining.add(id);
-        render();
+        // KHANDAQ (accessibility A-61): TalkBack's focus in the card, where it stands, before the card goes.
+        final int place = list != null ? AirFocusKeep.spokenRow(list, control) : RecyclerView.NO_POSITION;
+        endWaiting();
         if (undoBar != null)
         {
             undoBar.dismiss();
         }
-        undoBar = AirToast.make(root, getString(invite ? R.string.air_invite_declined : R.string.air_request_declined),
-                                UNDO_MS)
-                .setAction(R.string.air_undo, v -> { })
+        declined = new Declined(request, place);
+        declining.add(request.id);
+        render();
+    }
+
+    /**
+     * KHANDAQ (accessibility A-61): a card declined, until its toast goes: its request or invitation, its row, the
+     * place in the list TalkBack's focus stood on in it (AirFocusKeep.spokenRow), whether the list showed it gone, and
+     * whether TalkBack's focus stood on Undo as it was taken.
+     */
+    private static final class Declined
+    {
+        final String id;
+        final String row;
+        final boolean invite;
+        final String publicKey;
+        final int place;
+        boolean gone;
+        boolean spokenUndo;
+
+        Declined(final AirModel.Request request, final int place)
+        {
+            this.id = request.id;
+            this.row = AirModel.Item.of(request).id();
+            this.invite = request.kind == AirModel.Request.Kind.GROUP_INVITE;
+            this.publicKey = request.publicKey;
+            this.place = place;
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-61, 23.12.2026; docs/SPOKEN.md sections 4 and 5): a card declined, once the list shows
+     * it gone: TalkBack's focus, where it stood in the card, on the row in its place (AirFocusKeep.giveRow), then the
+     * toast with Undo, which a screen reader says after that row. The toast came as the card went, and TalkBack's
+     * focus went with the card.
+     */
+    private void sayDeclined(final List<AirModel.Row> rows)
+    {
+        final Declined card = declined;
+        final RecyclerView target = list;
+        if (card == null || card.gone || target == null)
+        {
+            return;
+        }
+        for (final AirModel.Row shown : rows)
+        {
+            if (card.row.equals(shown.id()))
+            {
+                return;
+            }
+        }
+        card.gone = true;
+        AirFocusKeep.giveRow(target, card.place, () -> {
+            if (declined == card)
+            {
+                declined = null;
+                offerUndo(card);
+            }
+        });
+    }
+
+    /** The toast of a card declined (E12): Undo for five seconds; its end ends the card's decline. */
+    private void offerUndo(final Declined card)
+    {
+        final View root = getView();
+        if (root == null)
+        {
+            endDecline(card, false);
+            return;
+        }
+        undoBar = AirToast.make(root, getString(card.invite ? R.string.air_invite_declined
+                                                            : R.string.air_request_declined), UNDO_MS)
+                .setAction(R.string.air_undo, v -> card.spokenUndo = AirFocusKeep.spokenOn(v))
                 .addCallback(new Snackbar.Callback()
                 {
                     @Override
                     public void onDismissed(final Snackbar bar, final int event)
                     {
-                        declining.remove(id);
-                        if (event != DISMISS_EVENT_ACTION)
-                        {
-                            if (invite)
-                            {
-                                AirInviteStore.remove(id);
-                            }
-                            else
-                            {
-                                // KHANDAQ (01.12.2026): an offer of a member of a group is kept as answered, so
-                                // that a copy of it toxcore hands over again asks nothing.
-                                AirRequestStore.decline(publicKey);
-                            }
-                        }
+                        final boolean undo = event == DISMISS_EVENT_ACTION;
+                        endDecline(card, undo);
                         if (undoBar == bar)
                         {
                             undoBar = null;
+                        }
+                        // KHANDAQ (accessibility A-61): TalkBack's focus, which went with Undo, to the card back.
+                        if (undo && card.spokenUndo)
+                        {
+                            undone = card.row;
                         }
                         render();
                     }
                 });
         undoBar.show();
+    }
+
+    /** A card declined ends: Undo brings it back; else its request or invitation is removed (E12). */
+    private void endDecline(final Declined card, final boolean undo)
+    {
+        declining.remove(card.id);
+        if (undo)
+        {
+            return;
+        }
+        if (card.invite)
+        {
+            AirInviteStore.remove(card.id);
+        }
+        else
+        {
+            // KHANDAQ (01.12.2026): an offer of a member of a group is kept as answered, so that a copy of it toxcore
+            // hands over again asks nothing.
+            AirRequestStore.decline(card.publicKey);
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-61): a card declined whose toast has not come yet, as another card is declined or the
+     * screen goes, ends as one whose toast went: removed.
+     */
+    private void endWaiting()
+    {
+        final Declined card = declined;
+        declined = null;
+        if (card != null)
+        {
+            endDecline(card, false);
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-61): a card Undo brought back, taken with TalkBack's focus, which went with the toast:
+     * once the list shows the card again, the focus on it, read as one (AirFocusKeep.giveRowShown). Once only.
+     */
+    private void sayUndone(final List<AirModel.Row> rows)
+    {
+        final String row = undone;
+        final RecyclerView target = list;
+        if (row == null || target == null)
+        {
+            return;
+        }
+        undone = null;
+        for (int at = 0; at < rows.size(); at++)
+        {
+            if (row.equals(rows.get(at).id()))
+            {
+                AirFocusKeep.giveRowShown(target, at);
+                return;
+            }
+        }
     }
 
     @Override

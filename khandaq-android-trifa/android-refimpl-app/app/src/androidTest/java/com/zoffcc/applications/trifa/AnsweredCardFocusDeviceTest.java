@@ -22,6 +22,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -47,22 +48,25 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (accessibility A-19, 23.12.2026; docs/SPOKEN.md sections 4 and 5): on a device, Accept on a request's card,
- * the app's own cards (AirAdapter, air_request_card) in a list over the app's first screen, answered as AirFragment
- * answers it: whether TalkBack's focus stands in the card is read (AirFocusKeep.spokenRow), the card goes from the list
- * (the adapter's submitList), and once the list is laid out without it the row in its place takes the focus
- * (AirFocusKeep.giveRow); then "Request accepted" comes as the app's toast (AirToast). TalkBack is the test's own
+ * KHANDAQ (accessibility A-19 and A-61, 23.12.2026; docs/SPOKEN.md sections 4 and 5): on a device, Accept and Decline
+ * on a request's card, the app's own cards (AirAdapter, air_request_card) in a list over the app's first screen,
+ * answered as AirFragment answers them: whether TalkBack's focus stands in the card is read (AirFocusKeep.spokenRow),
+ * the card goes from the list (the adapter's submitList), and once the list is laid out without it the row in its
+ * place takes the focus (AirFocusKeep.giveRow); then "Request accepted" comes as the app's toast (AirToast), or
+ * "Request declined" with Undo. Undo taken with TalkBack's focus on it brings the card back with the focus, once the
+ * card is shown (AirFocusKeep.spokenOn and giveRowShown). TalkBack is the test's own
  * UiAutomation, which asks for touch exploration as TalkBack does: its focus and its double tap are the actions the
  * framework hands the views, and what it is told is every event it gets. A keyboard is the window out of touch mode and
  * its Enter. The requests are the test's, from keys of its own, no person's; no profile is made, and UDP and the local
  * network are off before the app's first start.
  */
 @RunWith(AndroidJUnit4.class)
-public class AcceptedCardFocusDeviceTest
+public class AnsweredCardFocusDeviceTest
 {
     private static final String TAG = "KQA11Y";
     private static final String PKG = "com.khandaq.messenger";
     private static final String ACCEPTED = "Request accepted";
+    private static final String DECLINED = "Request declined";
     /** The test's cards, by the letter in their words and their keys. */
     private static final String[] LETTERS = {"A", "B", "C"};
 
@@ -88,6 +92,8 @@ public class AcceptedCardFocusDeviceTest
     /** The toast of the answer, put away after the test, so that the next one finds its own. */
     @Nullable
     private Snackbar toast;
+    /** Whether the card Undo brought back stood with TalkBack's focus before its rows were done coming. */
+    private final AtomicReference<Boolean> spokenBeforeShown = new AtomicReference<>(null);
 
     @BeforeClass
     public static void theNetworkOff()
@@ -119,7 +125,7 @@ public class AcceptedCardFocusDeviceTest
             }
             return null;
         });
-        assertTrue("the toast put away", waitFor(() -> !onScreen(ACCEPTED), 10_000L));
+        assertTrue("the toast put away", waitFor(() -> !onScreen(ACCEPTED) && !onScreen(DECLINED), 10_000L));
         spoken(false);
         instr.setInTouchMode(true);
     }
@@ -189,6 +195,114 @@ public class AcceptedCardFocusDeviceTest
         assertTrue("a keyboard's focus on Accept of card B; it is on " + focusName(), onMain(acceptB::isFocused));
         assertEquals("straight there, through no other control", Collections.singletonList("Accept B"), keys);
         assertEquals("no TalkBack, no focus of its", Collections.emptyList(), told);
+    }
+
+    @Test
+    public void talkbacks_double_tap_on_decline_takes_its_focus_to_the_next_card_then_says_declined()
+    {
+        spoken(true);
+        front(false, LETTERS);
+
+        give(decline("A"));
+        forget();
+        tap(decline("A"));
+        answered("A", DECLINED);
+
+        assertSpokenOn("Decline on card A", card("B"));
+        assertToldCard("the card in its place alone told, as one", "B");
+        assertTrue("TalkBack's focus moved before the toast came: told at " + spokenAt.get() + ", the toast at "
+                   + shownAt.get(), spokenAt.get() > 0L && spokenAt.get() <= shownAt.get());
+    }
+
+    @Test
+    public void the_last_card_declined_gives_it_to_the_card_before()
+    {
+        spoken(true);
+        front(false, LETTERS);
+
+        give(decline("C"));
+        forget();
+        tap(decline("C"));
+        answered("C", DECLINED);
+
+        assertSpokenOn("Decline on the last card", card("B"));
+        assertToldCard("the card before alone told, as one", "B");
+    }
+
+    @Test
+    public void a_focus_that_stood_elsewhere_stays_as_a_card_is_declined_and_the_toast_still_comes()
+    {
+        spoken(true);
+        front(false, LETTERS);
+
+        give(card("C"));
+        forget();
+        // Decline as a switch or the voice press it, TalkBack's focus on card C.
+        final View declineA = decline("A");
+        assertTrue(onMain(declineA::performClick));
+        answered("A", DECLINED);
+
+        assertSpokenOn("Decline on card A, TalkBack on card C", card("C"));
+        assertEquals("nothing moved TalkBack's focus", Collections.emptyList(), told);
+    }
+
+    @Test
+    public void a_keyboards_enter_on_decline_goes_to_decline_of_the_next_card()
+    {
+        front(true, LETTERS);
+        assertFalse("a keyboard's window", onMain(() -> list.isInTouchMode()));
+        focusOn(decline("A"));
+        keys.clear();
+
+        instr.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        answered("A", DECLINED);
+
+        log("a keyboard: its focus on " + focusName() + ", went " + keys);
+        final View declineB = decline("B");
+        assertTrue("a keyboard's focus on Decline of card B; it is on " + focusName(), onMain(declineB::isFocused));
+        assertEquals("straight there, through no other control", Collections.singletonList("Decline B"), keys);
+        assertEquals("no TalkBack, no focus of its", Collections.emptyList(), told);
+    }
+
+    @Test
+    public void undo_taken_with_talkbacks_focus_brings_the_card_back_with_it()
+    {
+        spoken(true);
+        front(false, LETTERS);
+        give(decline("A"));
+        tap(decline("A"));
+        answered("A", DECLINED);
+
+        final View undo = undo();
+        give(undo);
+        forget();
+        tap(undo);
+        back("A");
+
+        assertSpokenOn("Undo of card A", card("A"));
+        assertToldCard("the card back alone told, as one", "A");
+        assertEquals("the card took TalkBack's focus once it was shown, not before", Boolean.FALSE,
+                     spokenBeforeShown.get());
+    }
+
+    @Test
+    public void undo_taken_with_talkbacks_focus_elsewhere_moves_nothing()
+    {
+        spoken(true);
+        front(false, LETTERS);
+        give(decline("A"));
+        tap(decline("A"));
+        answered("A", DECLINED);
+
+        give(card("C"));
+        forget();
+        // Undo as a switch or the voice press it, TalkBack's focus on card C.
+        final View undo = undo();
+        assertTrue(onMain(undo::performClick));
+        back("A");
+
+        assertSpokenOn("Undo of card A, TalkBack on card C", card("C"));
+        assertEquals("nothing moved TalkBack's focus", Collections.emptyList(), told);
     }
 
     /**
@@ -265,7 +379,10 @@ public class AcceptedCardFocusDeviceTest
                                           AirModel.Filter.ALL, "").rows;
     }
 
-    /** Accept and Decline as AirFragment answers them: Accept by onAccept, spokenRow, sayAccepted and giveRow. */
+    /**
+     * Accept and Decline as AirFragment answers them: Accept by onAccept, spokenRow, sayAccepted and giveRow; Decline
+     * by onDecline, spokenRow, sayDeclined and giveRow, then offerUndo, and Undo by sayUndone and giveRowShown.
+     */
     private final class Answers implements AirAdapter.Listener
     {
         @Override
@@ -292,36 +409,120 @@ public class AcceptedCardFocusDeviceTest
             requests.remove(request);
             adapter.submitList(rows(), () -> AirFocusKeep.giveRow(shown, place, () -> {
                 toast = AirToast.show(shown, app.getString(R.string.air_nc_accepted_title));
-                toast.getView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener()
-                {
-                    @Override
-                    public void onViewAttachedToWindow(@NonNull final View v)
-                    {
-                        shownAt.compareAndSet(0L, SystemClock.uptimeMillis());
-                    }
-
-                    @Override
-                    public void onViewDetachedFromWindow(@NonNull final View v)
-                    {
-                    }
-                });
+                watch(toast);
             }));
         }
 
         @Override
-        public void onDecline(final AirModel.Request request)
+        public void onDecline(final View control, final AirModel.Request request)
         {
+            final RecyclerView shown = list;
+            final int place = AirFocusKeep.spokenRow(shown, control);
+            final int at = requests.indexOf(request);
+            requests.remove(request);
+            adapter.submitList(rows(), () -> AirFocusKeep.giveRow(shown, place, () -> {
+                final boolean[] spokenUndo = {false};
+                toast = AirToast.make(shown, app.getString(R.string.air_request_declined), AirToast.UNDO_MS)
+                        .setAction(R.string.air_undo, v -> spokenUndo[0] = AirFocusKeep.spokenOn(v))
+                        .addCallback(new Snackbar.Callback()
+                        {
+                            @Override
+                            public void onDismissed(final Snackbar bar, final int event)
+                            {
+                                if (event == DISMISS_EVENT_ACTION)
+                                {
+                                    undone(shown, at, request, spokenUndo[0]);
+                                }
+                            }
+                        });
+                watch(toast);
+                toast.show();
+            }));
         }
     }
 
-    /** The card of {@code letter} gone, and the toast's words on the screen, as the service reads them. */
+    /**
+     * Undo: the card back in its place, and with TalkBack's focus on Undo as it was taken, the focus on the card once
+     * it is shown (giveRowShown). Whether the card stood with the focus already as the list's rows were done coming is
+     * read then, before the focus is given (spokenBeforeShown).
+     */
+    private void undone(@NonNull final RecyclerView shown, final int at, @NonNull final AirModel.Request request,
+                        final boolean spoken)
+    {
+        requests.add(at, request);
+        final List<AirModel.Row> back = rows();
+        final String id = AirModel.Item.of(request).id();
+        int row = RecyclerView.NO_POSITION;
+        for (int i = 0; i < back.size(); i++)
+        {
+            if (id.equals(back.get(i).id()))
+            {
+                row = i;
+                break;
+            }
+        }
+        final int place = row;
+        adapter.submitList(back, () -> {
+            if (!spoken)
+            {
+                return;
+            }
+            OneShotPreDrawListener.add(shown, () -> {
+                // Read here, on the main thread, with no assertion: a failure there would end the app's process.
+                final RecyclerView.ItemAnimator animator = shown.getItemAnimator();
+                final View card = cardOrNull(request.message.substring(request.message.length() - 1));
+                if ((card != null) && (animator != null))
+                {
+                    animator.isRunning(() -> spokenBeforeShown.set(card.isAccessibilityFocused()));
+                }
+            });
+            AirFocusKeep.giveRowShown(shown, place);
+        });
+    }
+
+    /** When the toast stood on the screen: shownAt, the first time. */
+    private void watch(@NonNull final Snackbar bar)
+    {
+        bar.getView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener()
+        {
+            @Override
+            public void onViewAttachedToWindow(@NonNull final View v)
+            {
+                shownAt.compareAndSet(0L, SystemClock.uptimeMillis());
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull final View v)
+            {
+            }
+        });
+    }
+
+    /** The card of {@code letter} gone, and "Request accepted" on the screen, as the service reads it. */
     private void answered(@NonNull final String letter)
     {
+        answered(letter, ACCEPTED);
+    }
+
+    /** The card of {@code letter} gone, and the toast's {@code words} on the screen, as the service reads them. */
+    private void answered(@NonNull final String letter, @NonNull final String words)
+    {
         assertTrue("card " + letter + " gone", waitFor(() -> onMain(() -> cardOrNull(letter) == null), 10_000L));
-        assertTrue("'" + ACCEPTED + "' on the screen", waitFor(() -> onScreen(ACCEPTED), 10_000L));
+        assertTrue("'" + words + "' on the screen", waitFor(() -> onScreen(words), 10_000L));
         settle();
-        log("card " + letter + " accepted: TalkBack's focus on " + spokenName() + " (the service: " + serviceFocus()
-            + "), told " + told + ", the toast shown " + (shownAt.get() - spokenAt.get()) + " ms after the focus");
+        log("card " + letter + " answered, '" + words + "': TalkBack's focus on " + spokenName() + " (the service: "
+            + serviceFocus() + "), told " + told + ", the toast shown " + (shownAt.get() - spokenAt.get())
+            + " ms after the focus");
+    }
+
+    /** The card of {@code letter} back by Undo, and its toast gone. */
+    private void back(@NonNull final String letter)
+    {
+        assertTrue("card " + letter + " back", waitFor(() -> onMain(() -> cardOrNull(letter) != null), 10_000L));
+        assertTrue("the toast gone", waitFor(() -> !onScreen(DECLINED), 10_000L));
+        settle();
+        log("card " + letter + " back: TalkBack's focus on " + spokenName() + " (the service: " + serviceFocus()
+            + "), told " + told + ", the card stood with it before it was shown: " + spokenBeforeShown.get());
     }
 
     /** What the service was told so far forgotten, and when. */
@@ -375,6 +576,24 @@ public class AcceptedCardFocusDeviceTest
     private View accept(@NonNull final String letter)
     {
         return card(letter).findViewById(R.id.air_request_accept);
+    }
+
+    @NonNull
+    private View decline(@NonNull final String letter)
+    {
+        return card(letter).findViewById(R.id.air_request_decline);
+    }
+
+    /** Undo of the toast that shows. */
+    @NonNull
+    private View undo()
+    {
+        final View undo = onMain(() -> (toast == null) ? null
+                                                       : toast.getView().findViewById(
+                                                               com.google.android.material.R.id.snackbar_action));
+        assertNotNull("Undo on the toast", undo);
+        assertTrue("Undo shown", onMain(() -> undo.isShown()));
+        return undo;
     }
 
     /** The row of the card of {@code letter}, by its words, on the main thread; null for none. */

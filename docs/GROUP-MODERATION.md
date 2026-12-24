@@ -604,9 +604,10 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 
 ## 13. Words
 
-New words, in English. In the commit that first shows them, they reach every language of each client:
-- iOS: all 51 `Localizable.strings`;
-- Android: every `values` folder with strings, the default and its 52 languages;
+New words, in English. In the commit that first shows them, they reach every language that each client offers
+(`tools/app-languages/offered.json`), where the words of its group screens are:
+- iOS: the 37 `Localizable.strings` of those languages, English included;
+- Android: the 37 `values` folders that hold `strings_air_groups.xml`, the default and 36 languages;
 - the desktop: its 36 built translations and English.
 
 The words that exist are taken as they are:

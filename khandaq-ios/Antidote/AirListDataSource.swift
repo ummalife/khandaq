@@ -73,6 +73,16 @@ final class AirListDataSource: NSObject {
     private var presenceRebuildScheduled = false
     /// The least time between two builds for presence alone.
     static let presenceRebuildInterval: TimeInterval = 1
+    /// KHANDAQ (task 48): a build for what the database tells of (a chat, a message, a request, a mark) takes a storm
+    /// as one: the first change after a quiet while builds at once, those that come within this time of that build
+    /// are one build at its end, of the state then (setNeedsCalmRebuild). The tests lengthen it, to tell one storm
+    /// from two.
+    static var calmRebuildInterval: TimeInterval = 0.4
+    private var calmRebuildScheduled = false
+    /// When the while of the last build for the database began (system uptime).
+    private var lastCalmRebuild: TimeInterval = -.greatestFiniteMagnitude
+    /// KHANDAQ (task 48): the unread count of each chat, kept from one build to the next until the chat changes.
+    private var unreadCounts = AirUnreadCounts()
     /// KHANDAQ (PRS-03, the owner's task 36): our own node as the list last heard of it, and the hold of the first
     /// seconds after it came online (AirPresenceSettling), while the contacts come up one after another.
     private var heardOwnNode = AirSelfNetwork.state
@@ -314,6 +324,21 @@ private extension AirListDataSource {
         tokens.append(transitMessages.addNotificationBlock { [weak self] change in
             self?.handle(change, source: "transit")
         })
+        // KHANDAQ (task 48): the messages and the members of the groups, as far as an unread count is made of them: the
+        // chats whose kept counts a change leaves stale (AirUnreadCounts). Read in Realm's own call, where the places
+        // of the change are those of the results it hands over: Results.addNotificationBlock reads them a turn later,
+        // when the database may have moved on. The build they ask for waits for a turn of its own, as Realm may call
+        // this inside a write of objcTox.
+        if let messages = submanagerObjects.objects(for: .messageAbstract, predicate: nil) {
+            tokens.append(messages.addNotificationBlock({ [weak self] results, change, error in
+                self?.messagesChanged(change, in: results, error: error)
+            }, keyPaths: AirUnreadCounts.messageKeyPaths))
+        }
+        if let peers = submanagerObjects.objects(for: .groupPeer, predicate: nil) {
+            tokens.append(peers.addNotificationBlock({ [weak self] results, change, error in
+                self?.peersChanged(change, in: results, error: error)
+            }, keyPaths: AirUnreadCounts.peerKeyPaths))
+        }
 
         let center = NotificationCenter.default
         // KHANDAQ (04.12.2026): every notification first asks whether the managers are still there (mayHear).
@@ -341,8 +366,9 @@ private extension AirListDataSource {
             self.setNeedsRebuild()
         })
         // KHANDAQ (task 19 B): a mark came or went, a reaction to an older message included: its row redraws.
+        // KHANDAQ (task 48): within the while of the builds for the database, as the marks are of its rows.
         observers.append(center.addObserver(forName: ChatBadgeBook.didChange, object: badgeBook, queue: .main) { [weak self] _ in
-            self?.setNeedsRebuild()
+            self?.setNeedsCalmRebuild()
         })
         // KHANDAQ (GRP-09): a member hidden or shown again: the rows of groups show their last lines and counts anew.
         var hiddenKeys = AirHiddenMembers.keys()
@@ -352,6 +378,8 @@ private extension AirListDataSource {
                 return
             }
             hiddenKeys = now
+            // KHANDAQ (task 48): what a hidden member wrote counts for nothing, in every group.
+            self.unreadCounts.forgetAll()
             self.setNeedsRebuild()
         })
         // KHANDAQ (redesign v2, C02): a chat muted or unmuted, or a mute that ran out (ChatNotifications.Clock): the
@@ -397,6 +425,8 @@ private extension AirListDataSource {
                 return
             }
             self.refreshGroupPeers()
+            // KHANDAQ (task 48): the counts are made anew once a minute, for what no change tells of (AirUnreadCounts).
+            self.unreadCounts.forgetAll()
             self.setNeedsRebuild()
         }
     }
@@ -410,7 +440,7 @@ private extension AirListDataSource {
                     setNeedsPresenceRebuild()
                 }
                 else {
-                    setNeedsRebuild()
+                    setNeedsCalmRebuild()
                 }
             case .error(let error):
                 NSLog("AirListDataSource \(source) update error: \(error)")
@@ -420,7 +450,8 @@ private extension AirListDataSource {
     /// KHANDAQ (task 19A, inbox #124): presence builds the list at most once a second. Every contact or member who came
     /// or went built it again and sorted it ("online now" first), and a group of 128 coming online stalled the list: a
     /// tester saw the app hang a little at each one. The first in a second builds at once, the rest are one build at
-    /// its end, of the state then; a build for anything else (a message, a chat, a request) is not held.
+    /// its end, of the state then; a build for anything else (a message, a chat, a request) is not held by it
+    /// (setNeedsCalmRebuild).
     func setNeedsPresenceRebuild() {
         let now = ProcessInfo.processInfo.systemUptime
         if settling?.holds(at: now) == true {
@@ -457,6 +488,90 @@ private extension AirListDataSource {
             }
             self.rebuildScheduled = false
             self.rebuild(animated: true)
+        }
+    }
+
+    /// KHANDAQ (task 48): a build for what the database tells of. Every change it told of built the whole list on the
+    /// next turn and made the unread count of every chat anew, which reads the chat's messages (in a group, those of
+    /// each member too) on the main thread: a storm of requests or of messages kept the main thread building the list
+    /// one change after another. The first change after a quiet while builds at once, as before; those that come
+    /// within calmRebuildInterval of that build are one build at its end, of the state then, so the last of them
+    /// always shows. A build asked for and not made yet shows the change too.
+    func setNeedsCalmRebuild() {
+        guard !rebuildScheduled, !calmRebuildScheduled else {
+            return
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        let wait = lastCalmRebuild + AirListDataSource.calmRebuildInterval - now
+        guard wait > 0 else {
+            lastCalmRebuild = now
+            setNeedsRebuild()
+            return
+        }
+        calmRebuildScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.calmRebuildScheduled = false
+            self.lastCalmRebuild = ProcessInfo.processInfo.systemUptime
+            self.setNeedsRebuild()
+        }
+    }
+
+    /// KHANDAQ (task 48): the messages changed (AirUnreadCounts.messageKeyPaths), in Realm's own call. The chats of the
+    /// messages that came or changed count anew; every chat does when some went, as a message gone no longer tells
+    /// which chat it was of. Then a build, for a message that changed no chat: a member's private one, an older one a
+    /// history brought.
+    func messagesChanged(_ change: RLMCollectionChange?, in results: RLMResults<AnyObject>?, error: Error?) {
+        if let error = error {
+            NSLog("AirListDataSource messages update error: \(error)")
+            return
+        }
+        guard let change = change, let results = results else {
+            return
+        }
+        if !change.deletions.isEmpty {
+            unreadCounts.forgetAll()
+        }
+        else {
+            for place in change.insertions + change.modifications where place.uintValue < results.count {
+                if let message = results.object(at: place.uintValue) as? OCTMessageAbstract, !message.isInvalidated {
+                    unreadCounts.chatChanged(message.chatUniqueIdentifier)
+                }
+            }
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.setNeedsCalmRebuild()
+        }
+    }
+
+    /// KHANDAQ (task 48): the members of the groups changed (AirUnreadCounts.peerKeyPaths), in Realm's own call. A
+    /// group counts the private messages of the members it lists, each from the member's own read date: the groups of
+    /// the members who came or whose private messages were read count anew, every group when some went. A read date
+    /// asks for a build; members who come and go build with their presence, within its second
+    /// (setNeedsPresenceRebuild).
+    func peersChanged(_ change: RLMCollectionChange?, in results: RLMResults<AnyObject>?, error: Error?) {
+        if let error = error {
+            NSLog("AirListDataSource peers update error: \(error)")
+            return
+        }
+        guard let change = change, let results = results else {
+            return
+        }
+        if !change.deletions.isEmpty {
+            unreadCounts.groupsChanged()
+        }
+        for place in change.insertions + change.modifications where place.uintValue < results.count {
+            if let peer = results.object(at: place.uintValue) as? OCTGroupPeer, !peer.isInvalidated {
+                unreadCounts.chatChanged(peer.chatUniqueIdentifier)
+            }
+        }
+        guard !change.modifications.isEmpty else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.setNeedsCalmRebuild()
         }
     }
 
@@ -674,6 +789,8 @@ private extension AirListDataSource {
 
         // KHANDAQ (wave 1, 30.11.2026): a chat deleted since the last build drops out of the pinned.
         ChatPinsStore.forgetChats(withIdentifiers: Set(chatsById.keys).subtracting(nextChats.keys))
+        // KHANDAQ (task 48): and its kept count.
+        unreadCounts.keepOnly(Set(nextChats.keys))
         chatsById = nextChats
         friendsByKey = nextFriends
         requestsById = nextRequests
@@ -698,6 +815,21 @@ private extension AirListDataSource {
             counts[chatId] = AirListDataSource.transitEntries(waiting, isGroup: chats[chatId]?.isGroup ?? false)
         }
         return counts
+    }
+
+    /// KHANDAQ (task 48): the unread count of `chat` as its row shows it (ChatListContent.unreadCount), the one kept
+    /// while the chat did not change (AirUnreadCounts). A count made while something changed is not kept: the next
+    /// build makes it again.
+    func unreadCount(of chat: OCTChat) -> Int {
+        let stamp = AirUnreadCounts.Stamp(of: chat)
+        if let kept = unreadCounts.kept(chat.uniqueIdentifier, stamp: stamp) {
+            return kept
+        }
+        let era = unreadCounts.era
+        let count = ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups,
+                                                submanagerObjects: submanagerObjects)
+        unreadCounts.keep(count, of: chat.uniqueIdentifier, stamp: stamp, isGroup: chat.isGroup, madeIn: era)
+        return count
     }
 
     /// The contacts by key, each with a name of their own as the list shows it: one whose name is another's, or looks
@@ -756,7 +888,7 @@ private extension AirListDataSource {
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
                         transitCount: reach.messagesInTransit(undelivered: transitCount),
-                        unreadCount: ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects),
+                        unreadCount: unreadCount(of: chat),
                         isFavorite: isFavorite,
                         avatarData: friend?.avatarData,
                         tone: AirTone.index(for: friend?.publicKey ?? chat.uniqueIdentifier),
@@ -781,7 +913,7 @@ private extension AirListDataSource {
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
                         transitCount: transitCount,
-                        unreadCount: ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects),
+                        unreadCount: unreadCount(of: chat),
                         isFavorite: isFavorite,
                         // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo over its initials; Khandaq
                         // Community keeps its logo.
@@ -2211,6 +2343,86 @@ extension AirListDataSource {
         }
         let delta = caption.dateInterval - file.dateInterval
         return delta >= 0 && delta <= 5.0
+    }
+}
+
+/// KHANDAQ (task 48): the unread counts of the chat list (ChatListContent.unreadCount), each kept from one build to the
+/// next until something it is made of changes. A count reads the chat's messages after its read date, in a group the
+/// private ones of each member it lists too, and every build made every count anew on the main thread. A kept count
+/// goes stale when the chat's read date or last message changes (Stamp), a message of the chat comes or changes, a
+/// member's private one included, or a member of its group comes or reads; all of them go when a message goes (it no
+/// longer tells which chat it was of), when a member is hidden or shown again, and once a minute, for what no change
+/// tells of: an author confirmed later, a message past its end before objcTox takes it.
+struct AirUnreadCounts {
+    /// What a chat holds of itself that its count is made of.
+    struct Stamp: Equatable {
+        let lastRead: TimeInterval
+        let lastMessage: String?
+
+        init(of chat: OCTChat) {
+            lastRead = chat.lastReadDateInterval
+            lastMessage = chat.lastMessage?.uniqueIdentifier
+        }
+    }
+
+    /// What of a message a count reads (ChatListContent.countsAsUnread, the private messages of a group,
+    /// AutoDeleteSweeper.isHidden): a change of a message is heard by these. Realm tells of a message that came or went
+    /// whatever they are.
+    static let messageKeyPaths = ["dateInterval", "senderUniqueIdentifier", "groupSenderPeerId", "groupHistorySync",
+                                  "groupSystemMessage", "groupPrivateMessage", "groupPrivatePeerId",
+                                  "autoDeleteExpires"]
+    /// What of a member of a group a count reads: the read date of their private messages. Their number is in their
+    /// key, never changed.
+    static let peerKeyPaths = ["privateLastReadDateInterval"]
+
+    private struct Kept {
+        let stamp: Stamp
+        let count: Int
+        let isGroup: Bool
+    }
+
+    private var entries: [String: Kept] = [:]
+    private var stale = Set<String>()
+    /// Grows with every change heard: a count made across one is not kept.
+    private(set) var era = 0
+
+    /// The count kept for the chat `id`, or nil when it is to be made anew.
+    mutating func kept(_ id: String, stamp: Stamp) -> Int? {
+        guard stale.remove(id) == nil, let entry = entries[id], entry.stamp == stamp else {
+            return nil
+        }
+        return entry.count
+    }
+
+    /// Keeps a count made from `era` on, unless something changed while it was made.
+    mutating func keep(_ count: Int, of id: String, stamp: Stamp, isGroup: Bool, madeIn era: Int) {
+        guard era == self.era else {
+            entries[id] = nil
+            return
+        }
+        entries[id] = Kept(stamp: stamp, count: count, isGroup: isGroup)
+    }
+
+    mutating func chatChanged(_ id: String) {
+        stale.insert(id)
+        era += 1
+    }
+
+    mutating func groupsChanged() {
+        stale.formUnion(entries.filter { $0.value.isGroup }.keys)
+        era += 1
+    }
+
+    mutating func forgetAll() {
+        entries.removeAll()
+        stale.removeAll()
+        era += 1
+    }
+
+    /// Lets go of the chats the list no longer shows.
+    mutating func keepOnly(_ ids: Set<String>) {
+        entries = entries.filter { ids.contains($0.key) }
+        stale.formIntersection(ids)
     }
 }
 

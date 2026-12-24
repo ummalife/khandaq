@@ -509,6 +509,7 @@
 		KQI111SF0000000000000001 /* SelectFoldedRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */; };
 		KQW1QUOTEL00000000000001 /* ReplyQuoteLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */; };
 		KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1PINST000000000000002 /* ChatPinsTests.swift */; };
+		KQLSTORM0000000000000001 /* AirListStormTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLSTORM0000000000000002 /* AirListStormTests.swift */; };
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
 		B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BABS030212000000000001 /* AirAbsenceTests.swift */; };
 		KQI1LOCK0000000000000002 /* LockCryptoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI1LOCK0000000000000001 /* LockCryptoTests.swift */; };
@@ -1463,6 +1464,7 @@
 		KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SelectFoldedRowsTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteLabelTests.swift; sourceTree = "<group>"; };
 		KQW1PINST000000000000002 /* ChatPinsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinsTests.swift; sourceTree = "<group>"; };
+		KQLSTORM0000000000000002 /* AirListStormTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirListStormTests.swift; sourceTree = "<group>"; };
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
 		B2BABS030212000000000001 /* AirAbsenceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAbsenceTests.swift; sourceTree = "<group>"; };
 		KQI1LOCK0000000000000001 /* LockCryptoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockCryptoTests.swift; sourceTree = "<group>"; };
@@ -1909,6 +1911,7 @@
 				KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */,
 				KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */,
 				KQW1PINST000000000000002 /* ChatPinsTests.swift */,
+				KQLSTORM0000000000000002 /* AirListStormTests.swift */,
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B2BABS030212000000000001 /* AirAbsenceTests.swift */,
 				KQI1LOCK0000000000000001 /* LockCryptoTests.swift */,
@@ -3979,6 +3982,7 @@
 				KQI111SF0000000000000001 /* SelectFoldedRowsTests.swift in Sources */,
 				KQW1QUOTEL00000000000001 /* ReplyQuoteLabelTests.swift in Sources */,
 				KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */,
+				KQLSTORM0000000000000001 /* AirListStormTests.swift in Sources */,
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */,
 				KQI1LOCK0000000000000002 /* LockCryptoTests.swift in Sources */,

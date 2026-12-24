@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the Khandaq Community founder (khandaq-community), its probe (community-probe), the local
-# admin test client (community-admin-test) and the unit test of the shared helpers
-# (community-unit-test), then run the unit test.
+# admin test client (community-admin-test), the unit test of the shared helpers (community-unit-test)
+# and the test of the moderation rules against tools/groups/group_moderation_vectors.json
+# (community-moderation-test), then run both tests.
 #
 # All of them link the toxcore the iOS client ships, taken from khandaq-ios/local_pod_repo/toxcore,
 # for the reason infra/demo-contact/build.sh gives: NGC moderation, the topic lock and msgV3 must
@@ -126,6 +127,9 @@ link_tool khandaq-community khandaq_community.c "${FOUNDER_OBJS[@]}"
 link_tool community-probe probe.c "${CLIENT_OBJS[@]}"
 link_tool community-admin-test community_admin_test.c "${CLIENT_OBJS[@]}"
 link_tool community-unit-test community_unit_test.c "${CLIENT_OBJS[@]}"
+# The rules of community_moderation.h take no Tox instance: libsodium alone.
+link_tool community-moderation-test community_moderation_test.c
 
 "$OUT/community-unit-test"
+"$OUT/community-moderation-test" "$ROOT/tools/groups/group_moderation_vectors.json"
 echo "built $OUT/khandaq-community, $OUT/community-probe and $OUT/community-admin-test"

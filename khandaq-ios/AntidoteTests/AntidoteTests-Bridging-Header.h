@@ -1860,3 +1860,7 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (int64_t)wholeNowMs NS_SWIFT_NAME(wholeNowMs());
 - (void)wholeAfterMs:(int64_t)delayMs run:(nonnull dispatch_block_t)block NS_SWIFT_NAME(wholeAfter(ms:run:));
 @end
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md): the rules of a group's moderation, from their own header (Foundation
+// only), which GroupModerationVectorTests runs against every case of the vectors.
+#import <objcTox/OCTGroupModeration.h>

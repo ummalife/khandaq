@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -13,6 +14,9 @@ import android.text.TextPaint;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -33,9 +37,12 @@ import com.google.zxing.qrcode.encoder.ByteMatrix;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAccessibilityManager;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +59,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 20, docs/DESIGN-my-profile.md): My profile on Android. Who you are first, the four actions, then a
@@ -212,9 +220,62 @@ public class AirYouScreenTest
         assertTrue(show.replaceAll("\\s+", "").contains("column.addView(brightness(activity,dialog),brightParams);"));
         final String button = body(qr, "private static View brightness(").replaceAll("\\s+", "");
         assertTrue(button.contains("activity.getString(R.string.air_wallpaper_brightness),R.drawable.kq_ic_sun"));
-        assertTrue(button.contains("finalbooleanfull=!v.isSelected();setBrightness(window,full);v.setSelected(full);"));
+        assertTrue(button.contains("button.setOnClickListener(brightnessTap(dialog));"));
+        final String tap = body(qr, "static View.OnClickListener brightnessTap(").replaceAll("\\s+", "");
+        assertTrue(tap.contains("finalbooleanfull=!v.isSelected();setBrightness(window,full);v.setSelected(full);"));
         assertTrue("a switch for TalkBack", button.contains("info.setCheckable(true);info.setChecked(host.isSelected());"));
         assertFalse(show.contains("getActivity().getWindow()") || show.contains("activity.getWindow()"));
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md section 4): a tap of Brightness sends a screen reader no event
+     * of its own. The system's event of the click, which the view sends after the tap's work, is the one that goes,
+     * and it finds the switch turned: on while the window is at full brightness, off once it is not. The tap sent a
+     * second event of a click besides it.
+     */
+    @Test
+    public void a_tap_of_brightness_goes_out_as_the_systems_one_click_with_the_switch_turned() throws Exception
+    {
+        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        final Activity activity = screen.get();
+        final View button = new View(activity);
+        final List<Boolean> clicks = new ArrayList<>();
+        final FrameLayout root = new FrameLayout(activity)
+        {
+            @Override
+            public boolean requestSendAccessibilityEvent(final View child, final AccessibilityEvent event)
+            {
+                if (child == button && event.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED)
+                {
+                    clicks.add(button.isSelected());
+                }
+                return super.requestSendAccessibilityEvent(child, event);
+            }
+        };
+        root.addView(button, new FrameLayout.LayoutParams(48, 48));
+        activity.setContentView(root);
+        final Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        assertNotNull(dialog.getWindow());
+        final AccessibilityManager accessibility = ShadowAccessibilityManager.getInstance(activity);
+        shadowOf(accessibility).setEnabled(true);
+        try
+        {
+            button.setOnClickListener(AirQrFullScreen.brightnessTap(dialog));
+            assertTrue(button.performClick());
+            assertEquals("one event of a click, which finds it on", Collections.singletonList(true), clicks);
+            assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL,
+                         dialog.getWindow().getAttributes().screenBrightness, 0f);
+            clicks.clear();
+            assertTrue(button.performClick());
+            assertEquals("one event of a click, which finds it off", Collections.singletonList(false), clicks);
+            assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,
+                         dialog.getWindow().getAttributes().screenBrightness, 0f);
+        }
+        finally
+        {
+            shadowOf(accessibility).setEnabled(false);
+            screen.pause().stop().destroy();
+        }
     }
 
     /**

@@ -210,6 +210,38 @@ public class CircleWiringTest
     }
 
     /**
+     * KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md sections 4 and 5): the overlay of a circle takes the focus of
+     * the camera button it comes over, TalkBack's or a keyboard's, on Stop as the circle locks; Send takes Stop's
+     * place, and TalkBack's focus on Stop with it, as the preview comes; a focus in the overlay comes back to the
+     * camera button before the overlay goes. A focus that stood elsewhere stays: the overlay sends no event of its
+     * own, where Stop and Send sent an event of a focus with TalkBack on, wherever the focus stood. The overlay needs
+     * the app's resources, which the unit tests lack, so its wiring is read here; the moves are AirFocusKeep's, which
+     * VoiceRecordingBarSpeechTest (pass) and VoiceFocusTest (handOver) run.
+     */
+    @Test
+    public void the_overlay_moves_only_the_focus_of_the_control_it_comes_over_or_takes_the_place_of()
+    {
+        final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
+        assertFalse("no event of its own", overlay.contains("sendAccessibilityEvent"));
+        assertFalse("none made by hand", overlay.contains("AccessibilityEvent"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "staticCircleOverlayshow("),
+                                   "overlay.placeRow(activity,content);",
+                                   "overlay.covered=activity.findViewById(R.id.ml_button_recaudio);",
+                                   "overlay.setLocked();", "overlay.setHeld();");
+        assertEquals("locked: the camera button's focus to Stop",
+                     "{show(true,false,true,false);if(covered!=null){AirFocusKeep.pass(covered,stop);}}",
+                     ChatPinsTest.body(overlay, "voidsetLocked()"));
+        assertEquals("held: none moves, the finger holds the camera button", "{show(true,true,false,false);}",
+                     ChatPinsTest.body(overlay, "voidsetHeld()"));
+        assertTrue("the preview: Send in Stop's place, before Stop goes",
+                   ChatPinsTest.body(overlay, "voidshowPreview(finalFilefile)")
+                               .startsWith("{AirFocusKeep.handOver(stop,send);show(false,false,false,true);"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voiddismiss()"),
+                                   "if(covered!=null){AirFocusKeep.pass(this,covered);}", "parent.removeView(this);");
+        assertEquals("these three moves and no other", 3, count(overlay, "AirFocusKeep."));
+    }
+
+    /**
      * KHANDAQ (APP-10, 15.12.2026): the ring and the time of a recording step once a frame from its start, which also
      * holds it to the minute (CircleFramesTest has the steps; begin() needs the camera and the codecs, which the unit
      * tests lack).

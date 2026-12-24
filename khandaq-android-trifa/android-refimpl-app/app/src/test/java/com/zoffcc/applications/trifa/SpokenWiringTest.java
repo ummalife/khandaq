@@ -53,6 +53,27 @@ public class SpokenWiringTest
                 "sendError.setVisibility(View.VISIBLE);sendErrorSpoken.say(error);return;"));
     }
 
+    /**
+     * APP-13 a3: the line of the verdict of New contact says a change of its kind as the ID is typed or pasted, and the
+     * offer to a member of a group that waits for them, in place of an announcement (SpokenPlacesDeviceTest).
+     */
+    @Test
+    public void the_verdict_of_new_contact_says_a_change_of_its_kind_and_an_offer_that_waits_by_its_line()
+    {
+        final String contact = source("AirNewContactActivity.java");
+        assertInOrder(contact, "verdictText=AirScreenKit.text(this,R.style.TextAppearance_KQ_Air_LabelRegular,"
+                               + "R.color.kq_ink_2);",
+                      "verdictSpoken=newSpokenOnce(verdictText);");
+        final String verdict = body(contact, "privatevoidrefreshVerdict(finalbooleanfromUser)");
+        assertInOrder(verdict, "verdictText.setText(AirUi.localDigits(this,words));",
+                      "if(fromUser&&previous!=null&&group(previous)!=group(verdict)&&group(verdict)!=0){"
+                      + "verdictSpoken.say(verdictText.getText());}}");
+        assertTrue("the offer that waits, as the line shows it", body(contact, "privatevoidfollowVerdict()").contains(
+                "keyVerdictHex=null;refreshVerdict(false);if(said[0]!=null){"
+                + "verdictSpoken.say(verdictText.getText());}"));
+        assertEquals("no announcement on the page", 0, count(contact, "announceForAccessibility"));
+    }
+
     @Test
     public void the_page_of_a_request_is_said_by_its_pane()
     {
@@ -64,6 +85,33 @@ public class SpokenWiringTest
                 + "ViewCompat.setAccessibilityPaneTitle(column,getString(R.string.air_nc_sent_title));}"));
         assertTrue(body(contact, "privatevoidwatchFriend()").contains(
                 "if(first){ViewCompat.setAccessibilityPaneTitle(column,getString(R.string.air_nc_accepted_title));}"));
+    }
+
+    /**
+     * APP-13 a2: the card of a link, drawn anew whole at each change, gives the focus that stood on one of its controls
+     * to the control of the same key in the new drawing, and its line of the relation says "Request sent" after Add,
+     * in place of an announcement of the old button (SpokenPlacesDeviceTest).
+     */
+    @Test
+    public void the_card_of_a_link_keeps_the_focus_on_its_control_and_says_a_request_sent_by_its_line()
+    {
+        final String card = source("LinkCardActivity.java");
+        assertEquals("{render(AirFocusKeep.keyNow(column));}", body(card, "privatevoidrender()"));
+        final String render = body(card, "privatevoidrender(@NullablefinalStringheld)");
+        assertTrue(render.startsWith("{column.removeAllViews();actionButton=null;stateLine=null;"));
+        assertTrue("given back once the new drawing is laid out", render.endsWith(
+                "AirFocusKeep.restore(column,held);}"));
+        final String drawn = body(card, "privatevoidrenderCard(finalKhandaqLink.Decisiondecision)");
+        assertInOrder(drawn, "AirFocusKeep.mark(toggle,ID_KEY);",
+                      "stateLine=status==0?null:AirScreenKit.body(this,getString(status));",
+                      "AirFocusKeep.mark(button,ACTION_KEY);");
+        final String acted = body(card, "privatevoidonAction(finalStringaction)");
+        assertInOrder(acted, "finalStringheld=AirFocusKeep.keyNow(column);", "actionButton.setEnabled(false);",
+                      "if(!model.tap(action)){render(held);return;}", "render(held);finalTextViewline=stateLine;",
+                      "if(KhandaqLink.ACTION_ADD_CONTACT.equals(action)&&model.failure()==null&&line!=null){"
+                      + "finalSpokenOncespoken=newSpokenOnce(line);line.post(()->spoken.say(line.getText()));}");
+        assertEquals("no announcement of the old button", 0, count(card, "announceForAccessibility"));
+        assertEquals("the line made once, at Add", 1, count(card, "newSpokenOnce("));
     }
 
     @Test

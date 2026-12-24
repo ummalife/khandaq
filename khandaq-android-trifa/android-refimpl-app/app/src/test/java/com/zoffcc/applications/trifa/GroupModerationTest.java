@@ -555,6 +555,9 @@ public class GroupModerationTest
         GroupModeration.removeTheBanned(GROUP, ban2);
         tox.groupId = GROUP;
         assertEquals(1, tox.removed.size());
+        // Nor an action with no ban, of a member banned already.
+        GroupModeration.removeTheBanned(GROUP, none);
+        assertEquals(1, tox.removed.size());
         GroupModeration.removeTheBanned(GROUP, ban2);
         assertEquals(Arrays.asList("2", "4"), tox.removed);
     }

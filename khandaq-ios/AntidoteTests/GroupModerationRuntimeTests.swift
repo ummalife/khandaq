@@ -135,6 +135,12 @@ final class GroupModerationRuntimeTests: XCTestCase {
                        "an entry that does not read and a tail shorter than an entry are passed over")
         tox.rows[rowKey] = "not what was written"
         XCTAssertTrue(OCTGroupModerations(platform: tox).held(chatId: Self.group).isEmpty)
+
+        // A group whose id is no chat id keeps nothing.
+        tox.rows = [:]
+        tox.chatId = "../x"
+        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]))
+        XCTAssertTrue(tox.rows.isEmpty)
     }
 
     // MARK: - A peer that joins (rules 24, 26 and 28)
@@ -277,6 +283,27 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertEqual(tox.sent.count, 1)
     }
 
+    /// Rule 25: the packet with bit 1 of the manager asked ends its ask, and the next manager whose state still differs
+    /// from what is held then is asked at once, not after the wait of 10 s; bit 1 from another ends nothing.
+    func testTheEndOfAnAnswerAsksTheNextManagerWhoseStateStillDiffersAtOnce() {
+        tox.peer(1, Self.moderator, .moderator)
+        tox.peer(9, Self.founder, .founder)
+        let first = [OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 50)]
+        let more = sorted(first + [OCTGroupModerationEntry.purge(key: key(Self.user2), at: nowS - 40)])
+        receive(1, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1,
+                                                  digest: OCTGroupModeration.digest(first)))
+        receive(9, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2,
+                                                  digest: OCTGroupModeration.digest(more)))
+        XCTAssertEqual(tox.sentNames, ["to 1 ask 0"])
+
+        receive(9, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: []))
+        XCTAssertEqual(tox.sentNames, ["to 1 ask 0"], "bit 1 of a manager not asked")
+
+        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: first))
+        XCTAssertEqual(moderation.held(chatId: Self.group), first)
+        XCTAssertEqual(tox.sentNames, ["to 1 ask 0", "to 9 ask 1"], "at once, with what is held now")
+    }
+
     func testAnAskWaits10SAndAJoinOfOurOwnAsksAtMostThreeTimes() {
         tox.peer(1, Self.moderator, .moderator)
         tox.peer(3, Self.moderator2, .moderator)
@@ -387,6 +414,8 @@ final class GroupModerationRuntimeTests: XCTestCase {
             XCTAssertEqual(entry.at, nowS)
         }
         XCTAssertEqual(moderation.held(chatId: Self.group).count, 22)
+        XCTAssertEqual(OCTGroupModerations(platform: tox).held(chatId: Self.group), moderation.held(chatId: Self.group),
+                       "kept with the profile (rule 73)")
         XCTAssertTrue(moderation.isBanned(key: Self.user, chatId: Self.group))
         XCTAssertEqual(tox.changed, [Self.group])
         moderation.removeBanned(chatId: Self.group, action: action)
@@ -584,10 +613,12 @@ final class GroupModerationRuntimeTests: XCTestCase {
         receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
                                                     entries: [OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS)]))
         moderation.removed(groupNumber: ModerationWorld.number)
+        let changes = tox.changed.count
         moderation.forget(chatId: Self.group.lowercased())
         XCTAssertTrue(moderation.held(chatId: Self.group).isEmpty)
         XCTAssertTrue(tox.rows.isEmpty)
         XCTAssertTrue(OCTGroupModerations(platform: tox).held(chatId: Self.group).isEmpty)
+        XCTAssertEqual(tox.changed.count, changes + 1, "said once more")
         XCTAssertEqual(tox.changed.last, Self.group)
     }
 

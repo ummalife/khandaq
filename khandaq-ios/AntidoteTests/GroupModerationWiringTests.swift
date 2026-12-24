@@ -40,7 +40,9 @@ final class GroupModerationWiringTests: XCTestCase {
         Self.assertInOrder(join, ["if ([self isGroupNumberBeingLeft:groupNumber]) {",
                                   "if (selfPeerId == 0 || peerId != selfPeerId) {",
                                   "[self.groupHiddenLists peerJoinedGroupNumber:groupNumber peerId:peerId];",
-                                  "[self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];"], "the join of a peer")
+                                  "        [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];\n",
+                                  "        [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];\n    }\n"],
+                           "the join of another peer, in its branch")
 
         let connected = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox groupConnectionStatusChanged:(int32_t)status\n",
                                                 in: impl))

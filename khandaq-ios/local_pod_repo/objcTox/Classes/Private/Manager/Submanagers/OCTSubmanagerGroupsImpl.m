@@ -790,6 +790,18 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         return kOCTToxGroupNumberFailure;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban is not joined again by
+    // its ID or link, before toxcore is asked; Delete of the group lifts it.
+    if ([self.groupModerations refusesJoinOfChatId:normalizedChatIdHex]) {
+        OCTLogInfo(@"NGC join by ID refused: the group banned us");
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupJoinBanned
+                                     description:@"Cannot join group"
+                                   failureReason:@"The group banned us"];
+        }
+        return kOCTToxGroupNumberFailure;
+    }
+
     __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
     __block NSError *localError = nil;
     __block NSArray<OCTGroupPendingLeave *> *rejoinedLeaves = nil;
@@ -1730,6 +1742,19 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 
     NSString *chatIdHex = [self normalizedGroupChatIdHexString:[self chatIdHexFromInviteData:inviteData]];
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): nor by an invitation, from its card or one that answers our
+    // join by ID; Delete of the group lifts it.
+    if ([self.groupModerations refusesJoinOfChatId:chatIdHex]) {
+        OCTLogInfo(@"NGC group invite refused: the group banned us friend=%d", friendNumber);
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupInviteAcceptBanned
+                                     description:@"Cannot accept group invite"
+                                   failureReason:@"The group banned us"];
+        }
+        return nil;
+    }
+
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     __block OCTToxGroupNumber existingGroupNumber = kOCTToxGroupNumberFailure;
     __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
@@ -2937,6 +2962,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         [self.groupHiddenLists forgetChatId:photoChatId];
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and what the session keeps of its topics.
         [self.forumTopics forgetChatId:photoChatId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and its moderation's entries, its asks and its waits.
+        [self.groupModerations forgetChatId:photoChatId];
     }
 }
 
@@ -5774,6 +5801,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             [self.histSync handleGroupConnectedWithGroupNumber:groupNumber];
             // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
             [self.memberHistoryClient peersChangedInGroupNumber:groupNumber];
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 25): a join of our own asks the managers again, three
+            // times at most.
+            [self.groupModerations selfJoinedGroupNumber:groupNumber];
             [self setupHskAnnounceIfNeeded];
             [self.hskAnnounce announceToGroupNumber:groupNumber force:NO];
             [self scheduleGroupPresenceBroadcast];
@@ -5909,6 +5939,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): a founder or moderator that holds topics tells a peer
         // that joins its state, or every topic to an observer, 5 to 11 s later.
         [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:peerId madeMember:NO];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 24 and 28): a founder or moderator that holds an entry gives
+        // the state to a peer that joins, 5 to 11 s later, and a banned one its ban at once and its removal.
+        [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
         // may come from the member ask for them again.
         [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
@@ -8613,6 +8646,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 14, 21 and 22): the entries of the group's moderation and its
+    // states (02 6F, 02 70), read the same by either path and as the hidden list is, before the check of a member muted
+    // or hidden here: the rules weigh the sender's role themselves.
+    if ([OCTGroupModeration isModerationPacket:data]) {
+        [self.groupModerations packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -8752,6 +8793,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 14, 21 and 22): the moderation's entries and states, as on the
+    // public path.
+    if ([OCTGroupModeration isModerationPacket:data]) {
+        [self.groupModerations packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -8853,6 +8901,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 42): toxcore's removal of our own peer, whoever removed
+    // us, leaves the group keeping its history with the line of the removal, before anything else of the event. An
+    // event that names no peer (UINT32_MAX) is nobody's.
+    NSError *selfError = nil;
+    const uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&selfError];
+    const BOOL named = ! selfError && sourcePeerId != UINT32_MAX && targetPeerId != UINT32_MAX;
+    if (named && event == OCTToxGroupModEventKick && targetPeerId == selfPeerId) {
+        [self.groupModerations removedGroupNumber:groupNumber];
+    }
+
     OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
 
     if (chat) {
@@ -8864,6 +8922,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         // the topics as a peer that joins; an observer it was could not ask.
         if (event == OCTToxGroupModEventUser) {
             [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:targetPeerId madeMember:YES];
+        }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 24): another member made member counts as a peer that joins.
+        // toxcore's event does not say the role before it: one made member from moderator compares as a joiner does.
+        if (named && event == OCTToxGroupModEventUser && targetPeerId != selfPeerId) {
+            [self.groupModerations madeMemberGroupNumber:groupNumber peerId:targetPeerId];
         }
     }
 

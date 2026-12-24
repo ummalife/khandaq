@@ -1021,6 +1021,13 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
             if (left) {
                 [self.realm deleteObject:left];
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 39): in the group again, the line of its removal goes
+            // with the mark of a group left.
+            OCTNgcKeyValue *out = [OCTNgcKeyValue objectInRealm:self.realm
+                                                  forPrimaryKey:[kOCTGroupOutKeyPrefix stringByAppendingString:chat.uniqueIdentifier]];
+            if (out) {
+                [self.realm deleteObject:out];
+            }
             if (chatIdHex.length > 0) {
                 chat.groupChatIdHex = chatIdHex.uppercaseString;
             }
@@ -2181,7 +2188,8 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
                 [self.realm deleteObjects:[OCTGroupMember objectsInRealm:self.realm
                                                                    where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]];
                 // KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): its members' mutes and the mark of a group left.
-                for (NSString *prefix in @[kOCTGroupMutedMembersKeyPrefix, kOCTGroupLeftKeyPrefix]) {
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): the line of a group that removed or banned us.
+                for (NSString *prefix in @[kOCTGroupMutedMembersKeyPrefix, kOCTGroupLeftKeyPrefix, kOCTGroupOutKeyPrefix]) {
                     OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm
                                                           forPrimaryKey:[prefix stringByAppendingString:chat.uniqueIdentifier]];
                     if (row) {

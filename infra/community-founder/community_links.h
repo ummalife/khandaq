@@ -6,8 +6,10 @@
  *     first, one question every 3 s and each key once in a connection: a question that gets no answer in
  *     its connection is asked again at the next one, and a no is kept until the founder restarts (rule 47);
  *   - a yes links the admin to the key, one line per admin in admin-keys.txt, and the founder makes the key
- *     a moderator while toxcore lists it as a member or an observer: at once, and at each of its joins
- *     (rule 48);
+ *     a moderator while toxcore lists it as a member or an observer: at once, and at each of its joins, and
+ *     takes it off its muted keys as /mod does (rule 48). A key of an admin that the founder makes a member
+ *     or an observer by a command is a moderator again at its next join: the log says so, and
+ *     links_admin_of tells whose key it is;
  *   - a yes about a new key of the admin takes the link to it, and the old key stays a moderator (rule 49);
  *   - the line of an admin who is no longer on admins.txt stays until toxcore lists its key: then the role
  *     moderator that the link gave the key is made member, and the line goes. A role that the link did not
@@ -414,6 +416,9 @@ static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
                     role = MOD_ROLE_MODERATOR;
                     line->gave = true;
                     l->hour.made_moderator++;
+                    /* Off the muted keys, as /mod takes a key off them: else the founder's own pass over
+                     * muted.txt would make an observer of it whenever it is a member again. */
+                    l->ops->unmute(l->ops->ctx, key);
                     links_log(l, "made %s a moderator: the key of admin %s", tag, admin);
                     links_write(l);
                 } else {
@@ -443,20 +448,23 @@ static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
     }
 }
 
-/* Not here yet: whether a line of an admin on the list links this key, and that admin's key in admin. */
+/* Whether a line of an admin on the list links this key, and that admin's key in admin. */
 static inline bool links_admin_of(Links *l, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE])
 {
-    (void)l;
-    (void)key;
-    (void)admin;
+    for (size_t i = 0; i < l->line_count; i++) {
+        if (memcmp(l->lines[i].member, key, KEY_SIZE) == 0 && l->ops->is_admin(l->ops->ctx, l->lines[i].admin)) {
+            memcpy(admin, l->lines[i].admin, KEY_SIZE);
+            return true;
+        }
+    }
     return false;
 }
 
 /* A role that the founder set by a command or by a mute set again: whatever the link gave is the command's
- * now, and stays when the admin is taken off the list (rule 49). */
+ * now, and stays when the admin is taken off the list (rule 49). The key of an admin on the list made a member
+ * or an observer is a moderator again at its next join (rule 48): the log says so. */
 static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE], int role)
 {
-    (void)role;
     bool changed = false;
     for (size_t i = 0; i < l->line_count; i++) {
         if (l->lines[i].gave && memcmp(l->lines[i].member, key, KEY_SIZE) == 0) {
@@ -466,6 +474,17 @@ static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE], int rol
     }
     if (changed) {
         links_write(l);
+    }
+    uint8_t admin[KEY_SIZE];
+    if ((role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) && links_admin_of(l, key, admin)) {
+        char tag[KEY_TAG_LEN + 1];
+        char who[KEY_TAG_LEN + 1];
+        key_tag(key, tag);
+        key_tag(admin, who);
+        links_log(l,
+                  "%s, the key of admin %s, made %s by the founder: a moderator again at its next join while %s is on "
+                  "admins.txt",
+                  tag, who, role == MOD_ROLE_USER ? "a member" : "an observer", who);
     }
 }
 
@@ -732,7 +751,8 @@ static inline void links_answer(Links *l, const uint8_t contact[KEY_SIZE], const
         links_detail(l, "a question of %s not answered: the group is not known yet", tag);
         return;
     }
-    if (!mod_proof_answer_take(&c->answers, l->ops->mono_ms(l->ops->ctx))) {
+    const uint64_t now = l->ops->mono_ms(l->ops->ctx);
+    if (!mod_proof_answer_may(&c->answers, now)) {
         l->hour.not_answered++;
         links_detail(l, "a question of %s not answered: 30 answers in the last minute", tag);
         return;
@@ -741,9 +761,14 @@ static inline void links_answer(Links *l, const uint8_t contact[KEY_SIZE], const
         mod_member_proof_yes(subject, (const uint8_t (*)[KEY_SIZE])&chat, (const uint8_t (*)[KEY_SIZE])&self, 1);
     uint8_t packet[MOD_MEMBER_PROOF_SIZE];
     mod_member_proof_packet(packet, yes ? MOD_WHY_YES : MOD_WHY_NO, subject);
-    if (l->ops->send_contact(l->ops->ctx, contact, packet, sizeof packet)) {
-        l->hour.answered++;
+    if (!l->ops->send_contact(l->ops->ctx, contact, packet, sizeof packet)) {
+        l->hour.not_answered++;
+        links_detail(l, "an answer to %s was not sent", tag);
+        return;
     }
+    /* Each answer that goes is counted, and only those. */
+    mod_proof_answer_take(&c->answers, now);
+    l->hour.answered++;
 }
 
 /* Packet 162 from a contact: whether it is a question or an answer of member proof (why 03 to 05). A yes or a

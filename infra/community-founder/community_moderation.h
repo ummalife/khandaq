@@ -505,16 +505,23 @@ typedef struct {
     size_t oldest;
 } Mod_Proof_Answers;
 
+/* Whether a question of the contact at now_ms may be answered: fewer than MOD_PROOF_ANSWER_LIMIT answers in
+ * the last MOD_PROOF_ANSWER_WINDOW_MS. */
+static inline bool mod_proof_answer_may(const Mod_Proof_Answers *a, uint64_t now_ms)
+{
+    return a->count < MOD_PROOF_ANSWER_LIMIT || now_ms - a->at_ms[a->oldest] >= MOD_PROOF_ANSWER_WINDOW_MS;
+}
+
 /* Whether a question of the contact at now_ms is answered; an answer given is counted. */
 static inline bool mod_proof_answer_take(Mod_Proof_Answers *a, uint64_t now_ms)
 {
+    if (!mod_proof_answer_may(a, now_ms)) {
+        return false;
+    }
     if (a->count < MOD_PROOF_ANSWER_LIMIT) {
         a->at_ms[(a->oldest + a->count) % MOD_PROOF_ANSWER_LIMIT] = now_ms;
         a->count++;
         return true;
-    }
-    if (now_ms - a->at_ms[a->oldest] < MOD_PROOF_ANSWER_WINDOW_MS) {
-        return false;
     }
     a->at_ms[a->oldest] = now_ms;
     a->oldest = (a->oldest + 1) % MOD_PROOF_ANSWER_LIMIT;

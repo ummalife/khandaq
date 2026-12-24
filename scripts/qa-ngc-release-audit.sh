@@ -4,7 +4,13 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.khandaq.messenger"
-APK="${APK:-$ROOT/dist/android/khandaq-release.apk}"
+# KHANDAQ (24.12.2026): a release build only when KQ_QA_RELEASE_OFFLINE=1 says, by hand, that the devices have
+# no network (scripts/qa-require-debug-apk.sh --release-offline); else the debug build, as every QA script.
+if [ "${KQ_QA_RELEASE_OFFLINE:-}" = 1 ]; then
+  APK="${APK:-$ROOT/dist/android/khandaq-release.apk}"
+else
+  APK="${APK:-$ROOT/khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/debug/app-debug.apk}"
+fi
 OUT="${OUT:-$ROOT/docs/qa-release-audit-$(date +%Y%m%d-%H%M%S)}"
 CREATOR="${CREATOR:-emulator-5554}"
 JOINER="${JOINER:-emulator-5556}"
@@ -29,6 +35,7 @@ install_fresh() {
   local dev="$1"
   log "[$dev] fresh install"
   adb_dev "$dev" shell am force-stop "$PKG" 2>/dev/null || true
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" --release-offline "$APK" || exit 3
   adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1
   adb_dev "$dev" logcat -c
   adb_dev "$dev" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >>"$OUT/launch-$dev.log" 2>&1

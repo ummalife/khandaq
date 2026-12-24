@@ -4,7 +4,8 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-APK="${APK:-$ROOT/dist/android/khandaq-release.apk}"
+# KHANDAQ (24.12.2026): the debug build; a test profile of a release build joins Khandaq Community.
+APK="${APK:-$ROOT/khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="com.khandaq.messenger"
 TS="$(date +%s)"
 LOG="$ROOT/docs/qa-live-visible-$TS"
@@ -89,6 +90,7 @@ for dev in emulator-5554 emulator-5556; do
   log "[$dev] fresh install"
   adb -s "$dev" shell am force-stop "$PKG" 2>/dev/null || true
   adb -s "$dev" uninstall "$PKG" 2>/dev/null || true
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb -s "$dev" install "$APK" 2>&1 | tee "$LOG/install-$dev.log"
 done
 

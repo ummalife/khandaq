@@ -183,6 +183,7 @@ fi
 
 if [[ -f "$APK" ]]; then
   log "install APK"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb_dev "$DEV" install -r "$APK" >>"$OUT/install.log" 2>&1 || log "WARN: install failed"
 fi
 

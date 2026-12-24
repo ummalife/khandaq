@@ -8,7 +8,8 @@ MAIN="com.zoffcc.applications.trifa.MainActivity"
 ADD_PUB="com.zoffcc.applications.trifa.AddPublicGroupActivity"
 ADD_PRIV="com.zoffcc.applications.trifa.AddPrivateGroupActivity"
 JOIN="com.zoffcc.applications.trifa.JoinPublicGroupActivity"
-APK="${APK:-$ROOT/dist/android/khandaq-release.apk}"
+# KHANDAQ (24.12.2026): the debug build; a test profile of a release build joins Khandaq Community.
+APK="${APK:-$ROOT/khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/debug/app-debug.apk}"
 OUT="${OUT:-$ROOT/docs/qa-ngc-$(date +%Y%m%d-%H%M%S)}"
 CREATOR="${CREATOR:-emulator-5554}"
 JOINER="${JOINER:-emulator-5556}"
@@ -27,6 +28,7 @@ adb_dev() { adb -s "$1" "${@:2}"; }
 install_apk() {
   local dev="$1"
   log "[$dev] install APK"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1 || return 1
 }
 

@@ -196,6 +196,7 @@ if [[ "${CLEAN_EMU:-0}" == "1" ]]; then
   log "[emu] pm clear $PKG (fresh tox identity)"
   adb_dev "$EMU" shell pm clear "$PKG" >>"$OUT/clear-emu.log" 2>&1 || true
 fi
+bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
 adb_dev "$EMU" install -r "$APK" >>"$OUT/install-emu.log" 2>&1 || {
   log "WARN: install failed — check existing package"
   adb_dev "$EMU" shell pm path "$PKG" >>"$OUT/install-emu.log" 2>&1 || { log "FAIL: $PKG not installed"; exit 3; }

@@ -32,6 +32,7 @@ boot_emulator() {
 boot_emulator
 adb devices -l | tee "$SS/c1-devices.log"
 
+bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
 adb install -r "$APK" 2>&1 | tee "$SS/c1-install.log"
 adb logcat -c
 adb shell monkey -p org.khandaq.messenger -c android.intent.category.LAUNCHER 1 2>&1 | tee "$SS/c1-monkey.log"

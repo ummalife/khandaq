@@ -60,6 +60,9 @@ typedef struct {
     bool (*send_group)(void *ctx, const uint8_t *data, size_t len);
     /* Whether the group is connected on the founder (rule 3). */
     bool (*connected)(void *ctx);
+    /* Rule 48: whether key is the group key that a link gives an admin on the list; then admin is that admin's
+     * key, and name the name that their contact gives itself, made fit for one line. */
+    bool (*admin_of)(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE], char name[MEMBER_NICK_MAX + 1]);
     bool (*kick)(void *ctx, uint32_t peer_id);
     /* Unix seconds, and a monotonic clock in ms. */
     uint64_t (*unix_now)(void *ctx);
@@ -120,6 +123,28 @@ typedef struct {
     bool listed;  /* a ban: toxcore listed the member */
     bool removed; /* a ban: that member was removed (rule 8, step 3) */
 } Keeper_Act_Result;
+
+/* What an admin's /ban, /unban or /purge came to (rule 55). */
+typedef enum {
+    KEEPER_COMMAND_ACTED,      /* keeper_act ran, and act says what it did */
+    KEEPER_COMMAND_USAGE,      /* no argument */
+    KEEPER_COMMAND_INVALID,    /* not 1 to 64 hex digits */
+    KEEPER_COMMAND_NONE,       /* no member that toxcore lists, and no key banned here, has the prefix */
+    KEEPER_COMMAND_AMBIGUOUS,  /* more than one of those keys has it */
+    KEEPER_COMMAND_ADMINS_KEY, /* a ban or a purge of a key that rule 48 links to an admin on the list */
+} Keeper_Command_Outcome;
+
+typedef struct {
+    Keeper_Command_Outcome outcome;
+    uint8_t key[KEY_SIZE]; /* the key named, for ACTED and ADMINS_KEY */
+    size_t matches;        /* for AMBIGUOUS: how many keys have the prefix */
+    Keeper_Act_Result act; /* for ACTED */
+} Keeper_Command;
+
+/* At most this many bans in the reply of /bans, then how many more (rule 55). */
+#define KEEPER_BANS_LINES 40
+/* Room for a reply of the commands: that of /bans has a line, KEEPER_BANS_LINES bans and one line more. */
+#define KEEPER_REPLY_MAX 4096
 
 /* About 400 KB: keep it off the stack. */
 typedef struct {
@@ -744,6 +769,34 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
 static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
 {
     return mod_store_bans(&k->store, out);
+}
+
+/* An admin's /ban, /unban or /purge with its argument, from the main loop (rule 55); members are those that
+ * toxcore lists now, the bot among them. The reply for the admin goes into reply, of cap bytes. Nothing yet. */
+static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, const Member *members, size_t count,
+                                  Keeper_Command *out, char *reply, size_t cap)
+{
+    (void)k;
+    (void)kind;
+    (void)arg;
+    (void)members;
+    (void)count;
+    memset(out, 0, sizeof *out);
+    out->outcome = KEEPER_COMMAND_NONE;
+    if (cap > 0) {
+        reply[0] = '\0';
+    }
+}
+
+/* The reply of /bans (rule 55); members are those that toxcore lists now. Nothing yet. */
+static inline void keeper_bans_reply(const Keeper *k, const Member *members, size_t count, char *out, size_t cap)
+{
+    (void)k;
+    (void)members;
+    (void)count;
+    if (cap > 0) {
+        out[0] = '\0';
+    }
 }
 
 /* The hour's counts in one line, then new counts and lines again. */

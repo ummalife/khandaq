@@ -1,0 +1,630 @@
+/*
+ * The founder keeps the entries (docs/GROUP-MODERATION.md section 10.3, rule 54). It holds them in
+ * moderation.txt, written whole and then renamed into place, and reads the packets 02 6F and 02 70 of
+ * its group as a manager's device does (sections 3 to 5):
+ *   - it takes the entries of a manager by rule 14, and the entries it holds are only those written;
+ *   - it sends its state to a peer that joins (rule 24);
+ *   - at a join of its own it asks the managers whose states differ (rule 25);
+ *   - it answers asks (rule 27);
+ *   - it removes a banned peer that joins (rule 28).
+ *
+ * The rules are those of community_moderation.h; this is when they run and what they act on. All it
+ * asks of toxcore, of the clocks and of the data dir goes through Keeper_Ops, so community_keeper_test.c
+ * runs it with no Tox instance and no network, on a world of its own. Single-threaded: the founder
+ * calls it from toxcore's callbacks and from its main loop, one at a time. A removal is made only from
+ * keeper_tick, in the main loop, never inside toxcore.
+ *
+ * The log holds counts, reasons and 8-hex key tags only. What is passed over or dropped is logged at
+ * most KEEPER_LOG_PER_HOUR times an hour; entries taken and members removed are always logged.
+ */
+
+#ifndef KHANDAQ_COMMUNITY_KEEPER_H
+#define KHANDAQ_COMMUNITY_KEEPER_H
+
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "community_common.h"
+#include "community_moderation.h"
+
+#define KEEPER_FILE         "moderation.txt"
+#define KEEPER_FILE_MAX     (1024u * 1024u)
+#define KEEPER_LINE_LEN     (2 * MOD_ENTRY_SIZE)
+#define KEEPER_DUE          2048
+#define KEEPER_ROLES        1024
+#define KEEPER_LOG_PER_HOUR 20
+#define KEEPER_LOG_LINE     512
+
+enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
+
+/* What the keeper asks of toxcore (about the founder's group), of the clocks and of the data dir. Roles
+ * are toxcore's numbers, as in community_moderation.h. */
+typedef struct {
+    void *ctx;
+    int (*self_role)(void *ctx);
+    bool (*self_key)(void *ctx, uint8_t key[KEY_SIZE]);
+    /* A peer that toxcore lists now: its key and its role. */
+    bool (*peer)(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role);
+    /* The peer that toxcore lists now with this key, and its role. */
+    bool (*find)(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role);
+    /* Lossless, to one peer (rule 22). */
+    bool (*send_private)(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len);
+    bool (*kick)(void *ctx, uint32_t peer_id);
+    /* Unix seconds, and a monotonic clock in ms. */
+    uint64_t (*unix_now)(void *ctx);
+    uint64_t (*mono_ms)(void *ctx);
+    /* Uniform, from 0 to bound - 1. */
+    uint32_t (*random)(void *ctx, uint32_t bound);
+    /* A file of the data dir, whole: KEEPER_READ_*; *data is malloc'd. */
+    int (*read)(void *ctx, const char *file, uint8_t **data, size_t *len);
+    /* A file of the data dir, written whole and then renamed into place. */
+    bool (*write)(void *ctx, const char *file, const uint8_t *data, size_t len);
+    void (*log)(void *ctx, const char *line);
+} Keeper_Ops;
+
+typedef enum {
+    KEEPER_DUE_STATE,   /* rule 24 */
+    KEEPER_DUE_REMOVAL, /* rule 28 */
+} Keeper_Due_Kind;
+
+typedef struct {
+    Keeper_Due_Kind kind;
+    uint8_t key[KEY_SIZE];
+    uint64_t at_ms;
+} Keeper_Due;
+
+/* Rule 1: the role of a key that toxcore does not list now is the one kept for it. The founder keeps the
+ * roles it saw, in memory, the oldest going first past KEEPER_ROLES. */
+typedef struct {
+    uint8_t key[KEY_SIZE];
+    int role;
+} Keeper_Role;
+
+typedef struct {
+    unsigned taken;
+    unsigned not_taken; /* dropped or passed over */
+    unsigned packets_dropped;
+    unsigned states;
+    unsigned asks;
+    unsigned answers;
+    unsigned removed;
+} Keeper_Counts;
+
+/* About 400 KB: keep it off the stack. */
+typedef struct {
+    const Keeper_Ops *ops;
+    bool readable; /* false: moderation.txt was there and could not be read, so nothing is taken or written */
+    Mod_Store store;
+    Mod_Store working;
+    Mod_Entry sorted[MOD_HELD_MAX]; /* what store holds, in ascending order of its bytes */
+    size_t held;
+    uint8_t digest[MOD_DIGEST_SIZE];
+    Mod_Entry spare[MOD_HELD_MAX];
+    Mod_Asks asks;
+    uint64_t ask_until_ms; /* while an ask waits */
+    Mod_Answer_Pace pace;
+    Keeper_Due due[KEEPER_DUE];
+    size_t due_count;
+    Keeper_Role roles[KEEPER_ROLES];
+    size_t role_count;
+    size_t role_next;
+    Keeper_Counts hour;
+    unsigned logged; /* lines of what is passed over or dropped, this hour */
+} Keeper;
+
+static inline void keeper_log(Keeper *k, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static inline void keeper_log(Keeper *k, const char *fmt, ...)
+{
+    char line[KEEPER_LOG_LINE];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    k->ops->log(k->ops->ctx, line);
+}
+
+/* A line about what is passed over or dropped: at most KEEPER_LOG_PER_HOUR an hour. */
+static inline void keeper_detail(Keeper *k, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static inline void keeper_detail(Keeper *k, const char *fmt, ...)
+{
+    if (k->logged >= KEEPER_LOG_PER_HOUR) {
+        return;
+    }
+    k->logged++;
+    char line[KEEPER_LOG_LINE];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    if (k->logged == KEEPER_LOG_PER_HOUR) {
+        size_t off = strlen(line);
+        buf_append(line, sizeof line, &off, " (no more of these lines this hour)");
+    }
+    k->ops->log(k->ops->ctx, line);
+}
+
+/* What is held, sorted, and its digest (rule 19), once the store changed. */
+static inline void keeper_refresh(Keeper *k)
+{
+    k->held = mod_store_entries(&k->store, k->sorted);
+    mod_digest(k->sorted, k->held, k->digest);
+}
+
+static inline void keeper_init(Keeper *k, const Keeper_Ops *ops)
+{
+    memset(k, 0, sizeof *k);
+    k->ops = ops;
+    k->readable = true;
+    mod_store_init(&k->store);
+    mod_asks_joined(&k->asks);
+    mod_pace_init(&k->pace, true);
+    keeper_refresh(k);
+}
+
+static inline size_t keeper_held(const Keeper *k)
+{
+    return k->held;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* moderation.txt: one entry a line, its 74 bytes in hex, in ascending order of the bytes          */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* Every line that reads as an entry (rules 18 and 20) is offered to the store as it would be taken
+ * (rules 12 and 16); any other line is ignored. A file that is there and cannot be read leaves the
+ * keeper taking and writing nothing, so that the entries in it are never written over. */
+static inline void keeper_load(Keeper *k)
+{
+    uint8_t *data = NULL;
+    size_t len = 0;
+    const int r = k->ops->read(k->ops->ctx, KEEPER_FILE, &data, &len);
+    if (r == KEEPER_READ_MISSING) {
+        free(data);
+        return;
+    }
+    if (r != KEEPER_READ_OK) {
+        free(data);
+        k->readable = false;
+        keeper_log(k, "%s could not be read: no entry is taken or written until it can be", KEEPER_FILE);
+        return;
+    }
+    unsigned ignored = 0;
+    size_t at = 0;
+    while (at < len) {
+        size_t end = at;
+        while (end < len && data[end] != '\n') {
+            end++;
+        }
+        size_t n = end - at;
+        while (n > 0 && is_ascii_space(data[at + n - 1])) {
+            n--;
+        }
+        if (n > 0) {
+            Mod_Entry e;
+            if (n == KEEPER_LINE_LEN && hex_to_bin((const char *)data + at, e.raw, MOD_ENTRY_SIZE) &&
+                mod_read_entry(e.raw) == MOD_READ_OK) {
+                Mod_Entry gone;
+                bool has_gone;
+                mod_store_offer(&k->store, &e, &gone, &has_gone);
+            } else {
+                ignored++;
+            }
+        }
+        at = end + 1;
+    }
+    free(data);
+    keeper_refresh(k);
+    if (ignored > 0) {
+        keeper_log(k, "%s: %u line(s) ignored, not an entry", KEEPER_FILE, ignored);
+    }
+}
+
+static inline bool keeper_write(Keeper *k, const Mod_Store *store)
+{
+    const size_t n = mod_store_entries(store, k->spare);
+    char *text = malloc(n * (KEEPER_LINE_LEN + 1) + 1);
+    if (!text) {
+        keeper_log(k, "cannot write %s: out of memory", KEEPER_FILE);
+        return false;
+    }
+    size_t off = 0;
+    for (size_t i = 0; i < n; i++) {
+        bin_to_hex(k->spare[i].raw, MOD_ENTRY_SIZE, text + off);
+        off += KEEPER_LINE_LEN;
+        text[off++] = '\n';
+    }
+    text[off] = '\0';
+    const bool ok = k->ops->write(k->ops->ctx, KEEPER_FILE, (const uint8_t *)text, off);
+    free(text);
+    return ok;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* roles (rules 1 and 14)                                                                          */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline void keeper_keep_role(Keeper *k, const uint8_t key[KEY_SIZE], int role)
+{
+    for (size_t i = 0; i < k->role_count; i++) {
+        if (memcmp(k->roles[i].key, key, KEY_SIZE) == 0) {
+            k->roles[i].role = role;
+            return;
+        }
+    }
+    Keeper_Role *slot;
+    if (k->role_count < KEEPER_ROLES) {
+        slot = &k->roles[k->role_count++];
+    } else {
+        slot = &k->roles[k->role_next];
+        k->role_next = (k->role_next + 1) % KEEPER_ROLES;
+    }
+    memcpy(slot->key, key, KEY_SIZE);
+    slot->role = role;
+}
+
+/* The role of an entry's key: ours for our own key, toxcore's while it lists the key, else the one kept,
+ * else member. */
+static inline int keeper_role_of(Keeper *k, const uint8_t key[KEY_SIZE], const uint8_t *self)
+{
+    if (self && memcmp(key, self, KEY_SIZE) == 0) {
+        return k->ops->self_role(k->ops->ctx);
+    }
+    uint32_t peer_id;
+    int role;
+    if (k->ops->find(k->ops->ctx, key, &peer_id, &role)) {
+        return role;
+    }
+    for (size_t i = 0; i < k->role_count; i++) {
+        if (memcmp(k->roles[i].key, key, KEY_SIZE) == 0) {
+            return k->roles[i].role;
+        }
+    }
+    return MOD_ROLE_USER;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* the asks (rule 25)                                                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* The next manager whose state differs from what is held now, asked once the ask before it ended. One
+ * that is not there now, or that the ask does not reach, is passed for the next one at once. */
+static inline void keeper_ask_next(Keeper *k)
+{
+    if (k->ops->self_role(k->ops->ctx) == MOD_ROLE_OBSERVER) {
+        return;
+    }
+    uint8_t current[MOD_STATE_NAME_SIZE];
+    mod_state_name((uint16_t)k->held, k->digest, current);
+    uint8_t peer[KEY_SIZE];
+    while (mod_asks_next(&k->asks, current, peer)) {
+        uint8_t packet[MOD_STATE_SIZE];
+        mod_state_packet(packet, MOD_STATE_ASK, (uint16_t)k->held, k->digest);
+        uint32_t peer_id;
+        int role;
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(peer, tag);
+        if (k->ops->find(k->ops->ctx, peer, &peer_id, &role) &&
+            k->ops->send_private(k->ops->ctx, peer_id, packet, sizeof packet)) {
+            k->ask_until_ms = k->ops->mono_ms(k->ops->ctx) + MOD_ASK_WAIT_SECONDS * UINT64_C(1000);
+            k->hour.asks++;
+            keeper_detail(k, "asked %s for its entries", tag);
+            return;
+        }
+        mod_asks_ended(&k->asks, peer);
+    }
+}
+
+static inline void keeper_answer_ended(Keeper *k, const uint8_t peer[KEY_SIZE])
+{
+    if (!mod_asks_waiting(&k->asks, peer)) {
+        return;
+    }
+    mod_asks_ended(&k->asks, peer);
+    k->ask_until_ms = 0;
+    keeper_ask_next(k);
+}
+
+/* A join of our own: three asks again, and nothing waits (rule 25). */
+static inline void keeper_self_joined(Keeper *k)
+{
+    mod_asks_joined(&k->asks);
+    k->ask_until_ms = 0;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* the packets (rules 14, 20, 21, 22, 25 and 27)                                                   */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE], int sender_role,
+                                       const uint8_t *data, size_t len)
+{
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(sender, tag);
+    Mod_Entries_Read read;
+    const Mod_Read why = mod_read_entries(data, len, &read);
+    if (why != MOD_READ_OK) {
+        k->hour.packets_dropped++;
+        keeper_detail(k, "entries from %s dropped: %s", tag, mod_read_name(why));
+        return;
+    }
+    if (!mod_is_manager(sender_role)) {
+        k->hour.packets_dropped++;
+        keeper_detail(k, "entries from %s dropped: role", tag);
+    } else if (!k->readable) {
+        k->hour.not_taken += (unsigned)read.count;
+        keeper_detail(k, "entries from %s not taken: %s could not be read", tag, KEEPER_FILE);
+    } else {
+        uint8_t self[KEY_SIZE];
+        const bool have_self = k->ops->self_key(k->ops->ctx, self);
+        const uint64_t now = k->ops->unix_now(k->ops->ctx);
+        char reasons[KEEPER_LOG_LINE / 2];
+        size_t off = 0;
+        reasons[0] = '\0';
+        size_t taken = 0;
+        size_t not_taken = 0;
+        k->working = k->store;
+        for (size_t i = 0; i < read.count; i++) {
+            const int target = read.passed[i] == MOD_READ_OK
+                                   ? keeper_role_of(k, mod_entry_key(&read.entries[i]), have_self ? self : NULL)
+                                   : MOD_ROLE_NONE;
+            const Mod_Taken t = mod_take(sender_role, sender, target, read.entries[i].raw, now, &k->working);
+            if (t.outcome == MOD_TAKE_TAKEN) {
+                taken++;
+            } else if (t.outcome == MOD_TAKE_DROPPED || t.outcome == MOD_TAKE_PASSED_OVER) {
+                not_taken++;
+                buf_append(reasons, sizeof reasons, &off, "%s%s", off > 0 ? ", " : "", t.reason);
+            }
+        }
+        k->hour.not_taken += (unsigned)not_taken;
+        if (taken > 0 && !keeper_write(k, &k->working)) {
+            k->hour.not_taken += (unsigned)taken;
+            keeper_log(k, "entries from %s: %zu of %zu not taken, %s was not written", tag, taken, read.count,
+                       KEEPER_FILE);
+        } else if (taken > 0) {
+            k->store = k->working;
+            keeper_refresh(k);
+            k->hour.taken += (unsigned)taken;
+            keeper_log(k, "entries from %s: %zu of %zu taken, %zu held%s%s", tag, taken, read.count, k->held,
+                       not_taken > 0 ? "; not taken: " : "", reasons);
+        } else if (not_taken > 0) {
+            keeper_detail(k, "entries from %s: none of %zu taken; not taken: %s", tag, read.count, reasons);
+        }
+    }
+    /* Rule 25: the last packet of the answer that our ask waits for. */
+    if (read.last) {
+        keeper_answer_ended(k, sender);
+    }
+}
+
+static inline void keeper_take_state(Keeper *k, uint32_t peer_id, const uint8_t sender[KEY_SIZE], int sender_role,
+                                     const uint8_t *data, size_t len)
+{
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(sender, tag);
+    Mod_State st;
+    const Mod_Read why = mod_read_state(data, len, &st);
+    if (why != MOD_READ_OK) {
+        k->hour.packets_dropped++;
+        keeper_detail(k, "state from %s dropped: %s", tag, mod_read_name(why));
+        return;
+    }
+    if (st.kind == MOD_STATE_STATE) {
+        /* Rule 21: a state is a manager's. Rule 25: compared when its turn comes. */
+        if (!mod_is_manager(sender_role)) {
+            k->hour.packets_dropped++;
+            keeper_detail(k, "state from %s dropped: role", tag);
+            return;
+        }
+        uint8_t name[MOD_STATE_NAME_SIZE];
+        mod_state_name(st.count, st.digest, name);
+        mod_asks_state_came(&k->asks, sender, sender_role, name);
+        keeper_ask_next(k);
+        return;
+    }
+    /* Rule 27: an ask, answered within the pace, unless it holds what we hold. */
+    const bool same = st.count == k->held && memcmp(st.digest, k->digest, MOD_DIGEST_SIZE) == 0;
+    if (!mod_pace_answer(&k->pace, k->ops->self_role(k->ops->ctx), sender, k->ops->mono_ms(k->ops->ctx), same)) {
+        if (!same) {
+            keeper_detail(k, "ask of %s not answered: an answer within the minute", tag);
+        }
+        return;
+    }
+    const size_t parts = mod_answer_packet_count(k->held);
+    size_t sent = 0;
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    for (size_t part = 0; part < parts; part++) {
+        const size_t n = mod_answer_packet(k->sorted, k->held, part, packet);
+        if (k->ops->send_private(k->ops->ctx, peer_id, packet, n)) {
+            sent++;
+        }
+    }
+    k->hour.answers++;
+    keeper_detail(k, "answered %s: %zu entries in %zu packets, %zu sent", tag, k->held, parts, sent);
+}
+
+/* A custom packet of the founder's group, by either path (rule 22): whether it is one of this contract's.
+ * The sender's role and key are toxcore's at this moment (rules 14 and 21). */
+static inline bool keeper_packet(Keeper *k, uint32_t peer_id, const uint8_t *data, size_t len)
+{
+    const bool entries = mod_is_head(data, len, MOD_PKT_ENTRIES);
+    if (!entries && !mod_is_head(data, len, MOD_PKT_STATE)) {
+        return false;
+    }
+    uint8_t key[KEY_SIZE];
+    int role;
+    if (!k->ops->peer(k->ops->ctx, peer_id, key, &role)) {
+        return true;
+    }
+    keeper_keep_role(k, key, role);
+    if (entries) {
+        keeper_take_entries(k, key, role, data, len);
+    } else {
+        keeper_take_state(k, peer_id, key, role, data, len);
+    }
+    return true;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* a peer that joins (rules 24 and 28)                                                             */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* Something to do for a key at a time; one of a kind for a key waits at once. A join again moves the state to
+ * its own time (rule 24 counts from a join), and leaves a removal at the time of the join before: a peer that
+ * joins again and again is still removed (rule 28). */
+static inline void keeper_due(Keeper *k, Keeper_Due_Kind kind, const uint8_t key[KEY_SIZE], uint64_t at_ms)
+{
+    for (size_t i = 0; i < k->due_count; i++) {
+        if (k->due[i].kind == kind && memcmp(k->due[i].key, key, KEY_SIZE) == 0) {
+            if (kind == KEEPER_DUE_STATE) {
+                k->due[i].at_ms = at_ms;
+            }
+            return;
+        }
+    }
+    if (k->due_count == KEEPER_DUE) {
+        keeper_detail(k, "%d joins wait already: one more is passed over", KEEPER_DUE);
+        return;
+    }
+    Keeper_Due *d = &k->due[k->due_count++];
+    d->kind = kind;
+    memcpy(d->key, key, KEY_SIZE);
+    d->at_ms = at_ms;
+}
+
+/* Rule 28: the ban of this key, private, with no flag. */
+static inline void keeper_send_ban(Keeper *k, uint32_t peer_id, const uint8_t key[KEY_SIZE])
+{
+    const Mod_Entry *ban = mod_store_register(&k->store, key);
+    if (!ban || mod_entry_kind(ban) != MOD_BAN) {
+        return;
+    }
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    const size_t n = mod_entries_packet(packet, 0, ban, 1);
+    k->ops->send_private(k->ops->ctx, peer_id, packet, n);
+}
+
+/* Our role and theirs as toxcore gives them at the join; one made member is a member by that itself, and
+ * is no join for rule 28. */
+static inline void keeper_joined(Keeper *k, uint32_t peer_id, const uint8_t key[KEY_SIZE], int role, bool join)
+{
+    if (k->held == 0) {
+        return;
+    }
+    const int ours = k->ops->self_role(k->ops->ctx);
+    const uint64_t now = k->ops->mono_ms(k->ops->ctx);
+    Mod_Ban_Join ban;
+    if (join && mod_ban_join(ours, mod_store_banned(&k->store, key), role, &ban)) {
+        /* At once, and again right before the removal: the first can come before its toxcore knows our role. */
+        keeper_send_ban(k, peer_id, key);
+        const uint32_t jitter = k->ops->random(k->ops->ctx, ban.jitter_seconds * 1000u + 1u);
+        keeper_due(k, KEEPER_DUE_REMOVAL, key, now + ban.after_seconds * UINT64_C(1000) + jitter);
+    }
+    if (mod_sends_state(ours, k->held, role)) {
+        const uint32_t jitter = k->ops->random(k->ops->ctx, MOD_JOIN_JITTER_SECONDS * 1000u + 1u);
+        keeper_due(k, KEEPER_DUE_STATE, key, now + MOD_JOIN_DELAY_SECONDS * UINT64_C(1000) + jitter);
+    }
+}
+
+/* toxcore's peer join (rules 24 and 28). */
+static inline void keeper_peer_joined(Keeper *k, uint32_t peer_id)
+{
+    uint8_t key[KEY_SIZE];
+    int role;
+    if (!k->ops->peer(k->ops->ctx, peer_id, key, &role)) {
+        return;
+    }
+    keeper_keep_role(k, key, role);
+    keeper_joined(k, peer_id, key, role, true);
+}
+
+/* A peer's new role, by a manager's event or by our own change: kept (rule 1); one made member counts as
+ * a peer that joins (rule 24). */
+static inline void keeper_role_changed(Keeper *k, uint32_t peer_id, int role)
+{
+    uint8_t key[KEY_SIZE];
+    int now_role;
+    if (!k->ops->peer(k->ops->ctx, peer_id, key, &now_role)) {
+        return;
+    }
+    keeper_keep_role(k, key, role);
+    if (role == MOD_ROLE_USER) {
+        keeper_joined(k, peer_id, key, MOD_ROLE_USER, false);
+    }
+}
+
+static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
+{
+    uint32_t peer_id;
+    int role;
+    if (!k->ops->find(k->ops->ctx, d->key, &peer_id, &role)) {
+        return;
+    }
+    const int ours = k->ops->self_role(k->ops->ctx);
+    if (d->kind == KEEPER_DUE_STATE) {
+        /* Still a manager, still holding an entry, the peer still there and still no observer. */
+        if (!mod_sends_state(ours, k->held, role)) {
+            return;
+        }
+        uint8_t packet[MOD_STATE_SIZE];
+        mod_state_packet(packet, MOD_STATE_STATE, (uint16_t)k->held, k->digest);
+        if (k->ops->send_private(k->ops->ctx, peer_id, packet, sizeof packet)) {
+            k->hour.states++;
+        }
+        return;
+    }
+    /* Still a manager, still banned here, still a member or an observer. */
+    Mod_Ban_Join ban;
+    if (!mod_ban_join(ours, mod_store_banned(&k->store, d->key), role, &ban)) {
+        return;
+    }
+    keeper_send_ban(k, peer_id, d->key);
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(d->key, tag);
+    if (k->ops->kick(k->ops->ctx, peer_id)) {
+        k->hour.removed++;
+        keeper_log(k, "removed %s at its join: banned", tag);
+    } else {
+        keeper_log(k, "could not remove %s at its join", tag);
+    }
+}
+
+/* From the main loop: what waits for its time, in the order it came, and an ask whose 10 s ran out. */
+static inline void keeper_tick(Keeper *k)
+{
+    const uint64_t now = k->ops->mono_ms(k->ops->ctx);
+    if (k->asks.waiting && now >= k->ask_until_ms) {
+        uint8_t peer[KEY_SIZE];
+        memcpy(peer, k->asks.waiting_peer, KEY_SIZE);
+        keeper_answer_ended(k, peer);
+    }
+    size_t i = 0;
+    while (i < k->due_count) {
+        if (k->due[i].at_ms > now) {
+            i++;
+            continue;
+        }
+        const Keeper_Due d = k->due[i];
+        memmove(&k->due[i], &k->due[i + 1], (k->due_count - i - 1) * sizeof k->due[0]);
+        k->due_count--;
+        keeper_run_due(k, &d);
+    }
+}
+
+/* The hour's counts in one line, then new counts and lines again. */
+static inline void keeper_hour(Keeper *k)
+{
+    const Keeper_Counts *c = &k->hour;
+    keeper_log(k,
+               "moderation, last hour: taken %u, not taken %u, packets dropped %u, states %u, asks %u, answers %u, "
+               "removed at a join %u; held %zu",
+               c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed, k->held);
+    memset(&k->hour, 0, sizeof k->hour);
+    k->logged = 0;
+}
+
+#endif /* KHANDAQ_COMMUNITY_KEEPER_H */

@@ -61,7 +61,7 @@ of it. A client takes packet 190 only from a friend; from anyone else it is drop
 ## Preview plaintext
 
 A compact UTF-8 JSON object, at most **900 bytes**. Receivers ignore fields they do not know. Every field of a
-preview is in the table below, those of an album and of a forwarded file too.
+preview is in the table below, those of an album, of a forwarded file and of a topic too.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -83,12 +83,15 @@ preview is in the table below, those of an album and of a forwarded file too.
 | `ac` | string, optional, with `al` | the album's caption, first 140 characters, cut as `b` |
 | `fn` | string, optional | the wake of a forwarded file (one whose id is the forward tag of a file, a circle forwarded, item 0 of an album forwarded): whom its line names: the person its outer header names, without the group a header may add ([DESIGN-forward-multi.md](DESIGN-forward-multi.md) 5.1), first 48 characters as `n`; `""` for a line that names nobody |
 | `fc` | string, optional, with `fn` | the words of the line after its header, a picture's caption, first 140 characters, cut as `b`; an album's are its `ac` |
+| `tid` | string, a group event in a topic only | the topic id where the event stands on the sender's device, 16 lowercase hex ([DESIGN-group-topics.md](DESIGN-group-topics.md) 12.10); absent in General |
+| `tt` | string, optional, with `tid` | the topic's title as the sender holds it, first 48 characters as `n`; absent when it holds none. The receiver takes the title it holds for `tid` first |
 
 Truncation never splits a character: cut on whole user-perceived characters (iOS `Character`,
 Android `BreakIterator`/code points — never inside a surrogate pair), then add nothing (no "…").
 
-**Over 900 bytes** (15.12.2026): the sender drops `fc` whole first, then `ac` whole, then cuts `b` shorter, then `g`;
-`n`, `fn` and `k` are never cut. A preview that still does not fit is not sent (the wake goes without one).
+**Over 900 bytes** (15.12.2026): the sender drops `tt` whole first (24.12.2026), then `fc` whole, then `ac` whole,
+then cuts `b` shorter, then `g`; `n`, `fn`, `tid` and `k` are never cut. A preview that still does not fit is not
+sent (the wake goes without one).
 
 **Kinds from a file** (sender side): `voice`: the file name is a voice note's by the one rule of every
 client (`.file.m4a` at the end, design/DESIGN.md "Files, voice and calls on the phone"); `video`: the

@@ -182,8 +182,8 @@ person, the 32 bytes at `[8..39]` of a group's file packets) is the forward tag:
 | 3 | 1 | version `01` |
 | 4 | 8 | forward id: random, never all zero, the same in the file and in its line |
 | 12 | 1 | index: `00` for the file, `FF` for its line |
-| 13 | 1 | flags: 0 when sent, ignored when read |
-| 14 | 18 | random, made anew for the file and for the line |
+| 13 | 1 | flags: bit 0, the file is in a topic of the group, whose id is in bytes 14 to 21 (docs/DESIGN-group-topics.md 12.4, 24.12.2026); bits 1 to 7 are 0 when sent and ignored when read |
+| 14 | 18 | random, made anew for the file and for the line; with flags bit 0, bytes 14 to 21 are the topic's id |
 
 32 bytes are a forward tag when bytes 0 to 3 are `4B 51 46 01`, the forward id is not all zero and the index is `00`
 or `FF`; anything else is an ordinary id. An album keeps its album tag, with flags bit 1 set on its items and its

@@ -1541,6 +1541,21 @@ static void case_a_ban_removes_a_member_that_toxcore_lists_after_the_entry_went(
           "the removals were not logged");
 }
 
+/* Rule 8, step 3: toxcore made the moderator a member before it removed them, and rule 1 goes by the role kept. */
+static void case_a_moderator_banned_by_a_command_is_kept_as_a_member(void)
+{
+    start();
+    const World_Peer *m = add_peer(0x31, MOD_ROLE_MODERATOR);
+    const World_Peer *other = add_peer(0x41, MOD_ROLE_MODERATOR);
+    keeper_peer_joined(&keeper, m->id);
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.removed, "the moderator banned was not removed");
+    const Mod_Entry deletion = deletion_of_text(0x31, NOW, 7);
+    send_entries(other, MOD_FLAG_CHANGE, &deletion, 1);
+    check(keeper_held(&keeper) == 2,
+          "a moderator's deletion of a message of the moderator banned and removed was not taken: a member now");
+}
+
 static void case_a_ban_of_a_key_banned_here_already_makes_no_entry(void)
 {
     start();
@@ -1954,6 +1969,7 @@ static const Case CASES[] = {
     {"a-ban-removes-a-member-that-toxcore-lists-after-the-entry-went",
      case_a_ban_removes_a_member_that_toxcore_lists_after_the_entry_went},
     {"a-ban-of-a-key-banned-here-already-makes-no-entry", case_a_ban_of_a_key_banned_here_already_makes_no_entry},
+    {"a-moderator-banned-by-a-command-is-kept-as-a-member", case_a_moderator_banned_by_a_command_is_kept_as_a_member},
     {"an-unban-is-newer-than-the-ban-and-one-of-a-key-not-banned-makes-no-entry",
      case_an_unban_is_newer_than_the_ban_and_one_of_a_key_not_banned_makes_no_entry},
     {"a-purge-is-made-each-time-newer-than-the-one-held", case_a_purge_is_made_each_time_newer_than_the_one_held},

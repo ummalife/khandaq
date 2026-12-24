@@ -153,6 +153,14 @@ share no store and no words with either.
     5. With Report on, the mail opens.
 
     After a ban a toast says **"%1 is banned"**. Nothing else is said.
+
+    When the entries cannot be made, nothing of this rule is done: no `01 42`, no Make observer and no mail. A toast
+    says why, and the screen is read again at once, so that what no longer holds is not offered:
+    - the group is not connected now: the words that the phone says today of a group not connected yet (Android
+      "Group is not connected yet. Reconnecting: try again in a moment.", iOS "Group is not connected yet. Wait a
+      moment and try again."). The desktop has no such words and says the next ones;
+    - our role or the author's changed meanwhile, or the device could not keep the entries: **"Not done. Try
+      again."**
 9. **Our own messages** go by `01 42`, as Delete for Everyone sends them today, also from the sheet when
     they are among the messages chosen.
 10. **Messages of several members** (Select) (Q13). The sheet then shows neither More actions nor its
@@ -406,13 +414,15 @@ Each entry takes effect when it is taken, and holds while the device holds it (r
     - **Ban** in the danger colour, then **Cancel**.
 
     It makes the ban (rule 23), removes them while toxcore lists them (rule 8, step 3), and
-    the toast of rule 8 follows.
+    the toast of rule 8 follows. A ban that cannot be made is told as rule 8 says.
+
+    Ban, or Unban in its place, stands right after Remove from the group, and last when Remove is not offered.
 44. **The ban list.** For a manager, the group's dossier shows a row **Banned** among the settings of the
     group (GROUP-SETTINGS.md section 5), with how many keys are banned here, while at least one is.
     - The row opens the list, newest ban first. Each key shows the name that this device saw last for it
       (docs/MEMBERS.md; with none, the first 8 characters of the key) and the day of the ban, with **Unban**.
     - Unban, here and in the menu, asks once: **"Unban %1?"** with **Unban** and **Cancel**. It makes the unban
-      (rule 23), and a toast says **"%1 is no longer banned"**.
+      (rule 23), and a toast says **"%1 is no longer banned"**. An unban that cannot be made is told as rule 8 says.
     - Once the last ban is lifted, the list says **"No one is banned"**.
 45. **Not for the others.** A member who is not a manager sees neither the row nor the items (Q8).
 
@@ -469,8 +479,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     - **Make member** for a moderator.
 
     They are offered for a member that toxcore lists, never for ourselves or the founder, and each is asked once, as
-    a change of role is (GROUP-SETTINGS.md section 7, rule 2). The choice goes to F as packet 162 why `07`, and F
-    answers with why `08`:
+    a change of role is (GROUP-SETTINGS.md section 7, rule 2). They come first among the changes of role, before the
+    ones that toxcore lets us make ourselves. The choice goes to F as packet 162 why `07`, and F answers with why
+    `08`:
     - done: today's toast of a change of role;
     - not in the group now: "%1 is not in the group now";
     - any other refusal: the failure of a change of role of today ("Could not change member role." on the phones);
@@ -604,7 +615,8 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 
 ## 13. Words
 
-New words, in English. In the commit that first shows them, they reach every language that each client offers
+New words, in English, with Russian, Arabic and Chinese as the table gives them, word for word. In the commit
+that first shows them, they reach every language that each client offers
 (`tools/app-languages/offered.json`), where the words of its group screens are:
 - iOS: the 37 `Localizable.strings` of those languages, English included;
 - Android: the 37 `values` folders that hold `strings_air_groups.xml`, the default and 36 languages;
@@ -615,29 +627,31 @@ The words that exist are taken as they are:
 - Report, Make observer, Make moderator and Make member;
 - "Delete this message?" and its plural;
 - "%1 is not in the group now", and the failure of a change of role;
+- the words of a group not connected yet, on the phones (rule 8);
 - the toasts of a change of role.
 
 Continue is a word of the sheet's own. The phones have it for other screens (Android `air_rekey_continue`, iOS
 `air_space_create_verb`), and its translations may be taken from there; the desktop has none.
 
-| Words | Where |
-|---|---|
-| More actions | the sheet (rule 7) |
-| Delete all from %1 | the sheet |
-| Ban %1 | the sheet |
-| Continue | the sheet's button |
-| %1 is banned | a toast (rule 8) |
-| Ban | the member menu (rule 43) |
-| Ban %1? | its question |
-| They are removed from the group, and removed again whenever they come back with this key. Their messages stay. Joining again with a new key is not stopped. | its question |
-| Unban | the member menu, the ban list (rule 44) |
-| Unban %1? | its question |
-| %1 is no longer banned | a toast |
-| Banned | the dossier's row, the list's title |
-| No one is banned | the list with none |
-| You were removed from this group. | in place of the field (rule 39) |
-| You were banned from this group. | in place of the field, and the toast of a join refused (rule 40) |
-| The founder did not answer | a toast (rule 52) |
+| Words | Where | ru | ar | zh |
+|---|---|---|---|---|
+| More actions | the sheet (rule 7) | Ещё действия | إجراءات أخرى | 更多操作 |
+| Delete all from %1 | the sheet | Удалить всё от %1 | حذف كل رسائل %1 | 删除 %1 的全部消息 |
+| Ban %1 | the sheet | Заблокировать %1 | حظر %1 | 封禁 %1 |
+| Continue | the sheet's button | Продолжить | متابعة | 继续 |
+| %1 is banned | a toast (rule 8) | Пользователь %1 заблокирован | تم حظر %1 | 已封禁 %1 |
+| Ban | the member menu (rule 43) | Заблокировать | حظر | 封禁 |
+| Ban %1? | its question | Заблокировать %1? | حظر %1؟ | 要封禁 %1 吗？ |
+| They are removed from the group, and removed again whenever they come back with this key. Their messages stay. Joining again with a new key is not stopped. | its question | Участника исключат из группы и будут исключать снова каждый раз, когда он вернётся с этим ключом. Его сообщения останутся. Повторному входу с новым ключом это не помешает. | ستتم إزالته من المجموعة، ثم إزالته مجددًا كلما عاد بهذا المفتاح. تبقى رسائله. لا يُمنع من الانضمام مجددًا بمفتاح جديد. | 对方会被移出群组，并且每次用这个密钥回来时都会再次被移出。对方的消息会保留。用新密钥重新加入不会被阻止。 |
+| Unban | the member menu, the ban list (rule 44) | Разблокировать | إلغاء الحظر | 解除封禁 |
+| Unban %1? | its question | Разблокировать %1? | إلغاء حظر %1؟ | 要解除封禁 %1 吗？ |
+| %1 is no longer banned | a toast | Пользователь %1 разблокирован | لم يعد %1 محظورًا | 已解除对 %1 的封禁 |
+| Banned | the dossier's row, the list's title | Заблокированные | المحظورون | 已封禁 |
+| No one is banned | the list with none | Никто не заблокирован | لا أحد محظور | 没有人被封禁 |
+| You were removed from this group. | in place of the field (rule 39) | Вас исключили из этой группы. | تمت إزالتك من هذه المجموعة. | 你已被移出该群组。 |
+| You were banned from this group. | in place of the field, and the toast of a join refused (rule 40) | Вас заблокировали в этой группе. | تم حظرك من هذه المجموعة. | 你已被禁止加入该群组。 |
+| The founder did not answer | a toast (rule 52) | Основатель не ответил | لم يرد المؤسس | 创建者没有回复 |
+| Not done. Try again. | a toast of what cannot be made (rule 8) | Не выполнено. Попробуйте снова. | لم يتم ذلك. حاول مرة أخرى. | 未完成。请重试。 |
 
 The founder's answers to its commands are in English, as its other answers are.
 
@@ -774,3 +788,5 @@ new version of the wire.
 | Q15 | The order | the contract and its vectors, Android, iOS, the founder, the desktop (rule 78) | the phones, then the desktop, then the founder |
 | Q16 | The file of a deleted message | it goes from the disk, for a manager's deletion and for the author's own `01 42` (rule 30) | only for a manager's deletion |
 | Q17 | Make observer by a moderator on iOS | objcTox follows rule 3 of GROUP-SETTINGS.md section 7 in this task, as Android and the desktop do (rule 5) | the sheet offers it on iOS to the founder alone |
+| Q18 | A sheet, a Ban or an Unban that cannot be made | nothing of it is done, and a toast says why: the words of a group not connected yet while it is not, else "Not done. Try again."; the screen is read again (rule 8) | the words of a group not connected yet whatever the cause |
+| Q19 | Where the founder's items and Ban stand in the member menu | the founder's items first among the changes of role, Ban or Unban right after Remove from the group (rules 43 and 52) | after the changes of role that toxcore lets us make |

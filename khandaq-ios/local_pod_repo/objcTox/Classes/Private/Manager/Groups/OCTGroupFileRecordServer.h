@@ -40,8 +40,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSData *signature;
 @property (nonatomic, copy, nullable) NSData *tailSha256;
 @property (nonatomic, copy, nullable) NSData *tail;
-/// This device holds the whole file and serves it to a member that asks it alone (flag bit 1): on iOS a file of ours that
-/// a 01 14 gets; iOS serves no 02 54 yet.
+/// This device holds the whole file and serves it to a member that asks it alone (flag bit 1): a file of ours that a
+/// 01 14 gets, or a member's that a 02 54 gets (OCTGroupFileHolderServe holdsFile:groupNumber:nowMs:).
 @property (nonatomic, assign) BOOL holds;
 /// The end of its row (02 68, docs/AUTO-DELETE.md section 8), right before its record; nil for none.
 @property (nonatomic, copy, nullable) NSData *end;

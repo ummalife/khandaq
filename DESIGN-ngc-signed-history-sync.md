@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано; точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 дана на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27), rules 1 to 7 and 11 of section 12 (GRP-28; rules 4 and 5 in the long catch-up of NETWORK.md C6 too, from 23 Dec 2026) and section 13 (GRP-29). iOS builds section 11, rules 1 to 6 and 11 of section 12, rule 6 with the author as its one source, as it asks no holder yet, and section 13 in part. The desktop builds none of them. PARITY.md says how far each goes.
+**Status:** частично реализовано; точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 дана на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27), rules 1 to 7 and 11 of section 12 (GRP-28; rules 4 and 5 in the long catch-up of NETWORK.md C6 too, from 23 Dec 2026) and section 13 (GRP-29). iOS builds section 11, rules 1 to 7 and 11 of section 12 (rules 6 and 7 from 24 Dec 2026), and section 13 in part. The desktop builds none of them. PARITY.md says how far each goes.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -578,8 +578,9 @@ This section takes the second way.
    its row or its file is deleted, which drops nothing. A `02 52` that comes before the row of its file waits for it
    with its BEGIN or `01 11`, two minutes and 256 offers at most. A row that keeps the `02 52` of a BEGIN that came
    live is any other row of rule 6: on iOS it asks for its bytes as before, with `01 14` to the whole group, and takes
-   them from its author's key alone. On iOS a row of the history that keeps its author's signature asks its author
-   alone, with `01 14` to the author's peer: iOS asks no holder yet (`02 54`), so the author is its one source.
+   them from its author's key alone. On iOS (24 Dec 2026) a row of the history that keeps its author's signature asks
+   its sources as rule 6 says, one at a time and each alone: a member that holds the file with `02 54`, its author
+   with `01 14`.
 4. **The record of a file, `02 53`**, 499 bytes and the tail, numbers big-endian:
 
    | Offset | Size | Field |
@@ -637,8 +638,9 @@ This section takes the second way.
    in a new member's session, through one point under the one cap (`OCTGroupFileRecordPlan`, as Android's
    `GroupFileRecordServer.ofServe`). Each record goes right after the end of its row (docs/AUTO-DELETE.md section 8),
    as a row does, and a row with 60 s or less left gets none. Bit 1 is set
-   only on a file of the member's own that is on the device whole, as its `01 14` sends it, and never on another
-   member's file: iOS serves no `02 54` yet. A record that is not signed carries the hash of the tail its row keeps,
+   on a file of the member's own that is on the device whole, as its `01 14` sends it, and (24 Dec 2026) on another
+   member's file that it would serve under rule 7 at that moment; a file whose hash this run has not read yet counts,
+   and is read before it goes. A record that is not signed carries the hash of the tail its row keeps,
    and that tail, as Android's does. In a new member's session a record that toxcore refuses 10 times stops the serve
    (docs/DESIGN-history-new-members.md rule 23), as a row does.
 
@@ -683,13 +685,12 @@ This section takes the second way.
      Rule 6 says from whom.
      On iOS a row of a file in chunks asks for its bytes by itself, as a tap does, only while fewer than 4 rows of the
      history of its chat are coming; past them, in Khandaq Community and in a new member's session, it waits for a tap.
-     A row that keeps its author's signature has the author as its one source (rule 6): iOS asks no holder yet, and
-     when nothing comes for a minute, the author away or silent, the file stops until a tap. Its transfer is bound to
-     the author's key: bytes that come whole from it name a row that is nobody's, as the author's own BEGIN does, and
-     bytes with another hash than the signed one drop the signature (rule 3). A known limit: a transfer that the
-     author's BEGIN opened learns on the main thread that it asks the author alone, so while that thread stands for
-     more than two rounds (5 seconds) after the BEGIN, its NACKs go to the whole group, as before rule 6; only the
-     author answers them (rule 8), and the bytes still come from the author's key alone.
+     A row that keeps its author's signature asks its sources as rule 6 says (24 Dec 2026, `OCTGroupFileSources`, as
+     Android's `GroupFileSources`). With none of them in the group it waits and asks nobody, until a source joins or a
+     record says that its sender holds the file. Its transfer is bound to the source it asked, whose BEGIN is taken on
+     the main thread before the transfer takes any chunk. Bytes that come whole from the author name a row that is
+     nobody's, as the author's own BEGIN does; a holder's bytes name nothing. Bytes with another hash than the signed
+     one are dropped, their sender is not asked for them again, and the row keeps the signature.
    - **A `01 03` after its record** fills the record's row, and its bytes are checked against the signed hash. Bytes with
      another hash are dropped, and the row waits for them as rule 6 says.
    - **A preview `02 62` after its record**, in a new member's session, gives the record's row its picture as a preview

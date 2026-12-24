@@ -1080,6 +1080,40 @@ class AirSettingsTests: XCTestCase {
         withExtendedLifetime(automation) {}
     }
 
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a file of another member this phone holds
+    /// goes to a member that asks it alone by the downloads rule alone: the rule asks nothing of the room here, so it
+    /// says nothing of it, and a choice that takes no such file by itself sends none.
+    func testAFileThisPhoneHoldsGoesByTheDownloadsRuleWithoutTheRoom() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("holder-rule-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        let keptFree = AirFileLimits.freeBytes
+        defer {
+            AirFileLimits.freeBytes = keptFree
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let database = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: database, encryptionKey: nil))
+        let groups = OCTSubmanagerGroupsMock()
+        let automation = AutomationCoordinator(submanagerObjects: OCTSubmanagerObjectsMock(realm: realmManager.realm),
+                                               submanagerFiles: OCTSubmanagerFilesMock(), submanagerGroups: groups)
+        let wouldCome = try XCTUnwrap(groups.groupFileWouldComeByItself)
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        AirFileLimits.freeBytes = {
+            XCTFail("the rule of a file this phone holds asked for the room")
+            return 0
+        }
+
+        withStoredDownloads(attachments: "Always", applied: true) {
+            XCTAssertTrue(wouldCome(chat, "trip.mov", 1_000_000), "a file the rule takes did not go")
+        }
+        withStoredDownloads(attachments: "Never", applied: true) {
+            XCTAssertFalse(wouldCome(chat, "trip.mov", 1_000_000), "a file the rule does not take went")
+        }
+        withExtendedLifetime(automation) {}
+    }
+
     /// Runs `body` over the stored download choice and the 0.2.57 marker as given (nil: nothing stored), then
     /// puts back what was stored.
     /// KHANDAQ (task 19C, NET-06): Restore default network settings with UDP on, the default, changes nothing and

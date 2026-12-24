@@ -8,16 +8,18 @@ import XCTest
 @testable import Antidote
 
 /**
- KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 2 to 4): the signature of a file of the group
- right after its offer (02 52), as the groups submanager of objcTox sends it and takes it, with a profile of the test's
- own (GroupTestBed) and a stand-in for Tox that keeps every packet it is handed. A file of ours goes with its 02 52 right
- after its 01 11 or each BEGIN, to the group or to the member alone that asked for the whole file: our signature over
- what that offer says, its time and the hash of the whole file. Our row keeps what it signed. A member's 02 52 is kept
- with the row of its file only from the peer its offer came from, with the key this device learned live for it, when it
- verifies over what that offer said and the bytes of a 01 11 have its hash: before the row of the file or after it, by
- either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of it. What the rows
- keep goes on in the records (02 53) of the serves of the history: the 130 minutes, the long part of a long catch-up
- after them, and a new member's session. The members' signing keys are CryptoKit's, made for one run.
+ KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 2 to 4 and 7): the signature of a file of the
+ group right after its offer (02 52), as the groups submanager of objcTox sends it and takes it, with a profile of the
+ test's own (GroupTestBed) and a stand-in for Tox that keeps every packet it is handed. A file of ours goes with its
+ 02 52 right after its 01 11 or each BEGIN, to the group or to the member alone that asked for the whole file: our
+ signature over what that offer says, its time and the hash of the whole file. Our row keeps what it signed. A member's
+ 02 52 is kept with the row of its file only from the peer its offer came from, with the key this device learned live
+ for it, when it verifies over what that offer said and the bytes of a 01 11 have its hash: before the row of the file
+ or after it, by either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of
+ it. A member's file this device holds goes to a member that asks this device alone for it (02 54) as its author's BEGIN
+ and chunks, while rule 7 lets it. What the rows keep goes on in the records (02 53) of the serves of the history: the
+ 130 minutes, the long part of a long catch-up after them, and a new member's session, a member's file this device holds
+ saying so. The members' signing keys are CryptoKit's, made for one run.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -335,6 +337,67 @@ final class GroupFileLiveSignatureTests: XCTestCase {
                        on: try XCTUnwrap(rowOf(shared, in: world)), what: "the member's row")
     }
 
+    // MARK: - A member that holds a file (rule 7)
+
+    /// A member's file this device holds whole, keeping its author's signature over its name and its tail, goes to a
+    /// member that asks this device alone for it (02 54), once its bytes were read for the signed hash in this run: the
+    /// author's BEGIN, with the author's id, the time the author signed, the name and the tail the signature covers,
+    /// then its chunks, to that member alone, with no 02 52. Nothing goes while the downloads setting would not take
+    /// the file by itself now, nor for a 02 54 that came to the whole group.
+    func testAMembersFileThisDeviceHoldsGoesToAMemberThatAsksItAlone() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        var takes = false
+        let api = world.api
+        api.groupFileWouldComeByItself = { _, _, _ in takes }
+        let date = (Date().timeIntervalSince1970 - 600).rounded(.down)
+        let held = Self.file(0x81, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        _ = try memberRow(held.name, tag: 0x81, size: Self.chunked, onDevice: true, tail: held.tail, at: date,
+                          signer: authorSigner, in: world.bed)
+        let request = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: held.fileId, chunks: []))
+        // Whether a packet of the file went anywhere within a second.
+        func sentWithinASecond() -> Bool {
+            return Self.within(seconds: 1) {
+                !world.tox.toMembers(ofFile: held.fileId).isEmpty || !world.tox.toGroup(ofFile: held.fileId).isEmpty
+            }
+        }
+
+        serve(request, from: Self.otherPeer, in: world)
+        XCTAssertFalse(sentWithinASecond(), "a file the downloads setting would not take by itself now went")
+        takes = true
+        deliver(request, from: Self.otherPeer, in: world)
+        XCTAssertFalse(sentWithinASecond(), "a 02 54 that came to the whole group got the file")
+
+        serve(request, from: Self.otherPeer, in: world)
+        let expected = Self.packets(of: held, created: UInt32(date) - 5)
+        XCTAssertTrue(Self.within(seconds: 30) {
+            world.tox.toMember(Self.otherPeer, ofFile: held.fileId).count >= expected.count
+        }, "the file did not go to the member that asked for it")
+        let sent = world.tox.toMember(Self.otherPeer, ofFile: held.fileId)
+        XCTAssertEqual(Self.kinds(sent), ["01 12", "01 13", "01 13", "01 13"], "not a BEGIN and the chunks, nor alone")
+        XCTAssertEqual(sent, expected, "the file did not go as its author's BEGIN and chunks")
+        XCTAssertEqual(world.tox.toMembers(ofFile: held.fileId).count, sent.count, "the file went to another member")
+        XCTAssertTrue(world.tox.toGroup(ofFile: held.fileId).isEmpty, "the file went to the group")
+    }
+
+    /// A member that asks this device alone with 02 54 for a file of ours gets it as its REQUEST of the whole file
+    /// would (rule 7): the BEGIN, our 02 52 right after it, and the chunk, to that member alone.
+    func testAFileOfOursThatAMemberAsksOfAHolderGoesAsItsRequestWould() throws {
+        let world = try start()
+        let bytes = Self.photo(count: 20_000, seed: 0x35)
+        world.api.sendFile(atPath: try Self.ourFile("ours.jpg", bytes: bytes, in: world.bed), to: world.bed.chat,
+                           moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+
+        serve(try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: fileId, chunks: [])), from: Self.otherPeer,
+              in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { world.tox.toMember(Self.otherPeer, ofFile: fileId).count >= 3 },
+                      "the whole file did not go to the member that asked for it")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), ["01 12", "02 52", "01 13"],
+                       "the file did not go as its REQUEST of the whole file would")
+    }
+
     // MARK: - The records of the serves (rule 4)
 
     /// The serve of the 130 minutes sends the record (02 53) of each file in its place among the rows it sends: the
@@ -370,6 +433,32 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertEqual(photo.flags, kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagHolds)
         XCTAssertEqual(photo.tail, served.ours.messageFile?.fileTail)
         XCTAssertTrue(try verifies(photo, with: try ownSigningKey(in: world.bed), in: world.bed))
+    }
+
+    /// The record of a member's file that this device holds whole and would send to a member that asks it alone says so
+    /// (bit 1, rules 4 and 7): the author's note here, signed, while the downloads setting would take it by itself now;
+    /// not once the setting would not, and never the film this device does not hold.
+    func testTheRecordOfAMembersFileThisDeviceHoldsSaysSo() throws {
+        let served = try servedRows()
+        let world = served.world
+        world.groups.setupHistSyncIfNeeded()
+        let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
+        var takes = true
+        let api = world.api
+        api.groupFileWouldComeByItself = { _, _, _ in takes }
+        // The flags of the record of the file named `name` in the serve of the 130 minutes to the other member.
+        func flags(of name: String) throws -> UInt8 {
+            let records = historyServe(world.bed.group, Self.otherPeer).compactMap { OCTGroupFileRecord.read($0) }
+            return try XCTUnwrap(records.first { $0.name == Data(name.utf8) }, "\(name) has no record").flags
+        }
+
+        XCTAssertEqual(try flags(of: "note.txt"), kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagHolds,
+                       "the record of a member's file this device holds does not say so")
+        XCTAssertEqual(try flags(of: "film.mp4"), kOCTGroupFileRecordFlagSigned,
+                       "the record of a member's file this device does not hold says it holds it")
+        takes = false
+        XCTAssertEqual(try flags(of: "note.txt"), kOCTGroupFileRecordFlagSigned,
+                       "the record of a file the downloads setting would not take says this device holds it")
     }
 
     /// The long part of a long catch-up (docs/NETWORK.md C6 rule 36) sends the signed record of each of its files

@@ -340,10 +340,46 @@
                                                            preview:(BOOL)preview;
 @end
 
+// 24.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 6 and 7): a row of the history that keeps its
+// author's signature, as the app tells the receiver of the group files of it (GroupFileSourcesTests).
+@class OCTGroupFileSources;
+@interface OCTNgcSourcedFile : NSObject
+@property (nonatomic, copy, nonnull) NSString *authorKeyHex;
+@property (nonatomic, copy, nonnull) NSData *signedSha256;
+@property (nonatomic, assign) BOOL beginAsSigned;
+@end
+
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
 // files, handed the packets a desktop sends as toxcore hands them over. objcTox is unchanged by these declarations.
 @interface OCTNgcGroupFileTransfer : NSObject
 @property (atomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
+// 24.12.2026 (GRP-28, rules 6 and 7): where the bytes of a row of the history come from, the row of a BEGIN, the peer of a
+// member, the fetch of such a row; and another member's file served to the member that asked it alone
+// (GroupFileSourcesTests, GroupFileHolderTests).
+@property (nonatomic, strong, readonly, nonnull) OCTGroupFileSources *sources;
+@property (atomic, copy, nullable) OCTNgcSourcedFile *_Nullable (^sourcedFileBlock)
+    (uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSString *_Nonnull fromKeyHex, NSData *_Nonnull begin);
+@property (atomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber,
+                                                                       NSString *_Nonnull publicKeyHex);
+- (void)fetchSourcedFileWithGroupNumber:(uint32_t)groupNumber
+                     authorPublicKeyHex:(nonnull NSString *)authorPublicKeyHex
+                               fileName:(nonnull NSString *)fileName
+                               fileSize:(uint64_t)fileSize
+                               msgIdHex:(nonnull NSString *)msgIdHex
+                           signedSha256:(nonnull NSData *)signedSha256;
+- (void)serveTheirFileAtPath:(nonnull NSString *)filePath
+                 groupNumber:(uint32_t)groupNumber
+                      peerId:(uint32_t)peerId
+                    msgIdHex:(nonnull NSString *)msgIdHex
+                    fileSize:(uint64_t)fileSize
+                  signedName:(nonnull NSData *)signedName
+                     created:(uint32_t)created
+                        tail:(nonnull NSData *)tail
+                      chunks:(nullable NSIndexSet *)chunks;
+- (BOOL)servesTheirFileWithMsgIdHex:(nonnull NSString *)msgIdHex
+                        groupNumber:(uint32_t)groupNumber
+                           toPeerId:(uint32_t)peerId;
++ (NSUInteger)chunksOfFileSize:(uint64_t)fileSize;
 // KHANDAQ (inbox #106, task 14): the downloads rule at a BEGIN, the row that waits for a tap, the fetch and the stop.
 @property (atomic, copy, nullable) BOOL (^incomingTakesFileBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, uint64_t fileSize, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nullable) void (^incomingWaitsTapBlock)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt);
@@ -1638,6 +1674,14 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // declarations.
 #import <objcTox/OCTGroupFileSignature.h>
 #import <objcTox/OCTGroupFileRecord.h>
+
+// 24.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 6 and 7): the request to a member that holds
+// another member's file (02 54, OCTGroupFileHolderRequest.h), where the bytes of a row of the history come from
+// (OCTGroupFileSources.h) and what a member that holds a file answers (OCTGroupFileHolderServe.h), from their own headers
+// (Foundation only), which GroupFileHolderTests and GroupFileSourcesTests run. objcTox is unchanged by these declarations.
+#import <objcTox/OCTGroupFileHolderRequest.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileSources.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileHolderServe.h"
 
 // 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
 // (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs; what the profile reads for a long part and for the client

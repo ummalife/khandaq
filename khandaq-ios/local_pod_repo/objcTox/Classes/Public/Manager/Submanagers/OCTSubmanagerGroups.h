@@ -340,6 +340,16 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                                                      OCTToxFileSize fileSize);
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether the downloads rule of the app would
+ * take a member's file of that name and size by itself now, as groupFileComesByItself says, without the room the file
+ * needs here and saying nothing. A file of another member this device holds goes to a member that asks it alone only
+ * then. Asked on the main thread. nil: it would not, and no file of another member goes.
+ */
+@property (nonatomic, copy, nullable) BOOL (^groupFileWouldComeByItself)(OCTChat *_Nonnull chat,
+                                                                         NSString *_Nonnull fileName,
+                                                                         OCTToxFileSize fileSize);
+
+/**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2.
  * largeFileNoticeNamed hears that a BEGIN of v2 named it, by its hash, on the main thread, whether the file is taken or
  * not. largeFileNoticeFate answers for a member's text (its sender's key in upper case, when it came): shown, hidden,

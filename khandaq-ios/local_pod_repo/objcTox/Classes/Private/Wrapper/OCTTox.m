@@ -13,6 +13,7 @@
 #import "OCTContactIdPacket.h"
 #import "OCTOnlineSeen.h"
 #import "OCTGroupContactExchange.h"
+#import "OCTGroupModeration.h"
 #import "OCTPushPreview.h"
 #import "OCTPushRoutes.h"
 #import "OCTMessageChunks.h"
@@ -5643,6 +5644,19 @@ void friendLosslessPacketCallback(
             dispatch_async(dispatch_get_main_queue(), ^{
                 if ([tox.delegate respondsToSelector:@selector(tox:friendMemberProofPacket:friendNumber:)]) {
                     [tox.delegate tox:tox friendMemberProofPacket:proof friendNumber:friendNumber];
+                }
+            });
+            return;
+        }
+
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.4): why 06, 07 and 08 are the founder's word, a change of
+        // role asked of the founder and its answer. The bytes go as toxcore gave them, as many as its length; the groups
+        // submanager's word reads them, and drops what rule 58 drops.
+        NSData *founderPacket = [NSData dataWithBytes:data length:length];
+        if ([OCTGroupModeration isFounderPacket:founderPacket]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if ([tox.delegate respondsToSelector:@selector(tox:friendFounderPacket:friendNumber:)]) {
+                    [tox.delegate tox:tox friendFounderPacket:founderPacket friendNumber:friendNumber];
                 }
             });
             return;

@@ -1110,6 +1110,9 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         [self cancelGroupJoinRetryForChat:chat];
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): the founder's word for the group goes with it.
+    [self.groupFounderWord groupGoneChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]];
+
     __block BOOL result = NO;
     __block NSError *localError = nil;
     __block NSString *deferredChatIdHex = nil;
@@ -2969,6 +2972,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         [self.forumTopics forgetChatId:photoChatId];
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and its moderation's entries, its asks and its waits.
         [self.groupModerations forgetChatId:photoChatId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word for it.
+        [self.groupFounderWord groupGoneChatId:photoChatId];
     }
 }
 
@@ -5181,6 +5186,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
     [self contact:contactKey answeredSubject:packet.subject yes:packet.why == OCTGroupMemberProofWhyYes];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word it was asked for, if any.
+    [self.groupFounderWord answeredContact:contactKey
+                                   subject:packet.subject
+                                       yes:packet.why == OCTGroupMemberProofWhyYes];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.4): a friend's founder's word, a change of role asked of the
+/// founder or its answer, to the word.
+- (void)tox:(OCTTox *)tox friendFounderPacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    [self.groupFounderWord packet:packet friendNumber:friendNumber];
 }
 
 /// Section 5: the answer to a contact's question: only about ourselves, and at most 30 answers to one contact in a
@@ -5423,6 +5439,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                 [self.memberQuestionsAsked removeObject:asked];
             }
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): its founder's words go with it.
+        [self.groupFounderWord contactWent:contactKey];
         return;
     }
     [self askMemberClaimsOfContact:contactKey];
@@ -5809,6 +5827,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 25): a join of our own asks the managers again, three
             // times at most.
             [self.groupModerations selfJoinedGroupNumber:groupNumber];
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and a founder's word that waits.
+            [self.groupFounderWord peerCameGroupNumber:groupNumber];
             [self setupHskAnnounceIfNeeded];
             [self.hskAnnounce announceToGroupNumber:groupNumber force:NO];
             [self scheduleGroupPresenceBroadcast];
@@ -5947,6 +5967,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 24 and 28): a founder or moderator that holds an entry gives
         // the state to a peer that joins, 5 to 11 s later, and a banned one its ban at once and its removal.
         [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): a founder's word that waits for the founder is checked.
+        [self.groupFounderWord peerCameGroupNumber:groupNumber];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
         // may come from the member ask for them again.
         [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
@@ -9231,6 +9253,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 {
     if (isSelfPeer || peerRole == OCTToxGroupRoleFounder || newRole == OCTToxGroupRoleFounder) {
         return NO;
+    }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 5): a moderator gives the role observer or member to a member or
+    // an observer, and nothing else, as Air::canSetRole does. The founder's row is as it was.
+    if (selfRole == OCTToxGroupRoleModerator) {
+        const BOOL fromMember = peerRole == OCTToxGroupRoleUser || peerRole == OCTToxGroupRoleObserver;
+        const BOOL toMember = newRole == OCTToxGroupRoleUser || newRole == OCTToxGroupRoleObserver;
+        return fromMember && toMember && newRole != peerRole;
     }
 
     return selfRole == OCTToxGroupRoleFounder;

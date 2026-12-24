@@ -106,12 +106,23 @@ final class GroupFounderWordTests: XCTestCase {
         stand()
         word.contactWent(Self.f.lowercased())
         XCTAssertFalse(word.stands(chatId: Self.group))
+        // The question out goes with its contact too: a yes after it makes nothing stand.
+        receive(Self.fn, wordPacket(1))
+        word.contactWent(Self.f)
+        word.answered(contact: Self.f, subject: founderSubject, yes: true)
+        XCTAssertFalse(word.stands(chatId: Self.group), "the question out went with its contact")
 
-        // The word of another contact does not take away the one that stands, nor does it going offline.
+        // The word of another contact does not take away the one that stands, nor does it going offline, its no, or no
+        // answer to the question about it.
         stand()
         receive(Self.otherFn, wordPacket(0))
         word.contactWent(Self.other)
         word.contactWent(nil)
+        XCTAssertTrue(word.stands(chatId: Self.group))
+        receive(Self.otherFn, wordPacket(1))
+        word.answered(contact: Self.other, subject: founderSubject, yes: false)
+        receive(Self.otherFn, wordPacket(1))
+        tox.advance(10_000)
         XCTAssertTrue(word.stands(chatId: Self.group))
     }
 
@@ -121,9 +132,13 @@ final class GroupFounderWordTests: XCTestCase {
         XCTAssertTrue(tox.sent.isEmpty, "no founder that toxcore lists: nothing to ask about yet")
         word.answered(contact: Self.f, subject: founderSubject, yes: true)
         XCTAssertFalse(word.stands(chatId: Self.group))
-        // A peer of another group joins: nothing yet.
+        // A peer of another group joins, though toxcore lists that group's founder, and one of the group while toxcore
+        // still lists none of it: nothing yet, and the word still waits.
+        tox.founders[Self.groupNumber + 1] = Self.member
         word.peerCame(groupNumber: Self.groupNumber + 1)
+        word.peerCame(groupNumber: Self.groupNumber)
         XCTAssertTrue(tox.sent.isEmpty)
+        tox.founders[Self.groupNumber + 1] = nil
         // The founder joins: the word is asked about now, once, and stands on the yes alone.
         tox.founders[Self.groupNumber] = Self.founder
         word.peerCame(groupNumber: Self.groupNumber)
@@ -147,6 +162,15 @@ final class GroupFounderWordTests: XCTestCase {
         tox.friends[Self.fn] = Self.f
         word.peerCame(groupNumber: Self.groupNumber)
         XCTAssertTrue(tox.sent.isEmpty, "no longer a contact")
+        // A join of any group drops it, not only one of its own.
+        tox.founders.removeAll()
+        receive(Self.fn, wordPacket(1))
+        tox.friends[Self.fn] = nil
+        word.peerCame(groupNumber: Self.groupNumber + 1)
+        tox.friends[Self.fn] = Self.f
+        tox.founders[Self.groupNumber] = Self.founder
+        word.peerCame(groupNumber: Self.groupNumber)
+        XCTAssertTrue(tox.sent.isEmpty, "a join of another group while it was no contact")
         tox.founders.removeAll()
         receive(Self.fn, wordPacket(1))
         tox.groups.removeAll()

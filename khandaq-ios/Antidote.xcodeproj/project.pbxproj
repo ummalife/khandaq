@@ -537,6 +537,7 @@
 		KQI141RN0000000000000001 /* GroupContactRequestNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */; };
 		KQI56ACC0000000000000001 /* AcceptedCardFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI56ACC0000000000000002 /* AcceptedCardFocusTests.swift */; };
 		KQAPP13I1000000000000001 /* FieldNoteSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPP13I1000000000000002 /* FieldNoteSpeechTests.swift */; };
+		KQAPP13I4000000000000001 /* VoiceFocusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPP13I4000000000000002 /* VoiceFocusTests.swift */; };
 		B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344226833130000000002 /* YouScreenSnapshotTest.swift */; };
 		B3C344225361610000000003 /* AirYouTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344225361610000000002 /* AirYouTests.swift */; };
 		B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344205657780000000002 /* CallScreenSnapshotTest.swift */; };
@@ -1502,6 +1503,7 @@
 		KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupContactRequestNameTests.swift; sourceTree = "<group>"; };
 		KQI56ACC0000000000000002 /* AcceptedCardFocusTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AcceptedCardFocusTests.swift; sourceTree = "<group>"; };
 		KQAPP13I1000000000000002 /* FieldNoteSpeechTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FieldNoteSpeechTests.swift; sourceTree = "<group>"; };
+		KQAPP13I4000000000000002 /* VoiceFocusTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceFocusTests.swift; sourceTree = "<group>"; };
 		B3C344226833130000000002 /* YouScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = YouScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344225361610000000002 /* AirYouTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirYouTests.swift; sourceTree = "<group>"; };
 		B3C344205657780000000002 /* CallScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallScreenSnapshotTest.swift; sourceTree = "<group>"; };
@@ -2006,6 +2008,7 @@
 				KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */,
 				KQI56ACC0000000000000002 /* AcceptedCardFocusTests.swift */,
 				KQAPP13I1000000000000002 /* FieldNoteSpeechTests.swift */,
+				KQAPP13I4000000000000002 /* VoiceFocusTests.swift */,
 				B3C344226833130000000002 /* YouScreenSnapshotTest.swift */,
 				B3C344225361610000000002 /* AirYouTests.swift */,
 				B4D4AC000000000000000007 /* AirProfileAccessTests.swift */,
@@ -4090,6 +4093,7 @@
 				KQI141RN0000000000000001 /* GroupContactRequestNameTests.swift in Sources */,
 				KQI56ACC0000000000000001 /* AcceptedCardFocusTests.swift in Sources */,
 				KQAPP13I1000000000000001 /* FieldNoteSpeechTests.swift in Sources */,
+				KQAPP13I4000000000000001 /* VoiceFocusTests.swift in Sources */,
 				B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */,
 				B3C344225361610000000003 /* AirYouTests.swift in Sources */,
 				B4D4AC000000000000000008 /* AirProfileAccessTests.swift in Sources */,

@@ -246,6 +246,9 @@ final class LongTextVectorsTests: XCTestCase {
  is new; a keepalive is no event of the core. A text whose last chunk came is taken as a msgV3 text, with its hash and
  time, and its receipt goes; a copy that comes again is one row with its receipt again. An edit of version 2 is taken once
  its last slice came. Our keepalive goes at once over a link, then every 30 s, from the loop that runs toxcore alone.
+ What a receiver holds meanwhile: four texts being put together for a friend and 24 in all, 1 MiB of one and 8 MiB of
+ all, a text fed nothing for longer than 120 s dropped; two edits for a friend and 16 in all, one fed nothing
+ for 60 s dropped.
  */
 final class LongTextReceiveTests: XCTestCase {
     private let friendKey = String(repeating: "E7", count: 32)
@@ -436,7 +439,180 @@ final class LongTextReceiveTests: XCTestCase {
         XCTAssertEqual(source.components(separatedBy: " passKeepalives]").count, 2, "called once")
     }
 
+    // MARK: - What a receiver holds (docs/LONG-TEXTS.md 4.3 and 6.2, rule 3)
+
+    /// A friend has four texts put together at once: a fifth pushes out theirs fed longest ago, whose last chunk then
+    /// makes nothing whole. Another friend's text, fed earlier still, stays.
+    func testAFriendHasFourTextsPutTogetherAtOnceAndAFifthPushesOutTheOneFedLongestAgo() {
+        let chunks = OCTMessageChunkAssembler()
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2), friendNumber: 6, atMs: 0))
+        for id in 1 ... 5 {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: UInt8(id), index: 0, of: 2), friendNumber: 5, atMs: Int64(id)))
+        }
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesPerFriend + 1)
+
+        for id in 2 ... 5 {
+            XCTAssertNotNil(chunks.take(packet: Self.chunk(id: UInt8(id), index: 1, of: 2), friendNumber: 5, atMs: 10),
+                            "text \(id)")
+        }
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 9, index: 1, of: 2), friendNumber: 6, atMs: 10),
+                        "the text of another friend went")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 5, atMs: 10),
+                     "the text fed longest ago was kept")
+    }
+
+    /// Twenty-four texts in all: a new one pushes out the one fed longest ago of its own friend first, else anyone's.
+    func testTwentyFourTextsArePutTogetherInAllAndANewOnePushesOutTheOneFedLongestAgo() {
+        let chunks = OCTMessageChunkAssembler()
+        var ms: Int64 = 0
+        for friend in UInt32(1) ... 6 {
+            for id in UInt8(1) ... 4 {
+                ms += 1
+                XCTAssertNil(chunks.take(packet: Self.chunk(id: id, index: 0, of: 2), friendNumber: friend, atMs: ms))
+            }
+        }
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+
+        // A friend with none: anyone's fed longest ago goes, friend 1's first text.
+        ms += 1
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 0, of: 2), friendNumber: 7, atMs: ms))
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+        // Friend 2 with three of theirs: their own fed longest ago goes, not friend 1's second, fed earlier.
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 4, index: 1, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: 0, of: 2), friendNumber: 7, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 5, index: 0, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 1, atMs: ms),
+                        "friend 1's second text went for friend 2's")
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 2, atMs: ms),
+                     "friend 2's text fed longest ago was kept")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 1, atMs: ms),
+                     "the text fed longest ago of all was kept")
+    }
+
+    /// A text over 1 MiB is dropped whole, with its bytes; one of 1 MiB is whole.
+    func testATextOverAMebibyteIsDroppedWhole() {
+        let chunks = OCTMessageChunkAssembler()
+        let most = Int(kOCTMessageChunkBytesMax)
+        let full = Int(kOCTMessageChunkPayloadBytesMax) / most
+        for index in 0 ..< full {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: index, of: full + 1, bytes: most), friendNumber: 5,
+                                     atMs: 0))
+        }
+        XCTAssertEqual(Int(chunks.heldBytes), full * most)
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: full, of: full + 1, bytes: most), friendNumber: 5, atMs: 0))
+        XCTAssertEqual(chunks.count, 0, "a text over 1 MiB was kept")
+        XCTAssertEqual(chunks.heldBytes, 0)
+
+        for index in 0 ..< full {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: index, of: full + 1, bytes: most), friendNumber: 5,
+                                     atMs: 0))
+        }
+        let rest = Int(kOCTMessageChunkPayloadBytesMax) - full * most
+        let whole = chunks.take(packet: Self.chunk(id: 2, index: full, of: full + 1, bytes: rest), friendNumber: 5, atMs: 0)
+        XCTAssertEqual(whole?.text.utf8.count, Int(kOCTMessageChunkPayloadBytesMax), "a text of 1 MiB was dropped")
+        XCTAssertEqual(chunks.heldBytes, 0)
+    }
+
+    /// The texts put together hold 8 MiB in all: one that would take them past it is dropped whole, and a chunk that
+    /// fits within them is kept.
+    func testTheTextsPutTogetherHoldEightMebibytesInAll() {
+        let chunks = OCTMessageChunkAssembler()
+        let most = Int(kOCTMessageChunkBytesMax)
+        let full = Int(kOCTMessageChunkPayloadBytesMax) / most
+        for text in 0 ..< 8 {
+            for index in 0 ..< full {
+                _ = chunks.take(packet: Self.chunk(id: UInt8(text + 1), index: index, of: full + 1, bytes: most),
+                                friendNumber: UInt32(1 + text / 4), atMs: 0)
+            }
+        }
+        XCTAssertEqual(chunks.count, 8)
+        let held = 8 * full * most
+        XCTAssertEqual(Int(chunks.heldBytes), held)
+        let room = Int(kOCTMessageChunkHeldBytesMax) - held
+
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2, bytes: room + 1), friendNumber: 3, atMs: 0))
+        XCTAssertEqual(chunks.count, 8, "a text past the bytes of all was kept")
+        XCTAssertEqual(Int(chunks.heldBytes), held)
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2, bytes: room), friendNumber: 3, atMs: 0))
+        XCTAssertEqual(chunks.count, 9)
+        XCTAssertEqual(chunks.heldBytes, kOCTMessageChunkHeldBytesMax)
+    }
+
+    /// A text fed nothing for longer than 120 s is dropped; one fed 120 s ago stays.
+    func testATextFedNothingForLongerThanTwoMinutesIsDropped() {
+        let chunks = OCTMessageChunkAssembler()
+        let idle = kOCTMessageChunkAssemblyIdleMs
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 0, of: 2), friendNumber: 5, atMs: 0))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: 0, of: 2), friendNumber: 5, atMs: idle))
+        XCTAssertEqual(chunks.count, 2, "a text fed 120 s ago went")
+
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 3, index: 0, of: 2), friendNumber: 6, atMs: idle + 1))
+        XCTAssertEqual(chunks.count, 2, "a text fed nothing for longer than 120 s was kept")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 5, atMs: idle + 1))
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 5, atMs: 2 * idle))
+    }
+
+    /// Edits of version 2: two put together at once for a friend and sixteen in all, a new one pushing out the one fed
+    /// longest ago; one fed nothing for 60 s is dropped.
+    func testEditsArePutTogetherTwoForAFriendSixteenInAllForAMinute() throws {
+        let slices = OCTEditSliceAssembler()
+        var ms: Int64 = 0
+        for friend in UInt32(1) ... 8 {
+            for time in UInt32(1) ... 2 {
+                ms += 1
+                XCTAssertNil(slices.take(packet: try Self.slice(0, editTime: time), friendNumber: friend, atMs: ms))
+            }
+        }
+        XCTAssertEqual(slices.count, kOCTFriendEditAssembliesAll)
+        ms += 1
+        XCTAssertNil(slices.take(packet: try Self.slice(0, editTime: 1), friendNumber: 9, atMs: ms))
+        XCTAssertEqual(slices.count, kOCTFriendEditAssembliesAll)
+        XCTAssertNotNil(slices.take(packet: try Self.slice(1, editTime: 2), friendNumber: 1, atMs: ms))
+        XCTAssertNil(slices.take(packet: try Self.slice(1, editTime: 1), friendNumber: 1, atMs: ms),
+                     "the edit fed longest ago of all was kept")
+
+        // Three edits of one friend, with room for more in all: the third pushes out their first.
+        let theirs = OCTEditSliceAssembler()
+        for time in UInt32(1) ... 3 {
+            XCTAssertNil(theirs.take(packet: try Self.slice(0, editTime: time), friendNumber: 5, atMs: Int64(time)))
+        }
+        XCTAssertEqual(theirs.count, kOCTFriendEditAssembliesPerFriend)
+        XCTAssertNotNil(theirs.take(packet: try Self.slice(1, editTime: 2), friendNumber: 5, atMs: 4))
+        XCTAssertNotNil(theirs.take(packet: try Self.slice(1, editTime: 3), friendNumber: 5, atMs: 4))
+        XCTAssertNil(theirs.take(packet: try Self.slice(1, editTime: 1), friendNumber: 5, atMs: 4),
+                     "a friend's edit fed longest ago was kept")
+
+        let idle = kOCTFriendEditAssemblyIdleMs
+        let later = OCTEditSliceAssembler()
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 1), friendNumber: 5, atMs: 0))
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 2), friendNumber: 6, atMs: idle - 1))
+        XCTAssertEqual(later.count, 2, "an edit fed less than 60 s ago went")
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 3), friendNumber: 7, atMs: idle))
+        XCTAssertEqual(later.count, 2, "an edit fed nothing for 60 s was kept")
+        XCTAssertNil(later.take(packet: try Self.slice(1, editTime: 1), friendNumber: 5, atMs: idle))
+        XCTAssertNotNil(later.take(packet: try Self.slice(1, editTime: 2), friendNumber: 6, atMs: idle))
+    }
+
     // MARK: - Helpers
+
+    /// A chunk by hand: [182][message id: `id` and seven zeros][index u16][count u16], then `bytes` bytes of "a".
+    private static func chunk(id: UInt8, index: Int, of count: Int, bytes: Int = 100) -> Data {
+        var packet = Data([kOCTMessageChunkPacketId, id, 0, 0, 0, 0, 0, 0, 0])
+        packet.append(contentsOf: [UInt8(index >> 8), UInt8(index & 0xFF), UInt8(count >> 8), UInt8(count & 0xFF)])
+        packet.append(Data(repeating: 0x61, count: bytes))
+        return packet
+    }
+
+    /// Slice `index` of the two of an edit of version 2 at `editTime`: 1400 bytes of words.
+    private static func slice(_ index: Int, editTime: UInt32) throws -> Data {
+        let packets = try XCTUnwrap(OCTEditSlices.packets(hash: Data(repeating: 0xAB, count: 32), editTime: editTime,
+                                                          text: String(repeating: "a", count: 1400)))
+        XCTAssertEqual(packets.count, 2)
+        return packets[index]
+    }
 
     /// Three chunks: 2964 characters and the prefix of the payload, in chunks of 1024 bytes.
     private static let longText = String(repeating: "Peace be upon you and the mercy of God. ", count: 74) + "Amen"

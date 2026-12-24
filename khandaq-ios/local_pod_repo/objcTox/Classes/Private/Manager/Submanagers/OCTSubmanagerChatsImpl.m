@@ -719,6 +719,9 @@ static NSString *OCTNewMsgv3HashHex(void)
     return [[NSString alloc] initWithBytes:hex length:(TOX_MSGV3_MSGID_LENGTH * 2) encoding:NSUTF8StringEncoding];
 }
 
+/// Whether `idHex` is the tag of an album: with the caption of a file, below.
+static BOOL OCTIsAlbumTag(NSString *idHex);
+
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
 @synthesize groupHiddenMemberKeys = _groupHiddenMemberKeys;
@@ -2623,7 +2626,6 @@ static BOOL OCTTextGoesWhole(NSString *text)
               completion:(void (^)(BOOL changed))completion
 {
     NSString *messageIdentifier = message.uniqueIdentifier;
-    NSString *hash = message.messageText.msgv3HashHex;
     __weak OCTSubmanagerChatsImpl *weakSelf = self;
 
     // A barrier on the serial send queue: every send queued before it has handed its words to toxcore, and its success,
@@ -2645,7 +2647,9 @@ static BOOL OCTTextGoesWhole(NSString *text)
                 return;
             }
             // A send of it queued behind the barrier holds the old words: it goes no more, and the next resend
-            // (the watchdog's, or the person's link coming up) takes the new ones.
+            // (the watchdog's, or the person's link coming up) takes the new ones. KHANDAQ (task 50): it holds the hash
+            // the row has now, which only this block changes.
+            NSString *hash = current.messageText.msgv3HashHex;
             for (NSOperation *operation in strongSelf.sendMessageQueue.operations) {
                 if ([operation isKindOfClass:[OCTSendMessageOperation class]] && ! operation.isExecuting
                     && ! operation.isFinished && hash.length > 0
@@ -2653,8 +2657,17 @@ static BOOL OCTTextGoesWhole(NSString *text)
                     [operation cancel];
                 }
             }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): words longer than one Tox message may have gone in part, the
+            // chunks of a send of them that failed, and the friend's client holds those by this hash for up to 120 s.
+            // The new words go under a new hash, never put together with them. A shorter text went whole or not at all,
+            // and keeps its hash; so does the caption of an album, whose tag pairs it with the album.
+            NSString *newHash = (OCTTextGoesWhole(current.messageText.text) && ! OCTIsAlbumTag(hash))
+                ? OCTNewMsgv3HashHex() : nil;
             [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
                 theMessage.messageText.text = text;
+                if (newHash.length > 0) {
+                    theMessage.messageText.msgv3HashHex = newHash;
+                }
             }];
             changed = YES;
         });

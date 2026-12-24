@@ -145,6 +145,13 @@ A sender puts 1024 bytes in every chunk but the last (Android 256 or 512 on a we
 in order, each tried up to three times. The hash is the msgV3 hash of the text's row: its receipt comes as for any
 msgV3 text, and a text sent again goes under the same hash.
 
+A text that never left and changes where it waits (docs/MESSAGE-TIME-AND-EDITS.md 3.1) goes under a new hash when its
+old words were longer than one Tox message: chunks of a send of them that failed may lie with the receiver, which would
+put the new words together with them (2 below). Android keeps no hash for a text whose send failed, so it goes again
+under a new one. The caption of an album keeps the tag that pairs it with the album, so when one longer than one Tox
+message changes where it waits within 120 s of a send of it that failed, the receiver may put it together from old and
+new words.
+
 A receiver:
 
 1. drops a packet shorter than 13 bytes, with a count of 0 or more than 4096, an index not below its count, or with

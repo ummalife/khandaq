@@ -260,6 +260,52 @@ final class LongTextSendTests: XCTestCase {
         XCTAssertEqual(row.value(forKey: "editPending") as? Bool, false)
     }
 
+    /// A long text whose first chunk went and whose second did not is changed where it waits: it goes again under a
+    /// hash of its own, and the friend's client, which holds the chunk that went, puts together the new words alone,
+    /// never the old chunk with the new ones (docs/LONG-TEXTS.md 4.3).
+    func testALongTextChangedWhereItWaitsAfterAChunkOfItWentIsNeverPutTogetherWithIt() throws {
+        try linkUp(secondsAgo: 30)
+        try keepaliveSays(true)
+        let tox = try XCTUnwrap(self.tox)
+        tox.packetsLeft = 1
+        try send([longText])
+        let row = try XCTUnwrap(try texts().first)
+        XCTAssertEqual(messageId(row), -1, "a send in chunks that failed left the text as one that went")
+        XCTAssertEqual(tox.log, ["182 0/3"])
+        let receiver = OCTMessageChunkAssembler()
+        let friendNumber = UInt32(Self.friendNumber)
+        XCTAssertNil(receiver.take(packet: try XCTUnwrap(tox.packets.first), friendNumber: friendNumber, atMs: 0))
+        let hashBefore = hash(row)
+
+        // As many chunks as before: the old first one fits the count of the new ones.
+        let changed = longText.replacingOccurrences(of: "Peace", with: "Grace")
+        try changeWhereItWaits(row, to: changed)
+        XCTAssertNotEqual(hash(row).uppercased(), hashBefore.uppercased(), "the new words went under the old hash")
+
+        tox.forget()
+        tox.packetsLeft = nil
+        try XCTUnwrap(impl).resendUndeliveredMessages(to: try XCTUnwrap(friend))
+        try settle()
+        let packets = tox.packets
+        XCTAssertEqual(packets, try chunks(of: row))
+        let taken = packets.compactMap { receiver.take(packet: $0, friendNumber: friendNumber, atMs: 1) }
+        XCTAssertEqual(taken.map { $0.text }, [changed], "the old chunk was put together with the new ones")
+        XCTAssertEqual(taken.first?.msgv3HashHex.uppercased(), hash(row).uppercased())
+    }
+
+    /// A text no longer than one Tox message went whole or not at all: changed where it waits, it keeps its hash.
+    func testAShortTextChangedWhereItWaitsKeepsItsHash() throws {
+        let id = String(repeating: "0123456789ABCDEF", count: 4)
+        let row = try XCTUnwrap(try XCTUnwrap(realmManager).addMessage(withText: "Salam", type: .normal,
+                                                                       chat: try XCTUnwrap(chat), sender: nil,
+                                                                       messageId: -1, msgv3HashHex: id, sentPush: false,
+                                                                       tssent: 0, tsrcvd: 0))
+
+        try changeWhereItWaits(row, to: "Salam alaykum")
+
+        XCTAssertEqual(hash(row), id)
+    }
+
     // MARK: - Helpers
 
     private func makeConversation() throws {
@@ -337,6 +383,17 @@ final class LongTextSendTests: XCTestCase {
         try settle()
     }
 
+    /// Changes the words of `message`, which never left, where it waits, as the editor of the chat does.
+    private func changeWhereItWaits(_ message: OCTMessageAbstract, to words: String) throws {
+        let changed = expectation(description: "the text changed where it waits")
+        try XCTUnwrap(chats).changeQueuedText(message, toText: words) { done in
+            XCTAssertTrue(done, "the text left meanwhile")
+            changed.fulfill()
+        }
+        wait(for: [changed], timeout: 10)
+        XCTAssertEqual(text(message), words)
+    }
+
     /// Until the send queue is empty and the main queue ran what it handed on, which may queue more.
     private func settle() throws {
         let queue = try XCTUnwrap(try XCTUnwrap(impl).sendMessageQueue)
@@ -392,8 +449,8 @@ final class LongTextSendTests: XCTestCase {
 }
 
 /// Stands in for OCTTox: the friend is the test's, a Tox message and a packet go out at once (a packet is refused when
-/// the test says so), and what went is kept in order. The keepalive is the app's. Called from the send queue too: what
-/// it keeps is read and written on a queue of its own.
+/// the test says so, or once it took as many as the test let it), and what went is kept in order. The keepalive is
+/// the app's. Called from the send queue too: what it keeps is read and written on a queue of its own.
 private final class LongTextSendTox: NSObject {
     static let messageId: OCTToxMessageId = 1
     @objc let keepalive: OCTFriendKeepalive
@@ -403,6 +460,7 @@ private final class LongTextSendTox: NSObject {
     private var sentTexts: [String] = []
     private var entries: [String] = []
     private var refusing = false
+    private var takesMore: Int?
 
     init(friendKey: String, keepalive: OCTFriendKeepalive) {
         self.friendKey = friendKey
@@ -413,6 +471,12 @@ private final class LongTextSendTox: NSObject {
     var refusesPackets: Bool {
         get { return locked { refusing } }
         set { locked { refusing = newValue } }
+    }
+
+    /// How many packets it takes yet before it refuses every one; nil for no end.
+    var packetsLeft: Int? {
+        get { return locked { takesMore } }
+        set { locked { takesMore = newValue } }
     }
 
     var packets: [Data] {
@@ -445,9 +509,10 @@ private final class LongTextSendTox: NSObject {
     @objc(sendLosslessPacketWithFriendNumber:bytes:error:)
     func sendLosslessPacket(friendNumber: OCTToxFriendNumber, bytes: Data, error: NSErrorPointer) -> Bool {
         return locked {
-            guard !refusing, friendNumber == LongTextSendTests.friendNumber else {
+            guard !refusing, (takesMore ?? 1) > 0, friendNumber == LongTextSendTests.friendNumber else {
                 return false
             }
+            takesMore = takesMore.map { $0 - 1 }
             sentPackets.append(bytes)
             let b = [UInt8](bytes)
             if b.first == 182, b.count > 12 {

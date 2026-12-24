@@ -357,6 +357,8 @@ NS_ASSUME_NONNULL_END
  * left (its message id still -1, no receipt) changed where it waits, in one step with the queue that sends it: no send
  * of its old words may leave after it. completion (main queue): YES when it still waited there and changed, NO when it
  * had left meanwhile or is gone.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): one whose old words were longer than one Tox message takes a new msgV3
+ * hash with the new ones, unless it is the caption of an album.
  */
 - (void)changeQueuedText:(OCTMessageAbstract *)message
                   toText:(NSString *)text

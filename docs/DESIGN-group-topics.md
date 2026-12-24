@@ -8,7 +8,7 @@ how they fit the model of groups and the clients, then the work.
 (`tools/topics/`) are §12 (24.12.2026), before any client code, as the album tag did (DESIGN-media-albums.md); the
 clients start after the chat list badges of task 19 B (DESIGN-chatlist-badges.md), whose marks a topic carries.
 **Clients:** Android (`khandaq-android-trifa`), iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows,
-Linux). **PARITY:** a new row GRP-16 (§10).
+Linux). **PARITY:** GRP-16 (§10).
 
 **A word first.** In code "topic" is taken: the NGC topic (`tox_group_set_topic`) is what every client shows as the
 group's name. Here a **topic** is a section of a group, as people say it and as Telegram calls it; in code it is a
@@ -212,8 +212,8 @@ keys of unread and mute. The groups of the vectors are listed in §12.14.
 
 The addendum with the bytes and the vectors, agreed before code (§12, 24.12.2026); then per client, in one commit
 each: reading (a message stands in its topic, the list of topics, the group's row), then writing (the composer, New
-topic for the founder and moderators, `02 71`), then notifications and the push field. Desktop, Android, iOS, or
-whichever client is free first.
+topic for the founder and moderators, `02 71`), then notifications and the push field. Android first, then iOS,
+then the desktop (docs/PARITY.md GRP-16).
 
 ## 10. PARITY
 
@@ -221,7 +221,7 @@ whichever client is free first.
 |---|---|---|---|---|---|---|
 | GRP-16 | Topics inside a group: a list of topics, each its own conversation with its unread, badges, mute and kept place; the founder and moderators open, rename and close them; an older client reads one feed (DESIGN-group-topics.md) | no | no | no | no | no |
 
-It goes into `docs/PARITY.md` with the first client commit; GRP-13 to GRP-15 are left to the task 19 branches.
+It is in `docs/PARITY.md` since the contract of §12 (24.12.2026), `no` in every column until a client has it.
 
 ## 11. Decisions (04.12.2026)
 

@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
@@ -14,7 +15,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.2): what holds of every cut of a text to a group, beyond the
  * cases of the reference (LongTextVectorsTest): the parts put together are the message, each fits one message of the
  * group, none but the last is shorter than 1030 bytes unless it is the head alone, no cut falls inside a code point,
- * the head stays whole in the first part, and a text of 4096 characters goes in at most 14 parts.
+ * the head stays whole in the first part, and a text of 4096 characters goes in at most 14 parts. The field, a text
+ * with no file and the queue read one head (GroupWholeSend.headOf), so a text is cut the same whichever way it goes.
  */
 public class GroupTextCutTest
 {
@@ -130,7 +132,7 @@ public class GroupTextCutTest
         assertEquals(2, messages.size());
         assertEquals(0, messages.get(0).start);
         assertTrue(messages.get(0).end - HEADER.length() <= MessageSplitter.TEXT_LIMIT_CHARS);
-        final List<int[]> rows = AirGroupModel.textRows(wire, body);
+        final List<int[]> rows = AirGroupModel.textRows(wire);
         final List<int[]> want = new ArrayList<>();
         for (final MessageSplitter.GroupCut message : messages)
         {
@@ -147,7 +149,81 @@ public class GroupTextCutTest
         // 4096 characters of words go as one message, one more as two.
         assertEquals(1, MessageSplitter.groupMessages(repeat("a", 4096), 0, ROOM).size());
         assertEquals(2, MessageSplitter.groupMessages(repeat("a", 4097), 0, ROOM).size());
-        assertTrue(AirGroupModel.textRows("", "").isEmpty());
+        assertTrue(AirGroupModel.textRows("").isEmpty());
+    }
+
+    /**
+     * 7.2: a head of fewer than 1030 bytes leaves the cut as no head does, as the window of the first part starts past
+     * it; one of 1030 bytes and more stays whole in the first part, with words after it. The field (textRows), a text
+     * with no file (MediaSendPreviewHelper.sendGroupText) and the queue (GroupWholeSend.partsOf) read one head, so they
+     * cut alike on both sides: a head of mentions whose line break ends at byte 1029, then at byte 1030, the one place
+     * where the head changes the cut.
+     */
+    @Test
+    public void the_field_and_the_queue_cut_alike_on_both_sides_of_a_head_of_1030_bytes()
+    {
+        final String words = repeat("word ", 500).trim();
+        for (final int headBytes : new int[]{1029, 1030})
+        {
+            final String head = mentionHead(headBytes);
+            assertEquals(headBytes, AirUtf8Limit.nativeLength(head));
+            final String text = head + words;
+            assertEquals(head.length(), GroupWholeSend.headOf(text));
+            final List<int[]> field = AirGroupModel.textRows(text);
+            final List<MessageSplitter.GroupCut> messages =
+                    MessageSplitter.groupMessages(text, GroupWholeSend.headOf(text), ROOM);
+            assertEquals(1, messages.size());
+            final List<int[]> queue = new ArrayList<>();
+            int at = 0;
+            for (final String part : GroupWholeSend.partsOf(text))
+            {
+                queue.add(new int[]{at, at + part.length()});
+                at += part.length();
+            }
+            final String why = headBytes + " bytes of head";
+            assertSameCut(why + ", the field and a text with no file", field, messages.get(0).parts);
+            assertSameCut(why + ", the field and the queue", field, queue);
+            final List<int[]> noHead = MessageSplitter.groupPartRanges(text, 0, ROOM);
+            if (headBytes < 1030)
+            {
+                assertSameCut(why + ", as with no head", noHead, field);
+            }
+            else
+            {
+                assertEquals(why + ": with no head, the first part is the head alone", head.length(), noHead.get(0)[1]);
+                assertTrue(why + ": words after the head in the first part", field.get(0)[1] > head.length());
+            }
+            check(text, head.length(), ROOM, why);
+        }
+    }
+
+    /** A block of mentions as the field writes one before the words: of bytes bytes, with its line break. */
+    private static String mentionHead(final int bytes)
+    {
+        final int room = bytes - GroupMentionHelper.MENTION_BLOCK_PREFIX.length()
+                         - GroupMentionHelper.MENTION_BLOCK_SUFFIX.length() - 1;
+        final StringBuilder payload = new StringBuilder();
+        for (int i = 1; payload.length() + 74 <= room; i++)
+        {
+            if (payload.length() > 0)
+            {
+                payload.append(';');
+            }
+            payload.append(repeat(String.format(Locale.ROOT, "%02X", i), 32));
+            payload.append(String.format(Locale.ROOT, ":member%02d", i));
+        }
+        payload.append(repeat("x", room - payload.length()));
+        return GroupMentionHelper.MENTION_BLOCK_PREFIX + payload + GroupMentionHelper.MENTION_BLOCK_SUFFIX + "\n";
+    }
+
+    private static void assertSameCut(final String why, final List<int[]> want, final List<int[]> got)
+    {
+        assertEquals(why + ": parts", want.size(), got.size());
+        for (int i = 0; i < want.size(); i++)
+        {
+            assertEquals(why + ": start of part " + i, want.get(i)[0], got.get(i)[0]);
+            assertEquals(why + ": end of part " + i, want.get(i)[1], got.get(i)[1]);
+        }
     }
 
     /** What every cut of message holds; why names the case. */

@@ -314,7 +314,7 @@ public class GroupWholeSendTest
         final String body = repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ", 1200);
         final String wire = header + body;
         assertEquals(header.length(), GroupWholeSend.headOf(wire));
-        final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(wire, body);
+        final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(wire);
         assertEquals("as messages of 4096 characters", 4, messages.size());
         for (final MessageSplitter.GroupCut message : messages)
         {
@@ -422,10 +422,10 @@ public class GroupWholeSendTest
                       "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed);",
                       "GroupWholeSend.inLane(groupId,()->sendCaptionParts(groupId,group_num,trimmed,parts,");
         final String text = bare(body(preview, "private static void sendGroupText("));
-        assertInOrder(text, "MessageSplitter.groupMessages(text,MessageSplitter.forwardHeadChars(text),"
+        assertInOrder(text, "MessageSplitter.groupMessages(text,GroupWholeSend.headOf(text),"
                             + "AirGroupModel.COMPOSE_LIMIT_BYTES);",
-                      "GroupWholeSend.send(groupId,group_num,words,()->true,true,",
-                      "for(finalint[]waits:GroupWholeSend.waiting(messages,base+stop.at))");
+                      "GroupWholeSend.sendText(groupId,group_num,text,messages,GroupWholeSend.dated(groupId,"
+                      + "messages.size()),");
         assertFalse(text.contains("send_group_text_message_resilient("));
         assertFalse(text.contains("AirGroupModel.textParts("));
     }
@@ -439,8 +439,9 @@ public class GroupWholeSendTest
     {
         final String activity = bare(body(read(JAVA + "GroupMessageListActivity.java"),
                                           "synchronized public void send_message_onclick(View view)"));
-        assertInOrder(activity, "GROUP_TEXT_SENDER.execute(()->{",
-                      "GroupWholeSend.send(send_group_id,group_num,words,()->true,true,");
+        assertInOrder(activity, "finallongt=GroupWholeSend.dated(group_id,messages.size());",
+                      "GROUP_TEXT_SENDER.execute(()->{",
+                      "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,");
         final String helper = read(JAVA + "HelperGroup.java");
         assertInOrder(bare(body(helper, "static void flush_pending_group_messages(@NonNull final String")),
                       "if(GroupWholeSend.onMainThread()){schedule_pending_group_message_flush(group_identifier);"
@@ -460,7 +461,10 @@ public class GroupWholeSendTest
 
     // ---- the group of the test ----
 
-    /** toxcore as far as one group goes: what it took, in order; it waits, refuses or holds a part as a test says. */
+    /**
+     * toxcore as far as one group goes: what it took, in order; it waits, refuses or holds a part as a test says. From
+     * the part of the words waitsAt on, every part waits, as the group takes no text from then until a test says so.
+     */
     static final class Wire implements GroupWholeSend.Wire
     {
         static final long REFUSED = -3L;
@@ -469,6 +473,7 @@ public class GroupWholeSendTest
         final CountDownLatch held = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
         volatile boolean waits;
+        volatile String waitsAt;
         volatile boolean mapGoes = true;
         volatile String refuses;
         volatile String holdsAt;
@@ -478,6 +483,10 @@ public class GroupWholeSendTest
         public long text(final String groupId, final long groupNumber, final String words, final boolean wakes,
                          final Runnable before)
         {
+            if (words.equals(waitsAt))
+            {
+                waits = true;
+            }
             if (waits)
             {
                 events.add("waits " + words);
@@ -509,10 +518,16 @@ public class GroupWholeSendTest
         }
 
         @Override
-        public boolean map(final String groupId, final List<String> parts)
+        public byte[] map(final String groupId, final List<String> parts)
         {
             events.add("map " + String.join("|", parts) + (mapGoes ? "" : " (did not go)"));
-            return mapGoes;
+            return mapGoes ? ("map " + String.join("|", parts)).getBytes(StandardCharsets.UTF_8) : null;
+        }
+
+        @Override
+        public void waits(final String groupId, final String words, final boolean wakes)
+        {
+            events.add("behind the rest " + words + (wakes ? " (wakes)" : ""));
         }
     }
 

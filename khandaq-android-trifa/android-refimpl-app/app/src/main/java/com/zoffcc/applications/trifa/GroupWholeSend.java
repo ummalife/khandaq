@@ -4,6 +4,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 import androidx.annotation.Nullable;
 
@@ -24,7 +26,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * the first of them its map (02 6E, GroupWholeMap): toxcore's send runs the map once, after it found the group ready
  * and right before it takes the first part (HelperGroup.send_group_text_message_tries), so a first part that waits for
  * the group sends no map. The push wake goes with the first part alone. A message whose first part waits for the group
- * waits whole and is cut as it goes (waiting, partsOf).
+ * waits whole and is cut as it goes (waiting, partsOf). A whole whose map went is written as one (GroupWholeBook): the
+ * row of its first part and, by it, those of its other parts. When a part after its first waits for the group, the
+ * parts from it on wait, each a row of its own, bound to the whole: its rest, which goes before any other text of ours
+ * to the group (restWaits, sendRest). The rows of a text are dated as 7.1 says (dated).
  *
  * <p>The lane of a group. Between the map and the last part no other text of ours goes to the group (7.1): every text
  * of ours to a group goes in the lane of its group, held for all the parts of one message. Three senders take it: the
@@ -56,14 +61,38 @@ final class GroupWholeSend
          */
         long text(String groupId, long groupNumber, String words, boolean wakes, @Nullable Runnable before);
 
-        /** The map of these parts to the group; false when it did not go. */
-        boolean map(String groupId, List<String> parts);
+        /** The map of these parts as it went to the group, or null when it did not go. */
+        @Nullable
+        byte[] map(String groupId, List<String> parts);
+
+        /**
+         * A text of ours that waits behind the rest of a whole of ours (restWaits), its first part words: it wakes the
+         * members away now when wakes says so, as a text that waits for the group does.
+         */
+        default void waits(String groupId, String words, boolean wakes)
+        {
+        }
     }
 
-    /** What came of a part: once for every part tried, in their order, the lane held. */
+    /**
+     * What came of a part: once for every part tried, in their order, the lane held; and for the first, as one that
+     * waits for the group, when the message waits behind the rest of a whole of ours (restWaits).
+     */
     interface Went
     {
         void part(int index, long messageId);
+    }
+
+    /** The map of a message of more parts as it went, right before toxcore takes the first part, the lane held. */
+    interface Mapped
+    {
+        void map(byte[] packet);
+    }
+
+    /** A row of ours of these words, dated sentTimestamp, under messageIdTox (PENDING while it waits): sendText. */
+    interface Rows
+    {
+        GroupMessage row(String words, long sentTimestamp, String messageIdTox);
     }
 
     /** Where a message stopped: the first part that did not go (their count when all of them went), and why. */
@@ -88,17 +117,38 @@ final class GroupWholeSend
             return HelperGroup.send_group_text_message_resilient(groupId, groupNumber, words, wakes, before);
         }
 
+        @Nullable
         @Override
-        public boolean map(final String groupId, final List<String> parts)
+        public byte[] map(final String groupId, final List<String> parts)
         {
-            return GroupWholeMap.send(groupId, parts);
+            return GroupWholeMap.sent(groupId, parts);
+        }
+
+        @Override
+        public void waits(final String groupId, final String words, final boolean wakes)
+        {
+            // As HelperGroup.send_group_text_message_resilient wakes them for a text the group took not.
+            if (wakes)
+            {
+                PushPreviewSender.wakeForWaitingGroupText(groupId, words);
+            }
         }
     };
 
+    /**
+     * The ms from a message of a text of ours to the next in their rows (docs/LONG-TEXTS.md 7.1): the most parts a map
+     * names, so no row of another message stands among the parts of one, however many a change in place gives it.
+     */
+    static final long MESSAGE_MS = GroupWholeMap.COUNT_MAX;
+
     private static final Executor IN_GROUP_ORDER = OutgoingAttachmentQueue::inGroupOrder;
     private static final ConcurrentHashMap<String, ReentrantLock> LANES = new ConcurrentHashMap<>();
+    /** By group: the earliest t of the next text of ours to it (dated). */
+    private static final ConcurrentHashMap<String, Long> FLOORS = new ConcurrentHashMap<>();
     private static final Object LOCK = new Object();
     private static Wire wire = TOXCORE;
+    @Nullable
+    private static LongSupplier clock = null;
     @Nullable
     private static BooleanSupplier mainThread = null;
     @Nullable
@@ -118,6 +168,36 @@ final class GroupWholeSend
             mainThread = testMainThread;
             offMain = testOffMain;
         }
+    }
+
+    /** A test's clock of the dates of texts (dated), or the system's again with null. */
+    static void useClockForTest(@Nullable final LongSupplier testClock)
+    {
+        synchronized (LOCK)
+        {
+            clock = testClock;
+        }
+    }
+
+    /**
+     * 7.1: the time t of a text of ours to the group, of messages messages, written now: its message m is dated
+     * t + 16m and the part k of that message t + 16m + k (MESSAGE_MS). t is now, and at least 16 ms for each message
+     * after the t of the text of ours to the group before it, so the rows of two texts never stand among each other.
+     */
+    static long dated(final String groupId, final int messages)
+    {
+        final LongSupplier c;
+        synchronized (LOCK)
+        {
+            c = clock;
+        }
+        final long now = (c != null) ? c.getAsLong() : System.currentTimeMillis();
+        final long[] t = new long[1];
+        FLOORS.compute(groupId.toLowerCase(Locale.ROOT), (k, floor) -> {
+            t[0] = (floor == null) ? now : Math.max(now, floor);
+            return t[0] + MESSAGE_MS * Math.max(1, messages);
+        });
+        return t[0];
     }
 
     /** Whether this is the main thread, where no lane is ever taken. */
@@ -165,9 +245,37 @@ final class GroupWholeSend
      * of the group), in the lane of the group: the map right before toxcore takes the first part when there are more,
      * the push wake with the first part when wakes says so (asked once the lane is held). went hears of every part
      * tried. waitForLane false: a lane in use sends nothing (LANE_IN_USE); on the main thread nothing is sent either.
+     * While the rest of a whole of ours waits (restWaits), nothing goes: the message waits behind it, as one the group
+     * takes not (GROUP_SEND_QUEUE_WHEN_UNCONNECTED, which went hears for its first part), and wakes the members away
+     * so (Wire.waits).
      */
     static Stop send(final String groupId, final long groupNumber, final List<String> parts,
                      final BooleanSupplier wakes, final boolean waitForLane, final Went went)
+    {
+        return send(groupId, groupNumber, parts, wakes, waitForLane, went, null);
+    }
+
+    /** As send; mapped, when there is one, hears of the map of the parts as it went (7.9: GroupWholeBook keeps it). */
+    static Stop send(final String groupId, final long groupNumber, final List<String> parts,
+                     final BooleanSupplier wakes, final boolean waitForLane, final Went went,
+                     @Nullable final Mapped mapped)
+    {
+        return go(groupId, groupNumber, parts, wakes, waitForLane, went, mapped, false);
+    }
+
+    /**
+     * 7.1: the rest of a whole of ours, the parts after its first that waited for the group, words in their order: in
+     * one hold of the lane of the group, with no map and no wake (both went with its first part), before any other
+     * text of ours to the group. As a pass sends it, it never waits for the lane (LANE_IN_USE).
+     */
+    static Stop sendRest(final String groupId, final long groupNumber, final List<String> words, final Went went)
+    {
+        return go(groupId, groupNumber, words, () -> false, false, went, null, true);
+    }
+
+    private static Stop go(final String groupId, final long groupNumber, final List<String> parts,
+                           final BooleanSupplier wakes, final boolean waitForLane, final Went went,
+                           @Nullable final Mapped mapped, final boolean rest)
     {
         if (parts.isEmpty())
         {
@@ -196,12 +304,23 @@ final class GroupWholeSend
             }
             final boolean wake = wakes.getAsBoolean();
             final List<String> all = Collections.unmodifiableList(new ArrayList<>(parts));
+            if (!rest && restWaits(groupId))
+            {
+                w.waits(groupId, all.get(0), wake);
+                went.part(0, HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED);
+                return new Stop(0, HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED);
+            }
             for (int i = 0; i < all.size(); i++)
             {
-                final Runnable before = (i == 0 && all.size() > 1) ? () -> {
-                    if (!w.map(groupId, all))
+                final Runnable before = (!rest && i == 0 && all.size() > 1) ? () -> {
+                    final byte[] packet = w.map(groupId, all);
+                    if (packet == null)
                     {
                         Log.i(TAG, "send:no map, its parts go as messages of their own");
+                    }
+                    else if (mapped != null)
+                    {
+                        mapped.map(packet);
                     }
                 } : null;
                 final long messageId = w.text(groupId, groupNumber, all.get(i), wake && (i == 0), before);
@@ -240,6 +359,175 @@ final class GroupWholeSend
         finally
         {
             lane.unlock();
+        }
+    }
+
+    /**
+     * 7.1: whether the rest of a whole of ours waits for the group, a part after the first of a whole whose map went
+     * that has not gone yet (isRest): no other text of ours goes to the group before it. Asked in the lane of the
+     * group, where the rows of a rest are written (sendText, HelperGroup's pass). It reads the rows that a pass of the
+     * queue reads, those of ours that wait for the group, and isRest tells the rest among them.
+     */
+    static boolean restWaits(final String groupId)
+    {
+        final OrmaDatabase orma = TrifaToxService.orma;
+        if (orma == null)
+        {
+            return false;
+        }
+        try
+        {
+            for (final GroupMessage m : orma.selectFromGroupMessage()
+                                            .group_identifierWithIdEq(groupId.toLowerCase(Locale.ROOT))
+                                            .directionWithIdEq(1)
+                                            .message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)
+                                            .toList())
+            {
+                if (isRest(m))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "restWaits:EE:" + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * A text of ours that waits behind the rest of a whole of ours (restWaits), words its first part: it wakes the
+     * members away when wakes says so, as one the group takes not does (Wire.waits).
+     */
+    static void waits(final String groupId, final String words, final boolean wakes)
+    {
+        final Wire w;
+        synchronized (LOCK)
+        {
+            w = wire;
+        }
+        w.waits(groupId, words, wakes);
+    }
+
+    /** A row of the rest of a whole of ours that waits to go (7.1): with its words, not past its auto-delete end. */
+    static boolean isRest(@Nullable final GroupMessage m)
+    {
+        return m != null && m.direction == 1 && m.whole_first > 0L && m.whole_index > 1
+               && HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(m.message_id_tox) && m.text != null
+               && !m.text.isEmpty() && !AutoDeleteGroup.hidden(m);
+    }
+
+    /**
+     * 7.1: a text of ours to the group with no file (from the field, a forwarded text, the location pin, a caption
+     * whose files were all refused), its messages as MessageSplitter.groupMessages cut them from text, dated t (dated):
+     * each message by send, the members away woken with its first part, and each row written by rows in the lane of
+     * the group as its part comes back. A part that went is a row of its own with toxcore's id; when the map of its
+     * message went, the row of its first part is the first of the whole (GroupWholeBook) and each part after it one of
+     * its parts. When a part waits for the group, or its message behind the rest of a whole of ours, what waits is
+     * written there (writeWaiting) and a pass of the queue is asked for. A refusal stops the text, and the parts of its
+     * message that went are messages of their own. Gives where the text stopped, its parts counted over all its
+     * messages (their count when all of them went).
+     */
+    static Stop sendText(final String groupId, final long groupNumber, final String text,
+                         final List<MessageSplitter.GroupCut> messages, final long t, final Rows rows)
+    {
+        int first = 0;
+        for (int m = 0; m < messages.size(); m++)
+        {
+            final MessageSplitter.GroupCut message = messages.get(m);
+            final int index = m;
+            final long at = t + MESSAGE_MS * m;
+            final List<String> words = new ArrayList<>(message.parts.size());
+            for (final int[] part : message.parts)
+            {
+                words.add(text.substring(part[0], part[1]));
+            }
+            // The map of the message as it went, and the row of its first part once that is the first of the whole.
+            final byte[][] map = new byte[1][];
+            final long[] whole = new long[1];
+            final Stop stop = send(groupId, groupNumber, words, () -> true, true, (k, messageId) -> {
+                final long sent = at + k;
+                // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part that went more than 10 s
+                // after it was written says when, right after it.
+                GroupWrittenTime.afterText(groupId, messageId, sent, System.currentTimeMillis());
+                // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and each part's signature,
+                // which a member that serves it later sends as ours.
+                GroupLiveSignature.afterText(groupId, messageId, sent, words.get(k));
+                if (HelperFriend.is_group_text_send_success(messageId))
+                {
+                    final GroupMessage row = rows.row(words.get(k), sent,
+                                                      HelperGeneric.fourbytes_of_long_to_hex(messageId));
+                    if (whole[0] > 0L)
+                    {
+                        GroupWholeBook.partOf(row, whole[0], k);
+                    }
+                    row.id = HelperGroup.insert_into_group_message_db(row, true);
+                    if ((k == 0) && (map[0] != null) && (row.id > 0L))
+                    {
+                        GroupWholeBook.ourFirst(row, String.join("", words), map[0]);
+                        whole[0] = row.id;
+                    }
+                }
+                else if (messageId == HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+                {
+                    writeWaiting(text, messages, index, k, t, whole[0], rows);
+                }
+            }, packet -> map[0] = packet);
+            if (stop.at < words.size())
+            {
+                if (stop.result == LANE_IN_USE)
+                {
+                    // Nothing went, nor was written: sent on the main thread, which takes no lane. It waits whole.
+                    writeWaiting(text, messages, index, 0, t, 0L, rows);
+                }
+                else if ((stop.result != HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED) && (whole[0] > 0L))
+                {
+                    // A refusal: the parts of the whole that went are messages of their own.
+                    GroupWholeBook.unbind(groupId, whole[0]);
+                }
+                if ((stop.result == LANE_IN_USE) || (stop.result == HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED))
+                {
+                    HelperGroup.schedule_pending_group_message_flush(groupId);
+                }
+                return new Stop(first + stop.at, stop.result);
+            }
+            first += words.size();
+        }
+        return new Stop(first, 0L);
+    }
+
+    /**
+     * What waits when the part k of the message m of a text waits for the group (waiting), written in the lane of the
+     * group: the rest of message m when k is not its first part, each part a row bound to the whole whose first part's
+     * row is whole (0 when its map did not go: rows that wait as any does), else message m whole; each message after
+     * it whole. Each row dated as its part would have gone (sendText).
+     */
+    private static void writeWaiting(final String text, final List<MessageSplitter.GroupCut> messages, final int m,
+                                     final int k, final long t, final long whole, final Rows rows)
+    {
+        int first = 0;
+        for (int i = 0; i < m; i++)
+        {
+            first += messages.get(i).parts.size();
+        }
+        int message = 0;
+        int base = 0;
+        for (final int[] waits : waiting(messages, first + k))
+        {
+            while (waits[2] >= base + messages.get(message).parts.size())
+            {
+                base += messages.get(message).parts.size();
+                message++;
+            }
+            final int part = waits[2] - base;
+            final GroupMessage row = rows.row(text.substring(waits[0], waits[1]), t + MESSAGE_MS * message + part,
+                                              HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+            if ((part > 0) && (whole > 0L))
+            {
+                GroupWholeBook.partOf(row, whole, part);
+            }
+            HelperGroup.insert_into_group_message_db(row, true);
         }
     }
 

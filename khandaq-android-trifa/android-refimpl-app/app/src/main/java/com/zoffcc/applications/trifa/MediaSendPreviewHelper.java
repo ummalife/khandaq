@@ -772,12 +772,28 @@ public final class MediaSendPreviewHelper
         }
     }
 
-    /** The parts of a caption with its file, cut and dated as sendGroupCaption says, one message of the group each. */
+    /**
+     * The parts of a caption with its file, cut and dated as sendGroupCaption says, one message of the group each.
+     * While the rest of a whole of ours waits for the group (docs/LONG-TEXTS.md 7.1, GroupWholeSend.restWaits), all
+     * its parts wait behind it, as they wait while the group takes no text.
+     */
     private static void sendCaptionParts(final String groupId, final long group_num, final String trimmed,
                                          final List<int[]> parts, final long first_sent_timestamp)
     {
         try
         {
+            if (GroupWholeSend.restWaits(groupId))
+            {
+                GroupWholeSend.waits(groupId, trimmed.substring(parts.get(0)[0], parts.get(0)[1]), true);
+                for (int j = 0; j < parts.size(); j++)
+                {
+                    HelperGroup.insert_into_group_message_db(
+                            ownGroupTextRow(groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
+                                            first_sent_timestamp + j, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), true);
+                }
+                HelperGroup.schedule_pending_group_message_flush(groupId);
+                return;
+            }
             for (int i = 0; i < parts.size(); i++)
             {
                 final String msg = trimmed.substring(parts.get(i)[0], parts.get(i)[1]);
@@ -824,62 +840,28 @@ public final class MediaSendPreviewHelper
 
     /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours to the group with no file, as a text from the field
-     * goes: messages of up to 4096 characters by section 2, the header lines of a forward in the first and counted in
-     * none, each in the group's lane as one message of the group or as its parts right after their map, the members
-     * away woken with its first part (GroupWholeSend). Dated when it goes, a part a millisecond after the one before. A
-     * message whose first part waits for the group waits whole, the rest of one whose first part went part by part
-     * (GroupWholeSend.waiting); a refusal stops the text.
+     * goes: messages of up to 4096 characters by section 2, what opens it (the header lines of a forward) in the first
+     * and counted in none, cut as the queue cuts a text that waited (GroupWholeSend.headOf), each in the group's lane
+     * as one message of the group or as its parts right after their map, the members away woken with its first part,
+     * its rows dated when it goes and written as its parts come back (GroupWholeSend.sendText). A message whose first
+     * part waits for the group waits whole, the rest of one whose first part went part by part; a refusal stops the
+     * text.
      */
     private static void sendGroupText(final String groupId, final String text)
     {
         final List<MessageSplitter.GroupCut> messages = MessageSplitter.groupMessages(
-                text, MessageSplitter.forwardHeadChars(text), AirGroupModel.COMPOSE_LIMIT_BYTES);
+                text, GroupWholeSend.headOf(text), AirGroupModel.COMPOSE_LIMIT_BYTES);
         final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
-        final long first_sent_timestamp = captionFirstTimestamp(0L, System.currentTimeMillis());
-        int first = 0;
-        for (final MessageSplitter.GroupCut message : messages)
+        final GroupWholeSend.Stop stop = GroupWholeSend.sendText(groupId, group_num, text, messages,
+                                                                 GroupWholeSend.dated(groupId, messages.size()),
+                                                                 (words, sent_timestamp, message_id_tox) ->
+                                                                         ownGroupTextRow(groupId, group_num, words,
+                                                                                         sent_timestamp,
+                                                                                         message_id_tox));
+        if ((stop.result != 0L) && (stop.result != HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+            && (stop.result != GroupWholeSend.LANE_IN_USE))
         {
-            final int base = first;
-            final List<String> words = new ArrayList<>(message.parts.size());
-            for (final int[] part : message.parts)
-            {
-                words.add(text.substring(part[0], part[1]));
-            }
-            final GroupWholeSend.Stop stop = GroupWholeSend.send(groupId, group_num, words, () -> true, true,
-                                                                 (k, message_id) -> {
-                final long at = first_sent_timestamp + base + k;
-                // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2) and (task 40,
-                // DESIGN-ngc-signed-history-sync.md section 11 rule 1): as every text of ours.
-                GroupWrittenTime.afterText(groupId, message_id, at, System.currentTimeMillis());
-                GroupLiveSignature.afterText(groupId, message_id, at, words.get(k));
-                if (HelperFriend.is_group_text_send_success(message_id))
-                {
-                    HelperGroup.insert_into_group_message_db(
-                            ownGroupTextRow(groupId, group_num, words.get(k), at,
-                                            HelperGeneric.fourbytes_of_long_to_hex(message_id)), true);
-                }
-            });
-            if (stop.at < words.size())
-            {
-                if ((stop.result == HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
-                    || (stop.result == GroupWholeSend.LANE_IN_USE))
-                {
-                    for (final int[] waits : GroupWholeSend.waiting(messages, base + stop.at))
-                    {
-                        HelperGroup.insert_into_group_message_db(
-                                ownGroupTextRow(groupId, group_num, text.substring(waits[0], waits[1]),
-                                                first_sent_timestamp + waits[2],
-                                                HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), true);
-                    }
-                    HelperGroup.schedule_pending_group_message_flush(groupId);
-                }
-                else
-                {
-                    Log.i(TAG, "sendGroupCaption:not sent res=" + stop.result + " part=" + (base + stop.at));
-                }
-                return;
-            }
-            first += words.size();
+            Log.i(TAG, "sendGroupCaption:not sent res=" + stop.result + " part=" + stop.at);
         }
     }
 

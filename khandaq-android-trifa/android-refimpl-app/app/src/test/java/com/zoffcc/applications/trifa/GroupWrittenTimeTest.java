@@ -374,13 +374,17 @@ public class GroupWrittenTimeTest
         assertTrue(went.indexOf("finallongsent_timestamp=row.sent_timestamp+index;") > 0);
         assertTrue(body(group, "staticbooleansend_ngch_syncmsg(").contains(
                 "longtimestamp_tmp=(MessageClock.recordMs(m)/1000);"));
+        // The field and a text with no file, each part as it went (GroupWholeSend.sendText), dated as its row.
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
-                "GroupWrittenTime.afterText(send_group_id,message_id,parts.get(index).sent_timestamp,"
-                + "System.currentTimeMillis());"));
+                "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,"));
+        final String whole = body(bare(read(JAVA + "GroupWholeSend.java")), "staticStopsendText(");
+        assertTrue(whole.indexOf("finallongsent=at+k;")
+                   < whole.indexOf("GroupWrittenTime.afterText(groupId,messageId,sent,System.currentTimeMillis());"));
+        assertTrue(whole.indexOf("finallongsent=at+k;") > 0);
         final String preview = bare(read(JAVA + "MediaSendPreviewHelper.java"));
         assertTrue(preview.contains(
                 "GroupWrittenTime.afterText(groupId,message_id,first_sent_timestamp+i,System.currentTimeMillis());"));
-        assertTrue(preview.contains("GroupWrittenTime.afterText(groupId,message_id,at,System.currentTimeMillis());"));
+        assertTrue(preview.contains("GroupWholeSend.sendText(groupId,group_num,text,messages,"));
         assertTrue(bare(read(JAVA + "HelperGeneric.java")).contains(
                 "returnMessageClock.shownMs(outgoing,MessageClock.saysItsTime(m),MessageClock.saidMs(m),"
                 + "m.rcvd_timestamp);"));

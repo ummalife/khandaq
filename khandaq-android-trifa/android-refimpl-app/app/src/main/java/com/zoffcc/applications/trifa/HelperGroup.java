@@ -11611,9 +11611,48 @@ public class HelperGroup
                 return;
             }
             long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rest of a whole of ours goes first, before any other text
+            // of ours to the group: the parts after its first that waited, in their order, in one hold of the lane,
+            // with no map and no wake (GroupWholeSend.sendRest). One refused makes the whole no whole: its parts are
+            // messages of their own, and those that wait go as such, so no rest holds the texts after it back.
+            final java.util.List<GroupMessage> rest = new java.util.ArrayList<>();
             for (final GroupMessage pending_msg : pending)
             {
-                if (pending_msg.text == null || pending_msg.text.isEmpty())
+                if (GroupWholeSend.isRest(pending_msg))
+                {
+                    rest.add(pending_msg);
+                }
+            }
+            if (!rest.isEmpty())
+            {
+                final java.util.List<String> words = new java.util.ArrayList<>(rest.size());
+                for (final GroupMessage part : rest)
+                {
+                    words.add(part.text);
+                }
+                final GroupWholeSend.Stop stop = GroupWholeSend.sendRest(
+                        group_identifier, group_num, words,
+                        (index, message_id) -> pending_part_went(group_identifier, rest.get(index),
+                                                                 java.util.Collections.singletonList(words.get(index)),
+                                                                 0, message_id, null));
+                if (stop.at < words.size())
+                {
+                    if (stop.result == GroupWholeSend.LANE_IN_USE)
+                    {
+                        schedule_pending_group_message_flush(group_identifier, PENDING_FLUSH_LANE_RETRY_MS);
+                    }
+                    else if (stop.result != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+                    {
+                        Log.w(TAG, "flush_pending_group_messages:rest failed id=" + rest.get(stop.at).id + " res="
+                                   + stop.result);
+                        GroupWholeBook.unbind(group_identifier, rest.get(stop.at).whole_first);
+                    }
+                    return;
+                }
+            }
+            for (final GroupMessage pending_msg : pending)
+            {
+                if (pending_msg.text == null || pending_msg.text.isEmpty() || GroupWholeSend.isRest(pending_msg))
                 {
                     continue;
                 }
@@ -11633,13 +11672,16 @@ public class HelperGroup
                 // the group, or as its parts after their map, cut from its words as they are now, in the group's lane
                 // (GroupWholeSend); a pass never waits for the lane.
                 // A text that waited woke the members away when it began to wait; a caption released by its file's
-                // offer did not, and wakes them as it goes, with its first part.
+                // offer did not, and wakes them as it goes, with its first part. Its map, as it went, makes its row
+                // the first of a whole (GroupWholeBook).
                 final java.util.List<String> parts = GroupWholeSend.partsOf(pending_msg.text);
+                final byte[][] map = new byte[1][];
                 final GroupWholeSend.Stop stop = GroupWholeSend.send(
                         group_identifier, group_num, parts,
                         () -> GroupCaptionHold.takeWake(group_identifier, pending_msg.sent_timestamp), false,
                         (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, index,
-                                                                 message_id));
+                                                                 message_id, map[0]),
+                        packet -> map[0] = packet);
                 if (stop.at >= parts.size())
                 {
                     continue;
@@ -11650,20 +11692,14 @@ public class HelperGroup
                     schedule_pending_group_message_flush(group_identifier, PENDING_FLUSH_LANE_RETRY_MS);
                     break;
                 }
-                if (stop.at > 0)
-                {
-                    // Its first part went: the parts from this one on wait as rows of their own, in their order.
-                    for (int k = stop.at; k < parts.size(); k++)
-                    {
-                        final GroupMessage rest = GroupWholeSend.partRow(pending_msg, parts.get(k),
-                                                                         pending_msg.sent_timestamp + k,
-                                                                         PENDING_GROUP_MESSAGE_ID_TOX);
-                        insert_into_group_message_db(rest, true);
-                    }
-                }
                 if (stop.result != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
                 {
                     Log.w(TAG, "flush_pending_group_messages:failed id=" + pending_msg.id + " res=" + stop.result);
+                    // A refusal: the parts of the whole that went are messages of their own (7.1).
+                    if ((pending_msg.id > 0L) && (pending_msg.whole_first == pending_msg.id))
+                    {
+                        GroupWholeBook.unbind(group_identifier, pending_msg.id);
+                    }
                 }
                 break;
             }
@@ -11676,13 +11712,31 @@ public class HelperGroup
 
     /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): part index of a message that waited for the group came back from
-     * toxcore, in the group's lane. The first takes the message's row, with its words and its id; each part after it
-     * is a row of its own, a millisecond after the one before. Each goes with what every text of the group goes with.
+     * toxcore, in the group's lane. The first takes the message's row, with its words and its id, the first of a whole
+     * when map, its map as it went, is there (7.9, GroupWholeBook); each part after it is a row of its own, a
+     * millisecond after the one before, a part of that whole. Each goes with what every text of the group goes with. A
+     * part after the first that waits for the group: the parts from it on wait as rows of their own, in their order,
+     * written here in the lane, the rest of the whole when there is one.
      */
     private static void pending_part_went(@NonNull final String group_identifier, @NonNull final GroupMessage row,
                                           @NonNull final java.util.List<String> parts, final int index,
-                                          final long message_id)
+                                          final long message_id, @Nullable final byte[] map)
     {
+        final boolean first_of_whole = (row.id > 0L) && (row.whole_first == row.id);
+        if ((message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED) && (index > 0))
+        {
+            for (int k = index; k < parts.size(); k++)
+            {
+                final GroupMessage rest = GroupWholeSend.partRow(row, parts.get(k), row.sent_timestamp + k,
+                                                                 PENDING_GROUP_MESSAGE_ID_TOX);
+                if (first_of_whole)
+                {
+                    GroupWholeBook.partOf(rest, row.id, k);
+                }
+                insert_into_group_message_db(rest, true);
+            }
+            return;
+        }
         if (!HelperFriend.is_group_text_send_success(message_id))
         {
             return;
@@ -11699,12 +11753,21 @@ public class HelperGroup
                     execute();
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
             AutoDeleteGroup.afterText(group_identifier, row.id);
+            if (map != null)
+            {
+                GroupWholeBook.ourFirst(row, String.join("", parts), map);
+            }
         }
         else
         {
             // Its row is stored with its id, and so its end goes (AutoDeleteGroup.inserted).
-            row_id = insert_into_group_message_db(GroupWholeSend.partRow(row, words, sent_timestamp,
-                                                                         fourbytes_of_long_to_hex(message_id)), true);
+            final GroupMessage part = GroupWholeSend.partRow(row, words, sent_timestamp,
+                                                             fourbytes_of_long_to_hex(message_id));
+            if (first_of_whole)
+            {
+                GroupWholeBook.partOf(part, row.id, index);
+            }
+            row_id = insert_into_group_message_db(part, true);
         }
         // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): and when it was written, when it waited
         // more than 10 s.

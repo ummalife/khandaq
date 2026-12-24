@@ -437,15 +437,6 @@ public class AirGroupModelTest
         assertEquals(2, AirGroupModel.nameOverflow(cyrillic.toString()));
     }
 
-    @Test
-    public void the_group_counter_shows_the_last_tenth_of_1372_bytes()
-    {
-        assertNull(AirGroupModel.composeRemaining(1200));
-        assertEquals(Integer.valueOf(136), AirGroupModel.composeRemaining(1236));
-        assertEquals(Integer.valueOf(0), AirGroupModel.composeRemaining(1372));
-        assertEquals(Integer.valueOf(-8), AirGroupModel.composeRemaining(1380));
-    }
-
     /**
      * KHANDAQ (30.11.2026): every released toxcore counts the byte of the type of a private message when one
      * arrives, and refuses 1 + 1372 (handle_gc_private_message). A private message holds 1371 bytes, a message

@@ -368,15 +368,20 @@ public class GroupLiveSignatureTest
                       "if(routeNgcChunkedFileTransferPacket(");
 
         // Each text of ours, right after it went: from the field, from the queue, a caption with its file, a text with
-        // none. KHANDAQ (task 50): each part of a message as it comes back from GroupWholeSend.
+        // none. KHANDAQ (task 50): each part of a message as it comes back from GroupWholeSend, the field's and a text
+        // with no file by GroupWholeSend.sendText, the rest of a whole from the queue too.
         assertInOrder(bare(body(read(JAVA + "GroupMessageListActivity.java"), "public void send_message_onclick(")),
-                      "GroupWholeSend.send(send_group_id,group_num,words,()->true,true,(k,message_id)->{",
-                      "GroupLiveSignature.afterText(send_group_id,message_id,parts.get(index).sent_timestamp,"
-                      + "parts.get(index).text);");
+                      "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,");
+        assertInOrder(bare(body(read(JAVA + "GroupWholeSend.java"), "static Stop sendText(")),
+                      "send(groupId,groupNumber,words,()->true,true,(k,messageId)->{",
+                      "GroupLiveSignature.afterText(groupId,messageId,sent,words.get(k));");
         final String helper = read(JAVA + "HelperGroup.java");
         assertInOrder(bare(body(helper, "private static void flush_pending_group_messages_pass(")),
+                      "GroupWholeSend.sendRest(group_identifier,group_num,words,",
+                      "(index,message_id)->pending_part_went(group_identifier,rest.get(index),",
                       "GroupWholeSend.send(group_identifier,group_num,parts,",
-                      "(index,message_id)->pending_part_went(group_identifier,pending_msg,parts,index,message_id));");
+                      "(index,message_id)->pending_part_went(group_identifier,pending_msg,parts,index,message_id,"
+                      + "map[0]),");
         assertInOrder(bare(body(helper, "private static void pending_part_went(")),
                       "if(!HelperFriend.is_group_text_send_success(message_id)){return;}",
                       "GroupLiveSignature.afterText(group_identifier,message_id,sent_timestamp,words);");
@@ -385,8 +390,7 @@ public class GroupLiveSignatureTest
                       "HelperGroup.send_group_text_message_resilient(groupId,group_num,msg);",
                       "GroupLiveSignature.afterText(groupId,message_id,first_sent_timestamp+i,msg);");
         assertInOrder(bare(body(preview, "private static void sendGroupText(")),
-                      "GroupWholeSend.send(groupId,group_num,words,()->true,true,(k,message_id)->{",
-                      "GroupLiveSignature.afterText(groupId,message_id,at,words.get(k));");
+                      "GroupWholeSend.sendText(groupId,group_num,text,messages,");
         // An edit of ours, once it went; one of theirs drops the signature of the old words.
         final String edit = read(JAVA + "HelperMessageEdit.java");
         assertInOrder(bare(body(edit, "static boolean sendOwnGroupEdit(")),

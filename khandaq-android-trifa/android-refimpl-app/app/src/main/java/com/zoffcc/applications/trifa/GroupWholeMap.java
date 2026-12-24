@@ -233,11 +233,21 @@ final class GroupWholeMap
      */
     static boolean send(@Nullable final String groupId, @Nullable final List<String> parts)
     {
+        return sent(groupId, parts) != null;
+    }
+
+    /**
+     * As send, the map itself as it went to the group, which the book of the wholes keeps of a whole of ours
+     * (GroupWholeBook, docs/LONG-TEXTS.md 7.9); null when it did not go.
+     */
+    @Nullable
+    static byte[] sent(@Nullable final String groupId, @Nullable final List<String> parts)
+    {
         try
         {
             if (groupId == null || parts == null)
             {
-                return false;
+                return null;
             }
             final List<byte[]> bytes = new ArrayList<>(parts.size());
             for (final String part : parts)
@@ -247,7 +257,7 @@ final class GroupWholeMap
             final byte[] signed = signed(bytes);
             if (signed == null)
             {
-                return false;
+                return null;
             }
             final GroupLiveSignature.Keys k;
             final GroupLiveSignature.Sender s;
@@ -260,15 +270,15 @@ final class GroupWholeMap
                                              signed);
             if (preimage == null)
             {
-                return false;
+                return null;
             }
             final byte[] p = packet(signed, k.sign(groupId, preimage));
-            return p != null && s.toGroup(groupId, p);
+            return (p != null && s.toGroup(groupId, p)) ? p : null;
         }
         catch (Exception e)
         {
             Log.i(TAG, "send:EE:" + e.getMessage());
-            return false;
+            return null;
         }
     }
 

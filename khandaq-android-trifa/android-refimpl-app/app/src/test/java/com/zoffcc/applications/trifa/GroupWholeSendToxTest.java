@@ -1,17 +1,22 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.InMemoryOrma;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -34,8 +39,10 @@ import java.util.function.BooleanSupplier;
 import static com.zoffcc.applications.trifa.GroupOwnOldTextsTest.Tox;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -45,7 +52,10 @@ import static org.junit.Assert.assertTrue;
  * queue, each part a row of its own. The lane of the group with the app's senders: a pass that finds it in use sends
  * nothing and one a moment later sends what waited, and the main thread comes back at once from every sender while the
  * lane is held long. Which way each text with no file goes (a forwarded text, the location pin, a caption whose files
- * were all refused: a text, by GroupWholeSend), and a caption with its file (in parts of its own, as before).
+ * were all refused: a text, by GroupWholeSend), and a caption with its file (in parts of its own, as before). A whole
+ * of ours as it is written (GroupWholeBook, 7.9); the rest of one that waits, which goes first, with no map, every
+ * other text of ours waiting behind it, and what a refusal leaves; pieces whose map did not go, which wait as any text
+ * does; the dates of the rows of a text, which keep the rows of two messages and of two texts apart (7.1).
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupOwnOldTextsTest.Tox.class})
@@ -67,7 +77,13 @@ public class GroupWholeSendToxTest
     /** toxcore gives a group a new number at every join. */
     private static final AtomicLong GROUP_NUMBERS = new AtomicLong(700L);
 
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
     private InMemoryOrma db;
+    /** The table of GroupWholeBook on a real SQLite file, for the tests that read it (useBook). */
+    private SQLiteDatabase book;
+    private java.sql.Connection appConnection;
     private Context context;
     private int appSelfConnection;
     private boolean appStarted;
@@ -135,7 +151,13 @@ public class GroupWholeSendToxTest
         }
         TrifaToxService.is_tox_started = appStarted;
         GroupWholeSend.useForTest(null, null, null);
+        GroupWholeSend.useClockForTest(null);
         GroupWholeMap.useForTest(null, null);
+        if (book != null)
+        {
+            OrmaDatabase.sqldb = appConnection;
+            book.close();
+        }
         TRIFAGlobals.global_self_connection_status = appSelfConnection;
         HelperGroup.group_resend_settle = appSettle;
         HelperGroup.group_resend_clock = appClock;
@@ -408,6 +430,293 @@ public class GroupWholeSendToxTest
         }
     }
 
+    // ---- a whole of ours as it is written, its rest, and the dates of a text (7.1, 7.9) ----
+
+    /**
+     * 7.9: a whole of ours as it went is written as one: the row of its first part is its first, each part after it
+     * takes it with its place from 1, and the book keeps the whole's words and its map as it went. A message of one
+     * part is no whole, nor one whose map did not go: their rows are messages of their own, as before. The three
+     * texts go in one millisecond of the clock, and their dates keep their rows apart (7.1).
+     */
+    @Test
+    public void our_whole_is_written_as_one_and_the_book_keeps_its_words_and_its_map()
+    {
+        useBook();
+        final long t0 = System.currentTimeMillis();
+        GroupWholeSend.useClockForTest(() -> t0);
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        assertEquals(3, parts.size());
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
+        assertEquals(wentAsAText(parts), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(3, rows.size());
+        assertOneWhole(rows);
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(rows.get(0).id);
+        assertNotNull(entry);
+        assertEquals(LONG, entry.words);
+        assertArrayEquals(mapOf(parts), entry.map);
+
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        wire.mapGoes = false;
+        final String other = LONG + " Amin.";
+        MediaSendPreviewHelper.sendGroupCaption(context, group, other);
+        final List<GroupMessage> after = ownRows().subList(3, ownRows().size());
+        assertEquals(1 + GroupWholeSend.partsOf(other).size(), after.size());
+        assertNoWhole(after);
+        for (final GroupMessage row : after)
+        {
+            assertNull(GroupWholeBook.of(row.id));
+        }
+    }
+
+    /**
+     * 7.9: a long text that waited whole is written as one as it goes from the queue: its row takes the first part and
+     * is the first of the whole, each part after it a row of the whole; the book keeps its words and its map.
+     */
+    @Test
+    public void a_long_text_that_waited_is_written_as_one_whole_as_it_goes_from_the_queue()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage waited = insertOwn(LONG, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        assertEquals(wentFromTheQueue(parts), wire.events);
+        assertRowsOfTheParts(waited, parts);
+        final List<GroupMessage> rows = ownRows();
+        assertOneWhole(rows);
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(waited.id);
+        assertNotNull(entry);
+        assertEquals(LONG, entry.words);
+        assertArrayEquals(mapOf(parts), entry.map);
+    }
+
+    /**
+     * 7.1: when a part after the first of a whole of ours waits for the group, the parts from it on wait as its rest,
+     * each a row of the whole, dated as it would have gone. Every other text of ours to the group waits behind it,
+     * even once the group takes texts again, and wakes the members away as one that waits does (a text from the field
+     * goes by the same GroupWholeSend.sendText). The queue sends the rest first, in one hold of the lane, with no map
+     * and no wake, then the text: the members get them in this order. The text is sent in the millisecond of the
+     * whole by the clock, and its row is dated after the rows of the whole (7.1).
+     */
+    @Test(timeout = 30_000L)
+    public void the_rest_of_a_whole_goes_first_and_a_text_sent_meanwhile_waits_behind_it() throws Exception
+    {
+        useBook();
+        final long t0 = System.currentTimeMillis();
+        GroupWholeSend.useClockForTest(() -> t0);
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        final List<GroupMessage> rows = restOfLongWaits(wire, parts);
+        assertNotNull(GroupWholeBook.of(rows.get(0).id));
+
+        // The group takes texts again, before a pass of the queue: the text waits behind the rest.
+        wire.waits = false;
+        wire.waitsAt = null;
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        assertEquals("behind the rest Salam (wakes)", wire.events.get(wire.events.size() - 1));
+        final GroupMessage salam = ownRows().get(3);
+        assertEquals("Salam", salam.text);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, salam.message_id_tox);
+        assertTrue("after the rows of the whole", salam.sent_timestamp > rows.get(2).sent_timestamp);
+
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), parts.get(2), "Salam"), wire.events);
+        final List<GroupMessage> sent = ownRows();
+        assertEquals(4, sent.size());
+        assertOneWhole(sent.subList(0, 3));
+        assertNoWhole(sent.subList(3, 4));
+        for (final GroupMessage row : sent)
+        {
+            assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row.message_id_tox);
+        }
+        assertFalse(GroupWholeSend.restWaits(group));
+        assertNotNull(GroupWholeBook.of(rows.get(0).id));
+    }
+
+    /** R7: a caption with its file waits behind the rest of a whole of ours too, all its parts, and goes after it. */
+    @Test(timeout = 30_000L)
+    public void a_caption_with_its_file_waits_behind_the_rest_of_a_whole() throws Exception
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        restOfLongWaits(wire, parts);
+        wire.waits = false;
+        wire.waitsAt = null;
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT);
+        assertEquals("behind the rest With its photo (wakes)", wire.events.get(wire.events.size() - 1));
+        assertTrue("not to toxcore", Tox.texts().isEmpty());
+        final GroupMessage caption = ownRows().get(0);
+        assertEquals("With its photo", caption.text);
+        assertEquals(FILE_SENT + 1L, caption.sent_timestamp);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, caption.message_id_tox);
+
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), parts.get(2), "With its photo"), wire.events);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(caption.id).message_id_tox);
+    }
+
+    /**
+     * Pieces of a whole whose map did not go are no rest: they wait as any text of ours does, rows of their own. A
+     * text sent after them waits too while the group takes none; the queue, oldest first, sends them in the order they
+     * were sent, the pieces, then the text, here both sent in one millisecond of the clock.
+     */
+    @Test(timeout = 30_000L)
+    public void pieces_whose_map_did_not_go_wait_as_any_text_and_go_in_the_order_they_were_sent() throws Exception
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final long t0 = System.currentTimeMillis();
+        GroupWholeSend.useClockForTest(() -> t0);
+        wire.mapGoes = false;
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        wire.waitsAt = parts.get(1);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        assertEquals(Arrays.asList("map " + String.join("|", parts) + " (did not go)", parts.get(0) + " (wakes)",
+                                   "waits " + parts.get(1), "waits Salam"), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(4, rows.size());
+        assertNoWhole(rows);
+        assertNull(GroupWholeBook.of(rows.get(0).id));
+        assertFalse("no rest", GroupWholeSend.restWaits(group));
+
+        wire.events.clear();
+        wire.waits = false;
+        wire.waitsAt = null;
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), parts.get(2), "Salam"), wire.events);
+        assertEquals(Arrays.asList(parts.get(0), parts.get(1), parts.get(2), "Salam"), texts(ownRows()));
+    }
+
+    /**
+     * 7.1: the rows of a text are dated by message, 16 ms apart, and each part a ms after the one before. A change in
+     * place of a message that waits (X-9, between two passes) that gives it more parts leaves them all before the next
+     * message of the text, in the log and in the order the queue sends them.
+     */
+    @Test(timeout = 30_000L)
+    public void a_change_in_place_that_gives_a_waiting_message_more_parts_keeps_them_before_the_next() throws Exception
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        wire.waits = true;
+        final String two = GroupWholeSendTest.repeat("Peace be upon you all. ", 200).trim();
+        final List<MessageSplitter.GroupCut> messages =
+                MessageSplitter.groupMessages(two, 0, AirGroupModel.COMPOSE_LIMIT_BYTES);
+        assertEquals(2, messages.size());
+        MediaSendPreviewHelper.sendGroupCaption(context, group, two);
+        final List<GroupMessage> waiting = ownRows();
+        assertEquals("each message waits whole", 2, waiting.size());
+        assertEquals(two.substring(messages.get(0).start, messages.get(0).end), waiting.get(0).text);
+        final String second = two.substring(messages.get(1).start, messages.get(1).end);
+        assertEquals(second, waiting.get(1).text);
+        assertEquals(waiting.get(0).sent_timestamp + GroupWholeSend.MESSAGE_MS, waiting.get(1).sent_timestamp);
+
+        final String changed = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
+                                                         300).trim();
+        assertTrue(changed.length() <= MessageSplitter.TEXT_LIMIT_CHARS);
+        assertTrue("more parts", GroupWholeSend.partsOf(changed).size() > messages.get(0).parts.size());
+        waitForThePasses();
+        TrifaToxService.orma.updateGroupMessage().idEq(waiting.get(0).id).text(changed).execute();
+        wire.waits = false;
+        wire.events.clear();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+
+        final List<String> want = new ArrayList<>(GroupWholeSend.partsOf(changed));
+        want.addAll(GroupWholeSend.partsOf(second));
+        assertEquals(want, texts(ownRows()));
+        final List<String> wentNow = new ArrayList<>(wentFromTheQueue(GroupWholeSend.partsOf(changed)));
+        wentNow.addAll(wentFromTheQueue(GroupWholeSend.partsOf(second)));
+        assertEquals(wentNow, wire.events);
+    }
+
+    /**
+     * 7.1: two texts of ours to the group in the same millisecond (two forwards in a row): the second is dated 16 ms
+     * for each message of the first after it, so their rows never stand among each other.
+     */
+    @Test
+    public void two_texts_in_one_millisecond_keep_their_rows_apart()
+    {
+        useWire();
+        final long t0 = System.currentTimeMillis();
+        GroupWholeSend.useClockForTest(() -> t0);
+        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Maryam\n";
+        final String first = lines + LONG;
+        final String second = lines + GroupWholeSendTest.repeat("Salam alaikum wa rahmatullah. ", 100).trim();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, first);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, second);
+
+        final List<String> firstParts = partsAtSend(first, lines.length());
+        final List<String> want = new ArrayList<>(firstParts);
+        want.addAll(partsAtSend(second, lines.length()));
+        assertTrue(want.size() > firstParts.size() + 1);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(want, texts(rows));
+        assertTrue(rows.get(firstParts.size()).sent_timestamp
+                   >= rows.get(0).sent_timestamp + GroupWholeSend.MESSAGE_MS);
+    }
+
+    /**
+     * 7.1: a part after the first of a whole of ours refused: the parts that went are messages of their own, and the
+     * book forgets the whole. Nothing of it waits, and nothing waits behind it.
+     */
+    @Test
+    public void a_part_of_a_whole_refused_leaves_the_parts_that_went_messages_of_their_own()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        wire.refuses = parts.get(2);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
+        assertEquals(Arrays.asList("map " + String.join("|", parts), parts.get(0) + " (wakes)", parts.get(1),
+                                   "refused " + parts.get(2)), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(Arrays.asList(parts.get(0), parts.get(1)), texts(rows));
+        assertNoWhole(rows);
+        assertNull(GroupWholeBook.of(rows.get(0).id));
+        assertFalse(GroupWholeSend.restWaits(group));
+    }
+
+    /**
+     * 7.1: a part of the rest refused as the queue sends it: the whole is no whole, its parts messages of their own,
+     * the book forgets it, and what is left of it waits as any text, holding no text of ours back.
+     */
+    @Test(timeout = 30_000L)
+    public void a_part_of_the_rest_refused_leaves_the_whole_messages_of_their_own() throws Exception
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        final List<GroupMessage> rows = restOfLongWaits(wire, parts);
+        assertNotNull(GroupWholeBook.of(rows.get(0).id));
+
+        wire.waits = false;
+        wire.waitsAt = null;
+        wire.refuses = parts.get(2);
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), "refused " + parts.get(2)), wire.events);
+        final List<GroupMessage> after = ownRows();
+        assertEquals(3, after.size());
+        assertNoWhole(after);
+        assertNull(GroupWholeBook.of(rows.get(0).id));
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, after.get(2).message_id_tox);
+        assertFalse("nothing held back", GroupWholeSend.restWaits(group));
+    }
+
     // ---- values ----
 
     /** A map as it went to the group, and how many texts toxcore had taken by then. */
@@ -451,6 +760,107 @@ public class GroupWholeSendToxTest
         {
             return GroupFileSignatureTest.jdkVerify(hskPub, preimage, sig);
         }
+    }
+
+    /** The table of GroupWholeBook on a real SQLite file, the book GroupWholeBook writes and reads in the test. */
+    private void useBook()
+    {
+        appConnection = OrmaDatabase.sqldb;
+        book = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "book.db"), null);
+        book.execSQL(GroupWholeBook.SCHEMA_SQL);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(book, () -> {
+        });
+    }
+
+    /**
+     * LONG sent while the group takes its first part, and no part from the second on: its rest waits, and its rows
+     * are one whole, the first part's gone, the others under PENDING, a ms apart.
+     */
+    private List<GroupMessage> restOfLongWaits(final GroupWholeSendTest.Wire wire, final List<String> parts)
+    {
+        assertEquals(3, parts.size());
+        wire.waitsAt = parts.get(1);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
+        assertEquals(Arrays.asList("map " + String.join("|", parts), parts.get(0) + " (wakes)",
+                                   "waits " + parts.get(1)), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        assertOneWhole(rows);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(0).message_id_tox);
+        for (int i = 1; i < rows.size(); i++)
+        {
+            assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(i).message_id_tox);
+            assertEquals(rows.get(0).sent_timestamp + i, rows.get(i).sent_timestamp);
+        }
+        assertTrue(GroupWholeSend.restWaits(group));
+        return rows;
+    }
+
+    /** The map the wire of the test gives for these parts (GroupWholeSendTest.Wire.map). */
+    private static byte[] mapOf(final List<String> parts)
+    {
+        return ("map " + String.join("|", parts)).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** What the wire of the test takes of a message the queue sends: its map when it has more parts, then its parts. */
+    private static List<String> wentFromTheQueue(final List<String> parts)
+    {
+        final List<String> events = new ArrayList<>();
+        if (parts.size() > 1)
+        {
+            events.add("map " + String.join("|", parts));
+        }
+        events.addAll(parts);
+        return events;
+    }
+
+    /** The rows of one whole of ours, in their order: the first the first of the whole, each with its place. */
+    private static void assertOneWhole(final List<GroupMessage> rows)
+    {
+        for (int i = 0; i < rows.size(); i++)
+        {
+            assertEquals("whole_first of part " + i, rows.get(0).id, rows.get(i).whole_first);
+            assertEquals("whole_index of part " + i, i + 1, rows.get(i).whole_index);
+        }
+    }
+
+    /** Rows of no whole: messages of their own. */
+    private static void assertNoWhole(final List<GroupMessage> rows)
+    {
+        for (final GroupMessage row : rows)
+        {
+            assertEquals("whole_first of " + row.text, 0L, row.whole_first);
+            assertEquals("whole_index of " + row.text, 0, row.whole_index);
+        }
+    }
+
+    private static List<String> texts(final List<GroupMessage> rows)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final GroupMessage row : rows)
+        {
+            out.add(row.text);
+        }
+        return out;
+    }
+
+    /**
+     * Until no pass of a queue that a send asked for runs (HelperGroup's threads "grp-pending-flush-"), so the pass
+     * of the test runs on its own thread, alone.
+     */
+    private static void waitForThePasses() throws InterruptedException
+    {
+        waitFor(() -> {
+            for (final Thread t : Thread.getAllStackTraces().keySet())
+            {
+                if (t.isAlive() && t.getName().startsWith("grp-pending-flush-")
+                    && !t.getName().equals("grp-pending-flush-delay"))
+                {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     private GroupWholeSendTest.Wire useWire()

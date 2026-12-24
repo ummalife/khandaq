@@ -220,7 +220,7 @@ public class GroupOwnOldTextsTest
         final String body = words.toString();
         final String wire = composedAsTheChatDoes(body);
         assertTrue("a reply header and a mention block", wire.length() > body.length() && wire.endsWith(body));
-        final List<int[]> ranges = AirGroupModel.textRows(wire, body);
+        final List<int[]> ranges = AirGroupModel.textRows(wire);
         assertTrue(ranges.size() >= 2);
         final List<GroupMessage> parts = new ArrayList<>();
         for (final int[] range : ranges)

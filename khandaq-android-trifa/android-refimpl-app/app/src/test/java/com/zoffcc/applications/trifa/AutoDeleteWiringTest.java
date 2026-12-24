@@ -333,8 +333,9 @@ public class AutoDeleteWiringTest
         // of its own, whose end goes as it is stored (AutoDeleteGroup.inserted).
         has("HelperGroup.java", "message_id_tox(fourbytes_of_long_to_hex(message_id)). execute();"
                                 + " AutoDeleteGroup.afterText(group_identifier, row.id);");
-        has("HelperGroup.java", "row_id = insert_into_group_message_db(GroupWholeSend.partRow(row, words,"
-                                + " sent_timestamp, fourbytes_of_long_to_hex(message_id)), true);");
+        before("HelperGroup.java", "final GroupMessage part = GroupWholeSend.partRow(row, words, sent_timestamp,"
+                                   + " fourbytes_of_long_to_hex(message_id));",
+               "row_id = insert_into_group_message_db(part, true);", 1);
         has("HelperGroup.java", "HelperFileReply.sendToGroup(groupNum, g); AutoDeleteGroup.afterFile(g);");
         before("NgcGroupFileTransfer.java", "HelperFileReply.sendToMember(groupNum, peerId, g);",
                "AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);", 2);

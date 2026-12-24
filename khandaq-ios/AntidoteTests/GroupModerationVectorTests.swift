@@ -423,6 +423,8 @@ final class GroupModerationVectorTests: XCTestCase {
             }
             XCTAssertEqual(held.count, int(c["held"]), id)
             let packets = OCTGroupModeration.answerPackets(held)
+            // In the order of the bytes, whatever order the entries are given in.
+            XCTAssertEqual(OCTGroupModeration.answerPackets(held.reversed()), packets, id)
             let expect = try XCTUnwrap(c["expect"] as? [[String: Any]], id)
             XCTAssertEqual(packets.count, expect.count, id)
             let hexes = c["hex"] as? [String]

@@ -8,6 +8,9 @@
 #import "OCTNewMemberHistory.h"
 #import "OCTToxConstants.h"
 
+static const uint8_t kOCTGroupModerationMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+/// The magic, the version and the id.
+static const NSUInteger kOCTGroupModerationHead = 8;
 static const uint8_t kOCTGroupModerationProofPrefix[4] = {0xA2, 0x4B, 0x51, 0x01};
 
 const uint8_t kOCTGroupModerationVersion = 0x02;
@@ -95,18 +98,22 @@ NSString *const kOCTGroupModerationItemMakeMember = @"makeMember";
 NSString *const kOCTGroupModerationSendAtJoin = @"atJoin";
 NSString *const kOCTGroupModerationSendBeforeRemoval = @"beforeRemoval";
 
-/// What a rule that is not written yet gives instead of its answer, and says.
-static NSString *OCTGroupModerationNotYet(int rule)
-{
-    return [NSString stringWithFormat:@"docs/GROUP-MODERATION.md rule %d is not here yet", rule];
-}
-
-/// `length` bytes of `data` from `offset`, zero-padded to `length`.
+/// The first `length` bytes of `data`, zero-padded to `length`.
 static NSData *OCTGroupModerationPadded(NSData *data, NSUInteger length)
 {
     NSMutableData *out = [NSMutableData dataWithLength:length];
     [out replaceBytesInRange:NSMakeRange(0, MIN(length, data.length)) withBytes:data.bytes];
     return out;
+}
+
+static BOOL OCTGroupModerationIsZero(const uint8_t *bytes, NSUInteger length)
+{
+    for (NSUInteger i = 0; i < length; i++) {
+        if (bytes[i] != 0) {
+            return NO;
+        }
+    }
+    return YES;
 }
 
 static uint64_t OCTGroupModerationU64(const uint8_t *bytes)
@@ -136,6 +143,29 @@ static void OCTGroupModerationPutU32(uint8_t *bytes, uint32_t value)
     bytes[1] = (uint8_t)(value >> 16);
     bytes[2] = (uint8_t)(value >> 8);
     bytes[3] = (uint8_t)value;
+}
+
+static void OCTGroupModerationAppendU32(NSMutableData *data, uint32_t value)
+{
+    uint8_t bytes[4];
+    OCTGroupModerationPutU32(bytes, value);
+    [data appendBytes:bytes length:sizeof(bytes)];
+}
+
+static void OCTGroupModerationAppendByte(NSMutableData *data, uint8_t value)
+{
+    [data appendBytes:&value length:1];
+}
+
+static int64_t OCTGroupModerationMs(NSTimeInterval seconds)
+{
+    return (int64_t)(seconds * 1000.0);
+}
+
+/// `base` and the draw, the draw kept within 0 and `jitter` (rules 24 and 28).
+static int64_t OCTGroupModerationDelayMs(int64_t base, int64_t jitter, int64_t drawMs)
+{
+    return base + MAX((int64_t)0, MIN(jitter, drawMs));
 }
 
 #pragma mark - An entry (rule 18)
@@ -334,10 +364,18 @@ static void OCTGroupModerationPutU32(uint8_t *bytes, uint32_t value)
 
 @implementation OCTGroupModerationEntriesRead
 
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _entries = @[];
+    }
+    return self;
+}
+
 + (instancetype)dropped:(NSString *)reason
 {
     OCTGroupModerationEntriesRead *read = [self new];
-    read.entries = @[];
     read.reason = reason;
     return read;
 }
@@ -448,6 +486,14 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
             [OCTNewMemberHistory upperHexOfData:anchor]];
 }
 
+static NSString *OCTGroupModerationSlotOf(OCTGroupModerationEntry *entry)
+{
+    if (entry.kind == OCTGroupModerationKindDeletion) {
+        return OCTGroupModerationDeletionSlot(entry.keyHex, entry.anchorKind, entry.anchor);
+    }
+    return OCTGroupModerationRegisterSlot(entry.kind, entry.keyHex);
+}
+
 @interface OCTGroupModerationStore ()
 @property (nonatomic, assign) NSInteger registersLimit;
 @property (nonatomic, assign) NSInteger deletionsLimit;
@@ -477,12 +523,43 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 
 - (OCTGroupModerationOffer *)offer:(OCTGroupModerationEntry *)entry
 {
-    return [OCTGroupModerationOffer outcome:OCTGroupModerationNotYet(16) gone:nil];
+    const BOOL deletion = entry.kind == OCTGroupModerationKindDeletion;
+    NSMutableDictionary<NSString *, OCTGroupModerationEntry *> *pool = deletion ? self.deletions : self.registers;
+    const NSInteger limit = deletion ? self.deletionsLimit : self.registersLimit;
+    NSString *slot = OCTGroupModerationSlotOf(entry);
+    OCTGroupModerationEntry *held = pool[slot];
+    if (held) {
+        if ([OCTGroupModeration isEntry:entry newerThan:held]) {
+            pool[slot] = entry;
+            return [OCTGroupModerationOffer outcome:kOCTGroupModerationTaken gone:nil];
+        }
+        return [OCTGroupModerationOffer outcome:([entry isEqual:held] ? kOCTGroupModerationSame : kOCTGroupModerationOlder)
+                                           gone:nil];
+    }
+    pool[slot] = entry;
+    if ((NSInteger)pool.count <= limit) {
+        return [OCTGroupModerationOffer outcome:kOCTGroupModerationTaken gone:nil];
+    }
+    OCTGroupModerationEntry *gone = nil;
+    for (OCTGroupModerationEntry *one in pool.objectEnumerator) {
+        if (! gone || [OCTGroupModeration entry:one goesBefore:gone]) {
+            gone = one;
+        }
+    }
+    [pool removeObjectForKey:OCTGroupModerationSlotOf(gone)];
+    if ([gone isEqual:entry]) {
+        return [OCTGroupModerationOffer outcome:kOCTGroupModerationLimit gone:nil];
+    }
+    return [OCTGroupModerationOffer outcome:kOCTGroupModerationTaken gone:gone];
 }
 
 - (NSArray<OCTGroupModerationEntry *> *)entries
 {
-    return @[];
+    NSMutableArray<OCTGroupModerationEntry *> *all = [NSMutableArray arrayWithCapacity:self.registers.count + self.deletions.count];
+    [all addObjectsFromArray:self.registers.allValues];
+    [all addObjectsFromArray:self.deletions.allValues];
+    [all sortUsingSelector:@selector(compare:)];
+    return [all copy];
 }
 
 - (NSInteger)count
@@ -524,7 +601,7 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 - (NSArray<OCTGroupModerationEntry *> *)bans
 {
     NSMutableArray<OCTGroupModerationEntry *> *out = [NSMutableArray array];
-    for (OCTGroupModerationEntry *entry in self.registers.allValues) {
+    for (OCTGroupModerationEntry *entry in self.registers.objectEnumerator) {
         if (entry.kind == OCTGroupModerationKindBan) {
             [out addObject:entry];
         }
@@ -535,7 +612,7 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
         }
         return [a.keyHex compare:b.keyHex options:NSLiteralSearch];
     }];
-    return out;
+    return [out copy];
 }
 
 - (NSArray<OCTGroupModerationEntry *> *)aboutKey:(NSString *)keyHex
@@ -546,12 +623,12 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
     if (purge) {
         [out addObject:purge];
     }
-    for (OCTGroupModerationEntry *entry in self.deletions.allValues) {
+    for (OCTGroupModerationEntry *entry in self.deletions.objectEnumerator) {
         if ([entry.keyHex isEqualToString:key]) {
             [out addObject:entry];
         }
     }
-    return out;
+    return [out copy];
 }
 
 @end
@@ -605,40 +682,106 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 #pragma mark - How the entries travel (section 5)
 
 @interface OCTGroupModerationAsks ()
+/// The states in the order they came: each a peer and what it holds.
+@property (nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *queue;
+@property (nonatomic, assign) NSUInteger left;
 @property (nonatomic, copy, readwrite, nullable) NSString *waiting;
 @end
 
 @implementation OCTGroupModerationAsks
 
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _queue = [NSMutableArray array];
+        _left = kOCTGroupModerationAsksPerJoin;
+    }
+    return self;
+}
+
 - (void)joined
 {
+    [self.queue removeAllObjects];
+    self.left = kOCTGroupModerationAsksPerJoin;
+    self.waiting = nil;
 }
 
 - (void)stateCameFromPeer:(NSString *)peer role:(NSInteger)role state:(NSString *)state
 {
+    if (! [OCTGroupPhoto isManagerRole:role]) {
+        return;
+    }
+    NSIndexSet *earlier = [self.queue indexesOfObjectsPassingTest:^BOOL (NSArray<NSString *> *one, NSUInteger index, BOOL *stop) {
+        return [one[0] isEqualToString:peer];
+    }];
+    [self.queue removeObjectsAtIndexes:earlier];
+    [self.queue addObject:@[[peer copy], [state copy]]];
 }
 
 - (nullable NSString *)nextForCurrent:(NSString *)current
 {
+    if (self.waiting || self.left == 0) {
+        return nil;
+    }
+    while (self.queue.count > 0) {
+        NSArray<NSString *> *state = self.queue.firstObject;
+        [self.queue removeObjectAtIndex:0];
+        if ([state[1] isEqualToString:current]) {
+            continue;
+        }
+        self.waiting = state[0];
+        self.left -= 1;
+        return self.waiting;
+    }
     return nil;
 }
 
 - (void)endedForPeer:(NSString *)peer
 {
+    if (self.waiting && [peer isEqualToString:self.waiting]) {
+        self.waiting = nil;
+    }
 }
 
+@end
+
+@interface OCTGroupModerationAnswerPace ()
+@property (nonatomic, assign) NSUInteger limit;
+/// The asks answered within the last 60 s, the oldest first: the peer and the time in ms of each.
+@property (nonatomic, strong) NSMutableArray<NSString *> *peers;
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *times;
 @end
 
 @implementation OCTGroupModerationAnswerPace
 
 - (instancetype)initWithCommunityFounder:(BOOL)communityFounder
 {
-    return [super init];
+    self = [super init];
+    if (self) {
+        _limit = communityFounder ? kOCTGroupModerationFounderAnswersPerMinute : kOCTGroupModerationAnswersPerMinute;
+        _peers = [NSMutableArray array];
+        _times = [NSMutableArray array];
+    }
+    return self;
 }
 
 - (BOOL)answerWithOurRole:(NSInteger)ourRole peer:(NSString *)peer nowMs:(int64_t)nowMs same:(BOOL)same
 {
-    return NO;
+    if (! [OCTGroupPhoto isManagerRole:ourRole] || same) {
+        return NO;
+    }
+    const int64_t span = OCTGroupModerationMs(kOCTGroupModerationAnswerPeerSeconds);
+    while (self.times.count > 0 && nowMs - self.times.firstObject.longLongValue >= span) {
+        [self.times removeObjectAtIndex:0];
+        [self.peers removeObjectAtIndex:0];
+    }
+    if (self.times.count >= self.limit || [self.peers containsObject:peer]) {
+        return NO;
+    }
+    [self.peers addObject:[peer copy]];
+    [self.times addObject:@(nowMs)];
+    return YES;
 }
 
 @end
@@ -665,7 +808,7 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 
 - (int64_t)removeDelayMsForDrawMs:(int64_t)drawMs
 {
-    return -1;
+    return OCTGroupModerationDelayMs(self.afterSeconds * 1000, self.jitterSeconds * 1000, drawMs);
 }
 
 @end
@@ -723,6 +866,11 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 
 #pragma mark - The rules
 
+static BOOL OCTGroupModerationIsPacket(NSData *data, uint8_t packetId)
+{
+    return [OCTGroupModeration isModerationPacket:data] && ((const uint8_t *)data.bytes)[7] == packetId;
+}
+
 @implementation OCTGroupModeration
 
 + (NSData *)proofPrefix
@@ -746,82 +894,266 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
 
 + (OCTGroupModerationEntryRead *)readEntry:(NSData *)data offset:(NSUInteger)offset
 {
-    return [OCTGroupModerationEntryRead entry:nil reason:OCTGroupModerationNotYet(20)];
+    if (offset > data.length || data.length - offset < kOCTGroupModerationEntryLength) {
+        return [OCTGroupModerationEntryRead entry:nil reason:kOCTGroupModerationReasonLength];
+    }
+    OCTGroupModerationEntry *entry = [[OCTGroupModerationEntry alloc]
+                                      initWithRaw:[data subdataWithRange:NSMakeRange(offset, kOCTGroupModerationEntryLength)]];
+    const uint8_t *raw = [entry rawBytes];
+    const uint8_t kind = raw[0];
+    if (kind < OCTGroupModerationKindBan || kind > OCTGroupModerationKindDeletion) {
+        return [OCTGroupModerationEntryRead entry:nil reason:kOCTGroupModerationReasonKind];
+    }
+    if (OCTGroupModerationIsZero(raw + 1, kOCTGroupModerationKeyLength)) {
+        return [OCTGroupModerationEntryRead entry:nil reason:kOCTGroupModerationReasonKey];
+    }
+    if (entry.at == 0) {
+        return [OCTGroupModerationEntryRead entry:nil reason:kOCTGroupModerationReasonTime];
+    }
+    const uint8_t anchorKind = raw[1 + kOCTGroupModerationKeyLength + 8];
+    const uint8_t *anchor = raw + kOCTGroupModerationEntryLength - kOCTGroupModerationKeyLength;
+    BOOL good;
+    if (kind != OCTGroupModerationKindDeletion) {
+        good = anchorKind == OCTGroupModerationAnchorKindNone && OCTGroupModerationIsZero(anchor, kOCTGroupModerationKeyLength);
+    }
+    else if (anchorKind == OCTGroupModerationAnchorKindText) {
+        good = ! OCTGroupModerationIsZero(anchor, 4) && OCTGroupModerationIsZero(anchor + 4, kOCTGroupModerationKeyLength - 4);
+    }
+    else if (anchorKind == OCTGroupModerationAnchorKindFile) {
+        good = ! OCTGroupModerationIsZero(anchor, kOCTGroupModerationKeyLength);
+    }
+    else {
+        good = NO;
+    }
+    return good ? [OCTGroupModerationEntryRead entry:entry reason:nil]
+                : [OCTGroupModerationEntryRead entry:nil reason:kOCTGroupModerationReasonAnchor];
 }
 
 #pragma mark - The packets (section 4)
 
 + (BOOL)isModerationPacket:(nullable NSData *)data
 {
-    return NO;
+    if (data.length < kOCTGroupModerationHead) {
+        return NO;
+    }
+    const uint8_t *bytes = data.bytes;
+    if (memcmp(bytes, kOCTGroupModerationMagic, sizeof(kOCTGroupModerationMagic)) != 0) {
+        return NO;
+    }
+    return bytes[6] == kOCTGroupModerationVersion
+           && (bytes[7] == kOCTGroupModerationPacketEntries || bytes[7] == kOCTGroupModerationPacketState);
 }
 
 + (NSData *)entriesPacketWithFlags:(uint8_t)flags entries:(NSArray<OCTGroupModerationEntry *> *)entries
 {
-    return [NSData data];
+    NSParameterAssert(entries.count <= kOCTGroupModerationEntriesPerPacket);
+    if (entries.count > kOCTGroupModerationEntriesPerPacket) {
+        return [NSData data];
+    }
+    NSMutableData *packet = [NSMutableData dataWithCapacity:kOCTGroupModerationEntriesHeadLength
+                                                            + kOCTGroupModerationEntryLength * entries.count];
+    [packet appendBytes:kOCTGroupModerationMagic length:sizeof(kOCTGroupModerationMagic)];
+    OCTGroupModerationAppendByte(packet, kOCTGroupModerationVersion);
+    OCTGroupModerationAppendByte(packet, kOCTGroupModerationPacketEntries);
+    OCTGroupModerationAppendByte(packet, flags);
+    OCTGroupModerationAppendByte(packet, (uint8_t)entries.count);
+    for (OCTGroupModerationEntry *entry in entries) {
+        [packet appendData:entry.bytes];
+    }
+    return packet;
 }
 
 + (OCTGroupModerationEntriesRead *)readEntries:(NSData *)data
 {
-    return [OCTGroupModerationEntriesRead dropped:OCTGroupModerationNotYet(20)];
+    if (! OCTGroupModerationIsPacket(data, kOCTGroupModerationPacketEntries)) {
+        return [OCTGroupModerationEntriesRead dropped:kOCTGroupModerationReasonNotThisPacket];
+    }
+    if (data.length < kOCTGroupModerationEntriesHeadLength) {
+        return [OCTGroupModerationEntriesRead dropped:kOCTGroupModerationReasonLength];
+    }
+    const uint8_t *bytes = data.bytes;
+    const uint8_t flags = bytes[8];
+    const NSUInteger count = bytes[9];
+    if (count > kOCTGroupModerationEntriesPerPacket) {
+        return [OCTGroupModerationEntriesRead dropped:kOCTGroupModerationReasonCount];
+    }
+    if (data.length != kOCTGroupModerationEntriesHeadLength + kOCTGroupModerationEntryLength * count) {
+        return [OCTGroupModerationEntriesRead dropped:kOCTGroupModerationReasonLength];
+    }
+    NSMutableArray<OCTGroupModerationEntryRead *> *entries = [NSMutableArray arrayWithCapacity:count];
+    for (NSUInteger i = 0; i < count; i++) {
+        [entries addObject:[self readEntry:data offset:kOCTGroupModerationEntriesHeadLength + kOCTGroupModerationEntryLength * i]];
+    }
+    OCTGroupModerationEntriesRead *read = [OCTGroupModerationEntriesRead new];
+    read.change = (flags & kOCTGroupModerationFlagChange) != 0;
+    read.last = (flags & kOCTGroupModerationFlagLast) != 0;
+    read.entries = entries;
+    return read;
 }
 
 + (NSData *)statePacketWithKind:(NSInteger)kind count:(NSInteger)count digest:(NSData *)digest
 {
-    return [NSData data];
+    NSParameterAssert(digest.length == kOCTGroupModerationKeyLength);
+    NSMutableData *packet = [NSMutableData dataWithCapacity:kOCTGroupModerationStateLength];
+    [packet appendBytes:kOCTGroupModerationMagic length:sizeof(kOCTGroupModerationMagic)];
+    OCTGroupModerationAppendByte(packet, kOCTGroupModerationVersion);
+    OCTGroupModerationAppendByte(packet, kOCTGroupModerationPacketState);
+    OCTGroupModerationAppendByte(packet, (uint8_t)kind);
+    // The count as a u16, as Java's (short): its low 16 bits.
+    const uint16_t count16 = (uint16_t)count;
+    OCTGroupModerationAppendByte(packet, (uint8_t)(count16 >> 8));
+    OCTGroupModerationAppendByte(packet, (uint8_t)count16);
+    [packet appendData:OCTGroupModerationPadded(digest, kOCTGroupModerationKeyLength)];
+    return packet;
 }
 
 + (OCTGroupModerationStateRead *)readState:(NSData *)data
 {
-    return [OCTGroupModerationStateRead dropped:OCTGroupModerationNotYet(20)];
+    if (! OCTGroupModerationIsPacket(data, kOCTGroupModerationPacketState)) {
+        return [OCTGroupModerationStateRead dropped:kOCTGroupModerationReasonNotThisPacket];
+    }
+    if (data.length != kOCTGroupModerationStateLength) {
+        return [OCTGroupModerationStateRead dropped:kOCTGroupModerationReasonLength];
+    }
+    const uint8_t *bytes = data.bytes;
+    const uint8_t kind = bytes[8];
+    if (kind != OCTGroupModerationStateKindState && kind != OCTGroupModerationStateKindAsk) {
+        return [OCTGroupModerationStateRead dropped:kOCTGroupModerationReasonKind];
+    }
+    OCTGroupModerationStateRead *read = [OCTGroupModerationStateRead new];
+    read.kind = kind;
+    read.count = ((NSInteger)bytes[9] << 8) | (NSInteger)bytes[10];
+    read.digest = [data subdataWithRange:NSMakeRange(11, kOCTGroupModerationKeyLength)];
+    return read;
 }
 
 #pragma mark - Packet 162 of the founder (section 10.4)
 
 + (BOOL)isFounderPacket:(nullable NSData *)data
 {
-    return NO;
+    if (data.length < sizeof(kOCTGroupModerationProofPrefix) + 1) {
+        return NO;
+    }
+    const uint8_t *bytes = data.bytes;
+    if (memcmp(bytes, kOCTGroupModerationProofPrefix, sizeof(kOCTGroupModerationProofPrefix)) != 0) {
+        return NO;
+    }
+    const uint8_t why = bytes[sizeof(kOCTGroupModerationProofPrefix)];
+    return why == OCTGroupModerationWhyWord || why == OCTGroupModerationWhyRoleAsk || why == OCTGroupModerationWhyResult;
+}
+
+/// The prefix of packet 162 and the why.
++ (NSMutableData *)proofHeadOfWhy:(OCTGroupModerationWhy)why length:(NSUInteger)length
+{
+    NSMutableData *packet = [NSMutableData dataWithCapacity:length];
+    [packet appendBytes:kOCTGroupModerationProofPrefix length:sizeof(kOCTGroupModerationProofPrefix)];
+    OCTGroupModerationAppendByte(packet, (uint8_t)why);
+    return packet;
 }
 
 + (NSData *)wordPacketWithChatId:(NSData *)chatId admin:(uint8_t)admin
 {
-    return [NSData data];
+    NSParameterAssert(chatId.length == kOCTGroupModerationKeyLength);
+    NSMutableData *packet = [self proofHeadOfWhy:OCTGroupModerationWhyWord length:kOCTGroupModerationWordLength];
+    [packet appendData:OCTGroupModerationPadded(chatId, kOCTGroupModerationKeyLength)];
+    OCTGroupModerationAppendByte(packet, admin);
+    return packet;
 }
 
 + (NSData *)roleAskPacketWithChatId:(NSData *)chatId member:(NSData *)member role:(uint8_t)role nonce:(uint32_t)nonce
 {
-    return [NSData data];
+    NSParameterAssert(chatId.length == kOCTGroupModerationKeyLength);
+    NSParameterAssert(member.length == kOCTGroupModerationKeyLength);
+    NSMutableData *packet = [self proofHeadOfWhy:OCTGroupModerationWhyRoleAsk length:kOCTGroupModerationRoleAskLength];
+    [packet appendData:OCTGroupModerationPadded(chatId, kOCTGroupModerationKeyLength)];
+    [packet appendData:OCTGroupModerationPadded(member, kOCTGroupModerationKeyLength)];
+    OCTGroupModerationAppendByte(packet, role);
+    OCTGroupModerationAppendU32(packet, nonce);
+    return packet;
 }
 
 + (NSData *)resultPacketWithNonce:(uint32_t)nonce result:(uint8_t)result
 {
-    return [NSData data];
+    NSMutableData *packet = [self proofHeadOfWhy:OCTGroupModerationWhyResult length:kOCTGroupModerationResultLength];
+    OCTGroupModerationAppendU32(packet, nonce);
+    OCTGroupModerationAppendByte(packet, result);
+    return packet;
 }
 
 + (OCTGroupModerationProofRead *)readProof:(NSData *)data
 {
-    return [OCTGroupModerationProofRead dropped:OCTGroupModerationNotYet(58)];
+    if (! [self isFounderPacket:data]) {
+        return [OCTGroupModerationProofRead dropped:kOCTGroupModerationReasonNotThisPacket];
+    }
+    const uint8_t *bytes = data.bytes;
+    // What follows the prefix and the why.
+    const NSUInteger at = sizeof(kOCTGroupModerationProofPrefix) + 1;
+    const uint8_t why = bytes[at - 1];
+    const NSUInteger size = why == OCTGroupModerationWhyWord ? kOCTGroupModerationWordLength
+                            : why == OCTGroupModerationWhyRoleAsk ? kOCTGroupModerationRoleAskLength
+                            : kOCTGroupModerationResultLength;
+    if (data.length != size) {
+        return [OCTGroupModerationProofRead dropped:kOCTGroupModerationReasonLength];
+    }
+    OCTGroupModerationProofRead *read = [OCTGroupModerationProofRead new];
+    if (why == OCTGroupModerationWhyWord) {
+        const uint8_t admin = bytes[at + kOCTGroupModerationKeyLength];
+        if (admin > 1) {
+            return [OCTGroupModerationProofRead dropped:kOCTGroupModerationReasonAdmin];
+        }
+        read.why = why;
+        read.chatId = [data subdataWithRange:NSMakeRange(at, kOCTGroupModerationKeyLength)];
+        read.admin = admin;
+        return read;
+    }
+    read.why = why;
+    if (why == OCTGroupModerationWhyRoleAsk) {
+        read.chatId = [data subdataWithRange:NSMakeRange(at, kOCTGroupModerationKeyLength)];
+        read.member = [data subdataWithRange:NSMakeRange(at + kOCTGroupModerationKeyLength, kOCTGroupModerationKeyLength)];
+        read.role = bytes[at + 2 * kOCTGroupModerationKeyLength];
+        read.nonce = OCTGroupModerationU32(bytes + at + 2 * kOCTGroupModerationKeyLength + 1);
+        return read;
+    }
+    read.nonce = OCTGroupModerationU32(bytes + at);
+    read.value = bytes[at + 4];
+    return read;
 }
 
 #pragma mark - What a device holds (section 3)
 
 + (BOOL)isEntry:(OCTGroupModerationEntry *)entry newerThan:(OCTGroupModerationEntry *)held
 {
-    return NO;
+    if (entry.at != held.at) {
+        return entry.at > held.at;
+    }
+    return entry.kind == OCTGroupModerationKindBan && held.kind == OCTGroupModerationKindUnban;
 }
 
 + (BOOL)entry:(OCTGroupModerationEntry *)a goesBefore:(OCTGroupModerationEntry *)b
 {
-    return NO;
+    if (a.at != b.at) {
+        return a.at < b.at;
+    }
+    return [a compare:b] == NSOrderedDescending;
 }
 
 + (NSData *)digestOfEntries:(NSArray<OCTGroupModerationEntry *> *)entries
 {
-    return [NSData data];
+    NSMutableData *preimage = [[kOCTGroupModerationDigestLabel dataUsingEncoding:NSASCIIStringEncoding] mutableCopy];
+    for (OCTGroupModerationEntry *entry in [entries sortedArrayUsingSelector:@selector(compare:)]) {
+        [preimage appendData:entry.bytes];
+    }
+    return [OCTGroupPhoto sha256:preimage];
 }
 
 + (BOOL)mayModerateWithActor:(NSInteger)actor target:(NSInteger)target
 {
+    if (actor == OCTToxGroupRoleFounder) {
+        return target != OCTToxGroupRoleFounder;
+    }
+    if (actor == OCTToxGroupRoleModerator) {
+        return target == OCTToxGroupRoleUser || target == OCTToxGroupRoleObserver;
+    }
     return NO;
 }
 
@@ -833,19 +1165,50 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                                              now:(uint64_t)now
                                            store:(OCTGroupModerationStore *)store
 {
-    return [OCTGroupModerationTaken outcome:OCTGroupModerationNotYet(14) reason:nil entry:nil gone:nil];
+    if (! [OCTGroupPhoto isManagerRole:senderRole]) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationDropped reason:kOCTGroupModerationReasonRole entry:nil gone:nil];
+    }
+    OCTGroupModerationEntryRead *read = [self readEntry:data offset:offset];
+    OCTGroupModerationEntry *entry = read.entry;
+    if (! entry) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationPassedOver reason:read.reason entry:nil gone:nil];
+    }
+    if (entry.at > now + kOCTGroupModerationClockSlackSeconds) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationDropped reason:kOCTGroupModerationReasonFuture entry:entry gone:nil];
+    }
+    if (senderKey && [entry.keyHex isEqualToString:OCTGroupModerationUpper(senderKey)]) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationDropped reason:kOCTGroupModerationReasonSelf entry:entry gone:nil];
+    }
+    if (targetRole == OCTToxGroupRoleFounder) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationDropped reason:kOCTGroupModerationReasonFounder entry:entry gone:nil];
+    }
+    if (senderRole == OCTToxGroupRoleModerator && targetRole == OCTToxGroupRoleModerator) {
+        return [OCTGroupModerationTaken outcome:kOCTGroupModerationDropped
+                                         reason:kOCTGroupModerationReasonModerator
+                                          entry:entry
+                                           gone:nil];
+    }
+    OCTGroupModerationOffer *offer = [store offer:entry];
+    return [OCTGroupModerationTaken outcome:offer.outcome reason:nil entry:entry gone:offer.gone];
 }
 
 + (uint64_t)writeAtWithKind:(OCTGroupModerationKind)kind heldAt:(uint64_t)heldAt now:(uint64_t)now
 {
-    return 0;
+    if (kind == OCTGroupModerationKindDeletion || heldAt == 0) {
+        return now;
+    }
+    const uint64_t after = heldAt + 1;
+    return after > now ? after : now;
 }
 
 #pragma mark - What a device does with the entries (sections 6 and 7)
 
 + (BOOL)purgeTakesWithKey:(NSString *)purgeKey at:(uint64_t)at moment:(BOOL)moment author:(NSString *)author time:(uint64_t)time
 {
-    return NO;
+    if (! [OCTGroupModerationUpper(purgeKey) isEqualToString:OCTGroupModerationUpper(author)]) {
+        return NO;
+    }
+    return moment || time <= at;
 }
 
 + (OCTGroupModerationAdmit *)admitsWithStore:(OCTGroupModerationStore *)store
@@ -857,29 +1220,64 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                                         time:(uint64_t)time
                                          now:(uint64_t)now
 {
-    return [OCTGroupModerationAdmit admitted:NO reason:OCTGroupModerationNotYet(36)];
+    if ([what isEqualToString:kOCTGroupModerationWhatDelete]) {
+        return [OCTGroupModerationAdmit admitted:YES reason:nil];
+    }
+    if (anchor && [store deletionOfKey:author anchorKind:anchorKind anchor:anchor]) {
+        return [OCTGroupModerationAdmit admitted:NO reason:kOCTGroupModerationByDeletion];
+    }
+    const BOOL live = [way isEqualToString:kOCTGroupModerationWayLive];
+    const uint64_t moment = live ? now : time;
+    OCTGroupModerationEntry *purge = [store purgeOfKey:author];
+    if (purge && purge.at >= moment) {
+        return [OCTGroupModerationAdmit admitted:NO reason:kOCTGroupModerationByPurge];
+    }
+    OCTGroupModerationEntry *banOrUnban = [store registerOfKey:author];
+    if (banOrUnban && banOrUnban.kind == OCTGroupModerationKindBan && (live || banOrUnban.at < moment)) {
+        return [OCTGroupModerationAdmit admitted:NO reason:kOCTGroupModerationByBan];
+    }
+    return [OCTGroupModerationAdmit admitted:YES reason:nil];
 }
 
 #pragma mark - How the entries travel (section 5)
 
 + (BOOL)sendsStateWithOurRole:(NSInteger)ourRole held:(NSInteger)held peerRole:(NSInteger)peerRole
 {
-    return NO;
+    return [OCTGroupPhoto isManagerRole:ourRole] && held > 0 && peerRole != OCTToxGroupRoleObserver
+           && peerRole != kOCTGroupModerationRoleNone;
 }
 
 + (int64_t)stateDelayMsForDrawMs:(int64_t)drawMs
 {
-    return -1;
+    return OCTGroupModerationDelayMs(OCTGroupModerationMs(kOCTGroupModerationJoinDelaySeconds),
+                                     OCTGroupModerationMs(kOCTGroupModerationJoinJitterSeconds), drawMs);
 }
 
 + (NSArray<NSData *> *)answerPacketsOfEntries:(NSArray<OCTGroupModerationEntry *> *)held
 {
-    return @[];
+    NSArray<OCTGroupModerationEntry *> *sorted = [held sortedArrayUsingSelector:@selector(compare:)];
+    NSMutableArray<NSData *> *out = [NSMutableArray array];
+    NSUInteger start = 0;
+    do {
+        const NSUInteger end = MIN(sorted.count, start + kOCTGroupModerationEntriesPerPacket);
+        const uint8_t flags = end == sorted.count ? kOCTGroupModerationFlagLast : 0;
+        [out addObject:[self entriesPacketWithFlags:flags entries:[sorted subarrayWithRange:NSMakeRange(start, end - start)]]];
+        start = end;
+    } while (start < sorted.count);
+    return [out copy];
 }
 
 + (nullable OCTGroupModerationBanJoin *)banJoinWithOurRole:(NSInteger)ourRole banned:(BOOL)banned peerRole:(NSInteger)peerRole
 {
-    return nil;
+    if (! [OCTGroupPhoto isManagerRole:ourRole] || ! banned
+        || (peerRole != OCTToxGroupRoleUser && peerRole != OCTToxGroupRoleObserver)) {
+        return nil;
+    }
+    if (ourRole == OCTToxGroupRoleFounder) {
+        return [OCTGroupModerationBanJoin afterSeconds:(int64_t)kOCTGroupModerationFounderRemoveSeconds jitterSeconds:0];
+    }
+    return [OCTGroupModerationBanJoin afterSeconds:(int64_t)kOCTGroupModerationRemoveDelaySeconds
+                                     jitterSeconds:(int64_t)kOCTGroupModerationRemoveJitterSeconds];
 }
 
 #pragma mark - Our own device (section 8)
@@ -890,12 +1288,32 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                                                  ourRole:(NSInteger)ourRole
                                                  deleted:(BOOL)deleted
 {
-    return [OCTGroupModerationSelfOutcome new];
+    OCTGroupModerationSelfOutcome *outcome = [OCTGroupModerationSelfOutcome new];
+    if (! ourKey) {
+        return outcome;
+    }
+    NSString *line;
+    if (kick) {
+        line = kOCTGroupModerationLineRemoved;
+    }
+    else {
+        if (! [OCTGroupPhoto isManagerRole:senderRole] || ourRole == OCTToxGroupRoleFounder
+            || (senderRole == OCTToxGroupRoleModerator && ourRole == OCTToxGroupRoleModerator)) {
+            return outcome;
+        }
+        line = kOCTGroupModerationLineBanned;
+    }
+    outcome.leave = YES;
+    outcome.line = line;
+    outcome.joinAgain = [self refusesJoinWithLine:(deleted ? nil : line)] ? kOCTGroupModerationJoinRefused
+                                                                           : kOCTGroupModerationJoinAllowed;
+    outcome.byItself = @NO;
+    return outcome;
 }
 
 + (BOOL)refusesJoinWithLine:(nullable NSString *)line
 {
-    return NO;
+    return [line isEqualToString:kOCTGroupModerationLineBanned];
 }
 
 #pragma mark - The screens (sections 2 and 9)
@@ -904,7 +1322,52 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                                                  ourRole:(NSInteger)ourRole
                                                 messages:(NSArray<OCTGroupModerationSheetMessage *> *)messages
 {
-    return nil;
+    if (! [OCTGroupPhoto isManagerRole:ourRole] || ! connected || messages.count == 0) {
+        return nil;
+    }
+    NSMutableArray<OCTGroupModerationSheetMessage *> *members = [NSMutableArray array];
+    for (OCTGroupModerationSheetMessage *message in messages) {
+        if (message.isPrivate || ! message.named) {
+            return nil;
+        }
+        if (! message.author) {
+            continue;
+        }
+        if (! [self mayModerateWithActor:ourRole target:message.role]) {
+            return nil;
+        }
+        [members addObject:message];
+    }
+    if (members.count == 0) {
+        return nil;
+    }
+    NSMutableArray<NSString *> *authors = [NSMutableArray array];
+    for (OCTGroupModerationSheetMessage *member in members) {
+        NSString *key = OCTGroupModerationUpper(member.author);
+        if (! [authors containsObject:key]) {
+            [authors addObject:key];
+        }
+    }
+    const BOOL one = messages.count == 1;
+    NSMutableArray<NSString *> *boxes = [NSMutableArray array];
+    if (authors.count == 1) {
+        if (one) {
+            [boxes addObject:kOCTGroupModerationBoxReport];
+        }
+        [boxes addObject:kOCTGroupModerationBoxDeleteAll];
+        [boxes addObject:kOCTGroupModerationBoxBan];
+        OCTGroupModerationSheetMessage *first = members.firstObject;
+        if (one && first.listed && first.role == OCTToxGroupRoleUser) {
+            [boxes addObject:kOCTGroupModerationBoxMakeObserver];
+        }
+    }
+    OCTGroupModerationSheet *sheet = [OCTGroupModerationSheet new];
+    sheet.several = ! one;
+    sheet.boxes = boxes;
+    sheet.deletions = (NSInteger)members.count;
+    sheet.own = (NSInteger)(messages.count - members.count);
+    sheet.authors = authors.count == 1 ? authors : @[];
+    return sheet;
 }
 
 + (nullable NSString *)menuWithIsSelf:(BOOL)isSelf
@@ -914,12 +1377,18 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                               ourRole:(NSInteger)ourRole
                            targetRole:(NSInteger)targetRole
 {
-    return nil;
+    if (isSelf || ! [OCTGroupPhoto isManagerRole:ourRole] || ! connected || ! keyKnown) {
+        return nil;
+    }
+    if (! [self mayModerateWithActor:ourRole target:targetRole]) {
+        return nil;
+    }
+    return banned ? kOCTGroupModerationItemUnban : kOCTGroupModerationItemBan;
 }
 
 + (NSInteger)banListRowWithOurRole:(NSInteger)ourRole banned:(NSInteger)banned
 {
-    return 0;
+    return [OCTGroupPhoto isManagerRole:ourRole] && banned > 0 ? banned : 0;
 }
 
 + (nullable NSString *)founderItemWithAdmin:(BOOL)admin
@@ -929,7 +1398,13 @@ static NSString *OCTGroupModerationDeletionSlot(NSString *keyHex, OCTGroupModera
                                      listed:(BOOL)listed
                                  targetRole:(NSInteger)targetRole
 {
-    return nil;
+    if (! admin || ! checked || ourRole != OCTToxGroupRoleModerator) {
+        return nil;
+    }
+    if (isSelf || ! listed || targetRole == OCTToxGroupRoleFounder || targetRole == kOCTGroupModerationRoleNone) {
+        return nil;
+    }
+    return targetRole == OCTToxGroupRoleModerator ? kOCTGroupModerationItemMakeMember : kOCTGroupModerationItemMakeModerator;
 }
 
 @end

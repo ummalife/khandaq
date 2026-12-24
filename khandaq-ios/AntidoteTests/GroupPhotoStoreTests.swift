@@ -207,8 +207,9 @@ final class GroupPhotoStoreTests: XCTestCase {
         // whether they ask not to be shown online (OnlineSeenVectorsTests), 55 since a member's text keeps its author's
         // signature and a row of the history who relayed it (GroupLiveSignatureTests), 56 since a member's file keeps its
         // author's signature its record proved (GroupFileRecordClientTests), 57 since a member keeps when this device
-        // first saw it online (GroupKnownMembersTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 57)
+        // first saw it online (GroupKnownMembersTests), 58 since a row of a group keeps where it stands and a group
+        // with topics the times of its rows (ForumTopicStoreTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 58)
         let chat = try XCTUnwrap(manager.chat(withGroupChatIdHex: chatIdHex), "the group of the profile of schema 51 is gone")
         XCTAssertEqual(chat.uniqueIdentifier, "chat-51")
         XCTAssertEqual(chat.groupPhotoSetAt, 0)

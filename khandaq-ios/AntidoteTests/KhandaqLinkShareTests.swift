@@ -219,6 +219,10 @@ final class KhandaqLinkShareTests: XCTestCase {
         let code = try XCTUnwrap(navigation.topViewController as? QRViewerController)
         code.loadViewIfNeeded()
         XCTAssertEqual(code.codeView.text, link)
+        // KHANDAQ (tester #9700, 24.12.2026): titled by the word of the row that opens it, not as your own code is.
+        XCTAssertEqual(code.title, qr.accessibilityLabel)
+        XCTAssertEqual(code.title, String(localized: "air_dossier_qr"))
+        XCTAssertNotEqual(code.title, String(localized: "qr_screen_title"), "titled My QR code")
     }
 
     func testTheLineOnThePasswordStandsUnderShareLinkWhileTheGroupHasOne() throws {

@@ -4239,6 +4239,147 @@ final class ContactClearHistoryTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (tester #9700, 24.12.2026): the code of a contact's key, opened by the row QR code of their dossier, stood
+ under the title "My QR code", as if the key under it were your own. It is titled by the word of that row, its heading
+ naming whose key it is, in English and in Russian, the tester's language. The chat stands in the app's stack, in a
+ window of the app's scene.
+ */
+final class ContactKeyCodeTests: XCTestCase {
+    private static let key = String(repeating: "1A5A", count: 16)
+
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var savedLanguage: Any?
+    private var savedLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedLanguages = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+    }
+
+    override func tearDown() {
+        closeTheWindow()
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedLanguages, forKey: AppLanguage.systemLanguagesKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    func testTheCodeOfAContactsKeyIsTitledByTheRowThatOpensIt() throws {
+        for language in ["en", "ru"] {
+            AppLanguage.set(language)
+            let (stack, screen) = try chatWithAmina()
+            let row = try openTheQRCode(of: screen, language)
+            XCTAssertTrue(turn { stack.topViewController is QRViewerController && stack.transitionCoordinator == nil },
+                          "\(language): the code did not come")
+            let code = try XCTUnwrap(stack.topViewController as? QRViewerController, language)
+            XCTAssertEqual(code.title, row.accessibilityLabel, "\(language): not the row's word")
+            XCTAssertEqual(code.title, String(localized: "air_dossier_qr"), language)
+            XCTAssertNotEqual(code.title, String(localized: "qr_screen_title"), "\(language): titled as your own code")
+            XCTAssertEqual(code.codeView.text, ContactKeyCodeTests.key, "\(language): not the contact's key")
+            let heading = AirDossierHeadTests.labels(in: code.view)
+                .first { $0.accessibilityIdentifier == "air.qr.heading" }
+            XCTAssertEqual(heading?.text, String(localized: "air_qr_key_heading_format", NameDisplay.isolate("Amina")),
+                           "\(language): the heading does not name whose key it is")
+            closeTheWindow()
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// Opens the dossier by a tap on the title of the chat, then the code by a tap on the dossier's row QR code, as a
+    /// finger gives them; the row.
+    private func openTheQRCode(of screen: ChatPrivateController, _ language: String) throws -> UIControl {
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?
+            .compactMap { $0.customView as? ChatPrivateTitleView }.first, "\(language): the chat has no title")
+        title.sendActions(for: .touchUpInside)
+        let dossier = try XCTUnwrap(firstView(AirDossierView.self, in: screen.view), "\(language): no dossier")
+        dossier.layoutIfNeeded()
+        let row = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.qr", in: dossier),
+                                "\(language): the dossier has no QR code")
+        row.sendActions(for: .touchUpInside)
+        return row
+    }
+
+    /// The chat with Amina in the app's stack, in a window of the app's scene, come whole, in a profile of the test's
+    /// own made from the app's classes (ConversationHintNameTests).
+    private func chatWithAmina() throws -> (KhandaqNavigationController, ChatPrivateController) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("contact-key-code-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = ContactKeyCodeTests.key
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [realmManager, chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let stack = KhandaqNavigationController(rootViewController: screen)
+        window.rootViewController = stack
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        XCTAssertTrue(turn { screen.view.window === window && stack.transitionCoordinator == nil },
+                      "the chat did not come")
+        return (stack, screen)
+    }
+
+    private func closeTheWindow() {
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    }
+
+    /// Turns the main run loop until `done`, ten seconds at most: a run on a busy machine gets its time.
+    private func turn(until done: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(10)
+        while !done() {
+            guard Date() < deadline else {
+                return false
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+        return true
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+}
+
+/**
  KHANDAQ (inbox #80): the line under the field of a conversation named the person whole, as the header does ("Will go
  now: Isa is online" had left two devices of one person, "Isa Windows" and "Isa MacOS", the same "Isa"). Task 19A: it
  says nothing of the person any more, online or not; their presence is the line under the name in the title.

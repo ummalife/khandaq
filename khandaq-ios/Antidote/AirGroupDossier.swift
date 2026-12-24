@@ -1195,10 +1195,12 @@ final class AirGroupDossierController: AirScrollController {
         }
         // KHANDAQ (task 46): the group's link of today (docs/LINKS.md), which a camera, a scanner of the app and the
         // page open alike; the link of before only for a key that makes none.
+        // KHANDAQ (tester #9700, 24.12.2026): titled by the row QR code that opens it, not "My QR code".
         let controller = QRViewerController(theme: theme,
                                             text: groupLink ?? "khandaq:group:\(key)",
                                             heading: String(localized: "air_group_qr_heading_format", NameDisplay.isolate(groupName)),
-                                            subtitle: String(localized: "air_group_qr_subtitle"))
+                                            subtitle: String(localized: "air_group_qr_subtitle"),
+                                            screenTitle: String(localized: "air_dossier_qr"))
         navigationController?.pushViewController(controller, animated: true)
     }
 

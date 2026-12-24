@@ -2625,11 +2625,12 @@ private extension ChatGroupController {
     }
 
     /// KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what the BEGIN of a member's photo or video said of it,
-    /// kept by objcTox as it came: the shape of the original, a poster drawn blurred (in Khandaq Community only after
-    /// Show, as nothing of a file of another member shows there before), the length of a video.
-    func dressBeforeBytes(_ model: ChatGenericFileCellModel, kind: LargeFileRules.TheirFileKind, fileId: String?,
+    /// kept by objcTox as it came or by its row (GRP-28, tailBeforeBytes): the shape of the original, a poster drawn
+    /// blurred (in Khandaq Community only after Show, as nothing of a file of another member shows there before), the
+    /// length of a video.
+    func dressBeforeBytes(_ model: ChatGenericFileCellModel, kind: LargeFileRules.TheirFileKind, file: OCTMessageFile,
                           posterShown: Bool) {
-        guard let tail = beginTailOf(fileId),
+        guard let tail = ChatGroupController.tailBeforeBytes(of: file, kept: beginTailOf),
               tail.kind == (kind == .video ? .video : .photo) else {
             return
         }
@@ -2664,7 +2665,7 @@ private extension ChatGroupController {
                 }
                 // In Khandaq Community nothing of a file of another member shows before its tap (held or gone).
                 let waitsForTap = model.showsOnTap || KhandaqCommunity.fileHold(of: message, in: chat).hidesTransfer
-                dressBeforeBytes(model, kind: kind, fileId: file.groupMsgIdHashHex, posterShown: !waitsForTap)
+                dressBeforeBytes(model, kind: kind, file: file, posterShown: !waitsForTap)
             }
         }
         guard file.fileType == .canceled, !model.notSentAgain else {
@@ -2801,6 +2802,30 @@ private extension ChatGroupController {
             // KHANDAQ (#36): handle-preserving refresh (see refreshVoicePlaybackState).
             fileCell.refreshVoicePlaybackState(theme: theme)
         }
+    }
+}
+
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a member's file is drawn with before
+// its bytes. Internal: its tests call it.
+extension ChatGroupController {
+    /// The tail this run keeps for the file's id (`kept`: objcTox's store, filled as its BEGIN or its record came),
+    /// else the one its row keeps with its author's signature (`OCTMessageFile.fileTail`), read as its record's and
+    /// then kept for the run: a row of the history is drawn with its tail after the app starts again, after a change
+    /// of space and past the 512 tails a run keeps. nil when there is neither, or when the row's does not read by the
+    /// rules of docs/LARGE-FILES.md section 11.3.
+    static func tailBeforeBytes(of file: OCTMessageFile, kept: (String?) -> OCTBeginTail?) -> OCTBeginTail? {
+        let fileIdHex = file.groupMsgIdHashHex
+        if let tail = kept(fileIdHex) {
+            return tail
+        }
+        guard let rowTail = file.fileTail, !rowTail.isEmpty,
+              let idHex = fileIdHex, let fileId = MediaAlbum.bytes(fromHex: idHex),
+              let name = file.fileName,
+              let tail = OCTBeginTail.tail(recordFileId: Data(fileId), name: Data(name.utf8), tail: rowTail) else {
+            return nil
+        }
+        OCTBeginTail.keepTheirs(tail, fileId: idHex)
+        return tail
     }
 }
 

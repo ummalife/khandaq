@@ -19,6 +19,7 @@ import XCTest
  signed ones go, and the member that sent them is not asked again; with no source in the group the row waits, and a
  source that comes asks again. A record of a new member's session is read and waits for a tap, at most 64 a session,
  and the preview of the session fills its row. The members' signing keys are CryptoKit's, made for one run.
+ The row of a signed record keeps its tail and is drawn with it when the run keeps none.
  */
 final class GroupFileRecordClientTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -188,6 +189,37 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat))
         XCTAssertTrue(world.api.isGroupMessageAttributable(row, in: world.bed.chat))
         XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation)
+    }
+
+    // MARK: - Its tail
+
+    /// The row of a record its author signed keeps the record's tail, and is drawn with it when this run keeps no tail
+    /// of its file, as after the app starts again, after a change of space or past the 512 tails a run keeps: its kind,
+    /// its sides, its length and its poster. The tail it gave is then this run's.
+    func testTheRowOfASignedRecordIsDrawnWithItsTailWhenThisRunKeepsNone() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(false, in: world)
+        let poster = try Self.poster()
+        let videoTail = try XCTUnwrap(OCTBeginTail.write(kind: .video, width: 1920, height: 1080, durationMs: 15_000,
+                                                         poster: poster))
+        let file = Self.file(0x31, name: "lesson.mp4", count: Self.chunked, tail: videoTail)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let made = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex]?.messageFile)
+        XCTAssertEqual(made.fileTail, file.tail)
+
+        let tails = try appTails()
+        tails.forgetAll()
+        XCTAssertNil(tails.theirs(fileId: file.idHex))
+        let tail = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: made, kept: { tails.theirs(fileId: $0) }),
+                                 "the row is not drawn with the tail it keeps")
+        XCTAssertEqual(tail.kind, .video)
+        XCTAssertEqual(tail.width, 1920)
+        XCTAssertEqual(tail.height, 1080)
+        XCTAssertEqual(tail.durationMs, 15_000)
+        XCTAssertEqual(tail.poster, poster)
+        XCTAssertNotNil(tails.theirs(fileId: file.idHex), "the tail the row gave is not this run's")
     }
 
     // MARK: - Its bytes
@@ -762,6 +794,23 @@ final class GroupFileRecordClientTests: XCTestCase {
         world.groups.setupHistSyncIfNeeded()
         try XCTUnwrap(world.groups.histSync).sessionWindow = window
         return window
+    }
+
+    /// The tails the app's copy of objcTox keeps in this run (OCTBeginTail), which the app's code reads: the copy of
+    /// this bundle keeps a store of its own.
+    private func appTails() throws -> OCTBeginTail.Type {
+        return try GroupTestBed.appClass("OCTBeginTail", as: OCTBeginTail.Type.self)
+    }
+
+    /// A poster as objcTox makes one from a frame of one colour: a JPEG that is drawn.
+    private static func poster() throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 180), format: format).image { context in
+            UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 320, height: 180))
+        }
+        return try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(frame.cgImage)))
     }
 
     /// This device saw `key` announce `signer` as its signing key in the bed's group a moment ago, as the directory of

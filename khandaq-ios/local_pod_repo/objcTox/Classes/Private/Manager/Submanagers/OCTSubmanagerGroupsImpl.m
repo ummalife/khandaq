@@ -9439,6 +9439,22 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
         return peerId;
     };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sender of a member's file that comes is in the group only as
+    // a peer toxcore has confirmed, one of the list of its members (tox_group_get_peerlist), as the count of its
+    // members and the Android app have them. On the tox queue, as the lookup above.
+    self.fileTransfer.peerConfirmedBlock = ^BOOL (uint32_t groupNumber, uint32_t peerId) {
+        __strong typeof(weakSelf) self = weakSelf;
+        __block BOOL confirmed = NO;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            for (NSDictionary *peer in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
+                if ([peer[@"peerId"] unsignedIntValue] == peerId) {
+                    confirmed = YES;
+                    break;
+                }
+            }
+        }];
+        return confirmed;
+    };
     // KHANDAQ (GRP-28, rules 6 and 7): the row of the history the file of a BEGIN is, when it keeps its author's
     // signature, and whether the BEGIN says what that signature covers. On the main thread, where the Realm is.
     self.fileTransfer.sourcedFileBlock = ^OCTNgcSourcedFile *(uint32_t groupNumber, NSString *msgIdHex,

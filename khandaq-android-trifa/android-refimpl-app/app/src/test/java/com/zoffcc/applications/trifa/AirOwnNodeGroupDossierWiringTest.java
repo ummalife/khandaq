@@ -32,8 +32,9 @@ public class AirOwnNodeGroupDossierWiringTest
         // The poll of an open dossier reads the group again when our node changes (task 19A, PWR-02).
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static String quickLook("))
                               .contains("newStringBuilder().append(AirNetworkActivity.stateNow())"));
-        // KHANDAQ (GRP-19): a group left says so first (GroupSettingsMenuVectorsTest).
-        assertEquals("{if(s.left){returncontext.getString(R.string.group_send_left_group);}"
+        // KHANDAQ (GRP-19): a group left says so first (GroupSettingsMenuVectorsTest), KHANDAQ (GRP-33) in the
+        // words of why we are out of it (GroupModerationWiringTest).
+        assertEquals("{if(s.left){returncontext.getString(s.leftWords);}"
                      + "returnAirConversationModel.nodeOnline(s.ownNode)?headerText(context,s.reach)"
                      + ":context.getString(AirNetworkActivity.titleOf(s.ownNode));}",
                      ChatPinsTest.bare(ChatPinsTest.body(panel, "static String headerLine(")));

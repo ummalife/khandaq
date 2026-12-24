@@ -21,6 +21,9 @@ its own, `02 69`; "written" cases hold the packet, the packets a reader drops, w
 what a text is dated by once it came (and s17 to s21 of "shown").
 Version 9 (task 50, MSG-44, docs/LONG-TEXTS.md 6.1): a text that went whole in chunks (the packets 182) is one message
 with one hash, edited as any other text of ours that reached them (e11).
+Version 10 (task 50, MSG-44, docs/LONG-TEXTS.md 7.6): a text of a group that went as a whole of more than one part has
+no Edit; one that waits for its group changes in place as any other. "whole" cases, a list of their own, so that a
+client reads them once it has the rule; `parts` is how many parts its whole goes or went in.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -40,7 +43,7 @@ KINDS = ("text", "caption", "location", "call")
 STATES = {"person": ("queued", "left", "delivered", "read", "failed"),
           "group": ("queued", "sent", "failed"),
           "saved": ("saved",)}
-EDIT_FACTS = {"chat", "ours", "kind", "state", "groupPrivate", "chunked", "wordsApart", "forwarded", "ageMs"}
+EDIT_FACTS = {"chat", "ours", "kind", "state", "groupPrivate", "chunked", "wordsApart", "forwarded", "ageMs", "parts"}
 HOWS = ("local", "inPlace", "packet")
 HOUR_MS = 60 * 60 * 1000
 WINDOW_MS = 48 * HOUR_MS
@@ -102,6 +105,10 @@ def edit(facts):
     if state == "queued":
         # Nobody has seen it: its words change before it leaves, at any age.
         return {"editable": True, "how": "inPlace"}
+    # Version 10: nor a group's whole of more than one part that went (docs/LONG-TEXTS.md 7.6, rule 1): 0x41 names
+    # one message.
+    if chat == "group" and facts.get("parts", 1) > 1:
+        return no
     # Version 9: a text that went in chunks is edited as any other (docs/LONG-TEXTS.md 6.1, rule 3).
     reached = state in ("delivered", "read") if chat == "person" else state == "sent"
     if not reached or facts["ageMs"] >= WINDOW_MS:
@@ -215,6 +222,24 @@ def forward_cases():
                state="sent", ageMs=hour)
     yield case("f5 the caption of a photo of ours forwarded with it, delivered", chat="person", ours=True,
                kind="caption", state="delivered", ageMs=hour)
+
+
+def whole_cases():
+    """Version 10 (task 50, MSG-44): a text of a group that went as a whole of more than one part, its parts with their
+    map, has no Edit (docs/LONG-TEXTS.md 7.6); one that waits for its group changes in place."""
+    def case(name, editable, how, **facts):
+        return {"name": name, "facts": dict(facts, chat="group", kind="text"),
+                "expect": {"editable": editable, "how": how}}
+
+    hour = HOUR_MS
+    yield case("w1 a long text of ours that went to a group as a whole of three parts", False, None, ours=True,
+               state="sent", parts=3, ageMs=hour)
+    yield case("w2 a long text of ours waiting for its group, three parts: changed in place", True, "inPlace",
+               ours=True, state="queued", parts=3, ageMs=hour)
+    yield case("w3 a text of ours that went to a group as one message", True, "packet", ours=True, state="sent",
+               parts=1, ageMs=hour)
+    yield case("w4 a whole of two parts of a member of the group", False, None, ours=False, state="sent", parts=2,
+               ageMs=hour)
 
 
 def shown(facts):
@@ -405,7 +430,7 @@ def wrong_cases(cases):
             yield "%s: unknown clock or time" % case["name"]
         if clock(facts) != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], json.dumps(clock(facts)))
-    for case in cases["edit"] + cases["forward"]:
+    for case in cases["edit"] + cases["forward"] + cases["whole"]:
         facts = case["facts"]
         if set(facts) - EDIT_FACTS or facts["chat"] not in CHATS or facts["kind"] not in KINDS:
             yield "%s: unknown fact, chat or kind" % case["name"]
@@ -448,7 +473,7 @@ def wrong_cases(cases):
             yield "%s: unknown facts" % case["name"]
         if takes(case["facts"]) != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], takes(case["facts"]))
-    for kind in ("cycle", "clock", "edit", "forward", "shown"):
+    for kind in ("cycle", "clock", "edit", "forward", "whole", "shown"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -463,7 +488,8 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("time_edit_vectors.json"))]
     cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases()),
-             "forward": list(forward_cases()), "shown": list(shown_cases()), "written": written_cases()}
+             "forward": list(forward_cases()), "whole": list(whole_cases()), "shown": list(shown_cases()),
+             "written": written_cases()}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
@@ -486,9 +512,10 @@ def main(argv):
         else:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
-    print("%d cycle, %d clock, %d edit, %d forward, %d shown cases; written: %d packet, %d drops, %d goes, %d takes, "
-          "%d shown" % (tuple(len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "shown"))
-                        + tuple(len(cases["written"][k]) for k in ("packet", "drops", "goes", "takes", "shown"))))
+    counts = (tuple(len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "whole", "shown"))
+              + tuple(len(cases["written"][k]) for k in ("packet", "drops", "goes", "takes", "shown")))
+    print("%d cycle, %d clock, %d edit, %d forward, %d whole, %d shown cases; written: %d packet, %d drops, %d goes, "
+          "%d takes, %d shown" % counts)
     return 0
 
 

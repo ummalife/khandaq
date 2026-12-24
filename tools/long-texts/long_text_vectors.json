@@ -69,6 +69,34 @@
   "assembliesAll": 16,
   "assemblyIdleMs": 60000
  },
+ "group": {
+  "partBytes": 1372,
+  "partFloor": 1029,
+  "mapCountMin": 2,
+  "mapCountMax": 16,
+  "wholeBytesMax": 13660,
+  "mapsPerMember": 8,
+  "mapsPerGroup": 64,
+  "mapWaitMs": 60000,
+  "groupId": "B499661ED89A975A659C72C0357B39D49F9C1CE9C9FECAD568DDEA27BB5DADA2",
+  "members": {
+   "A": {
+    "key": "97A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4",
+    "seed": "0F7ACAAF76CFDA78F78F230F94CE6A9B338ED3A1317BF1A30387CABA85FF820A",
+    "hsk": "EE76F8B204C5D7E9CD997E2B46D69168B6FC9F68A18F237A8C35857643043139"
+   },
+   "B": {
+    "key": "469A6439C5743A4710C668F236966B1E9999E167407F2D2B5EE67F5892C78036",
+    "seed": "37BC2DD54433088DFBEF2D20A489FDF09036306C93C0AB62A34273A481D07180",
+    "hsk": "EB5B923063658DFD401011D7B5A1F93A69B982D6D31D270803BAA5D3A1A5413D"
+   },
+   "C": {
+    "key": "FBAD7A984283392EE29B50E58C5FD2AF459EA6DB974A9E4846E93CE6843C67F2",
+    "seed": "C5193FFDD9A50EDE603941C17EE37E103F8CB997580D519EC352CCF86D844251",
+    "hsk": "ADC3BB47ED5D03C058A608A0C39D9CA17CE8CFA71A9C5B5DBD41A4420D5DE2A8"
+   }
+  }
+ },
  "cases": {
   "cuts": [
    {
@@ -1726,6 +1754,3055 @@
      "BA4B51014E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB307878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
     ],
     "edits": []
+   }
+  ],
+  "groupTexts": [
+   {
+    "name": "t01",
+    "why": "a text of 1372 bytes is one message",
+    "pieces": [
+     [
+      "x",
+      1372
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1372
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t02",
+    "why": "nothing to end at but a character: the room exactly",
+    "pieces": [
+     [
+      "x",
+      1373
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1373
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        1373
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t03",
+    "why": "words: the space stays at the end of its part",
+    "pieces": [
+     [
+      "word ",
+      299
+     ],
+     [
+      "word",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1499
+      ],
+      "parts": [
+       [
+        0,
+        1370
+       ],
+       [
+        1370,
+        1499
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t04",
+    "why": "a paragraph before a later space wins",
+    "pieces": [
+     [
+      "a",
+      1100
+     ],
+     [
+      "\n",
+      1
+     ],
+     [
+      "b ",
+      199
+     ],
+     [
+      "b",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1500
+      ],
+      "parts": [
+       [
+        0,
+        1101
+       ],
+       [
+        1101,
+        1500
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t05",
+    "why": "a paragraph before byte 1030 is not taken: the last space is",
+    "pieces": [
+     [
+      "a",
+      1000
+     ],
+     [
+      "\n",
+      1
+     ],
+     [
+      "b ",
+      249
+     ],
+     [
+      "b",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1500
+      ],
+      "parts": [
+       [
+        0,
+        1371
+       ],
+       [
+        1371,
+        1500
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t06",
+    "why": "a run of white space with a line break stays whole at the end of its part",
+    "pieces": [
+     [
+      "a",
+      1200
+     ],
+     [
+      "\n\n  ",
+      1
+     ],
+     [
+      "c",
+      400
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1604
+      ],
+      "parts": [
+       [
+        0,
+        1204
+       ],
+       [
+        1204,
+        1604
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t07",
+    "why": "a space a mark follows is no end, as the mark would open the next part: the one before",
+    "pieces": [
+     [
+      "a",
+      1100
+     ],
+     [
+      " ",
+      1
+     ],
+     [
+      "b",
+      200
+     ],
+     [
+      " \u0301",
+      1
+     ],
+     [
+      "c",
+      200
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1503
+      ],
+      "parts": [
+       [
+        0,
+        1101
+       ],
+       [
+        1101,
+        1504
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t08",
+    "why": "Chinese, three bytes each: the last whole character",
+    "pieces": [
+     [
+      "一",
+      458
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       458
+      ],
+      "parts": [
+       [
+        0,
+        1371
+       ],
+       [
+        1371,
+        1374
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t09",
+    "why": "emoji of four bytes: a pair is never cut",
+    "pieces": [
+     [
+      "😀",
+      344
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       688
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        1376
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t10",
+    "why": "the two regional indicators of a flag stay together",
+    "pieces": [
+     [
+      "x",
+      1368
+     ],
+     [
+      "\ud83c\uddf7\ud83c\uddfa\ud83c\uddfa\ud83c\uddf8\ud83c\udde9\ud83c\uddea",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1380
+      ],
+      "parts": [
+       [
+        0,
+        1368
+       ],
+       [
+        1368,
+        1392
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t11",
+    "why": "a family joined by ZWJ stays whole",
+    "pieces": [
+     [
+      "x",
+      1360
+     ],
+     [
+      "👨\u200d👩\u200d👧",
+      1
+     ],
+     [
+      "y",
+      20
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1388
+      ],
+      "parts": [
+       [
+        0,
+        1360
+       ],
+       [
+        1360,
+        1398
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t12",
+    "why": "the head stays whole in the first part, which ends after it",
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "word ",
+      299
+     ],
+     [
+      "word",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1562
+      ],
+      "parts": [
+       [
+        0,
+        1368
+       ],
+       [
+        1368,
+        1562
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t13",
+    "why": "a head that leaves no room for the code point after it is the first part alone",
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n[KQ/end]\n",
+    "pieces": [
+     [
+      "😀",
+      400
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       2171
+      ],
+      "parts": [
+       [
+        0,
+        1371
+       ],
+       [
+        1371,
+        2743
+       ],
+       [
+        2743,
+        2971
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t14",
+    "why": "4096 characters of Chinese: one message in nine parts",
+    "pieces": [
+     [
+      "一",
+      4096
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       4096
+      ],
+      "parts": [
+       [
+        0,
+        1371
+       ],
+       [
+        1371,
+        2742
+       ],
+       [
+        2742,
+        4113
+       ],
+       [
+        4113,
+        5484
+       ],
+       [
+        5484,
+        6855
+       ],
+       [
+        6855,
+        8226
+       ],
+       [
+        8226,
+        9597
+       ],
+       [
+        9597,
+        10968
+       ],
+       [
+        10968,
+        12288
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t15",
+    "why": "past 4096 units: two messages of section 2, each in its parts, the space between gone",
+    "head": "[KQ|m|C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4C4:amina;][KQ/m]\n",
+    "pieces": [
+     [
+      "Слово ",
+      999
+     ],
+     [
+      "конец",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       4176
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        2736
+       ],
+       [
+        2736,
+        4100
+       ],
+       [
+        4100,
+        5464
+       ],
+       [
+        5464,
+        6828
+       ],
+       [
+        6828,
+        7586
+       ]
+      ]
+     },
+     {
+      "range": [
+       4177,
+       6084
+      ],
+      "parts": [
+       [
+        0,
+        1364
+       ],
+       [
+        1364,
+        2728
+       ],
+       [
+        2728,
+        3497
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t16",
+    "why": "lines of 1100 bytes: each part a line with its line break",
+    "pieces": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      2
+     ],
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      1
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       3299
+      ],
+      "parts": [
+       [
+        0,
+        1100
+       ],
+       [
+        1100,
+        2200
+       ],
+       [
+        2200,
+        3299
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t17",
+    "why": "a part is never cut shorter than 1030 bytes for a better place",
+    "pieces": [
+     [
+      "a",
+      1000
+     ],
+     [
+      "\n",
+      1
+     ],
+     [
+      "b",
+      500
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1501
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        1501
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t18",
+    "why": "a run of white space longer than the room is cut inside it",
+    "pieces": [
+     [
+      "a",
+      1000
+     ],
+     [
+      " ",
+      600
+     ],
+     [
+      "b",
+      10
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1610
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        1610
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t19",
+    "why": "CR LF stays whole at the end of its part",
+    "pieces": [
+     [
+      "a",
+      1100
+     ],
+     [
+      "\r\n",
+      1
+     ],
+     [
+      "b",
+      400
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1502
+      ],
+      "parts": [
+       [
+        0,
+        1102
+       ],
+       [
+        1102,
+        1502
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t20",
+    "why": "a head of 1372 bytes or more is cut as the words are",
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n[KQ/end]\n",
+    "pieces": [
+     [
+      "w",
+      200
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1600
+      ],
+      "parts": [
+       [
+        0,
+        1372
+       ],
+       [
+        1372,
+        1600
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t21",
+    "why": "in a topic a part holds 1348 bytes: its block takes 24 of the 1372",
+    "topic": "91afa260d5159acd",
+    "pieces": [
+     [
+      "x",
+      1400
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1400
+      ],
+      "parts": [
+       [
+        0,
+        1348
+       ],
+       [
+        1348,
+        1400
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t22",
+    "why": "in a topic a message of 1348 bytes is one message",
+    "topic": "91afa260d5159acd",
+    "pieces": [
+     [
+      "x",
+      1348
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1348
+      ],
+      "parts": [
+       [
+        0,
+        1348
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "t23",
+    "why": "in a topic the last space within 1348 bytes ends the part",
+    "topic": "91afa260d5159acd",
+    "pieces": [
+     [
+      "word ",
+      280
+     ]
+    ],
+    "messages": [
+     {
+      "range": [
+       0,
+       1400
+      ],
+      "parts": [
+       [
+        0,
+        1345
+       ],
+       [
+        1345,
+        1400
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "mapWrites": [
+   {
+    "name": "m01",
+    "why": "a whole of three short parts",
+    "author": "A",
+    "parts": [
+     [
+      "Peace be ",
+      1
+     ],
+     [
+      "upon you ",
+      1
+     ],
+     [
+      "all",
+      1
+     ]
+    ],
+    "preimage": "4B512D57484F4C452D31B499661ED89A975A659C72C0357B39D49F9C1CE9C9FECAD568DDEA27BB5DADA297A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D40003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+   },
+   {
+    "name": "m02",
+    "why": "a part of 1372 bytes and one of 1",
+    "author": "B",
+    "parts": [
+     [
+      "x",
+      1372
+     ],
+     [
+      "y",
+      1
+     ]
+    ],
+    "preimage": "4B512D57484F4C452D31B499661ED89A975A659C72C0357B39D49F9C1CE9C9FECAD568DDEA27BB5DADA2469A6439C5743A4710C668F236966B1E9999E167407F2D2B5EE67F5892C780360002055C00011BF10DEB9CE7AFA277DCBDC9EB88F7E17887382B25FF65A6AD33E7AFCCB040B9",
+    "packet": "667788113435026E0002055C00011BF10DEB9CE7AFA277DCBDC9EB88F7E17887382B25FF65A6AD33E7AFCCB040B9254480649CDBE55C67BCCB79B4411D087B633BD8546C17A32FCC7FC8E13D342782AA0982EC3DEDFCF019D572189C8C51C8CEF09ABFA6A2D094AEDB826DACEC03"
+   },
+   {
+    "name": "m03",
+    "why": "sixteen parts, the most",
+    "author": "A",
+    "parts": [
+     [
+      "0",
+      800
+     ],
+     [
+      "1",
+      800
+     ],
+     [
+      "2",
+      800
+     ],
+     [
+      "3",
+      800
+     ],
+     [
+      "4",
+      800
+     ],
+     [
+      "5",
+      800
+     ],
+     [
+      "6",
+      800
+     ],
+     [
+      "7",
+      800
+     ],
+     [
+      "8",
+      800
+     ],
+     [
+      "9",
+      800
+     ],
+     [
+      "a",
+      800
+     ],
+     [
+      "b",
+      800
+     ],
+     [
+      "c",
+      800
+     ],
+     [
+      "d",
+      800
+     ],
+     [
+      "e",
+      800
+     ],
+     [
+      "f",
+      800
+     ]
+    ],
+    "preimage": "4B512D57484F4C452D31B499661ED89A975A659C72C0357B39D49F9C1CE9C9FECAD568DDEA27BB5DADA297A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D40010032003200320032003200320032003200320032003200320032003200320032065F4EA5EA55B081C9B1FD4832E7CA2931C9A204EC6A8E85A8C95083D39E88C7E",
+    "packet": "667788113435026E0010032003200320032003200320032003200320032003200320032003200320032065F4EA5EA55B081C9B1FD4832E7CA2931C9A204EC6A8E85A8C95083D39E88C7E5497827EF4505E4FA18B823454F7A3A776812171504E8610767EDE22ABE588D060BD202AB3346C5F32FF2F88627A357E73AE3258BC22C44140EE1E31B21FB70E"
+   }
+  ],
+  "mapReads": [
+   {
+    "name": "p01",
+    "why": "a map",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": {
+     "lengths": [
+      9,
+      9,
+      3
+     ],
+     "sha": "C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154"
+    },
+    "verifies": true
+   },
+   {
+    "name": "p02",
+    "why": "a signature that does not verify",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0205",
+    "reads": {
+     "lengths": [
+      9,
+      9,
+      3
+     ],
+     "sha": "C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154"
+    },
+    "verifies": false
+   },
+   {
+    "name": "p03",
+    "why": "signed with the key of another member",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE281546BE0AD8B36000183BC2C0F6DDC3AD1578B57E0019605B757466D4C67D919D1044EF3B7EAFE525FC067EE85B6ACE7BE5B532F0D9C4649169E6A5E1A909CE7CA09",
+    "reads": {
+     "lengths": [
+      9,
+      9,
+      3
+     ],
+     "sha": "C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154"
+    },
+    "verifies": false
+   },
+   {
+    "name": "p04",
+    "why": "a count of none",
+    "packet": "667788113435026E0000C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p05",
+    "why": "a count of one: a message of its own needs no map",
+    "packet": "667788113435026E00010009C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p06",
+    "why": "a count of seventeen",
+    "packet": "667788113435026E001100090009000900090009000900090009000900090009000900090009000900090009C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p07",
+    "why": "a part of no bytes",
+    "packet": "667788113435026E0003000900000003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p08",
+    "why": "a part longer than a message of the group",
+    "packet": "667788113435026E00030009055D0003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p09",
+    "why": "parts that add up to 13660 bytes, the most",
+    "packet": "667788113435026E000A055C055C055C055C055C055C055C055C055C0520C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": {
+     "lengths": [
+      1372,
+      1372,
+      1372,
+      1372,
+      1372,
+      1372,
+      1372,
+      1372,
+      1372,
+      1312
+     ],
+     "sha": "C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154"
+    },
+    "verifies": false
+   },
+   {
+    "name": "p10",
+    "why": "parts that add up to more than 13660 bytes",
+    "packet": "667788113435026E000A055C055C055C055C055C055C055C055C055C0521C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p11",
+    "why": "a flag",
+    "packet": "667788113435026E0103000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p12",
+    "why": "one byte short",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA02",
+    "reads": null
+   },
+   {
+    "name": "p13",
+    "why": "one byte more",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020400",
+    "reads": null
+   },
+   {
+    "name": "p14",
+    "why": "a count that says more than the packet holds",
+    "packet": "667788113435026E0004000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   },
+   {
+    "name": "p15",
+    "why": "version 1",
+    "packet": "667788113435016E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "reads": null
+   }
+  ],
+  "relayedWrites": [
+   {
+    "name": "u01",
+    "why": "the map of m01 as the history serves it",
+    "map": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204",
+    "author": "A",
+    "ids": [
+     "00000001",
+     "00000002",
+     "00000003"
+    ],
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+   }
+  ],
+  "relayedReads": [
+   {
+    "name": "q01",
+    "why": "the map, its author's key and the ids of its parts",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003",
+    "reads": {
+     "lengths": [
+      9,
+      9,
+      3
+     ],
+     "author": "97A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4",
+     "ids": [
+      "00000001",
+      "00000002",
+      "00000003"
+     ]
+    }
+   },
+   {
+    "name": "q02",
+    "why": "an id short",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D40000000100000002000000",
+    "reads": null
+   },
+   {
+    "name": "q03",
+    "why": "no ids",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4",
+    "reads": null
+   },
+   {
+    "name": "q04",
+    "why": "an id more",
+    "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D400000001000000020000000300000009",
+    "reads": null
+   },
+   {
+    "name": "q05",
+    "why": "its map is not one",
+    "packet": "667788113435026E0103000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003",
+    "reads": null
+   }
+  ],
+  "wholeRuns": [
+   {
+    "name": "j01",
+    "why": "a map and its parts: one whole, one notification",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j02",
+    "why": "another member's text between the parts is a message of its own",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "B",
+      "id": "0000000b",
+      "words": "Salam"
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     },
+     {
+      "from": "B",
+      "ids": [
+       "0000000b"
+      ],
+      "words": "Salam"
+     }
+    ],
+    "notified": [
+     {
+      "at": 2,
+      "ids": [
+       "0000000b"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j03",
+    "why": "another text of the author between the parts ends the map",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000009",
+      "words": "ok"
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000009"
+      ],
+      "words": "ok"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 2,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "00000009"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j04",
+    "why": "a text of the author written before the map and held by the group comes after it",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000007",
+      "words": "Hi"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000007"
+      ],
+      "words": "Hi"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 1,
+      "ids": [
+       "00000007"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j05",
+    "why": "parts whose hash is not the map's are messages of their own",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace to "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace to "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j06",
+    "why": "a map waits 60 s at most, its first part notified then",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 60001,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 60002,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 60000,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 60001,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 60002,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j07",
+    "why": "two maps, then the parts of both",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000200090009DC0728AF98CC7E0D5AD10D16289FD17E3F0D836A66693FDB3913097474FC62C0768AC92F41B3A56F4C975DB2043E5885AE64B423216D9305BA9C5B86F5C85BC8D5BB00DC26FFB5C419BE1E1B3AE3396EACBD23A218595A30D26C8DB91EF5260D"
+     },
+     {
+      "at": 1,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000200070005403D88BA07EB3B5C28CEED6DF3BBAB3D9E151A140AF1172A354008BE02CCDEFD8B5344EE63FE2286B28E2F59E102E0048595D821A41AA667C9F7D820EE52F8ED8F050CF7D7FB6E68F546F601E686ECBA716955F101ADFA0992B14897656D8E02"
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "Second "
+     },
+     {
+      "at": 5,
+      "kind": "text",
+      "from": "A",
+      "id": "00000004",
+      "words": "whole"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002"
+      ],
+      "words": "Peace be upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003",
+       "00000004"
+      ],
+      "words": "Second whole"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002"
+      ]
+     },
+     {
+      "at": 5,
+      "ids": [
+       "00000003",
+       "00000004"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j08",
+    "why": "parts with no map, as a client before this version sends them",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 0,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 1,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j09",
+    "why": "a map takes only its author's texts",
+    "known": [
+     "A",
+     "B"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "B",
+      "id": "0000000b",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "B",
+      "id": "0000000c",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "B",
+      "id": "0000000d",
+      "words": "all"
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 5,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 6,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "B",
+      "ids": [
+       "0000000b"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "B",
+      "ids": [
+       "0000000c"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "B",
+      "ids": [
+       "0000000d"
+      ],
+      "words": "all"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 1,
+      "ids": [
+       "0000000b"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "0000000c"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "0000000d"
+      ]
+     },
+     {
+      "at": 6,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j10",
+    "why": "a map signed with another member's key is dropped",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE281546BE0AD8B36000183BC2C0F6DDC3AD1578B57E0019605B757466D4C67D919D1044EF3B7EAFE525FC067EE85B6ACE7BE5B532F0D9C4649169E6A5E1A909CE7CA09"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 1,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j11",
+    "why": "a map of a member whose key is not known here is taken unchecked",
+    "known": [],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j12",
+    "why": "two parts with the same words: no copy by the words alone",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E00030006000600038B24B209956BB9EB6AA75E82CFE33DA1EB786A396BF8DF9F612342D879B4BA4566A4F70510BACD32CBDDC407F87562737463F9484EE736F880BD4F447BCDE4331CE83DE67404363A1803D81F6AADAB7365972F93E24EE51CAB122FA7A6605C01"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "la la "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "la la "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "end"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "la la la la end"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j13",
+    "why": "a copy of a part, its id and its words, is dropped and taken by no map",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 4,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j14",
+    "why": "a ninth map of one member pushes out their first",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000200020002AC2EB438167478F78ADFED22FCB34CAF283EFE45B77E515DEDB71DD6054DCEA85BB3F238239649BAAF03381DCE4EE8D88933EB232D8C32FC059D56D4864CE321BC5091D0DE4CA687F6BE1ACFF6CAD27C93BFB2ADAF264507428AF4693BDB2000"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Xa"
+     },
+     {
+      "at": 2,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000A00011BB7C83C75A49864E2D333EFCA019891A7091A45F0CE9B41E75D50A258CA0292E5C572EE3EAFF5C639DECD205F4390D34EC12EB839E5D49A7993CC83800120A064FE9E0F846821EEB7A1468DEB3D46558E06FB82938E01DCA14A60A3E6E58D00"
+     },
+     {
+      "at": 3,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000B0001F06C1C8ECDFDB9FFDFE974BBCF9DE7C454D363091F78C7E2A20C7B24A12D6B810965BC3B21D7922543DCBC5AFB80CD98AD36EE09488951E5005AD15DB4B81686BE284648062C1710C2C3FF6F5A41BB534052EE372BDC80B51A9C50288F273701"
+     },
+     {
+      "at": 4,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000C00010E6305695CED535A19C75B519E017C0AB310D15603B504A0E7587672B186D268D730A9C59CB758995AFBB6EB20CA51E3117E630520126D9B6E2BE731A198C0D4D07EA06E45B6F5D2863A0E2EA2FA175B92F1136F141A9D3636BD320B24F85F0A"
+     },
+     {
+      "at": 5,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000D00013DC8DA686A7B092DAD14268C408B9EC65607B3D67E746F2E6D6AF83CF71383BE5473D7C84FB5279B89D373F57A97E9A11CCDDA9BB7A9B9757D42AE9D533E812279053E7435F51C1CEC70B2B6339FC7EA296AEE9951AE0FC8A647E05C4B90A40E"
+     },
+     {
+      "at": 6,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000E0001D1F65D24E8ACFF1C87ABEA3C3070BDEAB24059C7CA6D91E8428B0215164313C3636BBB5CE43CC885817841CFE5BA8AA8E547E41D02531817FF92F5DC52F8ED7C3C9BC0FE5B921B010AD28999CB6DF565EAC34523C18524F09E70357BA85A7501"
+     },
+     {
+      "at": 7,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002000F000107CD99EC69C6D86742600613B095E3BC7002835E45B41B69A6479B64FE407084447FB091378B56B5619B89DD3D9A70B5116A9D94FDF3ECE613C2628B4342E2A102F68F3656C415E670739A7C472652DBCCB062B11082C43C8750164648A66D0C"
+     },
+     {
+      "at": 8,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000200100001074498F3110DD186B48E41C32B1E930E65203B729E45D0093280973C8DC7CA938E3D7D00E93CF226D932A96124E13261D242854E6B005698707C188E121149D10738939D64BA0F71198E6427D636ED9FC1D355BE2FEAC739C1F9594743D64B09"
+     },
+     {
+      "at": 9,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0002001100014874E15FDF6470BA2D8C394D5B59ADAEC131FF4813768D640251EF418C145DB1E462687827C4494754B0DDB6440A4E2671FD4F77E5C137F2F713026B504584A454BBC98C97F60D85CED76FA2E28AC296872169286C44F38C462B425B57348407"
+     },
+     {
+      "at": 10,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "Xb"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Xa"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "Xb"
+     }
+    ],
+    "notified": [
+     {
+      "at": 9,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 10,
+      "ids": [
+       "00000002"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j15",
+    "why": "a delete for everyone of any part takes the whole",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     },
+     {
+      "at": 4,
+      "kind": "delete",
+      "from": "A",
+      "id": "00000002"
+     }
+    ],
+    "shown": [],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j16",
+    "why": "an edit of a part makes the parts messages of their own again",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     },
+     {
+      "at": 4,
+      "kind": "edit",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace to "
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace to "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j17",
+    "why": "a map of one part is dropped",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E000100091ECBFF673E860D57841499D9AF5166EB93E15BCD0AF99A96FB242773539A0780D08091531E88E3B58154D331112E19751C8D84044C5E0CF18035FB150F02D3F7E735A2FB41813972B08E8FE8BFFF73F1F53E3198551F1A9232636BA72248680D"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     }
+    ],
+    "notified": [
+     {
+      "at": 1,
+      "ids": [
+       "00000001"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j18",
+    "why": "parts in a topic each open with its block: one whole in that topic",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "[KQ|t|91afa260d5159acd]\nupon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "[KQ|t|91afa260d5159acd]\nall"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j19",
+    "why": "a part in another topic ends the map: messages of their own",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "[KQ|t|5d9a2b7c41e08f36]\nupon you "
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "[KQ|t|91afa260d5159acd]\nall"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "[KQ|t|5d9a2b7c41e08f36]\nupon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "[KQ|t|91afa260d5159acd]\nall"
+     }
+    ],
+    "notified": [
+     {
+      "at": 2,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 3,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "h01",
+    "why": "a map of the history, then its rows with another's between: one whole, no notification",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "B",
+      "id": "00000015",
+      "words": "x"
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 4,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     },
+     {
+      "from": "B",
+      "ids": [
+       "00000015"
+      ],
+      "words": "x"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h02",
+    "why": "rows that came live with no map are one whole once the history's map comes",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     },
+     {
+      "at": 3,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001",
+       "00000002",
+       "00000003"
+      ],
+      "words": "Peace be upon you all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 0,
+      "ids": [
+       "00000001"
+      ]
+     },
+     {
+      "at": 1,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 2,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "h03",
+    "why": "a map of the history whose author's key is not known here is dropped",
+    "known": [],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h04",
+    "why": "a map of the history signed with another member's key is dropped",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE281546BE0AD8B36000183BC2C0F6DDC3AD1578B57E0019605B757466D4C67D919D1044EF3B7EAFE525FC067EE85B6ACE7BE5B532F0D9C4649169E6A5E1A909CE7CA0997A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h05",
+    "why": "a map of the history makes no whole of another member's rows",
+    "known": [
+     "A",
+     "B"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "B",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "B",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "B",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "B",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "B",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "B",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h06",
+    "why": "a row of another length makes no whole",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon all"
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon all"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h07",
+    "why": "a map of the history waits 60 s for its rows",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 60000,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "Peace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": []
+   },
+   {
+    "name": "h08",
+    "why": "a map of the history puts together no rows of two topics",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "relayed",
+      "from": "C",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA020497A504BA66F23479B73155AFE6561634EFA45DDCB2897EAC0A977FE6373E54D4000000010000000200000003"
+     },
+     {
+      "at": 1,
+      "kind": "history",
+      "from": "A",
+      "id": "00000001",
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be "
+     },
+     {
+      "at": 2,
+      "kind": "history",
+      "from": "A",
+      "id": "00000002",
+      "words": "[KQ|t|5d9a2b7c41e08f36]\nupon you "
+     },
+     {
+      "at": 3,
+      "kind": "history",
+      "from": "A",
+      "id": "00000003",
+      "words": "[KQ|t|91afa260d5159acd]\nall"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000001"
+      ],
+      "words": "[KQ|t|91afa260d5159acd]\nPeace be "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "[KQ|t|5d9a2b7c41e08f36]\nupon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "[KQ|t|91afa260d5159acd]\nall"
+     }
+    ],
+    "notified": []
+   }
+  ],
+  "wholeSearch": [
+   {
+    "name": "s01",
+    "why": "a word across a cut is found",
+    "parts": [
+     "Peace be up",
+     "on you all"
+    ],
+    "query": "upon",
+    "found": true
+   },
+   {
+    "name": "s02",
+    "why": "a word in a later part finds the whole",
+    "parts": [
+     "Peace be ",
+     "upon you all"
+    ],
+    "query": "ALL",
+    "found": true
+   },
+   {
+    "name": "s03",
+    "why": "a word in no part",
+    "parts": [
+     "Peace be ",
+     "upon you all"
+    ],
+    "query": "salam",
+    "found": false
    }
   ]
  }

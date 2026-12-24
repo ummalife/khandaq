@@ -21,7 +21,10 @@ phone stands over their picture is its caption all the same (section 2.4.4). Ver
 a text that went whole in chunks is edited as any other text of ours that reached them, and the words of an edit of a
 text to a person hold 4096 characters, its header not counted, by the packet or in place (section 3.1, rules 3 and 4).
 Past 1300 bytes the packet 186 goes as its version 2, in up to 16 packets: that change on the wire is
-docs/LONG-TEXTS.md's (section 6), which a client before it drops.
+docs/LONG-TEXTS.md's (section 6), which a client before it drops. Version 10, 24.12.2026 (task 50, MSG-44): a text of
+a group that went as a whole of more than one part, its parts with their map (docs/LONG-TEXTS.md section 7), has no
+Edit (section 3.1, rules 4 and 5, the `whole` cases); one that went as one message is edited as before, and one that
+waits for its group changes in place as any other (3).
 
 | File | What |
 |---|---|
@@ -33,6 +36,7 @@ docs/LONG-TEXTS.md's (section 6), which a client before it drops.
 | `tools/message-time-edit/time_edit_vectors.json` `written` | version 6: the packet `02 69`, when it goes, which text it names and what it dates (section 2.5) |
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "late" | version 8: a person's caption a phone stands over their picture (section 2.4.4, rule 4) |
 | `tools/long-texts/long_text_vectors.json` `editWrites`, `editReads`, `counter` | version 9: the packets 186 of an edit past 1300 bytes and the counter of an edit (docs/LONG-TEXTS.md sections 3 and 6); `python3 -I tools/long-texts/build_long_text_vectors.py --check` checks them |
+| `tools/message-time-edit/time_edit_vectors.json` `whole` | version 10: a text of a group that went as a whole of more than one part has no Edit, one that waits changes in place; `parts` the count of its parts (section 3.1, rule 5) |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -349,9 +353,11 @@ The menu of a message offers Edit (docs/MESSAGE-MENU.md, 2.1) exactly when this 
    person or the group is away. To a person its words hold 4096 characters, the header of a reply not counted (version
    9, docs/LONG-TEXTS.md 6.1): up to 1300 bytes the packet 186 of version 1, longer its version 2 (docs/LONG-TEXTS.md
    6.2); in a group at most 1300 bytes, the packet 0x41. A long text that went whole in chunks (docs/LONG-TEXTS.md
-   section 4) is one message with one hash and is edited as any other (version 9; before, it had no Edit).
+   section 4) is one message with one hash and is edited as any other (version 9; before, it had no Edit). A text of
+   a group that went as a whole of more than one part (docs/LONG-TEXTS.md 7.6) has none (5, version 10).
 5. **Anything else, no Edit:** a text that left without a receipt yet (one check), a text the network refused (it has
-   Retry and Delete), someone else's message.
+   Retry and Delete), someone else's message, and a group's whole of more than one part (version 10): 0x41 names one
+   message, so a client before docs/LONG-TEXTS.md version 2 would put the new words of one part in place of its own.
 
 Why a text that left without a receipt waits for it: an edit packet sent then may reach the person before the text
 itself does (both wait for them; the text goes again when they come back), and an edit that finds no message is

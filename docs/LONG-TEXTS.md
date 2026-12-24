@@ -5,7 +5,11 @@ clients do, with the coordinator's decisions of 24.12.2026: a text sent to a per
 message holds up to **4096 characters counted in UTF-16 code units**, as Java's `String`, Foundation's `NSString` and
 Qt's `QString` count them; a longer text goes on by itself as further messages of up to 4096 each. Saved Messages
 follow the same rule. This version is the rule of the cut and of the counter for every chat, and what a text to a
-person and its edit carry on the wire. A group keeps its parts of today until version 2 (section 7).
+person and its edit carry on the wire. Version 2, 24.12.2026 (stage 2 of task 50), written against master
+`3beb9ce63` with the coordinator's decisions of the same day: a group's text follows the cut and the counter too, and
+a message of it longer than a message of the group holds goes as its parts with their map before them, which a client
+of this version shows as one message, one notification and one unread, and a client before it as the parts
+(section 7).
 
 | File | What |
 |---|---|
@@ -84,7 +88,8 @@ Indic conjunct), which only moves a cut of kind 4 a little earlier.
 
 ## 3. The counter
 
-The counter under the field of a chat with a person, of Saved Messages and of the comment of a forward:
+The counter under the field of a chat with a person, of a group (since version 2, its edit in 7.7), of Saved Messages
+and of the comment of a forward:
 
 1. It counts the words of the field in units. The header of a reply is not in the field and is not counted.
 2. It says nothing while more than 409 units are left (shown once the left units, times 10, are fewer than 4096).
@@ -204,7 +209,7 @@ rule 2): it changes this device only.
    (6.2), in up to 16 packets. One longer than those can carry, 21296 bytes, is refused as too long.
 3. A text that went in chunks is one row with one hash: it is edited as any other text of ours that reached them
    (docs/MESSAGE-TIME-AND-EDITS.md 3.1, rule 4, its version 9).
-4. In a group an edit stays as today (0x41, 1300 bytes) until version 2 of this document.
+4. In a group an edit is 7.6's: 0x41 of up to 1300 bytes, and none of a whole of more than one part.
 
 ### 6.2 The packet 186, version 2
 
@@ -242,8 +247,176 @@ bytes reaches every client, a text that went in chunks included.
 
 ## 7. A group
 
-Unchanged in version 1: a group text goes as messages of up to 1372 bytes and its counter counts bytes. Version 2 of
-this document gives groups the rule of section 2 and its counter.
+Version 2. Before it every client sent a group's text as messages of up to 1372 bytes, each a row, a notification and
+an unread, and its counter counted bytes (section 1).
+
+### 7.1 How a text goes
+
+A text to a group is cut by section 2: its head (the header of a reply, the header lines of a forward and the mention
+block) stays in the first message and is counted in none. Each message goes as one of these (`groupTexts` in the
+vectors):
+
+1. **One:** at most `r` bytes with its head: one message of the group, as before. `r`, the room of a message, is
+   1372 bytes, the most a message of the group holds, and 1348 in a topic (docs/DESIGN-group-topics.md 12.2), whose
+   block takes 24 of them.
+2. **Parts:** longer: its **map**, the packet `02 6E` (7.3), and right after it its **parts** (7.2), each a message of
+   the group, in their order. Between the map and the last part its author sends no other text to the group.
+
+Each part goes with what every text of the group goes with (`02 51`, `02 69` when it goes more than 10 s after it was
+written, `02 68` under a timer, docs/MESSAGE-TIME-AND-EDITS.md 2.5 and docs/AUTO-DELETE.md 4), but the push wake goes
+once, with the first part. The messages of one text go one after the other.
+
+In a topic every part opens with the topic's block, as every message of a topic does
+(docs/DESIGN-group-topics.md 12.2, rule 2). The block is no part of the message here: the message, its parts, their
+lengths and their hash (7.3) are its words without it, and a whole is in the topic of its first part (7.4).
+
+The head stays whole in the first part when it holds fewer than `r` bytes. A sender leaves out the mention block when
+the head would hold `r` bytes or more with it, its mentions then being the `@` names of the words alone, as Android
+does; a head that still holds `r` bytes or more is cut as the words are (7.2, with `h` 0).
+
+The author's own log shows the message as one from when it is sent (7.4). Waiting for the group
+(docs/MESSAGE-TIME-AND-EDITS.md 2.5) it waits whole, and when it goes, it goes as above: its parts cut from its words
+as they are then, the map right before the first.
+When toxcore refuses a part, the text stops there as before: the parts that went stay in the log as messages of their
+own, and the field takes the words from that part on.
+
+### 7.2 The parts
+
+A part starts where the one before it ended, the first at the start of the message, and the last ends at its end.
+Where a part starts at the byte `a` of the message's UTF-8 and more than `r` bytes are left (7.1), it ends at the
+last place `q` between two code points of the first kind below that has one in the end of its room,
+`a + 1029 < q <= a + r`, and in the first part after the head, `q > h` (`h` the bytes of the head, 0 for a head of
+`r` bytes or more):
+
+1. **A paragraph:** `q` ends a run of white space (the line breaks and spaces of 2.1) that holds a line break.
+2. **A space:** `q` ends a run of white space.
+3. **A whole character:** `q` lies between two grapheme clusters (2.2).
+4. **Otherwise** any `q`. When there is none, the first part is the head alone.
+
+A run of white space ends at `q` when the code point before `q` is white space and the one at `q` is neither white
+space nor one that belongs to the one before it (2.1, rule 5). So the parts put together are the message byte for
+byte, the white space of a cut ends the part before it, and a part starts with white space only after a cut of kind 3
+or 4. A part is never cut shorter than 1030 bytes for a better place, so a message of 4096 units, at most 12288 bytes
+and a head of fewer than 1372, goes in at most 14 parts.
+
+### 7.3 The map, 02 6E
+
+The map goes to the group as a custom packet of its own, lossless:
+
+| Bytes | What |
+|---|---|
+| 0 to 5 | `66 77 88 11 34 35`, the magic of the group's packets |
+| 6 | 2 |
+| 7 | `6E` |
+| 8 | flags: 0 |
+| 9 | N, the count of parts, 2 to 16 |
+| 10 to 9 + 2N | the bytes of each part, in their order, u16 big-endian |
+| 32 bytes | SHA-256 of the parts put together |
+| 64 bytes | the author's signature |
+
+106 + 2N bytes. The signature is Ed25519, by the author's history-signing key of the group
+(DESIGN-ngc-signed-history-sync.md 4.1, the key of `02 51` and `02 02`), over
+
+```
+"KQ-WHOLE-1" || group_id(32) || author_pub(32) || the bytes 8 to 41 + 2N of the map
+```
+
+`group_id` being the group's chat id and `author_pub` the author's key in the group, as in the pre-image of `02 02`.
+
+A receiver drops a map:
+
+1. not of 106 + 2N bytes; with a flag; with a count below 2 or above 16; with a part of 0 bytes or of more than 1372;
+   or with parts of more than 13660 bytes in all (4096 units of three bytes each and a head of 1372);
+2. when it knows the author's history-signing key and the signature does not verify with it.
+
+It takes a map whose author's key it does not know yet unchecked: the group's connection says who sent it, as it says
+who sent a text.
+
+### 7.4 A receiver
+
+A receiver of this version keeps the maps that wait for their parts in the order they came: at most 8 of one member and
+64 of a group, a new one pushing out the one that came first, each for 60 s from when it came. A text of a member to
+the group (a private message is none, and neither is a copy of a text here, which is dropped as before):
+
+1. when no map of theirs waits, is a message of its own;
+2. is the next part of their first map that waits when its UTF-8 has that part's length, the block of a topic it
+   opens with (docs/DESIGN-group-topics.md 12.2, rule 4) not counted, and, after the first part, it opens with the
+   block the first part opened with, or with none as that one did; where it would be the first part, a text of
+   another length is a message of its own and the map waits on;
+3. otherwise ends that map, and is tried by 2 against their next map that waits.
+
+A map that ends, pushed out, past its 60 s or by 3, gives the texts it took back as messages of their own. When a map
+has all its parts they are a **whole** when the SHA-256 of them put together, without their blocks, is the map's, and
+messages of their own otherwise.
+
+A whole is one message. Its words are the block of its first part, when it has one, and its parts put together
+without theirs (each part was cut between two code points, so they are UTF-8). It stands where its first part
+stands, its head read from it as from any message, with one notification, one unread and one mark of a mention of
+us. Its parts stay rows of their own, each with its id, its signature (`02 51`), its receipt, its end under a timer
+and its tombstone, as every text of a group keeps them; but the first stands for the whole in the log, the chat
+list, the count of unread and the search, and the others stand nowhere.
+
+A text a map takes waits for its notification until the whole is made, 60 s at most, and a whole notifies once; texts
+a map gives back notify then, each as a message of its own. The checks that take a text for a copy by its words alone,
+without its id (iOS has two, of 15 and 45 s), pass a text that a waiting map takes as its next part: two parts of a
+whole may hold the same words. A copy by its id is dropped as before, and no map takes it.
+
+**The search** (docs/CHAT-SEARCH.md, and the search of all chats) looks in a whole's words as in one text: a word in
+any of its parts finds the whole, and so does a word a cut went through; the whole is found once.
+
+### 7.5 The history
+
+A member that serves the history of a group (DESIGN-ngc-signed-history-sync.md 4.3, docs/DESIGN-history-new-members.md)
+sends, before the first part of a whole it serves and on the same private path, the private packet `02 6E`: the
+whole's map as its author sent it, the author's key (32 bytes) and the message id of each part in their order (4 bytes
+each), 138 + 6N bytes. It sends one only for a whole whose every part it holds, and serves the parts as before.
+
+A member that gets one drops it when its map is to be dropped by 7.3 rule 1, when it does not know the author's
+history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group and each for
+60 s, until it holds a text of that author under each of its ids, live or of the history; then those texts are a whole
+when they open with one block or with none, and their lengths and the SHA-256 of them put together, without their
+blocks, are the map's; texts of a whole already never are. A whole made so notifies nothing, and its parts after
+the first count as unread no more. So the parts of a whole whose map did not come live are put together by the next
+serve of the history that has it.
+
+### 7.6 An edit, a delete, a reaction
+
+1. A whole of more than one part that went has no Edit in this version (docs/MESSAGE-TIME-AND-EDITS.md 3.1, rule 5,
+   its `whole` cases): the edit 0x41 names one message, so a client before this version would put the new words of
+   one part in place of its old ones. A later version may edit one as the same N parts cut again, a 0x41 for each and
+   a new map.
+2. A text of one message that went is edited as before: 0x41, at most 1300 bytes. A text that waits for the group,
+   of one message or of more, changes in place (rule 3 there), its words held to the 4096 units of a new message;
+   it goes as 7.1 says.
+3. **Delete for everyone** sends 0x42 for each part, which a client before this version takes part by part. A client
+   of this version takes any delete of a part of a whole, 0x42, a moderator's or the end of its timer, as the delete of
+   the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too.
+4. A reaction (0x43), a reply and a forward of a whole name its first part; a forward and a copy take its whole words.
+   A reaction or a reply that names another part, as a client before this version may send one, stands on the whole.
+5. An edit 0x41 of a part of a whole, which a client of this version never sends, makes its parts messages of their
+   own again, and then changes its part.
+
+### 7.7 The counter of a group
+
+As section 3: the units of the field's words, the head not in them (the mention block is made at Send), and "Goes as N
+messages" by section 2. An edit of a text of one message counts as before, against the 1300 bytes of 0x41.
+
+### 7.8 A client before this version
+
+It shows a whole's parts as messages of their own, each a row, a notification and an unread, the white space of a cut
+at the end of the part before it; it drops `02 6E` on the group and on the private path alike, by its version and id
+(DESIGN-ngc-signed-history-sync.md section 5). Its own long text goes in parts with no map, which a client of this
+version shows as parts. What it does to a part, an edit, a delete or a reaction, is 7.6's.
+
+### 7.9 Where a client keeps a whole
+
+1. **Android:** GroupMessage keeps, on each row of a whole, `whole_first`, the id of the row of its first part, and
+   `whole_index`, the place of its part from 1; both are 0 on every other row. The table `GroupWholeBook` keeps, by
+   the row of the first part, the whole's words and its map as it came or as we sent it; its trigger deletes it with
+   its row. Schema step 10265.
+2. **iOS:** OCTMessageAbstract keeps `groupWholeFirst`, the uniqueIdentifier of the message of its first part, and
+   `groupWholeIndex`; the OCTMessageText of the first part keeps the whole's words, `groupWholeWords`, and its map,
+   `groupWholeMap`. Realm schema 58.
 
 ## 8. What changes in each client
 
@@ -251,16 +424,20 @@ this document gives groups the rule of section 2 and its counter.
 |---|---|
 | Android | the cut of section 2 for a text to a person, a caption and a forward, and for Saved Messages; the counter of section 3 in the field of a person's chat, of Saved Messages and of a forward's comment; the flag of a friend remembered by key, the 10 s of 4.1 and the order of a friend's texts; a text that went in chunks editable, version 2 of 186 both ways; the reading of 182 drops what is not UTF-8 |
 | iOS | 182 put together and taken as one text, 185 sent from the loop that runs Tox and read, the flag remembered, chunks sent to a friend that takes them, the 10 s of 4.1; the cut of section 2 and the counter of section 3; version 2 of 186 both ways |
-| Desktop | the same as iOS, after the phones (stage 3 of task 50); until then a phone sees it as a friend that does not put chunks together and sends it parts |
+| Android, version 2 | a group's text cut by section 2 with the counter of 7.7; its messages over 1372 bytes as parts (7.2) with their map before them (7.3), one wake; the receiver of 7.4, one notification and one unread for a whole, the search in its words; the map served and taken with the history (7.5); Edit, delete and reaction by 7.6; a whole kept by 7.9 |
+| iOS, version 2 | the same |
+| Desktop | the same as iOS, after the phones (stage 3 of task 50). Until then a phone sees it as a friend that does not put chunks together and sends it parts, and in a group it is a client before version 2 (7.8) |
 
-docs/PARITY.md MSG-44 follows each client's commit; MSG-03 follows section 6.
+docs/PARITY.md MSG-44 follows each client's commit; MSG-03 follows sections 6 and 7.6.
 
 ## 9. Cases
 
 `tools/long-texts/long_text_vectors.json`, made by `tools/long-texts/build_long_text_vectors.py`. A text is `text`, or
 `pieces`, a list of `[string, count]` whose strings, each repeated `count` times, make it; `head` is a string that
 opens it. Its numbers: `limit`, `counterLeft`, the sets of section 2.1 (`lineBreaks`, `spaces`, `stops`,
-`fullStops`, `closers`, as hex code points), `person` (section 4) and `edit` (section 6).
+`fullStops`, `closers`, as hex code points), `person` (section 4), `edit` (section 6) and `group` (section 7: its
+numbers, `groupId`, and the `members` of the runs, each its `key` in the group, the `seed` of its history-signing key
+and that key's public `hsk`).
 
 - `cuts` (40): `head` and the text, a `limit` (4096, or a small one that shows a rule in a short text) and the
   `ranges` of its messages, `[start, end)` in units of the whole text.
@@ -278,9 +455,28 @@ opens it. Its numbers: `limit`, `counterLeft`, the sets of section 2.1 (`lineBre
   each in `slices` as its header (`head`, hex) and the `bytes` of the new text's UTF-8 `from` an offset.
 - `editReads` (12): `packets` in the order they come; the `edits` a receiver takes, each with its `version`, `hash`,
   `editTime` and `text`.
+- `groupTexts` (23): `head` and the text of a group and, for a message in a topic, its `topic` (the room of a part is
+  then 1348 bytes); its `messages` by section 2, each with its `range` in units of the text and its `parts` (7.2),
+  `[start, end)` in bytes of the message's UTF-8, the block not in them.
+- `mapWrites` (3): the `author` (a member of `group.members`) and the `parts` of a whole, each `[string, count]`; the
+  `preimage` its author signs and the map, `packet`.
+- `mapReads` (15): a `packet`; what a receiver `reads` of it (null: it drops it; else its `lengths` and `sha`) and,
+  where it reads one, whether it `verifies` with the history-signing key of member A.
+- `relayedWrites` (1) and `relayedReads` (5): the private `02 6E` of the history (7.5), its `map`, `author`, `ids`
+  and `packet`; what a receiver `reads` of one (`lengths`, `author`, `ids`), or null.
+- `wholeRuns` (27): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
+  `events`, each its time `at` in ms, the member it comes `from` and its `kind`: `map` and `relayed` with their
+  `packet`, `text` and `history` with the `id` and `words` of a text (the block of a topic opening them where it is
+  in one), `delete` of an `id` and `edit` of an `id` to its `words`; the messages it shows, `shown`, in the order of
+  the log, each `from`, `ids` and `words` (a whole's by 7.4), and its
+  notifications, `notified`, each its `at` and the `ids` of its message.
+- `wholeSearch` (3): the `parts` of a whole, as strings, and a `query`; whether the search finds the whole, `found`.
 
 A client's test feeds `cuts` and `counter` to its own cut and counter, `goes` and `keepalive` to its own rule and
 reader, and the packets to its own writer and readers; the caps of 4.3 and 6.2 and the 10 s of 4.1 are its own tests.
+It feeds `groupTexts` to its own cut of a group's text, signs `mapWrites` with the seed and reads the maps, plays
+`wholeRuns` through its own receiver (its stand-ins for toxcore and the database where it needs them) and looks for
+`wholeSearch` with its own search.
 
 ## 10. Choices made here that the coordinator's words do not settle
 
@@ -295,3 +491,25 @@ reader, and the packets to its own writer and readers; the caps of 4.3 and 6.2 a
 6. **An edit of a note keeps no limit,** as before: a note changes this device only.
 7. **183 is not required** of a client: no sender reads it.
 8. **Text that is not UTF-8 is dropped**, in 182 and in 186 of version 2 alike. Android read 182 leniently before.
+
+Version 2:
+
+9. **The map goes before the parts**, so a receiver knows at the first part that a whole comes and holds its
+   notification; a map after them could name their ids, but would come after their notifications. A text of
+   another length than the first part does not end a map that took nothing yet (7.4, rule 2): a text written
+   before the map, which the group held while the receiver did not know its author yet, stands on its own.
+10. **The map holds no words:** the parts are the words, and their lengths and their hash say which they are;
+    its author's signature over the hash confirms the whole as `02 02` confirms a row.
+11. **A part ends in the last quarter of its room**, so a message of 4096 units goes in at most 14 parts, within
+    the 16 a map holds.
+12. **The white space of a cut stays**, at the end of the part before it, so the parts put together are the
+    message; a client before this version shows it at the end of a part, where it shows nothing.
+13. **A map of a member whose key is not known yet is taken live**, the connection saying who sent it, and **one of
+    the history only with a signature that verifies**: a member that serves the history could put another's rows
+    together otherwise.
+14. **The history's map names the ids**, so a receiver puts together the rows it has, whenever and by whomever they
+    came; the author cannot sign them, since they are made as the parts go.
+15. **No Edit of a whole of several parts** in this version (7.6).
+16. **A word a cut went through is found** by the search: a whole is one text.
+17. **In a topic the block opens every part** (docs/DESIGN-group-topics.md 12.2) and is not in the map's lengths and
+    hash: a client before this version shows each part in its topic, and a whole is of one topic.

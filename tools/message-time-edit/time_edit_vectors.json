@@ -622,6 +622,68 @@
     }
    }
   ],
+  "whole": [
+   {
+    "name": "w1 a long text of ours that went to a group as a whole of three parts",
+    "facts": {
+     "ours": true,
+     "state": "sent",
+     "parts": 3,
+     "ageMs": 3600000,
+     "chat": "group",
+     "kind": "text"
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "w2 a long text of ours waiting for its group, three parts: changed in place",
+    "facts": {
+     "ours": true,
+     "state": "queued",
+     "parts": 3,
+     "ageMs": 3600000,
+     "chat": "group",
+     "kind": "text"
+    },
+    "expect": {
+     "editable": true,
+     "how": "inPlace"
+    }
+   },
+   {
+    "name": "w3 a text of ours that went to a group as one message",
+    "facts": {
+     "ours": true,
+     "state": "sent",
+     "parts": 1,
+     "ageMs": 3600000,
+     "chat": "group",
+     "kind": "text"
+    },
+    "expect": {
+     "editable": true,
+     "how": "packet"
+    }
+   },
+   {
+    "name": "w4 a whole of two parts of a member of the group",
+    "facts": {
+     "ours": false,
+     "state": "sent",
+     "parts": 2,
+     "ageMs": 3600000,
+     "chat": "group",
+     "kind": "text"
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   }
+  ],
   "shown": [
    {
     "name": "s1 a text of a person that came at once: when it was sent",

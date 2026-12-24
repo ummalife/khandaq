@@ -70,6 +70,30 @@ EDIT_ASSEMBLIES_PER_FRIEND = 2
 EDIT_ASSEMBLIES_ALL = 16
 EDIT_ASSEMBLY_IDLE_MS = 60_000
 
+# ---- a group (section 7, version 2) ----
+PART_BYTES = 1372           # the most one message of a group holds, toxcore's TOX_GROUP_MAX_MESSAGE_LENGTH
+PART_FLOOR = 1029           # a part ends in the last quarter of its room: never shorter than 1030 bytes for a better
+                            # place
+GROUP_MAGIC = bytes.fromhex("667788113435")
+GROUP_VERSION = 0x02
+PKT_WHOLE = 0x6E
+MAP_HEAD = 10               # [magic 6][version][6E][flags][count]
+MAP_COUNT_MIN = 2
+MAP_COUNT_MAX = 16
+SHA256_SIZE = 32
+SIGNATURE_SIZE = 64
+KEY_SIZE = 32
+ID_SIZE = 4
+WHOLE_BYTES_MAX = 3 * LIMIT + PART_BYTES    # 4096 units of three bytes each and a head of 1372: 13660
+WHOLE_DOMAIN = b"KQ-WHOLE-1"
+MAPS_PER_MEMBER = 8
+MAPS_PER_GROUP = 64
+MAP_WAIT_MS = 60_000
+TOPIC_HEAD = b"[KQ|t|"     # the block of a topic (docs/DESIGN-group-topics.md 12.2): every message of it opens with it
+TOPIC_ID_SIZE = 16
+TOPIC_BLOCK = len(TOPIC_HEAD) + TOPIC_ID_SIZE + 2   # 24: the head, the id, "]" and a line feed
+TOPIC_ROOM = PART_BYTES - TOPIC_BLOCK              # 1348: the room of a part in a topic
+
 
 # =====================================================================================================================
 # UTF-16
@@ -377,6 +401,439 @@ def read_edits(packets):
         except UnicodeDecodeError:
             continue
     return edits
+
+
+# =====================================================================================================================
+# Ed25519 (RFC 8032, section 6), for the signature of a map: the clients sign and check with libsodium or their JDK
+
+
+ED_P = 2 ** 255 - 19
+ED_Q = 2 ** 252 + 27742317777372353535851937790883648493
+
+
+def _ed_inv(x):
+    return pow(x, ED_P - 2, ED_P)
+
+
+ED_D = -121665 * _ed_inv(121666) % ED_P
+ED_SQRT_M1 = pow(2, (ED_P - 1) // 4, ED_P)
+
+
+def _ed_add(a, b):
+    """The sum of two points in extended coordinates (X, Y, Z, T)."""
+    p1 = (a[1] - a[0]) * (b[1] - b[0]) % ED_P
+    p2 = (a[1] + a[0]) * (b[1] + b[0]) % ED_P
+    p3 = 2 * a[3] * b[3] * ED_D % ED_P
+    p4 = 2 * a[2] * b[2] % ED_P
+    e, f, g, h = p2 - p1, p4 - p3, p4 + p3, p2 + p1
+    return (e * f, g * h, f * g, e * h)
+
+
+def _ed_mul(s, point):
+    out = (0, 1, 1, 0)
+    while s > 0:
+        if s & 1:
+            out = _ed_add(out, point)
+        point = _ed_add(point, point)
+        s >>= 1
+    return out
+
+
+def _ed_equal(a, b):
+    return (a[0] * b[2] - b[0] * a[2]) % ED_P == 0 and (a[1] * b[2] - b[1] * a[2]) % ED_P == 0
+
+
+def _ed_x(y, sign):
+    if y >= ED_P:
+        return None
+    x2 = (y * y - 1) * _ed_inv(ED_D * y * y + 1)
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (ED_P + 3) // 8, ED_P)
+    if (x * x - x2) % ED_P != 0:
+        x = x * ED_SQRT_M1 % ED_P
+    if (x * x - x2) % ED_P != 0:
+        return None
+    if (x & 1) != sign:
+        x = ED_P - x
+    return x
+
+
+_ED_GY = 4 * _ed_inv(5) % ED_P
+_ED_GX = _ed_x(_ED_GY, 0)
+ED_G = (_ED_GX, _ED_GY, 1, _ED_GX * _ED_GY % ED_P)
+
+
+def _ed_compress(point):
+    zinv = _ed_inv(point[2])
+    x = point[0] * zinv % ED_P
+    y = point[1] * zinv % ED_P
+    return int.to_bytes(y | ((x & 1) << 255), 32, "little")
+
+
+def _ed_decompress(data):
+    y = int.from_bytes(data, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    x = _ed_x(y, sign)
+    return None if x is None else (x, y, 1, x * y % ED_P)
+
+
+def _ed_expand(seed):
+    digest = hashlib.sha512(seed).digest()
+    a = int.from_bytes(digest[:32], "little")
+    a &= (1 << 254) - 8
+    a |= 1 << 254
+    return a, digest[32:]
+
+
+def _ed_hash(data):
+    return int.from_bytes(hashlib.sha512(data).digest(), "little") % ED_Q
+
+
+def ed25519_public(seed):
+    return _ed_compress(_ed_mul(_ed_expand(seed)[0], ED_G))
+
+
+def ed25519_sign(seed, message):
+    a, prefix = _ed_expand(seed)
+    public = _ed_compress(_ed_mul(a, ED_G))
+    r = _ed_hash(prefix + message)
+    big_r = _ed_compress(_ed_mul(r, ED_G))
+    s = (r + _ed_hash(big_r + public + message) * a) % ED_Q
+    return big_r + int.to_bytes(s, 32, "little")
+
+
+def ed25519_verify(public, message, signature):
+    if len(public) != 32 or len(signature) != 64:
+        return False
+    a = _ed_decompress(public)
+    r = _ed_decompress(signature[:32])
+    s = int.from_bytes(signature[32:], "little")
+    if a is None or r is None or s >= ED_Q:
+        return False
+    k = _ed_hash(signature[:32] + public + message)
+    return _ed_equal(_ed_mul(s, ED_G), _ed_add(r, _ed_mul(k, a)))
+
+
+# RFC 8032 section 7.1, TEST 1: the reference signs as the standard does, or nothing is written.
+RFC8032_SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+RFC8032_PUBLIC = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+RFC8032_SIGNATURE = bytes.fromhex("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a3"
+                                  "3bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")
+
+
+# =====================================================================================================================
+# A group (section 7)
+
+
+def from_units(units):
+    return struct.pack("<%dH" % len(units), *units).decode("utf-16-le", "surrogatepass")
+
+
+def spots(text):
+    """Every place between two code points of text, its ends too: (the byte of its UTF-8, the unit)."""
+    out = [(0, 0)]
+    byte = unit = 0
+    for char in text:
+        byte += len(char.encode("utf-8"))
+        unit += 1 if ord(char) < 0x10000 else 2
+        out.append((byte, unit))
+    return out
+
+
+def ends_white_run(units, start, u, paragraph):
+    """Whether a run of white space of a part that starts at the unit start ends at the unit u: the unit before u is
+    white space, the one at u is neither white space nor a code point that belongs to the one before it, and, for a
+    paragraph, a line break is in the run."""
+    if u <= start or u >= len(units) or not dropped(units[u - 1]) or dropped(units[u]):
+        return False
+    if extends(code_point_at(units, u)):
+        return False
+    if not paragraph:
+        return True
+    j = u
+    while j > start and dropped(units[j - 1]):
+        j -= 1
+        if units[j] in LINE_BREAKS:
+            return True
+    return False
+
+
+def part_end(units, places, a, head, room):
+    """Where the part that starts at the byte a of a message of a group ends (section 7.2); head is the bytes of the
+    head, which the first part holds whole, and room the bytes a part holds."""
+    start = next(u for b, u in places if b == a)
+    low = max(a + PART_FLOOR, head)
+    window = [(b, u) for b, u in places if low < b <= a + room]
+    for b, u in reversed(window):
+        if ends_white_run(units, start, u, True):
+            return b
+    for b, u in reversed(window):
+        if ends_white_run(units, start, u, False):
+            return b
+    for b, u in reversed(window):
+        if not holds_together(units, u):
+            return b
+    if window:
+        return window[-1][0]
+    if a == 0 and 0 < head < room:
+        return head
+    raise ValueError("no end for a part at byte %d" % a)
+
+
+def part_ranges(text, head, room=PART_BYTES):
+    """The parts of one message of a group, [start, end) in bytes of its UTF-8: they put together are the message.
+    room is the bytes a part holds: 1372, or 1348 in a topic, whose block opens every part (section 7.1)."""
+    units = utf16(text)
+    places = spots(text)
+    size = places[-1][0]
+    if size <= room:
+        return [[0, size]] if size else []
+    if head >= room:
+        head = 0  # a head that leaves the first part no room is cut as the words are (section 7.1)
+    out = []
+    a = 0
+    while size - a > room:
+        q = part_end(units, places, a, head if a == 0 else 0, room)
+        out.append([a, q])
+        a = q
+    out.append([a, size])
+    return out
+
+
+def group_messages(text, head, room=PART_BYTES):
+    """A text to a group (section 7.1): its messages by section 2, the range of each in units of the text, and its
+    parts in bytes of its own UTF-8; head is the units of the head, which stays in the first, and room the bytes a
+    part holds."""
+    units = utf16(text)
+    out = []
+    for i, (start, end) in enumerate(ranges(text, head)):
+        own = len(from_units(units[:head]).encode("utf-8")) if i == 0 else 0
+        out.append({"range": [start, end], "parts": part_ranges(from_units(units[start:end]), own, room)})
+    return out
+
+
+def topic_block(data):
+    """The block of a topic a text of the group opens with (docs/DESIGN-group-topics.md 12.2, rule 4), as bytes:
+    "[KQ|t|", 16 of 0123456789abcdef not all 0, "]" and the line feed after it when one is there; b"" for none."""
+    end = len(TOPIC_HEAD) + TOPIC_ID_SIZE
+    tid = data[len(TOPIC_HEAD):end]
+    if (not data.startswith(TOPIC_HEAD) or len(tid) != TOPIC_ID_SIZE or data[end:end + 1] != b"]"
+            or any(c not in b"0123456789abcdef" for c in tid) or tid == b"0" * TOPIC_ID_SIZE):
+        return b""
+    return data[:end + 2] if data[end + 1:end + 2] == b"\n" else data[:end + 1]
+
+
+def whole_signed(parts, flags=0):
+    """What the map of these parts says and its author signs after the group and its own key: flags, count, the length
+    of each part and the SHA-256 of them put together."""
+    return (bytes([flags, len(parts)]) + b"".join(struct.pack(">H", len(p)) for p in parts)
+            + hashlib.sha256(b"".join(parts)).digest())
+
+
+def whole_map(group_id, author, seed, parts):
+    """The map 02 6E of a whole (section 7.3): its author's, signed with their history-signing key of the group."""
+    signed = whole_signed(parts)
+    return (GROUP_MAGIC + bytes([GROUP_VERSION, PKT_WHOLE]) + signed
+            + ed25519_sign(seed, WHOLE_DOMAIN + group_id + author + signed))
+
+
+def read_map(packet):
+    """A map as a receiver takes it (section 7.3, rule 1): the lengths of its parts, their hash, what its author signed
+    after the group and their key, and the signature; None to drop it."""
+    if len(packet) < MAP_HEAD or packet[:6] != GROUP_MAGIC or packet[6] != GROUP_VERSION or packet[7] != PKT_WHOLE:
+        return None
+    flags, count = packet[8], packet[9]
+    if flags != 0 or not MAP_COUNT_MIN <= count <= MAP_COUNT_MAX:
+        return None
+    sha_at = MAP_HEAD + 2 * count
+    if len(packet) != sha_at + SHA256_SIZE + SIGNATURE_SIZE:
+        return None
+    lengths = list(struct.unpack(">%dH" % count, packet[MAP_HEAD:sha_at]))
+    if min(lengths) < 1 or max(lengths) > PART_BYTES or sum(lengths) > WHOLE_BYTES_MAX:
+        return None
+    return {"lengths": lengths, "sha": packet[sha_at:sha_at + SHA256_SIZE],
+            "signed": packet[8:sha_at + SHA256_SIZE], "sig": packet[sha_at + SHA256_SIZE:]}
+
+
+def map_verifies(group_id, author, read, hsk):
+    return ed25519_verify(hsk, WHOLE_DOMAIN + group_id + author + read["signed"], read["sig"])
+
+
+def relayed_map(packet, author, ids):
+    """The map of a whole as the history serves it (section 7.5): its author's map as it came, their key and the
+    message id of each part."""
+    return packet + author + b"".join(ids)
+
+
+def read_relayed(packet):
+    """A map that came with the history: the author's map read as on the group, the author's key and the ids of the
+    parts; None to drop it."""
+    if len(packet) < MAP_HEAD:
+        return None
+    count = packet[9]
+    size = MAP_HEAD + 2 * count + SHA256_SIZE + SIGNATURE_SIZE
+    read = read_map(packet[:size])
+    if read is None or len(packet) != size + KEY_SIZE + ID_SIZE * count:
+        return None
+    read["author"] = packet[size:size + KEY_SIZE]
+    read["ids"] = [packet[size + KEY_SIZE + ID_SIZE * i:size + KEY_SIZE + ID_SIZE * (i + 1)] for i in range(count)]
+    return read
+
+
+class Receiver:
+    """What a member of this version shows of a group, by what reaches it in order (sections 7.4 to 7.6): every text
+    a row, the rows a whole is made of put together, and the notifications.
+
+    known: the members whose history-signing key this member knows, each key to its key."""
+
+    def __init__(self, group_id, known):
+        self.group_id = group_id
+        self.known = known
+        self.rows = []
+        self.waiting = []
+        self.relayed = []
+        self.notified = []
+
+    def notify(self, rows, at):
+        self.notified.append({"at": at, "ids": [row["id"] for row in rows]})
+
+    def tick(self, now):
+        """A map waits 60 s from when it came (rule 4.5): then it ends."""
+        for waits in [m for m in self.waiting if m["at"] + MAP_WAIT_MS <= now]:
+            self.end(waits, waits["at"] + MAP_WAIT_MS)
+        self.relayed = [r for r in self.relayed if r["at"] + MAP_WAIT_MS > now]
+
+    def end(self, waits, at):
+        """A map that ends: the texts it took are messages of their own, each notified now."""
+        self.waiting.remove(waits)
+        for row in waits["taken"]:
+            row["held"] = False
+            self.notify([row], at)
+
+    def link(self, rows):
+        for row in rows:
+            row["whole"] = rows
+            row["held"] = False
+
+    def on_map(self, member, packet, at):
+        read = read_map(packet)
+        if read is None:
+            return
+        hsk = self.known.get(member)
+        if hsk is not None and not map_verifies(self.group_id, member, read, hsk):
+            return
+        theirs = [m for m in self.waiting if m["member"] == member]
+        if len(theirs) >= MAPS_PER_MEMBER:
+            self.end(theirs[0], at)
+        if len(self.waiting) >= MAPS_PER_GROUP:
+            self.end(self.waiting[0], at)
+        self.waiting.append({"member": member, "at": at, "read": read, "taken": []})
+
+    def copy(self, member, id_, words):
+        return any(r["member"] == member and r["id"] == id_ and r["bytes"] == words for r in self.rows)
+
+    @staticmethod
+    def row(member, id_, words):
+        """A text as a row: its words, the block of a topic they open with, and its part, the words without it."""
+        block = topic_block(words)
+        return {"member": member, "id": id_, "bytes": words, "block": block, "part": words[len(block):],
+                "whole": None, "held": False}
+
+    def on_text(self, member, id_, words, at):
+        """A text of a member to the group (rule 4.1 to 4.3)."""
+        if self.copy(member, id_, words):
+            return
+        row = self.row(member, id_, words)
+        self.rows.append(row)
+        for waits in [m for m in self.waiting if m["member"] == member]:
+            k = len(waits["taken"])
+            same_topic = k == 0 or row["block"] == waits["taken"][0]["block"]
+            if len(row["part"]) == waits["read"]["lengths"][k] and same_topic:
+                waits["taken"].append(row)
+                row["held"] = True
+                if k + 1 == len(waits["read"]["lengths"]):
+                    self.waiting.remove(waits)
+                    self.finish(waits["taken"], waits["read"]["sha"], at)
+                return
+            if k == 0:
+                break
+            self.end(waits, at)
+        self.notify([row], at)
+
+    def finish(self, rows, sha, at):
+        if hashlib.sha256(b"".join(row["part"] for row in rows)).digest() != sha:
+            for row in rows:
+                row["held"] = False
+                self.notify([row], at)
+            return
+        self.link(rows)
+        self.notify(rows, at)
+
+    def on_relayed(self, packet, at):
+        """A map that came with the history (section 7.5)."""
+        read = read_relayed(packet)
+        if read is None:
+            return
+        hsk = self.known.get(read["author"])
+        if hsk is None or not map_verifies(self.group_id, read["author"], read, hsk):
+            return
+        if len(self.relayed) >= MAPS_PER_GROUP:
+            self.relayed.pop(0)
+        read["ids"] = [i.hex() for i in read["ids"]]
+        read["at"] = at
+        self.relayed.append(read)
+        self.try_relayed(read)
+
+    def on_history(self, member, id_, words):
+        """A row the history brought: no notification; a copy of one here is the one here."""
+        if not self.copy(member, id_, words):
+            self.rows.append(self.row(member, id_, words))
+        for read in [r for r in self.relayed if r["author"] == member and id_ in r["ids"]]:
+            self.try_relayed(read)
+
+    def try_relayed(self, read):
+        rows = []
+        for id_ in read["ids"]:
+            found = [row for row in self.rows if row["member"] == read["author"] and row["id"] == id_]
+            if not found:
+                return
+            rows.append(found[0])
+        self.relayed.remove(read)
+        if any(row["whole"] is not None or row["held"] for row in rows):
+            return
+        if [len(row["part"]) for row in rows] != read["lengths"] or len({row["block"] for row in rows}) != 1:
+            return
+        if hashlib.sha256(b"".join(row["part"] for row in rows)).digest() == read["sha"]:
+            self.link(rows)
+
+    def on_delete(self, member, id_):
+        """A delete for everyone (0x42) of a text: a part of a whole takes the whole (rule 6.3)."""
+        for row in [r for r in self.rows if r["member"] == member and r["id"] == id_]:
+            gone = row["whole"] or [row]
+            self.rows = [r for r in self.rows if all(r is not g for g in gone)]
+
+    def on_edit(self, member, id_, words):
+        """An edit (0x41) of a text: of a part of a whole, its parts are messages of their own again (rule 6.5)."""
+        for row in [r for r in self.rows if r["member"] == member and r["id"] == id_]:
+            for part in row["whole"] or []:
+                part["whole"] = None
+            row.update({k: v for k, v in self.row(member, id_, words).items() if k in ("bytes", "block", "part")})
+
+    def shown(self):
+        """The messages the log shows, in the order their first texts came: each its author, its ids and its words."""
+        out = []
+        for row in self.rows:
+            if row["whole"] is not None and row["whole"][0] is not row:
+                continue
+            if row["whole"] is None:
+                words = row["bytes"]
+            else:
+                words = row["block"] + b"".join(r["part"] for r in row["whole"])
+            out.append({"member": row["member"], "ids": [r["id"] for r in row["whole"] or [row]],
+                        "words": words.decode("utf-8")})
+        return out
 
 
 # =====================================================================================================================
@@ -704,6 +1161,353 @@ def edit_read_cases():
     ]
 
 
+LONG_HEAD = "[KQ|12|A1B2C3D4|1798106400000|Friend]\n" + "q" * 1323 + "\n[KQ/end]\n"
+HUGE_HEAD = "[KQ|12|A1B2C3D4|1798106400000|Friend]\n" + "q" * 1352 + "\n[KQ/end]\n"
+TOPIC_ONE = "91afa260d5159acd"
+TOPIC_TWO = "5d9a2b7c41e08f36"
+BLOCK_ONE = "[KQ|t|%s]\n" % TOPIC_ONE
+BLOCK_TWO = "[KQ|t|%s]\n" % TOPIC_TWO
+MENTION_HEAD = "[KQ|m|" + "C4" * 32 + ":amina;][KQ/m]\n"
+
+
+def group_text_cases():
+    return [
+        {"name": "t01", "why": "a text of 1372 bytes is one message", "pieces": [["x", 1372]],
+         "messages": [{"range": [0, 1372], "parts": [[0, 1372]]}]},
+        {"name": "t02", "why": "nothing to end at but a character: the room exactly", "pieces": [["x", 1373]],
+         "messages": [{"range": [0, 1373], "parts": [[0, 1372], [1372, 1373]]}]},
+        {"name": "t03", "why": "words: the space stays at the end of its part", "pieces": [["word ", 299], ["word", 1]],
+         "messages": [{"range": [0, 1499], "parts": [[0, 1370], [1370, 1499]]}]},
+        {"name": "t04", "why": "a paragraph before a later space wins",
+         "pieces": [["a", 1100], ["\n", 1], ["b ", 199], ["b", 1]],
+         "messages": [{"range": [0, 1500], "parts": [[0, 1101], [1101, 1500]]}]},
+        {"name": "t05", "why": "a paragraph before byte 1030 is not taken: the last space is",
+         "pieces": [["a", 1000], ["\n", 1], ["b ", 249], ["b", 1]],
+         "messages": [{"range": [0, 1500], "parts": [[0, 1371], [1371, 1500]]}]},
+        {"name": "t06", "why": "a run of white space with a line break stays whole at the end of its part",
+         "pieces": [["a", 1200], ["\n\n  ", 1], ["c", 400]],
+         "messages": [{"range": [0, 1604], "parts": [[0, 1204], [1204, 1604]]}]},
+        {"name": "t07", "why": "a space a mark follows is no end, as the mark would open the next part: the one before",
+         "pieces": [["a", 1100], [" ", 1], ["b", 200], [" \u0301", 1], ["c", 200]],
+         "messages": [{"range": [0, 1503], "parts": [[0, 1101], [1101, 1504]]}]},
+        {"name": "t08", "why": "Chinese, three bytes each: the last whole character", "pieces": [["\u4e00", 458]],
+         "messages": [{"range": [0, 458], "parts": [[0, 1371], [1371, 1374]]}]},
+        {"name": "t09", "why": "emoji of four bytes: a pair is never cut", "pieces": [[GRIN, 344]],
+         "messages": [{"range": [0, 688], "parts": [[0, 1372], [1372, 1376]]}]},
+        {"name": "t10", "why": "the two regional indicators of a flag stay together",
+         "pieces": [["x", 1368], [FLAGS, 1]],
+         "messages": [{"range": [0, 1380], "parts": [[0, 1368], [1368, 1392]]}]},
+        {"name": "t11", "why": "a family joined by ZWJ stays whole",
+         "pieces": [["x", 1360], [FAMILY, 1], ["y", 20]],
+         "messages": [{"range": [0, 1388], "parts": [[0, 1360], [1360, 1398]]}]},
+        {"name": "t12", "why": "the head stays whole in the first part, which ends after it", "head": HEAD,
+         "pieces": [["word ", 299], ["word", 1]],
+         "messages": [{"range": [0, 1562], "parts": [[0, 1368], [1368, 1562]]}]},
+        {"name": "t13", "why": "a head that leaves no room for the code point after it is the first part alone",
+         "head": LONG_HEAD, "pieces": [[GRIN, 400]],
+         "messages": [{"range": [0, 2171], "parts": [[0, 1371], [1371, 2743], [2743, 2971]]}]},
+        {"name": "t14", "why": "4096 characters of Chinese: one message in nine parts", "pieces": [["\u4e00", 4096]],
+         "messages": [{"range": [0, 4096], "parts": [[0, 1371], [1371, 2742], [2742, 4113], [4113, 5484],
+                                                     [5484, 6855], [6855, 8226], [8226, 9597], [9597, 10968],
+                                                     [10968, 12288]]}]},
+        {"name": "t15", "why": "past 4096 units: two messages of section 2, each in its parts, the space between gone",
+         "head": MENTION_HEAD,
+         "pieces": [["\u0421\u043b\u043e\u0432\u043e ", 999], ["\u043a\u043e\u043d\u0435\u0446", 1]],
+         "messages": [{"range": [0, 4176], "parts": [[0, 1372], [1372, 2736], [2736, 4100], [4100, 5464],
+                                                     [5464, 6828], [6828, 7586]]},
+                      {"range": [4177, 6084], "parts": [[0, 1364], [1364, 2728], [2728, 3497]]}]},
+        {"name": "t16", "why": "lines of 1100 bytes: each part a line with its line break",
+         "pieces": [["a" * 1099 + "\n", 2], ["a" * 1099, 1]],
+         "messages": [{"range": [0, 3299], "parts": [[0, 1100], [1100, 2200], [2200, 3299]]}]},
+        {"name": "t17", "why": "a part is never cut shorter than 1030 bytes for a better place",
+         "pieces": [["a", 1000], ["\n", 1], ["b", 500]],
+         "messages": [{"range": [0, 1501], "parts": [[0, 1372], [1372, 1501]]}]},
+        {"name": "t18", "why": "a run of white space longer than the room is cut inside it",
+         "pieces": [["a", 1000], [" ", 600], ["b", 10]],
+         "messages": [{"range": [0, 1610], "parts": [[0, 1372], [1372, 1610]]}]},
+        {"name": "t19", "why": "CR LF stays whole at the end of its part",
+         "pieces": [["a", 1100], ["\r\n", 1], ["b", 400]],
+         "messages": [{"range": [0, 1502], "parts": [[0, 1102], [1102, 1502]]}]},
+        {"name": "t20", "why": "a head of 1372 bytes or more is cut as the words are",
+         "head": HUGE_HEAD, "pieces": [["w", 200]],
+         "messages": [{"range": [0, 1600], "parts": [[0, 1372], [1372, 1600]]}]},
+        {"name": "t21", "why": "in a topic a part holds 1348 bytes: its block takes 24 of the 1372",
+         "topic": TOPIC_ONE, "pieces": [["x", 1400]],
+         "messages": [{"range": [0, 1400], "parts": [[0, 1348], [1348, 1400]]}]},
+        {"name": "t22", "why": "in a topic a message of 1348 bytes is one message", "topic": TOPIC_ONE,
+         "pieces": [["x", 1348]], "messages": [{"range": [0, 1348], "parts": [[0, 1348]]}]},
+        {"name": "t23", "why": "in a topic the last space within 1348 bytes ends the part", "topic": TOPIC_ONE,
+         "pieces": [["word ", 280]], "messages": [{"range": [0, 1400], "parts": [[0, 1345], [1345, 1400]]}]},
+    ]
+
+
+GROUP_ID = hashlib.sha256(b"long-texts group").digest()
+MEMBERS = ("A", "B", "C")
+
+
+def member_key(label):
+    return hashlib.sha256(("long-texts member " + label).encode("ascii")).digest()
+
+
+def member_seed(label):
+    return hashlib.sha256(("long-texts history-signing key " + label).encode("ascii")).digest()
+
+
+def part_bytes(parts):
+    return [(piece * count).encode("utf-8") for piece, count in parts]
+
+
+def map_write_cases():
+    return [
+        {"name": "m01", "why": "a whole of three short parts", "author": "A",
+         "parts": [["Peace be ", 1], ["upon you ", 1], ["all", 1]]},
+        {"name": "m02", "why": "a part of 1372 bytes and one of 1", "author": "B", "parts": [["x", 1372], ["y", 1]]},
+        {"name": "m03", "why": "sixteen parts, the most", "author": "A", "parts": [["%x" % i, 800] for i in range(16)]},
+    ]
+
+
+def with_form(packet, flags=None, count=None, lengths=None):
+    """A map packet with its flags, its count or its lengths written over, the rest of it kept."""
+    out = bytearray(packet)
+    if flags is not None:
+        out[8] = flags
+    if lengths is not None:
+        old = packet[9]
+        out = out[:10] + b"".join(struct.pack(">H", n) for n in lengths) + out[10 + 2 * old:]
+        out[9] = len(lengths)
+    if count is not None:
+        out[9] = count
+    return bytes(out)
+
+
+def map_read_cases(m01):
+    tail = m01[-SHA256_SIZE - SIGNATURE_SIZE:]
+    flipped = m01[:-1] + bytes([m01[-1] ^ 0x01])
+    by_b = whole_map(GROUP_ID, member_key("A"), member_seed("B"), part_bytes([["Peace be ", 1], ["upon you ", 1],
+                                                                               ["all", 1]]))
+    head = GROUP_MAGIC + bytes([GROUP_VERSION, PKT_WHOLE])
+    most = head + bytes([0, 10]) + struct.pack(">10H", *([1372] * 9 + [1312])) + tail
+    return [
+        {"name": "p01", "why": "a map", "packet": m01, "reads": True, "verifies": True},
+        {"name": "p02", "why": "a signature that does not verify", "packet": flipped, "reads": True,
+         "verifies": False},
+        {"name": "p03", "why": "signed with the key of another member", "packet": by_b, "reads": True,
+         "verifies": False},
+        {"name": "p04", "why": "a count of none", "packet": head + bytes([0, 0]) + tail, "reads": False},
+        {"name": "p05", "why": "a count of one: a message of its own needs no map",
+         "packet": with_form(m01, lengths=[9]), "reads": False},
+        {"name": "p06", "why": "a count of seventeen", "packet": with_form(m01, lengths=[9] * 17), "reads": False},
+        {"name": "p07", "why": "a part of no bytes", "packet": with_form(m01, lengths=[9, 0, 3]), "reads": False},
+        {"name": "p08", "why": "a part longer than a message of the group",
+         "packet": with_form(m01, lengths=[9, 1373, 3]), "reads": False},
+        {"name": "p09", "why": "parts that add up to 13660 bytes, the most", "packet": most, "reads": True,
+         "verifies": False},
+        {"name": "p10", "why": "parts that add up to more than 13660 bytes",
+         "packet": with_form(most, lengths=[1372] * 9 + [1313]), "reads": False},
+        {"name": "p11", "why": "a flag", "packet": with_form(m01, flags=1), "reads": False},
+        {"name": "p12", "why": "one byte short", "packet": m01[:-1], "reads": False},
+        {"name": "p13", "why": "one byte more", "packet": m01 + b"\x00", "reads": False},
+        {"name": "p14", "why": "a count that says more than the packet holds", "packet": with_form(m01, count=4),
+         "reads": False},
+        {"name": "p15", "why": "version 1", "packet": GROUP_MAGIC + b"\x01" + m01[7:], "reads": False},
+    ]
+
+
+def relayed_read_cases(m01, relayed):
+    return [
+        {"name": "q01", "why": "the map, its author's key and the ids of its parts", "packet": relayed, "reads": True},
+        {"name": "q02", "why": "an id short", "packet": relayed[:-1], "reads": False},
+        {"name": "q03", "why": "no ids", "packet": m01 + member_key("A"), "reads": False},
+        {"name": "q04", "why": "an id more", "packet": relayed + bytes.fromhex("00000009"), "reads": False},
+        {"name": "q05", "why": "its map is not one", "packet": with_form(m01, flags=1) + relayed[len(m01):],
+         "reads": False},
+    ]
+
+
+P1, P2, P3 = "Peace be ", "upon you ", "all"
+
+
+def ev(kind, member=None, at=None, **fields):
+    out = {"kind": kind}
+    if member is not None:
+        out["from"] = member
+    if at is not None:
+        out["at"] = at
+    out.update(fields)
+    return out
+
+
+def run_cases():
+    whole = [[P1, 1], [P2, 1], [P3, 1]]
+
+    def live(*texts):
+        return [ev("text", "A", id=i, words=w) for i, w in texts]
+
+    def history(*texts, member="A"):
+        return [ev("history", member, id=i, words=w) for i, w in texts]
+
+    return [
+        {"name": "j01", "why": "a map and its parts: one whole, one notification", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1, 2, 3]]], "notified": [[3, [1, 2, 3]]]},
+        {"name": "j02", "why": "another member's text between the parts is a message of its own", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1)) + [ev("text", "B", id=11, words="Salam")]
+                   + live((2, P2), (3, P3)),
+         "shown": [["A", [1, 2, 3]], ["B", [11]]], "notified": [[2, [11]], [4, [1, 2, 3]]]},
+        {"name": "j03", "why": "another text of the author between the parts ends the map", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (9, "ok"), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [9]], ["A", [2]], ["A", [3]]],
+         "notified": [[2, [1]], [2, [9]], [3, [2]], [4, [3]]]},
+        {"name": "j04", "why": "a text of the author written before the map and held by the group comes after it",
+         "known": ["A"], "events": [ev("map", "A", parts=whole)] + live((7, "Hi"), (1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [7]], ["A", [1, 2, 3]]], "notified": [[1, [7]], [4, [1, 2, 3]]]},
+        {"name": "j05", "why": "parts whose hash is not the map's are messages of their own", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, "Peace to "), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[3, [1]], [3, [2]], [3, [3]]]},
+        {"name": "j06", "why": "a map waits 60 s at most, its first part notified then", "known": ["A"],
+         "events": [ev("map", "A", at=0, parts=whole), ev("text", "A", at=1, id=1, words=P1),
+                    ev("text", "A", at=60001, id=2, words=P2), ev("text", "A", at=60002, id=3, words=P3)],
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[60000, [1]], [60001, [2]], [60002, [3]]]},
+        {"name": "j07", "why": "two maps, then the parts of both", "known": ["A"],
+         "events": [ev("map", "A", parts=[[P1, 1], [P2, 1]]), ev("map", "A", parts=[["Second ", 1], ["whole", 1]])]
+                   + live((1, P1), (2, P2), (3, "Second "), (4, "whole")),
+         "shown": [["A", [1, 2]], ["A", [3, 4]]], "notified": [[3, [1, 2]], [5, [3, 4]]]},
+        {"name": "j08", "why": "parts with no map, as a client before this version sends them", "known": ["A"],
+         "events": live((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[0, [1]], [1, [2]], [2, [3]]]},
+        {"name": "j09", "why": "a map takes only its author's texts", "known": ["A", "B"],
+         "events": [ev("map", "A", parts=whole)] + [ev("text", "B", id=11 + i, words=w) for i, w in
+                                                    enumerate((P1, P2, P3))] + live((1, P1), (2, P2), (3, P3)),
+         "shown": [["B", [11]], ["B", [12]], ["B", [13]], ["A", [1, 2, 3]]],
+         "notified": [[1, [11]], [2, [12]], [3, [13]], [6, [1, 2, 3]]]},
+        {"name": "j10", "why": "a map signed with another member's key is dropped", "known": ["A"],
+         "events": [ev("map", "A", parts=whole, signer="B")] + live((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[1, [1]], [2, [2]], [3, [3]]]},
+        {"name": "j11", "why": "a map of a member whose key is not known here is taken unchecked", "known": [],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1, 2, 3]]], "notified": [[3, [1, 2, 3]]]},
+        {"name": "j12", "why": "two parts with the same words: no copy by the words alone", "known": ["A"],
+         "events": [ev("map", "A", parts=[["la la ", 1], ["la la ", 1], ["end", 1]])]
+                   + live((1, "la la "), (2, "la la "), (3, "end")),
+         "shown": [["A", [1, 2, 3]]], "notified": [[3, [1, 2, 3]]]},
+        {"name": "j13", "why": "a copy of a part, its id and its words, is dropped and taken by no map", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1, 2, 3]]], "notified": [[4, [1, 2, 3]]]},
+        {"name": "j14", "why": "a ninth map of one member pushes out their first", "known": ["A"],
+         "events": [ev("map", "A", parts=[["Xa", 1], ["Xb", 1]])] + live((1, "Xa"))
+                   + [ev("map", "A", parts=[["n" * (10 + i), 1], ["m", 1]]) for i in range(8)] + live((2, "Xb")),
+         "shown": [["A", [1]], ["A", [2]]], "notified": [[9, [1]], [10, [2]]]},
+        {"name": "j15", "why": "a delete for everyone of any part takes the whole", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2), (3, P3)) + [ev("delete", "A", id=2)],
+         "shown": [], "notified": [[3, [1, 2, 3]]]},
+        {"name": "j16", "why": "an edit of a part makes the parts messages of their own again", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2), (3, P3))
+                   + [ev("edit", "A", id=1, words="Peace to ")],
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[3, [1, 2, 3]]]},
+        {"name": "j17", "why": "a map of one part is dropped", "known": ["A"],
+         "events": [ev("map", "A", parts=[[P1, 1]])] + live((1, P1)),
+         "shown": [["A", [1]]], "notified": [[1, [1]]]},
+        {"name": "j18", "why": "parts in a topic each open with its block: one whole in that topic", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, BLOCK_ONE + P1), (2, BLOCK_ONE + P2), (3, BLOCK_ONE + P3)),
+         "shown": [["A", [1, 2, 3]]], "notified": [[3, [1, 2, 3]]], "words": [BLOCK_ONE + P1 + P2 + P3]},
+        {"name": "j19", "why": "a part in another topic ends the map: messages of their own", "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, BLOCK_ONE + P1), (2, BLOCK_TWO + P2), (3, BLOCK_ONE + P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[2, [1]], [2, [2]], [3, [3]]],
+         "words": [BLOCK_ONE + P1, BLOCK_TWO + P2, BLOCK_ONE + P3]},
+        {"name": "h01", "why": "a map of the history, then its rows with another's between: one whole, no notification",
+         "known": ["A"], "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
+                                   + history((1, P1)) + history((21, "x"), member="B") + history((2, P2), (3, P3)),
+         "shown": [["A", [1, 2, 3]], ["B", [21]]], "notified": []},
+        {"name": "h02", "why": "rows that came live with no map are one whole once the history's map comes",
+         "known": ["A"], "events": live((1, P1), (2, P2), (3, P3))
+                                   + [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])],
+         "shown": [["A", [1, 2, 3]]], "notified": [[0, [1]], [1, [2]], [2, [3]]]},
+        {"name": "h03", "why": "a map of the history whose author's key is not known here is dropped", "known": [],
+         "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])] + history((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+        {"name": "h04", "why": "a map of the history signed with another member's key is dropped", "known": ["A"],
+         "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3], signer="B")]
+                   + history((1, P1), (2, P2), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+        {"name": "h05", "why": "a map of the history makes no whole of another member's rows", "known": ["A", "B"],
+         "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
+                   + history((1, P1), (2, P2), (3, P3), member="B"),
+         "shown": [["B", [1]], ["B", [2]], ["B", [3]]], "notified": []},
+        {"name": "h06", "why": "a row of another length makes no whole", "known": ["A"],
+         "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
+                   + history((1, P1), (2, "upon all"), (3, P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+        {"name": "h07", "why": "a map of the history waits 60 s for its rows", "known": ["A"],
+         "events": [ev("relayed", "C", at=0, parts=whole, author="A", ids=[1, 2, 3]),
+                    ev("history", "A", at=1, id=1, words=P1), ev("history", "A", at=2, id=2, words=P2),
+                    ev("history", "A", at=60000, id=3, words=P3)],
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+        {"name": "h08", "why": "a map of the history puts together no rows of two topics", "known": ["A"],
+         "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
+                   + history((1, BLOCK_ONE + P1), (2, BLOCK_TWO + P2), (3, BLOCK_ONE + P3)),
+         "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+    ]
+
+
+def search_cases():
+    return [
+        {"name": "s01", "why": "a word across a cut is found", "parts": ["Peace be up", "on you all"], "query": "upon",
+         "found": True},
+        {"name": "s02", "why": "a word in a later part finds the whole", "parts": ["Peace be ", "upon you all"],
+         "query": "ALL", "found": True},
+        {"name": "s03", "why": "a word in no part", "parts": ["Peace be ", "upon you all"], "query": "salam",
+         "found": False},
+    ]
+
+
+def run_events(case):
+    """The events of a run as the vectors write them, every packet made, each with its time."""
+    out = []
+    at = -1
+    for event in case["events"]:
+        at = event.get("at", at + 1)
+        made = {"at": at, "kind": event["kind"]}
+        if "from" in event:
+            made["from"] = event["from"]
+        if event["kind"] in ("map", "relayed"):
+            author = event.get("author", event["from"])
+            packet = whole_map(GROUP_ID, member_key(author), member_seed(event.get("signer", author)),
+                               part_bytes(event["parts"]))
+            if event["kind"] == "relayed":
+                packet = relayed_map(packet, member_key(author), [struct.pack(">I", i) for i in event["ids"]])
+            made["packet"] = packet.hex().upper()
+        if "id" in event:
+            made["id"] = "%08x" % event["id"]
+        if "words" in event:
+            made["words"] = event["words"]
+        out.append(made)
+    return out
+
+
+def play(case, events):
+    """What the reference's receiver shows of a run, and what it notifies."""
+    receiver = Receiver(GROUP_ID, {member_key(m): ed25519_public(member_seed(m)) for m in case["known"]})
+    for event in events:
+        receiver.tick(event["at"])
+        member = member_key(event["from"]) if "from" in event else None
+        kind = event["kind"]
+        if kind == "map":
+            receiver.on_map(member, bytes.fromhex(event["packet"]), event["at"])
+        elif kind == "relayed":
+            receiver.on_relayed(bytes.fromhex(event["packet"]), event["at"])
+        elif kind == "text":
+            receiver.on_text(member, event["id"], event["words"].encode("utf-8"), event["at"])
+        elif kind == "history":
+            receiver.on_history(member, event["id"], event["words"].encode("utf-8"))
+        elif kind == "delete":
+            receiver.on_delete(member, event["id"])
+        elif kind == "edit":
+            receiver.on_edit(member, event["id"], event["words"].encode("utf-8"))
+    labels = {member_key(m): m for m in MEMBERS}
+    shown = [{"from": labels[s["member"]], "ids": s["ids"], "words": s["words"]} for s in receiver.shown()]
+    return shown, receiver.notified
+
+
 # =====================================================================================================================
 # The file
 
@@ -810,6 +1614,79 @@ def build():
             wrong.append("%s: the reference applies %d" % (case["name"], len(got)))
         edit_reads.append({"name": case["name"], "why": case["why"],
                            "packets": [p.hex().upper() for p in case["packets"]], "edits": got})
+    if ed25519_public(RFC8032_SEED) != RFC8032_PUBLIC or ed25519_sign(RFC8032_SEED, b"") != RFC8032_SIGNATURE:
+        wrong.append("the reference's Ed25519 is not RFC 8032's")
+    group_texts = []
+    for case in group_text_cases():
+        room = TOPIC_ROOM if "topic" in case else PART_BYTES
+        got = group_messages(full_text(case), head_units(case), room)
+        if got != case["messages"]:
+            wrong.append("%s: the reference says %s" % (case["name"], got))
+        for message in got:
+            words = from_units(utf16(full_text(case))[message["range"][0]:message["range"][1]]).encode("utf-8")
+            if message["parts"][-1][1] != len(words) or any(
+                    b - a > room or (i and message["parts"][i - 1][1] != a)
+                    for i, (a, b) in enumerate(message["parts"])):
+                wrong.append("%s: parts that are not the message" % case["name"])
+            if len(message["parts"]) > MAP_COUNT_MAX:
+                wrong.append("%s: more parts than a map holds" % case["name"])
+        group_texts.append(case)
+    map_writes = []
+    for case in map_write_cases():
+        parts = part_bytes(case["parts"])
+        author = member_key(case["author"])
+        packet = whole_map(GROUP_ID, author, member_seed(case["author"]), parts)
+        read = read_map(packet)
+        if read is None or read["lengths"] != [len(p) for p in parts] or not map_verifies(
+                GROUP_ID, author, read, ed25519_public(member_seed(case["author"]))):
+            wrong.append("%s: the reference does not read back what it writes" % case["name"])
+        out = dict(case)
+        out["preimage"] = (WHOLE_DOMAIN + GROUP_ID + author + whole_signed(parts)).hex().upper()
+        out["packet"] = packet.hex().upper()
+        map_writes.append(out)
+    m01 = bytes.fromhex(map_writes[0]["packet"])
+    map_reads = []
+    hsk_a = ed25519_public(member_seed("A"))
+    for case in map_read_cases(m01):
+        read = read_map(case["packet"])
+        verifies = None if read is None else map_verifies(GROUP_ID, member_key("A"), read, hsk_a)
+        if (read is not None) != case["reads"] or verifies != case.get("verifies"):
+            wrong.append("%s: the reference reads %s, verifies %s" % (case["name"], read, verifies))
+        out = {"name": case["name"], "why": case["why"], "packet": case["packet"].hex().upper(),
+               "reads": None if read is None else {"lengths": read["lengths"], "sha": read["sha"].hex().upper()}}
+        if read is not None:
+            out["verifies"] = verifies
+        map_reads.append(out)
+    ids = [struct.pack(">I", i) for i in (1, 2, 3)]
+    relayed = relayed_map(m01, member_key("A"), ids)
+    relayed_writes = [{"name": "u01", "why": "the map of m01 as the history serves it", "map": m01.hex().upper(),
+                       "author": "A", "ids": [i.hex() for i in ids], "packet": relayed.hex().upper()}]
+    relayed_reads = []
+    for case in relayed_read_cases(m01, relayed):
+        read = read_relayed(case["packet"])
+        if (read is not None) != case["reads"]:
+            wrong.append("%s: the reference reads %s" % (case["name"], read))
+        relayed_reads.append({"name": case["name"], "why": case["why"], "packet": case["packet"].hex().upper(),
+                              "reads": None if read is None else {
+                                  "lengths": read["lengths"], "author": read["author"].hex().upper(),
+                                  "ids": [i.hex() for i in read["ids"]]}})
+    runs = []
+    for case in run_cases():
+        events = run_events(case)
+        shown, notified = play(case, events)
+        if [[s["from"], [int(i, 16) for i in s["ids"]]] for s in shown] != case["shown"]:
+            wrong.append("%s: the reference shows %s" % (case["name"], shown))
+        if [[n["at"], [int(i, 16) for i in n["ids"]]] for n in notified] != case["notified"]:
+            wrong.append("%s: the reference notifies %s" % (case["name"], notified))
+        if "words" in case and [s["words"] for s in shown] != case["words"]:
+            wrong.append("%s: the reference shows the words %s" % (case["name"], [s["words"] for s in shown]))
+        runs.append({"name": case["name"], "why": case["why"], "known": case["known"], "events": events,
+                     "shown": shown, "notified": notified})
+    searches = []
+    for case in search_cases():
+        if (case["query"].casefold() in "".join(case["parts"]).casefold()) != case["found"]:
+            wrong.append("%s: the reference finds otherwise" % case["name"])
+        searches.append(case)
     if wrong:
         return None, wrong
     text = json.dumps({
@@ -826,12 +1703,21 @@ def build():
         "edit": {"v1Bytes": EDIT_V1_BYTES, "v2Slice": EDIT_V2_SLICE, "v2CountMax": EDIT_V2_COUNT_MAX,
                  "assembliesPerFriend": EDIT_ASSEMBLIES_PER_FRIEND, "assembliesAll": EDIT_ASSEMBLIES_ALL,
                  "assemblyIdleMs": EDIT_ASSEMBLY_IDLE_MS},
+        "group": {"partBytes": PART_BYTES, "partFloor": PART_FLOOR, "mapCountMin": MAP_COUNT_MIN,
+                  "mapCountMax": MAP_COUNT_MAX, "wholeBytesMax": WHOLE_BYTES_MAX, "mapsPerMember": MAPS_PER_MEMBER,
+                  "mapsPerGroup": MAPS_PER_GROUP, "mapWaitMs": MAP_WAIT_MS, "groupId": GROUP_ID.hex().upper(),
+                  "members": {m: {"key": member_key(m).hex().upper(), "seed": member_seed(m).hex().upper(),
+                                  "hsk": ed25519_public(member_seed(m)).hex().upper()} for m in MEMBERS}},
         "cases": {"cuts": cuts, "counter": counters, "goes": goes_out, "keepalive": keepalives,
                   "chunkWrites": writes, "chunkReads": reads, "chunkDrops": drops,
-                  "editWrites": edit_writes, "editReads": edit_reads},
+                  "editWrites": edit_writes, "editReads": edit_reads,
+                  "groupTexts": group_texts, "mapWrites": map_writes, "mapReads": map_reads,
+                  "relayedWrites": relayed_writes, "relayedReads": relayed_reads, "wholeRuns": runs,
+                  "wholeSearch": searches},
     }, ensure_ascii=False, indent=1) + "\n"
     return escaped(text), [len(cuts), len(counters), len(goes_out), len(keepalives), len(writes), len(reads),
-                           len(drops), len(edit_writes), len(edit_reads)]
+                           len(drops), len(edit_writes), len(edit_reads), len(group_texts), len(map_writes),
+                           len(map_reads), len(relayed_writes), len(relayed_reads), len(runs), len(searches)]
 
 
 def main(argv):
@@ -851,7 +1737,8 @@ def main(argv):
             with open(path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
     print("%d cuts, %d counter, %d goes, %d keepalive, %d chunk writes, %d chunk reads, %d chunk drops, "
-          "%d edit writes, %d edit reads" % tuple(counts))
+          "%d edit writes, %d edit reads, %d group texts, %d map writes, %d map reads, %d relayed writes, "
+          "%d relayed reads, %d whole runs, %d whole searches" % tuple(counts))
     return 0
 
 

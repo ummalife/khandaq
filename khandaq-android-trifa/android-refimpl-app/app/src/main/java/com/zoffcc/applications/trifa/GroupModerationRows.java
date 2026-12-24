@@ -50,12 +50,14 @@ final class GroupModerationRows
             if (entry.kind() == GroupModerationRules.KIND_DELETION
                 && entry.anchorKind() == GroupModerationRules.ANCHOR_TEXT)
             {
-                // The id as the row keeps it: 8 hex digits in lower case, as the 01 42 of a text names it.
+                // The id as the row keeps it: 8 hex digits in lower case, as the 01 42 of a text names it. The rows of
+                // that id are read through its index alone (GroupMessage.group_identifierWithIdEq).
                 final String id = String.format(Locale.ROOT, "%08x", entry.textId());
                 for (final String form : forms(key))
                 {
-                    for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(g)
-                                                    .tox_group_peer_pubkeyEq(form).message_id_toxEq(id).toList())
+                    for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierWithIdEq(g)
+                                                    .tox_group_peer_pubkeyWithIdEq(form).message_id_toxEq(id)
+                                                    .toList())
                     {
                         if (m.private_message == 0)
                         {

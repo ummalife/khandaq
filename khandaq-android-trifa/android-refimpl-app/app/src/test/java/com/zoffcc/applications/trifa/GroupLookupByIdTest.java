@@ -80,6 +80,12 @@ public class GroupLookupByIdTest
             "HelperMessageDelete.java", 1, "HelperMessageEdit.java", 1, "HelperMessageReaction.java", 1,
             "MessageDeliveryWatchdog.java", 1));
 
+    static
+    {
+        // KHANDAQ (GRP-33): the rows of a text that a deletion of a group's moderation names.
+        LOOKUPS_WITH_ID.put("GroupModerationRows.java", 1);
+    }
+
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
 

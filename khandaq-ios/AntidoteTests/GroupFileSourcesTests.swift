@@ -313,6 +313,70 @@ final class GroupFileSourcesTests: XCTestCase {
         XCTAssertEqual(bed.record.asked, ["7 02 54 whole", "9 01 14 whole"])
     }
 
+    /// A source is in the group only as a member toxcore has confirmed, as on Android (MED-16): toxcore drops a
+    /// member silent for 58 s and lists them again at once, unconfirmed, while it tries to reach them. A tap asks a
+    /// member that holds the file in place of such an author, and the author is not asked.
+    func testATapAsksAHolderInPlaceOfAnAuthorToxcoreHasNotConfirmed() throws {
+        let bed = try GroupFileTransferBed(name: "GroupFileSourcesTests", nackIntervalMs: 200)
+        defer {
+            bed.remove()
+        }
+        let file = GroupFileTransferBed.File()
+        bed.record.members = [Self.author: 9, Self.holder1: 13]
+        bed.record.unconfirmed = [9]
+        bed.record.sourced = file.sourced(author: Self.author)
+        came(bed, Self.holder1, madeOrNamed: false)
+
+        bed.fetch(file, author: Self.author)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { !bed.record.asked.isEmpty })
+        XCTAssertFalse(GroupFileTransferBed.within(seconds: 0.5) { bed.record.asked.count > 1 }, "\(bed.record.asked)")
+        XCTAssertEqual(bed.record.asked, ["13 02 54 whole"])
+        XCTAssertTrue(bed.record.toGroup.isEmpty, "the group is never asked (#126)")
+    }
+
+    /// The next source is one toxcore has confirmed too: an author it lists again unconfirmed is never asked, and the
+    /// file stops once only such a source is left, as when none is in the group.
+    func testTheNextSourceSkipsAnUnconfirmedAuthorAndTheFileStopsWithNoneLeft() throws {
+        let bed = try GroupFileTransferBed(name: "GroupFileSourcesTests", nackIntervalMs: 10)
+        defer {
+            bed.remove()
+        }
+        let file = GroupFileTransferBed.File()
+        bed.record.members = [Self.other: 7, Self.author: 9, Self.holder1: 13]
+        bed.record.unconfirmed = [9]
+        bed.record.sourced = file.sourced(author: Self.author)
+        came(bed, Self.other, madeOrNamed: true)
+        came(bed, Self.holder1, madeOrNamed: false)
+
+        bed.fetch(file, author: Self.author)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.record.told.count >= 2 }, "\(bed.record.asked)")
+        XCTAssertEqual(bed.record.asked, ["7 02 54 whole", "13 02 54 whole"])
+        XCTAssertEqual(bed.record.told, ["not sent again " + Self.author, "dropped"])
+        XCTAssertTrue(bed.record.toGroup.isEmpty, "the group is never asked (#126)")
+    }
+
+    /// While toxcore has confirmed no source of the file, nobody is asked; once it confirms the author, the author
+    /// alone is asked for the whole file.
+    func testNobodyIsAskedUntilToxcoreConfirmsASource() throws {
+        let bed = try GroupFileTransferBed(name: "GroupFileSourcesTests", nackIntervalMs: 200)
+        defer {
+            bed.remove()
+        }
+        let file = GroupFileTransferBed.File()
+        bed.record.members = [Self.author: 9]
+        bed.record.unconfirmed = [9]
+        bed.record.sourced = file.sourced(author: Self.author)
+
+        bed.fetch(file, author: Self.author)
+        XCTAssertFalse(GroupFileTransferBed.within(seconds: 1) { !bed.record.alone.isEmpty }, "\(bed.record.asked)")
+
+        bed.record.unconfirmed = []
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 3) { !bed.record.asked.isEmpty })
+        XCTAssertEqual(bed.record.asked, ["9 01 14 whole"])
+        XCTAssertTrue(bed.record.told.isEmpty, "\(bed.record.told)")
+        XCTAssertTrue(bed.record.toGroup.isEmpty, "the group is never asked (#126)")
+    }
+
     // MARK: - Helpers
 
     private func came(_ bed: GroupFileTransferBed, _ member: String, madeOrNamed: Bool) {
@@ -379,6 +443,7 @@ final class GroupFileTransferBed {
     final class Record {
         private let lock = NSLock()
         private var membersInGroup: [String: UInt32] = [:]
+        private var unconfirmedPeers: Set<UInt32> = []
         private var sentToGroup: [Data] = []
         private var sentAlone: [(peer: UInt32, packet: Data)] = []
         private var arrivedFiles: [(sender: String, path: String, msgIdHex: String)] = []
@@ -389,6 +454,13 @@ final class GroupFileTransferBed {
         var members: [String: UInt32] {
             get { return locked { membersInGroup } }
             set { locked { membersInGroup = newValue } }
+        }
+
+        /// The peers of `members` toxcore has not confirmed: it lists them again while it tries to reach them, and its
+        /// list of the members of the group has them not. None by default.
+        var unconfirmed: Set<UInt32> {
+            get { return locked { unconfirmedPeers } }
+            set { locked { unconfirmedPeers = newValue } }
         }
 
         /// The row of the history the file is, by its id, the member its BEGIN came from and the BEGIN.
@@ -433,6 +505,10 @@ final class GroupFileTransferBed {
 
         func peer(of key: String) -> UInt32 {
             return locked { membersInGroup[key.uppercased()] ?? 0 }
+        }
+
+        func isConfirmed(_ peer: UInt32) -> Bool {
+            return locked { !unconfirmedPeers.contains(peer) }
         }
 
         func sent(toGroup packet: Data) {
@@ -528,6 +604,7 @@ final class GroupFileTransferBed {
             return true
         }
         transfer.peerIdForPublicKeyBlock = { _, key in record.peer(of: key) }
+        transfer.peerConfirmedBlock = { _, peer in record.isConfirmed(peer) }
         transfer.incomingNotSentAgainBlock = { _, sender, _ in record.tell("not sent again " + (sender ?? "")) }
         transfer.incomingDroppedBlock = { _, _, _ in record.tell("dropped") }
         transfer.sourcedFileBlock = { _, msgIdHex, from, begin in record.sourced?(msgIdHex, from, begin) }

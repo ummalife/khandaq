@@ -2532,7 +2532,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
  * The source of the file of `assembly` is asked for it alone (OCTGroupFileSources pick): its author with a REQUEST
  * (01 14), another member with 02 54; the whole file when nothing of it came from that source, else the chunks it
  * misses, 256 at most. Bytes another source sent go first, and nothing is taken from a source before its BEGIN came.
- * Nothing is asked while no source is in the group. On sendQueue.
+ * Nothing is asked while no source is in the group, each as a member toxcore has confirmed
+ * (isMemberWithKeyHex:inGroupNumber:). On sendQueue.
  */
 - (void)askSourceForAssembly:(OCTNgcIncomingAssembly *)assembly
 {
@@ -2551,7 +2552,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                         fileIdHex:msgIdHex
                                      authorKeyHex:author
                                           inGroup:^BOOL (NSString *member) {
-        return peerIdBlock != nil && peerIdBlock(groupNumber, member) != 0;
+        return [self isMemberWithKeyHex:member inGroupNumber:groupNumber];
     }
                                             nowMs:OCTGroupFileSourcesNowMs()];
 
@@ -2642,7 +2643,6 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 {
     const uint32_t groupNumber = assembly.groupNumber;
     NSString *msgIdHex = [OCTTox binToHexString:(uint8_t *)assembly.msgId.bytes length:assembly.msgId.length];
-    uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
     OCTGroupFileSources *sources = self.sources;
     NSString *author = nil;
     @synchronized (assembly) {
@@ -2654,7 +2654,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                 fileIdHex:msgIdHex
                              authorKeyHex:author
                                   inGroup:^BOOL (NSString *member) {
-        return peerIdBlock != nil && peerIdBlock(groupNumber, member) != 0;
+        return [self isMemberWithKeyHex:member inGroupNumber:groupNumber];
     }
                                     nowMs:OCTGroupFileSourcesNowMs()]) {
         OCTLogInfo(@"NGC group file %@: its source sent nothing for a minute, and none is left",
@@ -2787,25 +2787,36 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 #pragma mark - KHANDAQ (MED-16) a member's file whose sender left the group (docs/LARGE-FILES.md section 5)
 
-/// Whether the member that sends the file of `assembly` is in its group now, by its key (peerIdForPublicKeyBlock, 0 for
-/// none) and as a peer toxcore has confirmed (peerConfirmedBlock): one it lists again while it tries to reach them is
-/// away. Without the first block, or without a key, they count as there; without the second, as listed. On sendQueue.
-- (BOOL)isSenderOfAssemblyInGroup:(OCTNgcIncomingAssembly *)assembly
+/// Whether the member of `keyHex` is in group `groupNumber` now: by its key toxcore has a peer of theirs
+/// (peerIdForPublicKeyBlock, 0 for none) and has confirmed it (peerConfirmedBlock), as the count of the members and the
+/// Android app have them. One it lists again while it tries to reach them is not. The sender of a member's file that
+/// comes (MED-16) and a source of a row of the history (GRP-28 rule 6) are in the group only so. NO without the first
+/// block or without a key; without the second, a peer the first finds is there. On sendQueue.
+- (BOOL)isMemberWithKeyHex:(NSString *)keyHex inGroupNumber:(uint32_t)groupNumber
 {
     uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
     BOOL (^confirmedBlock)(uint32_t, uint32_t) = self.peerConfirmedBlock;
+
+    if (! peerIdBlock || keyHex.length == 0) {
+        return NO;
+    }
+    const uint32_t peerId = peerIdBlock(groupNumber, keyHex);
+    return peerId != 0 && (! confirmedBlock || confirmedBlock(groupNumber, peerId));
+}
+
+/// Whether the member that sends the file of `assembly` is in its group now (isMemberWithKeyHex:inGroupNumber:): one
+/// toxcore lists again while it tries to reach them is away. Without peerIdForPublicKeyBlock, or without a key, they
+/// count as there. On sendQueue.
+- (BOOL)isSenderOfAssemblyInGroup:(OCTNgcIncomingAssembly *)assembly
+{
     NSString *senderKeyHex = nil;
     @synchronized (assembly) {
         senderKeyHex = assembly.originPublicKeyHex;
     }
-    if (! peerIdBlock || senderKeyHex.length == 0) {
+    if (! self.peerIdForPublicKeyBlock || senderKeyHex.length == 0) {
         return YES;
     }
-    const uint32_t peerId = peerIdBlock(assembly.groupNumber, senderKeyHex);
-    if (peerId == 0) {
-        return NO;
-    }
-    return ! confirmedBlock || confirmedBlock(assembly.groupNumber, peerId);
+    return [self isMemberWithKeyHex:senderKeyHex inGroupNumber:assembly.groupNumber];
 }
 
 /// The bytes the file of `assembly` misses: those of its chunks not here, the last one the rest of the file. Any

@@ -2637,6 +2637,111 @@ final class GroupLeftChatTests: XCTestCase, GroupScreenTesting {
     }
 }
 
+/// Your name in a group as toxcore gives it, counted each time it is asked.
+private final class NameAskingGroups: OCTSubmanagerGroupsMock {
+    var asked = 0
+
+    override func groupSelfPeerName(for chat: OCTChat!) throws -> String {
+        asked += 1
+        return try super.groupSelfPeerName(for: chat)
+    }
+}
+
+/**
+ KHANDAQ (task 48, 24.12.2026): a member's text that names you by your name in the group is one for you by the name the
+ screen read with the members, or took from your rename since: a row asks toxcore for nothing while it is drawn. A row
+ asked toxcore for your name each time the members had no row of yours, as in a group we left, and toxcore answers on
+ the queue where it works.
+ */
+final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let bilalKey = String(repeating: "c4", count: 32)
+    /// The key a mention names: not yours, which the screen does not know here, so the name tells whom it is for.
+    private let mentionedKey = String(repeating: "D5", count: 32)
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testARowAsksToxcoreForNoNameOfYours() throws {
+        let (chat, realmManager) = try group()
+        try addBilal(to: chat, realmManager)
+        try store(mention(of: "Amina") + "@Amina see you at six", at: lastRead - 20, in: chat, realmManager, peer: 7,
+                  messageId: 42)
+        let groups = NameAskingGroups()
+        groups.selfName = "Amina"
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        // A group we left: the members have no row of yours, and the screen reads your name from toxcore with them.
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        groups.asked = 0
+
+        try XCTUnwrap(screen.tableView).reloadData()
+        let cell = try shownCell(of: "@Amina see you at six", in: screen)
+
+        XCTAssertEqual(cell.accessibilityHint, String(localized: "air_group_mentions_you"))
+        XCTAssertEqual(groups.asked, 0, "a row asked toxcore for your name in the group")
+    }
+
+    func testAMentionOfYourNewNameIsYoursOnceYouRenameYourself() throws {
+        let (chat, realmManager) = try group()
+        try addBilal(to: chat, realmManager)
+        try store(mention(of: "Zara") + "@Zara see you at six", at: lastRead - 20, in: chat, realmManager, peer: 7,
+                  messageId: 42)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfName = "Amina"
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        XCTAssertNil(try shownCell(of: "@Zara see you at six", in: screen).accessibilityHint,
+                     "a mention of another name is yours")
+
+        // No row of yours among the members: nothing reads them again after the rename.
+        try groups.setGroupSelfPeerName("Zara", for: chat)
+
+        let mentionsYou = String(localized: "air_group_mentions_you")
+        waitOnTheState("a mention of your new name is not yours", within: 3) {
+            (try? self.shownCell(of: "@Zara see you at six", in: screen))?.accessibilityHint == mentionsYou
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func addBilal(to chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = 7
+        peer.peerName = "Bilal"
+        peer.peerPublicKeyHex = bilalKey
+        realmManager.add(peer)
+    }
+
+    /// The block of a mention of `handle`, as the field writes it.
+    private func mention(of handle: String) -> String {
+        var entry = GroupMentionHelper.MentionEntry()
+        entry.pubkey = mentionedKey
+        entry.handle = handle
+        return GroupMentionHelper.block(for: [entry])
+    }
+
+    /// The cell the table shows for the entry with `words`, drawn now.
+    private func shownCell(of words: String, in screen: ChatGroupController) throws -> UITableViewCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let display = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) == words
+        }, "the feed has no entry \(words)")
+        let indexPath = IndexPath(row: display, section: 0)
+        table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath), "the entry is not on the screen")
+    }
+}
+
 /**
  KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): Reply on a private entry of a group's feed would
  quote the private words to every member, so it opens the private conversation with the other one of the two and

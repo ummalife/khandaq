@@ -32,6 +32,32 @@ uint32_t (*_tox_file_send)(Tox *tox, uint32_t friend_number, uint32_t kind, uint
 uint32_t (*_tox_group_peer_count)(const Tox *tox, uint32_t group_number, Tox_Err_Group_Peer_Query *error);
 void (*_tox_group_get_peerlist)(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
                                 Tox_Err_Group_Peer_Query *error);
+// KHANDAQ (task 48, 24.12.2026): toxcore's size and copy of each value that tox_iterate writes and a caller reads (a
+// friend's name and status message; a group's topic, name and password; our name in a group), and our three writers
+// of such a value (our name in a group, the topic, the password). Each value is read, and each of ours written, in one
+// block of the tox queue. setupCFunctions sets them; a test stands in for toxcore here and puts them back when it ends
+// (OCTToxReadsOneBlockTests).
+size_t (*_tox_friend_get_name_size)(const Tox *tox, uint32_t friend_number, Tox_Err_Friend_Query *error);
+bool (*_tox_friend_get_name)(const Tox *tox, uint32_t friend_number, uint8_t *name, Tox_Err_Friend_Query *error);
+size_t (*_tox_friend_get_status_message_size)(const Tox *tox, uint32_t friend_number, Tox_Err_Friend_Query *error);
+bool (*_tox_friend_get_status_message)(const Tox *tox, uint32_t friend_number, uint8_t *status_message,
+                                       Tox_Err_Friend_Query *error);
+size_t (*_tox_group_get_topic_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_State_Queries *error);
+bool (*_tox_group_get_topic)(const Tox *tox, uint32_t group_number, uint8_t *topic, Tox_Err_Group_State_Queries *error);
+size_t (*_tox_group_get_name_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_State_Queries *error);
+bool (*_tox_group_get_name)(const Tox *tox, uint32_t group_number, uint8_t *group_name,
+                            Tox_Err_Group_State_Queries *error);
+size_t (*_tox_group_get_password_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_State_Queries *error);
+bool (*_tox_group_get_password)(const Tox *tox, uint32_t group_number, uint8_t *password,
+                                Tox_Err_Group_State_Queries *error);
+size_t (*_tox_group_self_get_name_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_Self_Query *error);
+bool (*_tox_group_self_get_name)(const Tox *tox, uint32_t group_number, uint8_t *name, Tox_Err_Group_Self_Query *error);
+bool (*_tox_group_self_set_name)(const Tox *tox, uint32_t group_number, const uint8_t *name, size_t length,
+                                 Tox_Err_Group_Self_Name_Set *error);
+bool (*_tox_group_set_topic)(const Tox *tox, uint32_t group_number, const uint8_t *topic, size_t length,
+                             Tox_Err_Group_Topic_Set *error);
+bool (*_tox_group_founder_set_password)(const Tox *tox, uint32_t group_number, const uint8_t *password, size_t length,
+                                        Tox_Err_Group_Founder_Set_Password *error);
 
 uint8_t *hex_to_bin(const char *hex_string_buffer, size_t hex_string_len);
 
@@ -1424,27 +1450,29 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
 
 - (NSString *)friendNameWithFriendNumber:(OCTToxFriendNumber)friendNumber error:(NSError **)error
 {
-    TOX_ERR_FRIEND_QUERY cError;
-    size_t size = tox_friend_get_name_size(self.tox, friendNumber, &cError);
+    __block TOX_ERR_FRIEND_QUERY cError = TOX_ERR_FRIEND_QUERY_OK;
+    __block NSString *name = nil;
 
-    [self fillError:error withCErrorFriendQuery:cError];
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where tox_iterate writes the
+    // name a friend sends: a longer name between the two was written past the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        size_t size = _tox_friend_get_name_size(self.tox, friendNumber, &cError);
 
-    if (cError != TOX_ERR_FRIEND_QUERY_OK) {
-        return nil;
-    }
+        if (cError != TOX_ERR_FRIEND_QUERY_OK) {
+            return;
+        }
 
-    uint8_t *cName = malloc(size);
-    bool result = tox_friend_get_name(self.tox, friendNumber, cName, &cError);
+        uint8_t *cName = malloc(size);
+        bool result = _tox_friend_get_name(self.tox, friendNumber, cName, &cError);
 
-    NSString *name = nil;
+        if (result) {
+            name = OCTToxStringFromUTF8BytesLossy(cName, size);
+        }
 
-    if (result) {
-        name = OCTToxStringFromUTF8BytesLossy(cName, size);
-    }
-
-    if (cName) {
-        free(cName);
-    }
+        if (cName) {
+            free(cName);
+        }
+    }];
 
     [self fillError:error withCErrorFriendQuery:cError];
 
@@ -1489,29 +1517,30 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
 
 - (NSString *)friendStatusMessageWithFriendNumber:(OCTToxFriendNumber)friendNumber error:(NSError **)error
 {
-    TOX_ERR_FRIEND_QUERY cError;
+    __block TOX_ERR_FRIEND_QUERY cError = TOX_ERR_FRIEND_QUERY_OK;
+    __block NSString *message = nil;
 
-    size_t size = tox_friend_get_status_message_size(self.tox, friendNumber, &cError);
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where tox_iterate writes the
+    // status message a friend sends: a longer one between the two was written past the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        size_t size = _tox_friend_get_status_message_size(self.tox, friendNumber, &cError);
 
-    [self fillError:error withCErrorFriendQuery:cError];
+        if (cError != TOX_ERR_FRIEND_QUERY_OK) {
+            return;
+        }
 
-    if (cError != TOX_ERR_FRIEND_QUERY_OK) {
-        return nil;
-    }
+        uint8_t *cBuffer = malloc(size);
 
-    uint8_t *cBuffer = malloc(size);
+        bool result = _tox_friend_get_status_message(self.tox, friendNumber, cBuffer, &cError);
 
-    bool result = tox_friend_get_status_message(self.tox, friendNumber, cBuffer, &cError);
+        if (result) {
+            message = [[NSString alloc] initWithBytes:cBuffer length:size encoding:NSUTF8StringEncoding];
+        }
 
-    NSString *message = nil;
-
-    if (result) {
-        message = [[NSString alloc] initWithBytes:cBuffer length:size encoding:NSUTF8StringEncoding];
-    }
-
-    if (cBuffer) {
-        free(cBuffer);
-    }
+        if (cBuffer) {
+            free(cBuffer);
+        }
+    }];
 
     [self fillError:error withCErrorFriendQuery:cError];
 
@@ -2017,9 +2046,15 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
 
     const char *cName = [name cStringUsingEncoding:NSUTF8StringEncoding];
     size_t length = [name lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
-    Tox_Err_Group_Self_Name_Set cError;
+    __block Tox_Err_Group_Self_Name_Set cError = TOX_ERR_GROUP_SELF_NAME_SET_OK;
+    __block bool result = false;
 
-    bool result = tox_group_self_set_name(self.tox, groupNumber, (const uint8_t *)cName, length, &cError);
+    // KHANDAQ (task 48, 24.12.2026): in a block of the tox queue, where our name in the group is read in one block
+    // (groupSelfNameForGroupNumber:error:): a longer name written between a read's size and its copy was written past
+    // the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        result = _tox_group_self_set_name(self.tox, groupNumber, (const uint8_t *)cName, length, &cError);
+    }];
 
     if (! result || cError != TOX_ERR_GROUP_SELF_NAME_SET_OK) {
         if (error) {
@@ -2035,34 +2070,41 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
 
 - (NSString *)groupSelfNameForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
-    Tox_Err_Group_Self_Query cError;
-    size_t length = tox_group_self_get_name_size(self.tox, groupNumber, &cError);
+    __block BOOL failed = NO;
+    __block NSString *name = nil;
 
-    if (cError != TOX_ERR_GROUP_SELF_QUERY_OK || length == 0) {
-        if (cError != TOX_ERR_GROUP_SELF_QUERY_OK && error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group self name"
-                                   failureReason:@"Group not found"];
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where our name in the group
+    // is written (groupSelfSetName:groupNumber:error:): a longer name between the two was written past the end of the
+    // copy.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_Self_Query cError;
+        size_t length = _tox_group_self_get_name_size(self.tox, groupNumber, &cError);
+
+        if (cError != TOX_ERR_GROUP_SELF_QUERY_OK) {
+            failed = YES;
+            return;
         }
-        return nil;
-    }
+        if (length == 0) {
+            return;
+        }
 
-    uint8_t *nameBytes = calloc(length, sizeof(uint8_t));
+        uint8_t *nameBytes = calloc(length, sizeof(uint8_t));
 
-    if (! nameBytes) {
-        return nil;
-    }
+        if (! nameBytes) {
+            return;
+        }
 
-    bool ok = tox_group_self_get_name(self.tox, groupNumber, nameBytes, &cError);
-    NSString *name = nil;
+        bool ok = _tox_group_self_get_name(self.tox, groupNumber, nameBytes, &cError);
 
-    if (ok && cError == TOX_ERR_GROUP_SELF_QUERY_OK) {
-        name = OCTToxStringFromUTF8BytesLossy(nameBytes, length);
-    }
+        if (ok && cError == TOX_ERR_GROUP_SELF_QUERY_OK) {
+            name = OCTToxStringFromUTF8BytesLossy(nameBytes, length);
+        }
 
-    free(nameBytes);
+        free(nameBytes);
+        failed = ! ok;
+    }];
 
-    if (! ok && error) {
+    if (failed && error) {
         *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
                                  description:@"Cannot query group self name"
                                failureReason:@"Group not found"];
@@ -2473,38 +2515,46 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
 - (nullable NSString *)groupTopicForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
-    Tox_Err_Group_State_Queries cError;
-    size_t size = tox_group_get_topic_size(self.tox, groupNumber, &cError);
+    __block BOOL failed = NO;
+    __block NSString *topic = nil;
 
-    if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK || size == 0) {
-        if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK && error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group topic"
-                                   failureReason:@"Group not found"];
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where tox_iterate writes the
+    // topic a member sets, and groupSetTopic:groupNumber:error: ours: a longer topic between the two was written past
+    // the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_State_Queries cError;
+        size_t size = _tox_group_get_topic_size(self.tox, groupNumber, &cError);
+
+        if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK) {
+            failed = YES;
+            return;
         }
-        return nil;
-    }
+        if (size == 0) {
+            return;
+        }
 
-    uint8_t *bytes = calloc(size, sizeof(uint8_t));
+        uint8_t *bytes = calloc(size, sizeof(uint8_t));
 
-    if (! bytes) {
-        return nil;
-    }
+        if (! bytes) {
+            return;
+        }
 
-    if (! tox_group_get_topic(self.tox, groupNumber, bytes, &cError)) {
+        if (! _tox_group_get_topic(self.tox, groupNumber, bytes, &cError)) {
+            failed = YES;
+            free(bytes);
+            return;
+        }
+
+        topic = [[NSString alloc] initWithBytes:bytes length:size encoding:NSUTF8StringEncoding];
         free(bytes);
+    }];
 
-        if (error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group topic"
-                                   failureReason:@"Group not found"];
-        }
-
-        return nil;
+    if (failed && error) {
+        *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
+                                 description:@"Cannot query group topic"
+                               failureReason:@"Group not found"];
     }
 
-    NSString *topic = [[NSString alloc] initWithBytes:bytes length:size encoding:NSUTF8StringEncoding];
-    free(bytes);
     return topic;
 }
 
@@ -2513,46 +2563,59 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 // topic / a hex placeholder.
 - (nullable NSString *)groupNameForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
-    Tox_Err_Group_State_Queries cError;
-    size_t size = tox_group_get_name_size(self.tox, groupNumber, &cError);
+    __block BOOL failed = NO;
+    __block NSString *name = nil;
 
-    if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK || size == 0) {
-        if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK && error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group name"
-                                   failureReason:@"Group not found"];
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where tox_iterate writes the
+    // name that the group's shared state brings: a name between the two was written past the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_State_Queries cError;
+        size_t size = _tox_group_get_name_size(self.tox, groupNumber, &cError);
+
+        if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK) {
+            failed = YES;
+            return;
         }
-        return nil;
-    }
+        if (size == 0) {
+            return;
+        }
 
-    uint8_t *bytes = calloc(size, sizeof(uint8_t));
+        uint8_t *bytes = calloc(size, sizeof(uint8_t));
 
-    if (! bytes) {
-        return nil;
-    }
+        if (! bytes) {
+            return;
+        }
 
-    if (! tox_group_get_name(self.tox, groupNumber, bytes, &cError)) {
+        if (! _tox_group_get_name(self.tox, groupNumber, bytes, &cError)) {
+            failed = YES;
+            free(bytes);
+            return;
+        }
+
+        name = OCTToxStringFromUTF8BytesLossy(bytes, size);
         free(bytes);
+    }];
 
-        if (error) {
-            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
-                                     description:@"Cannot query group name"
-                                   failureReason:@"Group not found"];
-        }
-
-        return nil;
+    if (failed && error) {
+        *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
+                                 description:@"Cannot query group name"
+                               failureReason:@"Group not found"];
     }
 
-    NSString *name = OCTToxStringFromUTF8BytesLossy(bytes, size);
-    free(bytes);
     return name;
 }
 
 - (BOOL)groupSetTopic:(NSString *)topic groupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
     NSData *data = [topic dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
-    Tox_Err_Group_Topic_Set cError;
-    bool result = tox_group_set_topic(self.tox, groupNumber, data.bytes, data.length, &cError);
+    __block Tox_Err_Group_Topic_Set cError = TOX_ERR_GROUP_TOPIC_SET_OK;
+    __block bool result = false;
+
+    // KHANDAQ (task 48, 24.12.2026): in a block of the tox queue, where the topic is read in one block
+    // (groupTopicForGroupNumber:error:).
+    [self performSyncBlockOnToxQueue:^{
+        result = _tox_group_set_topic(self.tox, groupNumber, data.bytes, data.length, &cError);
+    }];
 
     [self fillError:error withCErrorGroupTopicSet:cError];
 
@@ -2561,26 +2624,31 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
 - (nullable NSString *)groupPasswordForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
-    Tox_Err_Group_State_Queries cError;
-    size_t size = tox_group_get_password_size(self.tox, groupNumber, &cError);
+    __block NSString *password = nil;
 
-    if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK || size == 0) {
-        return nil;
-    }
+    // KHANDAQ (task 48, 24.12.2026): the size and the copy in one block of the tox queue, where tox_iterate writes the
+    // password the founder sets, and groupFounderSetPassword:groupNumber:error: ours: a longer password between the two
+    // was written past the end of the copy.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_State_Queries cError;
+        size_t size = _tox_group_get_password_size(self.tox, groupNumber, &cError);
 
-    uint8_t *bytes = calloc(size, sizeof(uint8_t));
+        if (cError != TOX_ERR_GROUP_STATE_QUERIES_OK || size == 0) {
+            return;
+        }
 
-    if (! bytes) {
-        return nil;
-    }
+        uint8_t *bytes = calloc(size, sizeof(uint8_t));
 
-    if (! tox_group_get_password(self.tox, groupNumber, bytes, &cError)) {
+        if (! bytes) {
+            return;
+        }
+
+        if (_tox_group_get_password(self.tox, groupNumber, bytes, &cError)) {
+            password = [[NSString alloc] initWithBytes:bytes length:size encoding:NSUTF8StringEncoding];
+        }
         free(bytes);
-        return nil;
-    }
+    }];
 
-    NSString *password = [[NSString alloc] initWithBytes:bytes length:size encoding:NSUTF8StringEncoding];
-    free(bytes);
     return password;
 }
 
@@ -2589,12 +2657,18 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
                          error:(NSError **)error
 {
     NSData *data = password.length > 0 ? [password dataUsingEncoding:NSUTF8StringEncoding] : [NSData data];
-    Tox_Err_Group_Founder_Set_Password cError;
-    bool result = tox_group_founder_set_password(self.tox,
+    __block Tox_Err_Group_Founder_Set_Password cError = TOX_ERR_GROUP_FOUNDER_SET_PASSWORD_OK;
+    __block bool result = false;
+
+    // KHANDAQ (task 48, 24.12.2026): in a block of the tox queue, where the password is read in one block
+    // (groupPasswordForGroupNumber:error:).
+    [self performSyncBlockOnToxQueue:^{
+        result = _tox_group_founder_set_password(self.tox,
                                                  groupNumber,
                                                  data.length > 0 ? data.bytes : NULL,
                                                  data.length,
                                                  &cError);
+    }];
 
     [self fillError:error withCErrorGroupFounderSetPassword:cError];
 
@@ -2823,6 +2897,21 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     _tox_file_send = tox_file_send;
     _tox_group_peer_count = tox_group_peer_count;
     _tox_group_get_peerlist = tox_group_get_peerlist;
+    _tox_friend_get_name_size = tox_friend_get_name_size;
+    _tox_friend_get_name = tox_friend_get_name;
+    _tox_friend_get_status_message_size = tox_friend_get_status_message_size;
+    _tox_friend_get_status_message = tox_friend_get_status_message;
+    _tox_group_get_topic_size = tox_group_get_topic_size;
+    _tox_group_get_topic = tox_group_get_topic;
+    _tox_group_get_name_size = tox_group_get_name_size;
+    _tox_group_get_name = tox_group_get_name;
+    _tox_group_get_password_size = tox_group_get_password_size;
+    _tox_group_get_password = tox_group_get_password;
+    _tox_group_self_get_name_size = tox_group_self_get_name_size;
+    _tox_group_self_get_name = tox_group_self_get_name;
+    _tox_group_self_set_name = tox_group_self_set_name;
+    _tox_group_set_topic = tox_group_set_topic;
+    _tox_group_founder_set_password = tox_group_founder_set_password;
 }
 
 - (void)setupCallbacks

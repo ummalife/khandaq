@@ -130,6 +130,10 @@
 
 /**
  * Runs a block synchronously on the tox_iterate queue (safe for tox_file_send_chunk).
+ *
+ * KHANDAQ (task 48, 24.12.2026): our own name, status message and status are written and read on the thread that
+ * asks; the friend list is written in blocks of the tox queue; what tox_iterate writes is read in one block of it, and
+ * our own writes of such a value (our name in a group, a group's topic and password) are made in blocks of it.
  */
 - (void)performSyncBlockOnToxQueue:(void (^)(void))block;
 

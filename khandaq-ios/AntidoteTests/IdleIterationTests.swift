@@ -383,9 +383,14 @@ final class IdleIterationTests: XCTestCase {
         let groupsImpl = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
         let impl = try Self.source(groupsImpl)
         let ask = try XCTUnwrap(Self.body(of: "- (void)holdPaceForGroupText:(NSString *)text\n", in: impl))
-        XCTAssertTrue(ask.contains("if (holds(text ?: @\"\", selfKeyHex, selfName, privacyError != nil "
-                                   + "|| privacy != OCTToxGroupPrivacyStatePublic,\n              privateMessage)) {\n"
-                                   + "        [tox holdToxcorePace];\n    }"))
+        // KHANDAQ (task 48, 24.12.2026): decided in a block of the tox queue, which the main thread does not wait for.
+        XCTAssertTrue(ask.contains("    NSString *words = text ?: @\"\";\n"))
+        XCTAssertTrue(ask.contains("\n    [tox performBlockOnToxQueue:^{\n"))
+        XCTAssertTrue(ask.contains("if (holds(words, selfKeyHex, selfName, privacyError != nil "
+                                   + "|| privacy != OCTToxGroupPrivacyStatePublic,\n"
+                                   + "                  privateMessage)) {\n"
+                                   + "            [strongTox holdToxcorePace];\n        }\n    }];"))
+        XCTAssertFalse(ask.contains("performSyncBlockOnToxQueue"))
         let text = try XCTUnwrap(Self.body(of: "  messageId:(uint32_t)messageId\n       held:(BOOL)held\n", in: impl))
         let asked = try XCTUnwrap(text.range(of: "[self holdPaceForGroupText:message groupNumber:groupNumber "
                                              + "selfKeyHex:selfPubkeyHex privateMessage:NO tox:tox];"))

@@ -21,6 +21,14 @@ FOUNDATION_EXPORT NSNotificationName const kOCTGroupPeersUpdatedNotification;
 FOUNDATION_EXPORT NSString *const kOCTGroupPeersUpdatedChatUniqueIdentifierKey;
 FOUNDATION_EXPORT NSNotificationName const kOCTGroupLiveVideoActivityNotification;
 FOUNDATION_EXPORT NSString *const kOCTGroupLiveVideoActivityGroupNumberKey;
+/**
+ * KHANDAQ (task 48, 24.12.2026): our name in a group, changed by setGroupSelfPeerName:forChat:error:, posted on the
+ * thread that renamed us once toxcore took it: the chat (kOCTGroupSelfNameChangedChatUniqueIdentifierKey) and the name
+ * toxcore took (kOCTGroupSelfNameChangedNameKey). An open screen of the group keeps it for the mentions of us.
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTGroupSelfNameChangedNotification;
+FOUNDATION_EXPORT NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey;
+FOUNDATION_EXPORT NSString *const kOCTGroupSelfNameChangedNameKey;
 
 typedef NS_ENUM(NSInteger, OCTGroupLiveVideoIconState) {
     OCTGroupLiveVideoIconStateInactive = 0,

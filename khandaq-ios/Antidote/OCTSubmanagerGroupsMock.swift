@@ -595,6 +595,12 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func setGroupSelfPeerName(_ name: String!, for chat: OCTChat!) throws {
         selfName = name ?? ""
+        // As objcTox tells it (task 48): the name taken, to the open screens of the group.
+        if let chat = chat {
+            let told: [String: Any] = [kOCTGroupSelfNameChangedChatUniqueIdentifierKey: chat.uniqueIdentifier ?? "",
+                                       kOCTGroupSelfNameChangedNameKey: selfName]
+            NotificationCenter.default.post(name: .octGroupSelfNameChanged, object: nil, userInfo: told)
+        }
         guard let realm = realm, let chat = chat,
               let own = peer(OCTSubmanagerGroupsMock.selfPeerId, in: chat) else {
             return

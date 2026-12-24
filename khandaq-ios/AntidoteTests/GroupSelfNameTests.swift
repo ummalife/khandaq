@@ -48,6 +48,29 @@ final class GroupSelfNameTests: XCTestCase {
         XCTAssertEqual(try restarted.groupSelfName(forGroupNumber: bed.group), "AZ iOS Mac")
     }
 
+    /// KHANDAQ (task 48, 24.12.2026): a rename toxcore took is told, with the chat and the name it took, on the center
+    /// of the manager, which the app hears (ToxNotificationBridge); a name it refuses is not.
+    func testARenameTellsTheScreensTheNameTaken() throws {
+        let bed = try makeBed()
+        let center = bed.profile.managerGetNotificationCenter()
+        var told = [[AnyHashable: Any]]()
+        let observer = center.addObserver(forName: .octGroupSelfNameChanged, object: nil, queue: nil) { note in
+            told.append(note.userInfo ?? [:])
+        }
+        defer {
+            center.removeObserver(observer)
+        }
+
+        try bed.groups.setGroupSelfPeerName(" AZ iOS Mac ", for: bed.chat)
+        XCTAssertThrowsError(try bed.groups.setGroupSelfPeerName(String(repeating: "A", count: 200), for: bed.chat))
+
+        XCTAssertEqual(told.count, 1, "\(told)")
+        XCTAssertEqual(told.first?[kOCTGroupSelfNameChangedChatUniqueIdentifierKey] as? String,
+                       bed.chat.uniqueIdentifier)
+        XCTAssertEqual(told.first?[kOCTGroupSelfNameChangedNameKey] as? String, "AZ iOS Mac")
+        XCTAssertTrue(ToxNotificationBridge.names.contains(.octGroupSelfNameChanged), "the app does not hear it")
+    }
+
     /// A name toxcore refuses changes nothing, and there is nothing to save.
     func testARefusedNameSavesNothing() throws {
         let bed = try makeBed()

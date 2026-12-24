@@ -22,6 +22,38 @@ extern void (*_tox_group_get_peerlist)(const Tox *tox, uint32_t group_number, ui
                                        Tox_Err_Group_Peer_Query *error);
 
 /**
+ * KHANDAQ (task 48, 24.12.2026): toxcore's size and copy of each value that tox_iterate writes and a caller reads, and
+ * our three writers of such a value, which OCTTox calls in one block of the tox queue each (a size with its copy).
+ * setupCFunctions sets them; a test that stands in for toxcore puts them back when it ends.
+ */
+extern size_t (*_tox_friend_get_name_size)(const Tox *tox, uint32_t friend_number, Tox_Err_Friend_Query *error);
+extern bool (*_tox_friend_get_name)(const Tox *tox, uint32_t friend_number, uint8_t *name,
+                                    Tox_Err_Friend_Query *error);
+extern size_t (*_tox_friend_get_status_message_size)(const Tox *tox, uint32_t friend_number,
+                                                     Tox_Err_Friend_Query *error);
+extern bool (*_tox_friend_get_status_message)(const Tox *tox, uint32_t friend_number, uint8_t *status_message,
+                                              Tox_Err_Friend_Query *error);
+extern size_t (*_tox_group_get_topic_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_State_Queries *error);
+extern bool (*_tox_group_get_topic)(const Tox *tox, uint32_t group_number, uint8_t *topic,
+                                    Tox_Err_Group_State_Queries *error);
+extern size_t (*_tox_group_get_name_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_State_Queries *error);
+extern bool (*_tox_group_get_name)(const Tox *tox, uint32_t group_number, uint8_t *group_name,
+                                   Tox_Err_Group_State_Queries *error);
+extern size_t (*_tox_group_get_password_size)(const Tox *tox, uint32_t group_number,
+                                              Tox_Err_Group_State_Queries *error);
+extern bool (*_tox_group_get_password)(const Tox *tox, uint32_t group_number, uint8_t *password,
+                                       Tox_Err_Group_State_Queries *error);
+extern size_t (*_tox_group_self_get_name_size)(const Tox *tox, uint32_t group_number, Tox_Err_Group_Self_Query *error);
+extern bool (*_tox_group_self_get_name)(const Tox *tox, uint32_t group_number, uint8_t *name,
+                                        Tox_Err_Group_Self_Query *error);
+extern bool (*_tox_group_self_set_name)(const Tox *tox, uint32_t group_number, const uint8_t *name, size_t length,
+                                        Tox_Err_Group_Self_Name_Set *error);
+extern bool (*_tox_group_set_topic)(const Tox *tox, uint32_t group_number, const uint8_t *topic, size_t length,
+                                    Tox_Err_Group_Topic_Set *error);
+extern bool (*_tox_group_founder_set_password)(const Tox *tox, uint32_t group_number, const uint8_t *password,
+                                               size_t length, Tox_Err_Group_Founder_Set_Password *error);
+
+/**
  * KHANDAQ (0.2.57): the UTF-8 of a file name in at most TOX_MAX_FILENAME_LENGTH bytes, cut on a whole character and
  * keeping its extension; nil for an empty name.
  */

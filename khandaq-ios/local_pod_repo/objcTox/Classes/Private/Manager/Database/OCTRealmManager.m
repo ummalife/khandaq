@@ -2975,6 +2975,16 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     dispatch_sync(self.queue, ^{
         @autoreleasepool {
             RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+
+            // KHANDAQ (task 48 D2): the rows of the window are evaluated first, and their number taken from what Realm
+            // evaluated. Asked of rows not yet evaluated, the number had Realm count them by a pass of its own over the
+            // chat's rows, and the comparing then ran the query once more to hand them out: the query of the window
+            // of each text that came into a group ran twice. The rows of a window of more than
+            // kOCTTextLookupWindowRows are sorted by a query of their own, as before.
+            if (rows.firstObject == nil) {
+                return;
+            }
+
             const NSUInteger count = rows.count;
 
             if (count <= kOCTTextLookupWindowRows) {

@@ -66,9 +66,8 @@ public class LockHoldsWordsSitesTest
         UNDER_LOCK.put("GroupMemberActions.copyToClipboard", TOUCH);
         UNDER_LOCK.put("GroupPeerInfoActivity.copyKey", TOUCH);
         UNDER_LOCK.put("ProfileContentFragment.copyToClipboard", TOUCH);
-        // A busy step the person started, the link's request sent, the verdict as a key is typed and its Add.
+        // A busy step the person started, the verdict as a key is typed and its Add.
         UNDER_LOCK.put("AirStepKit.setBusy", TOUCH);
-        UNDER_LOCK.put("LinkCardActivity.onAction", TOUCH);
         UNDER_LOCK.put("AirNewContactActivity.refreshVerdict", TOUCH);
         UNDER_LOCK.put("AirNewContactActivity.followVerdict", TOUCH);
         // The speed of a voice note, at a tap on its pill.
@@ -91,6 +90,8 @@ public class LockHoldsWordsSitesTest
             {"AirUi.java", "1", "the lines of AirUi.sayOnLine: " + SPOKEN + "; on a lock's own page they speak (the "
                                 + "PIN's refusal)"},
             {"CallStateSpeech.java", "1", CALL},
+            {"LinkCardActivity.java", "1", "the line of the relation: Request sent, as Add to contacts is pressed "
+                                           + "on the card in front (APP-13 a2)"},
             {"MediaAlbumViewer.java", "1", FOCUS + ": the new place of a page the person turned (accessibility A-12)"},
             {"MediaSendPreviewActivity.java", "2", "the counter: an edit of the person's that failed, as its editor "
                                                    + "gives the page back, and the new place of the item on screen, as "

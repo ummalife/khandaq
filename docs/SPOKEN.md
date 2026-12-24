@@ -115,6 +115,7 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | A thumbnail of the preview's strip moved by its action, Move earlier or Move later (accessibility A-14) | its words at its new place: "Photo, 3 of 5" | the focus, which the thumbnail moved takes again where TalkBack's focus stood on it (3); none moves when it stood elsewhere; on iOS VoiceOver's focus goes with the thumbnail by a layout change that names it at its new place |
 | The item on screen of the preview moved by Move earlier or Move later at the sides of the strip, with TalkBack on (accessibility A-14, WCAG 2.5.7) | its new place: "3 of 5", once, in the words a thumbnail says its place with; the counter shows "3 / 5" | the counter, which shows it (1); the focus, TalkBack's or a keyboard's, stays on the button: at an end TalkBack's stays on it, now off, and a keyboard's goes to the other one; on iOS, where the counter of an album shows how many are chosen and the ring of the strip the place, an announcement of the place after what VoiceOver says, with VoiceOver on, VoiceOver's focus left on the button, at an end too |
 | A caption too long for an album, on the preview of what goes (accessibility A-13) | "The caption is too long: shorten it", once as it comes, not again at a key while it stays | the line under the field, which shows it (1); the field reads it as its error while it stays; on iOS the line over Send, which shows it, after what VoiceOver says (the key typed), and the field reads it as its hint while it stays |
+| The card of a link: Add to contacts sends the request (APP-13 a2) | the control in its place, "Open chat", then "Request sent, waiting for a reply." | the line of the relation under the ID, which shows it (1), after the focus that stood on Add to contacts, TalkBack's or a keyboard's, on Open chat in its place (3); the card is drawn anew whole at each change, and a focus that stood on one of its two controls stands on the control in that place, as Hide the ID in the place of Show the whole ID; none moves when it stood elsewhere |
 | New contact: the offer to a member of a group did not go | the words that stand under Send | the line under Send (1) |
 | New contact: the request was not sent | the error | the line over Send (1) |
 | A refusal or a failure on the line under a field or a button (`AirUi.sayOnLine` and `sayUnder`) | the words | the line, as its fade ends (1) |
@@ -143,10 +144,10 @@ its method: a new one fails the test, which points here. The helpers that announ
   of messages not sent going). The chat's words of `AirChatSpeech` (the audit's A-10 and A-06), the mark of the first
   message not read (`AirUnreadMark`), videos asked for (`TheirVideosAskedFor`), the next voice note (`PlayNextChain`).
 - **A live region would say more than the words.** A busy step's button (`AirStepKit.setBusy`: it would add "button,
-  disabled"); the card of a link drawn again whole (`LinkCardActivity`); the verdict of New contact, which changes
-  with every key and says only a change of its kind, and the offer that waits (`AirNewContactActivity.refreshVerdict`
-  and `followVerdict`); a line of `AirUi.sayOnLine` that is no note under a field and opens a code for support: it
-  is a button (Details), and a live region is read with its role.
+  disabled"); the verdict of New contact, which changes with every key and says only a change of its kind, and the
+  offer that waits (`AirNewContactActivity.refreshVerdict` and `followVerdict`); a line of `AirUi.sayOnLine` that is
+  no note under a field and opens a code for support: it is a button (Details), and a live region is read with its
+  role.
 - **A screen reader does not reach the line.** The line of the composer (`AirComposerNotice`, through
   `AirUi.sayOnLine`): the row under the field reads it.
 - **The change goes out from another element.** The speed of a voice note (`VoicePlayerView` and `vVoicePlayerView`):

@@ -66,6 +66,33 @@ public class SpokenWiringTest
                 "if(first){ViewCompat.setAccessibilityPaneTitle(column,getString(R.string.air_nc_accepted_title));}"));
     }
 
+    /**
+     * APP-13 a2: the card of a link, drawn anew whole at each change, gives the focus that stood on one of its controls
+     * to the control of the same key in the new drawing, and its line of the relation says "Request sent" after Add,
+     * in place of an announcement of the old button (SpokenPlacesDeviceTest).
+     */
+    @Test
+    public void the_card_of_a_link_keeps_the_focus_on_its_control_and_says_a_request_sent_by_its_line()
+    {
+        final String card = source("LinkCardActivity.java");
+        assertEquals("{render(AirFocusKeep.keyNow(column));}", body(card, "privatevoidrender()"));
+        final String render = body(card, "privatevoidrender(@NullablefinalStringheld)");
+        assertTrue(render.startsWith("{column.removeAllViews();actionButton=null;stateLine=null;"));
+        assertTrue("given back once the new drawing is laid out", render.endsWith(
+                "AirFocusKeep.restore(column,held);}"));
+        final String drawn = body(card, "privatevoidrenderCard(finalKhandaqLink.Decisiondecision)");
+        assertInOrder(drawn, "AirFocusKeep.mark(toggle,ID_KEY);",
+                      "stateLine=status==0?null:AirScreenKit.body(this,getString(status));",
+                      "AirFocusKeep.mark(button,ACTION_KEY);");
+        final String acted = body(card, "privatevoidonAction(finalStringaction)");
+        assertInOrder(acted, "finalStringheld=AirFocusKeep.keyNow(column);", "actionButton.setEnabled(false);",
+                      "if(!model.tap(action)){render(held);return;}", "render(held);finalTextViewline=stateLine;",
+                      "if(KhandaqLink.ACTION_ADD_CONTACT.equals(action)&&model.failure()==null&&line!=null){"
+                      + "finalSpokenOncespoken=newSpokenOnce(line);line.post(()->spoken.say(line.getText()));}");
+        assertEquals("no announcement of the old button", 0, count(card, "announceForAccessibility"));
+        assertEquals("the line made once, at Add", 1, count(card, "newSpokenOnce("));
+    }
+
     @Test
     public void the_band_of_no_network_is_said_by_its_title_once_it_is_open()
     {

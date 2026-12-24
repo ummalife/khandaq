@@ -148,7 +148,9 @@ share no store and no words with either.
        (rule 23).
     2. Our own messages chosen go by `01 42` (rule 9).
     3. With Ban on, the author is removed right after the entries went, if toxcore lists them. A moderator that
-       the founder bans is made a member first: `gc_kick_peer` does it.
+       the founder bans is made a member first: `gc_kick_peer` does it. Step 3 waits for the end of step 2, whether
+       ours went or not. When toxcore refuses the removal, that is written to the log, and the toast of the ban
+       still shows.
     4. With Make observer on, the author becomes an observer (`tox_group_mod_set_role`).
     5. With Report on, the mail opens.
 

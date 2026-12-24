@@ -1859,6 +1859,78 @@ static void case_the_line_of_the_hour_counts_the_words_and_the_roles_asked(void)
           "the line of the hour does not count the word and the roles asked");
 }
 
+/* --- the links' own cases of the word and the roles asked: places that the cases above leave unheld --- */
+
+static void case_a_word_that_waited_for_its_3_s_goes_at_once_at_the_next_connection(void)
+{
+    admin(A1);
+    start();
+    online(A1);
+    w.send_fails = true;
+    at_ms(0);
+    w.send_fails = false;
+    clock_ms(1000);
+    offline(A1);
+    clock_ms(1500);
+    online(A1);
+    at_ms(1500);
+    check(words_to(A1) == 1 && word_is(A1, 0, 1),
+          "the word at the next connection waited for the 3 s of the one before");
+}
+
+static void case_the_minute_of_the_roles_asked_ends_60_s_after_the_oldest(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    for (uint32_t i = 0; i < 10; i++) {
+        ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, i);
+    }
+    at_ms(0);
+    clock_ms(59999);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 10);
+    at_ms(59999);
+    check(result_is(A1, 10, 10, MOD_RESULT_TOO_MANY), "an ask within the minute of ten was not too many");
+    clock_ms(60000);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 11);
+    at_ms(60000);
+    check(result_is(A1, 11, 11, MOD_RESULT_ALREADY), "an ask 60 s after the oldest of the ten was too many");
+}
+
+static void case_the_line_of_the_hour_counts_a_word_and_an_answer_that_toxcore_did_not_send(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1);
+    w.send_fails = true;
+    at_ms(0);
+    w.send_fails = false;
+    at_ms(3000);
+    links_hour(&links);
+    check(logged("the founder's word and the roles asked, last hour: words 1, not sent 1; roles asked 1, set 1, "
+                 "not set 0, answers not sent 1, dropped 0"),
+          "the line of the hour does not count the word and the answer not sent");
+}
+
+static void case_the_line_of_the_hour_counts_both_kinds_of_roles_asked_that_were_dropped(void)
+{
+    start();
+    for (int i = 0; i < LINKS_ADMINS; i++) {
+        online((uint8_t)(0x20 + i));
+    }
+    join(0x0A, MOD_ROLE_USER);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1);
+    for (uint32_t i = 0; i < LINKS_ROLE_ASKS + 1; i++) {
+        ask_from(0x20, CHAT, 0x0A, MOD_ROLE_MODERATOR, i);
+    }
+    at_ms(0);
+    links_hour(&links);
+    check(logged("answers not sent 0, dropped 2"), "the line of the hour does not count the two roles asked dropped");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -1962,6 +2034,14 @@ static const Case CASES[] = {
      case_a_role_asked_by_a_contact_past_the_contacts_kept_is_dropped},
     {"the-line-of-the-hour-counts-the-words-and-the-roles-asked",
      case_the_line_of_the_hour_counts_the_words_and_the_roles_asked},
+    {"a-word-that-waited-for-its-3-s-goes-at-once-at-the-next-connection",
+     case_a_word_that_waited_for_its_3_s_goes_at_once_at_the_next_connection},
+    {"the-minute-of-the-roles-asked-ends-60-s-after-the-oldest",
+     case_the_minute_of_the_roles_asked_ends_60_s_after_the_oldest},
+    {"the-line-of-the-hour-counts-a-word-and-an-answer-that-toxcore-did-not-send",
+     case_the_line_of_the_hour_counts_a_word_and_an_answer_that_toxcore_did_not_send},
+    {"the-line-of-the-hour-counts-both-kinds-of-roles-asked-that-were-dropped",
+     case_the_line_of_the_hour_counts_both_kinds_of_roles_asked_that_were_dropped},
 };
 
 int main(void)

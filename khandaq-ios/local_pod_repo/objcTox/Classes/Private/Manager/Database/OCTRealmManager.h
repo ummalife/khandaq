@@ -239,12 +239,28 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                     tsrcvd:(UInt32)tsrcvd
                           sentDateInterval:(NSTimeInterval)sentDateInterval;
 
+/// A text of the group with no author's key, as ours is stored once toxcore takes it: the one below, authorKeyHex nil.
 - (OCTMessageAbstract *)addGroupMessageWithText:(NSString *)text
                                            type:(OCTToxMessageType)type
                                            chat:(OCTChat *)chat
                                          peerId:(uint32_t)peerId
                                        peerName:(nullable NSString *)peerName
                                       messageId:(OCTToxMessageId)messageId;
+
+/**
+ * KHANDAQ (task 48): a text of the group, its author's key and its chat's last message and time in one write
+ * transaction.
+ *
+ * @param authorKeyHex The author's key the row keeps (groupPrivatePeerPubkey), in lower case as the caller gives it:
+ *        a member's text that came live. nil or empty keeps none.
+ */
+- (OCTMessageAbstract *)addGroupMessageWithText:(NSString *)text
+                                           type:(OCTToxMessageType)type
+                                           chat:(OCTChat *)chat
+                                         peerId:(uint32_t)peerId
+                                       peerName:(nullable NSString *)peerName
+                                      messageId:(OCTToxMessageId)messageId
+                                   authorKeyHex:(nullable NSString *)authorKeyHex;
 
 - (OCTMessageAbstract *)addGroupPendingMessageWithText:(NSString *)text
                                                   type:(OCTToxMessageType)type

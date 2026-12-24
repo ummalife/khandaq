@@ -194,7 +194,7 @@ final class GroupMentionsOnlyTests: XCTestCase {
             message.messageFile = file
         }
         else {
-            // A live text keeps its author's key on the row (objcTox, freezeGroupTextSenderPubkeyOnMessage).
+            // A live text keeps its author's key on the row (objcTox, groupTextSenderPubkeyToFreeze).
             let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
             text.text = "Salam"
             message.messageText = text

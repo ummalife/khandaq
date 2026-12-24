@@ -1247,7 +1247,7 @@ final class GroupPacketCopiesTests: XCTestCase {
     }
 
     /// A member's text as objcTox stores one that came live: the peer number its author had then and the key it froze
-    /// on the row in lower case (freezeGroupTextSenderPubkeyOnMessage).
+    /// on the row in lower case (groupTextSenderPubkeyToFreeze).
     private func storeLiveText(messageId: UInt32, peerId: Int32, key: String, in world: CopiesWorld) throws -> OCTMessageAbstract {
         let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
         messageText.text = "Salam"

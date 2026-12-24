@@ -2125,6 +2125,23 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
                                        peerName:(NSString *)peerName
                                       messageId:(OCTToxMessageId)messageId
 {
+    return [self addGroupMessageWithText:text
+                                    type:type
+                                    chat:chat
+                                  peerId:peerId
+                                peerName:peerName
+                               messageId:messageId
+                            authorKeyHex:nil];
+}
+
+- (OCTMessageAbstract *)addGroupMessageWithText:(NSString *)text
+                                           type:(OCTToxMessageType)type
+                                           chat:(OCTChat *)chat
+                                         peerId:(uint32_t)peerId
+                                       peerName:(NSString *)peerName
+                                      messageId:(OCTToxMessageId)messageId
+                                   authorKeyHex:(NSString *)authorKeyHex
+{
     NSParameterAssert(text);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
@@ -2147,13 +2164,25 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     messageAbstract.groupSenderPeerId = peerId;
     messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
     messageAbstract.messageText = messageText;
+    // KHANDAQ (audit, round 5): a member's text keeps its author's stable key on the row; ours keeps none.
+    if (authorKeyHex.length > 0) {
+        messageAbstract.groupPrivatePeerPubkey = authorKeyHex;
+    }
 
-    [self addObject:messageAbstract];
+    // KHANDAQ (task 48): the text, its author's key and its chat's last message and time go in one write transaction.
+    // A member's text took three (the row, its chat, its key) and ours two, and the chat's readers were told of each.
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
 
-    [self updateObject:chat withBlock:^(OCTChat *theChat) {
-        theChat.lastMessage = messageAbstract;
-        theChat.lastActivityDateInterval = messageAbstract.dateInterval;
-    }];
+        [self.realm addObject:messageAbstract];
+        // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
+        if (! chat.isInvalidated) {
+            chat.lastMessage = messageAbstract;
+            chat.lastActivityDateInterval = messageAbstract.dateInterval;
+        }
+
+        [self.realm commitWriteTransaction];
+    });
 
     return messageAbstract;
 }

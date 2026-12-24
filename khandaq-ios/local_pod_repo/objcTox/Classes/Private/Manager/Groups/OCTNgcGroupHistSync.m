@@ -751,7 +751,7 @@ static uint64_t OCTNgcHistNow(void)
     }
 
     // KHANDAQ (0.2.63): a member's text goes under the key frozen on its row when it came live
-    // (freezeGroupTextSenderPubkeyOnMessage), as a file goes under its own (#170). The peer number on the row
+    // (groupTextSenderPubkeyToFreeze), as a file goes under its own (#170). The peer number on the row
     // is volatile: NGC gives a freed number to the next member who comes, so resolving it here served the text
     // of a member who had gone under the key of whoever holds that number now (in QA-Live of 0.2.63 the
     // founder came back with the old number of a member). Only a row with no key of its own goes by its

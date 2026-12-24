@@ -36,7 +36,13 @@ final class AirGroupMemberChoices
         /** The member's own screen: their key in full and how this phone reaches them. */
         DETAILS,
         /** What an automated test client in a public group is. */
-        BOT_INFO
+        BOT_INFO,
+        /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): Ban, and Unban for a key banned here. */
+        BAN,
+        UNBAN,
+        /** KHANDAQ (GRP-33, rule 52): the founder's Make moderator and Make member, asked of its contact. */
+        FOUNDER_MAKE_MODERATOR,
+        FOUNDER_MAKE_MEMBER
     }
 
     /** What the menu of a member reads of them (GROUP-SETTINGS.md section 7, the fields of a {@code menu} case). */
@@ -66,6 +72,12 @@ final class AirGroupMemberChoices
         /** Their role and ours, as the group screens show them; ROLE_UNKNOWN while not known. */
         int role = AirGroupModel.ROLE_UNKNOWN;
         int selfRole = AirGroupModel.ROLE_UNKNOWN;
+        /** KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): the group is connected. */
+        boolean connected;
+        /** Their key is banned here. */
+        boolean banned;
+        /** KHANDAQ (GRP-33, rule 52): the founder's word stands for the group (GroupFounderWord.stands). */
+        boolean founderWord;
     }
 
     private AirGroupMemberChoices()
@@ -77,7 +89,10 @@ final class AirGroupMemberChoices
      * observer (toxcore refuses an observer's private message); Open the conversation for a contact, else Add to
      * contacts; Copy ID for a contact whose ID is known; the mute, then Hide or Show their messages (GRP-09) and Key
      * and link, by their key, listed or not; What is this bot? for a test client who is not a contact; then, while
-     * toxcore lists them, the changes of role our role allows and Remove from the group last, in the danger colour.
+     * toxcore lists them, the changes of role our role allows and Remove from the group, in the danger colour.
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): the founder's Make moderator or Make member first
+     * among the changes of role while its word stands; Ban, or Unban for a key banned here, right after Remove, and
+     * last for a member toxcore does not list, whose role is the one kept here, else member (rule 1).
      * Our own row and the rows of a group we left offer nothing, and a menu with no item does not open.
      * <p>
      * KHANDAQ (26.11.2026): a member's key is theirs in this group only and adds no contact, so Copy ID is
@@ -119,6 +134,16 @@ final class AirGroupMemberChoices
         }
         if (m.listed)
         {
+            final String founder = GroupModerationRules.founderItem(m.founderWord, m.founderWord, m.selfRole, m.self,
+                                                                    true, m.role);
+            if (GroupModerationRules.ITEM_MAKE_MODERATOR.equals(founder))
+            {
+                choices.add(Choice.FOUNDER_MAKE_MODERATOR);
+            }
+            else if (GroupModerationRules.ITEM_MAKE_MEMBER.equals(founder))
+            {
+                choices.add(Choice.FOUNDER_MAKE_MEMBER);
+            }
             final List<AirGroupModel.MemberAction> allowed = AirGroupModel.MemberAction.available(m.role, m.selfRole);
             for (final AirGroupModel.MemberAction action : allowed)
             {
@@ -131,6 +156,17 @@ final class AirGroupMemberChoices
             {
                 choices.add(Choice.KICK);
             }
+        }
+        final String ban = GroupModerationRules.menu(false, m.banned, m.connected, m.key, m.selfRole,
+                                                     AirGroupModel.isKnownRole(m.role) ? m.role
+                                                                                       : AirGroupModel.ROLE_USER);
+        if (GroupModerationRules.ITEM_BAN.equals(ban))
+        {
+            choices.add(Choice.BAN);
+        }
+        else if (GroupModerationRules.ITEM_UNBAN.equals(ban))
+        {
+            choices.add(Choice.UNBAN);
         }
         return choices;
     }
@@ -160,10 +196,14 @@ final class AirGroupMemberChoices
         return sheet(m).contains(Choice.DETAILS) && !m.contact;
     }
 
-    /** Whether the choice needs the member listed by toxcore when it runs (section 7, rule 4). */
+    /**
+     * Whether the choice needs the member listed by toxcore when it runs (section 7, rule 4): the founder's items do,
+     * a ban does not (GROUP-MODERATION.md rules 43 and 52).
+     */
     static boolean needsListed(final Choice choice)
     {
-        return choice == Choice.PRIVATE_MESSAGE || action(choice) != null;
+        return choice == Choice.PRIVATE_MESSAGE || action(choice) != null
+               || founderRole(choice) != AirGroupModel.ROLE_UNKNOWN;
     }
 
     /** The choice that stands for a change of role or a removal. */
@@ -180,6 +220,20 @@ final class AirGroupMemberChoices
             case KICK:
             default:
                 return Choice.KICK;
+        }
+    }
+
+    /** KHANDAQ (GRP-33, rule 52): the role that the founder is asked to give; ROLE_UNKNOWN for any other choice. */
+    static int founderRole(final Choice choice)
+    {
+        switch (choice)
+        {
+            case FOUNDER_MAKE_MODERATOR:
+                return AirGroupModel.ROLE_MODERATOR;
+            case FOUNDER_MAKE_MEMBER:
+                return AirGroupModel.ROLE_USER;
+            default:
+                return AirGroupModel.ROLE_UNKNOWN;
         }
     }
 

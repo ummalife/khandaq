@@ -136,7 +136,8 @@ public class GroupUnsyncedViewTest
         final int left = panel.indexOf(
                 "if (GroupLeaveSteps.field(GroupLeaveSteps.State.listed(s.left)) == GroupLeaveSteps.Field.LEFT_BAR)\n        {");
         assertTrue(left > 0 && left < panel.indexOf("else if (writes)"));
-        assertTrue(panel.indexOf("setText(readOnlyText, activity.getString(R.string.group_send_left_group));", left) > left);
+        // KHANDAQ (GRP-33): "You left this group.", or why we are out of it (GroupModeration.leftWords).
+        assertTrue(panel.indexOf("setText(readOnlyText, activity.getString(s.leftWords));", left) > left);
         final String page = read(TRIFA + "GroupPeerInfoActivity.java");
         assertTrue(page.contains("HelperGroup.is_automated_test_name(member.name)"));
         assertTrue(page.contains("row.setOnClickListener(v -> GroupMemberActions.showBotInfoDialog(this, peer_pubkey));"));

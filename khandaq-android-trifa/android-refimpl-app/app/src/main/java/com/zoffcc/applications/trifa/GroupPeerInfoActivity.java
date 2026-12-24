@@ -421,6 +421,11 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         facts.role = member.role;
         facts.selfRole = selfRole;
         facts.hiddenByList = hiddenByList;
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): as the member's sheet reads them.
+        final GroupModeration.Here here = GroupModeration.here(groupId);
+        facts.connected = here != null && here.connected;
+        facts.banned = GroupModeration.banned(groupId, peerKey);
+        facts.founderWord = GroupFounderWord.stands(groupId);
         return state;
     }
 
@@ -709,6 +714,29 @@ public class GroupPeerInfoActivity extends AirScreenActivity
                     GroupMemberActions.confirmMemberAction(this, group_id, peer_pubkey, displayName(), action,
                                                            s == null ? AirGroupModel.ROLE_UNKNOWN : s.member.role,
                                                            this::refresh);
+                });
+            }
+            else if (choice == AirGroupMemberChoices.Choice.BAN || choice == AirGroupMemberChoices.Choice.UNBAN
+                     || AirGroupMemberChoices.founderRole(choice) != AirGroupModel.ROLE_UNKNOWN)
+            {
+                if (choice == AirGroupMemberChoices.Choice.BAN)
+                {
+                    row.danger();
+                }
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): as from the member's sheet; the page
+                // reads them again once they are done. The founder's items need the member in the group (rule 4).
+                row.setOnClickListener(v -> {
+                    AirUi.endLine(actionNote);
+                    final String notHere = GroupMemberActions.notHereNow(this, choice, group_id, peer_pubkey,
+                                                                         displayName());
+                    if (notHere != null)
+                    {
+                        sayAtActions(notHere, false, null);
+                        return;
+                    }
+                    final State s = shown;
+                    GroupMemberActions.runChoice(this, choice, group_id, peer_pubkey, displayName(),
+                                                 s == null ? AirGroupModel.ROLE_UNKNOWN : s.member.role, this::refresh);
                 });
             }
             else

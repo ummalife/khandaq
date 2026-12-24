@@ -577,9 +577,12 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
             set_group_inactive(group_identifier);
             try
             {
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): a group that removed or banned us keeps
+                // its conversation open, its field saying why.
                 if (group_message_list_activity != null
                     && group_message_list_activity.get_current_group_id().equalsIgnoreCase(
-                            group_identifier))
+                            group_identifier)
+                    && GroupModeration.line(group_identifier) == null)
                 {
                     group_message_list_activity.finish();
                 }

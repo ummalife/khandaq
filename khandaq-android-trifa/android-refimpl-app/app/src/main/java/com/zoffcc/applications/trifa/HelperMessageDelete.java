@@ -318,21 +318,13 @@ public class HelperMessageDelete
     }
 
     /**
-     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a message of a group whose auto-delete end came goes from this
-     * device as a delete for everyone goes here: a file of ours still going stops for good, its files go
-     * (MainActivity.delete_files_of_group_message, as Delete for me takes them), the group's notification is withdrawn
-     * while it was unread, and it is kept deleted (GroupMessageTombstones, as Delete for me keeps it) so that a member
-     * that serves the history without its end does not bring it back. A reply to it says it was deleted; its marks and
-     * its pin go with its row. No packet goes: every device deletes its own copy.
+     * What goes with a message of a group besides its row (task 31; GRP-33, docs/GROUP-MODERATION.md rule 30, Q16): a
+     * file of ours still going stops for good, a member's file that still comes stops coming, its files go from this
+     * device (a copy that the person saved out of the app stays), and the group's notification is withdrawn while it
+     * was unread.
      */
-    static void deleteGroupMessageHere(final GroupMessage gm)
+    private static void dropFilesAndNotification(final GroupMessage gm)
     {
-        if (gm == null || gm.group_identifier == null)
-        {
-            return;
-        }
-        // KHANDAQ (task 31, section 7 rule 6): the choice, the player and the circle of it let it go first.
-        AutoDeleteOpen.groupMessageGone(gm);
         try
         {
             if (gm.direction == 1 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
@@ -352,7 +344,7 @@ public class HelperMessageDelete
         }
         catch (Exception e)
         {
-            Log.i(TAG, "deleteGroupMessageHere:cancel:EE:" + e.getMessage());
+            Log.i(TAG, "dropFilesAndNotification:cancel:EE:" + e.getMessage());
         }
         try
         {
@@ -360,7 +352,7 @@ public class HelperMessageDelete
         }
         catch (Exception e)
         {
-            Log.i(TAG, "deleteGroupMessageHere:files:EE:" + e.getMessage());
+            Log.i(TAG, "dropFilesAndNotification:files:EE:" + e.getMessage());
         }
         try
         {
@@ -373,8 +365,27 @@ public class HelperMessageDelete
         }
         catch (Exception e)
         {
-            Log.i(TAG, "deleteGroupMessageHere:notification:EE:" + e.getMessage());
+            Log.i(TAG, "dropFilesAndNotification:notification:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a message of a group whose auto-delete end came goes from this
+     * device as a delete for everyone goes here: a file of ours still going stops for good, its files go
+     * (MainActivity.delete_files_of_group_message, as Delete for me takes them), the group's notification is withdrawn
+     * while it was unread, and it is kept deleted (GroupMessageTombstones, as Delete for me keeps it) so that a member
+     * that serves the history without its end does not bring it back. A reply to it says it was deleted; its marks and
+     * its pin go with its row. No packet goes: every device deletes its own copy.
+     */
+    static void deleteGroupMessageHere(final GroupMessage gm)
+    {
+        if (gm == null || gm.group_identifier == null)
+        {
+            return;
+        }
+        // KHANDAQ (task 31, section 7 rule 6): the choice, the player and the circle of it let it go first.
+        AutoDeleteOpen.groupMessageGone(gm);
+        dropFilesAndNotification(gm);
         try
         {
             GROUP_TOMBSTONES.record(gm, GroupMessageTombstones.Origin.LOCAL, System.currentTimeMillis());
@@ -791,6 +802,10 @@ public class HelperMessageDelete
             {
                 GroupFileTails.forget(gm.group_identifier, gm.msg_id_hash);
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 30, Q16): and, as a deletion of the group's moderation
+            // takes it, the copy of its file goes from the disk, a file that still comes stops coming, and its
+            // notification is withdrawn.
+            dropFilesAndNotification(gm);
             try
             {
                 orma.deleteFromGroupMessage().idEq(gm.id).execute();

@@ -286,6 +286,12 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (GRP-33): a group's settings > Banned, docs/GROUP-MODERATION.md rule 44. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirGroupBansActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (redesign v2, MED-29): the gallery of a chat, docs/CHAT-GALLERY.md; the conversation opens it for a
              result (ChatGalleryReturn). -->
         <activity

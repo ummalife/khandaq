@@ -1263,6 +1263,9 @@ public class HelperGroup
 
     static void clear_group_group_we_left(String group_identifier)
     {
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 39): in the group again, the line of a removal goes with the
+        // mark of a group that we left.
+        GroupModeration.joinedAgain(group_identifier);
         try
         {
             orma.updateGroupDB().
@@ -5212,6 +5215,8 @@ public class HelperGroup
         // A friend's late answer to our join by ID is taken at once (group_invite_cb): it would bring the user back
         // into the group they leave, as on the desktop and iOS.
         clear_pending_friend_assisted_join(tox_group_by_groupnum__wrapper(group_num));
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): the founder's word for the group goes with it.
+        GroupFounderWord.groupGone(tox_group_by_groupnum__wrapper(group_num));
         int sent = 0;
         try
         {
@@ -5877,6 +5882,8 @@ public class HelperGroup
             GroupPhotos.groupGone(group_identifier);
             // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): and the state of its member list.
             GroupHiddenList.groupGone(group_identifier);
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and the entries of its moderation and its line.
+            GroupModeration.groupGone(group_identifier);
         }
         catch (Exception e)
         {
@@ -7260,6 +7267,15 @@ public class HelperGroup
             return;
         }
 
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor a text of the group that an entry of its
+        // moderation keeps out: one that a deletion names, one up to a purge of its author, and any while its author
+        // is banned here. Nothing tells of it: not the member's presence, a notification or a receipt.
+        if (!is_private_message && !GroupModeration.admitsLive(group_id, sender_pubkey_for_echo,
+                                                               GroupModerationRules.WHAT_MESSAGE, message_id_))
+        {
+            return;
+        }
+
         final String peer_pubkey = HelperGroup.tox_group_peer_get_public_key__wrapper(group_number, peer_id);
         on_group_message_received_from_peer(group_id, group_number, peer_pubkey);
 
@@ -7879,6 +7895,13 @@ public class HelperGroup
             return;
         }
         final long sent_ms = entry.sentSeconds * 1000L;
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 34 and 36): nor one that an entry of the group's moderation
+        // keeps out, at the time we wrote for it.
+        if (!GroupModeration.admitsHistory(gid, author_pubkey, GroupModerationRules.WHAT_MESSAGE, entry.messageId,
+                                           sent_ms))
+        {
+            return;
+        }
         GroupMessage member_copy = null;
         for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierWithIdEq(gid).
                 message_id_toxEq(entry.messageId).toList())
@@ -7964,6 +7987,14 @@ public class HelperGroup
         if (HelperMessageDelete.isDeletedGroupText(group_identifier, peer_pubkey, message_id, message))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: deleted here, not stored again msg_id=" + message_id);
+            return false;
+        }
+
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one that an entry of the group's moderation keeps
+        // out, at the time its author's app wrote for it, whichever way of the history brought it.
+        if (!GroupModeration.admitsHistory(group_identifier, peer_pubkey, GroupModerationRules.WHAT_MESSAGE,
+                                           message_id, sent_timestamp_in_ms))
+        {
             return false;
         }
 
@@ -10465,6 +10496,13 @@ public class HelperGroup
             if (HelperMessageDelete.isDeletedGroupFile(group_id, peer_pubkey, msgIdHex))
             {
                 HelperGeneric.logI(TAG, "handle_incoming_group_file_complete: deleted here, copy removed");
+                delete_received_group_file_copy(asm.outPath);
+                return;
+            }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one that an entry of the group's
+            // moderation keeps out now, one taken while it came included: the copy put together goes too.
+            if (!GroupModeration.admitsLive(group_id, peer_pubkey, GroupModerationRules.WHAT_FILE, msgIdHex))
+            {
                 delete_received_group_file_copy(asm.outPath);
                 return;
             }
@@ -13694,6 +13732,18 @@ public class HelperGroup
                 say_join_failure(join_public_group_failure_message(-2L), show_toast, failures);
                 return false;
             }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban is not joined
+            // again by its ID or its link. Asked for by the person, the toast or the screen says that line; Delete of
+            // the group lifts it.
+            if (GroupModeration.refusesJoin(normalized_group_id))
+            {
+                if (still_wanted == null)
+                {
+                    say_join_failure(MainActivity.context_s.getString(R.string.air_group_moderation_banned), true,
+                                     failures);
+                }
+                return false;
+            }
 
             HelperGeneric.logI(TAG, "join_group:group_id:>" + normalized_group_id + "<");
             if (still_wanted == null)
@@ -14027,6 +14077,12 @@ public class HelperGroup
             if (HelperMessageDelete.isDeletedGroupFile(group_id, peer_pubkey, m.msg_id_hash))
             {
                 HelperGeneric.logI(TAG, "group_custom_packet_cb:deleted here, not stored again");
+                return;
+            }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one that an entry of the group's
+            // moderation keeps out, before anything is written either.
+            if (!GroupModeration.admitsLive(group_id, peer_pubkey, GroupModerationRules.WHAT_FILE, m.msg_id_hash))
+            {
                 return;
             }
             // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): its author's signature (02 52)
@@ -14536,6 +14592,12 @@ public class HelperGroup
                         try
                         {
                             GroupMessage gm = (GroupMessage) i1.next();
+                            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): nor a row that an entry of the
+                            // group's moderation keeps out, one stored before the entry came included.
+                            if (!GroupModeration.serves(gm))
+                            {
+                                continue;
+                            }
                             // KHANDAQ (29.11.2026, P0): what of a row may be served is decided in one place
                             // (NgcHistoryServePolicy): never a private message, of either direction, nor a
                             // second-hand row (audit F-6, round 5: we only hand out history we received
@@ -15847,6 +15909,14 @@ public class HelperGroup
         if (HelperMessageDelete.isDeletedGroupFile(group_identifier, original_sender_peerpubkey, message_id_hash))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync: deleted here, not stored again");
+            return false;
+        }
+
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one that an entry of the group's moderation keeps
+        // out, at the time its author's app wrote for it, before anything is written.
+        if (!GroupModeration.admitsHistory(group_identifier, original_sender_peerpubkey,
+                                           GroupModerationRules.WHAT_FILE, message_id_hash, timestamp))
+        {
             return false;
         }
 

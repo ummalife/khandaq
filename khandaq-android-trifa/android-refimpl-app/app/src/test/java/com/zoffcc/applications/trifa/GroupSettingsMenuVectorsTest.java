@@ -333,8 +333,11 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(dossier.contains("notificationsSection.setVisibility(s.left ? View.GONE : View.VISIBLE);"));
         assertTrue(dossier.contains("else if (writes && !s.left)"));
         final String panel = source("AirGroupPanel.java");
-        assertTrue(panel.contains("if (s.left)\n        {\n            return context.getString(R.string.group_send_left_group);"));
-        assertTrue(panel.contains("final String header = s.left ? activity.getString(R.string.group_send_left_group)"));
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): the words of the left bar unless a removal or a
+        // ban says why (GroupModeration.leftWords).
+        assertTrue(panel.contains("int leftWords = R.string.group_send_left_group;"));
+        assertTrue(panel.contains("if (s.left)\n        {\n            return context.getString(s.leftWords);"));
+        assertTrue(panel.contains("final String header = s.left ? activity.getString(s.leftWords)"));
     }
 
     private static String source(final String name) throws Exception

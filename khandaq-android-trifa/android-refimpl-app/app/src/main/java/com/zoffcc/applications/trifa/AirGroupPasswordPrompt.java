@@ -355,7 +355,9 @@ final class AirGroupPasswordPrompt
                 }
                 if (anchor.isAttachedToWindow())
                 {
-                    AirToast.show(anchor, activity.getString(R.string.air_invite_join_failed));
+                    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): or the line of a ban that refused it.
+                    AirToast.show(anchor, activity.getString(GroupModeration.joinFailedWords(
+                            invite, R.string.air_invite_join_failed)));
                 }
             });
         }, "air-invite-join-password").start());

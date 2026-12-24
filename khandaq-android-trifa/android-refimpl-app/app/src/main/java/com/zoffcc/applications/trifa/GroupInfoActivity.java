@@ -228,6 +228,11 @@ public class GroupInfoActivity extends AirScreenActivity
         /** The state held says the list is hidden: the switch is on. */
         boolean listHidden;
         /**
+         * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 44 and 45): how many keys are banned here, for the row Banned
+         * of a founder or a moderator; 0: no row.
+         */
+        int bans;
+        /**
          * KHANDAQ (redesign v2, W4): the group as its chat's header reads it (title, counts, members), for the card at
          * the top and Invite; null when it could not be read. Not in sameAs: the card follows it on every read.
          */
@@ -263,7 +268,7 @@ public class GroupInfoActivity extends AirScreenActivity
                    && photoEditable == other.photoEditable && photoOff == other.photoOff
                    && AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))
                    && listEditable == other.listEditable && listOff == other.listOff
-                   && listHidden == other.listHidden
+                   && listHidden == other.listHidden && bans == other.bans
                    && mutedUntil == other.mutedUntil
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
@@ -410,6 +415,13 @@ public class GroupInfoActivity extends AirScreenActivity
             refresh(false);
         }
     };
+    /** KHANDAQ (GRP-33): the entries of this group changed here (on the main thread): the row Banned says them. */
+    private final GroupModeration.Listener moderationChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && this.open == null)
+        {
+            refresh(false);
+        }
+    };
     @Nullable
     private AirSettingRow notificationsRow;
     @Nullable
@@ -477,6 +489,7 @@ public class GroupInfoActivity extends AirScreenActivity
         words = AirGroupSettingsModel.topicWords(id);
         GroupPhotos.addListener(photoChanged);
         GroupHiddenList.addListener(hiddenListChanged);
+        GroupModeration.addListener(moderationChanged);
         getOnBackPressedDispatcher().addCallback(this, fieldBack);
         final String legacy = getIntent().getStringExtra(EXTRA_FIX_SELF_NAME);
         if (savedInstanceState == null && legacy != null)
@@ -578,6 +591,7 @@ public class GroupInfoActivity extends AirScreenActivity
         destroyed = true;
         GroupPhotos.removeListener(photoChanged);
         GroupHiddenList.removeListener(hiddenListChanged);
+        GroupModeration.removeListener(moderationChanged);
         if (lastShown.get() == this)
         {
             lastShown = new WeakReference<>(null);
@@ -701,6 +715,10 @@ public class GroupInfoActivity extends AirScreenActivity
         s.listEditable = listRights == GroupHiddenList.Result.DONE;
         s.listOff = listRights == GroupHiddenList.Result.NOT_CONNECTED;
         s.listHidden = Boolean.TRUE.equals(ask("list", () -> GroupHiddenList.isHidden(groupId)));
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 44 and 45): the row Banned, for a manager while one is.
+        final Integer bans = ask("bans", () -> GroupModerationRules.banListRow(s.selfRole,
+                                                                              GroupModeration.bans(groupId).size()));
+        s.bans = bans == null ? 0 : bans;
         s.group = ask("snapshot", () -> AirGroupPanel.read(groupId));
         final Long muted = ask("muted", () -> ChatMuteStore.read(ChatMuteStore.Kind.GROUP, groupId));
         s.mutedUntil = muted == null ? 0L : muted;
@@ -836,6 +854,7 @@ public class GroupInfoActivity extends AirScreenActivity
         buildHistory(s, options);
         buildHiddenList(s, options);
         buildTopicLock(s, options);
+        buildBans(s, options);
         options.addTo(this, column);
         buildNotifications(s);
         buildAutoDelete(s);
@@ -1764,6 +1783,22 @@ public class GroupInfoActivity extends AirScreenActivity
         lockNote = failureLine();
         card.row(lock);
         card.under(lockNote);
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 44 and 45): Banned with how many keys are banned here, for a
+     * founder or a moderator while one is; it opens their list, where each can be unbanned.
+     */
+    private void buildBans(final State s, final Card card)
+    {
+        if (s.bans <= 0)
+        {
+            return;
+        }
+        final AirSettingRow row = new AirSettingRow(this, getString(R.string.air_group_moderation_banned_list), true);
+        row.setValue(AirUi.countText(this, s.bans));
+        row.setOnClickListener(v -> AirGroupBansActivity.open(this, groupId));
+        card.row(row);
     }
 
     /** Who can join as it is, for a member: the question and the choice in words; what it means stands under it. */

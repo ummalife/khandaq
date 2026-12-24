@@ -540,6 +540,12 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
         }
 
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 6): a founder or a moderator of a connected group, on a
+        // member's message they may moderate, gets the moderation sheet in place of the question; it owns the end too.
+        if (GroupModerationSheet.open(context, chosen, rows_chosen, end, cancelled))
+        {
+            return;
+        }
         final int[] choices = HelperMessageDelete.groupDeleteChoices(HelperMessageDelete.groupDeleteReach(rows_chosen));
         // None of ours: they go from this device alone, after the question (W2, as the kit), as in a chat with a person.
         final int[] answers = (choices.length == 0) ? new int[]{R.string.layout___delete} : choices;

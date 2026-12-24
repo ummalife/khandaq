@@ -218,8 +218,11 @@ final class NewMemberHistoryServer
             // serve; a deleted row is no longer in the database (HelperMessageDelete).
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1): nor a row that ended or has 60 s or less left.
             final boolean servable = NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): nor a row that an entry of the group's moderation
+            // keeps out, counted nowhere either.
+            final boolean kept = servable && GroupModeration.serves(gm);
             rows.add(new NewMemberHistory.Row(gm.sent_timestamp / 1000L, text, bytes, gm.file_name,
-                                              picture ? NewMemberHistory.PREVIEW_MAX : -1L, servable, false, false,
+                                              picture ? NewMemberHistory.PREVIEW_MAX : -1L, kept, false, false,
                                               false, true, gm));
         }
         return rows;
@@ -282,6 +285,12 @@ final class NewMemberHistoryServer
             }
             // KHANDAQ (task 31): a row that ended since the selection is not sent; one that has an end, after it.
             if (!AutoDeleteGroup.serves(gm))
+            {
+                records.drop(gm);
+                continue;
+            }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): nor one that an entry taken since keeps out.
+            if (!GroupModeration.serves(gm))
             {
                 records.drop(gm);
                 continue;
@@ -365,6 +374,12 @@ final class NewMemberHistoryServer
                 return RECORDS_LEFT;
             }
             if (!AutoDeleteGroup.serves(gm))
+            {
+                records.drop(gm);
+                continue;
+            }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): nor one that an entry taken since keeps out.
+            if (!GroupModeration.serves(gm))
             {
                 records.drop(gm);
                 continue;

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">Вас исключили из этой группы.</string>
+    <string name="air_group_moderation_banned">Вас заблокировали в этой группе.</string>
+    <string name="air_group_moderation_more_actions">Ещё действия</string>
+    <string name="air_group_moderation_delete_all_from">Удалить всё от %1$s</string>
+    <string name="air_group_moderation_ban_who">Заблокировать %1$s</string>
+    <string name="air_group_moderation_continue">Продолжить</string>
+    <string name="air_group_moderation_banned_toast">Пользователь %1$s заблокирован</string>
+    <string name="air_group_moderation_ban">Заблокировать</string>
+    <string name="air_group_moderation_ban_question">Заблокировать %1$s?</string>
+    <string name="air_group_moderation_ban_message">Участника исключат из группы и будут исключать снова каждый раз, когда он вернётся с этим ключом. Его сообщения останутся. Повторному входу с новым ключом это не помешает.</string>
+    <string name="air_group_moderation_unban">Разблокировать</string>
+    <string name="air_group_moderation_unban_question">Разблокировать %1$s?</string>
+    <string name="air_group_moderation_unbanned_toast">Пользователь %1$s разблокирован</string>
+    <string name="air_group_moderation_banned_list">Заблокированные</string>
+    <string name="air_group_moderation_no_one_banned">Никто не заблокирован</string>
+    <string name="air_group_moderation_founder_no_answer">Основатель не ответил</string>
+    <string name="air_group_moderation_not_done">Не выполнено. Попробуйте снова.</string>
+</resources>

@@ -2275,7 +2275,9 @@ public class AirFragment extends Fragment
                 final View current = getView();
                 if (current != null)
                 {
-                    AirToast.show(current, getString(R.string.air_invite_join_failed));
+                    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): or the line of a ban that refused it.
+                    AirToast.show(current, getString(
+                            GroupModeration.joinFailedWords(invite, R.string.air_invite_join_failed)));
                 }
             });
         }, "air-invite-join").start();

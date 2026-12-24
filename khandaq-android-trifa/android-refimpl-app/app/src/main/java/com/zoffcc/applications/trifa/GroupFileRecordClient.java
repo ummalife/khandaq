@@ -74,6 +74,12 @@ final class GroupFileRecordClient
         /** A file deleted here stays deleted. */
         boolean deleted(String groupId, String authorKey, String fileIdHex);
 
+        /**
+         * A file that an entry of the group's moderation keeps out (docs/GROUP-MODERATION.md rule 36), by its author's
+         * key, its id and the time its author's app wrote for it, in seconds.
+         */
+        boolean keptOut(String groupId, String authorKey, String fileIdHex, long tsSeconds);
+
         /** The rows of the group with the file's id, whoever's. */
         List<GroupMessage> rowsOf(String groupId, String fileIdHex);
 
@@ -172,6 +178,14 @@ final class GroupFileRecordClient
         public boolean deleted(final String groupId, final String authorKey, final String fileIdHex)
         {
             return HelperMessageDelete.isDeletedGroupFile(groupId, authorKey, fileIdHex);
+        }
+
+        @Override
+        public boolean keptOut(final String groupId, final String authorKey, final String fileIdHex,
+                               final long tsSeconds)
+        {
+            return !GroupModeration.admitsHistory(groupId, authorKey, GroupModerationRules.WHAT_FILE, fileIdHex,
+                                                  tsSeconds * 1000L);
         }
 
         @Override
@@ -417,8 +431,10 @@ final class GroupFileRecordClient
         // 24 hours and 5 minutes when it is signed and verifies, which is known below.
         final boolean catchUp = session == NewMemberHistory.ACCEPT_TODAY
                                 && NgcHistoryCatchUp.byAge(nowMs / 1000L - r.ts) == NgcHistoryCatchUp.AGE_PROVED;
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one that the group's moderation keeps out.
         if ((!catchUp && !inWindow(session, r.ts, nowMs / 1000L)) || !d.takesRecent(groupNumber, sessionRow)
-            || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex))
+            || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex)
+            || d.keptOut(groupId, author, r.fileIdHex, r.ts))
         {
             return DROPPED;
         }

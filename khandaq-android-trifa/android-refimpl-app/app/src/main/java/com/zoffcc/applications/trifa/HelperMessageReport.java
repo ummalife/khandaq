@@ -58,6 +58,15 @@ final class HelperMessageReport
         {
             return;
         }
+        openMail(context, groupReportMail(context, m));
+    }
+
+    /**
+     * The mail about a message of a group, written from it as it is now. KHANDAQ (GRP-33, docs/GROUP-MODERATION.md
+     * rule 7): the moderation sheet writes it at Continue, before the message is deleted, and opens it after.
+     */
+    static Intent groupReportMail(final Context context, final GroupMessage m)
+    {
         // The group by the name its chat shows.
         final String groupName = HelperGroup.group_list_title(
                 HelperGroup.get_effective_group_title(HelperGroup.tox_group_by_groupid__wrapper(m.group_identifier),
@@ -86,6 +95,12 @@ final class HelperMessageReport
         // Who and where, never the words of the message.
         HelperGeneric.logI(TAG, "report: a mail to support about a message of " + GroupReportMail.authorPrefix(author)
                                 + " in a group, " + link.length() + " characters");
+        return mail;
+    }
+
+    /** Opens the mail in the person's mail app; with no mail app here, says so under the field. */
+    static void openMail(final Context context, final Intent mail)
+    {
         try
         {
             context.startActivity(mail);

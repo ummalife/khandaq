@@ -65,6 +65,12 @@ final class GroupFileRecordServer
         @Override
         public boolean serves(final GroupMessage gm)
         {
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): never a row that an entry of the group's moderation
+            // keeps out.
+            if (!GroupModeration.serves(gm))
+            {
+                return false;
+            }
             return NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);
         }
 

@@ -597,7 +597,8 @@ public class GroupFileRecordServerTest
                       "finalGroupMessagegm=(GroupMessage)pick.row.tag;finalintbefore=sendRecords(groupId,asker,"
                       + "records,records.due(gm));if(before==RECORDS_LEFT){return;}if(before==RECORDS_REFUSED){"
                       + "status=NewMemberHistory.STATUS_STOPPED;break;}if(!AutoDeleteGroup.serves(gm)){"
-                      + "records.drop(gm);continue;}AutoDeleteGroup.beforeServe(groupId,asker,gm);"
+                      + "records.drop(gm);continue;}if(!GroupModeration.serves(gm)){records.drop(gm);continue;}"
+                      + "AutoDeleteGroup.beforeServe(groupId,asker,gm);"
                       + "if(pick.form==NewMemberHistory.FORM_PREVIEW&&records.has(gm)){pause(50,50);"
                       + "if(!records.send(gm)&&records.refused()){status=NewMemberHistory.STATUS_STOPPED;break;}}"
                       + "finalbooleanok;switch(pick.form)",
@@ -609,6 +610,7 @@ public class GroupFileRecordServerTest
         assertInOrder(bare(body(server, "private static int sendRecords(")),
                       "if(HelperGroup.get_group_peernum_from_peer_pubkey(groupId,asker)<0){returnRECORDS_LEFT;}"
                       + "if(!AutoDeleteGroup.serves(gm)){records.drop(gm);continue;}"
+                      + "if(!GroupModeration.serves(gm)){records.drop(gm);continue;}"
                       + "AutoDeleteGroup.beforeServe(groupId,asker,gm);pause(50,50);if(!records.send(gm)&&"
                       + "records.refused()){returnRECORDS_REFUSED;}",
                       "returnRECORDS_SENT;");

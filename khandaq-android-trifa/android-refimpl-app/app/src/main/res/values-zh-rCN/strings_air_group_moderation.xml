@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">你已被移出该群组。</string>
+    <string name="air_group_moderation_banned">你已被禁止加入该群组。</string>
+    <string name="air_group_moderation_more_actions">更多操作</string>
+    <string name="air_group_moderation_delete_all_from">删除 %1$s 的全部消息</string>
+    <string name="air_group_moderation_ban_who">封禁 %1$s</string>
+    <string name="air_group_moderation_continue">继续</string>
+    <string name="air_group_moderation_banned_toast">已封禁 %1$s</string>
+    <string name="air_group_moderation_ban">封禁</string>
+    <string name="air_group_moderation_ban_question">要封禁 %1$s 吗？</string>
+    <string name="air_group_moderation_ban_message">对方会被移出群组，并且每次用这个密钥回来时都会再次被移出。对方的消息会保留。用新密钥重新加入不会被阻止。</string>
+    <string name="air_group_moderation_unban">解除封禁</string>
+    <string name="air_group_moderation_unban_question">要解除封禁 %1$s 吗？</string>
+    <string name="air_group_moderation_unbanned_toast">已解除对 %1$s 的封禁</string>
+    <string name="air_group_moderation_banned_list">已封禁</string>
+    <string name="air_group_moderation_no_one_banned">没有人被封禁</string>
+    <string name="air_group_moderation_founder_no_answer">创建者没有回复</string>
+    <string name="air_group_moderation_not_done">未完成。请重试。</string>
+</resources>

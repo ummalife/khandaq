@@ -363,6 +363,11 @@ final class GroupInviteMembers
         {
             return;
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.2): why 06, 07 and 08 are the founder's word.
+        if (GroupFounderWord.onPacket(friendNumber, data, length))
+        {
+            return;
+        }
         onPacket(GROUPS, friendNumber, data, length, SystemClock.elapsedRealtime());
     }
 

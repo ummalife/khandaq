@@ -18771,14 +18771,13 @@ static bool is_pk_in_client_list(const Client_data *list, unsigned int client_li
 non_null()
 static bool is_pk_in_close_list(const DHT *dht, const uint8_t *public_key, const IP_Port *ip_port)
 {
-    unsigned int index = bit_by_bit_cmp(public_key, dht->self_public_key);
-
-    if (index >= LCLIENT_LENGTH) {
-        index = LCLIENT_LENGTH - 1;
-    }
-
-    return is_pk_in_client_list(dht->close_clientlist + index * LCLIENT_NODES, LCLIENT_NODES, dht->cur_time, public_key,
-                                ip_port);
+    /* KHANDAQ (DHT close list): the whole close list, not the bucket of the key alone. A node that comes back on its
+     * address with a new key keeps its entry, which takes the new key in place (client_or_ip_port_in_list), in the
+     * bucket of the key before. Where the bucket of the new key is another one, the entry was not found there, so the
+     * close list asked the node again in the round right after each send nodes that named it, for as long as the
+     * node ran with that key, and its answer changed nothing. The address of the family and its time are checked as
+     * before, so an entry gone bad is not one the close list holds. */
+    return is_pk_in_client_list(dht->close_clientlist, LCLIENT_LIST, dht->cur_time, public_key, ip_port);
 }
 
 /** @brief Check if the node obtained with a get_nodes with public_key should be pinged.

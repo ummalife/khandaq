@@ -64,6 +64,11 @@ bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_own_nodes_save_test.sh"
 # savedata_key.h says, and its save the file toxencryptsave writes. Without a C compiler, or without libsodium for the
 # second test, it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_savedata_key_test.sh"
+# A node back on its address with a new key (PWR-01, task 48): the phone's close list asks it no more often than
+# before, and still asks an entry gone bad and a new key at an address it holds under another key, on a network in
+# memory with the toxcore of deps.sh, which it fetches. Without a C compiler or libsodium, looked for before anything
+# is fetched, or without git or the network, it does not run: a SKIPPED line on stderr, and the checks go on.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_dht_key_switch_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

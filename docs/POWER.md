@@ -851,6 +851,22 @@ a second at most. Without the change the entry of the new key has no address, so
 another node names it; with the change the lists of friends hold the key with its address, and the close list holds it
 in the bucket of the key before, where `is_pk_in_close_list` does not look unless both keys fall in one bucket.
 
+**The close list's part, changed since** (DHT close list, every client, 24.12.2026). `is_pk_in_close_list` looks for a
+key in the whole close list now, as `ping_add` does, with the same check of the address of its family and its time: in
+the desktop's toxcore and both amalgamations, in iOS's `DHT.m` and in Android's
+(`patches/apply_khandaq_dht_close_list.py`). The entry stays in the bucket of the key before, as it did. On a network in
+memory with Android's toxcore (`jni-c-toxcore/test/dht_key_switch_test.c`, seeds 1 to 12), with the new key in another
+bucket the close list asked the node 125 to 137 times in the 1200 s after the switch, against 27 to 37 in the 1200 s
+before it; with the change 29 to 40. Expected at the first position with the change, not measured: about 4000 get nodes
+of the phone an hour to that node instead of 7716, as many as a control, and about 407 send nodes back instead of 4123;
+the second position as it was. Off the stand, an estimate, not measured: a DHT takes a new key at each start
+(`new_dht`), and for a holder whose buckets have room the new key falls in another bucket than the key before two times
+in three. Each such holder asked the node once more in each second another node named it, once a second at most, for as
+long as the node ran with that key: about 300 get nodes an hour and as many send nodes back at the pace of the test's
+six nodes, up to 3600 where the node was named every second, as at the first position. On a network of thousands of
+nodes the lower buckets are full, and such a request needs room in the bucket of the new key: about 0.07 holders pay it
+for each new key at 10000 nodes, about 0.5 at 1000.
+
 **The stand's save** (read from the code and the counts). A phone that starts from a saved profile on a stand where
 every address is on the LAN sends 8 get nodes a second, for the whole run, to the nodes its save held: toxcore asks
 them in turn each second until its close list holds a node outside the LAN that answered (`dht_connect_after_load`),
@@ -887,13 +903,12 @@ change above, where the phone came to the nodes from three ports, is the same.
 another node's mapping, or sends the answer through the mapping of the node that asked, from its own port, and
 toxcore drops an answer from another address than the one asked: by the code there is no remainder behind such a
 NAT, only those requests left without an answer. There is one behind a NAT that lets a node in on a mapping made for
-another and answers through it, as the emulator's did; whether carrier NATs do that is not known. A possible next
-step, not done: `is_pk_in_close_list` could look for a key in the whole close list, as `client_or_ip_port_in_list`
-and `ping_add` already do, and a node would not ask a key it holds again at another port. Read so, not proven: on the
+another and answers through it, as the emulator's did; whether carrier NATs do that is not known. Done since (the close
+list's part, above): `is_pk_in_close_list` looks for a key in the whole close list, as `client_or_ip_port_in_list`
+and `ping_add` do, so a node does not ask a key it holds again at another port. Read so, not proven: on the
 stand the remainder came where its own NAT held one peer at two ports (above); whether a NAT of a real network does that
 is not known.
 
 **What it does not show.** A phone and a real LAN, for every client; iOS, whose copy only the toxcore test runs (its DHT
 has the bytes of the desktop's, which the stand's nodes ran); a difference in the CPU, which the measurement on the
-emulator does not tell apart; why with the change the phone asked a node that had changed its key for nodes about twice
-as often as the controls, seen and not looked into.
+emulator does not tell apart; the close list's part of the packets, changed since (above), on the stand.

@@ -273,6 +273,11 @@ final class GroupModerationSheet
     {
         WORK.execute(() -> {
             final GroupModeration.Result result = GroupModeration.moderate(groupId, action);
+            if (result == GroupModeration.Result.DONE)
+            {
+                // Rule 8, step 3, right after the entries.
+                GroupModeration.removeTheBanned(groupId, action);
+            }
             MAIN.post(() -> then.accept(result));
         });
     }

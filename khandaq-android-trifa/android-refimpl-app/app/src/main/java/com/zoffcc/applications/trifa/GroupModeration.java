@@ -550,17 +550,23 @@ final class GroupModeration
 
     /**
      * A manager's action here (rules 8, 23 and 43): done once its entries are held and went to the group. It waits
-     * for the moderation's thread, so never on the main thread.
+     * for the moderation's thread, so never on the main thread. The removal of a member it bans is a step of its own,
+     * {@link #removeTheBanned}.
      */
     static Result moderate(@Nullable final String groupId, final Action action)
     {
         return get().act(groupId, action);
     }
 
-    /** Rule 8, step 3. A skeleton: its rule is not here yet. */
+    /**
+     * Rule 8, step 3, once the entries of a moderation went and ours after them by {@code 01 42}, whether those went
+     * or not: the member of each ban among the action's is removed while the ban is held and toxcore lists them. A
+     * moderator that the founder bans is made a member first, by toxcore. It asks toxcore, so never on the main
+     * thread.
+     */
     static void removeTheBanned(@Nullable final String groupId, final Action action)
     {
-        throw new UnsupportedOperationException("rule 8, step 3 is not here yet");
+        get().removeBans(groupId, action);
     }
 
     static void addListener(final Listener listener)
@@ -1097,19 +1103,6 @@ final class GroupModeration
             }
         }
         Log.i(TAG, "act:gn=" + groupNumber + ":made=" + made.size() + ":sent=" + sent + "/" + packets);
-        // Rule 8, step 3: a ban removes the member right after the entries went, while toxcore lists them.
-        for (final GroupModerationRules.Entry e : made)
-        {
-            if (e.kind() == GroupModerationRules.KIND_BAN)
-            {
-                final long peerId = platform.peerId(groupId, e.keyHex());
-                if (peerId >= 0)
-                {
-                    final boolean removed = platform.remove(groupId, groupNumber, peerId, e.keyHex());
-                    Log.i(TAG, "act:gn=" + groupNumber + ":removed=" + removed);
-                }
-            }
-        }
         platform.changed(groupId);
         // Sections 6 and 7: what the deletions and the purge take from the rows here goes right after, on this thread,
         // so that a purge of many rows keeps neither the packets nor the person waiting.
@@ -1129,6 +1122,31 @@ final class GroupModeration
     private static boolean takesRows(final GroupModerationRules.Entry e)
     {
         return e.kind() == GroupModerationRules.KIND_DELETION || e.kind() == GroupModerationRules.KIND_PURGE;
+    }
+
+    /**
+     * Rule 8, step 3, on the caller's thread: what is held is read as it stands, so it waits neither for the
+     * moderation's thread nor for the rows that a purge takes there.
+     */
+    void removeBans(@Nullable final String groupId, final Action action)
+    {
+        final String g = GroupPhotoBook.id(groupId);
+        final long groupNumber = g == null ? -1L : platform.groupNumber(g);
+        if (groupNumber < 0)
+        {
+            return;
+        }
+        final GroupModerationRules.Store held = view(g);
+        for (final Wanted w : action.wanted)
+        {
+            final boolean banned = w.kind == GroupModerationRules.KIND_BAN && held.banned(w.key);
+            final long peerId = banned ? platform.peerId(g, w.key) : -1L;
+            if (peerId >= 0)
+            {
+                final boolean removed = platform.remove(g, groupNumber, peerId, w.key);
+                Log.i(TAG, "act:gn=" + groupNumber + ":removed=" + removed);
+            }
+        }
     }
 
     // ---- our own device (rules 39 to 41) ----

@@ -293,6 +293,9 @@ public final class AirNewContactActivity extends AirScreenActivity
         // The verdict with its glyph in its colour: the check for an ID that will do, the alert for one that will not.
         verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
         verdictText.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        // KHANDAQ (accessibility, APP-13 a7): a keyboard reaches the verdict, as it reaches the parts of the ruler
+        // above it, and the line takes the focus of its link as the link goes (refreshVerdict).
+        verdictText.setFocusable(true);
         verdictSpoken = new SpokenOnce(verdictText);
         verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_accent);
         verdictLink.setOnClickListener(v -> followVerdict());
@@ -717,6 +720,13 @@ public final class AirNewContactActivity extends AirScreenActivity
         verdictText.setText(AirUi.localDigits(this, words));
         verdictText.setTextColor(AirUi.color(this, color));
         showVerdictGlyph(verdictGlyph(verdict.kind), color);
+        if (link == 0)
+        {
+            // KHANDAQ (accessibility, APP-13 a7; docs/SPOKEN.md section 5): the link goes, its offer now waiting: a
+            // focus on it, TalkBack's or a keyboard's, goes to the line of the verdict above it first, which shows
+            // what became of the offer; it went with the link.
+            AirFocusKeep.pass(verdictLinkLine, verdictText);
+        }
         verdictLinkLine.setVisibility(link == 0 ? View.GONE : View.VISIBLE);
         if (link != 0)
         {
@@ -878,9 +888,10 @@ public final class AirNewContactActivity extends AirScreenActivity
             {
                 keyVerdictHex = null;
                 refreshVerdict(false);
-                if (said[0] != null)
+                // The line of the verdict shows when the offer goes, and says it once (APP-13 a3); with TalkBack's
+                // focus come to it from the link (APP-13 a7), TalkBack reads it as its focus comes: not said again.
+                if (said[0] != null && !AirFocusKeep.spokenOn(verdictText))
                 {
-                    // The line of the verdict shows when the offer goes, and says it once (APP-13 a3).
                     verdictSpoken.say(verdictText.getText());
                 }
             }

@@ -213,10 +213,12 @@ public class CircleWiringTest
      * KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md sections 4 and 5): the overlay of a circle takes the focus of
      * the camera button it comes over, TalkBack's or a keyboard's, on Stop as the circle locks; Send takes Stop's
      * place, and TalkBack's focus on Stop with it, as the preview comes; a focus in the overlay comes back to the
-     * camera button before the overlay goes. A focus that stood elsewhere stays: the overlay sends no event of its
-     * own, where Stop and Send sent an event of a focus with TalkBack on, wherever the focus stood. The overlay needs
-     * the app's resources, which the unit tests lack, so its wiring is read here; the moves are AirFocusKeep's, which
-     * VoiceRecordingBarSpeechTest (pass) and VoiceFocusTest (handOver) run.
+     * camera button before the overlay goes. The overlay sends no event of its own, where Stop and Send sent an event
+     * of a focus with TalkBack on, wherever the focus stood. The overlay needs the app's resources, which the unit
+     * tests lack, so its wiring is read here; the moves are AirFocusKeep's, which VoiceRecordingBarSpeechTest (pass)
+     * and VoiceFocusTest (handOver) run. KHANDAQ (APP-13 a7): with them, the moves of a7, which the two tests below
+     * read: the conversation leaves the reading as the circle locks, a focus in it going to Stop first, and a
+     * keyboard's focus waits on the circle while the file is finished, for Send.
      */
     @Test
     public void the_overlay_moves_only_the_focus_of_the_control_it_comes_over_or_takes_the_place_of()
@@ -228,17 +230,71 @@ public class CircleWiringTest
                                    "overlay.placeRow(activity,content);",
                                    "overlay.covered=activity.findViewById(R.id.ml_button_recaudio);",
                                    "overlay.setLocked();", "overlay.setHeld();");
-        assertEquals("locked: the camera button's focus to Stop",
-                     "{show(true,false,true,false);if(covered!=null){AirFocusKeep.pass(covered,stop);}}",
+        assertEquals("locked: the camera button's focus to Stop, then the conversation out of the reading (a7)",
+                     "{show(true,false,true,false);if(covered!=null){AirFocusKeep.pass(covered,stop);}hideUnder();}",
                      ChatPinsTest.body(overlay, "voidsetLocked()"));
         assertEquals("held: none moves, the finger holds the camera button", "{show(true,true,false,false);}",
                      ChatPinsTest.body(overlay, "voidsetHeld()"));
-        assertTrue("the preview: Send in Stop's place, before Stop goes",
-                   ChatPinsTest.body(overlay, "voidshowPreview(finalFilefile)")
-                               .startsWith("{AirFocusKeep.handOver(stop,send);show(false,false,false,true);"));
-        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voiddismiss()"),
+        assertTrue("the preview: Send in Stop's place, before Stop goes, and the circle's keyboard focus to it (a7)",
+                   ChatPinsTest.body(overlay, "voidshowPreview(finalFilefile)").startsWith(
+                           "{AirFocusKeep.handOver(stop,send);if(round.isFocused()){send.requestFocus();}"
+                           + "show(false,false,false,true);"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voiddismiss()"), "showUnder();",
                                    "if(covered!=null){AirFocusKeep.pass(this,covered);}", "parent.removeView(this);");
-        assertEquals("these three moves and no other", 3, count(overlay, "AirFocusKeep."));
+        assertEquals("these four moves of AirFocusKeep and no other", 4, count(overlay, "AirFocusKeep."));
+        assertEquals("and the two of a keyboard's focus of a7", 2, count(overlay, "requestFocus()"));
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a7; docs/SPOKEN.md section 5): as the circle stops and its file is finished, its
+     * buttons turn off, and a button turned off holds no focus: a keyboard's focus on one of the row went into the
+     * conversation under the overlay. It goes to the circle first, "Video message", made a place a keyboard can
+     * stand on, and only then do the buttons turn off; the preview gives it to Send. TalkBack's focus is not moved:
+     * it stays on Stop, which Send takes the place of.
+     */
+    @Test
+    public void a_keyboards_focus_waits_on_the_circle_while_the_file_is_finished_and_goes_to_send()
+    {
+        final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
+        assertEquals("the focus to the circle, then the buttons off",
+                     "{if(row.hasFocus()){round.setFocusable(true);"
+                     + "round.setContentDescription(getContext().getString(R.string.circle_kind));"
+                     + "round.requestFocus();}"
+                     + "for(finalViewb:newView[]{cancel,switchCamera,stop}){b.setEnabled(false);}}",
+                     ChatPinsTest.body(overlay, "voidsetEnding()"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voidshowPreview(finalFilefile)"),
+                                   "AirFocusKeep.handOver(stop,send);", "if(round.isFocused()){send.requestFocus();}",
+                                   "show(false,false,false,true);");
+        assertEquals("the recorder ends by setEnding alone", 1,
+                     count(ChatPinsTest.bare(read(JAVA + "CircleRecorder.java")), "overlay.setEnding();"));
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a7; docs/SPOKEN.md sections 4 and 5): from the lock until the overlay goes, the
+     * conversation under it leaves what TalkBack reads, as the row of the field under the bar of a voice note does
+     * (ChatVoiceRecordingUiHelper.cover): each view beside the overlay, a focus in it passed to Stop first, with the
+     * value it had kept and given back before the camera button takes the focus back; a second lock keeps the values
+     * of the first. Held, it stays read.
+     */
+    @Test
+    public void the_conversation_under_the_overlay_leaves_the_reading_from_the_lock_until_it_goes()
+    {
+        final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
+        assertTrue(overlay.contains("privatefinalMap<View,Integer>hiddenUnder=newLinkedHashMap<>();"));
+        assertEquals("each view beside the overlay, its focus to Stop, its value kept, out of the reading",
+                     "{finalViewGroupparent=(ViewGroup)getParent();if(parent==null||!hiddenUnder.isEmpty()){return;}"
+                     + "for(inti=0;i<parent.getChildCount();i++){finalViewunder=parent.getChildAt(i);"
+                     + "if(under!=this){AirFocusKeep.pass(under,stop);"
+                     + "hiddenUnder.put(under,under.getImportantForAccessibility());"
+                     + "under.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}}}",
+                     ChatPinsTest.body(overlay, "privatevoidhideUnder()"));
+        assertEquals("each view back with the value it had",
+                     "{for(finalMap.Entry<View,Integer>under:hiddenUnder.entrySet()){"
+                     + "under.getKey().setImportantForAccessibility(under.getValue());}hiddenUnder.clear();}",
+                     ChatPinsTest.body(overlay, "privatevoidshowUnder()"));
+        assertEquals("hidden by the lock alone", 1, count(overlay, "hideUnder();"));
+        assertEquals("given back as the overlay goes alone", 1, count(overlay, "showUnder();"));
+        assertFalse("held, the conversation is read", ChatPinsTest.body(overlay, "voidsetHeld()").contains("Under"));
     }
 
     /**

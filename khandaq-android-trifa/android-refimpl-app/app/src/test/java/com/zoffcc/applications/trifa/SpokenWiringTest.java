@@ -69,9 +69,28 @@ public class SpokenWiringTest
                       "if(fromUser&&previous!=null&&group(previous)!=group(verdict)&&group(verdict)!=0){"
                       + "verdictSpoken.say(verdictText.getText());}}");
         assertTrue("the offer that waits, as the line shows it", body(contact, "privatevoidfollowVerdict()").contains(
-                "keyVerdictHex=null;refreshVerdict(false);if(said[0]!=null){"
+                "keyVerdictHex=null;refreshVerdict(false);if(said[0]!=null&&!AirFocusKeep.spokenOn(verdictText)){"
                 + "verdictSpoken.say(verdictText.getText());}"));
         assertEquals("no announcement on the page", 0, count(contact, "announceForAccessibility"));
+    }
+
+    /**
+     * APP-13 a7: the offer to a member of a group sent from its link, which waits for them, takes the link away: the
+     * focus on the link, TalkBack's or a keyboard's, goes to the line of the verdict first, a line a keyboard can stand
+     * on, with the words of the offer that waits already in it; with TalkBack's focus on it, TalkBack reads it as the
+     * focus comes, so the line does not say it again (SpokenPlacesDeviceTest). The focus went with the link.
+     */
+    @Test
+    public void the_offer_that_waits_gives_the_focus_of_its_link_to_the_line_of_the_verdict()
+    {
+        final String contact = source("AirNewContactActivity.java");
+        assertInOrder(contact, "verdictText.setFocusable(true);verdictSpoken=newSpokenOnce(verdictText);",
+                      "verdictLinkLine=AirScreenKit.leading(verdictLink);");
+        assertInOrder(body(contact, "privatevoidrefreshVerdict(finalbooleanfromUser)"),
+                      "verdictText.setText(AirUi.localDigits(this,words));",
+                      "if(link==0){AirFocusKeep.pass(verdictLinkLine,verdictText);}"
+                      + "verdictLinkLine.setVisibility(link==0?View.GONE:View.VISIBLE);");
+        assertEquals("the line's one move", 1, count(contact, "AirFocusKeep.pass(verdictLinkLine,"));
     }
 
     @Test

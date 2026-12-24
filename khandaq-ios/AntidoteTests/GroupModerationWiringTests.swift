@@ -389,6 +389,54 @@ final class GroupModerationWiringTests: XCTestCase {
         ], "a record of a file")
     }
 
+    /// The row of a record that came before the entries, whose file they keep out, takes no bytes: the submanager asks
+    /// of the file by the row's author and its time as the chat shows it, and tells its sources, which then ask nobody
+    /// and take no BEGIN of a member that holds it (GroupModerationHistoryTests). It does so before a tap asks for the
+    /// file, before a source that came asks for it again, as it looks for a source of a row that would ask by itself,
+    /// and as a BEGIN of the file comes, whose tail it then keeps no more. Four places, and no other.
+    func testTheRowOfARecordAsksNoSourceOfAFileTheEntriesKeepOut() throws {
+        let impl = try Self.source(Self.groups)
+        let check = try XCTUnwrap(Self.body(of: "- (BOOL)moderationKeepsOutSourcesOfGroupFileRow:(OCTMessageAbstract *)row\n",
+                                            in: impl), "no check of the sources of a row")
+        Self.assertBareInOrder(check, [
+            "const BOOL keptOut = [self moderationKeepsOutHistoryInChat:chat author:file.groupSenderPubkey textId:0"
+                + " fileIdHex:file.groupMsgIdHashHex dateInterval:[row shownDateInterval]];",
+            "[self.fileTransfer.sources keptOut:keptOut inGroupNumber:groupNumber fileIdHex:file.groupMsgIdHashHex ?: @\"\""
+                + " authorKeyHex:file.groupSenderPubkey ?: @\"\"];",
+            "return keptOut;",
+        ], "the check of the sources of a row")
+        let tells = "[self moderationKeepsOutSourcesOfGroupFileRow:"
+        XCTAssertEqual(Self.count(tells, in: impl), 4, "the sources of a row are told in another number of places")
+        let tap = try XCTUnwrap(Self.body(of: "- (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error\n",
+                                          in: impl))
+        Self.assertBareInOrder(tap, [
+            "if ([self isSourcedGroupFileRow:message]) {",
+            tells + "message inChat:chat groupNumber:(uint32_t)chat.groupNumber];",
+            "[self.fileTransfer fetchSourcedFileWithGroupNumber:",
+        ], "a tap")
+        let came = try XCTUnwrap(Self.body(of: "- (void)groupFileSourceMayHaveComeForRow:(OCTMessageAbstract *)row\n", in: impl))
+        Self.assertBareInOrder(came, [
+            "if ([sources stoppedInGroupNumber:groupNumber fileIdHex:fileIdHex]"
+                + " && ! " + tells + "row inChat:chat groupNumber:groupNumber]) {",
+            "[self.fileTransfer fetchSourcedFileWithGroupNumber:",
+        ], "a source that came")
+        let has = try XCTUnwrap(Self.body(of: "- (BOOL)hasSourceOfGroupFileRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat\n",
+                                          in: impl))
+        Self.assertBareInOrder(has, [
+            "[self setupFileTransferIfNeeded];",
+            "if (" + tells + "row inChat:chat groupNumber:(uint32_t)groupNumber]) { return NO; }",
+            "return [self.fileTransfer.sources hasSourceInGroupNumber:",
+        ], "a row that would ask by itself")
+        let begin = try XCTUnwrap(Self.body(of: "- (nullable OCTNgcSourcedFile *)sourcedGroupFileOfGroupNumber:(uint32_t)groupNumber\n",
+                                            in: impl))
+        Self.assertBareInOrder(begin, [
+            "if (! [self isSourcedGroupFileRow:row]) { return nil; }",
+            "if (" + tells + "row inChat:chat groupNumber:groupNumber]) { return sourced; }",
+            "OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];",
+            "[self keepTail:offer.tail ofBeginOnGroupFileRow:row];",
+        ], "a BEGIN of the file")
+    }
+
     /// Every way of the history serves nothing the entries keep out, by a snapshot of them taken on the main thread
     /// before its walk of the realm: the 130 minutes and the records of their files, the long part, the rows of a new
     /// member's session, which count for nothing, and a member's file this device holds (02 54), as a file deleted

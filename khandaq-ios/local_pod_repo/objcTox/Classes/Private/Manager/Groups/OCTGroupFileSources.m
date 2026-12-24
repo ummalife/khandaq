@@ -351,6 +351,13 @@ static BOOL OCTGroupFileSourcesHas(id<NSFastEnumeration> members, NSString *memb
     }
 }
 
+- (void)keptOut:(BOOL)keptOut
+  inGroupNumber:(uint32_t)groupNumber
+      fileIdHex:(NSString *)fileIdHex
+   authorKeyHex:(NSString *)authorKeyHex
+{
+}
+
 #pragma mark - Private
 
 - (NSArray<NSString *> *)sourcesNowInGroupNumber:(uint32_t)groupNumber

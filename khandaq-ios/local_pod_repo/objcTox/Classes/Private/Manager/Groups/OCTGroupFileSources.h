@@ -155,6 +155,18 @@ FOUNDATION_EXPORT uint64_t OCTGroupFileSourcesNowMs(void);
 - (BOOL)holderAskedInGroupNumber:(uint32_t)groupNumber fileIdHex:(NSString *)fileIdHex memberKeyHex:(NSString *)memberKeyHex
     NS_SWIFT_NAME(holderAsked(inGroupNumber:fileIdHex:memberKeyHex:));
 
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps the file of `authorKeyHex`
+ * out, as the app reads it before the file is asked for and as a BEGIN of it comes. A file kept out has no source:
+ * nothing of it is asked of anyone, and no member that holds it is the one asked (holderAskedInGroupNumber:...). One no
+ * longer kept out has its sources of before.
+ */
+- (void)keptOut:(BOOL)keptOut
+  inGroupNumber:(uint32_t)groupNumber
+      fileIdHex:(NSString *)fileIdHex
+   authorKeyHex:(NSString *)authorKeyHex
+    NS_SWIFT_NAME(keptOut(_:inGroupNumber:fileIdHex:authorKeyHex:));
+
 @end
 
 NS_ASSUME_NONNULL_END

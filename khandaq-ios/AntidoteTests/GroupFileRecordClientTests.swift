@@ -34,6 +34,9 @@ final class GroupFileRecordClientTests: XCTestCase {
     private static let authorPeer: UInt32 = 9
     private static let otherPeer: UInt32 = 11
     private static let observerPeer: UInt32 = 13
+    /// A moderator of the group, whose entries this device takes (docs/GROUP-MODERATION.md rule 14).
+    private static let moderatorKey = String(repeating: "F6F6", count: 16)
+    private static let moderatorPeer: UInt32 = 15
     /// The member that serves the history.
     private static let relayPeer: UInt32 = 7
     /// The bytes of a chunk of a file of v1 (OCTNgcGroupFileTransfer).
@@ -510,6 +513,81 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertNil(try rowsById(in: world.bed)[after.idHex])
     }
 
+    /// docs/GROUP-MODERATION.md rule 36: the row of a record that came before the ban of its author, of a file the author
+    /// wrote after the ban's time, stays, and takes no bytes once the ban is here: a tap asks nobody for them, neither the
+    /// member whose record said it holds the file (02 54) nor its author nor the group, and what that member sends unasked
+    /// fills nothing. The row of a file written before the ban's time asks that member, as before (rule 32).
+    func testTheRowOfARecordThatCameBeforeItsAuthorsBanAsksNobodyForAFileWrittenAfterTheBan() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(false, in: world)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let after = Self.file(0xE9, name: "after.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let before = Self.file(0xEA, name: "before.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        for (file, ts) in [(after, now - 600), (before, now - 1_200)] {
+            serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed, holds: true), from: Self.relayPeer,
+                  in: world)
+        }
+        let byId = try rowsById(in: world.bed)
+        let afterRow = try XCTUnwrap(byId[after.idHex], "no row of a record that came before the ban")
+        let beforeRow = try XCTUnwrap(byId[before.idHex])
+        XCTAssertEqual(afterRow.messageFile?.fileType, .waitingConfirmation)
+
+        try banTheAuthor(at: now - 900, in: world)
+        XCTAssertFalse(afterRow.isInvalidated, "a ban took a row (rule 32)")
+        try world.api.fetchGroupFile(forMessage: beforeRow)
+        try world.api.fetchGroupFile(forMessage: afterRow)
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requestedOfHolders.contains { $0.id == before.idHex } },
+                      "the member that holds a file written before the ban was not asked for it (rule 32)")
+        settle(0.5)
+        XCTAssertFalse(world.tox.requestedOfHolders.contains { $0.id == after.idHex },
+                       "the member that holds a file written after the ban was asked for it")
+        XCTAssertFalse(world.tox.requestedAlone.contains { $0.id == after.idHex }, "its author was asked for it")
+        XCTAssertFalse(world.tox.requested.contains(after.idHex), "the group was asked for it")
+
+        for packet in Self.packets(of: after, created: UInt32(now - 600)) {
+            serve(packet, from: Self.relayPeer, in: world)
+        }
+        settle(1)
+        XCTAssertNotEqual(afterRow.messageFile?.fileType, .ready,
+                          "bytes sent unasked filled the row of a file written after the ban")
+    }
+
+    /// docs/GROUP-MODERATION.md rule 36: the member that holds a file, asked for it before the ban of its author came,
+    /// fills nothing with it once the ban is here when the author wrote it after the ban's time: its BEGIN is not taken.
+    /// The file of before the ban's time comes into its row from that member, as before (rule 32).
+    func testAMemberAskedBeforeTheBanCameFillsNoRowOfAFileWrittenAfterTheBan() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let after = Self.file(0xEB, name: "after.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let before = Self.file(0xEC, name: "before.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        for (file, ts) in [(after, now - 600), (before, now - 1_200)] {
+            serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed, holds: true), from: Self.relayPeer,
+                  in: world)
+        }
+        let byId = try rowsById(in: world.bed)
+        let afterRow = try XCTUnwrap(byId[after.idHex], "no row of a record that came before the ban")
+        let beforeRow = try XCTUnwrap(byId[before.idHex])
+        XCTAssertTrue(Self.within(seconds: 10) {
+            Set(world.tox.requestedOfHolders.map { $0.id }).isSuperset(of: [after.idHex, before.idHex])
+        }, "the member that holds the files was not asked for them before the ban")
+
+        try banTheAuthor(at: now - 900, in: world)
+        for (file, ts) in [(after, now - 600), (before, now - 1_200)] {
+            for packet in Self.packets(of: file, created: UInt32(ts)) {
+                serve(packet, from: Self.relayPeer, in: world)
+            }
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { beforeRow.messageFile?.fileType == .ready },
+                      "the bytes of a file written before the ban did not come (rule 32)")
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(beforeRow.messageFile?.filePath())), before.bytes)
+        settle(0.5)
+        XCTAssertNotEqual(afterRow.messageFile?.fileType, .ready,
+                          "the bytes of the member asked before the ban filled the row of a file written after it")
+    }
+
     /// A row that keeps its author's signature and that no member said it holds asks its author alone for its bytes,
     /// never the whole group (rule 6): a tap asks the author for the whole file, and then for the chunks it misses,
     /// whether the tap or the author's BEGIN opened its transfer. A row whose author is not in the group asks nobody.
@@ -934,6 +1012,19 @@ final class GroupFileRecordClientTests: XCTestCase {
         let chatId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group).uppercased()
         let value = entries.reduce(Data()) { $0 + $1.bytes }.base64EncodedString()
         XCTAssertTrue(bed.realmManager.setNgcValue(value, forKey: ModerationClasses.runtime.rowPrefix() + chatId))
+    }
+
+    /// A moderator's ban of the author at `at`, sent to the group as it comes when the moderator bans them, taken here
+    /// at once (docs/GROUP-MODERATION.md rules 14 and 32).
+    private func banTheAuthor(at: UInt64, in world: World) throws {
+        world.members.peers.append(MembersTox.Peer(peerId: Self.moderatorPeer, key: Self.moderatorKey, name: "Moderator",
+                                                   role: .moderator, online: true))
+        let ban = ModerationClasses.entry.ban(key: Data(Self.hexBytes(Self.authorKey)), at: at)
+        deliver(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]),
+                from: Self.moderatorPeer, in: world)
+        XCTAssertTrue(world.groups.groupModerations.isBanned(key: Self.authorKey,
+                                                             chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                      "the ban was not taken")
     }
 
     /// The record (02 53) of `file` by `author` at `ts`: signed by `signer` over the pre-image of rule 1 in the bed's

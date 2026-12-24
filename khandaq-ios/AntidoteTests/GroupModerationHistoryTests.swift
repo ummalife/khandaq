@@ -251,6 +251,47 @@ final class GroupModerationHistoryTests: XCTestCase {
         XCTAssertNil(moderation.serve(chatId: Self.group))
     }
 
+    // MARK: - The bytes of a row held from before the entries (rule 36)
+
+    /// The file of a row of the history that the entries keep out and that was here before they came takes no bytes:
+    /// its sources (OCTGroupFileSources, which the groups submanager tells) ask nobody, neither a member that holds the
+    /// file nor its author, and the member asked before is no longer the one asked, so that its BEGIN is not taken. Once
+    /// the file is no longer kept out, its sources are those of before.
+    func testTheSourcesOfAFileTheEntriesKeepOutAskNobodyAndTakeNoBeginOfAMemberThatHoldsIt() {
+        let sources = OCTGroupFileSources()
+        let number: UInt32 = 3
+        let holder = Self.user2
+        let ms = Self.t * 1000
+        let everyone: (String) -> Bool = { _ in true }
+        func pick(_ fileId: String = Self.fileId) -> String? {
+            return sources.pick(inGroupNumber: number, fileIdHex: fileId, authorKeyHex: Self.user, inGroup: everyone,
+                                nowMs: ms)
+        }
+        sources.recordCame(inGroupNumber: number, fileIdHex: Self.fileId, authorKeyHex: Self.user, senderKeyHex: holder,
+                           holds: true, madeOrNamed: true, nowMs: ms)
+        XCTAssertEqual(pick(), holder)
+        XCTAssertTrue(sources.holderAsked(inGroupNumber: number, fileIdHex: Self.fileId, memberKeyHex: holder))
+
+        sources.keptOut(true, inGroupNumber: number, fileIdHex: Self.fileId.lowercased(), authorKeyHex: Self.user)
+        XCTAssertFalse(sources.holderAsked(inGroupNumber: number, fileIdHex: Self.fileId, memberKeyHex: holder),
+                       "the member that holds a file kept out is still the one asked")
+        XCTAssertFalse(sources.hasSource(inGroupNumber: number, fileIdHex: Self.fileId, authorKeyHex: Self.user,
+                                         inGroup: everyone, nowMs: ms), "a file kept out has a source")
+        XCTAssertNil(pick(), "a source of a file kept out is asked")
+        XCTAssertTrue(sources.stopped(inGroupNumber: number, fileIdHex: Self.fileId))
+
+        sources.keptOut(false, inGroupNumber: number, fileIdHex: Self.fileId, authorKeyHex: Self.user)
+        XCTAssertEqual(pick(), holder, "a file no longer kept out lost its sources")
+        XCTAssertTrue(sources.holderAsked(inGroupNumber: number, fileIdHex: Self.fileId, memberKeyHex: holder))
+
+        // A file whose sources nobody kept yet: its author, asked as its only source, is not while it is kept out.
+        let unknown = String(repeating: "5C", count: 32)
+        sources.keptOut(true, inGroupNumber: number, fileIdHex: unknown, authorKeyHex: Self.user)
+        XCTAssertNil(pick(unknown), "the author of a file kept out is asked")
+        sources.keptOut(false, inGroupNumber: number, fileIdHex: unknown, authorKeyHex: Self.user)
+        XCTAssertEqual(pick(unknown), Self.user)
+    }
+
     // MARK: - The rows an entry takes (rules 30, 31 and 34)
 
     func testADeletionOfATextTakesTheRowOfItsIdWhoseAuthorHoldsEitherCaseOfTheKey() {

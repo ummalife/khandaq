@@ -465,12 +465,16 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 51. **The app checks the word** by member proof (Q10).
     - On the word of a contact F about a group G that the app is a member of, it asks F the question of why `03`
       about the key of G's founder: the peer that toxcore gives as founder, while it is online.
-    - A word that comes while the app is not in G, or while toxcore gives no founder, waits in memory while F is
-      online and the word stands. It is asked about once toxcore gives one, at our join of G or at a peer's.
+    - A word from a number that is no contact, or about a group that the app does not hold, is dropped at once.
+    - A word that comes while toxcore gives no founder of G (G not connected yet, or its founder not online) waits
+      in memory, one for G at most: a newer word takes its place. It goes when F goes offline or takes it back,
+      when G is left or deleted, at a new session, and 10 minutes after it came. Once toxcore gives a founder, at
+      our join of G or at a peer's, it is checked again from the start: F still a contact, G still held, and the
+      question of member proof, as for a word that has just come.
     - The founder answers that question about its own key as any client does (DESIGN-group-member-proof.md
       section 5).
     - A yes from F makes F the founder's contact for G. That is held in memory while F is online and its word
-      stands.
+      stands, one for G, and goes when G is left or deleted and at a new session.
     - A no, or no answer in **10 s**, and the word is dropped.
 
     The yes is F's own: it keeps the items from a contact that does not hold G as its founder, not from one whose
@@ -728,6 +732,11 @@ The founder's answers to its commands are in English, as its other answers are.
 - `questions`: the order and the times of the founder's questions (rule 47);
 - `roleAsk`: the founder's answer to why `07` (rules 53 and 57);
 - `word`: whether the app offers Make moderator and Make member (rules 51 and 52).
+
+The word that waits (rule 51) holds a state and a clock and is not in the file. Each client's unit tests show that a
+word that came before toxcore gave G's founder gives the items once it does and F says yes; that one past its 10
+minutes, or whose G was left or deleted meanwhile, gives nothing; and that it asks member proof again when it is
+checked.
 
 CI runs `python3 -I tools/groups/build_group_moderation_vectors.py --check`, which fails when the file is not what
 the reference writes, when a case does not come to what is written by hand, or when, in 3000 random cases made from

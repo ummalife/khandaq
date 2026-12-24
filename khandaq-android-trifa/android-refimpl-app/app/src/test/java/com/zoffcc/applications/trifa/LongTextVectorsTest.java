@@ -89,7 +89,8 @@ public class LongTextVectorsTest
     /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1 and 7.2): a text to a group goes as the messages of section 2, each in
      * the parts of the reference, their bytes counted in the message's own UTF-8; in a topic a part holds 1348 bytes,
-     * the 24 of its block (docs/DESIGN-group-topics.md 12.2) not in them.
+     * the 24 of its block (docs/DESIGN-group-topics.md 12.2) not in them. Every case is cut before the test says
+     * anything: a failure names every case that differs, not the first alone.
      */
     @Test
     public void everyGroupTextIsCutWhereTheReferenceCutsIt()
@@ -98,6 +99,8 @@ public class LongTextVectorsTest
         final JsonArray cases = cases("groupTexts");
         assertEquals(23, cases.size());
         int topics = 0;
+        final List<String> differ = new ArrayList<>();
+        final StringBuilder how = new StringBuilder();
         for (final JsonElement element : cases)
         {
             final JsonObject c = element.getAsJsonObject();
@@ -128,8 +131,16 @@ public class LongTextVectorsTest
                 want.append(describe(Arrays.asList(new int[]{range.get(0).getAsInt(), range.get(1).getAsInt()})))
                     .append(rangesOf(message.getAsJsonArray("parts")));
             }
-            assertEquals(name(c), want.toString(), said.toString());
+            if (!want.toString().equals(said.toString()))
+            {
+                differ.add(c.get("name").getAsString());
+                how.append('\n').append(name(c))
+                    .append("\n  expected ").append(want)
+                    .append("\n  but was  ").append(said);
+            }
         }
+        assertTrue(differ.size() + " of " + cases.size() + " cases differ: " + String.join(" ", differ) + how,
+                   differ.isEmpty());
         assertEquals("the cases of a topic", 3, topics);
     }
 

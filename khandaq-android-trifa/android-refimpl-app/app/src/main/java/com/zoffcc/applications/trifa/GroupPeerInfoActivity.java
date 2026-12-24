@@ -404,7 +404,9 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             Log.i(TAG, "read:db:EE:" + e.getMessage());
         }
         final State state = new State(member, friend, selfRole, writesPrivately, link, muted, muteTurns);
-        state.listed = HelperGroup.group_peer_number_by_key(groupNum, peerKey) >= 0;
+        // KHANDAQ (task 48; X-3, docs/GROUP-SETTINGS.md section 7): in the group now while toxcore lists them, never as
+        // a peer it has not confirmed yet, which its lookup by key also finds and which it refuses a change of role.
+        state.listed = HelperGroup.group_peer_number_listed(groupNum, peerKey) >= 0;
         state.keptLink = keptLink && !friend;
         final AirGroupMemberChoices.Member facts = state.facts;
         facts.self = member.self;

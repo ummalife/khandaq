@@ -115,7 +115,7 @@ public class GroupMemberPageLinkTest
     }
 
     /** A connected group with 10 members toxcore lists, none of them a test client. */
-    private static String group(final Counted db)
+    static String group(final Counted db)
     {
         GroupJoinExitCostTest.syntheticGroup(db, 10, 0);
         TrifaToxService.is_tox_started = true;
@@ -123,7 +123,7 @@ public class GroupMemberPageLinkTest
     }
 
     /** What the page of the member of {@code key} reads of them, on its worker (GroupPeerInfoActivity.read). */
-    private static Object read(final String group, final String key) throws Exception
+    static Object read(final String group, final String key) throws Exception
     {
         final Method read = GroupPeerInfoActivity.class.getDeclaredMethod("read", String.class, String.class,
                                                                            int.class);
@@ -131,7 +131,7 @@ public class GroupMemberPageLinkTest
         return read.invoke(null, group, key, 0);
     }
 
-    private static AirGroupModel.Member member(final Object page) throws Exception
+    static AirGroupModel.Member member(final Object page) throws Exception
     {
         return (AirGroupModel.Member) field(page, "member");
     }
@@ -141,7 +141,7 @@ public class GroupMemberPageLinkTest
         return (Integer) field(page, "link");
     }
 
-    private static Object field(final Object page, final String name) throws Exception
+    static Object field(final Object page, final String name) throws Exception
     {
         final Field field = page.getClass().getDeclaredField(name);
         field.setAccessible(true);

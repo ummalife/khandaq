@@ -237,6 +237,11 @@
                                       messageId:(OCTToxMessageId)messageId;
 - (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
 - (void)forgetGroupMemberWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat;
+// Task 48 (AirListTransitTests): a text of ours to the group waiting to be sent, and its send, as objcTox writes them.
+- (OCTMessageAbstract *)addGroupPendingMessageWithText:(NSString *)text
+                                                  type:(OCTToxMessageType)type
+                                                  chat:(OCTChat *)chat;
+- (void)markGroupPendingMessageSent:(OCTMessageAbstract *)message messageId:(uint32_t)messageId;
 // System rows (30.11.2026): a local line of the group, with what it is made of (OCTMessageText.groupSystemPayload).
 - (nullable OCTMessageAbstract *)addGroupSystemMessageWithText:(nonnull NSString *)text
                                                        payload:(nullable NSString *)payload

@@ -465,6 +465,8 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 51. **The app checks the word** by member proof (Q10).
     - On the word of a contact F about a group G that the app is a member of, it asks F the question of why `03`
       about the key of G's founder: the peer that toxcore gives as founder, while it is online.
+    - A word that comes while the app is not in G, or while toxcore gives no founder, waits in memory while F is
+      online and the word stands. It is asked about once toxcore gives one, at our join of G or at a peer's.
     - The founder answers that question about its own key as any client does (DESIGN-group-member-proof.md
       section 5).
     - A yes from F makes F the founder's contact for G. That is held in memory while F is online and its word
@@ -482,7 +484,7 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     a change of role is (GROUP-SETTINGS.md section 7, rule 2). They come first among the changes of role, before the
     ones that toxcore lets us make ourselves. The choice goes to F as packet 162 why `07`, and F answers with why
     `08`:
-    - done: today's toast of a change of role;
+    - done: today's toast of a change of role, without its Undo, which would be another ask;
     - not in the group now: "%1 is not in the group now";
     - any other refusal: the failure of a change of role of today ("Could not change member role." on the phones);
     - no answer in **10 s**: **"The founder did not answer"**.

@@ -9075,6 +9075,78 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         XCTAssertNil(cell.loadingView.imageButton.image(for: .normal), "a poster before Show")
     }
 
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a member's file is drawn with
+    /// before its bytes. A row that keeps its author's signature has its own alone, whatever tail this run keeps of its
+    /// file (as a BEGIN of it with another tail from any member leaves one), and none while it keeps none; drawing it
+    /// asks nothing of the run's tails and keeps nothing there. A row without a signature has the run's.
+    func testTheTailOfARowThatKeepsItsAuthorsSignatureIsItsOwnAlone() throws {
+        let tails = try GroupTestBed.appClass("OCTBeginTail", as: OCTBeginTail.Type.self)
+        tails.forgetAll()
+        let own = try squareVideoTail()
+        let runs = try runTail("lesson.mp4", try otherVideoTail())
+        var asked = 0
+        let kept: (String?) -> OCTBeginTail? = { _ in
+            asked += 1
+            return runs
+        }
+
+        let signed = try memberFile("lesson.mp4", tail: own)
+        let drawn = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: signed, kept: kept),
+                                  "the row is not drawn with the tail it keeps")
+        XCTAssertEqual(drawn.kind, .video)
+        XCTAssertEqual(drawn.width, 720)
+        XCTAssertEqual(drawn.height, 720)
+        XCTAssertEqual(drawn.durationMs, 65_000)
+        XCTAssertNil(tails.theirs(fileId: signed.groupMsgIdHashHex), "drawing the row kept its tail for the run")
+        XCTAssertNil(ChatGroupController.tailBeforeBytes(of: try memberFile("lesson.mp4", tail: nil, signed: own),
+                                                         kept: kept),
+                     "a row whose record withheld its tail is drawn with the run's")
+        XCTAssertEqual(asked, 0, "the run's tails were asked for a row that keeps a signature")
+
+        let plain = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: try memberFile("lesson.mp4", tail: nil),
+                                                                      kept: kept))
+        XCTAssertEqual(plain.width, 960)
+        XCTAssertEqual(plain.durationMs, 3_723_000)
+        XCTAssertEqual(asked, 1)
+    }
+
+    /// KHANDAQ (GRP-28, section 12 rule 5): while this run keeps another tail of their files, as a BEGIN of each from
+    /// any member with another tail leaves one, a member's video of the history that keeps its author's signature is
+    /// drawn with its own (its shape, its poster and its length), one whose record withheld its tail is the box of its
+    /// kind with no poster, and a video without a signature is drawn with the run's, as before.
+    func testARowOfTheHistoryIsDrawnOnlyWithTheTailItsAuthorSigned() throws {
+        let (chat, realmManager) = try group()
+        let own = try squareVideoTail()
+        let video = try storeTheirs("lesson.mp4", type: .waitingConfirmation, at: lastRead - 90, in: chat, realmManager,
+                                    tail: own)
+        let withheld = try storeTheirs("talk.mp4", type: .waitingConfirmation, at: lastRead - 60, in: chat,
+                                       realmManager, signed: own)
+        let plain = try storeTheirs("clip.mp4", type: .waitingConfirmation, at: lastRead - 30, in: chat, realmManager)
+        let runs = try runTail("clip.mp4", try otherVideoTail())
+        let screen = try open(chat, realmManager)
+        screen.beginTailOf = { _ in runs }
+        settle(for: 0.6)
+        let theirLength = String(timeInterval: 3_723)
+
+        let cell = try fileCell(of: video, in: screen)
+        XCTAssertNotNil(cell.loadingView.imageButton.image(for: .normal), "the poster is not drawn")
+        XCTAssertEqual(cell.loadingView.box.width / cell.loadingView.box.height, 1, accuracy: 0.05,
+                       "not the shape of its own tail")
+        XCTAssertTrue(try shownWords(of: video, in: screen).contains(String(timeInterval: 65)))
+        XCTAssertFalse(try shownWords(of: video, in: screen).contains(theirLength))
+
+        let withheldCell = try fileCell(of: withheld, in: screen)
+        XCTAssertNil(withheldCell.loadingView.imageButton.image(for: .normal), "the poster of another tail")
+        XCTAssertEqual(withheldCell.loadingView.box.width / withheldCell.loadingView.box.height, 16.0 / 9.0,
+                       accuracy: 0.05, "not the box of a video")
+        XCTAssertFalse(try shownWords(of: withheld, in: screen).contains(theirLength))
+
+        let plainCell = try fileCell(of: plain, in: screen)
+        XCTAssertNotNil(plainCell.loadingView.imageButton.image(for: .normal))
+        XCTAssertEqual(plainCell.loadingView.box.width / plainCell.loadingView.box.height, 4.0 / 3.0, accuracy: 0.05)
+        XCTAssertTrue(try shownWords(of: plain, in: screen).contains(theirLength))
+    }
+
     func testAFileThatStoppedSaysWhy() throws {
         let (chat, realmManager) = try group()
         let byYou = try storeTheirs("a.mp4", type: .canceled, pausedBy: .userCancel, at: lastRead - 90, in: chat, realmManager)
@@ -9264,11 +9336,13 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
     }
 
     /// A file of the member on the desktop, as objcTox keeps one: nothing under its name; `tail`, the tail its row
-    /// keeps with its author's signature (GRP-28).
+    /// keeps with its author's signature over its hash (GRP-28), `signed`, a tail whose hash the signature covers when
+    /// the row keeps none (its record withheld it).
     @discardableResult
     private func storeTheirs(_ name: String, type: OCTMessageFileType, progress: Float = 0,
                              pausedBy: OCTMessageFilePausedBy = .none, at date: TimeInterval, in chat: OCTChat,
-                             _ realmManager: OCTRealmManager, tail: Data? = nil) throws -> OCTMessageAbstract {
+                             _ realmManager: OCTRealmManager, tail: Data? = nil,
+                             signed: Data? = nil) throws -> OCTMessageAbstract {
         let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = name
         file.internalFilePath = "Documents/their-media-tests/\(UUID().uuidString)/\(name)"
@@ -9279,6 +9353,7 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         file.groupSenderPubkey = desktop.lowercased()
         file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "") + "00000000000000000000000000000000"
         file.fileTail = tail
+        file.fileTailSha256 = (tail ?? signed).map { GroupFileVectors.sha256($0) }
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = date
@@ -9300,6 +9375,40 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         let poster = try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(frame.cgImage)))
         return try XCTUnwrap(OCTBeginTail.write(kind: .video, width: 720, height: 720, durationMs: 65_000,
                                                 poster: poster))
+    }
+
+    /// The tail of a BEGIN of `name` as objcTox keeps one for the run, from the bytes of a tail.
+    private func runTail(_ name: String, _ bytes: Data) throws -> OCTBeginTail {
+        var begin = Data(count: Int(OCTBeginTail.beginV1Length()))
+        begin.replaceSubrange(0..<8, with: [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x12])
+        begin.replaceSubrange(44..<(44 + name.utf8.count), with: Data(name.utf8))
+        return try XCTUnwrap(OCTBeginTail.tail(begin: begin + bytes))
+    }
+
+    /// The tail of a video of 4:3 and 1 h 2 min 3 s, with a poster of another colour, as a BEGIN of another member
+    /// with another tail brings one.
+    private func otherVideoTail() throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 360), format: format).image { context in
+            UIColor(red: 0.96, green: 0.78, blue: 0.37, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 480, height: 360))
+        }
+        let poster = try XCTUnwrap(OCTBeginTail.poster(of: try XCTUnwrap(frame.cgImage)))
+        return try XCTUnwrap(OCTBeginTail.write(kind: .video, width: 960, height: 720, durationMs: 3_723_000,
+                                                poster: poster))
+    }
+
+    /// A member's file as objcTox keeps one, outside the database: `tail`, the tail its row keeps with its author's
+    /// signature over its hash, `signed`, a tail whose hash the signature covers when the row keeps none.
+    private func memberFile(_ name: String, tail: Data?, signed: Data? = nil) throws -> OCTMessageFile {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            + String(repeating: "0", count: 32)
+        file.fileTail = tail
+        file.fileTailSha256 = (tail ?? signed).map { GroupFileVectors.sha256($0) }
+        return file
     }
 
     /// The cell of the file `message` as the screen draws it.

@@ -2808,24 +2808,24 @@ private extension ChatGroupController {
 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a member's file is drawn with before
 // its bytes. Internal: its tests call it.
 extension ChatGroupController {
-    /// The tail this run keeps for the file's id (`kept`: objcTox's store, filled as its BEGIN or its record came),
-    /// else the one its row keeps with its author's signature (`OCTMessageFile.fileTail`), read as its record's and
-    /// then kept for the run: a row of the history is drawn with its tail after the app starts again, after a change
-    /// of space and past the 512 tails a run keeps. nil when there is neither, or when the row's does not read by the
-    /// rules of docs/LARGE-FILES.md section 11.3.
+    /// A row that keeps its author's signature (`OCTMessageFile.fileTailSha256`) has the tail of that hash it keeps
+    /// (`fileTail`) alone, read as its record's: after the app starts again, after a change of space and past the 512
+    /// tails a run keeps too, and never a tail this run keeps for its file's id, which a BEGIN of the file from any
+    /// member may have brought with another tail; none while it keeps none (its record withheld it, until a BEGIN with
+    /// the signed hash brings it). It keeps nothing for the run. Any other row has the tail this run keeps for the
+    /// file's id (`kept`: objcTox's store, filled as its BEGIN or its record came). nil when there is none, or when
+    /// the row's does not read by the rules of docs/LARGE-FILES.md section 11.3.
     static func tailBeforeBytes(of file: OCTMessageFile, kept: (String?) -> OCTBeginTail?) -> OCTBeginTail? {
         let fileIdHex = file.groupMsgIdHashHex
-        if let tail = kept(fileIdHex) {
-            return tail
+        guard file.fileTailSha256?.isEmpty == false else {
+            return kept(fileIdHex)
         }
         guard let rowTail = file.fileTail, !rowTail.isEmpty,
               let idHex = fileIdHex, let fileId = MediaAlbum.bytes(fromHex: idHex),
-              let name = file.fileName,
-              let tail = OCTBeginTail.tail(recordFileId: Data(fileId), name: Data(name.utf8), tail: rowTail) else {
+              let name = file.fileName else {
             return nil
         }
-        OCTBeginTail.keepTheirs(tail, fileId: idHex)
-        return tail
+        return OCTBeginTail.tail(recordFileId: Data(fileId), name: Data(name.utf8), tail: rowTail)
     }
 }
 

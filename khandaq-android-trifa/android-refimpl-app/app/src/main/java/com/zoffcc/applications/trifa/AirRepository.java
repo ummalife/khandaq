@@ -1954,6 +1954,11 @@ final class AirRepository
                 {
                     continue;
                 }
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 5): nor by the block of a topic alone.
+                if (!ForumTopicRules.findsOutsideBlock(message.text, needle))
+                {
+                    continue;
+                }
                 final String chatId = FavoritesChatHelper.isFavoritesChat(message.tox_friendpubkey)
                                       ? SAVED_ID : FRIEND_PREFIX + message.tox_friendpubkey;
                 found.add(new Found("m:" + message.id, chatId, message.text, effectiveTimeMs(message), ""));
@@ -1965,6 +1970,11 @@ final class AirRepository
                 // KHANDAQ (task 31): nor one past its auto-delete end.
                 if (TextUtils.isEmpty(message.group_identifier) || AutoDeleteGroup.hidden(message)
                     || GroupHiddenMembers.hides(message))
+                {
+                    continue;
+                }
+                // KHANDAQ (GRP-16, rule 5): nor by the block of a topic alone.
+                if (!ForumTopicRules.findsOutsideBlock(message.text, needle))
                 {
                     continue;
                 }

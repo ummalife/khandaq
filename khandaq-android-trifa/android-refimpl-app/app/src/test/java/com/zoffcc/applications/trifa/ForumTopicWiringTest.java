@@ -17,7 +17,8 @@ import static org.junit.Assert.assertTrue;
  * row of a group is stored with its place (ForumTopicPlaces.beforeInsert right before each insert of GroupMessage, with
  * nothing that decides the place set between them), and no statement moves a row to another topic after; the search
  * of the chats finds a text by its words and never by its block alone; the run of an author reads a large emoji after
- * the block, as the bubble draws it.
+ * the block, as the bubble draws it; and a profile reads the groups with topics as it opens, before a row of it is
+ * stored (task 48).
  */
 public class ForumTopicWiringTest
 {
@@ -160,5 +161,30 @@ public class ForumTopicWiringTest
                                              "static AirConversationModel.RunKey groupRunKey(final GroupMessage m)");
         assertTrue(run, Pattern.compile("isLargeEmoji\\(\\s*KhandaqEmojiShown\\.drawn\\(ForumTopicRules\\.withoutBlock"
                                         + "\\(m\\.text\\)\\)\\)").matcher(run).find());
+    }
+
+    /**
+     * Task 48: the groups with topics are read as a profile opens, right after its database (ProfileStore.open, an
+     * import of a backup too), and so before toxcore or an import stores a row of it.
+     */
+    @Test
+    public void a_profile_reads_its_groups_with_topics_as_it_opens()
+    {
+        final String open = ChatPinsTest.body(BubbleTokens.read(TRIFA + "MainActivity.java"),
+                                              "static void open_profile_database(final String dbs_path,");
+        ChatPinsTest.assertInOrder(open, "orma = OrmaDatabase_wrapper(", "ForumTopicPlaces.readGroupsWithTopics();");
+        final List<String> reads = new ArrayList<>();
+        for (final File file : mainSources())
+        {
+            final String text = BubbleTokens.read(file.getPath());
+            final Matcher one = Pattern.compile("ForumTopicPlaces\\.readGroupsWithTopics\\(\\)").matcher(text);
+            while (one.find())
+            {
+                reads.add(file.getName() + ":" + lineAt(text, one.start()));
+            }
+        }
+        assertEquals(reads.toString(), 1, reads.size());
+        assertTrue(BubbleTokens.read(TRIFA + "ProfileStore.java")
+                           .contains("opener = MainActivity::open_profile_database;"));
     }
 }

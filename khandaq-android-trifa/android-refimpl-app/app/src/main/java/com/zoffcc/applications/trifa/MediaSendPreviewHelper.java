@@ -328,22 +328,28 @@ public final class MediaSendPreviewHelper
                                            final String target, final long friendnum,
                                            final String groupId, final boolean activityPeer)
     {
-        handlePreviewResult(activity, data, target, friendnum, groupId, activityPeer, null, null);
+        handlePreviewResult(activity, data, target, friendnum, groupId, activityPeer, null, null, null);
     }
 
     /**
      * As above. KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group that takes more than 15 minutes
      * asks first (GroupLongSend; task 24, D2), and may go to a person instead, with its caption, whose chat opens;
      * {@code afterGroup} runs once it went to the group, {@code done} after any answer, Cancel too. Without a question
-     * both run at once.
+     * both run at once. KHANDAQ (SYS-01): {@code left} runs before {@code done} when nothing went, as after Cancel: a
+     * share closes the files it held for the send (SharedSources).
      */
     static void handlePreviewResult(final Activity activity, final Intent data, final String target,
                                     final long friendnum, final String groupId, final boolean activityPeer,
-                                    @Nullable final Runnable afterGroup, @Nullable final Runnable done)
+                                    @Nullable final Runnable afterGroup, @Nullable final Runnable left,
+                                    @Nullable final Runnable done)
     {
         final ArrayList<Uri> uris = (data == null) ? null : data.getParcelableArrayListExtra(EXTRA_URI_LIST);
         if (uris == null || uris.isEmpty())
         {
+            if (left != null)
+            {
+                left.run();
+            }
             if (done != null)
             {
                 done.run();
@@ -370,9 +376,13 @@ public final class MediaSendPreviewHelper
         }
         GroupLongSend.sendOrAsk(activity, groupId, uris, new GroupLongSend.Sends()
         {
+            /** Whether the send went, to the group or to a person. */
+            private boolean went = false;
+
             @Override
             public void toGroup()
             {
+                went = true;
                 OutgoingMedia.sendingAsFiles(asFiles, () -> {
                     sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
                 });
@@ -385,6 +395,7 @@ public final class MediaSendPreviewHelper
             @Override
             public void toPerson(final String publicKey, final long friendNumber)
             {
+                went = true;
                 OutgoingMedia.sendingAsFiles(asFiles, () -> {
                     sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped);
                 });
@@ -394,6 +405,10 @@ public final class MediaSendPreviewHelper
             @Override
             public void done()
             {
+                if (!went && (left != null))
+                {
+                    left.run();
+                }
                 if (done != null)
                 {
                     done.run();

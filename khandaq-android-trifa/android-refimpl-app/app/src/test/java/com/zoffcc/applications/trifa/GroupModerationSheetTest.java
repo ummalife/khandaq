@@ -68,7 +68,8 @@ public class GroupModerationSheetTest
         tox.peer(3, MODERATOR, GroupPhotoRules.ROLE_MODERATOR);
         tox.peer(4, USER2, GroupPhotoRules.ROLE_USER);
         GroupModeration.use(new GroupModeration(tox));
-        context = ApplicationProvider.getApplicationContext();
+        // The app's words, read from its sources: the resources of the app are not in the tests.
+        context = new GroupRelayedHistoryTest.AppStrings(ApplicationProvider.getApplicationContext());
         workBefore = GroupModerationSheet.WORK;
     }
 

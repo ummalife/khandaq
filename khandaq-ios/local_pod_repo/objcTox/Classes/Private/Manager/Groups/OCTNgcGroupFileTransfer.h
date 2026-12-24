@@ -193,11 +193,13 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// a member's file that comes is in the group (incomingSenderAwayBlock); without it they always count as there.
 @property (atomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber, NSString *publicKeyHex);
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether toxcore has confirmed the peer `peerId` of the group, as
-/// the list of its members has them: the sender of a member's file that comes is in the group only then. A member it
-/// timed out is listed again at once, unconfirmed, while it tries to reach them (the saved members of a group this
-/// device is left alone in, the announces of a public one), and peerIdForPublicKeyBlock finds them: such a file took
-/// its sender for there and was given up after its minute of silence. Called on the queues that send, never on the
-/// main one. Without it a peer peerIdForPublicKeyBlock finds counts as there.
+/// the list of its members has them: the sender of a member's file that comes is in the group only then, and so is a
+/// source of a row of the history that keeps its author's signature (GRP-28, DESIGN-ngc-signed-history-sync.md
+/// section 12 rule 6). A member it timed out is listed again at once, unconfirmed, while it tries to reach them (the
+/// saved members of a group this device is left alone in, the announces of a public one), and
+/// peerIdForPublicKeyBlock finds them: such a file took its sender for there and was given up after its minute of
+/// silence, and such a row asked a source that could not answer. Called on the queues that send, never on the main
+/// one. Without it a peer peerIdForPublicKeyBlock finds counts as there.
 @property (atomic, copy, nullable) BOOL (^peerConfirmedBlock)(uint32_t groupNumber, uint32_t peerId);
 /// KHANDAQ (0.2.60): where a file this device sent the group with `msgIdHex` is on the device, while it may go again;
 /// reply nil when the app keeps no such file. A member that missed chunks of a file of ours asks for them; after a

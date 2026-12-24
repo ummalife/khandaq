@@ -576,6 +576,38 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
     }
 
+    /// A row that keeps its author's signature waits, asking nobody, while its author is a member toxcore lists
+    /// again, unconfirmed, while it tries to reach them (rule 6, MED-16): such a member is no source. Once toxcore
+    /// confirms the author, who joins, the author alone is asked for the whole file.
+    func testARowWhoseAuthorToxcoreHasNotConfirmedAsksOnceToxcoreConfirmsThem() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let author = try XCTUnwrap(world.members.peers.first { $0.peerId == Self.authorPeer })
+        world.members.peers.removeAll { $0.peerId == Self.authorPeer }
+        world.tox.unconfirmed = [author]
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0xE3, name: "unconfirmed.jpg", count: Self.chunked)
+
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat), "the row keeps no signature")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation,
+                       "a row whose author toxcore has not confirmed asked for its bytes")
+        settle(0.5)
+        XCTAssertTrue(world.tox.requestedAlone.isEmpty && world.tox.requestedOfHolders.isEmpty, "a member was asked")
+
+        world.tox.unconfirmed = []
+        world.members.peers.append(author)
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.authorPeer)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the author's join did not make the row ask for its bytes")
+        XCTAssertTrue(Self.within(seconds: 10) {
+            world.tox.requestedAlone.contains { $0.peer == Self.authorPeer && $0.id == file.idHex && $0.length == 44 }
+        }, "the author was not asked alone for the whole file")
+        XCTAssertTrue(world.tox.requestedOfHolders.isEmpty, "a member was asked that holds nothing")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+    }
+
     /// Records of files in chunks ask for their bytes by themselves four rows of a chat at a time: the fifth waits for a
     /// tap.
     func testARecordOfAFileInChunksAsksForItsBytesFourRowsAtATime() throws {
@@ -1020,6 +1052,7 @@ private final class RecordTox: NSObject {
     private var asked: Set<String> = []
     private var askedAlone: [(peer: UInt32, id: String, length: Int)] = []
     private var askedOfHolders: [(peer: UInt32, id: String, length: Int)] = []
+    private var unconfirmedPeers: [MembersTox.Peer] = []
 
     init(members: MembersTox, real: OCTTox) {
         self.members = members
@@ -1057,18 +1090,33 @@ private final class RecordTox: NSObject {
         return askedOfHolders
     }
 
+    /// Members toxcore lists again while it tries to reach them (MED-16): their keys have peers, and its list of the
+    /// members of the group (MembersTox's peers) has them not.
+    var unconfirmed: [MembersTox.Peer] {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return unconfirmedPeers
+        }
+        set {
+            lock.lock()
+            unconfirmedPeers = newValue
+            lock.unlock()
+        }
+    }
+
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return 1
     }
 
-    /// 0 for a key no member has, as toxcore says.
+    /// 0 for a key no member has, as toxcore says; a member it has not confirmed has a peer too.
     @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
     func groupPeerId(publicKeyHex: String?, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
         guard let key = publicKeyHex else {
             return 0
         }
-        return members.peers.first { $0.key.caseInsensitiveCompare(key) == .orderedSame }?.peerId ?? 0
+        return (members.peers + unconfirmed).first { $0.key.caseInsensitiveCompare(key) == .orderedSame }?.peerId ?? 0
     }
 
     @objc(groupSendCustomPacket:groupNumber:lossless:error:)

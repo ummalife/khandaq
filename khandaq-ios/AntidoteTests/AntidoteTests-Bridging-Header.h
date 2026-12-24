@@ -371,6 +371,9 @@
     (uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSString *_Nonnull fromKeyHex, NSData *_Nonnull begin);
 @property (atomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber,
                                                                        NSString *_Nonnull publicKeyHex);
+// 24.12.2026 (GRP-28 rule 6, MED-16): whether toxcore has confirmed a peer: a source is in the group only then
+// (GroupFileSourcesTests).
+@property (atomic, copy, nullable) BOOL (^peerConfirmedBlock)(uint32_t groupNumber, uint32_t peerId);
 - (void)fetchSourcedFileWithGroupNumber:(uint32_t)groupNumber
                      authorPublicKeyHex:(nonnull NSString *)authorPublicKeyHex
                                fileName:(nonnull NSString *)fileName

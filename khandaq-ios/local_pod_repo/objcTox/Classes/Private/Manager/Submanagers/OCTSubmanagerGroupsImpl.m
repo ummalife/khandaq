@@ -9441,7 +9441,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     };
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sender of a member's file that comes is in the group only as
     // a peer toxcore has confirmed, one of the list of its members (tox_group_get_peerlist), as the count of its
-    // members and the Android app have them. On the tox queue, as the lookup above.
+    // members and the Android app have them, and so is a source of a row of the history (GRP-28 rule 6). On the tox
+    // queue, as the lookup above.
     self.fileTransfer.peerConfirmedBlock = ^BOOL (uint32_t groupNumber, uint32_t peerId) {
         __strong typeof(weakSelf) self = weakSelf;
         __block BOOL confirmed = NO;
@@ -16094,7 +16095,10 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
 /**
  * Rule 6: whether a source of the bytes of `row` is in the group now, as the transfer would pick one: its author, or a
- * member whose record said it holds the file. Main thread: toxcore is asked here, as the callbacks of a group ask it.
+ * member whose record said it holds the file, each by its key a peer toxcore has confirmed, one of the list of its
+ * members (the transfer's peerConfirmedBlock): not one it lists again, unconfirmed, while it tries to reach them. Main
+ * thread: toxcore is asked here, as the callbacks of a group ask it, and its list is read once, for the first source
+ * whose key has a peer.
  */
 - (BOOL)hasSourceOfGroupFileRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat
 {
@@ -16107,11 +16111,20 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
     [self setupFileTransferIfNeeded];
     OCTTox *tox = [self.dataSource managerGetTox];
+    __block NSSet<NSNumber *> *confirmed = nil;
     return [self.fileTransfer.sources hasSourceInGroupNumber:(uint32_t)groupNumber
                                                    fileIdHex:file.groupMsgIdHashHex
                                                 authorKeyHex:file.groupSenderPubkey
                                                      inGroup:^BOOL (NSString *member) {
-        return [tox groupPeerIdForPublicKeyHex:member groupNumber:(uint32_t)groupNumber error:nil] != 0;
+        const uint32_t peerId = [tox groupPeerIdForPublicKeyHex:member groupNumber:(uint32_t)groupNumber error:nil];
+        if (peerId == 0) {
+            return NO;
+        }
+        if (! confirmed) {
+            confirmed = [NSSet setWithArray:[[tox groupPeersForGroupNumber:(uint32_t)groupNumber error:nil]
+                                             valueForKey:@"peerId"]];
+        }
+        return [confirmed containsObject:@(peerId)];
     }
                                                        nowMs:OCTGroupFileSourcesNowMs()];
 }

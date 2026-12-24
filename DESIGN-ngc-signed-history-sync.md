@@ -725,6 +725,11 @@ This section takes the second way.
    - **One source at a time**: the first of the order that is in the group now, that sent no bytes of the file with
      another hash, and that was not silent since the file was last asked from its first source. The member asked stays
      the source while it is one: a source before it in the order that comes back does not take the file over.
+     - In the group is a member toxcore has confirmed, one of the list of its members, as the count of the members has
+       them; Android takes of them only the ones online or seen in the last 25 s. toxcore drops a member silent for
+       58 s and lists them again at once, unconfirmed, while it tries to reach them (the saved members of a group a
+       device is left alone in, the announces of a public one): such a member is no source, and toxcore's confirming
+       them is a source that comes (24 Dec 2026).
      - The author is asked with REQUEST `01 14`, which every client answers for a file of its own. Any other member is
        asked with the request to a holder, `02 54` (below), which old clients drop. The first request to a source asks
        for the whole file (a count of 0), to that member alone. The requests for the chunks still missing go to that

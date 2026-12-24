@@ -34,9 +34,13 @@ NS_ASSUME_NONNULL_BEGIN
  * other group that carries none stands in General with nothing of the profile read: the message it quotes and the file
  * of its caption are rows of its group, which stand in General.
  *
- * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed),
- * never through the rows of the group: those of a group with topics are kept in the write of each row, the rows stored
- * before its label once, as the label is put.
+ * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed):
+ * those of a group with topics are kept in the write of each row, and those of the rows stored before its label by a
+ * walk of them (kOCTForumTopicWalkPrefix), in writes of their own of kOCTForumTopicRowsPerWalk rows at most, away from
+ * the write that labels the group: the realm manager runs it in the background, and a walk stopped goes on where it
+ * stopped as the profile opens. A group of hundreds of thousands of rows held that write, and the main thread that
+ * makes it, for tens of seconds. While the walk of a group waits, its rows near that time are read through the rows of
+ * the group, by the same times.
  */
 
 /// What the chat draws, which the app knows. Called in the write that stores the row, on the queue of the realm manager,
@@ -72,6 +76,12 @@ FOUNDATION_EXPORT const int64_t kOCTForumTopicLatestWithinMs;
 FOUNDATION_EXPORT const int64_t kOCTForumTopicQuotedWithinMs;
 /// The label of a group with topics among the profile's values: "kqftg_" and the group's chat id in upper case.
 FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
+/// The walk of the rows of a group stored before its label, among the profile's values: "kqftp_" and the unique
+/// identifier of its chat. Put with the label, in the write of the row that labels the group; its value says how far the
+/// walk went; gone with the last write of the walk, and with the rows of its chat.
+FOUNDATION_EXPORT NSString *const kOCTForumTopicWalkPrefix;
+/// The rows of a group one write of a walk keeps the times of, at most.
+FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 
 @interface OCTForumTopicPlaces : NSObject
 
@@ -82,6 +92,14 @@ FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
 @property (class, nonatomic, readonly) NSUInteger queries;
 + (void)resetQueries;
 
+/// For tests, since `resetQueries`: the rows the walks went over, the most of them in one write, the longest write of a
+/// walk in seconds, and the times kept that were written (a record added, changed or removed as a row was placed, changed
+/// or walked).
+@property (class, nonatomic, readonly) NSUInteger rowsWalked;
+@property (class, nonatomic, readonly) NSUInteger mostRowsWalkedInOneWrite;
+@property (class, nonatomic, readonly) NSTimeInterval longestWalkWrite;
+@property (class, nonatomic, readonly) NSUInteger timesWritten;
+
 /// The label of the group of `chat`; nil for a chat that is no group or whose chat id is not known yet.
 + (nullable NSString *)labelKeyOfChat:(OCTChat *)chat NS_SWIFT_NAME(labelKey(of:));
 
@@ -91,8 +109,20 @@ FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
 /// Whether this device knows the group of the chat `chatUniqueIdentifier` to have topics.
 + (BOOL)knowsTopicsOfChat:(nullable NSString *)chatUniqueIdentifier NS_SWIFT_NAME(knowsTopics(ofChat:));
 
-/// For tests: no group is known to have topics.
+/// For tests: no group is known to have topics, and no walk is asked for.
 + (void)forgetGroupsForTest;
+
+/// Whether the walk of a group waits in `realm`: as a profile opens, the realm manager starts it.
++ (BOOL)walksWaitInRealm:(RLMRealm *)realm NS_SWIFT_NAME(walksWait(in:));
+
+/// Whether a write that labelled the group of the chat `chatUniqueIdentifier` asked for the walk of its rows since the
+/// last call, which takes it: the realm manager asks after each write that places a row of a group.
++ (BOOL)takeWalkWantedOfChat:(nullable NSString *)chatUniqueIdentifier NS_SWIFT_NAME(takeWalkWanted(ofChat:));
+
+/// One write of a walk, of its own (none may be open in `realm`): the times of the next kOCTForumTopicRowsPerWalk rows of
+/// a group whose walk waits, kept as they stand, a time kept already not written again. YES while a walk still waits
+/// after it; NO when none does, or the write failed.
++ (BOOL)keepTimesOfWaitingRowsInRealm:(RLMRealm *)realm NS_SWIFT_NAME(keepTimesOfWaitingRows(in:));
 
 /// Puts on `row`, about to be added to `realm` in the write open now, where it stands, and keeps its times when its
 /// group has topics. Nothing for a row of a chat that is no group.
@@ -114,7 +144,9 @@ FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
                    realm:(RLMRealm *)realm NS_SWIFT_NAME(forgetRows(of:removingLabel:realm:));
 
 /// The rows of the chat `chatUniqueIdentifier` dated within `withinMs` of `timeMs` by any of their times, read by the
-/// index of their seconds, each once, the oldest first. A while wider than kOCTForumTopicQuotedWithinMs reads nothing.
+/// index of their seconds, each once, the oldest first; while the walk of its group waits, through the rows of the group
+/// by the same times, as the walk's record in the same snapshot says. A while wider than kOCTForumTopicQuotedWithinMs
+/// reads nothing.
 + (NSArray<OCTMessageAbstract *> *)rowsOfChat:(NSString *)chatUniqueIdentifier
                                   datedNearMs:(int64_t)timeMs
                                      withinMs:(int64_t)withinMs

@@ -9,7 +9,8 @@ import XCTest
 /// nothing that decides the place set after it; no statement but that one sets the place of a row, so nothing moves a
 /// row to another topic; a change of a row keeps its times, a row deleted takes them and a history cleared or a group
 /// gone takes the times of its rows; a profile reads its groups with topics as it opens, before a row of it is stored; a
-/// profile restored from a backup places each row as it writes it; and the app gives the rules of its chat at launch,
+/// profile restored from a backup places each row as it writes it; the rows stored before a label are walked in the
+/// background, the walk waiting for nothing of the main thread; and the app gives the rules of its chat at launch,
 /// before a profile opens. ForumTopicPlacesTests and ForumTopicStoreTests hold what each does.
 final class ForumTopicWiringTests: XCTestCase {
     private static let realmManager = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
@@ -125,6 +126,54 @@ final class ForumTopicWiringTests: XCTestCase {
             reads += Self.count("OCTForumTopicPlaces.readGroupsWithTopics(in:", in: try Self.source(file))
         }
         XCTAssertEqual(reads, 1)
+    }
+
+    /// Task 48: the rows of a group stored before its label are walked away from the write that labels it, in the
+    /// background. Each write that places a row of a group asks for the walk after it, and a profile opened goes on with
+    /// a walk it left. The walk waits for nothing of the main thread: it runs on a queue of its own, in a realm opened
+    /// for each of its writes and let go of after it, given the configuration of the profile and the mark of its stop
+    /// alone, no object of the profile's realm and no realm manager; and the realm manager going marks it stopped
+    /// before it waits for its write to end, which it can, as nothing of the walk waits for the thread that waits.
+    func testTheWalkOfTheRowsBeforeALabelWaitsForNothingOfTheMainThread() throws {
+        let source = try Self.source(Self.realmManager)
+        let methods = Self.methods(of: source)
+        let helper = try XCTUnwrap(methods["addPlacedMessage:inChat:"])
+        try Self.assertInOrder(helper, ["[OCTForumTopicPlaces placeRow:message inChat:chat realm:self.realm];",
+                                        "[self.realm commitWriteTransaction];",
+                                        "[self walkTopicTimesIfWantedOfChat:chatId];"])
+        let live = try XCTUnwrap(methods["addGroupMessageWithText:type:chat:peerId:peerName:messageId:authorKeyHex:"])
+        try Self.assertInOrder(live, ["[OCTForumTopicPlaces placeRow:messageAbstract inChat:chat realm:self.realm];",
+                                      "[self.realm commitWriteTransaction];",
+                                      "[self walkTopicTimesIfWantedOfChat:chatId];"])
+        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 2, "after each write that places a row")
+        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
+        try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",
+                                      "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",
+                                      "if ([OCTForumTopicPlaces walksWaitInRealm:self->_realm]) {",
+                                      "[self keepTopicTimesInBackground];"])
+        // Its queue: the configuration and the mark of its stop go there, nothing else.
+        let start = try XCTUnwrap(methods["keepTopicTimesInBackground"])
+        let block = try XCTUnwrap(start.components(separatedBy: "dispatch_async(self.topicWalkQueue, ^{").dropFirst().first?
+            .components(separatedBy: "});").first)
+        XCTAssertEqual(block.trimmingCharacters(in: .whitespacesAndNewlines),
+                       "[OCTRealmManager walkTopicTimesWithConfiguration:configuration walk:walk];")
+        let walk = try XCTUnwrap(methods["walkTopicTimesWithConfiguration:walk:"])
+        try Self.assertInOrder(walk, ["while (! walk.stopped) {", "@autoreleasepool {",
+                                      "[RLMRealm realmWithConfiguration:configuration error:&error];",
+                                      "[OCTForumTopicPlaces keepTimesOfWaitingRowsInRealm:realm];", "[realm invalidate];"])
+        for waits in ["dispatch_sync", "dispatch_get_main_queue", "dispatch_semaphore_wait", "dispatch_group_wait",
+                      "performSelectorOnMainThread", "mainQueue", "MainThread", "self", "queue", "RLMResults",
+                      "OCTMessageAbstract", "OCTChat"] {
+            XCTAssertFalse(walk.contains(waits), "the walk: \(waits)")
+        }
+        // The realm manager going: the walk marked stopped, then its write waited for, once off its queue.
+        let gone = try XCTUnwrap(methods["dealloc"])
+        try Self.assertInOrder(gone, ["_topicWalk.stopped = YES;", "dispatch_sync(_topicWalkQueue, ^{"])
+        // The places never dispatch, nor wait for a thread.
+        let places = try Self.source(Self.places)
+        for waits in ["dispatch_", "MainThread", "mainQueue", "NSThread", "semaphore"] {
+            XCTAssertFalse(places.contains(waits), "OCTForumTopicPlaces: \(waits)")
+        }
     }
 
     /// A profile restored from a backup places each row of a group as it writes it, in the write that writes it.

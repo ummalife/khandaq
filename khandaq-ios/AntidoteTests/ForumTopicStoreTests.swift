@@ -149,47 +149,26 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
     }
 
     /// Task 48, measured: a group with topics of 30 000 rows and a group without of 10 000 in one profile. The label put
-    /// on the large group keeps the times of its rows once; a text of it then reads its latest rows and a reply the times
-    /// near its message as well; a reply of the other group reads nothing. The seconds and the file are printed.
+    /// on the large group keeps its own times alone, and the walk keeps those of the rows stored before it, a thousand
+    /// to a write; a text of it then reads its latest rows and a reply the times near its message as well; a reply of
+    /// the other group reads nothing. The seconds and the file are printed.
     func testWhatThePlacesCostOnALargeProfile() throws {
         let bed = try makeBed("large")
         let other = try bed.otherChat()
-        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
-        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
-        // Rows of before, written straight: a text of Omar's every 10 s.
-        func fill(_ chat: OCTChat, count: Int) throws {
-            let realm = bed.realm
-            var index = 0
-            while index < count {
-                try autoreleasepool {
-                    realm.beginWriteTransaction()
-                    let end = min(count, index + 5_000)
-                    while index < end {
-                        let text = textClass.init()
-                        text.text = "Row \(index)"
-                        text.groupSenderPubkey = Bed.omar
-                        let row = messageClass.init()
-                        row.chatUniqueIdentifier = chat.uniqueIdentifier
-                        row.groupSenderPeerId = 8
-                        row.dateInterval = Double(Bed.t + Int64(index) * 10_000) / 1000
-                        row.sortTimestamp = row.dateInterval
-                        row.tssent = row.dateInterval
-                        row.messageText = text
-                        realm.add(row)
-                        index += 1
-                    }
-                    try realm.commitWriteTransaction()
-                }
-            }
-        }
-        try fill(bed.chat, count: 30_000)
-        try fill(other, count: 10_000)
+        try bed.fill(30_000)
+        try bed.fill(10_000, in: other)
         let sizeBefore = Self.megabytes(bed.profileURL)
         let after = Bed.t + 300_000_000
 
         let labelled = CACurrentMediaTime()
         try bed.store(bed.text(Bed.amina, after, Bed.topic(Bed.lessons, "Who comes?")))
         let labelSeconds = CACurrentMediaTime() - labelled
+        XCTAssertEqual(try bed.dated(), 2, "its own times alone")
+        places.resetQueries()
+        let walked = CACurrentMediaTime()
+        XCTAssertEqual(bed.walk(), 31, "a thousand rows to a write")
+        let walkSeconds = CACurrentMediaTime() - walked
+        let walkWriteMs = places.longestWalkWrite * 1000
         XCTAssertEqual(try bed.dated(), UInt(30_001 * 2))
 
         places.resetQueries()
@@ -223,6 +202,7 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
         XCTAssertEqual(places.queries, 0, "a group without topics reads nothing")
 
         print("GRP16 ios places: rows=40000 label_s=\(String(format: "%.2f", labelSeconds))"
+              + " walk_s=\(String(format: "%.2f", walkSeconds)) walk_write_ms=\(String(format: "%.1f", walkWriteMs))"
               + " text_ms=\(String(format: "%.2f", textMs)) reply_ms=\(String(format: "%.2f", replyMs))"
               + " plain_reply_ms=\(String(format: "%.2f", plainMs))"
               + " file_mb=\(String(format: "%.1f", sizeBefore))->\(String(format: "%.1f", Self.megabytes(bed.profileURL)))")
@@ -235,4 +215,561 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
         }
         return size.doubleValue / 1_048_576
     }
+}
+
+/// KHANDAQ (GRP-16, task 48): the rows of a group stored before its label have their times kept by a walk of them, away
+/// from the write that labels the group: in writes of their own of kOCTForumTopicRowsPerWalk rows at most, its record
+/// saying how far it went until its last write takes it. A walk stopped goes on where it stopped as the profile opens; a
+/// row stored or deleted meanwhile is neither lost nor written twice; while the walk waits, the rows near a time are read
+/// through the rows of the group. The realm manager runs it in the background.
+final class ForumTopicWalkTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+    private let rows = 12_000
+
+    private func label(_ bed: ForumTopicBed) throws -> OCTMessageAbstract {
+        return try bed.store(bed.text(Bed.amina, Bed.afterFill(rows), Bed.topic(Bed.lessons, "Who comes?")))
+    }
+
+    /// The first row of a topic of a group of 12 000 rows: its write keeps its own times alone and asks for the walk.
+    func testTheWriteThatLabelsAGroupKeepsTheTimesOfItsOwnRowAlone() throws {
+        let bed = try makeBed("label")
+        try bed.fill(rows)
+        places.resetQueries()
+        XCTAssertEqual(try label(bed).forumTopic, Bed.lessons)
+        XCTAssertEqual(places.queries, 1, "its latest rows alone")
+        XCTAssertEqual(places.rowsWalked, 0, "no row walked in its write")
+        XCTAssertEqual(try bed.dated(), 2, "its own times")
+        XCTAssertEqual(bed.walkValue, "0|", "the walk waits, from the first row")
+        XCTAssertTrue(places.walksWait(in: bed.realm))
+        XCTAssertTrue(places.takeWalkWanted(ofChat: bed.chat.uniqueIdentifier), "the realm manager is asked to walk")
+        XCTAssertFalse(places.takeWalkWanted(ofChat: bed.chat.uniqueIdentifier), "once")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), rows)
+    }
+
+    /// The walk keeps the times of the 12 001 rows a thousand to a write, its record saying how far it went until its
+    /// last write takes it: thirteen writes, each time written once.
+    func testTheWalkKeepsTheTimesOfTheRowsBeforeTheLabelAThousandToAWrite() throws {
+        let bed = try makeBed("walk")
+        try bed.fill(rows)
+        try label(bed)
+        places.resetQueries()
+        var writes = 0
+        var more = true
+        while more && writes < 20 {
+            more = places.keepTimesOfWaitingRows(in: bed.realm)
+            writes += 1
+            if more {
+                XCTAssertEqual(bed.walkValue?.components(separatedBy: "|").first, "\(writes * 1_000)", "write \(writes)")
+            }
+        }
+        XCTAssertEqual(writes, 13)
+        XCTAssertNil(bed.walkValue, "its last write takes its record")
+        XCTAssertEqual(places.rowsWalked, UInt(rows + 1))
+        XCTAssertEqual(places.mostRowsWalkedInOneWrite, 1_000)
+        XCTAssertGreaterThan(places.longestWalkWrite, 0)
+        XCTAssertEqual(places.timesWritten, UInt(rows * 2), "each time of a row before the label, once")
+        XCTAssertEqual(try bed.dated(), UInt((rows + 1) * 2))
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+        XCTAssertFalse(places.keepTimesOfWaitingRows(in: bed.realm), "nothing waits")
+        XCTAssertEqual(places.rowsWalked, UInt(rows + 1))
+        XCTAssertFalse(places.walksWait(in: bed.realm))
+    }
+
+    /// A walk stopped after three writes goes on where it stopped as the profile opens again: the realm manager walks
+    /// the rows left in the background, none written twice.
+    func testAWalkStoppedGoesOnWhereItStoppedAsTheProfileOpens() throws {
+        let bed = try makeBed("again")
+        try bed.fill(rows)
+        try label(bed)
+        places.resetQueries()
+        for _ in 0..<3 {
+            XCTAssertTrue(places.keepTimesOfWaitingRows(in: bed.realm))
+        }
+        XCTAssertEqual(bed.walkValue?.components(separatedBy: "|").first, "3000")
+        // The row that labels the group, which keeps its times, may be among the three thousand walked.
+        let left = try bed.rowsWithoutTimes()
+        XCTAssertTrue((rows - 3_000...rows - 2_999).contains(left), "\(left) rows left without times")
+        let opened = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: bed.profileURL, encryptionKey: nil))
+        XCTAssertTrue(try bed.waitForTheWalk(timeout: 20), "the profile opened walks the rows left")
+        withExtendedLifetime(opened) {}
+        XCTAssertEqual(places.rowsWalked, UInt(rows + 1))
+        XCTAssertEqual(places.timesWritten, UInt(rows * 2), "no time written twice")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+    }
+
+    /// While the walk waits, the rows near a time are read through the rows of the group by the same times: a reply to
+    /// a row stored before the label finds it before the walk, in the middle of it and after it.
+    func testTheRowsNearATimeAreFoundWhileTheWalkWaits() throws {
+        let bed = try makeBed("near")
+        let kept = try bed.fill(rows, keeping: [6_000, 6_001])
+        let quoted = try XCTUnwrap(kept[6_000])
+        let quotedId = quoted.uniqueIdentifier
+        let nextId = try XCTUnwrap(kept[6_001]).uniqueIdentifier
+        let quotedMs = Bed.t + 6_000 * 10_000
+        try label(bed)
+        XCTAssertEqual(try bed.dated(of: quoted), 0, "no time of it kept yet")
+        places.resetQueries()
+        XCTAssertEqual(bed.near(quotedMs), [quotedId], "before the walk")
+        XCTAssertEqual(bed.near(quotedMs + 4_000), [quotedId], "within the quote's slack")
+        XCTAssertEqual(bed.near(quotedMs + 6_000), [nextId], "past it, the row after it")
+        XCTAssertEqual(bed.near(quotedMs + 10_000, withinMs: 0), [nextId], "the row after it, to the ms")
+        XCTAssertEqual(places.queries, 4, "each read once")
+        let reply = Bed.topic(Bed.qa, Bed.reply(Bed.omar, quotedMs, "Row 6000", "Yes"))
+        XCTAssertNil(try bed.store(bed.text(Bed.amina, Bed.afterFill(rows) + 60_000, reply)).forumTopic,
+                     "with the row it quotes, in General")
+        for _ in 0..<3 {
+            XCTAssertTrue(places.keepTimesOfWaitingRows(in: bed.realm))
+        }
+        XCTAssertEqual(bed.near(quotedMs), [quotedId], "in the middle of the walk")
+        bed.walk()
+        XCTAssertNil(bed.walkValue)
+        XCTAssertEqual(bed.near(quotedMs), [quotedId], "after it, by the times kept")
+        XCTAssertNil(try bed.store(bed.text(Bed.amina, Bed.afterFill(rows) + 70_000, reply)).forumTopic)
+    }
+
+    /// Rows stored and deleted as the walk goes: a row of the history dated before the rows the walk went over keeps its
+    /// times in its own write, and the walk loses no row and writes no time twice; two rows deleted before the row it
+    /// walked last move the rows after them, and it goes on after that row, found again by its id.
+    func testARowStoredOrDeletedAsTheWalkGoesIsNeitherLostNorWrittenTwice() throws {
+        let bed = try makeBed("during")
+        try bed.fill(rows)
+        let labelId = try label(bed).uniqueIdentifier
+        places.resetQueries()
+        for _ in 0..<3 {
+            XCTAssertTrue(places.keepTimesOfWaitingRows(in: bed.realm))
+        }
+        let cursor = try XCTUnwrap(bed.walkValue)
+        let old = try bed.text(Bed.omar, Bed.t + 50 * 10_000 + 5_000, "From the history")
+        try bed.store(old)
+        XCTAssertEqual(try bed.dated(of: old), 2, "its times, in its own write")
+        // Two rows of before the walk went over, among the first three hundred of its order.
+        let walked = try bed.rowsInTheOrderOfTheWalk()
+        let gone = NSMutableArray()
+        for index in stride(from: 100, to: 300, by: 50) where gone.count < 2 {
+            let one = walked.object(at: UInt(index))
+            let id = one.value(forKey: "uniqueIdentifier") as? String
+            if id != labelId && id != old.uniqueIdentifier {
+                gone.add(one)
+            }
+        }
+        XCTAssertEqual(gone.count, 2)
+        _ = (bed.realmManager as AnyObject).perform(NSSelectorFromString("removeMessages:"), with: gone)
+        XCTAssertEqual(try bed.rowsInTheOrderOfTheWalk().count, UInt(rows))
+        XCTAssertEqual(bed.walkValue, cursor, "the walk is where it was")
+        bed.walk()
+        XCTAssertNil(bed.walkValue)
+        XCTAssertEqual(places.timesWritten, UInt(rows * 2 + 2), "each time once: the walk's, and the row's own")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+        XCTAssertEqual(try bed.dated(), UInt(rows * 2))
+    }
+
+    /// Through the realm manager: the member's text that labels the group returns before the walk, which goes in the
+    /// background; a row of the group stored meanwhile waits at most for a write of it.
+    func testTheRealmManagerWalksTheRowsBeforeTheLabelInTheBackground() throws {
+        let bed = try makeBed("manager")
+        try bed.fill(rows)
+        places.resetQueries()
+        let started = CACurrentMediaTime()
+        let row = bed.realmManager.addGroupMessage(withText: Bed.topic(Bed.lessons, "Who comes?"), type: .normal,
+                                                   chat: bed.chat, peerId: 7, peerName: "Amina", messageId: 11,
+                                                   authorKeyHex: Bed.amina.lowercased())
+        let labelMs = (CACurrentMediaTime() - started) * 1000
+        XCTAssertEqual(row.forumTopic, Bed.lessons)
+        XCTAssertNotNil(bed.walkValue, "the walk goes after the write")
+        var longestMs = 0.0
+        var stored = 0
+        let ended = bed.waitForTheWalk(timeout: 20) {
+            guard stored < 20 else {
+                return
+            }
+            let one = CACurrentMediaTime()
+            _ = bed.realmManager.addGroupMessage(withText: "Meanwhile \(stored)", type: .normal, chat: bed.chat, peerId: 8,
+                                                 peerName: "Omar", messageId: OCTToxMessageId(100 + stored),
+                                                 authorKeyHex: Bed.omar.lowercased())
+            longestMs = max(longestMs, (CACurrentMediaTime() - one) * 1000)
+            stored += 1
+        }
+        XCTAssertTrue(ended, "the walk ends")
+        XCTAssertGreaterThan(stored, 0, "rows were stored as the walk went")
+        // The rows stored meanwhile the walk may go over too, writing nothing of them.
+        XCTAssertTrue((rows + 1...rows + 1 + stored).contains(Int(places.rowsWalked)), "\(places.rowsWalked) rows walked")
+        XCTAssertEqual(places.timesWritten, UInt(rows * 2 + 1 + stored), "each time once: a live row keeps when it was stored")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+        XCTAssertLessThan(longestMs, 2_000)
+        print("GRP16 ios walk: rows=\(rows) label_ms=\(String(format: "%.1f", labelMs))"
+              + " longest_row_meanwhile_ms=\(String(format: "%.1f", longestMs)) rows_meanwhile=\(stored)"
+              + " longest_walk_write_ms=\(String(format: "%.1f", places.longestWalkWrite * 1000))")
+    }
+}
+
+/// KHANDAQ (GRP-16, task 48): the screen of a group hears nothing of the walk of its rows: a write of the walk changes
+/// no row of its log, and a change of the log that changed no row leaves the screen's table as it is. Drawn again, each
+/// row on the screen reads the log.
+final class ForumTopicWalkScreenTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+
+    /// The screen hears a change of its log that changed none of its rows (none deleted, put in or changed): no reload
+    /// or reconfiguration of its table, no cell drawn again, no log put on the screen. A change of a row still goes on.
+    func testAChangeOfTheLogThatChangedNoRowLeavesTheTableAsItIs() throws {
+        let bed = try makeBed("no-row")
+        try bed.fill(40)
+        let open = try OpenGroupScreen(of: bed)
+        defer {
+            open.close()
+        }
+        open.settle(0.8)
+        let screen = open.screen
+        let applied = screen.logApplications
+        try open.count()
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [], modifications: []))
+        open.settle(0.2)
+        XCTAssertEqual(open.touches, [], "the table")
+        XCTAssertEqual(open.cells, 0, "cells drawn again")
+        XCTAssertEqual(screen.logApplications, applied, "the log put on the screen")
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [], modifications: [0]))
+        open.settle(0.2)
+        XCTAssertEqual(screen.logApplications, applied + 1, "a change of a row goes on the screen")
+        XCTAssertFalse(open.touches.isEmpty, "a change of a row")
+    }
+
+    /// The screen of a group of 12 000 rows, open as the walk of its rows goes, once the row that labels the group went
+    /// on it: no reload or reconfiguration of its table, no cell drawn again, no log put on the screen.
+    func testTheWalkOfTheRowsOfAGroupLeavesItsScreenAsItIs() throws {
+        let bed = try makeBed("walk-screen")
+        try bed.fill(12_000)
+        let open = try OpenGroupScreen(of: bed)
+        defer {
+            open.close()
+        }
+        open.settle(0.8)
+        let screen = open.screen
+        let applied = screen.logApplications
+        try bed.store(bed.text(Bed.amina, Bed.afterFill(12_000), Bed.topic(Bed.lessons, "Who comes?")))
+        XCTAssertTrue(open.settle(until: 5) { screen.logApplications > applied }, "the row that labels the group")
+        open.settle(0.6)
+        XCTAssertNotNil(bed.walkValue, "the walk of the rows before it waits")
+        let before = screen.logApplications
+        try open.count()
+        let opened = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: bed.profileURL, encryptionKey: nil))
+        XCTAssertTrue(try bed.waitForTheWalk(timeout: 20), "the walk ends")
+        withExtendedLifetime(opened) {}
+        open.settle(0.3)
+        XCTAssertEqual(open.touches, [], "the table")
+        XCTAssertEqual(open.cells, 0, "cells drawn again")
+        XCTAssertEqual(screen.logApplications, before, "the log put on the screen")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0, "the walk went on as the screen stood")
+    }
+}
+
+/// KHANDAQ (GRP-16, task 48), measured: a group of 120 000 rows in an encrypted profile, its screen open, labelled by a
+/// member's text through the realm manager, which walks the rows stored before the label in the background while a row
+/// of another group is stored on the main thread every 100 ms. Printed ("GRP16 ios walk 120k"): the write that labels
+/// the group on the main thread (the caller's wait); the walk's seconds, rows and longest write; the longest write of a
+/// row of the other group; the CPU of the main thread and of the process over the walk; the highest footprint; the
+/// versions of the file and its size before the walk, at most during it and after it, against the size of a compacted
+/// copy before and after; what the screen's table was asked to do as the walk went. The lines "GRP16 walk sample" bound
+/// the walk for a sampler of the process outside it.
+final class ForumTopicWalkCostTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+
+    func testWhatTheWalkOfAGroupOf120000RowsCostsWithItsScreenOpen() throws {
+        XCTAssertTrue(Thread.isMainThread)
+        let rows = 120_000
+        let bed = try makeBed("walk-120k", key: Data((0..<64).map { _ in UInt8.random(in: 0...255) }))
+        let other = try bed.otherChat()
+        let filled = CACurrentMediaTime()
+        try bed.fill(rows)
+        let fillSeconds = CACurrentMediaTime() - filled
+        let open = try OpenGroupScreen(of: bed)
+        defer {
+            open.close()
+        }
+        open.settle(1.0)
+        let screen = open.screen
+        let compactedBefore = try Self.compactedSize(of: bed)
+        let fileBefore = T48Probe.fileSize(bed.profileURL)
+        let versionsBefore = T48Probe.versions(of: bed.realm) ?? 0
+
+        let sampled = CACurrentMediaTime()
+        print("GRP16 walk sample pid=\(getpid()) begin")
+        open.settle(1.5)
+        places.resetQueries()
+        let applied = screen.logApplications
+        let peak = T48PeakFootprint()
+        let mainBefore = Self.threadSeconds()
+        let processBefore = Self.processSeconds()
+        let labelled = CACurrentMediaTime()
+        let row = bed.realmManager.addGroupMessage(withText: Bed.topic(Bed.lessons, "Who comes?"), type: .normal,
+                                                   chat: bed.chat, peerId: 7, peerName: "Amina", messageId: 11,
+                                                   authorKeyHex: Bed.amina.lowercased())
+        let callerMs = (CACurrentMediaTime() - labelled) * 1000
+        XCTAssertEqual(row.forumTopic, Bed.lessons)
+        var versionsMost = versionsBefore
+        var fileMost = fileBefore
+        var otherMsMost = 0.0
+        var others = 0
+        var nextOther = CACurrentMediaTime()
+        var arrived: CFTimeInterval?
+        var counting = false
+        var applications = 0
+        let ended = try bed.waitForTheWalk(timeout: 240) {
+            versionsMost = max(versionsMost, T48Probe.versions(of: bed.realm) ?? 0)
+            fileMost = max(fileMost, T48Probe.fileSize(bed.profileURL))
+            // What the screen's table is asked to do is counted from 0.6 s after the row that labels the group went on
+            // it: the reload it took and the cells it drew are done by then (ForumTopicWalkScreenTests).
+            if arrived == nil && screen.logApplications > applied {
+                arrived = CACurrentMediaTime()
+            }
+            if !counting, let at = arrived, CACurrentMediaTime() >= at + 0.6 {
+                try open.count()
+                applications = screen.logApplications
+                counting = true
+            }
+            let now = CACurrentMediaTime()
+            guard now >= nextOther else {
+                return
+            }
+            _ = bed.realmManager.addGroupMessage(withText: "Meanwhile \(others)", type: .normal, chat: other, peerId: 8,
+                                                 peerName: "Omar", messageId: OCTToxMessageId(1_000 + others),
+                                                 authorKeyHex: Bed.omar.lowercased())
+            otherMsMost = max(otherMsMost, (CACurrentMediaTime() - now) * 1000)
+            others += 1
+            nextOther = now + 0.1
+        }
+        let walkSeconds = CACurrentMediaTime() - labelled
+        let mainSeconds = Self.threadSeconds() - mainBefore
+        let processSeconds = Self.processSeconds() - processBefore
+        let footprintMost = peak.stop()
+        let touches = open.touches
+        let cells = open.cells
+        let logs = screen.logApplications - applications
+        // The sampler's window, 40 s from its line, ends before the rest is measured.
+        while CACurrentMediaTime() < sampled + 41 {
+            open.settle(0.1)
+        }
+        print("GRP16 walk sample end")
+        let versionsAfter = T48Probe.versions(of: bed.realm) ?? 0
+        let fileAfter = T48Probe.fileSize(bed.profileURL)
+        let compactedAfter = try Self.compactedSize(of: bed)
+
+        XCTAssertTrue(ended, "the walk ends")
+        XCTAssertTrue(counting, "the row that labels the group went on the screen, and the walk went on after it")
+        XCTAssertEqual(try bed.dated(), UInt(rows * 2 + 1))
+        XCTAssertLessThan(callerMs, 1_000, "the write that labels the group")
+        XCTAssertLessThan(otherMsMost, 1_000, "a row of another group as the walk goes")
+        XCTAssertLessThanOrEqual(versionsMost, 10, "the versions of the file")
+        let grown = Int64(fileAfter) - Int64(fileBefore)
+        let held = Int64(compactedAfter) - Int64(compactedBefore)
+        XCTAssertLessThanOrEqual(grown, 2 * held + 16 * 1_048_576, "the file grew by \(grown), what it holds by \(held)")
+        XCTAssertEqual(touches, [], "the screen's table as the walk went")
+        XCTAssertEqual(cells, 0, "cells drawn again as the walk went")
+        XCTAssertEqual(logs, 0, "the log put on the screen as the walk went")
+        print("GRP16 ios walk 120k: rows=\(rows) fill_s=\(Self.format(fillSeconds)) caller_ms=\(Self.format(callerMs))"
+              + " walk_s=\(Self.format(walkSeconds)) rows_walked=\(places.rowsWalked)"
+              + " most_rows_in_a_write=\(places.mostRowsWalkedInOneWrite)"
+              + " longest_walk_write_ms=\(Self.format(places.longestWalkWrite * 1000))"
+              + " other_rows=\(others) longest_other_row_ms=\(Self.format(otherMsMost))"
+              + " main_cpu_s=\(Self.format(mainSeconds)) process_cpu_s=\(Self.format(processSeconds))"
+              + " peak_footprint_mb=\(Self.megabytes(footprintMost))"
+              + " versions=\(versionsBefore)/\(versionsMost)/\(versionsAfter)"
+              + " file_mb=\(Self.megabytes(fileBefore))/\(Self.megabytes(fileMost))/\(Self.megabytes(fileAfter))"
+              + " compacted_mb=\(Self.megabytes(compactedBefore))->\(Self.megabytes(compactedAfter))"
+              + " counted_from_s=\(Self.format((arrived ?? labelled) + 0.6 - labelled))"
+              + " screen_touches=\(touches.count) screen_cells=\(cells) screen_logs=\(logs)")
+    }
+
+    /// The size of a copy of the profile Realm writes compacted: what its file holds.
+    private static func compactedSize(of bed: ForumTopicBed) throws -> UInt64 {
+        let copy = bed.directory.appendingPathComponent("compacted-copy.realm")
+        try? FileManager.default.removeItem(at: copy)
+        defer {
+            try? FileManager.default.removeItem(at: copy)
+        }
+        try bed.realm.writeCopy(to: copy, encryptionKey: bed.key)
+        return T48Probe.fileSize(copy)
+    }
+
+    /// The CPU the calling thread used so far, user and system, in seconds (thread_info): the main thread's here.
+    private static func threadSeconds() -> Double {
+        var info = thread_basic_info()
+        var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer -> kern_return_t in
+            return pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                return thread_info(pthread_mach_thread_np(pthread_self()), thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else {
+            return 0
+        }
+        return Double(info.user_time.seconds) + Double(info.user_time.microseconds) / 1_000_000
+            + Double(info.system_time.seconds) + Double(info.system_time.microseconds) / 1_000_000
+    }
+
+    /// The CPU the process used so far, user and system, in seconds (getrusage).
+    private static func processSeconds() -> Double {
+        var usage = rusage()
+        guard getrusage(RUSAGE_SELF, &usage) == 0 else {
+            return 0
+        }
+        return Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1_000_000
+            + Double(usage.ru_stime.tv_sec) + Double(usage.ru_stime.tv_usec) / 1_000_000
+    }
+
+    private static func format(_ value: Double) -> String {
+        return String(format: "%.2f", value)
+    }
+
+    private static func megabytes(_ bytes: UInt64) -> String {
+        return String(format: "%.1f", Double(bytes) / 1_048_576)
+    }
+}
+
+/// The screen of the group of a bed, open in a window of the app's scene on mocks of the managers, as the app shows a
+/// group (ChatManagersGoneTests); and what its table was asked to do since `count()`.
+private final class OpenGroupScreen {
+    let screen: ChatGroupController
+    private var kept: [AnyObject]
+    private var window: UIWindow?
+    private var tableClass: AnyClass?
+
+    init(of bed: ForumTopicBed) throws {
+        let realm: RLMRealm = bed.realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietWalkedGroupScreen()
+        screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(), chat: bed.chat, submanagerGroups: groups,
+                                     submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                     submanagerUser: user, delegate: delegate)
+        kept = [groups, objects, friends, chats, user, delegate]
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    /// The main loop runs for `seconds`: the screen appears, and hears from its log.
+    func settle(_ seconds: TimeInterval) {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
+    }
+
+    /// The main loop runs until `condition` holds, `seconds` at the most: whether it held.
+    func settle(until seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while !condition() && Date() < end {
+            settle(0.01)
+        }
+        return condition()
+    }
+
+    /// What the table is asked to do is counted from now on: its class is TouchCountedTable until `close()`.
+    func count() throws {
+        let table = try XCTUnwrap(screen.tableView)
+        if tableClass == nil {
+            let own: AnyClass = try XCTUnwrap(object_getClass(table))
+            // A class of its own, as KVO gives one, would go: the table is counted only as UIKit made it.
+            guard own === UITableView.self else {
+                XCTFail("the table of the screen is a \(own)")
+                return
+            }
+            tableClass = own
+            object_setClass(table, TouchCountedTable.self)
+        }
+        TouchCountedTable.touches = []
+        TouchCountedTable.cells = 0
+    }
+
+    var touches: [String] {
+        return TouchCountedTable.touches
+    }
+
+    var cells: Int {
+        return TouchCountedTable.cells
+    }
+
+    /// The table is UIKit's again, and the screen leaves its window, as the app closes it.
+    func close() {
+        if let table = screen.tableView, let own = tableClass {
+            object_setClass(table, own)
+        }
+        tableClass = nil
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        kept = []
+    }
+}
+
+/// The class of a table while it is counted (OpenGroupScreen.count): each reload, reconfiguration and change of its
+/// rows, and each cell it is asked for. It has no field of its own, as a class put on a live table may not.
+private final class TouchCountedTable: UITableView {
+    static var touches: [String] = []
+    static var cells = 0
+
+    override func reloadData() {
+        TouchCountedTable.touches.append("reloadData")
+        super.reloadData()
+    }
+
+    override func reloadRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        TouchCountedTable.touches.append("reloadRows")
+        super.reloadRows(at: indexPaths, with: animation)
+    }
+
+    @available(iOS 15.0, *)
+    override func reconfigureRows(at indexPaths: [IndexPath]) {
+        TouchCountedTable.touches.append("reconfigureRows")
+        super.reconfigureRows(at: indexPaths)
+    }
+
+    override func reloadSections(_ sections: IndexSet, with animation: UITableViewRowAnimation) {
+        TouchCountedTable.touches.append("reloadSections")
+        super.reloadSections(sections, with: animation)
+    }
+
+    override func insertRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        TouchCountedTable.touches.append("insertRows")
+        super.insertRows(at: indexPaths, with: animation)
+    }
+
+    override func deleteRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        TouchCountedTable.touches.append("deleteRows")
+        super.deleteRows(at: indexPaths, with: animation)
+    }
+
+    override func moveRow(at indexPath: IndexPath, to newIndexPath: IndexPath) {
+        TouchCountedTable.touches.append("moveRow")
+        super.moveRow(at: indexPath, to: newIndexPath)
+    }
+
+    override func performBatchUpdates(_ updates: (() -> Void)?, completion: ((Bool) -> Void)? = nil) {
+        TouchCountedTable.touches.append("performBatchUpdates")
+        super.performBatchUpdates(updates, completion: completion)
+    }
+
+    override func dequeueReusableCell(withIdentifier identifier: String, for indexPath: IndexPath) -> UITableViewCell {
+        TouchCountedTable.cells += 1
+        return super.dequeueReusableCell(withIdentifier: identifier, for: indexPath)
+    }
+
+    override func dequeueReusableCell(withIdentifier identifier: String) -> UITableViewCell? {
+        TouchCountedTable.cells += 1
+        return super.dequeueReusableCell(withIdentifier: identifier)
+    }
+}
+
+private final class QuietWalkedGroupScreen: ChatGroupControllerDelegate {
+    func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+    func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+    func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
+    func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
 }

@@ -17,6 +17,8 @@ const NSUInteger kOCTForumTopicLatestRows = 32;
 const int64_t kOCTForumTopicLatestWithinMs = 6000;
 const int64_t kOCTForumTopicQuotedWithinMs = 5000;
 NSString *const kOCTForumTopicLabelPrefix = @"kqftg_";
+NSString *const kOCTForumTopicWalkPrefix = @"kqftp_";
+const NSUInteger kOCTForumTopicRowsPerWalk = 1000;
 
 /// The latest time in ms a row may say: past it a time is none (MessageReplyHelper.replyDateMs).
 static const double kOCTFTLatestMs = 9.0e18;
@@ -137,6 +139,45 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     @synchronized(self) {
         sOCTForumTopicQueries++;
     }
+}
+
+#pragma mark - The walk of the rows stored before a label
+
+// Red (GRP-16, task 48): the walk is not here yet; the label keeps the times of the rows stored before in its write.
+
++ (NSUInteger)rowsWalked
+{
+    return 0;
+}
+
++ (NSUInteger)mostRowsWalkedInOneWrite
+{
+    return 0;
+}
+
++ (NSTimeInterval)longestWalkWrite
+{
+    return 0;
+}
+
++ (NSUInteger)timesWritten
+{
+    return 0;
+}
+
++ (BOOL)walksWaitInRealm:(RLMRealm *)realm
+{
+    return NO;
+}
+
++ (BOOL)takeWalkWantedOfChat:(NSString *)chatUniqueIdentifier
+{
+    return NO;
+}
+
++ (BOOL)keepTimesOfWaitingRowsInRealm:(RLMRealm *)realm
+{
+    return NO;
 }
 
 + (NSString *)labelKeyOfChat:(OCTChat *)chat

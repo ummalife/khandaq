@@ -24,14 +24,18 @@ class ForumTopicTestCase: XCTestCase {
     override func tearDown() {
         places?.placer = placerBefore
         places?.forgetGroupsForTest()
-        beds.forEach { try? FileManager.default.removeItem(at: $0.directory) }
-        beds = []
+        // The realm managers go before their files: each stops the walk it runs and waits for its write to end.
+        let directories = beds.map { $0.directory }
+        autoreleasepool {
+            beds = []
+        }
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
         super.tearDown()
     }
 
-    /// A profile of the test's own with the group, gone with the test.
-    func makeBed(_ name: String = "places") throws -> ForumTopicBed {
-        let bed = try ForumTopicBed(places: try XCTUnwrap(places), name: name)
+    /// A profile of the test's own with the group, gone with the test; encrypted with `key` when given.
+    func makeBed(_ name: String = "places", key: Data? = nil) throws -> ForumTopicBed {
+        let bed = try ForumTopicBed(places: try XCTUnwrap(places), name: name, key: key)
         beds.append(bed)
         return bed
     }
@@ -59,16 +63,18 @@ final class ForumTopicBed {
     private static let peers = [amina: Int32(7), omar: Int32(8)]
 
     let directory: URL
+    let key: Data?
     let realmManager: OCTRealmManager
     let chat: OCTChat
     let places: OCTForumTopicPlaces.Type
 
-    init(places: OCTForumTopicPlaces.Type, name: String) throws {
+    init(places: OCTForumTopicPlaces.Type, name: String, key: Data? = nil) throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("forum-topic-\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.key = key
         realmManager = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
-            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: key))
         chat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: ForumTopicBed.group,
                                                                groupName: "Lessons", privacyState: .private))
         self.places = places
@@ -199,6 +205,106 @@ final class ForumTopicBed {
     /// The ids of the rows of the group dated within the quote's slack of `ms`, as a reply's head is read.
     func near(_ ms: Int64, withinMs: Int64 = kOCTForumTopicQuotedWithinMs) -> [String] {
         return ForumTopicBed.ids(places.rows(ofChat: chat.uniqueIdentifier, datedNearMs: ms, withinMs: withinMs, realm: realm))
+    }
+
+    /// Rows of before, written straight in writes of 5 000 rows: a text of Omar's every 10 s from `t`, "Row 0" first,
+    /// in `chat` (the group when nil). The rows of the indices in `keeping`, by their index.
+    @discardableResult
+    func fill(_ count: Int, in chat: OCTChat? = nil, keeping: Set<Int> = []) throws -> [Int: OCTMessageAbstract] {
+        let chat = chat ?? self.chat
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let realm = self.realm
+        var kept: [Int: OCTMessageAbstract] = [:]
+        var index = 0
+        while index < count {
+            try autoreleasepool {
+                realm.beginWriteTransaction()
+                let end = min(count, index + 5_000)
+                while index < end {
+                    let text = textClass.init()
+                    text.text = "Row \(index)"
+                    text.groupSenderPubkey = ForumTopicBed.omar
+                    let row = messageClass.init()
+                    row.chatUniqueIdentifier = chat.uniqueIdentifier
+                    row.groupSenderPeerId = 8
+                    row.dateInterval = Double(ForumTopicBed.t + Int64(index) * 10_000) / 1000
+                    row.sortTimestamp = row.dateInterval
+                    row.tssent = row.dateInterval
+                    row.messageText = text
+                    realm.add(row)
+                    if keeping.contains(index) {
+                        kept[index] = row
+                    }
+                    index += 1
+                }
+                try realm.commitWriteTransaction()
+            }
+        }
+        return kept
+    }
+
+    /// A time after the `count` rows of `fill`.
+    static func afterFill(_ count: Int) -> Int64 {
+        return t + Int64(count) * 10_000 + 60_000
+    }
+
+    /// The walk of the rows of the group stored before its label, among the profile's values.
+    var walkKey: String {
+        return "kqftp_" + chat.uniqueIdentifier
+    }
+
+    /// How far the walk of the group went, as the realm of the main thread sees it; nil when none waits.
+    var walkValue: String? {
+        return realmManager.ngcValue(forKey: walkKey)
+    }
+
+    /// The walks waiting in the profile, to their ends, as the realm manager runs them, here on the thread of the test:
+    /// the writes it took, the last one that found nothing more to walk among them.
+    @discardableResult
+    func walk(file: StaticString = #filePath, line: UInt = #line) -> Int {
+        var writes = 1
+        while places.keepTimesOfWaitingRows(in: realm) {
+            writes += 1
+            if writes > 1_000 {
+                XCTFail("the walk does not end", file: file, line: line)
+                break
+            }
+        }
+        return writes
+    }
+
+    /// Waits, the main loop running, for the walk of the group to end, as the realm of the main thread sees it: whether
+    /// it did within `timeout`. `between` runs between two looks.
+    func waitForTheWalk(timeout: TimeInterval = 20, between: () throws -> Void = {}) rethrows -> Bool {
+        let end = Date(timeIntervalSinceNow: timeout)
+        while walkValue != nil {
+            if Date() >= end {
+                return false
+            }
+            try between()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+        }
+        return true
+    }
+
+    /// The rows of the group, its lines aside, in the order the walk goes over them: that of the profile's table.
+    func rowsInTheOrderOfTheWalk() throws -> RLMResults<AnyObject> {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        return realmManager.objects(with: messageClass,
+                                    predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                                           chat.uniqueIdentifier))
+    }
+
+    /// The rows of the group, its lines aside, of which no time is kept.
+    func rowsWithoutTimes() throws -> Int {
+        let datedClass: AnyClass = try GroupTestBed.appClass("OCTForumTopicDated", as: AnyClass.self)
+        let rows = try rowsInTheOrderOfTheWalk()
+        let dated = realmManager.objects(with: datedClass,
+                                         predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+        let ids = Set((rows.value(forKey: "uniqueIdentifier") as? [String]) ?? [])
+        let timed = Set((dated?.value(forKey: "messageUniqueIdentifier") as? [String]) ?? [])
+        return ids.subtracting(timed).count
     }
 
     /// The ids of `rows`, rows of the app's copy of objcTox, which this bundle's Swift does not take for its own: read
@@ -365,8 +471,8 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         XCTAssertEqual(places.queries, 4)
     }
 
-    /// The message a reply quotes was stored before the group had a topic here: the label of the group, put by the
-    /// reply, keeps the times of the rows stored before it, and the reply finds it.
+    /// The message a reply quotes was stored before the group had a topic here: the reply, which puts the label of the
+    /// group, finds it through the rows of the group, as the walk of the rows stored before the label waits.
     func testAReplyOfATopicToAMessageOfGeneralStandsInGeneral() throws {
         let bed = try makeBed()
         try bed.store(bed.text(omar, t, "Where do we meet?"))
@@ -419,9 +525,9 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
     /// Task 48: a group this device knows no topics of pays nothing for them as its rows are stored. Its texts, its
     /// replies and its captions stand in General with no row read and no time kept, as every row of the group does: the
     /// message a reply quotes and the file of a caption too. The same rows of a group known to have topics stand there
-    /// as well, each read for. A row that carries a topic of its own is placed as before, puts the label of its group
-    /// and keeps the times of the rows before it once, and from then on the rows of the group are placed by the rows
-    /// they follow.
+    /// as well, each read for. A row that carries a topic of its own is placed as before and puts the label of its
+    /// group, with the walk of the rows before it, which keeps their times in writes of their own; from then on the rows
+    /// of the group are placed by the rows they follow.
     func testAGroupWithoutTopicsPaysNothingForThemAsItsRowsAreStored() throws {
         let none = try makeBed("none")
         try none.store(none.text(omar, t, "Where do we meet?"))
@@ -453,9 +559,11 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         places.resetQueries()
         XCTAssertEqual(try first.store(first.text(omar, t, Bed.topic(Bed.lessons, "Where do we meet?"))).forumTopic,
                        Bed.lessons)
-        XCTAssertEqual(places.queries, 2, "the rows before it, once, and its latest rows")
+        XCTAssertEqual(places.queries, 1, "its latest rows: the rows before it are left to the walk")
         XCTAssertTrue(places.knowsTopics(ofChat: first.chat.uniqueIdentifier))
         XCTAssertEqual(first.realmManager.ngcValue(forKey: "kqftg_" + Bed.group), first.chat.uniqueIdentifier)
+        XCTAssertEqual(try first.dated(), 2, "its own")
+        first.walk()
         XCTAssertEqual(try first.dated(), 2 * 2, "the row before it and its own")
         XCTAssertFalse(places.knowsTopics(ofChat: try first.otherChat().uniqueIdentifier))
         XCTAssertEqual(try first.store(first.text(amina, t + 60_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic,

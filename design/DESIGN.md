@@ -980,6 +980,11 @@ its rule in `tokens.json`):
     (the order, an album, the faces and their place, right to left, a press) and `GroupWhoReactedTests` (the faces,
     the sheet on a long press, the menu beside the chips, the VoiceOver action).
   - **The desktop:** next (PARITY MSG-39).
+- **The double-tap reaction (task 52, MSG-45, docs/QUICK-REACTION.md).** A double tap on a message (a double click
+  on a computer) puts the reaction Settings > Chats names, a thumbs up at first, and a second takes it back, as a pick
+  in the bar does. On the phones the chip that holds ours then comes in with a scale from 0.6 and a fade in `state` on
+  `out`, and a chip that goes fades in `tap`; with reduced motion a fade alone; a light haptic with it, no sound. A
+  tap on a chip, a link or a button stays theirs: a double tap there is two taps.
 
 #### Days, the unread mark, service lines
 
@@ -2006,7 +2011,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Chats:** group system messages, "Who joined, left or changed their name"; Hide emoji of living
   beings; text formatting, Off, Keep the marks or Hide the marks; colored names in groups; on the
   phones Mirror video messages, off by default, on a card of its own with its line under it (task 43,
-  SET-16, docs/VIDEO-MESSAGES.md section 2). On the
+  SET-16, docs/VIDEO-MESSAGES.md section 2); then Double-tap reaction (the desktop: Double-click
+  reaction), a thumbs up at first, its emoji at its end, on the phones on a card of its own with its
+  line under it (task 52, MSG-45, docs/QUICK-REACTION.md section 4). On the
   desktop also smileys as pictures, their set and their size: a phone always draws colour emoji, so
   the pictures stay with the desktop (PARITY).
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the

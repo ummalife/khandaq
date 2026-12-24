@@ -87,7 +87,10 @@ Since 22.12.2026 (accessibility, A-02 of the audit of 21.12.2026). A tap opens w
 person reaches the box does what a tap and a long press do:
 
 1. A tap opens it: a photo in the viewer (MED-03), a video in the player (MED-04). While messages are being chosen, a
-   tap chooses its message or lets it go, as a tap on the rest of its row does, and opens nothing.
+   tap chooses its message or lets it go, as a tap on the rest of its row does, and opens nothing. On a phone, where
+   its message takes the double-tap reaction, a finger's tap opens it once a second tap can no longer come, and a
+   double tap puts the reaction and opens nothing (docs/QUICK-REACTION.md section 2.4); the desktop opens at the
+   first click.
 2. A long press does what a long press on the rest of its row does: its message's menu opens, Select in it.
 3. A screen reader reaches the box as a button with a name: the box itself, or the entry of its message where the
    client makes that entry one element. Its double tap is the tap of rule 1 and its double tap and hold the long press

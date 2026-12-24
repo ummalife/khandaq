@@ -548,6 +548,8 @@ public class HelperGroup
         GroupLiveSignature.beforeInsert(m, System.currentTimeMillis());
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where it stands, once, whichever way it came.
         ForumTopicPlaces.beforeInsert(m);
+        // KHANDAQ (GRP-16, rule 9): an event taken, by the role toxcore gives its author now, is stored as one.
+        ForumTopics.beforeInsert(m);
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
         // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
         final boolean hidden_author = GroupHiddenMembers.hides(m);
@@ -5217,6 +5219,8 @@ public class HelperGroup
         clear_pending_friend_assisted_join(tox_group_by_groupnum__wrapper(group_num));
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): the founder's word for the group goes with it.
         GroupFounderWord.groupGone(tox_group_by_groupnum__wrapper(group_num));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): leaving the group forgets the topics held for it.
+        ForumTopics.groupLeft(tox_group_by_groupnum__wrapper(group_num));
         int sent = 0;
         try
         {
@@ -5884,6 +5888,8 @@ public class HelperGroup
             GroupHiddenList.groupGone(group_identifier);
             // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and the entries of its moderation and its line.
             GroupModeration.groupGone(group_identifier);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and the topics held for it.
+            ForumTopics.groupLeft(group_identifier);
         }
         catch (Exception e)
         {
@@ -7744,6 +7750,9 @@ public class HelperGroup
         }
         row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
         HelperGeneric.logI(TAG, "attribute_synced_text_row: proved by its author, msgid=" + row.message_id_tox);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): a row of the history that names its author now: its
+        // event is read again, and taken when its author is a manager online.
+        ForumTopics.onRowNamed(row);
         update_group_message_in_list(row);
         HelperFriend.refresh_chat_list_group_row_wrapper(row.group_identifier);
         return true;

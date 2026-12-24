@@ -5379,6 +5379,7 @@ public class HelperGeneric
                 ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
                 EditHistoryBook.everythingGone(); // inbox #185: and the versions of edited messages
                 GroupFileTailBook.everythingGone(); // GRP-28: and the tails of members' file rows
+                ForumTopics.everythingGone(); // GRP-16: and the topics held of every group
                 // PRF-02: and the pins and the played marks kept by row ids, which new rows take again
                 MessagePins.everythingGone(MessagePins.prefs(context));
                 CircleRows.everythingGone(context);

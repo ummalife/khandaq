@@ -483,6 +483,11 @@ public class HelperMessageEdit
                 // unknown original (or our own echo) — silent drop, never create rows from edits
                 return;
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 11): an event takes no edit, taken or not.
+            if (ForumTopicRules.readEvent(gm.text).event != null)
+            {
+                return;
+            }
 
             if (gm.edited && editTs < gm.edited_timestamp)
             {

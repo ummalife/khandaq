@@ -73,7 +73,7 @@ public class ForumTopicPlacedVectorsTest
     @Before
     public void setUp()
     {
-        ForumTopicPlaces.forgetGroupsForTest();
+        ForumTopicPlaces.everythingGone();
         before = MainActivity.context_s;
         final Context app = RuntimeEnvironment.getApplication();
         final Resources named = new Resources(app.getAssets(), app.getResources().getDisplayMetrics(),
@@ -99,7 +99,7 @@ public class ForumTopicPlacedVectorsTest
     public void tearDown()
     {
         ForumTopicPlaces.useForTest(null);
-        ForumTopicPlaces.forgetGroupsForTest();
+        ForumTopicPlaces.everythingGone();
         MainActivity.context_s = before;
     }
 
@@ -112,7 +112,7 @@ public class ForumTopicPlacedVectorsTest
             final JsonObject placedCase = one.getAsJsonObject();
             final String id = placedCase.get("id").getAsString();
             final JsonObject standsIn = placedCase.getAsJsonObject("expect").getAsJsonObject("standsIn");
-            ForumTopicPlaces.forgetGroupsForTest();
+            ForumTopicPlaces.everythingGone();
             final ForumTopicPlacesTest.Kept kept = new ForumTopicPlacesTest.Kept();
             final JsonArray log = placedCase.getAsJsonArray("log");
             assertEquals(id + ": a place for each row", log.size(), standsIn.size());

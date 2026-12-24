@@ -327,7 +327,8 @@ three things of §3 (decided on 24.12.2026):
    - its `at` is at most `now + 300`, compared unsigned.
 
    A device reads an event when its message comes, and again when a row of the history that holds it comes to name
-   its author; our own when we send it. To take one twice changes nothing (rule 18).
+   its author; our own when we send it. To take one twice changes nothing (rule 18). Rows stored before the update
+   that brought topics are not read again for their events: the topics come from a manager online (12.13, rule 21).
 10. **What a reader shows.** An event taken is a service line in the reader's language (§7), with the title that it
     carries (`new`, `edit`) or the title held (`close`, `open`; Unnamed topic with none). An event not taken shows as
     its writer's words: the sentence, as an older client shows it.

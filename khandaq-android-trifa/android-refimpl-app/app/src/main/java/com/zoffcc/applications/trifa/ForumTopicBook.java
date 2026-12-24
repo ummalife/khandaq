@@ -1,5 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+
+import com.zoffcc.applications.sorm.OrmaDatabase;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 /**
  * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.5 and 12.10 rule 40): the topics that this device holds for each
  * group, and this device's own mute of a topic. Table {@link #TABLE}, added by step 10264 of the database, a row by
@@ -14,10 +25,13 @@ package com.zoffcc.applications.trifa;
  * </ul>
  * The topics held stand apart from the messages: clearing the history, deleting an event and a purge leave them, and
  * leaving the group forgets them (rule 21). The profile's backup carries none: they come from a manager of the group
- * at the next join.
+ * at the next join. What changes them goes through {@link #offer}, one at a time on this class's lock, whichever
+ * thread it comes on: an event as its row is stored, a topic of a packet on ForumTopics' thread.
  */
 final class ForumTopicBook
 {
+    private static final String TAG = "trifa.ForumTopicBook";
+
     static final String TABLE = "ForumTopic";
 
     /** Step 10264 of the database: the table, empty (one statement for run_multi_sql). */
@@ -28,7 +42,163 @@ final class ForumTopicBook
                                      + " `closed` INTEGER NOT NULL DEFAULT 0, `muted_until` INTEGER NOT NULL DEFAULT 0,"
                                      + " PRIMARY KEY (`group_identifier`, `topic_id`))";
 
+    private static final String HELD_SQL = "SELECT `topic_id`, `opened_at`, `opened_by`, `named_at`, `icon`, `title`,"
+                                           + " `state_at`, `closed` FROM `" + TABLE + "` WHERE `group_identifier` = ?"
+                                           + " AND (`opened_at` <> 0 OR `named_at` <> 0 OR `state_at` <> 0)";
+    private static final String UPDATE_SQL = "UPDATE `" + TABLE + "` SET `opened_at` = ?, `opened_by` = ?,"
+                                             + " `named_at` = ?, `icon` = ?, `title` = ?, `state_at` = ?,"
+                                             + " `closed` = ? WHERE `group_identifier` = ? AND `topic_id` = ?";
+    private static final String INSERT_SQL = "INSERT INTO `" + TABLE + "` (`opened_at`, `opened_by`, `named_at`,"
+                                             + " `icon`, `title`, `state_at`, `closed`, `group_identifier`,"
+                                             + " `topic_id`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    /** A topic that went (rule 19) is as one that never came: its row goes, or keeps only a mute of it. */
+    private static final String GONE_SQL = "DELETE FROM `" + TABLE + "` WHERE `group_identifier` = ? AND `topic_id` = ?"
+                                           + " AND `muted_until` = 0";
+    private static final String UNKNOWN_SQL = "UPDATE `" + TABLE + "` SET `opened_at` = 0, `opened_by` = NULL,"
+                                              + " `named_at` = 0, `icon` = NULL, `title` = NULL, `state_at` = 0,"
+                                              + " `closed` = 0 WHERE `group_identifier` = ? AND `topic_id` = ?";
+    private static final String FORGET_SQL = "DELETE FROM `" + TABLE + "` WHERE `group_identifier` = ?";
+    private static final String ALL_GONE_SQL = "DELETE FROM `" + TABLE + "`";
+
     private ForumTopicBook()
     {
+    }
+
+    /** The topics held for a group, by id; none for a group id that is none. */
+    static synchronized Map<String, ForumTopicListRules.Topic> held(@Nullable final String groupId)
+    {
+        final Map<String, ForumTopicListRules.Topic> out = new HashMap<>();
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null)
+        {
+            return out;
+        }
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(HELD_SQL, 8, g))
+        {
+            final String id = (row[0] instanceof String) ? (String) row[0] : null;
+            final ForumTopicListRules.Topic topic = topicOf(row);
+            if (ForumTopicRules.isTopicId(id) && (topic != null))
+            {
+                out.put(id, topic);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Rules 18 and 19: {@code came} merged into what this device holds for the topic {@code id} of the group, within
+     * the limit; what went for it goes from the table first, so that it never holds more than 100. A store that fails
+     * leaves the topic as it was, and the outcome says unchanged.
+     */
+    static synchronized ForumTopicListRules.Offer offer(final String groupId, final String id,
+                                                        final ForumTopicListRules.Topic came)
+    {
+        final String g = GroupPhotoBook.id(groupId);
+        if ((g == null) || !ForumTopicRules.isTopicId(id))
+        {
+            return new ForumTopicListRules.Offer(ForumTopicListRules.UNCHANGED, null);
+        }
+        final Map<String, ForumTopicListRules.Topic> held = held(g);
+        final ForumTopicListRules.Offer out = ForumTopicListRules.offer(held, id, came);
+        if (!ForumTopicListRules.TAKEN.equals(out.outcome))
+        {
+            return out;
+        }
+        if ((out.gone != null) && !gone(g, out.gone))
+        {
+            return new ForumTopicListRules.Offer(ForumTopicListRules.UNCHANGED, null);
+        }
+        if (!put(g, id, held.get(id)))
+        {
+            return new ForumTopicListRules.Offer(ForumTopicListRules.UNCHANGED, out.gone);
+        }
+        // Task 48: the group holds a topic now, so it pays for the topics as its rows are stored and its peers join.
+        ForumTopicPlaces.groupHasTopics(g);
+        return out;
+    }
+
+    /** Rule 21: leaving the group forgets what is held for it, the mutes of its topics too. */
+    static synchronized void forget(@Nullable final String groupId)
+    {
+        final String g = GroupPhotoBook.id(groupId);
+        if ((g != null) && (OrmaDatabase.run_update_with_args(FORGET_SQL, g) < 0))
+        {
+            Log.i(TAG, "forget:EE");
+        }
+    }
+
+    /** A profile imported over this one: every group's topics go with every row. */
+    static synchronized void everythingGone()
+    {
+        if (OrmaDatabase.run_update_with_args(ALL_GONE_SQL) < 0)
+        {
+            Log.i(TAG, "everythingGone:EE");
+        }
+    }
+
+    private static boolean put(final String g, final String id, final ForumTopicListRules.Topic t)
+    {
+        final Object[] values = {t.openedAt, t.opened() ? keyHex(t.opener) : null, t.namedAt,
+                                 t.named() ? t.iconText() : null, t.named() ? t.titleText() : null, t.stateAt,
+                                 t.closed ? 1L : 0L, g, id};
+        final int updated = OrmaDatabase.run_update_with_args(UPDATE_SQL, values);
+        if (updated > 0)
+        {
+            return true;
+        }
+        if ((updated == 0) && (OrmaDatabase.run_update_with_args(INSERT_SQL, values) == 1))
+        {
+            return true;
+        }
+        Log.i(TAG, "put:EE:" + id);
+        return false;
+    }
+
+    private static boolean gone(final String g, final String id)
+    {
+        if ((OrmaDatabase.run_update_with_args(GONE_SQL, g, id) < 0)
+            || (OrmaDatabase.run_update_with_args(UNKNOWN_SQL, g, id) < 0))
+        {
+            Log.i(TAG, "gone:EE:" + id);
+            return false;
+        }
+        return true;
+    }
+
+    /** A row of {@link #HELD_SQL} as a topic held; null for one that the rules of a record would not take. */
+    @Nullable
+    private static ForumTopicListRules.Topic topicOf(final Object[] row)
+    {
+        final long openedAt = number(row[1]);
+        final byte[] opener = openedAt == 0L ? null : keyBytes(row[2]);
+        final long namedAt = number(row[3]);
+        final String icon = (row[4] instanceof String) ? (String) row[4] : "";
+        final String title = (row[5] instanceof String) ? (String) row[5] : null;
+        final long stateAt = number(row[6]);
+        if (((openedAt != 0L) && (opener == null)) || ((namedAt != 0L) && (title == null)))
+        {
+            return null;
+        }
+        return new ForumTopicListRules.Topic(openedAt, opener, namedAt, icon.getBytes(StandardCharsets.UTF_8),
+                                             title == null ? null : title.getBytes(StandardCharsets.UTF_8), stateAt,
+                                             number(row[7]) == 1L);
+    }
+
+    private static long number(@Nullable final Object value)
+    {
+        return (value instanceof Number) ? ((Number) value).longValue() : 0L;
+    }
+
+    /** A key as GroupMessage keeps a member's: 64 hex digits, capitals. */
+    static String keyHex(final byte[] key)
+    {
+        return ForumTopicListRules.hex(key).toUpperCase(Locale.ROOT);
+    }
+
+    @Nullable
+    static byte[] keyBytes(@Nullable final Object hex)
+    {
+        final byte[] key = (hex instanceof String) ? ForwardLine.bytes((String) hex) : null;
+        return (key != null) && (key.length == ForumTopicListRules.KEY_BYTES) ? key : null;
     }
 }

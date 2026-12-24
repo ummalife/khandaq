@@ -58,6 +58,10 @@ class PortraitChatController: KeyboardNotificationController {
     /// The id of the message each cell of the log was drawn with (noteDrawn(_:as:)), for as long as the cell lives.
     private let drawnMessageIds = NSMapTable<UITableViewCell, NSString>.weakToStrongObjects()
 
+    /// KHANDAQ (MSG-45, task 52): how many times a message was looked for in the messages of the log by its id
+    /// (loggedEntry(withId:)), each a query of the log and a search of the row in it; the tests count them.
+    private(set) var logLookups = 0
+
     /// The messages picked in the log while it is in editing, by id, in the order they were picked. Delete, Copy and
     /// Forward act on those still here (pickedEntries()), at whatever rows they stand by then.
     private(set) var pickedMessageIds: [String] = [] {
@@ -201,6 +205,7 @@ class PortraitChatController: KeyboardNotificationController {
 
     /// The message with `messageId` among the messages of the log and where it stands in them; nil once it is gone.
     private func loggedEntry(withId messageId: String) -> (message: OCTMessageAbstract, storageIndex: Int)? {
+        logLookups += 1
         guard let messages = logMessages,
               let message = messages.objects(with: NSPredicate(format: "uniqueIdentifier == %@", messageId)).object(at: 0),
               !message.isInvalidated else {

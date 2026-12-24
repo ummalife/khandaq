@@ -1355,10 +1355,10 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
         }
     }
 
-    // KHANDAQ (audit #4): toxcore is NOT thread-safe. This 1:1 send ran tox_friend_send_message on the
-    // caller's NSOperationQueue thread while tox_iterate fires on the dedicated tox serial queue —
-    // concurrent tox_* calls corrupt messenger/DHT state (dropped/dup message or a crash inside
-    // toxcore). Serialize onto the tox queue like every other mutating wrapper (addFriend/group send).
+    // KHANDAQ (audit #4; task 50): toxcore in this build locks itself: tox_options_default sets
+    // experimental_thread_safety (tox_api.m), and tox_iterate on the tox queue and a call from any other thread
+    // take its one lock in turn. This 1:1 send still goes on the tox queue, which keeps it in order with every
+    // other wrapper sent there (addFriend, the sends of a group).
     // performSyncBlockOnToxQueue runs inline if already on the tox queue, so this is reentrancy-safe.
     __block OCTToxMessageId result = 0;
     [self performSyncBlockOnToxQueue:^{

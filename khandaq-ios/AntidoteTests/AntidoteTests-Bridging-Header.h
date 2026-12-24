@@ -1639,6 +1639,14 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 #import <objcTox/OCTGroupFileSignature.h>
 #import <objcTox/OCTGroupFileRecord.h>
 
+// 24.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 6 and 7): the request to a member that holds
+// another member's file (02 54, OCTGroupFileHolderRequest.h), where the bytes of a row of the history come from
+// (OCTGroupFileSources.h) and what a member that holds a file answers (OCTGroupFileHolderServe.h), from their own headers
+// (Foundation only), which GroupFileHolderTests and GroupFileSourcesTests run. objcTox is unchanged by these declarations.
+#import <objcTox/OCTGroupFileHolderRequest.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileSources.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileHolderServe.h"
+
 // 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
 // (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs; what the profile reads for a long part and for the client
 // that asks (GroupLongCatchUpTests, GroupLiveSignatureTests); and that client in the history sync, which is its device.

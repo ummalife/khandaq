@@ -126,7 +126,9 @@ final class GroupFileSenderAwayTests: XCTestCase {
         bed.record.members = [Self.sender: Self.senderPeer]
         let file = Self.packets()
         bed.feed([file[0], file[1]], peerId: Self.senderPeer, key: Self.sender)
-        // Its silent rounds ask; its first chunk again keeps it before 25 of them, and does not start its window again.
+        // Its silent rounds ask until the 24 requests of its window are spent; its first chunk again, one it has, does
+        // not start its window again. Its sender leaves before a 25th silent round, so this test does not see whether
+        // such a chunk is silence: testAPacketOfItsSenderThatCameAlreadyIsNoSilence does.
         for spent in [10, 20, 24] {
             XCTAssertTrue(Self.within(5) { Self.requests(bed).count >= spent }, "\(Self.requests(bed).count) requests")
             bed.feed([file[1]], peerId: Self.senderPeer, key: Self.sender)

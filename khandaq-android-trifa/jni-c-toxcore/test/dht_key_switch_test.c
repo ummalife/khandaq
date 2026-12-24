@@ -30,10 +30,28 @@
  * new key does not, so the close list asks the node once more in each round right after another node named it; in the
  * measurement of docs/POWER.md those extra requests were about one a second, and the node answered them.
  *
- * Exit status: 0 when both cases hold, 1 when a case does not, 2 when the network of the test did not come about as it
- * should (a node missing from the phone's list, no switch of the key, the node named too seldom, a control out of the
- * bound), which says nothing of the expectation. An argument, a number, seeds the randomness of the first case, and the
- * number after it that of the second (1 and 2 without it).
+ * The cases apart and together also hold the close list, before the switch, to asking each node it holds, good, at
+ * its address, on its own schedule alone: once a PING_INTERVAL, and in the get nodes every 20 s to a random good
+ * node of it, 90 times in 1200 s at most, 10 more included; a send nodes that names such a node adds no request. So
+ * no change of is_pk_in_close_list passes them by asking every node as often as the node back with a new key.
+ *
+ * Two more cases hold the close list to the rest of what is_pk_in_close_list decides, so that no change of it passes
+ * the two cases above by asking too little elsewhere:
+ * - cut off: the phone and that node stop reaching each other, while the other nodes still reach both. Once the
+ *   phone's entry of the node is past KILL_NODE_TIMEOUT, so that the close list no longer pings it, for 700 s the close
+ *   list has to ask the node in at least half of the rounds right after another node named it: an entry gone bad is
+ *   not a node the close list holds.
+ * - named first: the node starts again on its port with a new key in the bucket of the key before, and its packets to
+ *   the phone wait until the phone has sent it a get nodes its new key opens, so that the phone hears of the new key
+ *   from the other nodes alone. The close list has to ask the new key in the round right after another node first
+ *   named it, while the phone's entry of the key before is still good at that address: a new key at an address the
+ *   close list holds under another key is not a key it holds.
+ *
+ * Exit status: 0 when the four cases hold, 1 when a case does not, 2 when the network of a case did not come about as
+ * it should (a node missing from the phone's list, no switch of the key, the node named too seldom, a control out of
+ * the bound, the entry of the node still good after the cut, or gone from the list), which says nothing of the
+ * expectation. An argument, a number, seeds the randomness of the first case, and the numbers after it those of the
+ * others in their order (1 to 4 without it).
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -73,6 +91,20 @@ struct Network_Addr {
 #define BOUND(times) ((times) + (times) / 4 + 10)
 /* The fewest rounds right after another node named the node back with a new key that tell anything. */
 #define MIN_NAMED 40
+/* The case cut off: the time from the cut, past KILL_NODE_TIMEOUT (182 s) since the node's last packet to the phone,
+ * and the time it counts for after it. */
+#define CUT_GONE_S 200
+#define CUT_WINDOW_S 700
+/* The case named first: the time it watches after the restart. */
+#define FIRST_WAIT_S 300
+/* The most the close list asks a node it holds, good, in the window before the switch: a bound of its own, not one of
+ * the node against itself, as a close list that held no node would ask each node in every round of both windows alike.
+ * The close list asks each entry once a PING_INTERVAL of DHT.h, 1200 / 60 = 20 times, and sends the get nodes every
+ * GET_NODE_INTERVAL of toxcore/DHT.c to a random good node of it, 1200 / 20 = 60 times, which could all go to that
+ * node (do_ping_and_sendnode_requests); 10 more to spare: 90. Its first MAX_BOOTSTRAP_TIMES get nodes, one a round,
+ * are spent in the SETTLE_S before. */
+#define GET_NODE_INTERVAL_S 20
+#define HELD_MOST (WINDOW_S / PING_INTERVAL + WINDOW_S / GET_NODE_INTERVAL_S + 10)
 
 typedef struct Datagram {
     uint16_t from_port;
@@ -108,6 +140,7 @@ typedef struct Counts {
 
 static Fake_Socket sockets[MAX_SOCKETS];
 static uint64_t now_ms = 1000000;
+static Mono_Time *mono_time = NULL;
 static Counts *counts = NULL; /* the window being counted, if any */
 static unsigned int lost;
 static Peer peers[PEERS] = {
@@ -121,6 +154,25 @@ static Peer peers[PEERS] = {
 static bool named[PEERS]; /* named to the phone since its last round */
 static uint64_t phone_second = 0;
 static uint64_t rng_state = 0;
+static unsigned int dropped; /* the packets a case cut off or held back */
+/* The case cut off: the phone and the node that changes its key in the other cases reach each other while it is
+ * false. */
+static bool cut_off = false;
+/* The case named first: that node's packets to the phone wait for the phone's first get nodes its key opens. */
+static bool held_back = false;
+
+/* What the case named first watches after the restart. */
+typedef struct First_Ask {
+    bool watching;
+    uint8_t key_before[CRYPTO_PUBLIC_KEY_SIZE];
+    uint64_t named_round;  /* the round right after another node first named the new key to the phone, or 0 */
+    bool key_before_held;  /* whether the phone's close list held the key before at the address, good, then */
+    uint64_t ask_round;    /* the round of the phone's first get nodes the new key opens, or 0 */
+    bool close_list_asked; /* whether the phone's close list asked it in that round */
+    bool friends_asked;    /* whether the list of a fake friend asked it in that round */
+} First_Ask;
+
+static First_Ask first;
 
 /* The randomness of libsodium, of every key and nonce here included, from a seed, so that a case runs the same way
  * each time. */
@@ -215,9 +267,16 @@ static int peer_on_port(uint16_t port)
     return -1;
 }
 
-/* A get nodes of the phone to node i, by the list that asks: the close list asks for the phone's own key, the list of
- * a friend for the friend's key (dht_getnodes, do_Close, do_dht_friends). */
-static void count_get_nodes(int i, const uint8_t *packet, size_t length)
+/* The list of the phone a get nodes to a node comes from: the close list asks for the phone's own key, the list of a
+ * friend for the friend's key (dht_getnodes, do_Close, do_dht_friends), read with the secret key of the node. A get
+ * nodes that key does not open was meant for another key of the node. */
+typedef enum Asker {
+    ASKER_NONE,
+    ASKER_CLOSE_LIST,
+    ASKER_FRIEND,
+} Asker;
+
+static Asker asker_of(int i, const uint8_t *packet, size_t length)
 {
     const size_t head = 1 + CRYPTO_PUBLIC_KEY_SIZE + CRYPTO_NONCE_SIZE;
     uint8_t plain[CRYPTO_PUBLIC_KEY_SIZE + sizeof(uint64_t)];
@@ -225,11 +284,36 @@ static void count_get_nodes(int i, const uint8_t *packet, size_t length)
     if (peers[i].dht == NULL || length != head + sizeof(plain) + CRYPTO_MAC_SIZE
             || decrypt_data(packet + 1, dht_get_self_secret_key(peers[i].dht), packet + 1 + CRYPTO_PUBLIC_KEY_SIZE,
                             packet + head, length - head, plain) != (int32_t)sizeof(plain)) {
-        ++counts->unreadable_to[i];
-    } else if (pk_equal(plain, dht_get_self_public_key(peers[PHONE].dht))) {
+        return ASKER_NONE;
+    }
+
+    return pk_equal(plain, dht_get_self_public_key(peers[PHONE].dht)) ? ASKER_CLOSE_LIST : ASKER_FRIEND;
+}
+
+static void count_get_nodes(int i, Asker asker)
+{
+    if (asker == ASKER_CLOSE_LIST) {
         ++counts->close_list_to[i];
-    } else {
+    } else if (asker == ASKER_FRIEND) {
         ++counts->friends_to[i];
+    } else {
+        ++counts->unreadable_to[i];
+    }
+}
+
+/* The case named first: the phone's first get nodes the new key opens lets the node's packets to the phone through. */
+static void phone_asks_target(Asker asker)
+{
+    const uint64_t round = mono_time_get(mono_time);
+
+    if (first.ask_round == 0) {
+        first.ask_round = round;
+        held_back = false;
+    }
+
+    if (round == first.ask_round) {
+        first.close_list_asked = first.close_list_asked || asker == ASKER_CLOSE_LIST;
+        first.friends_asked = first.friends_asked || asker == ASKER_FRIEND;
     }
 }
 
@@ -364,18 +448,29 @@ static int fake_sendto(void *obj, int sock, const uint8_t *buf, size_t len, cons
     }
 
     const uint16_t to_port = ntohs(to->sin_port);
+    const int src = peer_on_port(from->port);
+    const int dst = peer_on_port(to_port);
 
-    if (counts != NULL) {
-        const int src = peer_on_port(from->port);
-        const int dst = peer_on_port(to_port);
+    if (src == PHONE && dst > PHONE && buf[0] == NET_PACKET_GET_NODES) {
+        const Asker asker = asker_of(dst, buf, len);
 
-        if (src == PHONE && dst > PHONE && buf[0] == NET_PACKET_GET_NODES) {
-            count_get_nodes(dst, buf, len);
+        if (counts != NULL) {
+            count_get_nodes(dst, asker);
         }
 
-        if (dst == PHONE && src > PHONE && buf[0] == NET_PACKET_SEND_NODES_IPV6) {
-            ++counts->send_nodes_from[src];
+        if (first.watching && dst == TARGET && asker != ASKER_NONE) {
+            phone_asks_target(asker);
         }
+    }
+
+    if (counts != NULL && dst == PHONE && src > PHONE && buf[0] == NET_PACKET_SEND_NODES_IPV6) {
+        ++counts->send_nodes_from[src];
+    }
+
+    if ((cut_off && ((src == PHONE && dst == TARGET) || (src == TARGET && dst == PHONE)))
+            || (held_back && src == TARGET && dst == PHONE)) {
+        ++dropped;
+        return (int)len;
     }
 
     Fake_Socket *dest = socket_on_port(to_port);
@@ -485,7 +580,6 @@ static const Network_Funcs fake_funcs = {
 
 static const Network fake_network = {&fake_funcs, NULL};
 static Logger *logger = NULL;
-static Mono_Time *mono_time = NULL;
 
 static uint64_t clock_ms(void *user_data)
 {
@@ -610,6 +704,8 @@ static void stop_peer(int i)
     peers[i].net = NULL;
 }
 
+static int phone_entry(const uint8_t *key, uint16_t port);
+
 static void step(void)
 {
     now_ms += STEP_MS;
@@ -626,6 +722,11 @@ static void step(void)
 
         for (int i = 1; i < PEERS && counts != NULL; ++i) {
             counts->rounds_named[i] += named[i] ? 1 : 0;
+        }
+
+        if (first.watching && named[TARGET] && first.named_round == 0) {
+            first.named_round = phone_second;
+            first.key_before_held = phone_entry(first.key_before, peers[TARGET].port) >= 0;
         }
 
         memset(named, 0, sizeof(named));
@@ -682,16 +783,15 @@ static void count_for(Counts *window, unsigned int seconds)
     counts = NULL;
 }
 
-/* One case: 0 when it holds, 1 when it does not, 2 when the network of the test did not come about. */
-static int run_case_on(const char *name, bool apart)
+/* The start of every case: the first node before the others, which start from it, and the node that changes its key
+ * last, its key chosen against theirs; after SETTLE_S the phone's close list has to hold each node. */
+static bool settle(const char *name)
 {
-    /* The first node before the others, which start from it, and the node that changes its key last, its key chosen
-     * against theirs. */
     static const int order[PEERS - 1] = {1, PHONE, 2, 4, 5};
 
     for (int i = 0; i < PEERS - 1; ++i) {
         if (!start_peer(order[i], NULL, NULL)) {
-            return 2;
+            return false;
         }
     }
 
@@ -700,7 +800,7 @@ static int run_case_on(const char *name, bool apart)
 
     if (!pick_key(KEY_NEAREST, NULL, public_key, secret_key) || !start_peer(TARGET, public_key, secret_key)) {
         fprintf(stderr, "%s: no first key for %s\n", name, peers[TARGET].name);
-        return 2;
+        return false;
     }
 
     run_for(SETTLE_S);
@@ -708,10 +808,23 @@ static int run_case_on(const char *name, bool apart)
     for (int i = 1; i < PEERS; ++i) {
         if (phone_entry(dht_get_self_public_key(peers[i].dht), peers[i].port) < 0) {
             fprintf(stderr, "%s: after %d s the phone's close list does not hold %s\n", name, SETTLE_S, peers[i].name);
-            return 2;
+            return false;
         }
     }
 
+    return true;
+}
+
+/* The cases apart and together: 0 when it holds, 1 when it does not, 2 when the network of the test did not come
+ * about. */
+static int run_case_on(const char *name, bool apart)
+{
+    if (!settle(name)) {
+        return 2;
+    }
+
+    uint8_t public_key[CRYPTO_PUBLIC_KEY_SIZE];
+    uint8_t secret_key[CRYPTO_SECRET_KEY_SIZE];
     uint8_t key_before[CRYPTO_PUBLIC_KEY_SIZE];
     memcpy(key_before, dht_get_self_public_key(peers[TARGET].dht), sizeof(key_before));
     Counts before;
@@ -786,6 +899,19 @@ static int run_case_on(const char *name, bool apart)
         return 2;
     }
 
+    /* Before the switch the close list holds every node, good, at its address. */
+    int most_at = 1;
+
+    for (int i = 2; i < PEERS; ++i) {
+        most_at = before.close_list_to[i] > before.close_list_to[most_at] ? i : most_at;
+    }
+
+    const bool held = before.close_list_to[most_at] <= HELD_MOST;
+    printf("  expected: before the switch the close list asks no node it holds more than its own asking allows, once a"
+           " minute and in the get nodes every %d s to a random node of it, %d times: %s, the node it asked most, %s,"
+           " %u times\n", GET_NODE_INTERVAL_S, HELD_MOST, held ? "so" : "NOT SO", peers[most_at].name,
+           before.close_list_to[most_at]);
+
     const unsigned int bound = BOUND(before.close_list_to[TARGET]);
     const unsigned int times = after.close_list_to[TARGET];
     printf("  expected: the close list asks %s no more than %u times after the switch, a quarter more than before and"
@@ -799,16 +925,161 @@ static int run_case_on(const char *name, bool apart)
     }
 
     printf("so, %u times\n", times);
+    return held ? 0 : 1;
+}
+
+/* The case cut off. */
+static int run_cut_off_case(const char *name)
+{
+    if (!settle(name)) {
+        return 2;
+    }
+
+    const uint8_t *key = dht_get_self_public_key(peers[TARGET].dht);
+    cut_off = true;
+    run_for(CUT_GONE_S);
+    const Client_data *list = dht_get_close_clientlist(peers[PHONE].dht);
+    bool in_list = false;
+
+    for (int i = 0; i < LCLIENT_LIST; ++i) {
+        in_list = in_list || pk_equal(list[i].public_key, key);
+    }
+
+    if (!in_list || phone_entry(key, peers[TARGET].port) >= 0) {
+        fprintf(stderr, "%s: %d s after the cut the phone's close list %s\n", name, CUT_GONE_S,
+                in_list ? "still holds the node, good" : "has no entry of the node any more");
+        return 2;
+    }
+
+    Counts window;
+    count_for(&window, CUT_WINDOW_S);
+    char phone_hex[9];
+    char node_hex[9];
+    key_hex(dht_get_self_public_key(peers[PHONE].dht), phone_hex);
+    key_hex(key, node_hex);
+    printf("%s: the phone's key %s.., the node's key %s.. (bucket %u); the phone and the node reach each other no more,"
+           " the other nodes reach both\n", name, phone_hex, node_hex, bucket_of(key));
+    printf("  in the %d s from %d s after the cut, its entry past KILL_NODE_TIMEOUT: the phone's get nodes to the node"
+           " from its close list %u, from the lists of its fake friends %u; the rounds right after another node named"
+           " the node to the phone %u; %u packets cut off\n", CUT_WINDOW_S, CUT_GONE_S, window.close_list_to[TARGET],
+           window.friends_to[TARGET], window.rounds_named[TARGET], dropped);
+
+    if (window.rounds_named[TARGET] < MIN_NAMED) {
+        fprintf(stderr, "%s: another node named %s to the phone in %u rounds, under %d\n", name, peers[TARGET].name,
+                window.rounds_named[TARGET], MIN_NAMED);
+        return 2;
+    }
+
+    printf("  expected: the close list asks the node in at least half of those rounds: ");
+
+    if (window.close_list_to[TARGET] * 2 < window.rounds_named[TARGET]) {
+        printf("NOT SO, %u times in %u rounds\n", window.close_list_to[TARGET], window.rounds_named[TARGET]);
+        return 1;
+    }
+
+    printf("so, %u times in %u rounds\n", window.close_list_to[TARGET], window.rounds_named[TARGET]);
     return 0;
 }
 
-static int run_case(const char *name, uint64_t seed, bool apart)
+/* The case named first. */
+static int run_named_first_case(const char *name)
+{
+    if (!settle(name)) {
+        return 2;
+    }
+
+    uint8_t public_key[CRYPTO_PUBLIC_KEY_SIZE];
+    uint8_t secret_key[CRYPTO_SECRET_KEY_SIZE];
+    memcpy(first.key_before, dht_get_self_public_key(peers[TARGET].dht), sizeof(first.key_before));
+
+    if (!pick_key(KEY_TOGETHER, first.key_before, public_key, secret_key)) {
+        fprintf(stderr, "%s: no new key for %s\n", name, peers[TARGET].name);
+        return 2;
+    }
+
+    stop_peer(TARGET);
+    held_back = true;
+    first.watching = true;
+    const uint64_t restart = mono_time_get(mono_time);
+
+    if (!start_peer(TARGET, public_key, secret_key)) {
+        return 2;
+    }
+
+    run_for(FIRST_WAIT_S);
+    first.watching = false;
+    held_back = false;
+
+    char phone_hex[9];
+    char before_hex[9];
+    char after_hex[9];
+    key_hex(dht_get_self_public_key(peers[PHONE].dht), phone_hex);
+    key_hex(first.key_before, before_hex);
+    key_hex(public_key, after_hex);
+    printf("%s: the phone's key %s.., the node's key before %s.. (bucket %u), after %s.. (bucket %u); the node's"
+           " packets to the phone held back until the phone asks the new key, %u of them\n", name, phone_hex,
+           before_hex, bucket_of(first.key_before), after_hex, bucket_of(public_key), dropped);
+
+    if (first.named_round == 0 || !first.key_before_held) {
+        fprintf(stderr, "%s: %s\n", name, first.named_round == 0
+                ? "no other node named the new key to the phone"
+                : "the phone's close list no longer held the key before, good, when another node first named the new"
+                " key");
+        return 2;
+    }
+
+    printf("  the round right after another node first named the new key to the phone: %u s after the restart; the"
+           " phone's first get nodes to it: ", (unsigned int)(first.named_round - restart));
+
+    if (first.ask_round == 0) {
+        printf("none in %d s\n", FIRST_WAIT_S);
+    } else {
+        printf("%u s after the restart, from %s\n", (unsigned int)(first.ask_round - restart),
+               first.close_list_asked && first.friends_asked ? "its close list and the lists of its fake friends"
+               : first.close_list_asked ? "its close list" : "the lists of its fake friends alone");
+    }
+
+    printf("  expected: its close list asks the new key in that round: ");
+
+    if (first.ask_round != first.named_round || !first.close_list_asked) {
+        printf("NOT SO\n");
+        return 1;
+    }
+
+    printf("so\n");
+    return 0;
+}
+
+typedef enum Case_Kind {
+    CASE_APART,
+    CASE_TOGETHER,
+    CASE_CUT_OFF,
+    CASE_NAMED_FIRST,
+} Case_Kind;
+
+static int run_case(const char *name, uint64_t seed, Case_Kind kind)
 {
     rng_state = seed;
     memset(named, 0, sizeof(named));
+    memset(&first, 0, sizeof(first));
     counts = NULL;
     lost = 0;
-    const int result = run_case_on(name, apart);
+    dropped = 0;
+    cut_off = false;
+    held_back = false;
+    int result;
+
+    if (kind == CASE_CUT_OFF) {
+        result = run_cut_off_case(name);
+    } else if (kind == CASE_NAMED_FIRST) {
+        result = run_named_first_case(name);
+    } else {
+        result = run_case_on(name, kind == CASE_APART);
+    }
+
+    cut_off = false;
+    held_back = false;
+    memset(&first, 0, sizeof(first));
 
     for (int i = 0; i < PEERS; ++i) {
         stop_peer(i);
@@ -849,14 +1120,16 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    const int apart = run_case("apart", seed, true);
-    const int together = run_case("together", seed + 1, false);
+    const int apart = run_case("apart", seed, CASE_APART);
+    const int together = run_case("together", seed + 1, CASE_TOGETHER);
+    const int cut = run_case("cut off", seed + 2, CASE_CUT_OFF);
+    const int named_first = run_case("named first", seed + 3, CASE_NAMED_FIRST);
     mono_time_free(mono_time);
     logger_kill(logger);
 
-    if (apart == 2 || together == 2) {
+    if (apart == 2 || together == 2 || cut == 2 || named_first == 2) {
         return 2;
     }
 
-    return apart == 0 && together == 0 ? 0 : 1;
+    return apart == 0 && together == 0 && cut == 0 && named_first == 0 ? 0 : 1;
 }

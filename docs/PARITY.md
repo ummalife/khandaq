@@ -695,10 +695,10 @@ release. Nothing is listed as tested without a run.
   GroupFileRecordTests, with the vectors file-* and file-record-*; GroupFileRecordClientTests), not by hand: no record
   came from an Android serve to an iPhone, so no photo that came while away was seen there with its box, its poster,
   its author and its bytes asked of its sources, and the files of the history that come by themselves, 4 at a
-  time, were not timed over TCP relays. A known limit, as for the poster of a BEGIN: a record's row is drawn from the
-  tails kept in memory by file id, so a later BEGIN of that id with another tail replaces its poster, and after the app
-  starts again it is drawn without one until its bytes come. The row keeps the signed tail (`OCTMessageFile.fileTail`),
-  which nothing draws yet.
+  time, were not timed over TCP relays. The known limit of that day is gone (24.12.2026, rule 5): such a row was drawn
+  from the tails kept in memory by file id, so a later BEGIN of that id with another tail replaced its poster, and
+  after the app started again it was drawn without one until its bytes came. It is now drawn with the signed tail it
+  keeps (`OCTMessageFile.fileTail`), and only with it.
 - GRP-28 on iOS (23.12.2026, rules 2 and 3): by its unit tests on the simulator only (GroupFileSignatureTests, with
   the vector file-signature-basic; GroupFileLiveSignatureTests), not by hand: no `02 52` went between Android and an
   iPhone either way, and the read of a long video of ours for its hash before its BEGIN, or of a member's once all

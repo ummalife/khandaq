@@ -506,7 +506,11 @@ public class DeleteGuardTest
     /** Each method of the stripped code at the level of its class, with its body: {name, body}. */
     static List<String[]> methods(final String code)
     {
-        final Pattern signature = Pattern.compile("(\\w+)\\s*\\((?:[^()]|\\([^()]*\\))*\\)\\s*"
+        // KHANDAQ (SYS-03, 24.12.2026): a run of characters that are no parenthesis is taken at once ([^()]++), so
+        // the loop turns once a run and once a pair of parentheses, not once a character. java.util.regex recurses
+        // once a turn: one call of HelperMessage.java, 1990 characters inside its parentheses, took the whole stack
+        // of the test's thread while the JIT had not compiled the regex yet. The methods it finds are the same.
+        final Pattern signature = Pattern.compile("(\\w+)\\s*\\((?:[^()]++|\\([^()]*\\))*\\)\\s*"
                                                   + "(?:throws\\s+[\\w.,\\s]+)?$");
         final List<String> keywords = Arrays.asList("if", "for", "while", "switch", "catch", "synchronized", "return",
                                                     "new", "else", "try", "do", "finally");

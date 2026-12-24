@@ -335,6 +335,20 @@ final class AirFramedTextView: UIView, UITextViewDelegate {
 // MARK: - Screen
 
 final class AirNewContactController: AirScrollController {
+    /// KHANDAQ (APP-13 i2, docs/SPOKEN.md section 5): what the screen tells a screen reader by itself, "Request
+    /// accepted", goes through here; the tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// The screens whose "Request accepted" a lock held back: each says it once the last lock goes, if it still shows.
+    private static let waiting = NSHashTable<AirNewContactController>.weakObjects()
+
+    private static let lockWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: .khandaqLockCoverDidChange, object: nil, queue: nil) { _ in
+        AirNewContactController.sayHeldAccepted()
+    }
+
     weak var delegate: AirNewContactControllerDelegate?
 
     private weak var submanagerFriends: OCTSubmanagerFriends?
@@ -376,6 +390,8 @@ final class AirNewContactController: AirScrollController {
     private var sentTitle: UILabel?
     private var sentText: UILabel?
     private let doneBar = UIView()
+    /// Whether a lock held "Request accepted" back: said once the last lock goes, if the screen still shows it.
+    private var acceptedHeld = false
     private var friendToken: RLMNotificationToken?
     private var friendResults: Results<OCTFriend>?
 
@@ -993,7 +1009,11 @@ final class AirNewContactController: AirScrollController {
     }
 
     private func friendChanged() {
-        guard let results = friendResults, results.count > 0, !results.firstObject.isInvalidated, results.firstObject.isConnected else {
+        // KHANDAQ (APP-13 i2): Results hands each answer of Realm to the main queue later, so its first answer and a
+        // change queued with it both come here; the first that finds them online ends the watch, and an answer queued
+        // before that finds no watch and says nothing ("Request accepted" was said twice).
+        guard friendToken != nil, let results = friendResults, results.count > 0, !results.firstObject.isInvalidated,
+              results.firstObject.isConnected else {
             return
         }
         let friend = results.firstObject
@@ -1013,8 +1033,38 @@ final class AirNewContactController: AirScrollController {
         }
         sentTitle?.text = String(localized: "air_nc_accepted_title")
         sentText?.text = String(localized: "air_nc_accepted_text_format", NameDisplay.isolate(name))
-        if let title = sentTitle {
-            UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, title)
+        sayAccepted()
+    }
+
+    /// KHANDAQ (APP-13 i2, docs/SPOKEN.md sections 4 and 5; Android AirNewContactActivity.watchFriend, the title of its
+    /// pane): the other side accepted, so VoiceOver's focus stays where the person left it (rule 3: nothing the other
+    /// side does moves it), and the new title is said after what VoiceOver is saying. Under a lock it waits for the
+    /// last lock to go (DESIGN-spaces.md 7.1), and is said then if the screen still shows it.
+    private func sayAccepted() {
+        guard let words = sentTitle?.text, !words.isEmpty, view.window != nil else {
+            return
+        }
+        if PinAuthorizationCoordinator.isUnderLock(view) {
+            _ = AirNewContactController.lockWatch
+            acceptedHeld = true
+            AirNewContactController.waiting.add(self)
+            return
+        }
+        AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+    }
+
+    /// "Request accepted" held under a lock, said once when no lock is up any more by a screen still on the screen.
+    private static func sayHeldAccepted() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown else {
+            return
+        }
+        let screens = waiting.allObjects
+        waiting.removeAllObjects()
+        for screen in screens where screen.acceptedHeld {
+            screen.acceptedHeld = false
+            if screen.viewIfLoaded?.window != nil, let words = screen.sentTitle?.text, !words.isEmpty {
+                post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+            }
         }
     }
 

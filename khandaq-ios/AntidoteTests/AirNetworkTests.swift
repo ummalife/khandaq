@@ -728,6 +728,180 @@ class AirNetworkTests: XCTestCase {
         XCTAssertEqual(band.accessibilityLabel, String(localized: "air_net_band_connecting"))
     }
 
+    // MARK: - KHANDAQ (APP-13 i2, docs/SPOKEN.md section 5): the title of the band, once it is open
+
+    /// The band says its title once it is open, after what VoiceOver is saying, not as it begins to open; nothing more
+    /// while it shows, as its words change, nor as it goes.
+    func testTheBandSaysItsTitleOnceItIsOpen() {
+        let ear = listenToBands()
+        let clock = Clock()
+        let notice = offline(clock)
+        let band = bandOnAScreen()
+        ear.cameAt = Date()
+        band.follow(notice, animated: true)
+        XCTAssertEqual(ear.heard, [], "the band spoke as it began to open")
+
+        waitUntil("the band said its title") { !ear.heard.isEmpty }
+        XCTAssertEqual(ear.heard, [String(localized: "air_net_band_offline")])
+        XCTAssertEqual(ear.queued, [true], "the band spoke over what VoiceOver was saying")
+        XCTAssertGreaterThanOrEqual(ear.after.first ?? 0, KQMotion.duration(KQMotion.layout) - 0.01,
+                                    "the band spoke before it was open")
+
+        notice.networkChanged(available: true)
+        band.follow(notice, animated: true)
+        XCTAssertEqual(notice.phase, .connecting)
+        settle(KQMotion.layout * 2)
+        clock.advance(AirNetworkNotice.connectingCap)
+        band.follow(notice, animated: true)
+        XCTAssertEqual(notice.phase, .hidden)
+        settle(KQMotion.layout * 2)
+        XCTAssertEqual(ear.heard, [String(localized: "air_net_band_offline")], "the band spoke again")
+    }
+
+    /// With Reduce Motion the band is there at once, its words fading in, and so is its title; with no motion too.
+    func testWithReduceMotionOrNoMotionTheBandSaysItsTitleAtOnce() {
+        let ear = listenToBands(reduce: true)
+        let clock = Clock()
+        let notice = offline(clock)
+        let band = bandOnAScreen()
+        band.follow(notice, animated: true)
+        XCTAssertEqual(ear.heard, [String(localized: "air_net_band_offline")], "with Reduce Motion the title waited")
+        XCTAssertEqual(ear.queued, [true])
+
+        notice.networkChanged(available: true)
+        clock.advance(AirNetworkNotice.connectingCap)
+        band.follow(notice, animated: false)
+        AirNetworkBandView.reduceMotion = { false }
+        notice.networkChanged(available: false)
+        clock.advance(AirNetworkNotice.offlineDelay)
+        band.follow(notice, animated: false)
+        XCTAssertEqual(ear.heard.count, 2, "with no motion the title waited")
+        settle(KQMotion.layout * 2)
+        XCTAssertEqual(ear.heard.count, 2, "the title was said again")
+    }
+
+    /// A band that goes before it is open says nothing.
+    func testABandThatGoesBeforeItIsOpenSaysNothing() {
+        let ear = listenToBands()
+        let clock = Clock()
+        let notice = offline(clock)
+        let band = bandOnAScreen()
+        band.follow(notice, animated: true)
+        notice.networkChanged(available: true)
+        clock.advance(AirNetworkNotice.connectingCap)
+        XCTAssertEqual(notice.phase, .hidden)
+        band.follow(notice, animated: true)
+        settle(KQMotion.layout * 3)
+        XCTAssertEqual(ear.heard, [], "a band that went on its way in spoke")
+    }
+
+    /// Each time the band comes its title is said once, by the first screen with the band on it; another screen that
+    /// shows the same band says nothing.
+    func testEachTimeTheBandComesTheFirstScreenSaysItsTitleOnce() {
+        let ear = listenToBands()
+        let clock = Clock()
+        let notice = offline(clock)
+        let first = bandOnAScreen()
+        let second = bandOnAScreen()
+        for round in 1...2 {
+            first.follow(notice, animated: true)
+            second.follow(notice, animated: true)
+            waitUntil("the title was said, round \(round)") { ear.heard.count >= round }
+            settle(KQMotion.layout * 2)
+            XCTAssertEqual(ear.heard.count, round, "another screen said the title too")
+            notice.networkChanged(available: true)
+            clock.advance(AirNetworkNotice.connectingCap)
+            first.follow(notice, animated: false)
+            second.follow(notice, animated: false)
+            notice.networkChanged(available: false)
+            clock.advance(AirNetworkNotice.offlineDelay)
+        }
+        XCTAssertEqual(ear.heard, Array(repeating: String(localized: "air_net_band_offline"), count: 2))
+    }
+
+    /// What the bands told a screen reader, in order: for each, whether it was to be said after what VoiceOver is
+    /// saying, and the seconds since the band began to come.
+    private final class BandEar {
+        var heard: [String] = []
+        var queued: [Bool] = []
+        var after: [TimeInterval] = []
+        var cameAt = Date.distantPast
+    }
+
+    /// Listens to the bands through AirNetworkBandView.post, Reduce Motion `reduce`, until the test ends.
+    private func listenToBands(reduce: Bool = false) -> BandEar {
+        let ear = BandEar()
+        let postBefore = AirNetworkBandView.post
+        let reduceBefore = AirNetworkBandView.reduceMotion
+        AirNetworkBandView.post = { notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            let words = argument as? NSAttributedString
+            ear.heard.append(words?.string ?? (argument as? String) ?? String(describing: argument))
+            ear.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
+            ear.after.append(Date().timeIntervalSince(ear.cameAt))
+        }
+        AirNetworkBandView.reduceMotion = { reduce }
+        addTeardownBlock {
+            AirNetworkBandView.post = postBefore
+            AirNetworkBandView.reduceMotion = reduceBefore
+        }
+        return ear
+    }
+
+    /// A notice of the test's own with the band up: no network for 3 s.
+    private func offline(_ clock: Clock) -> AirNetworkNotice {
+        let notice = makeNotice(clock, Phases())
+        notice.networkChanged(available: false)
+        clock.advance(AirNetworkNotice.offlineDelay)
+        XCTAssertEqual(notice.phase, .offline)
+        return notice
+    }
+
+    /// A band at the top of a screen of the test's own in the app's scene, as a conversation has it: over what it
+    /// pushes down as it opens. The window goes at the end of the test.
+    private func bandOnAScreen() -> AirNetworkBandView {
+        let screen = UIViewController()
+        let band = AirNetworkBandView()
+        let column = UIStackView(arrangedSubviews: [band, UIView()])
+        column.axis = .vertical
+        screen.view.addSubview(column)
+        column.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            column.topAnchor.constraint(equalTo: screen.view.safeAreaLayoutGuide.topAnchor),
+            column.leadingAnchor.constraint(equalTo: screen.view.leadingAnchor),
+            column.trailingAnchor.constraint(equalTo: screen.view.trailingAnchor),
+            column.bottomAnchor.constraint(equalTo: screen.view.bottomAnchor),
+        ])
+        band.layoutHost = { [weak screen] in
+            screen?.view.layoutIfNeeded()
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.windowScene = AppDelegate.shared.window?.windowScene
+        window.rootViewController = screen
+        window.isHidden = false
+        screen.view.layoutIfNeeded()
+        addTeardownBlock {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        return band
+    }
+
+    private func waitUntil(_ what: String, file: StaticString = #filePath, line: UInt = #line,
+                           _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertTrue(condition(), "not in 3 s: \(what)", file: file, line: line)
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
     // MARK: - KHANDAQ (13.12.2026): our own connection status, without the core's lock
 
     /// A real OCTTox with no network: it never connects by itself.

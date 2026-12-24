@@ -1888,14 +1888,32 @@ final class AirSelfView: UIControl {
 /// KHANDAQ (0.2.57, SPEC-network part 2): the band above the header of the chat list (redesign v2, C02) and under
 /// the header of a conversation. It comes once the device has had no network for 3 s, says Connecting while our node
 /// gets online again and Back online for a moment, then slides away (AirNetworkNotice). It pushes the
-/// content down and covers nothing; it makes no sound, and a screen reader hears its title once, as it
-/// comes. The line under the name and the hint under the field say what they always said. The tokens of
-/// the band on the desktop: the sunken ground over a line rule, label and caption text, a 20-point icon.
+/// content down and covers nothing; it makes no sound, and a screen reader hears its title once each time
+/// it comes, once it is open. The line under the name and the hint under the field say what they always
+/// said. The tokens of the band on the desktop: the sunken ground over a line rule, label and caption
+/// text, a 20-point icon.
 /// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the kit's .netstrip: on the sunken ground over a hairline, 10
 /// above and below its words and 16 at the sides, the icon at 20 with 10 to the words, the words one paragraph in the
 /// caption size: the title strong in ink, the line after it in the second ink. KHANDAQ (redesign v2, C02; on Android a
 /// tap on the connection banner): a tap opens the Network screen, since the line under your name left the top bar.
 final class AirNetworkBandView: UIView {
+    /// KHANDAQ (APP-13 i2, docs/SPOKEN.md section 5): what the band tells a screen reader goes through here; the tests
+    /// listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// Whether Reduce Motion is on, as the band reads it; the tests set it.
+    static var reduceMotion: () -> Bool = { UIAccessibilityIsReduceMotionEnabled() }
+
+    /// The bands whose title a lock held back: each says it once the last lock goes, if it still shows.
+    private static let waiting = NSHashTable<AirNetworkBandView>.weakObjects()
+
+    private static let lockWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: .khandaqLockCoverDidChange, object: nil, queue: nil) { _ in
+        AirNetworkBandView.sayHeldTitles()
+    }
+
     /// A tap on the band; with it set the band is a button for VoiceOver.
     var onTap: (() -> Void)? {
         didSet {
@@ -1927,6 +1945,12 @@ final class AirNetworkBandView: UIView {
     private var title = ""
     private var line: String?
     private let rule = UIView()
+    /// Whether a screen reader is to hear the title once the band is open: it came, and this screen asked first.
+    private var titleOwed = false
+    /// Whether a lock held the title back: said once the last lock goes, if the band still shows.
+    private var titleHeld = false
+    /// One more each time the band comes or goes: the end of a way in says the title only if the band stayed.
+    private var comings = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -2009,14 +2033,19 @@ final class AirNetworkBandView: UIView {
         }
     }
 
-    /// Follows the notice. A screen reader hears the title once as the band comes, from the first screen
-    /// that has the band on it.
+    /// Follows the notice. A screen reader hears the title once each time the band comes, from the first screen
+    /// that has the band on it. KHANDAQ (APP-13 i2, docs/SPOKEN.md sections 4 and 5; Android AirNoNetworkBand): once
+    /// the band is open, after what VoiceOver is saying, as the band of a message says its words once it came down; at
+    /// once with Reduce Motion or with no motion, where the band is there at once. iOS has no live region: the band
+    /// announces the words it shows by then, its title as it is then. A band that goes before it is open says nothing.
+    /// Under a lock the title waits for the last lock to go (DESIGN-spaces.md 7.1), and is said then if the band still
+    /// shows.
     func follow(_ notice: AirNetworkNotice, animated: Bool) {
-        let comes = phase == .hidden && notice.phase != .hidden
-        show(notice.phase, animated: animated)
-        if comes, window != nil, notice.takeAnnouncement() {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, title)
+        if phase == .hidden && notice.phase != .hidden {
+            // Asked before the band opens: with no motion it is open at once.
+            titleOwed = window != nil && notice.takeAnnouncement()
         }
+        show(notice.phase, animated: animated)
     }
 
     /// Shows a phase. The band slides in and out with the layout of the screen; with Reduce Motion it is
@@ -2028,10 +2057,13 @@ final class AirNetworkBandView: UIView {
         let previous = phase
         phase = next
         let moves = animated && window != nil
-        let reduce = UIAccessibilityIsReduceMotionEnabled()
+        let reduce = AirNetworkBandView.reduceMotion()
 
         if next == .hidden {
-            // The words of the last phase leave with the band.
+            // The words of the last phase leave with the band, and a title not said yet with them.
+            comings += 1
+            titleOwed = false
+            titleHeld = false
             guard moves else {
                 isHidden = true
                 return
@@ -2061,10 +2093,13 @@ final class AirNetworkBandView: UIView {
             configureWords(for: next)
             content.alpha = 1
             isHidden = false
+            opened()
             return
         }
         if previous == .hidden {
             configureWords(for: next)
+            comings += 1
+            let coming = comings
             if reduce {
                 content.alpha = 0
                 isHidden = false
@@ -2072,6 +2107,8 @@ final class AirNetworkBandView: UIView {
                 UIView.animate(withDuration: KQMotion.duration(KQMotion.state), delay: 0, options: [.beginFromCurrentState], animations: {
                     self.content.alpha = 1
                 }, completion: nil)
+                // There at once, its words fading in: open.
+                opened()
             }
             else {
                 // The words take their place under the header first, so they come down whole.
@@ -2080,7 +2117,13 @@ final class AirNetworkBandView: UIView {
                 UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: {
                     self.isHidden = false
                     self.layoutHost?()
-                }, completion: nil)
+                }, completion: { [weak self] _ in
+                    // Open, unless it went on its way.
+                    guard let self = self, self.comings == coming else {
+                        return
+                    }
+                    self.opened()
+                })
             }
             return
         }
@@ -2097,6 +2140,41 @@ final class AirNetworkBandView: UIView {
             UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: {
                 self.layoutHost?()
             }, completion: nil)
+        }
+    }
+
+    /// The band is open: its title, if a screen reader is owed it, after what VoiceOver is saying; under a lock, once
+    /// the last lock goes.
+    private func opened() {
+        guard titleOwed else {
+            return
+        }
+        titleOwed = false
+        guard window != nil else {
+            return
+        }
+        if PinAuthorizationCoordinator.isUnderLock(self) {
+            _ = AirNetworkBandView.lockWatch
+            titleHeld = true
+            AirNetworkBandView.waiting.add(self)
+            return
+        }
+        AirNetworkBandView.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(title))
+    }
+
+    /// The titles the bands held under a lock, each said once when no lock is up any more, by a band on the screen
+    /// that still shows; its title as it is then.
+    private static func sayHeldTitles() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown else {
+            return
+        }
+        let bands = waiting.allObjects
+        waiting.removeAllObjects()
+        for band in bands where band.titleHeld {
+            band.titleHeld = false
+            if band.window != nil, band.phase != .hidden, !band.isHidden {
+                post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(band.title))
+            }
         }
     }
 

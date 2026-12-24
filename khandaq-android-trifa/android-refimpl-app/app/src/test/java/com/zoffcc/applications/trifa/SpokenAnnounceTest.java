@@ -137,7 +137,7 @@ public class SpokenAnnounceTest
         return before.matches("\\s*(?:@\\w+\\s+)?(?:public|protected|private)?\\s*(?:final\\s+)?void\\s+");
     }
 
-    private static List<File> sources()
+    static List<File> sources()
     {
         File root = new File(MAIN);
         if (!root.isDirectory())
@@ -171,7 +171,7 @@ public class SpokenAnnounceTest
     }
 
     /** The file's path under the package of the app, else under src/main/java, without its extension. */
-    private static String nameOf(final File file)
+    static String nameOf(final File file)
     {
         final String path = file.getPath().replace('\\', '/');
         final String under = path.substring(path.indexOf(MAIN) + MAIN.length());
@@ -179,7 +179,7 @@ public class SpokenAnnounceTest
         return name.substring(0, name.lastIndexOf('.'));
     }
 
-    private static String text(final File file)
+    static String text(final File file)
     {
         try
         {

@@ -12375,6 +12375,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (message.uniqueIdentifier) {
             [self.groupFileRowsAwaitingSource removeObjectForKey:message.uniqueIdentifier];
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): one whose file the group's moderation keeps out asks
+        // nobody, and comes to nothing as a file with no source in the group does.
+        [self moderationKeepsOutSourcesOfGroupFileRow:message inChat:chat groupNumber:(uint32_t)chat.groupNumber];
         [self.fileTransfer.sources askedAgainInGroupNumber:(uint32_t)chat.groupNumber fileIdHex:file.groupMsgIdHashHex];
         [self.fileTransfer fetchSourcedFileWithGroupNumber:(uint32_t)chat.groupNumber
                                         authorPublicKeyHex:file.groupSenderPubkey
@@ -15987,6 +15990,28 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                    timeMs:(int64_t)(MAX(0.0, dateInterval) * 1000.0)];
 }
 
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps out the file of `row`, a row
+/// of the history that keeps its author's signature, by its author and its time as the chat shows it, as a file that a
+/// member that holds it sends (02 54). A row stored before the entry came stays, and takes no bytes: its sources hear
+/// it (OCTGroupFileSources keptOut:...), so that nothing of the file is asked of anyone and no BEGIN of a member that
+/// holds it is taken. Main thread.
+- (BOOL)moderationKeepsOutSourcesOfGroupFileRow:(OCTMessageAbstract *)row
+                                         inChat:(OCTChat *)chat
+                                    groupNumber:(uint32_t)groupNumber
+{
+    OCTMessageFile *file = row.messageFile;
+    const BOOL keptOut = [self moderationKeepsOutHistoryInChat:chat
+                                                        author:file.groupSenderPubkey
+                                                        textId:0
+                                                     fileIdHex:file.groupMsgIdHashHex
+                                                  dateInterval:[row shownDateInterval]];
+    [self.fileTransfer.sources keptOut:keptOut
+                         inGroupNumber:groupNumber
+                             fileIdHex:file.groupMsgIdHashHex ?: @""
+                          authorKeyHex:file.groupSenderPubkey ?: @""];
+    return keptOut;
+}
+
 /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held for the group now, for a walk of its rows on the
 /// queue of the realm, where the moderation may not be read (OCTGroupModerationServe); nil when nothing is held. Main
 /// thread, before the walk.
@@ -17718,12 +17743,17 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     }
 
     OCTMessageFile *file = row.messageFile;
-    OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];
-    // Rule 5: whoever sends it, a BEGIN with the signed tail gives it to a row whose record withheld it.
-    [self keepTail:offer.tail ofBeginOnGroupFileRow:row];
     OCTNgcSourcedFile *sourced = [OCTNgcSourcedFile new];
     sourced.authorKeyHex = [file.groupSenderPubkey uppercaseString];
     sourced.signedSha256 = file.fileSha256;
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a row whose file the group's moderation keeps out takes nothing
+    // of the BEGIN, its tail neither: its sources hear it, so no member that holds the file is the one asked.
+    if ([self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:groupNumber]) {
+        return sourced;
+    }
+    OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];
+    // Rule 5: whoever sends it, a BEGIN with the signed tail gives it to a row whose record withheld it.
+    [self keepTail:offer.tail ofBeginOnGroupFileRow:row];
     sourced.beginAsSigned = offer && offer.size == (uint64_t)file.fileSize
                             && [OCTNgcHistSigSha256(offer.tail) isEqualToData:file.fileTailSha256]
                             && [self groupFileRow:row signsName:offer.name groupNumber:groupNumber];
@@ -17747,6 +17777,10 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file the group's moderation keeps out has none.
+    if ([self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:(uint32_t)groupNumber]) {
+        return NO;
+    }
     OCTTox *tox = [self.dataSource managerGetTox];
     __block NSSet<NSNumber *> *confirmed = nil;
     return [self.fileTransfer.sources hasSourceInGroupNumber:(uint32_t)groupNumber
@@ -17804,7 +17838,9 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
     switch (file.fileType) {
         case OCTMessageFileTypeLoading:
-            if ([sources stoppedInGroupNumber:groupNumber fileIdHex:fileIdHex]) {
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one whose file the group's moderation keeps out.
+            if ([sources stoppedInGroupNumber:groupNumber fileIdHex:fileIdHex]
+                && ! [self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:groupNumber]) {
                 [sources askedAgainInGroupNumber:groupNumber fileIdHex:fileIdHex];
                 [self.fileTransfer fetchSourcedFileWithGroupNumber:groupNumber
                                                 authorPublicKeyHex:file.groupSenderPubkey

@@ -36,6 +36,8 @@ uint64_t OCTGroupFileSourcesNowMs(void)
 @property (nonatomic, assign) BOOL stopped;
 /// The member all the bytes here came from; nil for none here, or bytes from before this run.
 @property (nonatomic, copy, nullable) NSString *bytesFrom;
+/// Whether the group's moderation keeps the file out (docs/GROUP-MODERATION.md rule 36): it has no source then.
+@property (nonatomic, assign) BOOL keptOut;
 
 @end
 
@@ -346,7 +348,7 @@ static BOOL OCTGroupFileSourcesHas(id<NSFastEnumeration> members, NSString *memb
     NSString *member = OCTGroupFileSourcesUpper(memberKeyHex);
     @synchronized (self) {
         OCTGroupFileSourcesFile *s = [self fileOfGroupNumber:groupNumber fileIdHex:fileIdHex author:nil];
-        return s && ! [member isEqualToString:s.author] && [member isEqualToString:s.asked]
+        return s && ! s.keptOut && ! [member isEqualToString:s.author] && [member isEqualToString:s.asked]
                && ([member isEqualToString:s.relayer] || [s.holders containsObject:member]);
     }
 }
@@ -356,6 +358,13 @@ static BOOL OCTGroupFileSourcesHas(id<NSFastEnumeration> members, NSString *memb
       fileIdHex:(NSString *)fileIdHex
    authorKeyHex:(NSString *)authorKeyHex
 {
+    @synchronized (self) {
+        // A file whose sources nobody kept has none to give back once it is no longer kept out.
+        OCTGroupFileSourcesFile *s = [self fileOfGroupNumber:groupNumber
+                                                   fileIdHex:fileIdHex
+                                                      author:keptOut ? authorKeyHex : nil];
+        s.keptOut = keptOut;
+    }
 }
 
 #pragma mark - Private
@@ -374,6 +383,9 @@ static BOOL OCTGroupFileSourcesHas(id<NSFastEnumeration> members, NSString *memb
         OCTGroupFileSourcesFile *s = [self fileOfGroupNumber:groupNumber fileIdHex:fileIdHex author:nil];
         if (! s) {
             order = authorKeyHex.length > 0 ? @[OCTGroupFileSourcesUpper(authorKeyHex)] : @[];
+        }
+        else if (s.keptOut) {
+            order = @[];
         }
         else {
             [self forgetOldHoldersOf:s nowMs:nowMs];

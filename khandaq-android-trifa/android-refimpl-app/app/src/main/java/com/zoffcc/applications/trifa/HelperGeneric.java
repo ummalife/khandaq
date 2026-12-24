@@ -4205,11 +4205,12 @@ public class HelperGeneric
     // and froze the app. Persisting is fire-and-forget (the change already took effect in the live tox
     // instance), so run it off the UI thread. Safe to call from any thread — it already is.
     // KHANDAQ (task 48): nor on the caller's thread: the tox thread writes it at its next pass
-    // (update_savedata_file_wrapper_if_due). toxcore's thread safety is off, and tox_get_savedata beside its
-    // tox_iterate read toxcore's state while it changed. Asked for several times before that pass, the profile is saved
-    // once; asked for while no tox thread runs, the save of the next start holds it (ToxSaveWindow). Asked for on the
-    // tox thread itself, the loop's next update_savedata_file_wrapper_if_due writes it, in this pass or the next, with
-    // no wakeup: that would interrupt the tox thread itself, and a save at once later in its pass
+    // (update_savedata_file_wrapper_if_due). A save asks toxcore for the size of its state and then for the state, each
+    // under toxcore's lock but not under one: beside a tox_iterate that grew the state between the two, the state was
+    // written past the buffer of that size (docs/NETWORK.md rule 20). Asked for several times before that pass, the
+    // profile is saved once; asked for while no tox thread runs, the save of the next start holds it (ToxSaveWindow).
+    // Asked for on the tox thread itself, the loop's next update_savedata_file_wrapper_if_due writes it, in this pass
+    // or the next, with no wakeup: that would interrupt the tox thread itself, and a save at once later in its pass
     // (run_pending_group_leaves) would then give up at the save's semaphore.
     static void update_savedata_file_wrapper_async()
     {

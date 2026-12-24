@@ -38,9 +38,9 @@ import static org.junit.Assert.fail;
 /**
  * KHANDAQ (wave 2, docs/NETWORK.md rule 20): the tox calls of a bootstrap pass run on the thread that calls
  * tox_iterate. A pass asked for on another thread (the reconnect backoff and a network change on the main thread, a
- * group's kickstart, nudge or join on threads of their own) ran there, beside the tox_iterate of the tox thread, and
- * toxcore reallocated the relay array that tox_iterate was walking. Through ToxThreadTasks it waits for the tox thread
- * instead; without a tox session it runs as before.
+ * group's kickstart, nudge or join on threads of their own) ran there, beside the tox_iterate of the tox thread: it
+ * waited for toxcore's lock, and could come in while a callback of that tox_iterate had let it go. Through
+ * ToxThreadTasks it waits for the tox thread instead; without a tox session it runs as before.
  */
 public class ToxThreadTasksTest
 {

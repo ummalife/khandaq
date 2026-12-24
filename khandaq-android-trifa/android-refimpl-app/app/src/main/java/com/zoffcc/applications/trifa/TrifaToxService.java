@@ -2598,9 +2598,10 @@ public class TrifaToxService extends Service
 
     // KHANDAQ (wave 2, docs/NETWORK.md rule 20): and a pass runs on the tox thread while that thread owns a live tox
     // instance. Run on bootstrap_executor or on a group thread, a pass called tox_get_all_tcp_relays, tox_bootstrap and
-    // tox_add_tcp_relay beside the tox_iterate of the tox thread, and toxcore reallocated the relay array that
-    // tox_iterate was walking. From another thread a pass now waits in this queue for the next tox_iterate of the tox
-    // thread, and on the tox thread it runs at once. Before a session starts and once it has ended, a pass runs as
+    // tox_add_tcp_relay beside the tox_iterate of the tox thread: each call waited for toxcore's lock, and could come
+    // in while a callback of that tox_iterate had let it go, the drop of a stalled relay too. From another thread a
+    // pass now waits in this queue for the next tox_iterate of the tox thread, and its caller goes on; on the tox
+    // thread it runs at once. Before a session starts and once it has ended, a pass runs as
     // before: at once on the caller's thread, on bootstrap_executor from the main thread. The rate limits (the
     // minimum interval, the planner's caps, the restricted-network pace) are applied when the pass runs, as before.
     static final ToxThreadTasks tox_thread_tasks = new ToxThreadTasks(

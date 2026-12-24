@@ -9,9 +9,10 @@ import java.util.function.LongSupplier;
  * its topic, a role, who can join) asks for a save {@link #soon}: it waits {@link #WINDOW_MS} from the first ask for
  * the others, as on iOS. Our own action asked for off the tox thread (HelperGeneric.update_savedata_file_wrapper_async)
  * asks for a save {@link #now}, at the next pass of the tox thread. The tox thread writes both between two of its
- * tox_iterate calls (HelperGeneric.update_savedata_file_wrapper_if_due): toxcore's thread safety is off, and
- * tox_get_savedata beside a tox_iterate reads toxcore's state as it changes. Whatever save is written takes what waits
- * ({@link #taken}): what was asked for before it is in it.
+ * tox_iterate calls (HelperGeneric.update_savedata_file_wrapper_if_due): a save asks toxcore for the size of its state
+ * and then for the state, each under toxcore's lock but not under one, and beside a tox_iterate that grew the state
+ * between the two the state is written past the buffer of that size (docs/NETWORK.md rule 20). Whatever save is
+ * written takes what waits ({@link #taken}): what was asked for before it is in it.
  *
  * <p>With no tox thread running, before a start or after the end of its loop, a save asked for waits, and the save of
  * the next start takes it (TrifaToxService, on the tox thread before its first tox_iterate); nothing is written for it

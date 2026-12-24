@@ -1846,17 +1846,54 @@ public class HelperGroup
                             + " conn=" + humanize_tox_connection(conn) + " reason=" + reason);
                 }
             }
-            HelperGeneric.logI(TAG, "group_peer_mesh:summary gn=" + group_num + " id="
-                    + group_identifier_short(group_identifier, false) + " reason=" + reason
-                    + " group_conn=" + snap.groupConn
-                    + " tox_peers=" + tox_group_peer_count(group_num) + " listed=" + snap.listed
-                    + " fanout=" + snap.fanout + " direct=" + snap.direct + " relay=" + snap.relay
-                    + " none=" + snap.none
-                    + (snap.isDeliveryDegraded() ? " DEGRADED" : ""));
+            HelperGeneric.logI(TAG, group_mesh_summary_line(group_num, group_identifier, reason, snap));
         }
         catch (Exception e)
         {
             Log.w(TAG, "log_group_peer_mesh_diagnostics:EE:" + e.getMessage());
+        }
+    }
+
+    /** The summary line of the mesh of a group (scripts/live-qa-*.sh read it). */
+    private static String group_mesh_summary_line(final long group_num, final String group_identifier,
+                                                  final String reason, final GroupMeshSnapshot snap)
+    {
+        return "group_peer_mesh:summary gn=" + group_num + " id="
+               + group_identifier_short(group_identifier, false) + " reason=" + reason
+               + " group_conn=" + snap.groupConn
+               + " tox_peers=" + tox_group_peer_count(group_num) + " listed=" + snap.listed
+               + " fanout=" + snap.fanout + " direct=" + snap.direct + " relay=" + snap.relay
+               + " none=" + snap.none
+               + (snap.isDeliveryDegraded() ? " DEGRADED" : "");
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): the summary line of the mesh after a text that came while no chat of its group was
+     * open, as log_group_peer_mesh_diagnostics writes it, from the snapshot its texts take
+     * (on_group_message_received_from_peer). The text walked toxcore's whole list twice more for its log, with a line
+     * per member: about 1 000 calls into toxcore with 500 online. The lines per member come as before with the
+     * maintenance's log every 15 s (maybe_log_group_mesh_periodic), our own join, a send and a lost connection.
+     */
+    static void log_group_mesh_summary_of_text(final long group_num, final String group_identifier)
+    {
+        if (group_num < 0 || TextUtils.isEmpty(group_identifier))
+        {
+            return;
+        }
+        try
+        {
+            final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+            GroupMeshSnapshot snap = group_mesh_snapshot_cache.get(key);
+            if (snap == null)
+            {
+                snap = compute_group_mesh_snapshot(group_num);
+                group_mesh_snapshot_cache.put(key, snap);
+            }
+            HelperGeneric.logI(TAG, group_mesh_summary_line(group_num, group_identifier, "msg_recv", snap));
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "log_group_mesh_summary_of_text:EE:" + e.getMessage());
         }
     }
 
@@ -7277,7 +7314,9 @@ public class HelperGroup
 
         try
         {
-            m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1L);
+            // KHANDAQ (task 48, PWR-03): of the peer toxcore names as the sender of the text, whose key it is: the key was
+            // looked up in toxcore's list again, about half of it per text.
+            m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, peer_id);
         }
         catch (Exception e)
         {
@@ -7375,7 +7414,7 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "group_message_cb:recv gn=" + group_number + " peer=" + peer_id + " gid="
                     + group_identifier_short(group_id, false) + " new_msg_id=" + new_msg_id
                     + " text_len=" + (message_ != null ? message_.length() : 0));
-            log_group_peer_mesh_diagnostics(group_number, group_id, "msg_recv");
+            log_group_mesh_summary_of_text(group_number, group_id);
         }
 
         ensure_group_peer_recorded(group_id, group_number, peer_pubkey, m.tox_group_peername);
@@ -12755,15 +12794,28 @@ public class HelperGroup
         }
         if (group_number >= 0)
         {
-            final GroupMeshSnapshot snap = compute_group_mesh_snapshot(group_number);
-            snap.groupConn = tox_group_is_connected(group_number);
-            group_mesh_snapshot_cache.put(group_identifier.toLowerCase(Locale.ENGLISH), snap);
+            // KHANDAQ (task 48, PWR-03): toxcore's whole list, read for the snapshot at each text, is read once in
+            // GROUP_MAINTENANCE_INTERVAL_MS (1 s) by a group's texts; the texts between use the snapshot taken.
+            final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+            final long now_ms = SystemClock.elapsedRealtime();
+            final Long taken_ms = group_mesh_snapshot_of_text_ms.get(key);
+            GroupMeshSnapshot snap = group_mesh_snapshot_cache.get(key);
+            if ((snap == null) || (taken_ms == null) || (now_ms - taken_ms >= GROUP_MAINTENANCE_INTERVAL_MS))
+            {
+                snap = compute_group_mesh_snapshot(group_number);
+                snap.groupConn = tox_group_is_connected(group_number);
+                group_mesh_snapshot_cache.put(key, snap);
+                group_mesh_snapshot_of_text_ms.put(key, now_ms);
+            }
             if (!snap.isDeliveryDegraded())
             {
-                group_mesh_degraded_since_ms.remove(group_identifier.toLowerCase(Locale.ENGLISH));
+                group_mesh_degraded_since_ms.remove(key);
             }
         }
     }
+
+    /** KHANDAQ (task 48, PWR-03): when a text of each group last took its snapshot, SystemClock.elapsedRealtime(). */
+    private static final ConcurrentHashMap<String, Long> group_mesh_snapshot_of_text_ms = new ConcurrentHashMap<>();
 
     private static volatile long last_nudge_bootstrap_ms = 0L;
     // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): 20 s with ±30 % jitter, drawn again after each nudge.

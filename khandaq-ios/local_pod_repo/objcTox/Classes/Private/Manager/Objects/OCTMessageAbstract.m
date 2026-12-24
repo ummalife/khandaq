@@ -25,6 +25,18 @@ static NSString *const kVersionFirst = @"o";
 
 @implementation OCTMessageAbstract
 
+#pragma mark -  Class methods
+
+/// KHANDAQ (task 48 C1, 23.12.2026): the messages of a chat are found by an index of their chat. Without it, a query of
+/// one chat (its screen, a text that comes in and its dedup) compared the chat of every message of the history, again
+/// after each write of a message. No version of the schema goes with it: an index needs no migration (Realm Core,
+/// ObjectStore::needs_migration), so Realm adds it as it opens a profile of the same version, and a build without it
+/// takes it off the same way and opens the profile as before (OldProfileMigrationTests).
++ (NSArray *)indexedProperties
+{
+    return @[@"chatUniqueIdentifier"];
+}
+
 #pragma mark -  Public
 
 - (NSDate *)date

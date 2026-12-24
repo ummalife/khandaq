@@ -19,7 +19,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <sodium.h>
@@ -129,16 +129,6 @@ static inline bool mod_is_manager(int role)
     return role == MOD_ROLE_FOUNDER || role == MOD_ROLE_MODERATOR;
 }
 
-/* What a rule that is not written yet says, once for each rule. */
-static inline void mod_not_here(int rule)
-{
-    static bool said[100];
-    if (rule >= 0 && rule < 100 && !said[rule]) {
-        said[rule] = true;
-        fprintf(stderr, "rule %d is not here yet\n", rule);
-    }
-}
-
 /* ---------------------------------------------------------------------------------------------- */
 /* an entry: 74 bytes, kind u8, key [32], at u64, anchor kind u8, anchor [32]                      */
 /* ---------------------------------------------------------------------------------------------- */
@@ -162,6 +152,15 @@ static inline uint64_t get_u64_be(const uint8_t *p)
         v = v << 8 | p[i];
     }
     return v;
+}
+
+static inline bool mod_all_zero(const uint8_t *p, size_t len)
+{
+    uint8_t any = 0;
+    for (size_t i = 0; i < len; i++) {
+        any |= p[i];
+    }
+    return any == 0;
 }
 
 static inline uint8_t mod_entry_kind(const Mod_Entry *e)
@@ -212,9 +211,30 @@ static inline int mod_entry_compare(const void *a, const void *b)
 /* Rules 18 and 20: an entry that reads, or the first of its checks that fails. */
 static inline Mod_Read mod_read_entry(const uint8_t raw[MOD_ENTRY_SIZE])
 {
-    (void)raw;
-    mod_not_here(20);
-    return MOD_READ_KIND;
+    const uint8_t kind = raw[0];
+    if (kind < MOD_BAN || kind > MOD_DELETION) {
+        return MOD_READ_KIND;
+    }
+    if (mod_all_zero(raw + 1, KEY_SIZE)) {
+        return MOD_READ_KEY;
+    }
+    if (get_u64_be(raw + 33) == 0) {
+        return MOD_READ_TIME;
+    }
+    const uint8_t anchor_kind = raw[41];
+    const uint8_t *anchor = raw + 42;
+    bool good;
+    if (kind != MOD_DELETION) {
+        good = anchor_kind == MOD_ANCHOR_NONE && mod_all_zero(anchor, MOD_ANCHOR_SIZE);
+    } else if (anchor_kind == MOD_ANCHOR_TEXT) {
+        /* A text's id is four bytes, then 28 zero bytes. */
+        good = !mod_all_zero(anchor, 4) && mod_all_zero(anchor + 4, MOD_ANCHOR_SIZE - 4);
+    } else if (anchor_kind == MOD_ANCHOR_FILE) {
+        good = !mod_all_zero(anchor, MOD_ANCHOR_SIZE);
+    } else {
+        good = false;
+    }
+    return good ? MOD_READ_OK : MOD_READ_ANCHOR;
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -230,26 +250,63 @@ typedef struct {
     Mod_Read passed[MOD_ENTRIES_PER_PACKET];
 } Mod_Entries_Read;
 
+static inline void mod_put_head(uint8_t *out, uint8_t packet_id)
+{
+    static const uint8_t magic[] = {MOD_MAGIC_BYTES};
+    memcpy(out, magic, MOD_MAGIC_SIZE);
+    out[6] = MOD_VERSION;
+    out[7] = packet_id;
+}
+
+/* Whether the packet starts with the magic, the version and this id. */
+static inline bool mod_is_head(const uint8_t *data, size_t len, uint8_t packet_id)
+{
+    static const uint8_t magic[] = {MOD_MAGIC_BYTES};
+    return len >= 8 && memcmp(data, magic, MOD_MAGIC_SIZE) == 0 && data[6] == MOD_VERSION && data[7] == packet_id;
+}
+
 /* Rule 17: 02 6F with these flags and at most 18 entries: its size, or 0 for more entries. */
 static inline size_t mod_entries_packet(uint8_t out[MOD_ENTRIES_PACKET_MAX], uint8_t flags, const Mod_Entry *entries,
                                         size_t count)
 {
-    (void)out;
-    (void)flags;
-    (void)entries;
-    (void)count;
-    mod_not_here(17);
-    return 0;
+    if (count > MOD_ENTRIES_PER_PACKET) {
+        return 0;
+    }
+    mod_put_head(out, MOD_PKT_ENTRIES);
+    out[8] = flags;
+    out[9] = (uint8_t)count;
+    for (size_t i = 0; i < count; i++) {
+        memcpy(out + MOD_HEAD_SIZE + MOD_ENTRY_SIZE * i, entries[i].raw, MOD_ENTRY_SIZE);
+    }
+    return MOD_HEAD_SIZE + MOD_ENTRY_SIZE * count;
 }
 
 /* Rules 17 and 20: a 02 6F as its bits and its entries, or why it is dropped. */
 static inline Mod_Read mod_read_entries(const uint8_t *data, size_t len, Mod_Entries_Read *out)
 {
-    (void)data;
-    (void)len;
     memset(out, 0, sizeof *out);
-    mod_not_here(20);
-    return MOD_READ_NOT_THIS_PACKET;
+    if (!mod_is_head(data, len, MOD_PKT_ENTRIES)) {
+        return MOD_READ_NOT_THIS_PACKET;
+    }
+    if (len < MOD_HEAD_SIZE) {
+        return MOD_READ_LENGTH;
+    }
+    const uint8_t flags = data[8];
+    const size_t count = data[9];
+    if (count > MOD_ENTRIES_PER_PACKET) {
+        return MOD_READ_COUNT;
+    }
+    if (len != MOD_HEAD_SIZE + MOD_ENTRY_SIZE * count) {
+        return MOD_READ_LENGTH;
+    }
+    out->change = (flags & MOD_FLAG_CHANGE) != 0;
+    out->last = (flags & MOD_FLAG_LAST) != 0;
+    out->count = count;
+    for (size_t i = 0; i < count; i++) {
+        memcpy(out->entries[i].raw, data + MOD_HEAD_SIZE + MOD_ENTRY_SIZE * i, MOD_ENTRY_SIZE);
+        out->passed[i] = mod_read_entry(out->entries[i].raw);
+    }
+    return MOD_READ_OK;
 }
 
 typedef struct {
@@ -262,21 +319,31 @@ typedef struct {
 static inline void mod_state_packet(uint8_t out[MOD_STATE_SIZE], uint8_t kind, uint16_t count,
                                     const uint8_t digest[MOD_DIGEST_SIZE])
 {
-    (void)kind;
-    (void)count;
-    (void)digest;
-    memset(out, 0, MOD_STATE_SIZE);
-    mod_not_here(21);
+    mod_put_head(out, MOD_PKT_STATE);
+    out[8] = kind;
+    out[9] = (uint8_t)(count >> 8);
+    out[10] = (uint8_t)count;
+    memcpy(out + 11, digest, MOD_DIGEST_SIZE);
 }
 
 /* Rules 21 and 20: a 02 70 as its kind, its count and its digest, or why it is dropped. */
 static inline Mod_Read mod_read_state(const uint8_t *data, size_t len, Mod_State *out)
 {
-    (void)data;
-    (void)len;
     memset(out, 0, sizeof *out);
-    mod_not_here(20);
-    return MOD_READ_NOT_THIS_PACKET;
+    if (!mod_is_head(data, len, MOD_PKT_STATE)) {
+        return MOD_READ_NOT_THIS_PACKET;
+    }
+    if (len != MOD_STATE_SIZE) {
+        return MOD_READ_LENGTH;
+    }
+    const uint8_t kind = data[8];
+    if (kind != MOD_STATE_STATE && kind != MOD_STATE_ASK) {
+        return MOD_READ_KIND;
+    }
+    out->kind = kind;
+    out->count = (uint16_t)(data[9] << 8 | data[10]);
+    memcpy(out->digest, data + 11, MOD_DIGEST_SIZE);
+    return MOD_READ_OK;
 }
 
 typedef struct {
@@ -290,42 +357,75 @@ typedef struct {
     uint8_t result;             /* why 08, as it is read: any value past 06 is 04 */
 } Mod_Proof;
 
+static inline void mod_put_proof_head(uint8_t *out, uint8_t why_byte)
+{
+    static const uint8_t prefix[] = {MOD_PROOF_PREFIX_BYTES};
+    memcpy(out, prefix, MOD_PROOF_PREFIX_SIZE);
+    out[MOD_PROOF_PREFIX_SIZE] = why_byte;
+}
+
 /* Rule 57: why 06, why 07 and why 08 of these fields. */
 static inline void mod_word_packet(uint8_t out[MOD_WORD_SIZE], const uint8_t chat_id[KEY_SIZE], uint8_t admin)
 {
-    (void)chat_id;
-    (void)admin;
-    memset(out, 0, MOD_WORD_SIZE);
-    mod_not_here(57);
+    mod_put_proof_head(out, MOD_WHY_WORD);
+    memcpy(out + 5, chat_id, KEY_SIZE);
+    out[37] = admin;
 }
 
 static inline void mod_role_ask_packet(uint8_t out[MOD_ROLE_ASK_SIZE], const uint8_t chat_id[KEY_SIZE],
                                        const uint8_t member[KEY_SIZE], uint8_t role, uint32_t nonce)
 {
-    (void)chat_id;
-    (void)member;
-    (void)role;
-    (void)nonce;
-    memset(out, 0, MOD_ROLE_ASK_SIZE);
-    mod_not_here(57);
+    mod_put_proof_head(out, MOD_WHY_ROLE);
+    memcpy(out + 5, chat_id, KEY_SIZE);
+    memcpy(out + 37, member, KEY_SIZE);
+    out[69] = role;
+    put_u32_be(out + 70, nonce);
 }
 
 static inline void mod_result_packet(uint8_t out[MOD_RESULT_SIZE], uint32_t nonce, uint8_t result)
 {
-    (void)nonce;
-    (void)result;
-    memset(out, 0, MOD_RESULT_SIZE);
-    mod_not_here(57);
+    mod_put_proof_head(out, MOD_WHY_RESULT);
+    put_u32_be(out + 5, nonce);
+    out[9] = result;
 }
 
 /* Rules 57 and 58: packet 162 why 06, 07 or 08 as its fields, or why it is dropped. */
 static inline Mod_Read mod_read_proof(const uint8_t *data, size_t len, Mod_Proof *out)
 {
-    (void)data;
-    (void)len;
+    static const uint8_t prefix[] = {MOD_PROOF_PREFIX_BYTES};
     memset(out, 0, sizeof *out);
-    mod_not_here(58);
-    return MOD_READ_NOT_THIS_PACKET;
+    if (len < MOD_PROOF_PREFIX_SIZE + 1 || memcmp(data, prefix, MOD_PROOF_PREFIX_SIZE) != 0) {
+        return MOD_READ_NOT_THIS_PACKET;
+    }
+    const uint8_t why_byte = data[MOD_PROOF_PREFIX_SIZE];
+    size_t size;
+    switch (why_byte) {
+        case MOD_WHY_WORD: size = MOD_WORD_SIZE; break;
+        case MOD_WHY_ROLE: size = MOD_ROLE_ASK_SIZE; break;
+        case MOD_WHY_RESULT: size = MOD_RESULT_SIZE; break;
+        default: return MOD_READ_NOT_THIS_PACKET;
+    }
+    if (len != size) {
+        return MOD_READ_LENGTH;
+    }
+    if (why_byte == MOD_WHY_WORD) {
+        if (data[37] > 1) {
+            return MOD_READ_ADMIN;
+        }
+        memcpy(out->chat_id, data + 5, KEY_SIZE);
+        out->admin = data[37];
+    } else if (why_byte == MOD_WHY_ROLE) {
+        memcpy(out->chat_id, data + 5, KEY_SIZE);
+        memcpy(out->member, data + 37, KEY_SIZE);
+        out->role = data[69];
+        out->nonce = get_u32_be(data + 70);
+    } else {
+        out->nonce = get_u32_be(data + 5);
+        out->value = data[9];
+        out->result = data[9] <= MOD_RESULT_TOO_MANY ? data[9] : MOD_RESULT_REFUSED;
+    }
+    out->why = why_byte;
+    return MOD_READ_OK;
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -360,17 +460,86 @@ static inline size_t mod_store_count(const Mod_Store *store)
     return store->register_count + store->deletion_count;
 }
 
+/* Rule 12: whether two entries hold one slot: a key's register (ban or unban), a key's purge, or a key's
+ * deletion of one anchor. Anything else is a slot of its key and anchor, as a deletion's; no entry that
+ * rule 20 passes over comes here. */
+static inline int mod_slot_class(uint8_t kind)
+{
+    if (kind == MOD_BAN || kind == MOD_UNBAN) {
+        return 0;
+    }
+    return kind == MOD_PURGE ? 1 : 2;
+}
+
+static inline bool mod_same_slot(const Mod_Entry *a, const Mod_Entry *b)
+{
+    const int slot_class = mod_slot_class(mod_entry_kind(a));
+    if (slot_class != mod_slot_class(mod_entry_kind(b)) || memcmp(mod_entry_key(a), mod_entry_key(b), KEY_SIZE) != 0) {
+        return false;
+    }
+    return slot_class != 2 || memcmp(a->raw + 41, b->raw + 41, 1 + MOD_ANCHOR_SIZE) == 0;
+}
+
+/* Rule 12: whether a is newer than b, which holds its slot: the greater at, and at an equal at the ban. */
+static inline bool mod_newer(const Mod_Entry *a, const Mod_Entry *b)
+{
+    const uint64_t at_a = mod_entry_at(a);
+    const uint64_t at_b = mod_entry_at(b);
+    if (at_a != at_b) {
+        return at_a > at_b;
+    }
+    return mod_entry_kind(a) == MOD_BAN && mod_entry_kind(b) != MOD_BAN;
+}
+
+/* Rule 16: whether a goes before b past a limit: the smaller at, and at an equal at the greater bytes. */
+static inline bool mod_goes_before(const Mod_Entry *a, const Mod_Entry *b)
+{
+    const uint64_t at_a = mod_entry_at(a);
+    const uint64_t at_b = mod_entry_at(b);
+    if (at_a != at_b) {
+        return at_a < at_b;
+    }
+    return memcmp(a->raw, b->raw, MOD_ENTRY_SIZE) > 0;
+}
+
 /* Rules 12 and 16: an entry that passed every other check of rule 14 goes into its slot when it is
  * newer than what the slot holds; past a limit the entry that rule 16 keeps least goes, and is given
  * in *gone (with *has_gone) unless it is the one that came, which is MOD_OFFER_LIMIT. */
 static inline Mod_Offer mod_store_offer(Mod_Store *store, const Mod_Entry *entry, Mod_Entry *gone, bool *has_gone)
 {
-    (void)store;
-    (void)entry;
-    (void)gone;
+    const bool deletion = mod_entry_kind(entry) == MOD_DELETION;
+    Mod_Entry *pool = deletion ? store->deletions : store->registers;
+    size_t *count = deletion ? &store->deletion_count : &store->register_count;
+    const size_t limit = deletion ? MOD_LIMIT_DELETIONS : MOD_LIMIT_REGISTERS;
     *has_gone = false;
-    mod_not_here(12);
-    return MOD_OFFER_OLDER;
+    for (size_t i = 0; i < *count; i++) {
+        if (mod_same_slot(&pool[i], entry)) {
+            if (mod_newer(entry, &pool[i])) {
+                pool[i] = *entry;
+                return MOD_OFFER_TAKEN;
+            }
+            return memcmp(pool[i].raw, entry->raw, MOD_ENTRY_SIZE) == 0 ? MOD_OFFER_SAME : MOD_OFFER_OLDER;
+        }
+    }
+    /* The pool has room for one past its limit. */
+    pool[(*count)++] = *entry;
+    if (*count <= limit) {
+        return MOD_OFFER_TAKEN;
+    }
+    size_t first = 0;
+    for (size_t i = 1; i < *count; i++) {
+        if (mod_goes_before(&pool[i], &pool[first])) {
+            first = i;
+        }
+    }
+    const Mod_Entry went = pool[first];
+    pool[first] = pool[--*count];
+    if (memcmp(went.raw, entry->raw, MOD_ENTRY_SIZE) == 0) {
+        return MOD_OFFER_LIMIT;
+    }
+    *gone = went;
+    *has_gone = true;
+    return MOD_OFFER_TAKEN;
 }
 
 /* Every entry held, in ascending order of its bytes; out holds MOD_HELD_MAX. */
@@ -420,21 +589,40 @@ static inline bool mod_store_banned(const Mod_Store *store, const uint8_t key[KE
 
 /* Rule 44: the bans held, the newest first, and of two at the same second the smaller key first; out
  * holds MOD_LIMIT_REGISTERS. */
+static inline int mod_ban_order(const void *a, const void *b)
+{
+    const Mod_Entry *x = a;
+    const Mod_Entry *y = b;
+    const uint64_t at_x = mod_entry_at(x);
+    const uint64_t at_y = mod_entry_at(y);
+    if (at_x != at_y) {
+        return at_x > at_y ? -1 : 1;
+    }
+    return memcmp(mod_entry_key(x), mod_entry_key(y), KEY_SIZE);
+}
+
 static inline size_t mod_store_bans(const Mod_Store *store, Mod_Entry *out)
 {
-    (void)store;
-    (void)out;
-    mod_not_here(44);
-    return 0;
+    size_t n = 0;
+    for (size_t i = 0; i < store->register_count; i++) {
+        if (mod_entry_kind(&store->registers[i]) == MOD_BAN) {
+            out[n++] = store->registers[i];
+        }
+    }
+    qsort(out, n, sizeof *out, mod_ban_order);
+    return n;
 }
 
 /* Rule 19: SHA-256 over the label and the entries, given in ascending order of their bytes. */
 static inline void mod_digest(const Mod_Entry *sorted, size_t count, uint8_t out[MOD_DIGEST_SIZE])
 {
-    (void)sorted;
-    (void)count;
-    memset(out, 0, MOD_DIGEST_SIZE);
-    mod_not_here(19);
+    crypto_hash_sha256_state hash;
+    crypto_hash_sha256_init(&hash);
+    crypto_hash_sha256_update(&hash, (const unsigned char *)MOD_DIGEST_LABEL, sizeof MOD_DIGEST_LABEL - 1);
+    for (size_t i = 0; i < count; i++) {
+        crypto_hash_sha256_update(&hash, sorted[i].raw, MOD_ENTRY_SIZE);
+    }
+    crypto_hash_sha256_final(&hash, out);
 }
 
 typedef enum {
@@ -460,27 +648,53 @@ static inline Mod_Taken mod_take(int sender_role, const uint8_t sender_key[KEY_S
                                  const uint8_t raw[MOD_ENTRY_SIZE], uint64_t now, Mod_Store *store)
 {
     Mod_Taken taken;
-    (void)sender_role;
-    (void)sender_key;
-    (void)target_role;
-    (void)raw;
-    (void)now;
-    (void)store;
     memset(&taken, 0, sizeof taken);
-    taken.outcome = MOD_TAKE_DROPPED;
-    taken.reason = "rule 14 is not here yet";
-    mod_not_here(14);
+    taken.reason = "";
+    if (!mod_is_manager(sender_role)) {
+        taken.outcome = MOD_TAKE_DROPPED;
+        taken.reason = "role";
+        return taken;
+    }
+    const Mod_Read checked = mod_read_entry(raw);
+    if (checked != MOD_READ_OK) {
+        taken.outcome = MOD_TAKE_PASSED_OVER;
+        taken.reason = mod_read_name(checked);
+        return taken;
+    }
+    Mod_Entry entry;
+    memcpy(entry.raw, raw, MOD_ENTRY_SIZE);
+    const uint64_t at = mod_entry_at(&entry);
+    const char *dropped = NULL;
+    if (at > now && at - now > MOD_CLOCK_SLACK_SECONDS) {
+        dropped = "future";
+    } else if (memcmp(mod_entry_key(&entry), sender_key, KEY_SIZE) == 0) {
+        dropped = "self";
+    } else if (target_role == MOD_ROLE_FOUNDER) {
+        dropped = "founder";
+    } else if (sender_role == MOD_ROLE_MODERATOR && target_role == MOD_ROLE_MODERATOR) {
+        dropped = "moderator";
+    }
+    if (dropped) {
+        taken.outcome = MOD_TAKE_DROPPED;
+        taken.reason = dropped;
+        return taken;
+    }
+    switch (mod_store_offer(store, &entry, &taken.gone, &taken.has_gone)) {
+        case MOD_OFFER_TAKEN: taken.outcome = MOD_TAKE_TAKEN; break;
+        case MOD_OFFER_SAME: taken.outcome = MOD_TAKE_SAME; break;
+        case MOD_OFFER_OLDER: taken.outcome = MOD_TAKE_OLDER; break;
+        case MOD_OFFER_LIMIT: taken.outcome = MOD_TAKE_LIMIT; break;
+    }
     return taken;
 }
 
 /* Rule 13: the `at` a writer sets; held_at is the `at` of what the key's slot holds, 0 for nothing. */
 static inline uint64_t mod_write_at(uint8_t kind, uint64_t held_at, uint64_t now)
 {
-    (void)kind;
-    (void)held_at;
-    (void)now;
-    mod_not_here(13);
-    return 0;
+    if (kind == MOD_DELETION || held_at == 0) {
+        return now;
+    }
+    return held_at + 1 > now ? held_at + 1 : now;
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -490,11 +704,7 @@ static inline uint64_t mod_write_at(uint8_t kind, uint64_t held_at, uint64_t now
 /* Rule 24: a manager that holds an entry sends the state to a peer that joins and is no observer. */
 static inline bool mod_sends_state(int our_role, size_t held, int peer_role)
 {
-    (void)our_role;
-    (void)held;
-    (void)peer_role;
-    mod_not_here(24);
-    return false;
+    return mod_is_manager(our_role) && held > 0 && peer_role != MOD_ROLE_OBSERVER;
 }
 
 /* A state as a joiner compares it: its count, then its digest. */
@@ -539,36 +749,62 @@ static inline void mod_asks_joined(Mod_Asks *asks)
 static inline void mod_asks_state_came(Mod_Asks *asks, const uint8_t peer[KEY_SIZE], int role,
                                        const uint8_t state[MOD_STATE_NAME_SIZE])
 {
-    (void)asks;
-    (void)peer;
-    (void)role;
-    (void)state;
-    mod_not_here(25);
-}
-
-/* The manager to ask now, given what is held now, in *peer; false while an ask waits, once three went,
- * or when no state left differs. The one given waits for its answer. */
-static inline bool mod_asks_next(Mod_Asks *asks, const uint8_t current[MOD_STATE_NAME_SIZE], uint8_t peer[KEY_SIZE])
-{
-    (void)asks;
-    (void)current;
-    (void)peer;
-    mod_not_here(25);
-    return false;
-}
-
-/* The answer of the peer asked ended with its last packet, or its 10 s ran out. */
-static inline void mod_asks_ended(Mod_Asks *asks, const uint8_t peer[KEY_SIZE])
-{
-    (void)asks;
-    (void)peer;
-    mod_not_here(25);
+    if (!mod_is_manager(role)) {
+        return;
+    }
+    size_t kept = 0;
+    for (size_t i = 0; i < asks->count; i++) {
+        if (memcmp(asks->queue[i].peer, peer, KEY_SIZE) != 0) {
+            asks->queue[kept++] = asks->queue[i];
+        }
+    }
+    if (kept == MOD_ASK_QUEUE) {
+        memmove(asks->queue, asks->queue + 1, (MOD_ASK_QUEUE - 1) * sizeof asks->queue[0]);
+        kept--;
+    }
+    memcpy(asks->queue[kept].peer, peer, KEY_SIZE);
+    memcpy(asks->queue[kept].state, state, MOD_STATE_NAME_SIZE);
+    asks->count = kept + 1;
 }
 
 /* Whether the answer of this peer is the one an ask waits for. */
 static inline bool mod_asks_waiting(const Mod_Asks *asks, const uint8_t peer[KEY_SIZE])
 {
     return asks->waiting && memcmp(asks->waiting_peer, peer, KEY_SIZE) == 0;
+}
+
+/* The manager to ask now, given what is held now, in *peer; false while an ask waits, once three went,
+ * or when no state left differs. The one given waits for its answer. */
+static inline bool mod_asks_next(Mod_Asks *asks, const uint8_t current[MOD_STATE_NAME_SIZE], uint8_t peer[KEY_SIZE])
+{
+    if (asks->waiting || asks->left <= 0) {
+        return false;
+    }
+    /* A state that is what we hold is not asked, now or later. */
+    size_t first = 0;
+    while (first < asks->count && memcmp(asks->queue[first].state, current, MOD_STATE_NAME_SIZE) == 0) {
+        first++;
+    }
+    if (first == asks->count) {
+        asks->count = 0;
+        return false;
+    }
+    memcpy(peer, asks->queue[first].peer, KEY_SIZE);
+    memcpy(asks->waiting_peer, peer, KEY_SIZE);
+    asks->waiting = true;
+    asks->left--;
+    first++;
+    memmove(asks->queue, asks->queue + first, (asks->count - first) * sizeof asks->queue[0]);
+    asks->count -= first;
+    return true;
+}
+
+/* The answer of the peer asked ended with its last packet, or its 10 s ran out. */
+static inline void mod_asks_ended(Mod_Asks *asks, const uint8_t peer[KEY_SIZE])
+{
+    if (mod_asks_waiting(asks, peer)) {
+        asks->waiting = false;
+    }
 }
 
 /* Rule 27: the answers within their rates, 10 a minute, 60 for the founder of Khandaq Community, and
@@ -594,34 +830,49 @@ static inline void mod_pace_init(Mod_Answer_Pace *pace, bool community_founder)
 static inline bool mod_pace_answer(Mod_Answer_Pace *pace, int our_role, const uint8_t peer[KEY_SIZE], uint64_t now_ms,
                                    bool same)
 {
-    (void)pace;
-    (void)our_role;
-    (void)peer;
-    (void)now_ms;
-    (void)same;
-    mod_not_here(27);
-    return false;
+    if (!mod_is_manager(our_role)) {
+        return false;
+    }
+    /* What was answered in the last minute; the clock is monotonic. */
+    size_t kept = 0;
+    for (size_t i = 0; i < pace->count; i++) {
+        if (pace->answered[i].at_ms + MOD_ANSWER_PEER_SECONDS * UINT64_C(1000) > now_ms) {
+            pace->answered[kept++] = pace->answered[i];
+        }
+    }
+    pace->count = kept;
+    if (same || pace->count >= pace->limit || pace->count >= MOD_FOUNDER_ANSWERS_PER_MINUTE) {
+        return false;
+    }
+    for (size_t i = 0; i < pace->count; i++) {
+        if (memcmp(pace->answered[i].peer, peer, KEY_SIZE) == 0) {
+            return false;
+        }
+    }
+    memcpy(pace->answered[pace->count].peer, peer, KEY_SIZE);
+    pace->answered[pace->count].at_ms = now_ms;
+    pace->count++;
+    return true;
 }
 
 /* Rule 27: an answer is every entry held, in ascending order of its bytes, 18 to a packet, the last with
  * bit 1; nothing held is one packet of no entry. */
 static inline size_t mod_answer_packet_count(size_t held)
 {
-    (void)held;
-    mod_not_here(27);
-    return 0;
+    return held == 0 ? 1 : (held + MOD_ENTRIES_PER_PACKET - 1) / MOD_ENTRIES_PER_PACKET;
 }
 
 /* Packet `part` of the answer of these entries, in ascending order of their bytes: its size. */
 static inline size_t mod_answer_packet(const Mod_Entry *sorted, size_t held, size_t part,
                                        uint8_t out[MOD_ENTRIES_PACKET_MAX])
 {
-    (void)sorted;
-    (void)held;
-    (void)part;
-    (void)out;
-    mod_not_here(27);
-    return 0;
+    const size_t parts = mod_answer_packet_count(held);
+    if (part >= parts) {
+        return 0;
+    }
+    const size_t start = part * MOD_ENTRIES_PER_PACKET;
+    const size_t n = held - start < MOD_ENTRIES_PER_PACKET ? held - start : MOD_ENTRIES_PER_PACKET;
+    return mod_entries_packet(out, part + 1 == parts ? MOD_FLAG_LAST : 0, n > 0 ? sorted + start : sorted, n);
 }
 
 /* Rule 28: at the join of a banned member or observer, a manager sends the ban at the join and again
@@ -633,12 +884,18 @@ typedef struct {
 
 static inline bool mod_ban_join(int our_role, bool banned, int peer_role, Mod_Ban_Join *out)
 {
-    (void)our_role;
-    (void)banned;
-    (void)peer_role;
     memset(out, 0, sizeof *out);
-    mod_not_here(28);
-    return false;
+    if (!mod_is_manager(our_role) || !banned || (peer_role != MOD_ROLE_USER && peer_role != MOD_ROLE_OBSERVER)) {
+        return false;
+    }
+    if (our_role == MOD_ROLE_FOUNDER) {
+        out->after_seconds = MOD_FOUNDER_REMOVE_SECONDS;
+        out->jitter_seconds = 0;
+    } else {
+        out->after_seconds = MOD_REMOVE_DELAY_SECONDS;
+        out->jitter_seconds = MOD_REMOVE_JITTER_SECONDS;
+    }
+    return true;
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -656,12 +913,18 @@ typedef struct {
 static inline long mod_question_next(const Mod_Member_Join *members, size_t count,
                                      bool (*skip)(const uint8_t *, void *), void *ctx)
 {
-    (void)members;
-    (void)count;
-    (void)skip;
-    (void)ctx;
-    mod_not_here(47);
-    return -1;
+    long best = -1;
+    for (size_t i = 0; i < count; i++) {
+        if (skip(members[i].key, ctx)) {
+            continue;
+        }
+        if (best < 0 || members[i].joined_at > members[best].joined_at ||
+            (members[i].joined_at == members[best].joined_at &&
+             memcmp(members[i].key, members[best].key, KEY_SIZE) < 0)) {
+            best = (long)i;
+        }
+    }
+    return best;
 }
 
 /* Rules 53 and 57, in their order: the founder's answer to why 07 for a role of `role` asked about a
@@ -671,14 +934,28 @@ static inline long mod_question_next(const Mod_Member_Join *members, size_t coun
 static inline uint8_t mod_role_ask(unsigned earlier_in_minute, bool from_admin, bool our_group, uint8_t role,
                                    int target_role, bool toxcore_refuses)
 {
-    (void)earlier_in_minute;
-    (void)from_admin;
-    (void)our_group;
-    (void)role;
-    (void)target_role;
-    (void)toxcore_refuses;
-    mod_not_here(53);
-    return MOD_RESULT_REFUSED;
+    if (earlier_in_minute >= MOD_ROLE_ASKS_PER_MINUTE) {
+        return MOD_RESULT_TOO_MANY;
+    }
+    if (!from_admin) {
+        return MOD_RESULT_NOT_ADMIN;
+    }
+    if (!our_group || (role != MOD_ROLE_MODERATOR && role != MOD_ROLE_USER)) {
+        return MOD_RESULT_NOT_ALLOWED;
+    }
+    if (target_role == MOD_ROLE_NONE) {
+        return MOD_RESULT_NOT_IN_GROUP;
+    }
+    if (target_role == MOD_ROLE_FOUNDER) {
+        return MOD_RESULT_NOT_ALLOWED;
+    }
+    if (target_role == (int)role) {
+        return MOD_RESULT_ALREADY;
+    }
+    if (toxcore_refuses) {
+        return MOD_RESULT_REFUSED;
+    }
+    return MOD_RESULT_DONE;
 }
 
 #endif /* KHANDAQ_COMMUNITY_MODERATION_H */

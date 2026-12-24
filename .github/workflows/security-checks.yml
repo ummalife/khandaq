@@ -170,6 +170,11 @@ jobs:
           set -euo pipefail
           python3 scripts/site_apk.py --self-test
           python3 scripts/check-site-apk-guard.py
+      # KHANDAQ (24.12.2026): a test profile of a release build joins Khandaq Community at its first start, and QA
+      # scripts here installed one on emulators by default. Each install of a QA script now runs right after
+      # scripts/qa-require-debug-apk.sh on the same APK, which takes a debug build only.
+      - name: QA scripts install only a debug build on a test device
+        run: python3 -I scripts/check-qa-emulator-apk.py --check
       # KHANDAQ (0.2.66): the desktop app installs what a manifest signed by the release key names.
       # The app must trust that key and no other, agree with the release scripts on what it reads,
       # and every release build must have the update on and the QA mode off. The generator reads each

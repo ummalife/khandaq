@@ -771,31 +771,194 @@ static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
     return mod_store_bans(&k->store, out);
 }
 
-/* An admin's /ban, /unban or /purge with its argument, from the main loop (rule 55); members are those that
- * toxcore lists now, the bot among them. The reply for the admin goes into reply, of cap bytes. Nothing yet. */
-static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, const Member *members, size_t count,
-                                  Keeper_Command *out, char *reply, size_t cap)
+static inline bool keeper_listed(const Member *members, size_t count, const uint8_t key[KEY_SIZE])
 {
-    (void)k;
-    (void)kind;
-    (void)arg;
-    (void)members;
-    (void)count;
-    memset(out, 0, sizeof *out);
-    out->outcome = KEEPER_COMMAND_NONE;
-    if (cap > 0) {
-        reply[0] = '\0';
+    for (size_t i = 0; i < count; i++) {
+        if (memcmp(members[i].key, key, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Rule 55: the key that the argument of a command names. A whole key is that key; a prefix names the one key that
+ * a member toxcore lists, or a key banned here, has, a key both online and banned being one key. */
+static inline Prefix_Match keeper_named(const Keeper *k, const char *arg, const Member *members, size_t count,
+                                        uint8_t key[KEY_SIZE], size_t *matches)
+{
+    *matches = 0;
+    if (!key_prefix_valid(arg)) {
+        return PREFIX_INVALID;
+    }
+    if (strlen(arg) == KEY_HEX_LEN) {
+        hex_to_bin(arg, key, KEY_SIZE);
+        *matches = 1;
+        return PREFIX_ONE;
+    }
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (key_has_prefix(members[i].key, arg) && n++ == 0) {
+            memcpy(key, members[i].key, KEY_SIZE);
+        }
+    }
+    for (size_t i = 0; i < k->store.register_count; i++) {
+        const Mod_Entry *e = &k->store.registers[i];
+        if (mod_entry_kind(e) != MOD_BAN || !key_has_prefix(mod_entry_key(e), arg) ||
+            keeper_listed(members, count, mod_entry_key(e))) {
+            continue;
+        }
+        if (n++ == 0) {
+            memcpy(key, mod_entry_key(e), KEY_SIZE);
+        }
+    }
+    *matches = n;
+    return n == 0 ? PREFIX_NONE : n == 1 ? PREFIX_ONE : PREFIX_AMBIGUOUS;
+}
+
+/* The reply of what keeper_act did with the key of tag. */
+static inline void keeper_act_reply(uint8_t kind, const char *tag, const Keeper_Act_Result *r, char *reply,
+                                    size_t cap, size_t *off)
+{
+    switch (r->act) {
+        case KEEPER_ACT_NOT_CONNECTED:
+            buf_append(reply, cap, off, "the group is not connected now: try again in a moment");
+            return;
+        case KEEPER_ACT_OWN_KEY:
+            buf_append(reply, cap, off, "%s is the bot itself", tag);
+            return;
+        case KEEPER_ACT_NOT_KEPT:
+            buf_append(reply, cap, off, "not done: the bot could not keep the entry");
+            return;
+        case KEEPER_ACT_ALREADY:
+            if (kind == MOD_BAN) {
+                buf_append(reply, cap, off, "%s is already banned", tag);
+            } else {
+                buf_append(reply, cap, off, "%s is not banned", tag);
+            }
+            return;
+        case KEEPER_ACT_DONE:
+            break;
+    }
+    if (kind == MOD_BAN) {
+        buf_append(reply, cap, off, "%s is banned", tag);
+        if (r->removed) {
+            buf_append(reply, cap, off, " and removed from the group");
+        } else if (r->listed) {
+            buf_append(reply, cap, off, "; toxcore did not remove them, they are removed when they next join");
+        }
+    } else if (kind == MOD_UNBAN) {
+        buf_append(reply, cap, off, "%s is unbanned: they can join again", tag);
+    } else {
+        buf_append(reply, cap, off, "%s: their messages up to now are deleted", tag);
+    }
+    if (!r->sent) {
+        buf_append(reply, cap, off, "; toxcore did not send it to the group now, members get it when they next join");
     }
 }
 
-/* The reply of /bans (rule 55); members are those that toxcore lists now. Nothing yet. */
-static inline void keeper_bans_reply(const Keeper *k, const Member *members, size_t count, char *out, size_t cap)
+/* An admin's /ban, /unban or /purge with its argument, from the main loop (rule 55); members are those that
+ * toxcore lists now, the bot among them. A ban or a purge of a key that rule 48 links to an admin on the list is
+ * refused, as the link would make that key a moderator again at its next join; an unban never is. The reply for
+ * the admin goes into reply, of cap bytes. */
+static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, const Member *members, size_t count,
+                                  Keeper_Command *out, char *reply, size_t cap)
 {
-    (void)k;
-    (void)members;
-    (void)count;
+    memset(out, 0, sizeof *out);
+    size_t off = 0;
+    if (cap > 0) {
+        reply[0] = '\0';
+    }
+    if (arg[0] == '\0') {
+        out->outcome = KEEPER_COMMAND_USAGE;
+        k->hour.not_made++;
+        buf_append(reply, cap, &off, "usage: /%s <key prefix from /peers or /bans, or a whole key>",
+                   keeper_kind_name(kind));
+        return;
+    }
+    switch (keeper_named(k, arg, members, count, out->key, &out->matches)) {
+        case PREFIX_INVALID:
+            out->outcome = KEEPER_COMMAND_INVALID;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "not a key prefix: use the hex digits /peers or /bans shows, or a whole key");
+            return;
+        case PREFIX_NONE:
+            out->outcome = KEEPER_COMMAND_NONE;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "no member online and no key banned here starts with %s", arg);
+            return;
+        case PREFIX_AMBIGUOUS:
+            out->outcome = KEEPER_COMMAND_AMBIGUOUS;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "%s matches %zu keys; give more digits", arg, out->matches);
+            return;
+        case PREFIX_ONE:
+            break;
+    }
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(out->key, tag);
+    uint8_t admin[KEY_SIZE];
+    char name[MEMBER_NICK_MAX + 1];
+    if (kind != MOD_UNBAN && k->ops->admin_of(k->ops->ctx, out->key, admin, name)) {
+        out->outcome = KEEPER_COMMAND_ADMINS_KEY;
+        k->hour.not_made++;
+        char admin_tag[KEY_TAG_LEN + 1];
+        key_tag(admin, admin_tag);
+        buf_append(reply, cap, &off, "not done: %s is the group key of admin %s (%s); take them off admins.txt first",
+                   tag, admin_tag, name);
+        return;
+    }
+    out->outcome = KEEPER_COMMAND_ACTED;
+    keeper_act(k, kind, out->key, &out->act);
+    keeper_act_reply(kind, tag, &out->act, reply, cap, &off);
+}
+
+/* The day in UTC of a unix time, as 2025-12-22: the civil calendar counted from 1970-01-01. */
+static inline void keeper_utc_day(uint64_t unix_s, char *out, size_t cap)
+{
+    const uint64_t z = unix_s / 86400 + 719468;
+    const uint64_t era = z / 146097;
+    const uint64_t doe = z - era * 146097;
+    const uint64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const uint64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const uint64_t mp = (5 * doy + 2) / 153;
+    const uint64_t day = doy - (153 * mp + 2) / 5 + 1;
+    const uint64_t month = mp < 10 ? mp + 3 : mp - 9;
+    const uint64_t year = yoe + era * 400 + (month <= 2);
+    snprintf(out, cap, "%04" PRIu64 "-%02" PRIu64 "-%02" PRIu64, year, month, day);
+}
+
+/* The reply of /bans (rule 55); members are those that toxcore lists now. Each ban by its tag and its day in UTC,
+ * the newest first as in rule 44, with the nick while toxcore lists the key; at most KEEPER_BANS_LINES of them,
+ * then how many more. */
+static inline void keeper_bans_reply(Keeper *k, const Member *members, size_t count, char *out, size_t cap)
+{
+    size_t off = 0;
     if (cap > 0) {
         out[0] = '\0';
+    }
+    const size_t n = keeper_bans(k, k->spare);
+    if (n == 0) {
+        buf_append(out, cap, &off, "nobody is banned here");
+        return;
+    }
+    buf_append(out, cap, &off, "%zu key%s banned here, the newest first:", n, n == 1 ? "" : "s");
+    const size_t shown = n < KEEPER_BANS_LINES ? n : KEEPER_BANS_LINES;
+    for (size_t i = 0; i < shown; i++) {
+        const Mod_Entry *b = &k->spare[i];
+        char tag[KEY_TAG_LEN + 1];
+        char day[64]; /* room for any u64: a year of 20 digits, a month and a day of as many to the compiler */
+        key_tag(mod_entry_key(b), tag);
+        keeper_utc_day(mod_entry_at(b), day, sizeof day);
+        buf_append(out, cap, &off, "\n%s %s", tag, day);
+        for (size_t j = 0; j < count; j++) {
+            if (memcmp(members[j].key, mod_entry_key(b), KEY_SIZE) == 0) {
+                buf_append(out, cap, &off, " %s", members[j].nick[0] != '\0' ? members[j].nick : "-");
+                break;
+            }
+        }
+    }
+    if (shown < n) {
+        buf_append(out, cap, &off, "\nand %zu more", n - shown);
     }
 }
 

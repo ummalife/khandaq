@@ -2162,7 +2162,19 @@ public class HelperGroup
     static long send_group_text_message_resilient(@NonNull final String group_identifier, final long group_number,
                                                 @NonNull final String message, final boolean wakes)
     {
-        final long message_id = send_group_text_message_tries(group_identifier, group_number, message, wakes);
+        return send_group_text_message_resilient(group_identifier, group_number, message, wakes, null);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): {@code before}, when there is one, runs once right before toxcore
+     * takes the text, after the group was found ready for it, and never when the text waits: the map of a whole
+     * before its first part (GroupWholeSend), so a first part that waits sends no map.
+     */
+    static long send_group_text_message_resilient(@NonNull final String group_identifier, final long group_number,
+                                                @NonNull final String message, final boolean wakes,
+                                                @Nullable final Runnable before)
+    {
+        final long message_id = send_group_text_message_tries(group_identifier, group_number, message, wakes, before);
         if (wakes && (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED))
         {
             PushPreviewSender.wakeForWaitingGroupText(group_identifier, message);
@@ -2172,9 +2184,10 @@ public class HelperGroup
 
     private static long send_group_text_message_tries(@NonNull final String group_identifier,
                                                       final long group_number, @NonNull final String message,
-                                                      final boolean wakes)
+                                                      final boolean wakes, @Nullable final Runnable before)
     {
         long group_num = group_number;
+        boolean before_ran = false;
         for (int attempt = 0; attempt < GROUP_SEND_MAX_ATTEMPTS; attempt++)
         {
             // KHANDAQ (UX-1, 02.12.2026): our own node first (head-and-field, "Our own node is off or connecting"):
@@ -2240,6 +2253,19 @@ public class HelperGroup
                 return GROUP_SEND_QUEUE_WHEN_UNCONNECTED;
             }
 
+            if ((before != null) && !before_ran)
+            {
+                // Once, even when toxcore refuses this try and a later one takes the text.
+                before_ran = true;
+                try
+                {
+                    before.run();
+                }
+                catch (Exception e)
+                {
+                    Log.w(TAG, "send_group_text_message_resilient:before:EE:" + e.getMessage());
+                }
+            }
             final long message_id = tox_group_send_message(group_num, 0, message);
             if (HelperFriend.is_group_text_send_success(message_id))
             {
@@ -11550,9 +11576,19 @@ public class HelperGroup
         {
             return;
         }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the main thread sends no text of a group, as it takes no lane of
+        // one (GroupWholeSend): asked for there (a tap on Retry), the pass runs on a thread of its own.
+        if (GroupWholeSend.onMainThread())
+        {
+            schedule_pending_group_message_flush(group_identifier);
+            return;
+        }
         pending_group_flush_gate.run(group_identifier.toLowerCase(Locale.ENGLISH),
                                      () -> flush_pending_group_messages_pass(group_identifier));
     }
+
+    /** KHANDAQ (task 50): how soon a pass that found its group's lane in use comes again. */
+    private static final long PENDING_FLUSH_LANE_RETRY_MS = 300L;
 
     /** One pass over the group's waiting messages, oldest first; only through pending_group_flush_gate. */
     private static void flush_pending_group_messages_pass(@NonNull final String group_identifier)
@@ -11593,53 +11629,101 @@ public class HelperGroup
                 {
                     continue;
                 }
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a message that waited whole goes now as one message of
+                // the group, or as its parts after their map, cut from its words as they are now, in the group's lane
+                // (GroupWholeSend); a pass never waits for the lane.
                 // A text that waited woke the members away when it began to wait; a caption released by its file's
-                // offer did not, and wakes them as it goes.
-                final long message_id = send_group_text_message_resilient(group_identifier, group_num, pending_msg.text,
-                                                                          GroupCaptionHold.takeWake(
-                                                                                  group_identifier,
-                                                                                  pending_msg.sent_timestamp));
-                if (HelperFriend.is_group_text_send_success(message_id))
+                // offer did not, and wakes them as it goes, with its first part.
+                final java.util.List<String> parts = GroupWholeSend.partsOf(pending_msg.text);
+                final GroupWholeSend.Stop stop = GroupWholeSend.send(
+                        group_identifier, group_num, parts,
+                        () -> GroupCaptionHold.takeWake(group_identifier, pending_msg.sent_timestamp), false,
+                        (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, index,
+                                                                 message_id));
+                if (stop.at >= parts.size())
                 {
-                    orma.updateGroupMessage().idEq(pending_msg.id).
-                            message_id_tox(fourbytes_of_long_to_hex(message_id)).
-                            execute();
-                    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
-                    AutoDeleteGroup.afterText(group_identifier, pending_msg.id);
-                    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): and when it was written,
-                    // when it waited more than 10 s.
-                    GroupWrittenTime.afterText(group_identifier, message_id, pending_msg.sent_timestamp,
-                                               System.currentTimeMillis());
-                    // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and its signature.
-                    GroupLiveSignature.afterText(group_identifier, message_id, pending_msg.sent_timestamp,
-                                                 pending_msg.text);
-                    // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit
-                    // mark turns into the sent one as it goes. The header refresh below redraws no message: the row
-                    // kept the mark it was drawn with until the chat was opened again.
-                    final java.util.List<GroupMessage> sent = orma.selectFromGroupMessage().idEq(pending_msg.id).
-                            toList();
-                    if ((sent != null) && !sent.isEmpty())
+                    continue;
+                }
+                if (stop.result == GroupWholeSend.LANE_IN_USE)
+                {
+                    // Another text of ours goes to the group now: a pass a moment later takes what waits.
+                    schedule_pending_group_message_flush(group_identifier, PENDING_FLUSH_LANE_RETRY_MS);
+                    break;
+                }
+                if (stop.at > 0)
+                {
+                    // Its first part went: the parts from this one on wait as rows of their own, in their order.
+                    for (int k = stop.at; k < parts.size(); k++)
                     {
-                        update_group_message_in_list(sent.get(0));
+                        final GroupMessage rest = GroupWholeSend.partRow(pending_msg, parts.get(k),
+                                                                         pending_msg.sent_timestamp + k,
+                                                                         PENDING_GROUP_MESSAGE_ID_TOX);
+                        insert_into_group_message_db(rest, true);
                     }
-                    HelperFriend.refresh_chat_list_group_row_wrapper(id_lower);
-                    update_group_in_groupmessagelist(group_identifier);
                 }
-                else if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+                if (stop.result != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
                 {
-                    break;
+                    Log.w(TAG, "flush_pending_group_messages:failed id=" + pending_msg.id + " res=" + stop.result);
                 }
-                else
-                {
-                    Log.w(TAG, "flush_pending_group_messages:failed id=" + pending_msg.id + " res=" + message_id);
-                    break;
-                }
+                break;
             }
         }
         catch (Exception e)
         {
             Log.w(TAG, "flush_pending_group_messages:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): part index of a message that waited for the group came back from
+     * toxcore, in the group's lane. The first takes the message's row, with its words and its id; each part after it
+     * is a row of its own, a millisecond after the one before. Each goes with what every text of the group goes with.
+     */
+    private static void pending_part_went(@NonNull final String group_identifier, @NonNull final GroupMessage row,
+                                          @NonNull final java.util.List<String> parts, final int index,
+                                          final long message_id)
+    {
+        if (!HelperFriend.is_group_text_send_success(message_id))
+        {
+            return;
+        }
+        final String words = parts.get(index);
+        final long sent_timestamp = row.sent_timestamp + index;
+        long row_id = row.id;
+        if (index == 0)
+        {
+            // The words of a message of one part are those of its row; of one of more, the first part's.
+            orma.updateGroupMessage().idEq(row.id).
+                    text(words).
+                    message_id_tox(fourbytes_of_long_to_hex(message_id)).
+                    execute();
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
+            AutoDeleteGroup.afterText(group_identifier, row.id);
+        }
+        else
+        {
+            // Its row is stored with its id, and so its end goes (AutoDeleteGroup.inserted).
+            row_id = insert_into_group_message_db(GroupWholeSend.partRow(row, words, sent_timestamp,
+                                                                         fourbytes_of_long_to_hex(message_id)), true);
+        }
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): and when it was written, when it waited
+        // more than 10 s.
+        GroupWrittenTime.afterText(group_identifier, message_id, sent_timestamp, System.currentTimeMillis());
+        // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and its signature.
+        GroupLiveSignature.afterText(group_identifier, message_id, sent_timestamp, words);
+        // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit mark turns into
+        // the sent one as it goes. The header refresh below redraws no message: the row kept the mark it was drawn with
+        // until the chat was opened again.
+        if (index == 0)
+        {
+            final java.util.List<GroupMessage> sent = orma.selectFromGroupMessage().idEq(row_id).toList();
+            if ((sent != null) && !sent.isEmpty())
+            {
+                update_group_message_in_list(sent.get(0));
+            }
+        }
+        HelperFriend.refresh_chat_list_group_row_wrapper(group_identifier.toLowerCase(Locale.ENGLISH));
+        update_group_in_groupmessagelist(group_identifier);
     }
 
     /**

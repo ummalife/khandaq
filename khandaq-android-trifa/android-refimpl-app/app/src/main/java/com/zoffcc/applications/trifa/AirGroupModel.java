@@ -871,12 +871,21 @@ final class AirGroupModel
     static List<int[]> textRows(final String wire, final String body)
     {
         final List<int[]> rows = new ArrayList<>();
-        for (final MessageSplitter.GroupCut message : MessageSplitter.groupMessages(wire, headChars(wire, body),
-                                                                                    COMPOSE_LIMIT_BYTES))
+        for (final MessageSplitter.GroupCut message : textMessages(wire, body))
         {
             rows.addAll(message.parts);
         }
         return rows;
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages a text to the group goes as, each with its parts, in
+     * chars of wire, as textRows has them: each message goes as one message of the group, or as its parts after
+     * their map (GroupWholeSend).
+     */
+    static List<MessageSplitter.GroupCut> textMessages(final String wire, final String body)
+    {
+        return MessageSplitter.groupMessages(wire, headChars(wire, body), COMPOSE_LIMIT_BYTES);
     }
 
     /**

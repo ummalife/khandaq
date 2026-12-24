@@ -2587,10 +2587,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     /**
      * Part index of a group text came back from toxcore. Waiting for the group, it and the parts after it
-     * wait together, so they still go in order. A refusal stops the text: the parts before it are in the
+     * wait together, so they still go in order. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a message whose first
+     * part waits waits whole, as one row, and is cut as it goes; the rest of one whose first part went waits part by
+     * part (GroupWholeSend.waiting). A refusal stops the text: the parts before it are in the
      * chat, so the field keeps the text from this part on (wire from unsent_start), not all of it.
      */
-    private void finish_group_text_send(final String send_group_id, final List<GroupMessage> parts, final int index,
+    private void finish_group_text_send(final String send_group_id, final List<GroupMessage> parts,
+                                        final List<MessageSplitter.GroupCut> messages, final int index,
                                         final String wire, final int unsent_start, final long message_id)
     {
         if (PREF__X_battery_saving_mode)
@@ -2599,11 +2602,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
 
-        if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+        if ((message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED) || (message_id == GroupWholeSend.LANE_IN_USE))
         {
-            for (int i = index; i < parts.size(); i++)
+            for (final int[] waits : GroupWholeSend.waiting(messages, index))
             {
-                final GroupMessage m = parts.get(i);
+                final GroupMessage m = parts.get(waits[2]);
+                m.text = wire.substring(waits[0], waits[1]);
                 m.message_id_tox = PENDING_GROUP_MESSAGE_ID_TOX;
                 insert_into_group_message_db(m, true);
             }
@@ -2724,7 +2728,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             // could not go at all.
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): messages of up to 4096 characters, the reply header and
             // the mention block in the first and counted in none, each in parts of up to 1372 bytes cut as 7.2
-            // says (AirGroupModel.textRows).
+            // says (AirGroupModel.textMessages), its parts after their map.
             final java.util.List<GroupMentionHelper.MentionEntry> mentions =
                     GroupMentionHelper.collectMentionsForOutgoing(normalized, group_id);
             String withMentions = GroupMentionHelper.encodeMentionsBlock(normalized, mentions);
@@ -2762,7 +2766,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     e.printStackTrace();
                 }
 
-                final List<int[]> ranges = AirGroupModel.textRows(msg, normalized);
+                final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(msg, normalized);
+                final List<int[]> ranges = new ArrayList<>();
+                for (final MessageSplitter.GroupCut message : messages)
+                {
+                    ranges.addAll(message.parts);
+                }
                 if (!ranges.isEmpty())
                 {
                     // Each part is a row of its own, a millisecond after the one before: the chat sorts by
@@ -2804,25 +2813,48 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     GROUP_TEXT_SENDER.execute(() ->
                     {
                         final long group_num = tox_group_by_groupid__wrapper(send_group_id);
-                        for (int i = 0; i < parts.size(); i++)
+                        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): each message in the group's lane, as one message
+                        // of the group or as its parts right after their map, and the members away woken with its
+                        // first part (GroupWholeSend).
+                        int first = 0;
+                        for (final MessageSplitter.GroupCut message : messages)
                         {
-                            final int index = i;
-                            final long message_id = send_group_text_message_resilient(send_group_id, group_num,
-                                                                                      parts.get(i).text);
-                            // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part that went
-                            // more than 10 s after it was written says when, right after it.
-                            GroupWrittenTime.afterText(send_group_id, message_id, parts.get(i).sent_timestamp,
-                                                       System.currentTimeMillis());
-                            // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and each part's
-                            // signature, which a member that serves it later sends as ours.
-                            GroupLiveSignature.afterText(send_group_id, message_id, parts.get(i).sent_timestamp,
-                                                         parts.get(i).text);
-                            runOnUiThread(() -> finish_group_text_send(send_group_id, parts, index, wire,
-                                                                       ranges.get(index)[0], message_id));
-                            if (!HelperFriend.is_group_text_send_success(message_id))
+                            final int base = first;
+                            final List<String> words = new ArrayList<>(message.parts.size());
+                            for (int k = 0; k < message.parts.size(); k++)
                             {
+                                words.add(parts.get(base + k).text);
+                            }
+                            final GroupWholeSend.Stop stop = GroupWholeSend.send(
+                                    send_group_id, group_num, words, () -> true, true, (k, message_id) ->
+                                    {
+                                        final int index = base + k;
+                                        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part
+                                        // that went more than 10 s after it was written says when, right after it.
+                                        GroupWrittenTime.afterText(send_group_id, message_id,
+                                                                   parts.get(index).sent_timestamp,
+                                                                   System.currentTimeMillis());
+                                        // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and
+                                        // each part's signature, which a member that serves it later sends as ours.
+                                        GroupLiveSignature.afterText(send_group_id, message_id,
+                                                                     parts.get(index).sent_timestamp,
+                                                                     parts.get(index).text);
+                                        if (HelperFriend.is_group_text_send_success(message_id))
+                                        {
+                                            runOnUiThread(() -> finish_group_text_send(send_group_id, parts, messages,
+                                                                                       index, wire,
+                                                                                       ranges.get(index)[0],
+                                                                                       message_id));
+                                        }
+                                    });
+                            if (stop.at < words.size())
+                            {
+                                final int index = base + stop.at;
+                                runOnUiThread(() -> finish_group_text_send(send_group_id, parts, messages, index, wire,
+                                                                           ranges.get(index)[0], stop.result));
                                 break;
                             }
+                            first += words.size();
                         }
                     });
                 }

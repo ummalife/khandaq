@@ -32,14 +32,21 @@ public class GroupMessageWakeWiringTest
         assertTrue(all.contains(
                 "returnsend_group_text_message_resilient(group_identifier,group_number,message,true);"));
         assertTrue(all.contains("finallongmessage_id=send_group_text_message_tries(group_identifier,group_number,"
-                                + "message,wakes);if(wakes&&(message_id==GROUP_SEND_QUEUE_WHEN_UNCONNECTED)){"
+                                + "message,wakes,before);if(wakes&&(message_id==GROUP_SEND_QUEUE_WHEN_UNCONNECTED)){"
                                 + "PushPreviewSender.wakeForWaitingGroupText(group_identifier,message);}"
                                 + "returnmessage_id;"));
         // A caption that waited for its file's offer did not wake when it began to wait, and wakes as it goes
         // (inbox #47, GroupCaptionHold.takeWake: false for every other waiting text).
         assertTrue(bare(body(group, "private static void flush_pending_group_messages_pass(")).contains(
-                "send_group_text_message_resilient(group_identifier,group_num,pending_msg.text,"
-                + "GroupCaptionHold.takeWake(group_identifier,pending_msg.sent_timestamp));"));
+                "GroupWholeSend.send(group_identifier,group_num,parts,"
+                + "()->GroupCaptionHold.takeWake(group_identifier,pending_msg.sent_timestamp),false,"));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a message that goes as its parts wakes with its first part alone,
+        // asked once the lane of its group is held (GroupWholeSend), through the send above.
+        final String whole = bare(code("GroupWholeSend.java"));
+        assertTrue(whole.contains("returnHelperGroup.send_group_text_message_resilient(groupId,groupNumber,words,"
+                                  + "wakes,before);"));
+        assertTrue(whole.indexOf("finalbooleanwake=wakes.getAsBoolean();") > whole.indexOf("lane.lock();"));
+        assertTrue(whole.contains("w.text(groupId,groupNumber,all.get(i),wake&&(i==0),before);"));
         // Every text of ours goes out there; a private message, an edit and a row of history sync go other ways and
         // wake nobody.
         assertEquals(1, count(group, "tox_group_send_message("));
@@ -49,7 +56,8 @@ public class GroupMessageWakeWiringTest
         assertTrue(waiting.contains("PushPreviewPayload.waitingGroupText(previewText(text),ownPeerKey,"));
         assertTrue(waiting.contains("wakeGroupMembers(groupIdentifier,ownPeerKey,payload,\"gw:\"+UUID.randomUUID(),"
                                     + "mentionedKeys(text));"));
-        for (final String other : new String[]{"GroupMessageListActivity.java", "MediaSendPreviewHelper.java"})
+        for (final String other : new String[]{"GroupMessageListActivity.java", "MediaSendPreviewHelper.java",
+                                               "GroupWholeSend.java", "GroupWholeMap.java"})
         {
             assertEquals(other, 0, count(code(other), "tox_group_send_message("));
         }

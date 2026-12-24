@@ -131,6 +131,9 @@ public class GroupOwnOldTextsTest
         HelperGroup.group_resend_settle = new GroupResendSettle();
         HelperGroup.group_resend_clock = now::get;
         HelperGroup.group_resend_look = (key, ms) -> looks.add(ms);
+        // KHANDAQ (task 50): the flushes below run on this thread, the main one to Robolectric, where the app sends no
+        // text of a group (GroupWholeSend); these tests are of the queue, not of the thread it runs on.
+        GroupWholeSend.useForTest(null, () -> false, null);
 
         final byte[] chatId = new byte[32];
         Arrays.fill(chatId, (byte) 0x7C);
@@ -153,6 +156,7 @@ public class GroupOwnOldTextsTest
         HelperGroup.group_resend_settle = appSettle;
         HelperGroup.group_resend_clock = appClock;
         HelperGroup.group_resend_look = appLook;
+        GroupWholeSend.useForTest(null, null, null);
         TrifaToxService.orma = null;
         Tox.reset(new byte[32]);
     }

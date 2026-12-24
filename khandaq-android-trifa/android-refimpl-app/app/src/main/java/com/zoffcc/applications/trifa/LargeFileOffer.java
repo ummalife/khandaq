@@ -100,6 +100,18 @@ final class LargeFileOffer
      */
     static void sendNotice(final long groupNum, final String groupId, final String notice)
     {
+        if (groupId == null)
+        {
+            sendNoticeNow(groupNum, null, notice);
+            return;
+        }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours as any other, in the group's lane, so it never goes
+        // between the map of a whole of ours and its last part (GroupWholeSend).
+        GroupWholeSend.inLane(groupId, () -> sendNoticeNow(groupNum, groupId, notice));
+    }
+
+    private static void sendNoticeNow(final long groupNum, final String groupId, final String notice)
+    {
         try
         {
             final long id = MainActivity.tox_group_send_message(groupNum, 0, notice);

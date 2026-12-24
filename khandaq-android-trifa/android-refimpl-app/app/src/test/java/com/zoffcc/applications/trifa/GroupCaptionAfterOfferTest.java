@@ -250,7 +250,10 @@ public class GroupCaptionAfterOfferTest
         final String send = body(preview, "static void sendGroupCaption(final Context context, final String groupId, "
                                           + "final String caption,\n");
         assertTrue(send.contains("captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis())"));
-        assertTrue(send.contains("first_sent_timestamp + j,"));
+        // KHANDAQ (task 50): its parts go in the group's lane, dated as before.
+        assertTrue(send.contains("GroupWholeSend.inLane(groupId, () -> sendCaptionParts(groupId, group_num, trimmed,"
+                                 + " parts,"));
+        assertTrue(body(preview, "private static void sendCaptionParts(").contains("first_sent_timestamp + j,"));
         // The rows written with the batch (inbox #47) take the same dates.
         final String waiting = body(preview, "static List<Long> writeWaitingGroupCaption(");
         assertTrue(waiting.contains("captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis())"));
@@ -277,7 +280,7 @@ public class GroupCaptionAfterOfferTest
         final String pass = body(code("HelperGroup.java"), "private static void flush_pending_group_messages_pass(");
         final int skip = pass.indexOf("GroupCaptionHold.holds(group_identifier, pending_msg.sent_timestamp)");
         assertTrue(skip > 0);
-        final int sent = pass.indexOf("send_group_text_message_resilient(");
+        final int sent = pass.indexOf("GroupWholeSend.send(");
         assertTrue(skip < sent);
         assertTrue(pass.indexOf("GroupCaptionHold.takeWake(", sent) > sent);
 

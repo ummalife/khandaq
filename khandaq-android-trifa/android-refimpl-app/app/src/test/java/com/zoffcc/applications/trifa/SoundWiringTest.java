@@ -104,8 +104,10 @@ public class SoundWiringTest
         assertTrue(send.indexOf("isEditActive()") < sound);
         assertTrue(send.indexOf("if (!ranges.isEmpty())") < sound);
         assertTrue(sound < send.indexOf("GROUP_TEXT_SENDER.execute("));
-        // Its parts go in a loop of their own, after it.
-        assertTrue(sound < send.indexOf("for (int i = 0; i < parts.size(); i++)"));
+        // Its parts go in a loop of their own, after it: the sender's, a message at a time (task 50). A loop of the
+        // same words before the sound puts the parts of the messages together, so the one read is after the sender.
+        final int sender = send.indexOf("GROUP_TEXT_SENDER.execute(");
+        assertTrue(sound < send.indexOf("for (final MessageSplitter.GroupCut message : messages)", sender));
         assertTrue(flat(code("GroupMessageListActivity.java")).contains(
                 "final String pin = HelperLocationMessage.encode(latitude, longitude); final android.content.Context "
                 + "app = getApplicationContext(); " + SENT));

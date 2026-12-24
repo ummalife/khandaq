@@ -919,7 +919,9 @@ public class HelperMessageEdit
         {
             case IN_PLACE:
             {
-                if (utf8(newText) > AirConversationModel.COMPOSE_LIMIT_BYTES)
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): its words held to the 4096 units of a new message,
+                // the markup it keeps not counted; it goes whole or as its parts, as a new one does (GroupWholeSend).
+                if (isGroupInPlaceEditTooLong(newText))
                 {
                     return SaveOutcome.TOO_LONG;
                 }
@@ -1159,6 +1161,16 @@ public class HelperMessageEdit
         {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): whether a text of ours that waits for its group is too long to
+     * change in place: its words hold more than the MAX_EDIT_TEXT_CHARS of a new message, the reply header and the
+     * mention block it keeps not counted. It held the bytes of one message of the group, the markup counted.
+     */
+    static boolean isGroupInPlaceEditTooLong(@Nullable final String newText)
+    {
+        return (newText != null) && (groupEditBody(newText).length() > MAX_EDIT_TEXT_CHARS);
     }
 
     /**

@@ -329,8 +329,12 @@ public class AutoDeleteWiringTest
     public void the_end_of_ours_follows_each_text_file_and_begin_and_waiting_ones_never_go_once_ended()
     {
         has("HelperGroup.java", "if (AutoDeleteGroup.hidden(pending_msg)) { continue; }");
+        // KHANDAQ (task 50): a message that waited takes its row with its first part, and each part after it is a row
+        // of its own, whose end goes as it is stored (AutoDeleteGroup.inserted).
         has("HelperGroup.java", "message_id_tox(fourbytes_of_long_to_hex(message_id)). execute();"
-                                + " AutoDeleteGroup.afterText(group_identifier, pending_msg.id);");
+                                + " AutoDeleteGroup.afterText(group_identifier, row.id);");
+        has("HelperGroup.java", "row_id = insert_into_group_message_db(GroupWholeSend.partRow(row, words,"
+                                + " sent_timestamp, fourbytes_of_long_to_hex(message_id)), true);");
         has("HelperGroup.java", "HelperFileReply.sendToGroup(groupNum, g); AutoDeleteGroup.afterFile(g);");
         before("NgcGroupFileTransfer.java", "HelperFileReply.sendToMember(groupNum, peerId, g);",
                "AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);", 2);

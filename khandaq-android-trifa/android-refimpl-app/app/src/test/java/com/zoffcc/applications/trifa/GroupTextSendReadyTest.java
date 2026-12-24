@@ -202,18 +202,21 @@ public class GroupTextSendReadyTest
         assertTrue(end > pass);
         final String body = helper.substring(pass, end);
 
-        final int id = body.indexOf("message_id_tox(fourbytes_of_long_to_hex(message_id)).");
-        assertTrue(id > 0);
-        final int reread = body.indexOf("orma.selectFromGroupMessage().idEq(pending_msg.id).", id);
+        // KHANDAQ (task 50): each part that went comes back to pending_part_went, the first to the row that waited.
+        final int went = body.indexOf("private static void pending_part_went(");
+        assertTrue(went > 0);
+        // Only for a part that went: a text that still waits keeps its row as it is.
+        final int waits = body.indexOf("if (!HelperFriend.is_group_text_send_success(message_id))", went);
+        assertTrue(waits > went);
+        final int id = body.indexOf("message_id_tox(fourbytes_of_long_to_hex(message_id)).", waits);
+        assertTrue(id > waits);
+        final int reread = body.indexOf("orma.selectFromGroupMessage().idEq(row_id).", id);
         assertTrue("the row as stored now", reread > id);
         final int row = body.indexOf("update_group_message_in_list(sent.get(0));", reread);
         assertTrue("the open chat redraws it", row > reread);
-        final int list = body.indexOf("HelperFriend.refresh_chat_list_group_row_wrapper(id_lower);", id);
+        final int list = body.indexOf(
+                "HelperFriend.refresh_chat_list_group_row_wrapper(group_identifier.toLowerCase(Locale.ENGLISH));", id);
         assertTrue("the chat list redraws it", list > id);
-        // Only for a text that went: a text that still waits keeps its row as it is.
-        final int waits = body.indexOf("else if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)", id);
-        assertTrue(waits > row);
-        assertTrue(waits > list);
     }
 
     @Test

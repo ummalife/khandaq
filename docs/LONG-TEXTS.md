@@ -260,11 +260,18 @@ vectors):
    1372 bytes, the most a message of the group holds, and 1348 in a topic (docs/DESIGN-group-topics.md 12.2), whose
    block takes 24 of them.
 2. **Parts:** longer: its **map**, the packet `02 6E` (7.3), and right after it its **parts** (7.2), each a message of
-   the group, in their order. Between the map and the last part its author sends no other text to the group.
+   the group, in their order. Between the map and the last part its author sends no other text to the group, a
+   caption or the notice of a large file included.
 
 Each part goes with what every text of the group goes with (`02 51`, `02 69` when it goes more than 10 s after it was
 written, `02 68` under a timer, docs/MESSAGE-TIME-AND-EDITS.md 2.5 and docs/AUTO-DELETE.md 4), but the push wake goes
 once, with the first part. The messages of one text go one after the other.
+
+Every text of ours to a group that goes with no file goes so, whatever sends it: one from the field, a forwarded text,
+the location pin, a caption whose files were all refused; the head of a forwarded one is its header lines. A caption
+that goes with its file goes as before this version, in messages of the group of its own, and is never a whole.
+A client of this version draws the line there: by whether a file goes with the text, not by what sends it. iOS and
+the desktop send no whole yet (docs/PARITY.md, MSG-44).
 
 In a topic every part opens with the topic's block, as every message of a topic does
 (docs/DESIGN-group-topics.md 12.2, rule 2). The block is no part of the message here: the message, its parts, their

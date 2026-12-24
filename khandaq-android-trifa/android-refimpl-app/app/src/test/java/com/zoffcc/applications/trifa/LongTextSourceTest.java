@@ -27,14 +27,19 @@ public class LongTextSourceTest
         final String send = method(activity, "synchronized public void send_message_onclick(View view)");
         assertFalse(send.contains("bytesOver"));
         assertFalse(send.contains("air_compose_bytes_over_group"));
-        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as messages of 4096 characters, each in parts cut as 7.2 says.
-        assertTrue(send.contains("AirGroupModel.textRows(msg, normalized)"));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as messages of 4096 characters, each in parts cut as 7.2 says,
+        // and each in the group's lane as one message of the group or as its parts after their map.
+        assertTrue(send.contains("AirGroupModel.textMessages(msg, normalized)"));
         assertFalse(send.contains("AirGroupModel.textParts("));
         assertTrue(send.contains("GROUP_TEXT_SENDER.execute("));
+        assertTrue(send.contains("GroupWholeSend.send("));
+        assertFalse(send.contains("send_group_text_message_resilient("));
         assertTrue(activity.contains("GROUP_TEXT_SENDER = Executors.newSingleThreadExecutor("));
-        // Waiting for the group, a part takes the parts after it along, so they still go in order.
+        // Waiting for the group, a message whose first part waits waits whole, and the rest of one whose first part
+        // went waits part by part, so they still go in order (GroupWholeSend.waiting).
         final String finish = method(activity, "private void finish_group_text_send(");
-        assertTrue(finish.contains("for (int i = index; i < parts.size(); i++)"));
+        assertTrue(finish.contains("for (final int[] waits : GroupWholeSend.waiting(messages, index))"));
+        assertTrue(finish.contains("m.text = wire.substring(waits[0], waits[1]);"));
         assertFalse(read("AirGroupPanel.java").contains("air_compose_bytes_over_group"));
     }
 

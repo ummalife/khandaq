@@ -9,9 +9,9 @@ import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -32,8 +32,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * they come within 5 s of it). A file stored before the topics stands in General, whatever its id names, and so do
  * its caption and its line, with it. An event is the caption and the line of no file.</li>
  * <li>An event: in the topic that it names.</li>
- * <li>A reply: where the message that it quotes stands, when it is here: the message of the author the head names, found
- * as the quote over the reply finds it (ReplyTargetMatcher.find); else as a text.</li>
+ * <li>A reply: where the message that it quotes stands, when it is here: the one the quote over the reply finds among
+ * the rows of the while of its head (ReplyHeads.targetRowId), a picture by the words of its caption, the rows in the
+ * order they were stored. When that message is private, or nobody confirmed its author, nothing is quoted: as a
+ * text.</li>
  * <li>A text: in the topic of its block, else in General.</li>
  * </ul>
  */
@@ -355,9 +357,10 @@ final class ForumTopicPlaces
         {
             return null;
         }
-        // As the quote over a reply finds its message: dated within ReplyTargetMatcher.SAME_TIME_MS.
+        // As the quote over a reply finds its message: dated within ReplyTargetMatcher.SAME_TIME_MS, and the captions
+        // of the pictures among them, which come up to MediaAlbum.CAPTION_WINDOW_MS after a picture.
         final long from = head.sortTimestampMs - ReplyTargetMatcher.SAME_TIME_MS - 1L;
-        final long to = head.sortTimestampMs + ReplyTargetMatcher.SAME_TIME_MS + 1L;
+        final long to = head.sortTimestampMs + ReplyTargetMatcher.SAME_TIME_MS + MediaAlbum.CAPTION_WINDOW_MS + 1L;
         final GroupMessage quoted = quoted(rows.dated(m.group_identifier, from, to), head);
         if (quoted == null)
         {
@@ -368,31 +371,70 @@ final class ForumTopicPlaces
 
     /**
      * The message among {@code dated} that the head names, as the quote over the reply finds it
-     * (ReplyTargetMatcher.find), among the messages of the author whose key ends in the head's tail that were said to
-     * all and whose author is confirmed (ReplyHeads.targetRowId). A message of another author dated near the quoted one
-     * is not it.
+     * (ReplyHeads.targetRowId, tools/replies target): among the messages dated within ReplyTargetMatcher.SAME_TIME_MS
+     * of its time, of any author and to anybody, by its words, then its author, then its time, a photo or a video by
+     * the words of its caption. Null when that is none, or a private message, or one whose author nobody confirmed:
+     * none of them is quoted to the group.
      */
     @Nullable
     private static GroupMessage quoted(final List<GroupMessage> dated, final MessageReplyHelper.ReplyMeta head)
     {
-        final String tail = (head.senderPubkeyTail == null) ? ""
-                                                            : head.senderPubkeyTail.trim().toUpperCase(Locale.ROOT);
-        if (tail.isEmpty())
+        // In the order this device stored them, as they came (docs/DESIGN-group-topics.md 12.8 rule 33): words stored
+        // before a picture are no caption of it, whatever their times.
+        final List<GroupMessage> stored = new ArrayList<>(dated);
+        Collections.sort(stored, (a, b) -> Long.compare(a.id, b.id));
+        final Map<Long, GroupMessage> captions = captionsOf(stored);
+        final List<ReplyHeads.Near> near = new ArrayList<>(stored.size());
+        for (final GroupMessage row : stored)
         {
-            return null;
-        }
-        final List<GroupMessage> ofTheAuthor = new ArrayList<>(dated.size());
-        final List<ReplyTargetMatcher.Row> rows = new ArrayList<>(dated.size());
-        for (final GroupMessage row : dated)
-        {
-            if ((row.private_message == 0) && ChatCaptionHelper.author_confirmed(row)
-                && tail.equals(MessageReplyHelper.pubkeyTail(row.tox_group_peer_pubkey)))
+            if (ReplyTargetMatcher.distance(row.sent_timestamp, row.rcvd_timestamp, head.sortTimestampMs)
+                <= ReplyTargetMatcher.SAME_TIME_MS)
             {
-                ofTheAuthor.add(row);
-                rows.add(ReplyTargetMatcher.groupRow(row, () -> null));
+                final GroupMessage caption = captions.get(row.id);
+                near.add(ReplyHeads.Near.of(row, ReplyTargetMatcher.groupRow(
+                        row, () -> (caption == null) ? null : caption.text)));
             }
         }
-        final int found = ReplyTargetMatcher.find(rows, head);
-        return (found < 0) ? null : ofTheAuthor.get(found);
+        final long found = ReplyHeads.targetRowId(near, head);
+        return (found < 0L) ? null : rowOf(stored, found);
+    }
+
+    /**
+     * The caption of each photo and video among {@code stored}, in the order this device stored them, by the id of its
+     * row: the caption of its album (MediaAlbum.assemble), else the text stored right after it that draws as its
+     * caption (ChatCaptionHelper.draws_as_group_caption). A picture says the words of its caption as the caption's row
+     * holds them (tools/replies words_of), and nothing of the line of its forward.
+     */
+    private static Map<Long, GroupMessage> captionsOf(final List<GroupMessage> stored)
+    {
+        final long now = System.currentTimeMillis();
+        final List<MediaAlbum.Row> items = new ArrayList<>(stored.size());
+        for (final GroupMessage row : stored)
+        {
+            items.add(MediaAlbumUi.rowOf(row, now));
+        }
+        final MediaAlbum.Assembly albums = MediaAlbum.assemble(false, now, items);
+        final Map<Long, GroupMessage> captions = new HashMap<>();
+        for (final MediaAlbum.Grid grid : albums.grids)
+        {
+            final GroupMessage caption = (grid.caption >= 0) ? rowOf(stored, grid.caption) : null;
+            if (caption != null)
+            {
+                for (final long row : grid.rows())
+                {
+                    captions.put(row, caption);
+                }
+            }
+        }
+        for (int at = 0; (at + 1) < stored.size(); at++)
+        {
+            final GroupMessage file = stored.get(at);
+            if ((albums.gridOf(file.id) == null)
+                && ChatCaptionHelper.draws_as_group_caption(MainActivity.context_s, file, stored.get(at + 1)))
+            {
+                captions.put(file.id, stored.get(at + 1));
+            }
+        }
+        return captions;
     }
 }

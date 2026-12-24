@@ -65,6 +65,12 @@ final class AirArrivals {
         }
     }
 
+    /// Whether the row of the message `id` comes in when it next shows (add(id:fromField:delay:)), until it is
+    /// forgotten.
+    func comes(_ id: String) -> Bool {
+        return arriving[id] != nil
+    }
+
     /// The row of the message `id` is about to show in `tableView`.
     func show(_ cell: UITableViewCell, in tableView: UITableView, flipped: Bool, id: @autoclosure () -> String?) {
         let layer = cell.contentView.layer

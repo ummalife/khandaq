@@ -70,13 +70,25 @@ class ChatGroupController: PortraitChatController {
     /// `messages.count` when the table last read its rows: the first list of the log, when it is the one the table
     /// read as the screen loaded, is not read again (handleMessagesChange), as in a person's chat.
     fileprivate var logReadMessageCount: Int?
+    /// KHANDAQ (task 48 D1): the rows that came at the top of the log since it last went on the screen, counted as
+    /// their changes are heard: the frame reads them once (applyLogChanges). Each text that came into a group read the
+    /// whole query of its log again as it was heard, and the frame read it once more to put it on the screen.
+    fileprivate var topArrivals = LogTopArrivals()
+    /// KHANDAQ (task 48 D1): the newest row of the table that stands for itself (isFoldedRow), as the table last read
+    /// its rows or the log last went on the screen: whether the end of the log is in view is told from the table's
+    /// rows, the log not read (isNewestRowShown).
+    fileprivate var newestStandingRow = 0
+    /// KHANDAQ (task 48 D1): how many changes of the log read it as they were heard (handleMessagesChange), and how
+    /// many messages were noted as coming in while the end of the log was in view (arrivals).
+    private(set) var changeReadings = 0
+    private(set) var arrivalsNoted = 0
     /// The log was put on its newest message, the gap under it shown, once its table had a size.
     fileprivate var logOpenedAtItsNewest = false
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
     // updates don't re-scroll the list).
     fileprivate var lastAutoScrolledOutgoingId: String?
     /// The messages that rise into the log as their rows appear.
-    fileprivate let arrivals = AirArrivals()
+    let arrivals = AirArrivals()
     /// KHANDAQ (ideas 1): the "Unread messages" band and the jump to it on open, as in the conversation with
     /// one person (AirUnreadBand); taken in viewDidLoad, before viewWillAppear marks the group read. Read where the
     /// transcript decides which entry closes a run (configureGroupEntry).
@@ -141,7 +153,7 @@ class ChatGroupController: PortraitChatController {
     /// after a load move the log under them, as settleOnNewestRow says of the end); nil once the person moves the log.
     fileprivate var resumeHeld: ResumePlace.Place? = nil
     /// KHANDAQ (inbox #123): the messages of others that came below while the end was not in view, by id.
-    fileprivate var newBelow = Set<String>()
+    fileprivate(set) var newBelow = Set<String>()
     /// KHANDAQ (inbox #123): their count over the down button.
     fileprivate var newBelowBadge: AirCountBadge?
     /// KHANDAQ (inbox #178, design/DESIGN.md "The floating day"): the day of the topmost message over the top of the log
@@ -1625,7 +1637,13 @@ extension ChatGroupController: UITableViewDataSource {
         // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
         searchStepper.setNeedsRefresh()
         logReadMessageCount = messages.count
-        return displayableRowCount()
+        let rows = displayableRowCount()
+        // KHANDAQ (task 48 D1): the rows the table takes now, and the newest of them that stands for itself. A row is
+        // drawn from the managers, and so is a fold told (isFoldedRow): none is told once they went (cellForRowAt).
+        if managersAreThere {
+            rememberNewestStandingRow(of: rows)
+        }
+        return rows
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -1818,7 +1836,20 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     fileprivate var isNewestRowShown: Bool {
-        return tableView.showsNewestRow { isFoldedRow($0) }
+        // KHANDAQ (task 48 D1): told from the table's rows alone (newestStandingRow, taken again as the table reads its
+        // rows anew, at its count of them), the log not read. Read here, a log that a write had moved on ran its whole
+        // query again: at each text that came into a group, as it was heard.
+        return tableView.showsNewestRow { $0 < newestStandingRow }
+    }
+
+    /// KHANDAQ (task 48 D1): the table holds `rows` rows of the log: the newest of them that stands for itself, the
+    /// rows before it folded into the entry under them (an album's items, a caption, the line of a forwarded file).
+    fileprivate func rememberNewestStandingRow(of rows: Int) {
+        var newest = 0
+        while newest < rows - 1, isFoldedRow(newest) {
+            newest += 1
+        }
+        newestStandingRow = newest
     }
 
     /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
@@ -1849,8 +1880,7 @@ extension ChatGroupController: UITableViewDelegate {
         if case .update(_, let deletions, _, _) = change, !deletions.isEmpty {
             logChangesTookADeletion = true
         }
-        noteArrival(change)
-        noteNewBelow(change)
+        noteWhatCame(change)
         // The first list of the log goes on the screen as it is heard: nothing moves yet, and what opens the screen
         // (the band of what was not read, a search) stands on it. So does a message of ours that just came into it:
         // a send answers at once, the log brought down to it.
@@ -1861,7 +1891,7 @@ extension ChatGroupController: UITableViewDelegate {
             applyLogChanges(readAgain: logReadMessageCount != messages.count)
             return
         }
-        if case .update(_, _, let insertions, _) = change, insertions.contains(0), hasOwnMessageToBringDown {
+        if case .update(_, _, let insertions, _) = change, insertions.contains(0), hasOwnMessageToBringDown() {
             applyLogChanges()
             return
         }
@@ -1878,6 +1908,9 @@ extension ChatGroupController: UITableViewDelegate {
     func applyLogChanges(readAgain: Bool = true) {
         logFrame?.invalidate()
         logFrame = nil
+        // KHANDAQ (task 48 D1): the rows that came at the top since the log last went on the screen, read once, before
+        // the table takes them: the end of the log was in view or not as the person saw it.
+        noteTopArrivals()
         // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
         deletedReplyTargets.reset()
         if logChangesTookADeletion {
@@ -1889,6 +1922,9 @@ extension ChatGroupController: UITableViewDelegate {
             tableView?.reloadData()
             logReadings += 1
         }
+        // KHANDAQ (task 48 D1): the rows of the table may be others now, and so may the albums and lines that fold
+        // them, read again without the rows (readAgain false).
+        rememberNewestStandingRow(of: displayableRowCount())
         logApplications += 1
         scrollToNewestIfOwnOutgoing()
         arrivals.moveLog(tableView, flipped: true) { [weak self] row in
@@ -1901,6 +1937,75 @@ extension ChatGroupController: UITableViewDelegate {
         videosAskedFor.heard(submanagerObjects, from: tableView) { bubbleIsOnScreen($0) }
     }
 
+    /// KHANDAQ (task 48 D1): what `change` brought, as it is heard. Rows that only came at the top of the log are
+    /// counted, the log not read: their frame reads them (topArrivals, applyLogChanges). A change that removed rows, or
+    /// brought one at the top with others lower down, or among the rows that wait, is noted at once with them, the log
+    /// read, as before; one lower down than they are leaves them where they are.
+    private func noteWhatCame(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, let deletions, let insertions, _) = change else {
+            return
+        }
+        // Off the screen nothing is noted, as before.
+        guard view.window != nil else {
+            topArrivals = LogTopArrivals()
+            return
+        }
+        if deletions.isEmpty, let run = LogTopArrivals.run(of: insertions) {
+            topArrivals.add(run)
+            return
+        }
+        if deletions.isEmpty, !insertions.contains(where: { $0 < max(1, topArrivals.count) }) {
+            return
+        }
+        let waiting = topArrivals.rows(after: deletions, insertions: insertions)
+        topArrivals = LogTopArrivals()
+        guard !waiting.isEmpty || insertions.contains(0) else {
+            return
+        }
+        changeReadings += 1
+        noteArrived(waiting)
+        noteArrival(change)
+        noteNewBelow(change)
+    }
+
+    /// KHANDAQ (task 48 D1): the rows that came at the top and waited for the frame, read now.
+    private func noteTopArrivals() {
+        guard !topArrivals.isEmpty else {
+            return
+        }
+        let waiting = topArrivals.rows()
+        topArrivals = LogTopArrivals()
+        guard view.window != nil else {
+            return
+        }
+        noteArrived(waiting)
+    }
+
+    /// KHANDAQ (task 48 D1): the rows that came at the top, read where `rows` puts them, as when each was heard: while
+    /// the end of the log is in view the newest each change brought comes in (noteArrival), and while it is not, those
+    /// of others are new below (noteNewBelow).
+    private func noteArrived(_ rows: [LogTopArrivals.Row]) {
+        guard !rows.isEmpty else {
+            return
+        }
+        guard isNewestRowShown else {
+            for row in rows {
+                if let message = messages.object(at: row.index), !message.isOutgoing(), !message.groupSystemMessage,
+                   let id = message.uniqueIdentifier {
+                    newBelow.insert(id)
+                }
+            }
+            updateScrollDownButton()
+            return
+        }
+        for row in rows where row.isNewestOfItsChange {
+            if let message = messages.object(at: row.index), let id = message.uniqueIdentifier {
+                arrivals.add(id: id, fromField: message.isOutgoing())
+                arrivalsNoted += 1
+            }
+        }
+    }
+
     /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.
     private func noteArrival(_ change: ResultsChange<OCTMessageAbstract>) {
         guard case .update(_, _, let insertions, _) = change, insertions.contains(0), view.window != nil, isNewestRowShown,
@@ -1908,10 +2013,19 @@ extension ChatGroupController: UITableViewDelegate {
             return
         }
         arrivals.add(id: id, fromField: newest.isOutgoing())
+        arrivalsNoted += 1
     }
 
     /// The newest message is ours and the log has not been brought down to it yet (scrollToNewestIfOwnOutgoing).
-    private var hasOwnMessageToBringDown: Bool {
+    /// KHANDAQ (task 48 D1): the chat's last message, a link of it and no query, says first whether the newest may be
+    /// ours: the log is read only for one of ours not brought down to yet. A chat that knows no last message is read,
+    /// as before.
+    private func hasOwnMessageToBringDown() -> Bool {
+        if !chat.isInvalidated, let last = chat.lastMessage,
+           !last.isOutgoing() || last.uniqueIdentifier == lastAutoScrolledOutgoingId {
+            return false
+        }
+        changeReadings += 1
         guard let newest = messages.object(at: 0), newest.isOutgoing() else {
             return false
         }
@@ -2999,6 +3113,8 @@ private extension ChatGroupController {
 
         showsSystemMessages = showSystemMessages
         hiddenKeys = hidden
+        // KHANDAQ (task 48 D1): what came at the top is read in the log it came into, before the log is made anew.
+        noteTopArrivals()
         messagesToken?.invalidate()
         messages = ChatGroupController.makeMessagesResults(for: chat,
                                                            submanagerObjects: submanagerObjects,
@@ -3334,6 +3450,62 @@ private final class LogFrameTarget: NSObject {
             return
         }
         screen.applyLogChanges()
+    }
+}
+
+/// KHANDAQ (task 48 D1): the rows that came at the top of a group's log since it last went on the screen, as their
+/// changes told of them, none of them read: the run of rows each change brought, the oldest change first.
+private struct LogTopArrivals {
+    /// A row that came: where it is in the log now, and whether it is the newest its change brought.
+    struct Row {
+        let index: Int
+        let isNewestOfItsChange: Bool
+    }
+
+    private var runs: [Int] = []
+
+    var isEmpty: Bool {
+        return runs.isEmpty
+    }
+
+    /// How many rows came: they are the top of the log, down to the last of them.
+    var count: Int {
+        return runs.reduce(0, +)
+    }
+
+    /// The rows a change brought, when it brought them all at the top of the log and together (0, 1, ... r - 1): r.
+    static func run(of insertions: [Int]) -> Int? {
+        guard !insertions.isEmpty, insertions.sorted() == Array(0 ..< insertions.count) else {
+            return nil
+        }
+        return insertions.count
+    }
+
+    mutating func add(_ run: Int) {
+        runs.append(run)
+    }
+
+    /// The rows that came, the newest first, where a change that removed `deletions` (rows of the log before it) and
+    /// brought `insertions` (rows of the log after it) leaves them; one that it removed is not among them.
+    func rows(after deletions: [Int] = [], insertions: [Int] = []) -> [Row] {
+        let removed = Set(deletions)
+        let brought = insertions.sorted()
+        var rows: [Row] = []
+        var top = 0
+        for run in runs.reversed() {
+            for offset in 0 ..< run where !removed.contains(top + offset) {
+                var index = top + offset - deletions.filter { $0 < top + offset }.count
+                for inserted in brought {
+                    guard inserted <= index else {
+                        break
+                    }
+                    index += 1
+                }
+                rows.append(Row(index: index, isNewestOfItsChange: offset == 0))
+            }
+            top += run
+        }
+        return rows
     }
 }
 

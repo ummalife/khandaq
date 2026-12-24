@@ -8162,7 +8162,7 @@ private func viewerSendAgainButton(in view: UIView) -> UIButton? {
 /// of members joining, each its own write and its own notification, reloaded the log and moved it as many times, and
 /// the screen jumped. Each change here is written with the screen's token left out of its notifications and told to the
 /// screen as its notification tells it (storeNewestQuietly, handleMessagesChange); the frames are counted by a display
-/// link of the test's own.
+/// link of the test's own. KHANDAQ (task 48 D1): what comes at the top of the log is read by its frame alone, once.
 final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead: TimeInterval = 1_800_000_000
     fileprivate var directories: [URL] = []
@@ -8359,6 +8359,184 @@ final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
                        "the log stopped short of your text")
     }
 
+    // MARK: - KHANDAQ (task 48 D1): what comes, read by its frame
+
+    /// Fifty texts of Amina come in one turn of the main loop while the end of the log is in view: none of them reads
+    /// the log as it is heard, and their frame brings each of them in once.
+    func testFiftyTextsInOneTurnAreReadByTheirFrameAlone() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        screen.visibleMessages = 100
+        let table = try XCTUnwrap(screen.tableView)
+        let rows = table.numberOfRows(inSection: 0)
+        let readings = screen.changeReadings
+        let noted = screen.arrivalsNoted
+        let applied = screen.logApplications
+        var ids: [String] = []
+        for index in 1...50 {
+            let text = try textComes("Salam \(index)", of: 7, at: lastRead - 3_600 + TimeInterval(index), in: chat,
+                                     realmManager, screen)
+            ids.append(try XCTUnwrap(text.uniqueIdentifier))
+        }
+        XCTAssertEqual(screen.changeReadings, readings, "a text that came read the log as it was heard")
+        XCTAssertEqual(screen.arrivalsNoted, noted, "a text came in before its frame")
+        waitOnTheState("the texts never went on the screen") { screen.logApplications > applied }
+        XCTAssertEqual(screen.arrivalsNoted, noted + 50, "the frame did not bring each text in once")
+        XCTAssertEqual(ids.filter { !screen.arrivals.comes($0) }.count, 0, "texts that do not come in")
+        XCTAssertEqual(screen.changeReadings, readings, "a text that came read the log as it was heard")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 50, "the log does not hold every text that came")
+    }
+
+    /// Fifty texts of Amina come in one turn while the end of the log is out of sight: none of them reads the log as it
+    /// is heard, and their frame puts each of them new below; none comes in. The end is told from the rows the table
+    /// took last: the newest row that stands for itself was an album's as the group opened, the row of its first item
+    /// under the two others, and it is the newest text once three texts of Yusuf's came.
+    func testFiftyTextsWhileTheEndIsOutOfSightAreNewBelowByTheirFrame() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        try inOneWrite(realmManager) {
+            for line in 1...30 {
+                try store("Line \(line)", at: lastRead - 7_200 + TimeInterval(line * 60), in: chat, realmManager,
+                          peer: 7)
+            }
+        }
+        for (index, id) in plan.itemIds.enumerated() {
+            try storePicture(of: amina, at: lastRead - 3_600 + TimeInterval(index), in: chat, realmManager, id: id)
+        }
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual((0 ..< 3).map { screen.isMergedCaptionRow(storageIndex: $0) }, [true, true, false],
+                       "the album's two newest items are not folded into the row of its first")
+        for index in 1...3 {
+            try textComes("Salam \(index)", of: 8, at: lastRead - 1_800 + TimeInterval(index), in: chat, realmManager,
+                          screen)
+        }
+        screen.applyLogChanges()
+        table.layoutIfNeeded()
+        // Up the log past the newest text, the two before it in sight.
+        let newest = table.rectForRow(at: IndexPath(row: 0, section: 0))
+        table.setContentOffset(CGPoint(x: 0, y: newest.maxY + 1), animated: false)
+        table.layoutIfNeeded()
+        let shown = Set((table.indexPathsForVisibleRows ?? []).map { $0.row })
+        XCTAssertFalse(shown.contains(0), "the newest text is in sight")
+        XCTAssertTrue(shown.isSuperset(of: [1, 2]), "the texts before the newest are out of sight: \(shown.sorted())")
+
+        let readings = screen.changeReadings
+        let noted = screen.arrivalsNoted
+        var ids = Set<String>()
+        for index in 1...50 {
+            let text = try textComes("Salam \(index)", of: 7, at: lastRead - 900 + TimeInterval(index), in: chat,
+                                     realmManager, screen)
+            ids.insert(try XCTUnwrap(text.uniqueIdentifier))
+        }
+        XCTAssertEqual(screen.changeReadings, readings, "a text that came read the log as it was heard")
+        XCTAssertTrue(screen.newBelow.isEmpty, "a text was new below before its frame")
+        screen.applyLogChanges()
+        XCTAssertEqual(screen.newBelow, ids, "the frame did not put each text new below")
+        XCTAssertEqual(screen.arrivalsNoted, noted, "a text came in while the end of the log was out of sight")
+        XCTAssertEqual(screen.changeReadings, readings, "a text that came read the log as it was heard")
+    }
+
+    /// A change that removes a row and brings a text is noted as it is heard, the log read then, as before: the text
+    /// comes in at once. The newest row removed after that, the next text that comes while the end of the log is in
+    /// view comes in at its frame, and is not new below.
+    func testAChangeThatRemovesARowIsReadAsItIsHeard() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        let realm: RLMRealm = realmManager.realm
+        let first = try XCTUnwrap(screen.messages.object(at: 2))
+        XCTAssertEqual(first.messageText?.text, "Line 1")
+        let removed = screen.messages.indexOfObject(first)
+        let readings = screen.changeReadings
+        let noted = screen.arrivalsNoted
+        var came: OCTMessageAbstract?
+        try writeQuietly(screen, realmManager) {
+            realm.delete(first)
+            came = try store("Salam", at: lastRead - 600, in: chat, realmManager, peer: 7)
+            chat.lastMessage = came
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [removed], insertions: [0], modifications: []))
+        let text = try XCTUnwrap(came)
+        XCTAssertEqual(screen.changeReadings, readings + 1,
+                       "the change that removed a row was not read as it was heard")
+        XCTAssertEqual(screen.arrivalsNoted, noted + 1, "the text that came with it waited for its frame")
+        XCTAssertTrue(screen.arrivals.comes(try XCTUnwrap(text.uniqueIdentifier)), "the text does not come in")
+        var applied = screen.logApplications
+        waitOnTheState("the change never went on the screen") { screen.logApplications > applied }
+
+        // The newest row removed: the end of the log is in view as it was, and the next text comes in.
+        try writeQuietly(screen, realmManager) {
+            realm.delete(text)
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [0], insertions: [], modifications: []))
+        applied = screen.logApplications
+        waitOnTheState("the removal never went on the screen") { screen.logApplications > applied }
+        let next = try textComes("Salam from Yusuf", of: 8, at: lastRead - 300, in: chat, realmManager, screen)
+        applied = screen.logApplications
+        waitOnTheState("the text never went on the screen") { screen.logApplications > applied }
+        XCTAssertEqual(screen.arrivalsNoted, noted + 2, "the text after the removal did not come in")
+        XCTAssertTrue(screen.arrivals.comes(try XCTUnwrap(next.uniqueIdentifier)),
+                      "the text after the removal does not come in")
+        XCTAssertTrue(screen.newBelow.isEmpty, "a text that came while the end of the log was in view is new below")
+    }
+
+    /// Three texts of Amina wait for their frame when a change that removes the first line and brings a text of Yusuf's
+    /// comes before it: each of the four comes in once, the three where that change left them, and their frame brings
+    /// none of them in again.
+    func testTextsWaitingForTheirFrameComeInOnceWhenARemovalComesFirst() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        screen.visibleMessages = 100
+        let table = try XCTUnwrap(screen.tableView)
+        let realm: RLMRealm = realmManager.realm
+        let rows = table.numberOfRows(inSection: 0)
+        let noted = screen.arrivalsNoted
+        var texts: [OCTMessageAbstract] = []
+        for index in 1...3 {
+            texts.append(try textComes("Salam \(index)", of: 7, at: lastRead - 3_600 + TimeInterval(index), in: chat,
+                                       realmManager, screen))
+        }
+        let first = try XCTUnwrap(screen.messages.object(at: 5))
+        XCTAssertEqual(first.messageText?.text, "Line 1")
+        let removed = screen.messages.indexOfObject(first)
+        var came: OCTMessageAbstract?
+        try writeQuietly(screen, realmManager) {
+            realm.delete(first)
+            came = try store("Salam from Yusuf", at: lastRead - 1_800, in: chat, realmManager, peer: 8)
+            chat.lastMessage = came
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [removed], insertions: [0], modifications: []))
+        let ids = try (texts + [XCTUnwrap(came)]).map { try XCTUnwrap($0.uniqueIdentifier) }
+        XCTAssertEqual(screen.arrivalsNoted, noted + 4, "the texts did not each come in once")
+        XCTAssertEqual(ids.filter { !screen.arrivals.comes($0) }.count, 0, "texts that do not come in")
+        let applied = screen.logApplications
+        waitOnTheState("the texts never went on the screen") { screen.logApplications > applied }
+        XCTAssertEqual(screen.arrivalsNoted, noted + 4, "the frame brought a text in again")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 3, "the log does not hold the texts that came")
+    }
+
+    /// Your own text, written as objcTox writes one, the chat's last message with it, goes on the log as it is told
+    /// of, with no frame waited for, the log brought down to it: as when the chat knows no last message
+    /// (testYourOwnMessageGoesOnTheScreenAndTheLogDownToItAtOnce).
+    func testYourOwnTextThatIsTheChatsLastMessageGoesOnTheScreenAtOnce() throws {
+        let (chat, realmManager, screen) = try groupWithLines(40)
+        let table = try XCTUnwrap(screen.tableView)
+        // Up the log, away from the newest message (the log is upside down: older is further down its content).
+        table.setContentOffset(CGPoint(x: 0, y: table.contentSize.height / 2), animated: false)
+        table.layoutIfNeeded()
+        XCTAssertFalse(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+        let rows = table.numberOfRows(inSection: 0)
+        let applied = screen.logApplications
+
+        let text = try textComes("On my way", of: 0, at: lastRead - 1, in: chat, realmManager, screen)
+        XCTAssertTrue(text.isOutgoing(), "the text is not yours")
+        XCTAssertEqual(screen.logApplications, applied + 1, "your text waited for a frame")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 1)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.uniqueIdentifier, text.uniqueIdentifier)
+        waitOnTheState("the log did not come down to your text") {
+            table.layoutIfNeeded()
+            return table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false
+        }
+    }
+
     // MARK: - The group
 
     /// The messages of others new below on the screen (fileprivate there), read as the token is (writeQuietly).
@@ -8386,6 +8564,21 @@ final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
         try storeNewestQuietly(screen, "Member \(member) joined", at: lastRead - 300 + TimeInterval(member), in: chat,
                                realmManager, peer: 7, notice: true)
         screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+    }
+
+    /// KHANDAQ (task 48 D1): a text of the member `peer` comes as the newest message, written as objcTox writes one,
+    /// the chat's last message with it, and told to the screen as its notification would.
+    @discardableResult
+    private func textComes(_ words: String, of peer: Int32, at date: TimeInterval, in chat: OCTChat,
+                           _ realmManager: OCTRealmManager,
+                           _ screen: ChatGroupController) throws -> OCTMessageAbstract {
+        var text: OCTMessageAbstract?
+        try writeQuietly(screen, realmManager) {
+            text = try store(words, at: date, in: chat, realmManager, peer: peer)
+            chat.lastMessage = text
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+        return try XCTUnwrap(text)
     }
 
     /// Counts the display's frames from now on.

@@ -12,6 +12,7 @@
 #import "OCTNgcKeyValue.h"
 
 #import <Realm/Realm.h>
+#include <time.h>
 
 const NSUInteger kOCTForumTopicLatestRows = 32;
 const int64_t kOCTForumTopicLatestWithinMs = 6000;
@@ -26,7 +27,13 @@ static const double kOCTFTLatestMs = 9.0e18;
 static id<OCTForumTopicPlacer> sOCTForumTopicPlacer;
 /// The groups this device knows to have topics, by the unique identifier of their chat (task 48).
 static NSMutableSet<NSString *> *sOCTForumTopicKnown;
+/// The groups whose label a write put since the realm manager last looked: the walk of their rows waits for it.
+static NSMutableSet<NSString *> *sOCTForumTopicWalksWanted;
 static NSUInteger sOCTForumTopicQueries;
+static NSUInteger sOCTForumTopicRowsWalked;
+static NSUInteger sOCTForumTopicMostRowsWalked;
+static NSTimeInterval sOCTForumTopicLongestWalkWrite;
+static NSUInteger sOCTForumTopicTimesWritten;
 
 /// A time of a row in ms as a reply carries it (MessageReplyHelper.replyDateMs): 0 for none.
 static int64_t OCTFTMs(NSTimeInterval interval)
@@ -67,26 +74,30 @@ static NSTimeInterval OCTFTOrderTime(OCTMessageAbstract *row)
 }
 
 /// The time `time` of the row `messageId` of the chat `chatId` kept as `ms` says, in the write open now: a record of its
-/// second, none for no time. A record is written only when it changes.
-static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId, OCTForumTopicDatedTime time, int64_t ms)
+/// second, none for no time. A record is written only when it changes: whether it was (added, changed or removed).
+static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId, OCTForumTopicDatedTime time, int64_t ms)
 {
     NSString *key = [OCTForumTopicDated identifierOfMessage:messageId time:time];
     OCTForumTopicDated *held = [OCTForumTopicDated objectInRealm:realm forPrimaryKey:key];
     if (ms <= 0) {
         if (held != nil) {
             [realm deleteObject:held];
+            return YES;
         }
-        return;
+        return NO;
     }
     const int64_t second = OCTFTFloorDiv(ms, 1000);
     if (held != nil) {
+        BOOL changed = NO;
         if (held.second != second) {
             held.second = second;
+            changed = YES;
         }
         if (! [held.chatUniqueIdentifier isEqualToString:chatId]) {
             held.chatUniqueIdentifier = chatId;
+            changed = YES;
         }
-        return;
+        return changed;
     }
     OCTForumTopicDated *dated = [OCTForumTopicDated new];
     dated.uniqueIdentifier = key;
@@ -94,6 +105,7 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     dated.chatUniqueIdentifier = chatId;
     dated.messageUniqueIdentifier = messageId;
     [realm addObject:dated];
+    return YES;
 }
 
 @implementation OCTForumTopicPlaces
@@ -102,6 +114,7 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 {
     if (self == [OCTForumTopicPlaces class]) {
         sOCTForumTopicKnown = [NSMutableSet new];
+        sOCTForumTopicWalksWanted = [NSMutableSet new];
     }
 }
 
@@ -130,6 +143,10 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 {
     @synchronized(self) {
         sOCTForumTopicQueries = 0;
+        sOCTForumTopicRowsWalked = 0;
+        sOCTForumTopicMostRowsWalked = 0;
+        sOCTForumTopicLongestWalkWrite = 0;
+        sOCTForumTopicTimesWritten = 0;
     }
 }
 
@@ -143,41 +160,167 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 
 #pragma mark - The walk of the rows stored before a label
 
-// Red (GRP-16, task 48): the walk is not here yet; the label keeps the times of the rows stored before in its write.
-
 + (NSUInteger)rowsWalked
 {
-    return 0;
+    @synchronized(self) {
+        return sOCTForumTopicRowsWalked;
+    }
 }
 
 + (NSUInteger)mostRowsWalkedInOneWrite
 {
-    return 0;
+    @synchronized(self) {
+        return sOCTForumTopicMostRowsWalked;
+    }
 }
 
 + (NSTimeInterval)longestWalkWrite
 {
-    return 0;
+    @synchronized(self) {
+        return sOCTForumTopicLongestWalkWrite;
+    }
 }
 
 + (NSUInteger)timesWritten
 {
-    return 0;
+    @synchronized(self) {
+        return sOCTForumTopicTimesWritten;
+    }
+}
+
+/// `count` times of rows written, as the tests count them.
++ (void)countTimesWritten:(NSUInteger)count
+{
+    if (count == 0) {
+        return;
+    }
+    @synchronized(self) {
+        sOCTForumTopicTimesWritten += count;
+    }
+}
+
+/// The records of the walks that wait in `realm`, each of a group whose label was put after rows of it were stored.
++ (RLMResults<OCTNgcKeyValue *> *)waitingWalksInRealm:(RLMRealm *)realm
+{
+    return [OCTNgcKeyValue objectsInRealm:realm where:@"uniqueIdentifier BEGINSWITH %@", kOCTForumTopicWalkPrefix];
+}
+
+/// The record of the walk of the rows of the chat `chatId`, nil when none waits.
++ (nullable OCTNgcKeyValue *)walkOfChat:(NSString *)chatId realm:(RLMRealm *)realm
+{
+    return [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:[kOCTForumTopicWalkPrefix stringByAppendingString:chatId]];
 }
 
 + (BOOL)walksWaitInRealm:(RLMRealm *)realm
 {
-    return NO;
+    return realm != nil && [self waitingWalksInRealm:realm].count > 0;
 }
 
 + (BOOL)takeWalkWantedOfChat:(NSString *)chatUniqueIdentifier
 {
-    return NO;
+    if (chatUniqueIdentifier.length == 0) {
+        return NO;
+    }
+    @synchronized(self) {
+        if (! [sOCTForumTopicWalksWanted containsObject:chatUniqueIdentifier]) {
+            return NO;
+        }
+        [sOCTForumTopicWalksWanted removeObject:chatUniqueIdentifier];
+        return YES;
+    }
+}
+
+/// The walk of the rows of the chat `chatId` stored until now asked for, in the write open now: its record, from the
+/// first row, unless one waits already. The realm manager starts it once the write is in.
++ (void)askWalkOfChat:(NSString *)chatId realm:(RLMRealm *)realm
+{
+    if ([self walkOfChat:chatId realm:realm] == nil) {
+        OCTNgcKeyValue *walk = [OCTNgcKeyValue new];
+        walk.uniqueIdentifier = [kOCTForumTopicWalkPrefix stringByAppendingString:chatId];
+        walk.value = @"0|";
+        [realm addObject:walk];
+    }
+    @synchronized(self) {
+        [sOCTForumTopicWalksWanted addObject:chatId];
+    }
+}
+
+/// Where the walk of `rows`, `count` of them in the order of the profile's table, goes on, as its record says ("<rows
+/// walked>|<the id of the last one>"): after the last row it walked, found again by its id when rows before it came or
+/// went; from the first row when that row went too.
++ (NSUInteger)walkOfRows:(RLMResults<OCTMessageAbstract *> *)rows
+                   count:(NSUInteger)count
+              goesOnFrom:(NSString *)value
+                   realm:(RLMRealm *)realm
+{
+    NSArray<NSString *> *parts = [value componentsSeparatedByString:@"|"];
+    const long long walked = parts.count == 2 ? parts.firstObject.longLongValue : 0;
+    NSString *lastId = parts.count == 2 ? parts.lastObject : nil;
+    if (walked <= 0 || lastId.length == 0) {
+        return 0;
+    }
+    if ((unsigned long long)walked <= count && [rows[(NSUInteger)walked - 1].uniqueIdentifier isEqualToString:lastId]) {
+        return (NSUInteger)walked;
+    }
+    OCTMessageAbstract *last = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:lastId];
+    const NSUInteger index = last != nil ? [rows indexOfObject:last] : NSNotFound;
+    return index != NSNotFound ? index + 1 : 0;
 }
 
 + (BOOL)keepTimesOfWaitingRowsInRealm:(RLMRealm *)realm
 {
-    return NO;
+    if (realm == nil || realm.inWriteTransaction) {
+        return NO;
+    }
+    BOOL more = NO;
+    @autoreleasepool {
+        const uint64_t began = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+        [realm beginWriteTransaction];
+        OCTNgcKeyValue *walk = [self waitingWalksInRealm:realm].firstObject;
+        if (walk == nil) {
+            [realm cancelWriteTransaction];
+            return NO;
+        }
+        NSString *chatId = [walk.uniqueIdentifier substringFromIndex:kOCTForumTopicWalkPrefix.length];
+        RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:realm
+                                                                              where:@"chatUniqueIdentifier == %@ "
+                                                                                    @"AND groupSystemMessage == NO",
+                                                                                    chatId];
+        const NSUInteger count = rows.count;
+        const NSUInteger from = MIN(count, [self walkOfRows:rows count:count goesOnFrom:walk.value realm:realm]);
+        const NSUInteger end = MIN(count, from + kOCTForumTopicRowsPerWalk);
+        // The rows of this write, taken before any of it is written.
+        NSMutableArray<OCTMessageAbstract *> *batch = [NSMutableArray arrayWithCapacity:end - from];
+        for (NSUInteger index = from; index < end; index++) {
+            [batch addObject:rows[index]];
+        }
+        NSUInteger written = 0;
+        for (OCTMessageAbstract *row in batch) {
+            written += [self keepTimesOfRow:row chat:chatId realm:realm];
+        }
+        if (end >= count) {
+            [realm deleteObject:walk];
+        }
+        else {
+            walk.value = [NSString stringWithFormat:@"%lu|%@", (unsigned long)end, batch.lastObject.uniqueIdentifier];
+        }
+        more = [self waitingWalksInRealm:realm].count > 0;
+        NSError *error = nil;
+        if (! [realm commitWriteTransaction:&error]) {
+            if (realm.inWriteTransaction) {
+                [realm cancelWriteTransaction];
+            }
+            return NO;
+        }
+        const NSTimeInterval took = (NSTimeInterval)(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - began) / 1e9;
+        @synchronized(self) {
+            sOCTForumTopicRowsWalked += batch.count;
+            sOCTForumTopicMostRowsWalked = MAX(sOCTForumTopicMostRowsWalked, batch.count);
+            sOCTForumTopicLongestWalkWrite = MAX(sOCTForumTopicLongestWalkWrite, took);
+            sOCTForumTopicTimesWritten += written;
+        }
+    }
+    return more;
 }
 
 + (NSString *)labelKeyOfChat:(OCTChat *)chat
@@ -220,6 +363,7 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 {
     @synchronized(self) {
         [sOCTForumTopicKnown removeAllObjects];
+        [sOCTForumTopicWalksWanted removeAllObjects];
     }
 }
 
@@ -253,7 +397,7 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
         [self labelChat:chat realm:realm];
     }
     // A private message too: the quote over a reply finds it first, and that reply stands as a text.
-    [self keepTimesOfRow:row chat:chatId realm:realm];
+    [self countTimesWritten:[self keepTimesOfRow:row chat:chatId realm:realm]];
     if (row.groupPrivateMessage) {
         return nil;
     }
@@ -307,30 +451,26 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 }
 
 /// The group of `chat` known to have topics from now on, in the write open now: its label among the profile's values,
-/// and the times of its rows stored before, once.
+/// and the walk of its rows stored before asked for, which keeps their times in writes of its own (task 48). A label
+/// that names the chat already asked for it as it was put.
 + (void)labelChat:(OCTChat *)chat realm:(RLMRealm *)realm
 {
     NSString *chatId = chat.uniqueIdentifier;
     NSString *key = [self labelKeyOfChat:chat];
-    if (key != nil) {
-        OCTNgcKeyValue *label = [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:key];
-        if (label == nil) {
-            label = [OCTNgcKeyValue new];
-            label.uniqueIdentifier = key;
-            label.value = chatId;
-            [realm addObject:label];
-        }
-        else if (! [label.value isEqualToString:chatId]) {
-            // The group came back as another chat: its label names the chat of now.
-            label.value = chatId;
-        }
+    OCTNgcKeyValue *label = key != nil ? [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:key] : nil;
+    const BOOL labelled = label != nil && [label.value isEqualToString:chatId];
+    if (key != nil && label == nil) {
+        label = [OCTNgcKeyValue new];
+        label.uniqueIdentifier = key;
+        label.value = chatId;
+        [realm addObject:label];
     }
-    [self countQuery];
-    RLMResults *before = [OCTMessageAbstract objectsInRealm:realm
-                                                      where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
-                                                      chatId];
-    for (OCTMessageAbstract *row in before) {
-        [self keepTimesOfRow:row chat:chatId realm:realm];
+    else if (label != nil && ! labelled) {
+        // The group came back as another chat: its label names the chat of now.
+        label.value = chatId;
+    }
+    if (! labelled) {
+        [self askWalkOfChat:chatId realm:realm];
     }
     @synchronized(self) {
         [sOCTForumTopicKnown addObject:chatId];
@@ -365,16 +505,19 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 
 #pragma mark - The times kept
 
-/// The times of `row` kept as they stand now, in the write open now: when it was stored here, sent and received.
-+ (void)keepTimesOfRow:(OCTMessageAbstract *)row chat:(NSString *)chatId realm:(RLMRealm *)realm
+/// The times of `row` kept as they stand now, in the write open now: when it was stored here, sent and received. The
+/// records written, a time kept already not written again.
++ (NSUInteger)keepTimesOfRow:(OCTMessageAbstract *)row chat:(NSString *)chatId realm:(RLMRealm *)realm
 {
     NSString *messageId = row.uniqueIdentifier;
     if (messageId.length == 0 || chatId.length == 0) {
-        return;
+        return 0;
     }
-    OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeStored, OCTFTMs(row.dateInterval));
-    OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeSent, OCTFTMs(row.tssent));
-    OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeReceived, OCTFTMs(row.tsrcvd));
+    NSUInteger written = 0;
+    written += OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeStored, OCTFTMs(row.dateInterval)) ? 1 : 0;
+    written += OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeSent, OCTFTMs(row.tssent)) ? 1 : 0;
+    written += OCTFTKeepTime(realm, chatId, messageId, OCTForumTopicDatedTimeReceived, OCTFTMs(row.tsrcvd)) ? 1 : 0;
+    return written;
 }
 
 + (void)keepTimesOfRow:(OCTMessageAbstract *)row realm:(RLMRealm *)realm
@@ -386,7 +529,7 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     if (! [self knowsTopicsOfChat:chatId]) {
         return;
     }
-    [self keepTimesOfRow:row chat:chatId realm:realm];
+    [self countTimesWritten:[self keepTimesOfRow:row chat:chatId realm:realm]];
 }
 
 + (void)removeTimesOfMessages:(NSArray<OCTMessageAbstract *> *)messages realm:(RLMRealm *)realm
@@ -421,11 +564,19 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     if (chatId.length == 0 || realm == nil) {
         return;
     }
-    if ([self knowsTopicsOfChat:chatId]) {
+    // The walk of its rows has none left to walk.
+    OCTNgcKeyValue *walk = [self walkOfChat:chatId realm:realm];
+    if ([self knowsTopicsOfChat:chatId] || walk != nil) {
         RLMResults *left = [OCTForumTopicDated objectsInRealm:realm where:@"chatUniqueIdentifier == %@", chatId];
         if (left.count > 0) {
             [realm deleteObjects:left];
         }
+    }
+    if (walk != nil) {
+        [realm deleteObject:walk];
+    }
+    @synchronized(self) {
+        [sOCTForumTopicWalksWanted removeObject:chatId];
     }
     if (! removingLabel) {
         // Rule 21: a history cleared keeps what the group holds of its topics.
@@ -452,26 +603,46 @@ static void OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     }
     const int64_t first = OCTFTFloorDiv(timeMs - withinMs, 1000);
     const int64_t last = OCTFTFloorDiv(timeMs + withinMs, 1000);
-    NSMutableArray<NSNumber *> *seconds = [NSMutableArray new];
-    for (int64_t second = first; second <= last; second++) {
-        [seconds addObject:@(second)];
-    }
     [self countQuery];
-    // By the index of the seconds, of every group: the chat is told apart here, as an index of it would read the rows
-    // through the chat (task 48).
-    RLMResults *dated = [OCTForumTopicDated objectsInRealm:realm where:@"second IN %@", seconds];
-    NSMutableOrderedSet<NSString *> *ids = [NSMutableOrderedSet new];
-    for (OCTForumTopicDated *one in dated) {
-        if ([one.chatUniqueIdentifier isEqualToString:chatUniqueIdentifier]) {
-            [ids addObject:one.messageUniqueIdentifier];
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    if ([self walkOfChat:chatUniqueIdentifier realm:realm] != nil) {
+        // The walk of the group waits (task 48): the times of rows stored before its label may be kept not yet. Its
+        // rows are read through the rows of the group, by the same times, the seconds whole: the record of the walk and
+        // the rows are of the same snapshot.
+        NSNumber *from = @((double)first);
+        NSNumber *to = @((double)(last + 1));
+        RLMResults *near = [OCTMessageAbstract objectsInRealm:realm
+                                                        where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
+                                                              @"AND ((dateInterval >= %@ AND dateInterval < %@) "
+                                                              @"OR (tssent >= %@ AND tssent < %@) "
+                                                              @"OR (tsrcvd >= %@ AND tsrcvd < %@))",
+                                                              chatUniqueIdentifier, from, to, from, to, from, to];
+        for (OCTMessageAbstract *row in near) {
+            if (OCTFTDatedWithin(row, timeMs, withinMs)) {
+                [rows addObject:row];
+            }
         }
     }
-    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
-    for (NSString *messageId in ids) {
-        OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:messageId];
-        // A second is read whole; the while itself is kept to the ms.
-        if (row != nil && ! row.isInvalidated && OCTFTDatedWithin(row, timeMs, withinMs)) {
-            [rows addObject:row];
+    else {
+        NSMutableArray<NSNumber *> *seconds = [NSMutableArray new];
+        for (int64_t second = first; second <= last; second++) {
+            [seconds addObject:@(second)];
+        }
+        // By the index of the seconds, of every group: the chat is told apart here, as an index of it would read the
+        // rows through the chat (task 48).
+        RLMResults *dated = [OCTForumTopicDated objectsInRealm:realm where:@"second IN %@", seconds];
+        NSMutableOrderedSet<NSString *> *ids = [NSMutableOrderedSet new];
+        for (OCTForumTopicDated *one in dated) {
+            if ([one.chatUniqueIdentifier isEqualToString:chatUniqueIdentifier]) {
+                [ids addObject:one.messageUniqueIdentifier];
+            }
+        }
+        for (NSString *messageId in ids) {
+            OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:messageId];
+            // A second is read whole; the while itself is kept to the ms.
+            if (row != nil && ! row.isInvalidated && OCTFTDatedWithin(row, timeMs, withinMs)) {
+                [rows addObject:row];
+            }
         }
     }
     [rows sortUsingComparator:^NSComparisonResult (OCTMessageAbstract *one, OCTMessageAbstract *other) {

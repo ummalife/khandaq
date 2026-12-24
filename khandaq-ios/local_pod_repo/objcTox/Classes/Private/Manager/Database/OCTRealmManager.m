@@ -38,6 +38,10 @@ static const uint64_t kCurrentSchemeVersion = 58; // 58: +OCTMessageAbstract.for
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (GRP-16): marks the queue of a realm manager, whose reads of the profile's values go on at once on it.
 static char kOCTRealmManagerQueueKey;
+/// KHANDAQ (GRP-16, task 48): the queue of the walk of the rows of groups stored before their labels.
+static char kOCTRealmManagerTopicWalkQueueKey;
+/// The pause between two writes of that walk, for the writes of the app.
+static const useconds_t kOCTTopicWalkPauseMicroseconds = 20000;
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
 // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the keys muted in a group, by the chat; its value the
@@ -139,10 +143,23 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     return tssent == 0 || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow;
 }
 
+/// KHANDAQ (GRP-16, task 48): the mark of a walk of the rows of groups stored before their labels, the one thing of the
+/// realm manager that walk holds: set as the realm manager goes, the walk stops before its next write.
+@interface OCTRealmManagerTopicWalk : NSObject
+
+@property (atomic, assign) BOOL stopped;
+
+@end
+
+@implementation OCTRealmManagerTopicWalk
+@end
+
 @interface OCTRealmManager ()
 
 @property (strong, nonatomic) dispatch_queue_t queue;
 @property (strong, nonatomic) RLMRealm *realm;
+@property (strong, nonatomic) dispatch_queue_t topicWalkQueue;
+@property (strong, nonatomic) OCTRealmManagerTopicWalk *topicWalk;
 
 @end
 
@@ -200,6 +217,15 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     // KHANDAQ (GRP-16): the place of a row is put in the write that stores it, on this queue, where the groups of
     // the session read the profile's values (-ngcValueForKey:) to tell whether the author of a row is proved.
     dispatch_queue_set_specific(_queue, &kOCTRealmManagerQueueKey, (__bridge void *)self, NULL);
+    // KHANDAQ (GRP-16, task 48): the walk of the rows of a group stored before its label keeps their times in writes of
+    // its own, on a queue of its own, in a realm of its own for each of them: the main thread, where the realm of the
+    // manager lives, writes on meanwhile.
+    _topicWalkQueue = dispatch_queue_create("OCTRealmManager topic walk",
+                                            dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                                                    QOS_CLASS_USER_INITIATED, 0));
+    dispatch_queue_set_specific(_topicWalkQueue, &kOCTRealmManagerTopicWalkQueueKey, &kOCTRealmManagerTopicWalkQueueKey,
+                                NULL);
+    _topicWalk = [OCTRealmManagerTopicWalk new];
 
     __weak OCTRealmManager *weakSelf = self;
     dispatch_sync(_queue, ^{
@@ -231,6 +257,10 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         // KHANDAQ (GRP-16, task 48): the groups this device knows to have topics, by their labels alone, before a
         // row of the profile is stored.
         [OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];
+        // A walk of the rows stored before a label that the profile left, as the app went, goes on where it stopped.
+        if ([OCTForumTopicPlaces walksWaitInRealm:self->_realm]) {
+            [self keepTopicTimesInBackground];
+        }
     });
 
     // KHANDAQ (crash fix): a few legacy group-file helpers query via RLMObject CLASS methods
@@ -252,6 +282,66 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     [self convertAllCallsToMessages];
 
     return self;
+}
+
+- (void)dealloc
+{
+    // KHANDAQ (GRP-16, task 48): the walk stops before its next write, and the write it may be in ends before the
+    // profile may go. Nothing of the walk waits for this thread, so the wait ends.
+    _topicWalk.stopped = YES;
+    if (_topicWalkQueue != nil && dispatch_get_specific(&kOCTRealmManagerTopicWalkQueueKey) == NULL) {
+        dispatch_sync(_topicWalkQueue, ^{});
+    }
+}
+
+#pragma mark -  The walk of the rows of a group stored before its label
+
+/// KHANDAQ (GRP-16, task 48): the walk of the rows stored before a label, after a write of a row of the group of the
+/// chat `chatId` that put the label of the group.
+- (void)walkTopicTimesIfWantedOfChat:(nullable NSString *)chatId
+{
+    if ([OCTForumTopicPlaces takeWalkWantedOfChat:chatId]) {
+        [self keepTopicTimesInBackground];
+    }
+}
+
+/// The walks that wait in the profile, in the background: the configuration of the profile and the mark of the walk go
+/// to its queue, nothing of the realm of this manager.
+- (void)keepTopicTimesInBackground
+{
+    RLMRealmConfiguration *configuration = self.realm.configuration;
+    OCTRealmManagerTopicWalk *walk = self.topicWalk;
+    if (configuration == nil || walk == nil || walk.stopped) {
+        return;
+    }
+    dispatch_async(self.topicWalkQueue, ^{
+        [OCTRealmManager walkTopicTimesWithConfiguration:configuration walk:walk];
+    });
+}
+
+/// The walks of the rows of groups stored before their labels, one write after another (OCTForumTopicPlaces
+/// keepTimesOfWaitingRowsInRealm:), each in a realm of the profile of its own, let go of after it, with a pause between
+/// two for the writes of the app, until none waits or the walk is stopped. Nothing of the realm manager or of the main
+/// thread is waited for.
++ (void)walkTopicTimesWithConfiguration:(RLMRealmConfiguration *)configuration walk:(OCTRealmManagerTopicWalk *)walk
+{
+    while (! walk.stopped) {
+        BOOL more = NO;
+        @autoreleasepool {
+            NSError *error = nil;
+            RLMRealm *realm = [RLMRealm realmWithConfiguration:configuration error:&error];
+            if (realm == nil) {
+                OCTLogWarn(@"the walk of the rows stored before a label: the profile did not open (%@)", error);
+                return;
+            }
+            more = [OCTForumTopicPlaces keepTimesOfWaitingRowsInRealm:realm];
+            [realm invalidate];
+        }
+        if (! more) {
+            return;
+        }
+        usleep(kOCTTopicWalkPauseMicroseconds);
+    }
 }
 
 #pragma mark -  Public
@@ -520,6 +610,8 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     NSParameterAssert(message);
     NSParameterAssert(chat);
 
+    // KHANDAQ (GRP-16, task 48): the chat of the row, read before the write: a walk its label asks for starts after it.
+    NSString *chatId = chat.isInvalidated ? nil : chat.uniqueIdentifier;
     dispatch_sync(self.queue, ^{
         [self.realm beginWriteTransaction];
 
@@ -527,6 +619,7 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         [self.realm addObject:message];
 
         [self.realm commitWriteTransaction];
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 }
 
@@ -2213,6 +2306,8 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
 
     // KHANDAQ (task 48): the text, its author's key and its chat's last message and time go in one write transaction.
     // A member's text took three (the row, its chat, its key) and ours two, and the chat's readers were told of each.
+    // KHANDAQ (GRP-16, task 48): the chat of the row, read before the write: a walk its label asks for starts after it.
+    NSString *chatId = chat.isInvalidated ? nil : chat.uniqueIdentifier;
     dispatch_sync(self.queue, ^{
         [self.realm beginWriteTransaction];
 
@@ -2226,6 +2321,7 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         }
 
         [self.realm commitWriteTransaction];
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 
     return messageAbstract;

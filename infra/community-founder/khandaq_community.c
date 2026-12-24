@@ -14,7 +14,9 @@
  * And it links its paired admins to their keys in the group (docs/GROUP-MODERATION.md section 10.1,
  * community_links.h): it asks each admin's client, over the connection of the 1:1 chat, which key in the
  * group is theirs by the question of member proof, makes that key a moderator, and keeps the link in
- * admin-keys.txt; it answers the same question about its own key.
+ * admin-keys.txt; it answers the same question about its own key. Over the same connection it gives each admin
+ * its word, once a connection, that it is the founder and they are its admin, and it sets the roles that an
+ * admin asks from the app as a command sets them, answering each (section 10.2, rules 50 and 53).
  *
  * It links the toxcore the iOS client ships (see build.sh), so NGC behaves exactly as it does
  * between the clients, with two changes for the founder: its group is connected as soon as it is
@@ -1621,13 +1623,15 @@ static size_t founder_members(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap)
     return n;
 }
 
-/* Only from links_tick, in the main loop. A role that a link sets is the link's: unlike set_role() below, this
- * does not tell the links. toxcore tells no one of a change it makes itself, so the keeper is told here. */
+/* Only from links_tick, in the main loop: a role that a link sets, and one that an admin asks from the app (rule
+ * 53). Unlike set_role() below, this does not tell the links: a role that a link sets is the link's, and the
+ * links tell themselves of a role asked, which is the founder's own (rule 49). toxcore tells no one of a change
+ * it makes itself, so the keeper is told here. */
 static bool founder_link_role(void *ctx, uint32_t peer_id, int role)
 {
     Tox_Err_Group_Mod_Set_Role err;
     if (!tox_group_mod_set_role(g_tox, g_group, peer_id, (Tox_Group_Role)role, &err)) {
-        log_line("role of a linked key not set: %s", set_role_error(err));
+        log_line("role from the links not set: %s", set_role_error(err));
         return false;
     }
     keeper_role_changed(&g_keeper, peer_id, role);
@@ -2144,8 +2148,9 @@ static void on_friend_connection(Tox *tox, uint32_t fn, Tox_Connection status, v
     }
 }
 
-/* Packet 162 of member proof from an admin's client (community_links.h): an answer to our question, or a
- * question about our own key. Every other lossless packet is of no use to the bot. */
+/* Packet 162 from an admin's client (community_links.h): of member proof, an answer to our question or a
+ * question about our own key; or a role asked from the app, why 07, which the links set from the main loop.
+ * Every other lossless packet is of no use to the bot. */
 static void on_friend_lossless_packet(Tox *tox, uint32_t fn, const uint8_t *data, size_t len, void *ud)
 {
     uint8_t pk[KEY_SIZE];

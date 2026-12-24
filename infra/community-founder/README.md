@@ -37,6 +37,15 @@ It never writes a message in the group.
   `admins.txt` leaves their key the role it has, except a moderator that the link gave, which
   becomes a user when the key is next in the group. The bot answers the same question about its own
   key, at most 30 times a minute to a contact (`community_links.h`, section 10.1 of the contract).
+- **Admins name moderators from the app.** At each connection of the 1:1 chat the bot gives the
+  admin's client its word that it is the founder of the group and they are its admin (packet 162 why
+  `06`), again 3 s later while toxcore does not send it; the app checks it by member proof and then
+  offers Make moderator and Make member in the group's member menu, while the admin is a moderator
+  there. A role that the app asks (why `07`) is set by the bot from its main loop as `/mod` and
+  `/unmod` set one, off `muted.txt` too, and answered with why `08`: done, not in the group now, not
+  allowed, the role is theirs already, toxcore refused, not an admin, or too many asks, past 10 a
+  minute from a contact. Make member of the key of an admin on `admins.txt` is done, as `/unmod` is,
+  and the key is a moderator again at its next join (section 10.2 of the contract, rules 50 and 53).
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in

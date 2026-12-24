@@ -9727,13 +9727,131 @@ public class HelperGroup
         return find_group_message_by_msg_id_hash(groupId, msgIdHash) != null;
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-03): the letters of a file's id whose cases {@link #find_group_message_by_msg_id_hash}
+     * reads apart, at most: a range of the index of the ids for each case, 16 at most.
+     */
+    static final int MSG_ID_HASH_CASED_LETTERS = 4;
+
+    /**
+     * A row of the group whose file has this id, ignoring case; of two, the one stored first. KHANDAQ (task 48,
+     * PWR-03): it read every row of the group to compare their ids (index_group_identifier_on_GroupMessage), at each
+     * BEGIN of a file, at its end, for each file a member who came back is a source of. An id of hex digits is read in
+     * the index of the ids now: a stored id equal to it ignoring case begins with one of the cases of its first
+     * characters, up to its fourth letter and the digits after it (a hex digit equals, ignoring case, only the same
+     * digit in either case), so each case is a range of the index, and the rows of the ranges are compared as before.
+     * An id of anything else is looked up as before, through the whole group.
+     */
     static GroupMessage find_group_message_by_msg_id_hash(final String groupId, final String msgIdHash)
     {
         if ((groupId == null) || (msgIdHash == null) || msgIdHash.isEmpty())
         {
             return null;
         }
+        if (!is_hex_text(msgIdHash))
+        {
+            return find_group_message_by_msg_id_hash_in_group(groupId, msgIdHash);
+        }
 
+        try
+        {
+            GroupMessage found = null;
+            for (final String beginning : msg_id_hash_cased_beginnings(msgIdHash))
+            {
+                final List<GroupMessage> list = orma.selectFromGroupMessage().
+                        group_identifierWithHashEq(groupId.toLowerCase(Locale.ROOT)).
+                        msg_id_hashGe(beginning).
+                        msg_id_hashLt(text_after_beginning(beginning)).
+                        toList();
+                if (list == null)
+                {
+                    continue;
+                }
+                for (final GroupMessage gm : list)
+                {
+                    if ((gm.msg_id_hash != null) && msgIdHash.equalsIgnoreCase(gm.msg_id_hash)
+                        && ((found == null) || (gm.id < found.id)))
+                    {
+                        found = gm;
+                    }
+                }
+            }
+            return found;
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return null;
+    }
+
+    /** Whether {@code text} has hex digits only, of either case. */
+    private static boolean is_hex_text(final String text)
+    {
+        for (int i = 0; i < text.length(); i++)
+        {
+            final char c = text.charAt(i);
+            if (!(((c >= '0') && (c <= '9')) || ((c >= 'a') && (c <= 'f')) || ((c >= 'A') && (c <= 'F'))))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The first characters of a hex id up to its {@link #MSG_ID_HASH_CASED_LETTERS}th letter and the digits after it,
+     * in each case of their letters.
+     */
+    static List<String> msg_id_hash_cased_beginnings(final String hex)
+    {
+        int end = 0;
+        int letters = 0;
+        while (end < hex.length())
+        {
+            if (hex.charAt(end) > '9')
+            {
+                if (letters == MSG_ID_HASH_CASED_LETTERS)
+                {
+                    break;
+                }
+                letters++;
+            }
+            end++;
+        }
+        final char[] lower = hex.substring(0, end).toLowerCase(Locale.ROOT).toCharArray();
+        final List<String> beginnings = new ArrayList<>(1 << letters);
+        for (int cases = 0; cases < (1 << letters); cases++)
+        {
+            final char[] beginning = lower.clone();
+            int letter = 0;
+            for (int i = 0; i < beginning.length; i++)
+            {
+                if (beginning[i] > '9')
+                {
+                    if ((cases & (1 << letter)) != 0)
+                    {
+                        beginning[i] = (char) (beginning[i] - ('a' - 'A'));
+                    }
+                    letter++;
+                }
+            }
+            beginnings.add(new String(beginning));
+        }
+        return beginnings;
+    }
+
+    /** The first text past every text that begins with {@code beginning}: its last character one higher. */
+    private static String text_after_beginning(final String beginning)
+    {
+        final int last = beginning.length() - 1;
+        return beginning.substring(0, last) + (char) (beginning.charAt(last) + 1);
+    }
+
+    /** {@link #find_group_message_by_msg_id_hash} as it was: every row of the group, compared ignoring case. */
+    private static GroupMessage find_group_message_by_msg_id_hash_in_group(final String groupId,
+                                                                           final String msgIdHash)
+    {
         try
         {
             final List<GroupMessage> list = orma.selectFromGroupMessage().

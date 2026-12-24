@@ -2890,6 +2890,36 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the terms of a lookup of a file by its id (HelperGroup.find_group_message_by_msg_id_hash).
+    // It read every row of the group to compare their ids ignoring case; it reads index_msg_id_hash_on_GroupMessage now,
+    // a range of the first characters of the id for each case of their letters: msg_id_hashGe and msg_id_hashLt bound
+    // a range, and the "+" of group_identifierWithHashEq keeps index_group_identifier_on_GroupMessage out of the plan,
+    // which SQLite takes for a group of few rows and after ANALYZE. Its rows are those of group_identifierEq, as for
+    // group_identifierWithIdEq (GroupLookupByKeyTest).
+    public GroupMessage msg_id_hashGe(String msg_id_hash)
+    {
+        this.sql_where = this.sql_where + " and msg_id_hash>=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, msg_id_hash));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage msg_id_hashLt(String msg_id_hash)
+    {
+        this.sql_where = this.sql_where + " and msg_id_hash<?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, msg_id_hash));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage group_identifierWithHashEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage sent_privately_to_tox_group_peer_pubkeyEq(String sent_privately_to_tox_group_peer_pubkey)
     {
         this.sql_where = this.sql_where + " and sent_privately_to_tox_group_peer_pubkey=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

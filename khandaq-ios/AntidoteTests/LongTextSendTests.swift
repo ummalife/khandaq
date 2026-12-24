@@ -20,6 +20,8 @@ final class LongTextSendTests: XCTestCase {
     private let friendKey = String(repeating: "5A", count: 32)
     /// 2964 characters: three chunks of 1024 bytes, or three parts of one Tox message.
     private let longText = String(repeating: "Peace be upon you and the mercy of God. ", count: 74) + "Amen"
+    /// Words of 1800 bytes with no line break and no space, after the header of a reply or a forward.
+    private let unbrokenWords = String(repeating: "\u{613F}\u{4F60}\u{5E73}\u{5B89}\u{3002}", count: 120)
     private var directory: URL?
     private var realmManager: OCTRealmManager?
     private var friend: OCTFriend?
@@ -306,6 +308,42 @@ final class LongTextSendTests: XCTestCase {
         XCTAssertEqual(hash(row), id)
     }
 
+    /// A reply longer than one Tox message to a friend who does not put chunks together: its header, with a long quote,
+    /// rides whole on the first part with the start of the words, and the rest of the words follow it alone.
+    func testTheHeaderOfAReplyRidesWholeOnItsFirstPartToAFriendWhoTakesNoChunks() throws {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = 42
+        meta.senderPubkeyTail = "ab12"
+        meta.sortTimestampMs = 1_800_000_000_000
+        meta.senderName = "Amina bint Abdullah al-Ansariyya al-Madaniyya"
+        // 200 characters of three bytes each: a header of 683 bytes.
+        meta.previewText = String(repeating: "\u{548C}\u{5E73}", count: 100)
+        let reply = MessageReplyHelper.encode(meta, bodyText: unbrokenWords)
+
+        let parts = try partsToAFriendWhoTakesNoChunks(reply)
+
+        let first = MessageReplyHelper.parse(try XCTUnwrap(parts.first))
+        XCTAssertEqual(first.reply?.localMessageId, 42)
+        XCTAssertFalse(first.bodyText.isEmpty, "the header went alone")
+        XCTAssertEqual(first.bodyText + parts.dropFirst().joined(), unbrokenWords)
+        XCTAssertTrue(parts.dropFirst().allSatisfy { MessageReplyHelper.parse($0).reply == nil })
+    }
+
+    /// So do the header lines of a forward.
+    func testTheHeaderLinesOfAForwardRideWholeOnItsFirstPartToAFriendWhoTakesNoChunks() throws {
+        // Two header lines of 320 bytes each.
+        let line = ForwardHeaders.mark + "Forwarded from " + String(repeating: "\u{963F}\u{7C73}\u{5A1C}", count: 33)
+            + "\u{963F}\n"
+        let forward = line + line + unbrokenWords
+
+        let parts = try partsToAFriendWhoTakesNoChunks(forward)
+
+        let first = try XCTUnwrap(ForwardHeaders.parse(try XCTUnwrap(parts.first)))
+        XCTAssertEqual(first.names.count, 2, "the header lines went alone")
+        XCTAssertEqual(first.words + parts.dropFirst().joined(), unbrokenWords)
+        XCTAssertTrue(parts.dropFirst().allSatisfy { ForwardHeaders.parse($0) == nil })
+    }
+
     // MARK: - Helpers
 
     private func makeConversation() throws {
@@ -342,7 +380,7 @@ final class LongTextSendTests: XCTestCase {
         object.setValue(dataSource, forKey: "dataSource")
         let chats = try XCTUnwrap(object as? OCTSubmanagerChats, "OCTSubmanagerChatsImpl sends no chats")
         // As ActiveSessionCoordinator sets it.
-        chats.partsOfLongText = { AirComposeLimit.parts(of: $0) }
+        chats.partsOfLongText = { AirComposeLimit.parts(ofMessage: $0) }
 
         self.realmManager = realmManager
         self.friend = friend
@@ -381,6 +419,17 @@ final class LongTextSendTests: XCTestCase {
             XCTFail("part \(index) was refused: \(String(describing: error))")
         })
         try settle()
+    }
+
+    /// `message`, one message of up to 4096 characters as the composer hands it on, sent to a friend never heard, who
+    /// gets it in parts at once: the words of their rows, more than one, none longer than one Tox message.
+    private func partsToAFriendWhoTakesNoChunks(_ message: String) throws -> [String] {
+        try linkUp(secondsAgo: 30)
+        try send([message])
+        let parts = try texts().compactMap(text)
+        XCTAssertGreaterThan(parts.count, 1)
+        XCTAssertTrue(parts.allSatisfy { $0.utf8.count <= Int(kOCTFriendKeepaliveMessageBytes) })
+        return parts
     }
 
     /// Changes the words of `message`, which never left, where it waits, as the editor of the chat does.

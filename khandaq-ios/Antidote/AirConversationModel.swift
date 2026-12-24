@@ -489,6 +489,22 @@ enum AirComposeLimit {
         return parts(of: body, head: head, maxBytes: maxBytes)
     }
 
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the parts of one Tox message each that a message of up to 4096
+    /// characters goes as to a friend who does not put chunks together (OCTSubmanagerChats.partsOfLongText), the text
+    /// that waited too. The header of a reply, else the header lines of a forward, ride whole on the first part, as the
+    /// composer cut a reply before and as Android cuts both (MessageSplitter.rowRanges): a long quote never leaves the
+    /// header to go alone and the words without it.
+    static func parts(ofMessage text: String) -> [String] {
+        let reply = MessageReplyHelper.parse(text)
+        if reply.reply != nil {
+            return parts(ofComposed: text, body: reply.bodyText)
+        }
+        if let forward = ForwardHeaders.parse(text) {
+            return parts(ofComposed: text, body: forward.words)
+        }
+        return parts(of: text)
+    }
+
     /// `text` in parts of at most `room` bytes, the first of at most `firstRoom`, each trimmed. The first
     /// is empty when not even one character fits in `firstRoom`; empty parts are the caller's to drop.
     private static func split(_ text: Substring, firstRoom: Int, room: Int) -> [String] {
@@ -556,7 +572,7 @@ enum AirComposeLimit {
 /// paragraph, else right after its last sentence, else at its last space in the second half of its room, else between
 /// its last two whole characters. tools/long-texts/build_long_text_vectors.py is the same rule; LongTextVectorsTests
 /// holds the two together. To a person objcTox sends a message longer than one Tox message whole in chunks, or in the
-/// parts of AirComposeLimit.parts(of:); a group keeps AirComposeLimit.
+/// parts of AirComposeLimit.parts(ofMessage:); a group keeps AirComposeLimit.
 enum AirTextLimit {
     static let units = 4096
 

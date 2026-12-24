@@ -240,8 +240,9 @@ class ActiveSessionCoordinator: NSObject {
         // off (in this profile or another) does not leave.
         toxManager.chats.setSendsSeenReceipts(UserDefaultsManager().sendReadReceipts)
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text longer than one Tox message goes to a friend who does not put
-        // chunks together in parts of one Tox message each, cut as before at a line break or a space.
-        toxManager.chats.partsOfLongText = { AirComposeLimit.parts(of: $0) }
+        // chunks together in parts of one Tox message each, cut as before at a line break or a space, the header of a
+        // reply or a forward whole on the first.
+        toxManager.chats.partsOfLongText = { AirComposeLimit.parts(ofMessage: $0) }
 
         // KHANDAQ: ensure the local-only "Saved Messages" chat exists so it's always reachable.
         _ = toxManager.objects.getOrCreateSavedMessagesChat()

@@ -1199,6 +1199,8 @@ public class HelperGroup
         GroupInviteMembers.forgetGroup(group_identifier);
         // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
         OnlineAsks.groupGone(group_identifier);
+        // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
+        forget_group_peer_files_asked_in_group(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -2619,14 +2621,47 @@ public class HelperGroup
         return group_id.toLowerCase(Locale.ENGLISH) + "|" + pubkey.toLowerCase(Locale.ENGLISH);
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-03): how long a member's sightings while it is online (its texts, the reads of the list of
+     * members) do not ask for its files again (touch_group_peer_online_again), on the clock that goes on while the
+     * phone sleeps. Each of them read every file of the member and asked for those not here, through the 15 s of each
+     * file (schedule_auto_retry_group_file_download): a member who writes much cost a read of all its files at each
+     * text. A join asks at once all the same, and a member who left and comes back is asked at once by its first
+     * sighting.
+     */
+    static final long GROUP_PEER_FILES_ASK_WINDOW_MS = 15_000L;
+    /** The members whose 15 s this keeps, at most; past them, those that ended go, else all, and are asked again. */
+    static final int GROUP_PEER_FILES_ASK_WINDOW_MAX = 4096;
+    /** When each member's files were last asked for, by group_peer_seen_key: SystemClock.elapsedRealtime(). */
+    private static final ConcurrentHashMap<String, Long> group_peer_files_asked_ms = new ConcurrentHashMap<>();
+
+    /** A member seen online as it joins the group: its files are asked for at once. */
     static void touch_group_peer_online(final String group_id, final String pubkey)
+    {
+        touch_group_peer_online(group_id, pubkey, false);
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): a member seen online again while it is in the group (its text, a read of the list of
+     * members): its files are asked for once in GROUP_PEER_FILES_ASK_WINDOW_MS of the last time they were.
+     */
+    static void touch_group_peer_online_again(final String group_id, final String pubkey)
+    {
+        touch_group_peer_online(group_id, pubkey, true);
+    }
+
+    private static void touch_group_peer_online(final String group_id, final String pubkey, final boolean again)
     {
         if ((group_id == null) || (pubkey == null))
         {
             return;
         }
-        group_peer_last_online_ms.put(group_peer_seen_key(group_id, pubkey), System.currentTimeMillis());
-        retry_pending_incoming_group_files_for_peer(group_id, pubkey);
+        final String seen_key = group_peer_seen_key(group_id, pubkey);
+        group_peer_last_online_ms.put(seen_key, System.currentTimeMillis());
+        if (group_peer_files_ask_due(seen_key, again, SystemClock.elapsedRealtime()))
+        {
+            retry_pending_incoming_group_files_for_peer(group_id, pubkey);
+        }
         // KHANDAQ (#247): outgoing needed the same trigger and did not have it. A peer coming back
         // only ever revived INCOMING transfers; the outgoing sweep hung off on_group_connected, so a
         // file queued while the group was already connected but the peer absent was never
@@ -2648,6 +2683,58 @@ public class HelperGroup
     private static final ConcurrentHashMap<String, Long> group_last_outgoing_file_sweep_ms =
             new ConcurrentHashMap<>();
 
+    /**
+     * KHANDAQ (task 48, PWR-03): whether a sighting of the member of {@code seen_key} asks for its files now, at
+     * {@code now_ms} (SystemClock.elapsedRealtime()): a join always, a sighting {@code again} once in
+     * GROUP_PEER_FILES_ASK_WINDOW_MS. The member's 15 s start again when it does.
+     */
+    static boolean group_peer_files_ask_due(final String seen_key, final boolean again, final long now_ms)
+    {
+        final Long asked = group_peer_files_asked_ms.get(seen_key);
+        if (again && (asked != null) && (now_ms - asked < GROUP_PEER_FILES_ASK_WINDOW_MS))
+        {
+            return false;
+        }
+        if ((asked == null) && (group_peer_files_asked_ms.size() >= GROUP_PEER_FILES_ASK_WINDOW_MAX))
+        {
+            group_peer_files_asked_ms.values().removeIf(at -> now_ms - at >= GROUP_PEER_FILES_ASK_WINDOW_MS);
+            if (group_peer_files_asked_ms.size() >= GROUP_PEER_FILES_ASK_WINDOW_MAX)
+            {
+                group_peer_files_asked_ms.clear();
+            }
+        }
+        group_peer_files_asked_ms.put(seen_key, now_ms);
+        return true;
+    }
+
+    /** KHANDAQ (task 48, PWR-03): a member that went: its next sighting asks for its files at once. */
+    static void forget_group_peer_files_asked(final String group_identifier, final String pubkey)
+    {
+        if ((group_identifier != null) && (pubkey != null))
+        {
+            group_peer_files_asked_ms.remove(group_peer_seen_key(group_identifier, pubkey));
+        }
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): a group that we left, deleted or joined again: the next sighting of each of its
+     * members asks for their files at once.
+     */
+    static void forget_group_peer_files_asked_in_group(final String group_identifier)
+    {
+        if (group_identifier != null)
+        {
+            final String of_group = group_identifier.toLowerCase(Locale.ENGLISH) + "|";
+            group_peer_files_asked_ms.keySet().removeIf(key -> key.startsWith(of_group));
+        }
+    }
+
+    /** KHANDAQ (task 48, PWR-03): a new session, after a profile switch or a restart of the service in this process. */
+    static void forget_all_group_peer_files_asked()
+    {
+        group_peer_files_asked_ms.clear();
+    }
+
     // KHANDAQ (QA live, F11): the key comes in from the exit callback (take_exiting_group_peer_pubkey). Looked up
     // here by peer id it was always empty, toxcore having dropped the peer already, so a last sighting was never kept.
     static void record_group_peer_last_seen_on_exit(final String group_identifier, final String pubkey)
@@ -2660,6 +2747,8 @@ public class HelperGroup
             }
             final long now = System.currentTimeMillis();
             touch_group_peer_online(group_identifier, pubkey);
+            // KHANDAQ (task 48, PWR-03): it went; when it comes back, its first sighting asks for its files.
+            forget_group_peer_files_asked(group_identifier, pubkey);
             orma.updateGroupPeerDB().group_identifierEq(group_identifier.toLowerCase()).
                     tox_group_peer_pubkeyEq(pubkey).
                     last_update_timestamp(now).
@@ -2906,11 +2995,13 @@ public class HelperGroup
 
         try
         {
+            // KHANDAQ (task 48, PWR-03): through the index of the member's key (GroupMessage.tox_group_peer_pubkeyEq and
+            // the terms beside it), not every file of every group.
             final List<GroupMessage> pending = orma.selectFromGroupMessage().
-                    group_identifierEq(groupId.toLowerCase(Locale.ROOT)).
+                    group_identifierWithKeyEq(groupId.toLowerCase(Locale.ROOT)).
                     tox_group_peer_pubkeyEq(peerPubkey).
-                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                    directionEq(0).
+                    TRIFA_MESSAGE_TYPEWithKeyEq(TRIFA_MSG_FILE.value).
+                    directionWithKeyEq(0).
                     toList();
 
             for (GroupMessage gm : pending)
@@ -3627,7 +3718,8 @@ public class HelperGroup
                             // grace-derived value, or item.online would latch on permanently.
                             if (live_online)
                             {
-                                touch_group_peer_online(group_identifier, pubkey);
+                                // KHANDAQ (task 48, PWR-03): its files once in 15 s (touch_group_peer_online_again).
+                                touch_group_peer_online_again(group_identifier, pubkey);
                             }
                             ensure_group_peer_recorded(group_identifier, group_num, pubkey, raw_name, peer);
                             members.add(item);
@@ -4717,7 +4809,8 @@ public class HelperGroup
                             GroupPeerKeys.remember(group_identifier, peer, pubkey);
                             final String key = pubkey.toLowerCase(Locale.ENGLISH);
                             live_pubkeys.add(key);
-                            touch_group_peer_online(group_identifier, pubkey);
+                            // KHANDAQ (task 48, PWR-03): its files once in 15 s (touch_group_peer_online_again).
+                            touch_group_peer_online_again(group_identifier, pubkey);
                             int role = tox_group_peer_get_role(group_number, peer);
                             if (role < 0)
                             {
@@ -5698,6 +5791,8 @@ public class HelperGroup
         GroupInviteMembers.forgetGroup(group_identifier);
         // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
         OnlineAsks.groupGone(group_identifier);
+        // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
+        forget_group_peer_files_asked_in_group(group_identifier);
         // KHANDAQ (tester 21.11, 8257): deleted for good, the group's own name goes with it.
         set_group_own_name(group_identifier, null);
         // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in it.
@@ -5992,6 +6087,9 @@ public class HelperGroup
                                      final long peerid, final String group_peer_pubkey, int aTox_Group_Role)
     {
         record_group_peer_on_join(group_number, group_identifier, peerid, group_peer_pubkey, aTox_Group_Role);
+        // KHANDAQ (task 48, PWR-03): we are in the group again: the members there before us are asked for their files
+        // at once by the read of the list below.
+        forget_group_peer_files_asked_in_group(group_identifier);
         sync_group_peers_from_tox_to_db(group_number);
         log_group_peer_mesh_diagnostics(group_number, group_identifier, "self_join pid=" + peerid);
     }
@@ -12644,7 +12742,8 @@ public class HelperGroup
     {
         if (!TextUtils.isEmpty(peer_pubkey))
         {
-            touch_group_peer_online(group_identifier, peer_pubkey);
+            // KHANDAQ (task 48, PWR-03): its files once in 15 s of its texts (touch_group_peer_online_again).
+            touch_group_peer_online_again(group_identifier, peer_pubkey);
             // KHANDAQ (inbox #105): a text of a member that is out of the group, public or private: it is in it again.
             if (end_group_departure(group_identifier, peer_pubkey, departed -> departed.liveText(
                     peer_pubkey, System.currentTimeMillis())))

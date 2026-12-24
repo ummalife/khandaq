@@ -81,6 +81,7 @@ public class GroupTextCostTest
         TrifaToxService.orma = null;
         Tox.COUNTED = null;
         Tox.reset(-1L, new byte[32]);
+        HelperGroup.forget_all_group_peer_files_asked();
     }
 
     @Test

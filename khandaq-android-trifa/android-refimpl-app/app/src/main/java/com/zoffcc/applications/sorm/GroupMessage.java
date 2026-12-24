@@ -2920,6 +2920,35 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the terms beside tox_group_peer_pubkeyEq in a lookup of the files a member sent us
+    // (HelperGroup.retry_pending_incoming_group_files_for_peer, at a sighting of the member). SQLite took
+    // index_TRIFA_MESSAGE_TYPE_on_GroupMessage for it, every file of every group, or the group's own index; the "+"
+    // keeps those indexes out of the plan, so the index of the member's key reads the member's rows. The rows are those
+    // of group_identifierEq, TRIFA_MESSAGE_TYPEEq and directionEq, as for the terms beside an id (GroupLookupByKeyTest).
+    public GroupMessage group_identifierWithKeyEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage TRIFA_MESSAGE_TYPEWithKeyEq(int TRIFA_MESSAGE_TYPE)
+    {
+        this.sql_where = this.sql_where + " and +TRIFA_MESSAGE_TYPE=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, TRIFA_MESSAGE_TYPE));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage directionWithKeyEq(int direction)
+    {
+        this.sql_where = this.sql_where + " and +direction=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, direction));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage sent_privately_to_tox_group_peer_pubkeyEq(String sent_privately_to_tox_group_peer_pubkey)
     {
         this.sql_where = this.sql_where + " and sent_privately_to_tox_group_peer_pubkey=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

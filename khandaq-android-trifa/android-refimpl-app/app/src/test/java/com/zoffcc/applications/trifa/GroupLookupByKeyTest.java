@@ -250,6 +250,62 @@ public class GroupLookupByKeyTest
         }
     }
 
+    /**
+     * The terms beside a member's key with "+" (GroupMessage.group_identifierWithKeyEq, TRIFA_MESSAGE_TYPEWithKeyEq,
+     * directionWithKeyEq) give the rows of the plain terms, on stored values of every kind (either case, the empty
+     * text, a number in a text column, a text and a real in an integer column) for the values the app binds (a text
+     * for a text column, an int for an integer column).
+     */
+    @Test
+    public void the_terms_beside_a_members_key_give_the_rows_of_the_plain_terms()
+    {
+        final String key = member(0, 3);
+        final Object[] groups = {G, G.toUpperCase(Locale.ROOT), "", 7};
+        final Object[] numbers = {0, 1, 2, -1, "1", "x", 1.5};
+        final ContentValues required = AppSchemaForTest.required(db, "GroupMessage");
+        for (final Object group : groups)
+        {
+            for (final Object type : numbers)
+            {
+                for (final Object direction : numbers)
+                {
+                    for (final String stored : new String[]{key, key.toLowerCase(Locale.ROOT)})
+                    {
+                        final ContentValues row = new ContentValues(required);
+                        put(row, "group_identifier", group);
+                        put(row, "TRIFA_MESSAGE_TYPE", type);
+                        put(row, "direction", direction);
+                        row.put("tox_group_peer_pubkey", stored);
+                        db.insertOrThrow("GroupMessage", null, row);
+                    }
+                }
+            }
+        }
+        int found = 0;
+        for (final String group : new String[]{G, G.toUpperCase(Locale.ROOT), "", "7"})
+        {
+            for (final String asked : new String[]{key, key.toLowerCase(Locale.ROOT)})
+            {
+                for (final int type : new int[]{0, 1, 2, -1})
+                {
+                    for (final int direction : new int[]{0, 1, 2, -1})
+                    {
+                        final List<Long> plain = ids(TrifaToxService.orma.selectFromGroupMessage().
+                                group_identifierEq(group).tox_group_peer_pubkeyEq(asked).TRIFA_MESSAGE_TYPEEq(type).
+                                directionEq(direction).toList());
+                        final List<Long> plus = ids(TrifaToxService.orma.selectFromGroupMessage().
+                                group_identifierWithKeyEq(group).tox_group_peer_pubkeyEq(asked).
+                                TRIFA_MESSAGE_TYPEWithKeyEq(type).directionWithKeyEq(direction).toList());
+                        assertEquals(group + " " + asked + " " + type + " " + direction, plain, plus);
+                        found += plain.size();
+                    }
+                }
+            }
+        }
+        // Not a test of nothing: rows of each group are found.
+        assertTrue(String.valueOf(found), found >= 4 * 2 * 4 * 2);
+    }
+
     // ---- a private message served as history ----
 
     /**
@@ -437,6 +493,35 @@ public class GroupLookupByKeyTest
             }
         }
         return -1L;
+    }
+
+    /** The ids of {@code rows}, in their order. */
+    private static List<Long> ids(final List<GroupMessage> rows)
+    {
+        final List<Long> ids = new ArrayList<>();
+        for (final GroupMessage row : rows)
+        {
+            ids.add(row.id);
+        }
+        java.util.Collections.sort(ids);
+        return ids;
+    }
+
+    /** {@code value} into {@code column} as its own type: a text, an integer or a real. */
+    private static void put(final ContentValues row, final String column, final Object value)
+    {
+        if (value instanceof Integer)
+        {
+            row.put(column, (Integer) value);
+        }
+        else if (value instanceof Double)
+        {
+            row.put(column, (Double) value);
+        }
+        else
+        {
+            row.put(column, (String) value);
+        }
     }
 
     /** The statements of sorm that read GroupMessage, of those prepared. */

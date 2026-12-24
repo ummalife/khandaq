@@ -251,6 +251,8 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
 // KHANDAQ (0.2.57): seen live, a member's app away for 45 s in the middle of a 40 MB file. The group took two
 // minutes to come back; a minute after the return the transfer dropped the file and its partial bytes, and the
 // card said "41.9 MB left" until the next start of the app. It ends now as that start ends it.
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender is in the group. A member's file whose sender is not in
+// the group waits for them with its part, and is not dropped after a minute of silence.
 - (void)testAGroupFileDroppedBeforeItIsCompleteEndsItsRowStopped
 {
     OCTChat *chat = [self groupChat];
@@ -263,6 +265,12 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     OCMStub([dataSource managerGetRealmManager]).andReturn(self.realmManager);
     OCMStub([dataSource managerGetFileStorage]).andReturn(fileStorage);
     OCMStub([fileStorage pathForDownloadedFilesDirectory]).andReturn(downloads);
+    // Its sender is a member: the tox queue runs what it is given, and toxcore knows the sender's key in the group.
+    OCMStub([tox performSyncBlockOnToxQueue:[OCMArg invokeBlock]]);
+    [OCMStub([tox groupPeerIdForPublicKeyHex:kGroupRealmTestsPeerKeyHex
+                                 groupNumber:kGroupRealmTestsGroupNumber
+                                       error:[OCMArg anyObjectRef]]).andReturn((uint32_t)kGroupRealmTestsPeerId)
+        ignoringNonObjectArgs];
 
     OCTSubmanagerGroupsImpl *submanager = [OCTSubmanagerGroupsImpl new];
     submanager.dataSource = dataSource;

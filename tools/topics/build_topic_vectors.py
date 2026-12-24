@@ -1535,6 +1535,11 @@ def placed_cases():
          lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, private=True),
                     placed_text(2, "A", 2_000, PLACED_OTHER, QA),
                     placed_text(3, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+        ("a-reply-naming-a-member-over-the-same-words-of-another",
+         "The head names A, whose message is not here, and B said the words it quotes at that time in QA: the words "
+         "outrank the author, so the head finds the message of B, and the reply stands in QA with it.",
+         lambda i: [placed_text(1, "B", 0, PLACED_ASKED, QA),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
         ("a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author",
          "A reply to a photo of News quotes the words of its caption, and words of its author the same as those stand "
          "in QA, nearer the time of the photo than the caption: a picture says the words of its caption, so the head "
@@ -1917,6 +1922,7 @@ BY_HAND = {
         "a-reply-whose-message-nobody-confirmed-beside-another-of-its-author": "News QA Lessons",
         "a-reply-naming-nobody-to-a-message-confirmed-here": "News News",
         "a-reply-whose-message-is-private-beside-another-of-its-author": "none QA Lessons",
+        "a-reply-naming-a-member-over-the-same-words-of-another": "QA QA",
         "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author": "QA News News News",
         "the-caption-of-a-photo-stored-before-the-topics": "general general",
         "the-line-of-a-file-stored-before-the-topics": "general general",
@@ -2353,6 +2359,12 @@ def quoted_row_among_the_quoted_alone(one, head):
     return replies.found(one, head, replies.words_of, rows)
 
 
+def quoted_row_of_the_named_author_alone(one, head):
+    rows = [row for row in replies.near(one, head) if head["author"] is None or row["author"] == head["author"]]
+    row = replies.found(one, head, replies.words_of, rows)
+    return row if row and row["confirmed"] and not row.get("private") else None
+
+
 def quoted_row_pictures_say_nothing(one, head):
     row = replies.found(one, head, replies.own_words, replies.near(one, head))
     return row if row and row["confirmed"] and not row.get("private") else None
@@ -2402,6 +2414,8 @@ MUTANTS = [
     ("a reply to a private message", {"quoted_row": quoted_row_private_too}),
     ("a head found among the messages it may quote alone", {"quoted_row": quoted_row_among_the_quoted_alone}),
     ("a head that names nobody quotes nothing", {"quoted_row": quoted_row_named_only}),
+    ("a head found among the messages of the author it names alone",
+     {"quoted_row": quoted_row_of_the_named_author_alone}),
     ("a picture quoted by no words", {"quoted_row": quoted_row_pictures_say_nothing}),
     ("a caption by the topic of its file's id", {"caption_place": caption_place_by_the_id}),
     ("a line by the topic of its file's id", {"line_place": line_place_by_the_id}),

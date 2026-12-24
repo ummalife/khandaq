@@ -3901,6 +3901,45 @@
    }
   },
   {
+   "id": "a-reply-naming-a-member-over-the-same-words-of-another",
+   "says": "The head names A, whose message is not here, and B said the words it quotes at that time in QA: the words outrank the author, so the head finds the message of B, and the reply stands in QA with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "1a8100766f942e6e"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "1a8100766f942e6e",
+     "2": "1a8100766f942e6e"
+    }
+   }
+  },
+  {
    "id": "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author",
    "says": "A reply to a photo of News quotes the words of its caption, and words of its author the same as those stand in QA, nearer the time of the photo than the caption: a picture says the words of its caption, so the head quotes the photo, and the reply stands in News.",
    "log": [

@@ -154,6 +154,36 @@ public class GroupReplyRightTest
         assertFalse(HelperGroup.group_may_reply(GROUP, true));
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §6): a reply stands in the topic of what it quotes, and a topic takes
+     * no text before its block is written (stage 3b, ForumTopicScreenWiringTest): a message of a topic gets no Reply,
+     * in the menu, the Select bar or by a swipe, in its topic or in the feed, so that no reply meant for a topic goes to
+     * General. A message of General gets one as before, and so does a private message, which stands in no topic.
+     */
+    @Test
+    public void a_message_of_a_topic_gets_no_reply_before_a_topic_takes_text() throws Exception
+    {
+        final GroupMessage aminas = chosen(false);
+        role = AirGroupModel.ROLE_USER;
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic("a1b2c3d4e5f60718").execute();
+        assertFalse(HelperReply.canReplyToCurrentSelection());
+        // A place that is no topic's id is General (12.8).
+        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic(ForumTopicRules.GENERAL).execute();
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        final GroupMessage privately = chosen(true);
+        TrifaToxService.orma.updateGroupMessage().idEq(privately.id).forum_topic(ForumTopicRules.NONE).execute();
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        // A swipe asks it too, before it answers privately or starts a reply.
+        final String controller = read("ChatReplyPreviewController.java");
+        final int start = controller.indexOf("static void startReplyToGroupMessage(");
+        final int right = controller.indexOf(
+                "if (!HelperGroup.group_may_reply(message.group_identifier, message.private_message != 0))", start);
+        final int topic = controller.indexOf("if (!ForumTopicPlace.ofTopic(message.forum_topic).writes())", start);
+        assertTrue(start > 0 && right > start && topic > right
+                   && topic < controller.indexOf("answerPrivately(context, message);", start));
+    }
+
     @Test
     public void a_role_toxcore_does_not_say_yet_leaves_reply_offered()
     {

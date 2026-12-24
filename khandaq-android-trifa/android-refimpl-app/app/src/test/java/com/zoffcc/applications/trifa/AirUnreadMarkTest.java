@@ -407,18 +407,28 @@ public class AirUnreadMarkTest
         // KHANDAQ (ANR, 16.12.2026): the open and the resume read it with the log, on the load's worker (read_log):
         // what is unread first, then the one reset; never on the main thread.
         final String read = method(fragment, "LogRead read_log(final boolean unread)");
-        final int capture = read.indexOf("AirUnreadMark.unreadOfGroup(current_group_id)");
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): of the place on screen: General's or a topic's alone, the
+        // group's elsewhere; one reset of the three.
+        final int capture = read.indexOf("AirUnreadMark.unreadOfGroup(current_group_id, current_place)");
         final int reset = read.indexOf("is_new(");
         assertTrue(capture > 0 && reset > capture);
-        assertEquals("one reset", reset, read.lastIndexOf("is_new("));
+        assertEquals("a reset of each kind of place", 3, read.split("is_new\\(", -1).length - 1);
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(read),
+                                   "if(place.kind==ForumTopicPlace.Kind.GENERAL){",
+                                   "is_newUnread().forum_topicIsNull().is_new(false).execute();}",
+                                   "elseif(place.kind==ForumTopicPlace.Kind.TOPIC){",
+                                   "is_newUnread().forum_topicPlainEq(place.topic).is_new(false).execute();}", "else{",
+                                   "is_newUnread().is_new(false).execute();}");
         assertTrue(read.contains("!group_show_only_files"));
         assertFalse(read.contains("group_search_messages_text"));
         assertTrue(method(fragment, "FirstRead<LogRead> read_open_log()").contains("read_log(true)"));
         assertTrue(method(fragment, "public void onResume()").contains("update_all_messages_async(true);"));
         final String created = method(fragment, "public View onCreateView(");
         assertFalse(created.contains("is_new("));
-        assertTrue(created.indexOf("unread_mark.restore(savedInstanceState, current_group_id);")
-                   < created.indexOf("unread_mark.capture(read.unread);"));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the mark of the place on screen, each place its own.
+        final int restored = created.indexOf("unread_mark.restore(savedInstanceState, "
+                                             + "current_place.viewId(current_group_id));");
+        assertTrue(restored > 0 && restored < created.indexOf("unread_mark.capture(read.unread);"));
         assertTrue(created.contains("listingsView.addItemDecoration(unread_mark);"));
         // The group's log read in time is in the adapter in onCreateView: the mark is placed once the adapter has it.
         assertTrue(created.indexOf("unread_mark.place(listingsView, null);") > created.indexOf("listingsView.setAdapter(adapter);"));
@@ -428,7 +438,8 @@ public class AirUnreadMarkTest
         assertTrue(list > shown.indexOf("unread_mark.capture(read.unread);"));
         assertTrue(shown.indexOf("unread_mark.capture(read.unread);") > 0);
         assertTrue(shown.indexOf("unread_mark.place(listingsView, null);") > list);
-        assertTrue(method(fragment, "public void onSaveInstanceState(").contains("unread_mark.save(outState, current_group_id);"));
+        assertTrue(method(fragment, "public void onSaveInstanceState(")
+                           .contains("unread_mark.save(outState, current_place.viewId(current_group_id));"));
     }
 
     @Test

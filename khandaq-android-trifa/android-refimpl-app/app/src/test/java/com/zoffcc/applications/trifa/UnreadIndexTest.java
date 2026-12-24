@@ -545,9 +545,9 @@ public class UnreadIndexTest
     /**
      * The statements of the app's sources that write the term: the two counts of the chat list, the reads of the
      * unread albums and forwarded files, the four counts of the hidden list's read, the count of Saved Messages, the
-     * two read marks of a chat's log, the two reads of a chat's unread from others before them and a group's for a
-     * member hidden, 20 in all; each takes the new index of its table on the term and the chat's id, and sorts
-     * nothing, without statistics and after ANALYZE.
+     * read marks of a chat's log (a person's; a group's, General's and a topic's, GRP-16), the two reads of a chat's
+     * unread from others before them and a group's for a member hidden, 22 in all; each takes the new index of its
+     * table on the term and the chat's id, and sorts nothing, without statistics and after ANALYZE.
      */
     @Test
     public void the_unread_statements_take_the_new_indexes()
@@ -585,14 +585,15 @@ public class UnreadIndexTest
             }
             // Of ChatListUiHelper a person's count and a group's; of MediaAlbumUi and of ForwardLineUi two reads of a
             // person's and two of a group's; of FriendListFragment two counts of a person's and two of a group's; of
-            // FavoritesChatHelper the count of Saved Messages; the read mark of a person's chat and of a group's; of
-            // AirUnreadMark the unread from others of a person's chat and of a group's; of GroupHiddenMembers a group's.
+            // FavoritesChatHelper the count of Saved Messages; the read mark of a person's chat and the three of a
+            // group's (of the group, of General and of a topic, GRP-16); of AirUnreadMark the unread from others of a
+            // person's chat and of a group's; of GroupHiddenMembers a group's.
             assertEquals(files.toString(), Map.of("AirUnreadMark.java", 2, "ChatListUiHelper.java", 2,
                                                   "FavoritesChatHelper.java", 1, "ForwardLineUi.java", 4,
                                                   "FriendListFragment.java", 4, "GroupHiddenMembers.java", 1,
-                                                  "GroupMessageListFragment.java", 1, "MediaAlbumUi.java", 4,
+                                                  "GroupMessageListFragment.java", 3, "MediaAlbumUi.java", 4,
                                                   "MessageListFragment.java", 1), files);
-            assertEquals(20, places);
+            assertEquals(22, places);
         }
     }
 
@@ -625,8 +626,12 @@ public class UnreadIndexTest
     {
         assertEquals(Map.of("MessageListFragment.java", 1), byTheTerm("Message", "UPDATE", SormQueriesForTest.sql(
                 personMark(PERSON, true), "Message", false)));
-        assertEquals(Map.of("GroupMessageListFragment.java", 1), byTheTerm("GroupMessage", "UPDATE",
-                SormQueriesForTest.sql(groupMark(GROUP, true), "GroupMessage", false)));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): and General's and a topic's, the group's with the term of
+        // the place after it, each once; the rows they clear: ForumTopicMigrationTest.
+        final String group = SormQueriesForTest.sql(groupMark(GROUP, true), "GroupMessage", false);
+        assertEquals(Map.of(group, "GroupMessageListFragment.java",
+                            group + " and forum_topic IS NULL ", "GroupMessageListFragment.java",
+                            group + " and +forum_topic=?401 ", "GroupMessageListFragment.java"), marks("GroupMessage"));
         for (final boolean indexed : new boolean[]{true, false})
         {
             final SQLiteDatabase byTerm = everyKindOfRowIn("term-" + indexed + ".db", indexed);
@@ -701,6 +706,20 @@ public class UnreadIndexTest
                 assertEquals(key + how, plain, ids(db, personFromThem(key, true), "Message"));
             }
         }
+    }
+
+    /** The statements of {@code table} in the app's sources that write the term as they mark rows read, their files. */
+    private static Map<String, String> marks(final String table)
+    {
+        final Map<String, String> marks = new TreeMap<>();
+        for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf(table).entrySet())
+        {
+            if (query.getKey().contains(UNREAD) && query.getKey().startsWith("UPDATE"))
+            {
+                marks.put(query.getKey(), query.getValue().replaceAll(":\\d+", ""));
+            }
+        }
+        return marks;
     }
 
     /**

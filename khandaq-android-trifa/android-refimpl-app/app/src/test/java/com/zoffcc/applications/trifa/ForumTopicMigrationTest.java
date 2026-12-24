@@ -44,7 +44,8 @@ import static org.junit.Assert.fail;
  * message a reply quotes (ForumTopicPlaces, as a row is stored) are read by an index of the time, never through every
  * row of the group, without statistics and after ANALYZE, and are the rows of the plain terms with the index and
  * without it; the rows of topics are read by their index alone, and the groups with topics, as a profile opens, by
- * one step of it each; and no other statement of GroupMessage in the app changes its plan with the two indexes.
+ * one step of it each; the newest rows of a topic, as its list shows them, by that index, newest first (GRP-16 12.15);
+ * and no other statement of GroupMessage in the app changes its plan with the two indexes.
  *
  * <p>The SQLite of Android (NATIVE), as UnreadIndexTest: Robolectric's LEGACY one, its default on Windows, may not
  * make every index of the schema.
@@ -59,6 +60,8 @@ public class ForumTopicMigrationTest
     private static final String DATED = "index_dated_on_GroupMessage";
     /** The term of sent_timestampDatedBetween that only index_dated_on_GroupMessage serves, as sorm writes it. */
     private static final String SENT_NEAR = "sent_timestamp + 0 IS NOT NULL";
+    /** KHANDAQ (GRP-16, 12.15): the term of GroupMessage.forum_topicEq, of the one statement the index is for. */
+    private static final String TOPIC_ROWS = " and forum_topic=?";
     private static final String GROUP = String.format(Locale.ROOT, "%064x", 0xA100L);
     private static final Pattern ADD_COLUMN = Pattern.compile("ALTER TABLE (\\w+) ADD COLUMN (\\w+)");
 
@@ -569,6 +572,41 @@ public class ForumTopicMigrationTest
         }
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the newest rows of a topic, that the list of the group's
+     * topics shows (ForumTopicScreens.newestOfTopic), are read by the index of the rows of topics, newest first, never
+     * sorted: the one statement of the app with the plain term of a topic. Without statistics and after ANALYZE.
+     */
+    @Test
+    public void the_newest_rows_of_a_topic_are_read_by_their_index_newest_first()
+    {
+        history();
+        final List<String> topics = new ArrayList<>();
+        String sites = "";
+        for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf("GroupMessage").entrySet())
+        {
+            if (query.getKey().contains(TOPIC_ROWS))
+            {
+                topics.add(query.getKey());
+                sites = query.getValue();
+            }
+        }
+        assertEquals(topics.toString(), 1, topics.size());
+        assertTrue(sites, sites.matches("ForumTopicScreens\\.java:\\d+, ForumTopicScreens\\.java:\\d+"));
+        final String newest = topics.get(0);
+        assertTrue(newest, newest.contains(" order by  sent_timestamp DESC "));
+        for (final boolean analyzed : new boolean[]{false, true})
+        {
+            if (analyzed)
+            {
+                db.execSQL("ANALYZE");
+            }
+            final String plan = AppSchemaForTest.plan(db, newest);
+            assertTrue(analyzed + ": " + plan, plan.matches("SEARCH (TABLE )?GroupMessage USING INDEX " + INDEX
+                                                            + " \\(group_identifier=\\? AND forum_topic=\\?\\)"));
+        }
+    }
+
     @Test
     public void no_other_statement_of_GroupMessage_changes_its_plan_with_the_new_indexes()
     {
@@ -590,6 +628,7 @@ public class ForumTopicMigrationTest
             db.execSQL("DROP INDEX " + DATED);
             final List<String> changed = new ArrayList<>();
             int sentNear = 0;
+            int topicRows = 0;
             int unchanged = 0;
             for (final Map.Entry<String, String> query : queries.entrySet())
             {
@@ -597,6 +636,11 @@ public class ForumTopicMigrationTest
                 if (sql.contains(SENT_NEAR))
                 {
                     sentNear++; // the_rows_near_a_quoted_time_are_read_by_the_time_never_through_the_whole_group
+                    continue;
+                }
+                if (sql.contains(TOPIC_ROWS))
+                {
+                    topicRows++; // the_newest_rows_of_a_topic_are_read_by_their_index_newest_first
                     continue;
                 }
                 final String plan = with.get(sql);
@@ -612,7 +656,8 @@ public class ForumTopicMigrationTest
             assertEquals("analyzed " + analyzed + ", " + changed.size() + " changed:\n" + String.join("\n", changed),
                          0, changed.size());
             assertEquals(1, sentNear);
-            assertEquals(queries.size() - sentNear, unchanged);
+            assertEquals(1, topicRows);
+            assertEquals(queries.size() - sentNear - topicRows, unchanged);
             takeStep(db);
         }
     }

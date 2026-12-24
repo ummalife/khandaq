@@ -218,9 +218,10 @@ public class SelectServiceLineTest
         // With a person: the auto-delete timer's line, as the log draws it (AirTranscript).
         assertInOrder(bare(body(popup, "static boolean openDirect(")), "held.serviceLine=AutoDeleteFriend.isLine(m);",
                       "held.facts=facts(context,");
-        // In a group: a text of the app's own key, as before for Copy Link.
+        // In a group: a text of the app's own key, as before for Copy Link; KHANDAQ (GRP-16, docs/DESIGN-group-topics.md
+        // 12.3): an event of a topic too (GroupMessageLayoutHelper.isServiceLine, AirMessageMenuWiringTest).
         assertInOrder(bare(body(popup, "static boolean openGroup(")),
-                      "held.serviceLine=TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);}",
+                      "held.serviceLine=GroupMessageLayoutHelper.isServiceLine(m);}",
                       "held.facts=facts(context,");
         // The menu leaves Select out for it, and nothing else (AirMessageMenuTest).
         assertTrue(bare(body(popup, "private static AirMessageMenu.Facts facts(")).contains(

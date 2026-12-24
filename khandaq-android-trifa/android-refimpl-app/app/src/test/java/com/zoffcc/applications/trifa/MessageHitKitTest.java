@@ -40,7 +40,9 @@ public class MessageHitKitTest
         assertTrue(row.substring(time, row.indexOf("/>", time)).contains("android:textColor=\"?attr/kqInk2\""));
         // Who wrote it is read with the hits, named as the chat's row names them.
         final String repo = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirRepository.java"));
-        assertTrue(repo.contains("ChatListUiHelper.group_message_author(context,message)));"));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): and the topic it stands in, which a hit opens.
+        assertTrue(repo.contains("ChatListUiHelper.group_message_author(context,message),"
+                                 + "ForumTopicRules.isTopicId(message.forum_topic)?message.forum_topic:null));"));
         assertTrue(repo.contains(".by(item.author));"));
         final String helper = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "ChatListUiHelper.java"));
         assertTrue(helper.contains("finalStringsender=group_message_author(context,message);"

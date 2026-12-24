@@ -118,7 +118,11 @@ public class AirMenuHighlightWiringTest
                     .contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"
                               + "ForwardLineUi.afterBind(line_index,position,holder);"
                               + "AirBubbles.bound" + (name.startsWith("Group") ? "Group" : "Direct")
-                              + "(this,holder.itemView,m,position);menu_highlight.bound(holder,position);return;"));
+                              + "(this,holder.itemView,m,position);"
+                              // KHANDAQ (GRP-16, decision 3): in a group's feed, the title of its topic said first.
+                              + (name.startsWith("Group")
+                                 ? "ForumTopicFeedTitles.spoken(feed_titles,holder.itemView,position);" : "")
+                              + "menu_highlight.bound(holder,position);return;"));
         }
         // Drawn again by that payload, so no picture loads anew.
         assertTrue(bare(body(java("AirMenuHighlightUi.java"), "private void redraw(")).contains(

@@ -4,11 +4,11 @@ Inbox #126 (testers' ideas, 01.12.2026; taken by the owner on 03.12.2026, last i
 one group, as the topics of a Telegram group, each its own conversation. The owner: topics are wanted; first a note on
 how they fit the model of groups and the clients, then the work.
 
-**Status:** the model is decided (§4, §11: way A, 04.12.2026). Next, an addendum with the exact bytes and the shared
-vectors (`tools/topics/`) comes before any client code, as the album tag did (DESIGN-media-albums.md); the clients
-start after the chat list badges of task 19 B (DESIGN-chatlist-badges.md), whose marks a topic carries. **Clients:**
-Android (`khandaq-android-trifa`), iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux).
-**PARITY:** a new row GRP-16 (§10).
+**Status:** the model is decided (§4, §11: way A, 04.12.2026). Its exact bytes and the shared vectors
+(`tools/topics/`) are §12 (24.12.2026), before any client code, as the album tag did (DESIGN-media-albums.md); the
+clients start after the chat list badges of task 19 B (DESIGN-chatlist-badges.md), whose marks a topic carries.
+**Clients:** Android (`khandaq-android-trifa`), iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows,
+Linux). **PARITY:** a new row GRP-16 (§10).
 
 **A word first.** In code "topic" is taken: the NGC topic (`tox_group_set_topic`) is what every client shows as the
 group's name. Here a **topic** is a section of a group, as people say it and as Telegram calls it; in code it is a
@@ -72,22 +72,23 @@ One NGC group, as today. A message of a topic opens with a block of its own:
 before the reply head, the mention block, the forward line and the words; a message of General has none. The id is 8
 random bytes made by whoever opens the topic.
 
-- **Opening, renaming, closing, reopening** a topic is a group text: `[KQ|tc|<id>|<op>|<icon>|<title>]` and on the
-  next line a sentence for older clients in the writer's language ("New topic: «Lessons»"). `op` is `new`, `edit`,
-  `close` or `open`, `icon` one emoji or empty, `title` up to 128 bytes of UTF-8 in base64url (so `]` and `|` in a title
-  break nothing). Being a text, it travels by history sync and signed history like any message.
+- **Opening, renaming, closing, reopening** a topic is a group text: `[KQ|tc|<id>|<op>|<at>|<icon>|<title>]` (§12.3:
+  `at` is when it was made) and on the next line a sentence for older clients in the writer's language ("New topic:
+  «Lessons»"). `op` is `new`, `edit`, `close` or `open`, `icon` one emoji or empty, `title` up to 128 bytes of UTF-8
+  in base64url (so `]` and `|` in a title break nothing). Being a text, it travels by history sync and signed history
+  like any message.
 - **A file in a topic:** the topic goes into the 32-byte file id, as the album tag does (DESIGN-media-albums.md §2.1),
   so it travels wherever the file does, history sync included. A file alone takes a tag of its own (`4B 51 54 01`,
   "KQT", then the topic id, then random bytes); an album item keeps the album tag and carries the topic id in the
-  first 8 of its 16 random bytes, with flags bit 1 set (DESIGN-media-albums.md §2.1: bits 1 to 7 are ignored when read). An album's
-  caption is a text with the block.
-- **The list for a member who joins later:** each founder or moderator online sends the state of every topic to a
-  member who joins, as private custom packets `0x71` (topic id, open or closed, icon, title, when and by whom it was
-  opened), after a random wait of up to 10 s. A member takes `0x71` only from a peer whose role is founder or
-  moderator now, and an `op` text only from an author who is founder or moderator (a live peer by its key, a message of
-  history sync only when signed history confirms its author). A topic event of anyone else does nothing and shows as
-  that member's words.
-- **A message of a topic not known yet** (no event, no `0x71`, no moderator online) stands in a topic "Unnamed" with
+  first 8 of its 16 random bytes, with flags bit 2 set (§12.4: bit 1 has been a forwarded album's since 15.12.2026, and
+  older readers ignore bits 2 to 7). An album's caption is a text with the block.
+- **The list for a member who joins later:** each founder or moderator online sends a member who joins the state of
+  its topics, 5 to 11 s after the join, and the topics themselves to whoever asks for them and to an observer, as
+  private custom packets `02 71` (topic id, open or closed, icon, title, when and by whom it was opened; §12.6,
+  §12.7). A member takes `02 71` only from a peer whose role is founder or moderator now, and an `op` text only from
+  an author who is founder or moderator (a live peer by its key, a message of history sync only when signed history
+  confirms its author). A topic event of anyone else does nothing and shows as that member's words.
+- **A message of a topic not known yet** (no event, no `02 71`, no moderator online) stands in a topic "Unnamed" with
   the tone of its id, until its title comes.
 
 **What an older client shows** (every client since the unknown-markup rule of 12.11.2026, design/DESIGN.md "Unknown
@@ -101,14 +102,15 @@ markup", read on master):
 | a forward | the forward line and the words |
 | a file, an album | the file as a file, the album as an album, in the one feed |
 | a topic event | the sentence ("New topic: «Lessons»") as a text of its writer |
-| `0x71` | nothing (an unknown packet is dropped) |
+| `02 71` | nothing (an unknown packet is dropped) |
 
 Clients older than that rule, and other Tox clients (qTox, TRIfA, aTox), show `[KQ|t|…]` in front of the words, as
 they show the reply head and the mention block today. Nobody loses a message; whoever has no topics reads one feed.
 
 **Cost:** one group, so no new connections; about 24 bytes of 1372 per message; a field per message in each client's
 store (Android a column, a version step; iOS Realm 49; the desktop schema 17); history sync and signed history carry
-the block in the text without a change; per join, at most (topics x moderators online) small packets.
+the block in the text without a change; per join, a state of 43 bytes from each manager online, and the topics only
+to whoever asks for them (§12.7).
 
 ### B. A group per topic
 
@@ -139,7 +141,7 @@ carry a quote of 100 bytes and more.
 | Background work | as today | about N groups |
 | Roles, removal, mutes | the group's, for every topic | per topic, by hand |
 | Joining | nothing new | an invitation per topic in an invite-only group |
-| Protocol | a text block, a file id tag, an album flag, packet `0x71`, a push field | a packet with the keys |
+| Protocol | a text block, a file id tag, an album flag, packet `02 71`, a push field | a packet with the keys |
 | Client work | a field per message, a list of topics, keys per topic | a list of groups under a group, membership kept in step |
 
 Decided: **A** (04.12.2026). It keeps a group one group, which is what toxcore does well, and what an old client loses is the
@@ -176,7 +178,8 @@ quote of a reply in a topic, never a message. B is right only if old clients mus
 - **A private message** to a member in the group feed has no topic: it stands in the private conversation and General.
 - **The NGC topic** (the group's name) is untouched.
 - **Clearing the history** clears every topic; **leaving** leaves them all.
-- **Limits:** 100 topics per group (the list, and the packets of a join); a title of 1 to 128 bytes; one emoji.
+- **Limits:** 100 topics per group (the list, and the packets of a join); a title of 1 to 128 bytes; one emoji, of
+  at most 64 bytes (§12.3, §12.5).
 - **Two moderators open a topic at once:** two ids, two topics; nothing merges them.
 - **A moderator who loses the role:** the topics stay; later events of theirs do nothing.
 
@@ -203,14 +206,14 @@ with `]`, `|` and Arabic, a title too long), the file id tag and the album flag 
 (the bytes, a wrong length, from a member who is not a moderator), which topic a message stands in (a reply, an edit, an
 unknown id), and what an older reader shows (the table of §3, run through each client's reader of today). Glue: a
 history sync between two profiles keeps the topics; a join gets the list from a moderator; the list's row, the topic's
-keys of unread and mute.
+keys of unread and mute. The groups of the vectors are listed in §12.14.
 
 ## 9. Order (A)
 
-The addendum with the bytes and the vectors, agreed before code; then per client, in one commit each: reading (a
-message stands in its topic, the list of topics, the group's row), then writing (the composer, New topic for the
-founder and moderators, `0x71`), then notifications and the push field. Desktop, Android, iOS, or whichever client is
-free first.
+The addendum with the bytes and the vectors, agreed before code (§12, 24.12.2026); then per client, in one commit
+each: reading (a message stands in its topic, the list of topics, the group's row), then writing (the composer, New
+topic for the founder and moderators, `02 71`), then notifications and the push field. Desktop, Android, iOS, or
+whichever client is free first.
 
 ## 10. PARITY
 
@@ -232,3 +235,324 @@ topics opens on. T1 and T3 are the protocol: a change of them after the clients 
 | T2 | Who opens, renames and closes topics | only the founder and the moderators | every member (honoured by honest clients only: anyone could flood the list) |
 | T3 | What older clients show (§3): one feed, a reply in a topic without its quote, a raw block in other Tox clients | accepted | then only B |
 | T4 | A group with topics opens on | its list of topics, with the switch Show as messages | General, with the topics in a strip over the log |
+
+## 12. The addendum: the bytes (24.12.2026)
+
+The wire of way A, before any client code (§9), checked against the moderation of task 51 (docs/GROUP-MODERATION.md,
+version 1). The reference and the cases are `tools/topics/build_topic_vectors.py`, the vectors
+`tools/topics/topic_vectors.json`, which the tests of every client read. Where this section and the vectors disagree,
+the vectors win and this section gets fixed. Where this section and §3 to §6 differ, this section holds. It changes
+three things of §3 (decided on 24.12.2026):
+
+| §3 said | Here | Why |
+|---|---|---|
+| an album item of a topic sets flags bit 1 | bit 2 (12.4) | bit 1 has been a forwarded album's since 15.12.2026 (docs/DESIGN-forward-multi.md 5.1); a forwarded file and a circle carry the topic too |
+| each founder and moderator sends every topic to a member who joins | a state of 43 bytes, and the topics only to whoever asks for them, and to an observer (12.7) | the moderation of task 51 travels so (its Q6): every topic from every manager at every join is up to 100 x 269 bytes per manager, again after each reconnect |
+| `[KQ|tc|<id>|<op>|<icon>|<title>]` | a time `at` after `op` (12.3) | NGC gives a message no time of its writer, so two devices could not agree which of two changes is newer |
+
+### 12.1 Words
+
+- A **topic id** is 8 bytes, never all zero, made at random by whoever opens the topic, and written in a text as 16
+  lowercase hex digits. General has none.
+- A **manager** is what docs/GROUP-MODERATION.md calls one: the founder or a moderator of the group, by the role that
+  toxcore gives at that moment (`tox_group_peer_get_role`, `tox_group_self_get_role`). A peer whose role toxcore does
+  not know yet is none, and a role kept for a key (docs/MEMBERS.md) makes nobody a manager here.
+- A **message of the group** is one of the group's log, not a private message, and a member's **key** is their key
+  in the group (`tox_group_peer_get_public_key`), as docs/GROUP-MODERATION.md says them.
+- **Held**: the topics that this device keeps for the group (12.5).
+- **now**: this device's clock, in Unix seconds.
+
+### 12.2 The block of a message
+
+1. **The block** is `[KQ|t|`, the topic id, `]` and a line feed (U+000A): 24 bytes of ASCII.
+
+   ```
+   [KQ|t|91afa260d5159acd]
+   <the message as it is written today>
+   ```
+2. **Who writes it.** Every message of the group in a topic opens with the block, before all that it carries today:
+   the head of a reply, the mention block, the header lines of a forward, the words. That is a text, a reply, a text
+   with mentions, a forward's text, the caption of a photo or of an album, and the line of a forwarded file.
+   - Each message of a text cut in parts opens with it: it is not part of the head of docs/LONG-TEXTS.md, which stays
+     in the first message only.
+   - Every edit of such a text carries it again, as `0x41` carries the whole text.
+   - A forward writes the block of the topic that it goes into, never the one of the message that it forwards.
+   - Nothing else writes it: a message of General, a private message, an event (12.3), a text outside a group.
+3. **Room.** Its 24 bytes count against the 1372 bytes of a message of the group and the 1300 of an edit.
+4. **Reading.** A text is of a topic when it starts with `[KQ|t|`, then exactly 16 characters of `0123456789abcdef`,
+   not all `0`, then `]`.
+   - The block is those 23 characters and the line feed right after them, when one is there.
+   - The rest is the message as today, read by the rules of today: reply, mentions, forward, unknown markup. A rest
+     that is empty shows the sentence for markup with nothing after it (design/DESIGN.md "Unknown markup").
+   - Anything else is no block, and the text is read whole, as today: an id in capitals, of 15 or 17 digits or all
+     zero, and a block that is not at the very start, after a reply head too.
+5. The block is part of the text: history sync carries it, and the signatures of a text (`02 51` and `02 02`,
+   DESIGN-ngc-signed-history-sync.md section 11) cover it. It is never shown, copied, quoted or searched, nor put into
+   the list of chats, a notification or the `b` of a push preview.
+
+### 12.3 The event
+
+6. **An event** is a text of the group:
+
+   ```
+   [KQ|tc|<id>|<op>|<at>|<icon>|<title64>]
+   <the sentence>
+   ```
+   - `id`: as in the block.
+   - `op`: `new`, `edit`, `close` or `open`, in small letters.
+   - `at`: when it was made, in Unix seconds: 1 to 20 ASCII digits, the first not `0`, below 2^64. Rule 20 says what
+     the writer puts.
+   - `icon`, for `new` and `edit`: empty, or the icon itself, at most 64 bytes in UTF-8. Its code points are neither a
+     control character (Cc) nor U+FFFD, at least one of them is U+0080 or above, and each one below U+0080 is `#`,
+     `*` or `0` to `9` (a keycap). So no `|`, `]` or `[KQ/end]` can be in it.
+   - `title64`, for `new` and `edit`: the title in base64url without padding (RFC 4648 section 5), canonical: the
+     characters that its bytes encode to, and no others. The title is 1 to 128 bytes of valid UTF-8 with no control
+     character (Cc).
+   - For `close` and `open`, `icon` and `title64` are empty.
+   - The sentence is the line of §7 for its `op`, in the writer's language, or in English from a writer in a language
+     other than the four of §7 (docs/APP-LANGUAGES.md, decision 5). It holds the title that the writer holds, for
+     `close` and `open` too (with none, its words for Unnamed topic), with `[KQ/end]` taken out of the title until
+     none is left.
+7. **Reading.** A text is an event when it starts with `[KQ|tc|` and what stands between its `[KQ|` and its first
+   `]` is 6 fields split by `|`, each as rule 6 says. What follows the `]` is not read. Any other text that starts
+   with `[KQ|tc|` is no event, and a text that opens with a block is never one.
+8. **Where it stands.** An event writes no block: it stands in the topic that it names, taken or not (12.8).
+9. **Taking it** (T2): an event is taken only when all of these hold, checked in this order:
+   - it reads (rule 7), and it is a message of the group;
+   - it is the first text of its message, never the text of an edit (`0x41`);
+   - live: toxcore gives its sender the role founder or moderator at that moment;
+   - from the history: its row names its author, so it is not one of the rows that name nobody
+     (DESIGN-ngc-signed-history-sync.md section 13, rule 1), and toxcore gives that author the role founder or
+     moderator at that moment, which needs the author online in the group now;
+   - its `at` is at most `now + 300`, compared unsigned.
+
+   A device reads an event when its message comes, and again when a row of the history that holds it comes to name
+   its author; our own when we send it. To take one twice changes nothing (rule 18).
+10. **What a reader shows.** An event taken is a service line in the reader's language (§7), with the title that it
+    carries (`new`, `edit`) or the title held (`close`, `open`; Unnamed topic with none). An event not taken shows as
+    its writer's words: the sentence, as an older client shows it.
+11. An event takes no edit: an `0x41` that names its message is dropped. To delete its message (its writer, or a
+    manager by docs/GROUP-MODERATION.md) takes the line away and leaves what the event did. A purge does the same.
+
+### 12.4 The files
+
+12. **A file alone** in a topic (a photo, a video, a voice note, a file) takes the topic tag as its id, where
+    DESIGN-media-albums.md 2.2 puts the id of a file:
+
+    | offset | size | field |
+    |---|---|---|
+    | 0 | 3 | magic `4B 51 54` ("KQT") |
+    | 3 | 1 | version `01` |
+    | 4 | 8 | topic id, not all zero |
+    | 12 | 20 | random, made anew for each file |
+13. **A file that has a tag already** keeps it and carries the topic in it; its other bytes stay as its document says:
+    - **an album item** (DESIGN-media-albums.md 2.1): flags bit 2 (`0x04`), and the topic id in bytes 16 to 23, the
+      first 8 of its 16 random bytes;
+    - **a forwarded file** (docs/DESIGN-forward-multi.md 5.1): flags bit 0 (`0x01` of byte 13), and the topic id in
+      bytes 14 to 21;
+    - **a circle** (docs/VIDEO-MESSAGES.md section 3): flags bit 1 (`0x02` of byte 10), and the topic id in bytes 20 to
+      27. Bytes 12 to 19 are its forward id when bit 0 is set, else random.
+14. **Reading.** A file of a group stands in the topic whose id its id carries: in a topic tag (bytes 0 to 3
+    `4B 51 54 01`, the id not all zero), or in a tag that reads as its document says, with the bit of rule 13 set and
+    an id there that is not all zero. Anything else stands in General, a topic tag of another version too. A file
+    outside a group (a person's chat, Saved Messages) has no topic, and a topic tag there is an ordinary id.
+15. **Older clients** read the topic tag as an ordinary id and ignore bit 2 of an album, bit 0 of a forward and bit 1 of
+    a circle, as their documents say: the file is a file, the album an album and the circle a circle, in the one
+    feed.
+
+### 12.5 The topics held, and which is newer
+
+16. **A topic held** has three parts, each known or not:
+    - **opened**: `openedAt`, and the key in the group of whoever opened it;
+    - **named**: `namedAt`, the icon and the title;
+    - **the state**: `stateAt`, and closed or open.
+
+    A part is unknown when its time is 0. A topic held has at least one part known. A state unknown is open, and a
+    name unknown is Unnamed topic.
+17. **What an event sets**, with its `at` and its author's key: `new` all three parts (opened by its author, named,
+    open), `edit` the name, `close` and `open` the state.
+18. **Which is newer**, part by part. A part known beats one unknown; then:
+    - opened: the smaller `openedAt`; at an equal `openedAt`, the smaller key (32 bytes compared unsigned, byte by
+      byte);
+    - named: the greater `namedAt`; at an equal `namedAt`, the greater bytes of `icon length | icon | title length |
+      title`, as in the packet, compared unsigned, byte by byte, a run that begins the other being the smaller. No
+      author is kept for a name, so its bytes decide;
+    - the state: the greater `stateAt`; at an equal `stateAt`, closed.
+
+    Two devices that hold the same parts hold the same topic, in whatever order they came. A close or an open never
+    changes the name, and an edit never changes the state.
+19. **Limits.** A device holds at most **100** topics for a group.
+    - When a topic taken makes 101, one goes: the one with the greatest `openedAt`, an unknown one counted above any,
+      and of two equal, the greater id. That can be the topic just taken: then it is not taken.
+    - A topic that went is as one that never came. A part that changes a topic held leaves the count as it was.
+    - A manager's client offers New topic only while fewer than 100 are held.
+20. **The writer sets `at`** to `max(now, held + 1)`, `held` being the time of the part that its event sets, as this
+    device holds it (0 when unknown): the name for `edit`, the state for `close` and `open`. For `new` it is `now`. So
+    a close made on a clock that is behind is still newer than what this device holds (docs/GROUP-MODERATION.md rule
+    13).
+21. The topics held stand apart from the messages: clearing the history, deleting an event and a purge leave them.
+    Leaving the group forgets them.
+
+### 12.6 The packet `02 71`
+
+A lossless group custom packet of version `0x02`, which every shipped client drops by its version and id
+(docs/GROUP-MODERATION.md section 12). All numbers are big-endian; `magic` is `66 77 88 11 34 35`.
+
+| Packet | Bytes | Layout |
+|---|---|---|
+| `02 71` state or ask | 43 | `magic | 02 | 71 | kind u8 | count u16 | digest (32)` |
+| `02 71` a topic | 77 + i + t | `magic | 02 | 71 | 03 | flags u8 | id (8) | openedAt u64 | opener (32) | namedAt u64 | i u8 | icon (i) | t u8 | title (t) | stateAt u64 | closed u8` |
+
+22. **Kinds.** `01` is **the state**: a manager's count and digest for the group. `02` is **the ask**: a member's own
+    count and digest. `03` is **a topic**. Any other kind is dropped.
+23. **A topic** carries one topic held. Its **record** is its bytes from `id` to `closed`, a part unknown written as
+    zeros; `icon` and `title` are their UTF-8 bytes. `flags` bit 0 (`0x01`) marks the last topic of an answer or of a
+    list (12.7); bits 1 to 7 are sent as 0 and ignored when read.
+24. **A receiver drops**, without a word:
+    - a state or an ask of any length but 43;
+    - a topic shorter than 77 bytes, one whose `i` (its byte 66) is over 64 or whose `t` is over 128, and one whose
+      length is not 77 + i + t;
+    - a topic whose record does not read, checked in this order: its id is all zero; `openedAt` is 0 and the opener is
+      not all zero, or the other way round; `namedAt` is 0 with an icon or a title, or not 0 with a title or an icon
+      that rule 6 would not take; `closed` is over 1, or 1 with `stateAt` 0; all three times are 0.
+25. **The digest** of what a device holds for a group is SHA-256 over the 11 ASCII bytes `KQ topics 1`, then the
+    record of each topic held, in ascending order of their ids. `count` is how many are held, 0 to 100. With none, the
+    digest is SHA-256 over the 11 bytes alone.
+26. **Taking a state or a topic.** Only from a peer whose role toxcore gives as founder or moderator at that moment.
+    A topic is taken when it reads and each time that it holds is at most `now + 300`, compared unsigned; its parts are
+    merged by rule 18, within the limits of rule 19. A device takes the word of the manager that sends it, whoever
+    made it (docs/GROUP-MODERATION.md rule 67).
+27. **Where they go**: to one peer, private and lossless (`tox_group_send_custom_private_packet`). One that comes by
+    the group is read as it is. A member sends only asks, never a state or a topic.
+
+### 12.7 How the list travels
+
+28. **At a change** the event goes to the group as a text, and that is all. Whoever is online takes it; whoever
+    comes later gets it from the history (rule 9) or from a manager (rule 29).
+29. **To a peer that joins.** Each manager that holds at least one topic of the group sends to a peer that joins,
+    **5 + random(0..6) s** after toxcore's peer join, if it is still a manager then and the peer still there:
+    - to an observer, every topic held, as an answer goes and within its limits, as if it had asked (rule 31):
+      toxcore drops what an observer sends, so it cannot ask;
+    - to anyone else, the state.
+
+    "Joins" is as docs/GROUP-MODERATION.md rule 24 says (`tox_callback_group_peer_join`: a member new to the group,
+    one who comes back online, every peer that the manager meets when it comes online itself), and a member that a
+    manager makes member from observer joins too. The wait lets the peer's toxcore learn the sender's role first
+    (docs/GROUP-HIDDEN-LIST.md rule 14).
+30. **The joiner** compares a state with its own count and digest, as docs/GROUP-MODERATION.md rule 25 says.
+    - Equal: nothing.
+    - Different: it asks that manager, private, unless an ask of its own is waiting. An ask waits at most **10 s** for
+      the topic with bit 0.
+    - It asks at most **3** times for each join of its own, one at a time: the managers whose states differ, in the
+      order the states came, each compared with what it holds when its turn comes.
+31. **The answer.** A manager that is asked sends every topic that it holds for the group, in ascending order of their
+    ids, one to a packet, the last with bit 0.
+    - It answers at most one ask of a peer in any **60 s**, and at most **10** asks of a group in any 60 s. An ask past
+      these is dropped, and only an ask answered counts.
+    - It does not answer an ask whose count and digest are its own.
+    - A manager that holds none sends no state and answers no ask.
+32. toxcore's resend after a new handshake is not changed for these packets. What a broken connection lost comes
+    again at the next join.
+
+### 12.8 Where a message stands
+
+33. A message of the group stands in a topic, in General or in none, by the first of these that applies:
+    - a private message: none (§6: the private conversation, and General's feed);
+    - an edit, a deletion, a reaction: where the message that they name stands. The block of an edit moves nothing;
+    - a file: in the topic of its id (12.4), else in General;
+    - the caption of a photo or an album, and the line of a forwarded file: where their file stands;
+    - an event: in the topic that it names, taken or not;
+    - a reply: where the message that it quotes stands, when that message is here; else as a text;
+    - a text: in the topic of its block, else in General.
+34. A topic that a message names and that is not held shows as **Unnamed topic**, in the tone of its id, until a part
+    of it comes; so does a topic held with no name. Its messages stay where they are: the id is the topic, and nothing
+    moves between topics. A title is shown everywhere as a group's name is (docs/NAMES.md section 8), and one that
+    comes out empty there shows as Unnamed topic.
+
+### 12.9 The list on the screen
+
+35. **The rows**, in this order:
+    - General;
+    - the topics held, by the time of their latest message here, newest first; one with no message here takes its
+      `openedAt` for that time, and one with neither comes last;
+    - the ids of messages here that are not held, by their latest message, newest first.
+
+    Of two at one time, the smaller id comes first. There are at most **100** rows of topics: the ids not held fill
+    what the topics held leave. The time of a message is the one that this device shows for it, so two devices agree
+    but for messages that came at nearly the same moment.
+36. A message of a topic that has no row is still in Show as messages, under Unnamed topic.
+
+### 12.10 The push preview
+
+37. Two fields join the table of docs/PUSH_PREVIEWS.md, for a group event in a topic:
+    - `tid`: string, the topic id (16 lowercase hex) where the event stands on the sender's device (12.8). Absent in
+      General and in a person's chat;
+    - `tt`: string, optional, with `tid`: the title that the sender holds, its first 48 characters, cut as `n`. Absent
+      when it holds none.
+38. `b` never carries the block: it is the words as the chat shows them.
+39. **Over 900 bytes** the sender drops `tt` whole first, then goes on as docs/PUSH_PREVIEWS.md says (`fc` and `ac`
+    dropped, `b` and `g` cut). `tid` is never cut.
+40. **The receiver** titles it "Group › Topic":
+    - the topic is the title held here for `tid`, else `tt`, else Unnamed topic, shown as rule 34 says;
+    - a preview without `tid` is General's;
+    - the topic's own mute on this device holds for `tid`, beside the group's mute (§5), and a mention gets through as
+      today.
+
+### 12.11 What an older client shows
+
+The table of §3, by the rules of today. The vectors `oldView` hold what the readers of master `e97b0e65f` give: on
+the phones `GroupMentionHelper.parse`, which reads the text through `MessageReplyHelper.parse` and its `readableBody`
+first; on the desktop `readMessageText`.
+- `[KQ|t|` and `[KQ|tc|` are never read as a reply: their first field is no number.
+- The block is markup that they do not know, so they show what follows its `]`: the words. A reply loses its quote at
+  its `[KQ/end]`, the phones read mentions after it, and a forward's header lines stay.
+- An event shows its sentence, as a text of its writer.
+- A block with nothing after it shows the sentence for markup with nothing after it.
+- The id of a file reads as an ordinary id, or as the tag that they know (12.4).
+
+The phones' tests compare the words and the mentions; the desktop's the words only, as it draws no mention there (§3).
+
+### 12.12 Khandaq Community
+
+41. Topics work in every group, Khandaq Community included. Its founder holds no topics and sends no `02 71` in this
+    version; its moderators send the list.
+
+### 12.13 What it cannot do
+
+- **Any member** can put a message into any topic id, a made-up one too: it stands in an Unnamed topic. Honest clients
+  write only the ids that they hold, at most 100 rows show, and Delete all from and Ban (docs/GROUP-MODERATION.md)
+  answer a member who floods the list.
+- **A manager** can do all that T2 lets it do: rename or close any topic, open up to 100 of them, and give its events
+  an `at` of its choice up to 300 s ahead. No topic leaves the list in this version (§5). What a manager who lost the
+  role made stays, and its later events do nothing (§6).
+- **An event of the history** whose author is not online is not taken: its topic comes from a manager online (12.7).
+  While none is online, a member who joined later sees Unnamed topic.
+- **A row that a client cannot name** brings it no event: the desktop verifies no signature of the history yet
+  (DESIGN-ngc-signed-history-sync.md section 11, rule 6).
+- **Two managers in one second** are told apart by rule 18, the same way on every device.
+
+### 12.14 The vectors
+
+| Group | What | Rules |
+|---|---|---|
+| `blocks` | texts written with a block and read: with a reply, mentions and a forward line, in that order; ids of the wrong length, in capitals, all zero; a block that is not first | 1 to 4 |
+| `events` | the sentence of each `op` in the four languages of §7, and in English from a writer in another; titles with `]`, `|`, Arabic and `[KQ/end]`, of 128 and 129 bytes, padded, not canonical, of the standard alphabet, not UTF-8; icons; `at`; the record of what each event sets | 6, 7, 17 |
+| `fileIds` | the topic tag, an album item, a forwarded file and a circle, in a topic and not, read by a client of this section and by one of today | 12 to 15 |
+| `packets`, `reads` | each `02 71` byte by byte, and what a receiver drops | 22 to 24 |
+| `take` | events, live and of the history, and packets, by role, by way and by time | 9, 26 |
+| `merge`, `writeAt`, `digest`, `limits` | what is held after two orders, equal times included; the `at` that a writer sets; the count and the digest; past 100 | 16 to 20, 25 |
+| `join`, `ask`, `answer`, `rate` | how the list travels | 29 to 31 |
+| `where` | where each kind of message stands, and whether its topic is held | 33, 34 |
+| `rows` | the rows of the list and their order | 35 |
+| `oldView` | what an older client shows | 12.11 |
+| `push` | `tid`, `tt`, the cut over 900 bytes and the receiver's title | 37 to 40 |
+
+A reason names the first check that fails: in `blocks` `prefix`, `length`, `hex`, `zero`; in `events` `prefix`,
+`end`, `fields`, `id`, `op`, `at`, `icon`, `title`; in `reads` `notThisPacket` (another version or id), then
+`length`, `kind`, `iconLength`, `titleLength`, and the checks of a record in the order of rule 24: `id`, `opened`,
+`named`, `state`, `empty`; in `take` `notEvent` (with the reason of `events`), `private`, `edit`, `confirmed`,
+`role`, `future`, and `reads:` with the reason of `reads`.
+
+The security checks run `python3 -I tools/topics/build_topic_vectors.py --check`, and `--self-test`, which makes the
+reference wrong in each of 32 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
+client's.

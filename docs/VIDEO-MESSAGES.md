@@ -182,7 +182,7 @@ after Stop plays the file, so it shows what goes.
 | 3 | 1 | version `01` |
 | 4 | 4 | length in milliseconds, big-endian, 1000 to 60000 |
 | 8 | 2 | side in pixels, big-endian, 1 to 2160 |
-| 10 | 1 | flags: bit 0, the circle is forwarded and its line follows, its bytes 12 to 19 its forward id (docs/DESIGN-forward-multi.md 5.1, 15.12.2026); bits 1 to 7 are 0 when sent and ignored when read |
+| 10 | 1 | flags: bit 0, the circle is forwarded and its line follows, its bytes 12 to 19 its forward id (docs/DESIGN-forward-multi.md 5.1, 15.12.2026); bit 1, the circle is in a topic of the group, its bytes 20 to 27 the topic's id (docs/DESIGN-group-topics.md 12.4, 24.12.2026); bits 2 to 7 are 0 when sent and ignored when read |
 | 11 | 1 | 0 when sent, ignored when read |
 | 12 | 20 | random, made anew for each circle |
 

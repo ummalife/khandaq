@@ -171,8 +171,8 @@ device was written (docs/MESSAGE-TIME-AND-EDITS.md, section 2.5). `0x6A`, `0x6B`
 list is hidden from its ordinary members (docs/GROUP-HIDDEN-LIST.md, section 3). `0x6E` is held for the whole words
 of a long text in a group, which version 2 of docs/LONG-TEXTS.md brings (docs/PARITY.md MSG-44). `0x6F` and `0x70`
 are the moderation of a group (docs/GROUP-MODERATION.md, section 4): its entries, and a manager's state and a
-member's ask. `0x71` is held for the topics of a group (docs/DESIGN-group-topics.md), under both versions until that
-document names one, as `0x72` is taken under version 1.
+member's ask. `0x71` is the topics of a group (docs/DESIGN-group-topics.md, section 12.6): a manager's state, a
+member's ask, and a topic. Under version 1 it stays unused and nothing else takes it, while `0x72` is taken there.
 
 That makes the rollout safe in both directions:
 

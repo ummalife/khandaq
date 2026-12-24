@@ -4,7 +4,12 @@
  * Holds the founder key of "Khandaq Community", the official public NGC group whose chat id is
  * compiled into every Khandaq client. It creates the group on first start, keeps the founder
  * settings in force (public, topic lock on, peer limit, topic) and lets a few paired admins moderate
- * the group from a 1:1 chat with it. It never writes in the group itself.
+ * the group from a 1:1 chat with it. It never writes a message in the group itself.
+ *
+ * It also keeps the group's entries of moderation (docs/GROUP-MODERATION.md section 10.3,
+ * community_keeper.h): it takes the entries of a manager as a manager's device does, holds them in
+ * moderation.txt, tells a peer that joins what it holds, asks the managers at a join of its own,
+ * answers an ask, and removes a banned peer that joins.
  *
  * It links the toxcore the iOS client ships (see build.sh), so NGC behaves exactly as it does
  * between the clients, with two changes for the founder: its group is connected as soon as it is
@@ -28,6 +33,7 @@
  *   admins.txt             paired admins, one public key per line
  *   limit.txt, topic.txt   peer limit and topic, as /limit and /topic last set them
  *   muted.txt              group keys of muted members, re-muted after restarts and rejoins
+ *   moderation.txt         the group's entries of moderation, one entry of 74 bytes in hex a line
  */
 
 #define _GNU_SOURCE
@@ -50,6 +56,7 @@
 #include <sodium.h>
 
 #include "community_common.h"
+#include "community_keeper.h"
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -806,6 +813,8 @@ static unsigned g_settings_failed; /* SETTING_* bits already logged as failing *
 static uint64_t g_next_mute_check_ms;
 static uint64_t g_mute_fail_logged_ms;
 static unsigned g_joins, g_exits, g_requests_dropped, g_drops_logged;
+/* The group's entries of moderation (community_keeper.h); about 400 KB, so not on the stack. */
+static Keeper g_keeper;
 
 enum {
     SETTING_PRIVACY = 1u << 0,
@@ -1107,6 +1116,7 @@ static void poll_group(uint64_t now)
     if (state != g_group_state) {
         if (state == 1) {
             log_line("group connected");
+            keeper_self_joined(&g_keeper);
         } else if (state == 0) {
             log_line("group connecting");
         } else {
@@ -1232,6 +1242,7 @@ static void enforce_mutes(uint64_t now)
         key_tag(members[i].key, tag);
         Tox_Err_Group_Mod_Set_Role err;
         if (tox_group_mod_set_role(g_tox, g_group, members[i].peer_id, TOX_GROUP_ROLE_OBSERVER, &err)) {
+            keeper_role_changed(&g_keeper, members[i].peer_id, MOD_ROLE_OBSERVER);
             log_line("re-muted %s", tag);
         } else {
             failed++;
@@ -1431,11 +1442,159 @@ static const char *kick_error(Tox_Err_Group_Mod_Kick_Peer err)
     return "unknown error";
 }
 
+/* ---------------------------------------------------------------------------------------------- */
+/* the keeper's calls (Keeper_Ops), about the founder's group                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+static int founder_self_role(void *ctx)
+{
+    Tox_Err_Group_Self_Query err;
+    const Tox_Group_Role role = tox_group_self_get_role(g_tox, g_group, &err);
+    return err == TOX_ERR_GROUP_SELF_QUERY_OK ? (int)role : MOD_ROLE_NONE;
+}
+
+static bool founder_self_key(void *ctx, uint8_t key[KEY_SIZE])
+{
+    Tox_Err_Group_Self_Query err;
+    return tox_group_self_get_public_key(g_tox, g_group, key, &err) && err == TOX_ERR_GROUP_SELF_QUERY_OK;
+}
+
+static bool founder_peer(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role)
+{
+    Tox_Err_Group_Peer_Query err;
+    if (!tox_group_peer_get_public_key(g_tox, g_group, peer_id, key, &err)) {
+        return false;
+    }
+    const Tox_Group_Role r = tox_group_peer_get_role(g_tox, g_group, peer_id, &err);
+    if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return false;
+    }
+    *role = (int)r;
+    return true;
+}
+
+/* The peer with this key among those toxcore lists now, the bot itself left out. */
+static bool founder_find(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role)
+{
+    Tox_Err_Group_Peer_Query err;
+    const uint32_t n = tox_group_peer_count(g_tox, g_group, &err);
+    if (err != TOX_ERR_GROUP_PEER_QUERY_OK || n == 0) {
+        return false;
+    }
+    uint32_t *ids = calloc(n, sizeof *ids);
+    if (!ids) {
+        return false;
+    }
+    tox_group_get_peerlist(g_tox, g_group, ids, &err);
+    bool found = false;
+    if (err == TOX_ERR_GROUP_PEER_QUERY_OK) {
+        Tox_Err_Group_Self_Query serr;
+        const uint32_t self_id = tox_group_self_get_peer_id(g_tox, g_group, &serr);
+        for (uint32_t i = 0; i < n && !found; i++) {
+            uint8_t k[KEY_SIZE];
+            int r;
+            if (serr == TOX_ERR_GROUP_SELF_QUERY_OK && ids[i] == self_id) {
+                continue;
+            }
+            if (founder_peer(ctx, ids[i], k, &r) && memcmp(k, key, KEY_SIZE) == 0) {
+                *peer_id = ids[i];
+                *role = r;
+                found = true;
+            }
+        }
+    }
+    free(ids);
+    return found;
+}
+
+static bool founder_send_private(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len)
+{
+    Tox_Err_Group_Send_Custom_Private_Packet err;
+    return tox_group_send_custom_private_packet(g_tox, g_group, peer_id, true, data, len, &err);
+}
+
+/* Only from keeper_tick, in the main loop: never inside toxcore. */
+static bool founder_kick(void *ctx, uint32_t peer_id)
+{
+    Tox_Err_Group_Mod_Kick_Peer err;
+    if (!tox_group_mod_kick_peer(g_tox, g_group, peer_id, &err)) {
+        log_line("removal of a banned peer failed: %s", kick_error(err));
+        return false;
+    }
+    g_exits++; /* toxcore reports no exit for a peer the bot kicks itself */
+    g_dirty = true;
+    return true;
+}
+
+static uint64_t founder_unix_now(void *ctx)
+{
+    return (uint64_t)time(NULL);
+}
+
+static uint64_t founder_mono_ms(void *ctx)
+{
+    return mono_ms();
+}
+
+static uint32_t founder_random(void *ctx, uint32_t bound)
+{
+    return randombytes_uniform(bound);
+}
+
+static int founder_read(void *ctx, const char *file, uint8_t **data, size_t *len)
+{
+    char path[PATH_MAX];
+    state_path(file, path);
+    const Read_Result r = read_file(path, data, len, KEEPER_FILE_MAX);
+    if (r == READ_OK) {
+        return KEEPER_READ_OK;
+    }
+    if (r == READ_MISSING) {
+        return KEEPER_READ_MISSING;
+    }
+    log_line("cannot read %s: %s", file, strerror(errno));
+    return KEEPER_READ_ERROR;
+}
+
+static bool founder_write(void *ctx, const char *file, const uint8_t *data, size_t len)
+{
+    char path[PATH_MAX];
+    state_path(file, path);
+    if (!write_file_atomic(path, data, len)) {
+        log_line("cannot write %s: %s", file, strerror(errno));
+        return false;
+    }
+    return true;
+}
+
+static void founder_log(void *ctx, const char *line)
+{
+    log_line("%s", line);
+}
+
+static const Keeper_Ops g_keeper_ops = {
+    .ctx = NULL,
+    .self_role = founder_self_role,
+    .self_key = founder_self_key,
+    .peer = founder_peer,
+    .find = founder_find,
+    .send_private = founder_send_private,
+    .kick = founder_kick,
+    .unix_now = founder_unix_now,
+    .mono_ms = founder_mono_ms,
+    .random = founder_random,
+    .read = founder_read,
+    .write = founder_write,
+    .log = founder_log,
+};
+
 static bool set_role(const Member *target, Tox_Group_Role role, Tox_Err_Group_Mod_Set_Role *err)
 {
     if (!tox_group_mod_set_role(g_tox, g_group, target->peer_id, role, err)) {
         return false;
     }
+    /* toxcore tells no one of a change it makes itself: the keeper is told here (rules 1 and 24). */
+    keeper_role_changed(&g_keeper, target->peer_id, (int)role);
     g_dirty = true; /* the moderator list is part of the savedata */
     return true;
 }
@@ -1879,6 +2038,7 @@ static void on_group_peer_join(Tox *tox, uint32_t gn, uint32_t peer_id, void *ud
         return;
     }
     g_joins++;
+    keeper_peer_joined(&g_keeper, peer_id);
     const uint64_t due = mono_ms() + MUTE_AFTER_JOIN_MS;
     if (g_muted_count > 0 && due < g_next_mute_check_ms) {
         g_next_mute_check_ms = due;
@@ -1916,6 +2076,7 @@ static void on_group_moderation(Tox *tox, uint32_t gn, uint32_t source_peer_id, 
     key_tag(key, tag);
     switch (mod_type) {
         case TOX_GROUP_MOD_EVENT_OBSERVER:
+            keeper_role_changed(&g_keeper, target_peer_id, MOD_ROLE_OBSERVER);
             pending_unmute_cancel(key);
             if (!muted_contains(key)) {
                 muted_add(key);
@@ -1923,12 +2084,34 @@ static void on_group_moderation(Tox *tox, uint32_t gn, uint32_t source_peer_id, 
             }
             break;
         case TOX_GROUP_MOD_EVENT_USER:
+            keeper_role_changed(&g_keeper, target_peer_id, MOD_ROLE_USER);
+            pending_unmute_add(key, mono_ms());
+            break;
         case TOX_GROUP_MOD_EVENT_MODERATOR:
+            keeper_role_changed(&g_keeper, target_peer_id, MOD_ROLE_MODERATOR);
             pending_unmute_add(key, mono_ms());
             break;
         case TOX_GROUP_MOD_EVENT_KICK:
             pending_unmute_cancel(key);
             break;
+    }
+}
+
+/* The packets 02 6F and 02 70 of the group, to all or to the bot alone (rule 22); any other custom
+ * packet is no concern of the bot's. */
+static void on_group_custom_packet(Tox *tox, uint32_t gn, uint32_t peer_id, const uint8_t *data, size_t length,
+                                   void *ud)
+{
+    if (gn == g_group) {
+        keeper_packet(&g_keeper, peer_id, data, length);
+    }
+}
+
+static void on_group_custom_private_packet(Tox *tox, uint32_t gn, uint32_t peer_id, const uint8_t *data,
+                                           size_t length, void *ud)
+{
+    if (gn == g_group) {
+        keeper_packet(&g_keeper, peer_id, data, length);
     }
 }
 
@@ -2173,6 +2356,8 @@ int main(int argc, char **argv)
     admins_load();
     code_load();
     muted_load();
+    keeper_init(&g_keeper, &g_keeper_ops);
+    keeper_load(&g_keeper);
     prune_friends();
 
     strcat(address_hex, "\n");
@@ -2181,9 +2366,10 @@ int main(int argc, char **argv)
     }
     char self_tag[KEY_TAG_LEN + 1];
     key_tag(address, self_tag);
-    log_line("bot %s (Tox ID in %s), %zu admin(s), pairing by code %s, %zu muted, peer limit %u, topic %zu bytes",
-             self_tag, TOXID_FILE, g_admin_count, g_code_ok ? "on" : "off", g_muted_count, (unsigned)g_peer_limit,
-             g_topic_len);
+    log_line("bot %s (Tox ID in %s), %zu admin(s), pairing by code %s, %zu muted, %zu entries of moderation, "
+             "peer limit %u, topic %zu bytes",
+             self_tag, TOXID_FILE, g_admin_count, g_code_ok ? "on" : "off", g_muted_count, keeper_held(&g_keeper),
+             (unsigned)g_peer_limit, g_topic_len);
 
     tox_callback_self_connection_status(g_tox, on_self_connection);
     tox_callback_friend_request(g_tox, on_friend_request);
@@ -2194,6 +2380,8 @@ int main(int argc, char **argv)
     tox_callback_group_peer_exit(g_tox, on_group_peer_exit);
     tox_callback_group_moderation(g_tox, on_group_moderation);
     tox_callback_group_topic(g_tox, on_group_topic);
+    tox_callback_group_custom_packet(g_tox, on_group_custom_packet);
+    tox_callback_group_custom_private_packet(g_tox, on_group_custom_private_packet);
 
     /* Before any member can sync, so that the first one already gets the settings. */
     reconcile_settings(mono_ms());
@@ -2209,6 +2397,7 @@ int main(int argc, char **argv)
         tox_iterate(g_tox, NULL);
         run_forgets();
         run_commands();
+        keeper_tick(&g_keeper);
         const uint64_t now = mono_ms();
 
         if (g_self_conn == TOX_CONNECTION_NONE && now - last_bootstrap >= REBOOTSTRAP_MS) {
@@ -2236,6 +2425,7 @@ int main(int argc, char **argv)
             log_line("last hour: %u joins, %u exits, %u contact requests dropped", g_joins, g_exits,
                      g_requests_dropped);
             g_joins = g_exits = g_requests_dropped = g_drops_logged = 0;
+            keeper_hour(&g_keeper);
             next_traffic_log = now + TRAFFIC_LOG_MS;
         }
         if (now >= g_save_retry_at_ms &&

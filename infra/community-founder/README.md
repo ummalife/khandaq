@@ -3,7 +3,7 @@
 A server-side bot that holds the founder key of **Khandaq Community**, the official public NGC
 group whose chat id every Khandaq client has compiled in. It founds the group once, keeps the
 founder settings in force and lets a few paired admins moderate the group from a 1:1 chat with it.
-It never writes in the group.
+It never writes a message in the group.
 
 ## What it does
 
@@ -22,6 +22,11 @@ It never writes in the group.
   time), and both a restart of the bot and a kick drop them. The bot keeps the muted members' group
   keys in `muted.txt` and mutes them again when they come back, including mutes that moderators
   set from their own clients.
+- **Moderation entries outlast restarts.** A ban, an unban, a purge or a deletion that a manager
+  makes in a client goes to the group as entries (`docs/GROUP-MODERATION.md`). The bot takes them
+  as a manager's device does and keeps them in `moderation.txt`; it tells a member who joins what
+  it holds, answers a member who asks for them, asks the managers at a join of its own, and removes
+  a banned member who joins (`community_keeper.h`, section 10.3 of the contract).
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in
@@ -109,6 +114,7 @@ every client has the chat id compiled in: a new state founds a different group t
 | `admins.txt` | paired admins, one public key (or Tox ID) per line; `#` starts a comment |
 | `limit.txt`, `topic.txt` | the peer limit and the topic the bot keeps in force |
 | `muted.txt` | group keys of muted members |
+| `moderation.txt` | the group's entries of moderation, one entry of 74 bytes in hex a line, in ascending order |
 
 The bot refuses to start (exit 3) rather than guess when the state does not add up: `group.txt`
 names a group the savedata does not hold, the savedata cannot be read, the identity is not that
@@ -116,7 +122,9 @@ group's founder, or the chat id differs from `--expect-group`. Whatever runs it 
 again after exit 3: starting again could only make things worse. Editing
 `limit.txt` or `topic.txt` while the bot is stopped changes the setting at the next start. To pair a
 new admin without the code, add their public key to `admins.txt` and restart. Deleting
-`admin-code.txt` makes a new code at the next start.
+`admin-code.txt` makes a new code at the next start. A `moderation.txt` that is there and cannot be
+read leaves the bot taking and writing no entry until a start that reads it; a line that is not an
+entry is ignored.
 
 ## Running it
 

@@ -87,8 +87,10 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `probe.c` | joins as a new member would and checks the group; exit 0 only when every check passes |
 | `community_admin_test.c` | local end-to-end test of pairing and every command; also `--mesh`, a private local DHT |
 | `community_unit_test.c` | unit tests of the shared helpers; `build.sh` runs it |
+| `community_moderation.h` | the rules of a group's moderation (`docs/GROUP-MODERATION.md`) that the founder keeps, with no Tox instance, clock or file |
+| `community_moderation_test.c` | every founder family of `tools/groups/group_moderation_vectors.json` against those rules; `build.sh` runs it |
 | `toxcore-founder-connected.patch`, `toxcore-founder-announce.patch` | the two changes above |
-| `build.sh` | builds all four against the pod toxcore (Linux and macOS) |
+| `build.sh` | builds the bot, the probe, the test client and both tests against the pod toxcore (Linux and macOS) |
 | `assets/nodes.txt` | bootstrap nodes and TCP relays: a copy of `infra/demo-contact/assets/nodes.txt` |
 
 ## State: the `--data` directory

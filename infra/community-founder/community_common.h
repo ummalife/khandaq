@@ -1,6 +1,7 @@
 /*
  * Helpers shared by the Khandaq Community founder (khandaq_community.c), its probe (probe.c), the
- * local admin test client (community_admin_test.c) and the unit test (community_unit_test.c).
+ * local admin test client (community_admin_test.c), the unit test (community_unit_test.c) and the
+ * rules of a group's moderation (community_moderation.h).
  *
  * Each tool is a single translation unit linked against the pod toxcore, as in infra/demo-contact.
  * The helpers are static inline, so a tool that does not call one carries no copy of it and gets no

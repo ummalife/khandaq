@@ -83,6 +83,8 @@ final class AirGroupPanel
      * photo does, so that "@" offers what the list says (GroupMentionInputController.showGroup).
      */
     private final GroupHiddenList.Listener hiddenListListener = this::onGroupPhotoChanged;
+    /** KHANDAQ (GRP-33): a group that removed or banned us reads the open group again, its field saying why. */
+    private final GroupModeration.Listener moderationListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
     /** KHANDAQ (PRS-01): hears each read the header shows: the members "@" offers have their online dots from it. */
@@ -153,6 +155,12 @@ final class AirGroupPanel
         String waitingInviter;
         /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): this device left the group, its history kept. */
         boolean left;
+        /**
+         * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): what a group left says under its name and in
+         * place of its field: "You left this group.", or that it removed or banned us.
+         */
+        @androidx.annotation.StringRes
+        int leftWords = R.string.group_send_left_group;
         /**
          * KHANDAQ (docs/GROUP-PHOTO.md rules 11 and 34): the group's photo for its tile, read with the rest off the
          * main thread; null for the initials, and always for Khandaq Community, which shows its logo.
@@ -252,6 +260,7 @@ final class AirGroupPanel
         updateCounter();
         GroupPhotos.addListener(photoListener);
         GroupHiddenList.addListener(hiddenListListener);
+        GroupModeration.addListener(moderationListener);
     }
 
     /** The activity is going away: nothing of it is told of a group's photo any more. */
@@ -259,6 +268,7 @@ final class AirGroupPanel
     {
         GroupPhotos.removeListener(photoListener);
         GroupHiddenList.removeListener(hiddenListListener);
+        GroupModeration.removeListener(moderationListener);
     }
 
     private void onGroupPhotoChanged(final String groupId)
@@ -483,6 +493,7 @@ final class AirGroupPanel
         final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
         snapshot.waitingInviter = waitingInviter(groupId);
         snapshot.left = HelperGroup.is_group_we_left(groupId);
+        snapshot.leftWords = GroupModeration.leftWords(groupId);
         snapshot.listHidden = listHidden;
         snapshot.managers = managers;
         snapshot.photo = photoOf(groupId);
@@ -760,7 +771,7 @@ final class AirGroupPanel
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final boolean nodeOnline = AirConversationModel.nodeOnline(own);
         // KHANDAQ (GRP-19): a group left says so under its name, as in its dossier (headerLine).
-        final String header = s.left ? activity.getString(R.string.group_send_left_group)
+        final String header = s.left ? activity.getString(s.leftWords)
                                      : nodeOnline ? headerText(activity, s.reach)
                                                   : activity.getString(AirNetworkActivity.titleOf(own));
         // KHANDAQ (redesign v2, group head): who is online now in live, as the list's dot; the rest in ink-2.
@@ -785,7 +796,7 @@ final class AirGroupPanel
             composer.setVisibility(View.GONE);
             hintRow.setVisibility(View.GONE);
             readOnly.setVisibility(View.VISIBLE);
-            setText(readOnlyText, activity.getString(R.string.group_send_left_group));
+            setText(readOnlyText, activity.getString(s.leftWords));
             ask.setVisibility(View.GONE);
             readOnlyWhy.setVisibility(View.GONE);
         }
@@ -935,7 +946,7 @@ final class AirGroupPanel
         // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group left says so, not that it is not connected.
         if (s.left)
         {
-            return context.getString(R.string.group_send_left_group);
+            return context.getString(s.leftWords);
         }
         return AirConversationModel.nodeOnline(s.ownNode) ? headerText(context, s.reach)
                                                           : context.getString(AirNetworkActivity.titleOf(s.ownNode));

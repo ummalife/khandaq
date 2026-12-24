@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): what a group that removed or banned us says
+         in place of its field and under its name; the second is also the toast of a join that the ban refuses -->
+    <string name="air_group_moderation_removed">You were removed from this group.</string>
+    <string name="air_group_moderation_banned">You were banned from this group.</string>
+</resources>

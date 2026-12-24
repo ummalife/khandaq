@@ -9066,6 +9066,14 @@ public class MainActivity extends KqActivity
         {
             final String incoming_chat_id = bytes_to_hex(
                     Arrays.copyOfRange(invite_data, 0, GROUP_ID_LENGTH)).toLowerCase();
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban is not joined
+            // again by an invitation, and its card says that line (GroupModeration.joinFailedWords). Delete of the
+            // group lifts it.
+            if (GroupModeration.refusesJoin(incoming_chat_id))
+            {
+                HelperGeneric.logI(TAG, "group_invite_cb:a group that banned us, refused");
+                return null;
+            }
             // KHANDAQ (join by ID): several friends answer one invite request. Take the first invite and
             // drop the rest for a minute: toxcore replaces a chat no peer has answered yet, so every
             // accept would start the join over.
@@ -9238,6 +9246,9 @@ public class MainActivity extends KqActivity
         // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 14): a founder or moderator tells it the state of the member
         // list at once, as 01 72 goes, and again 5 to 11 s later.
         GroupHiddenList.onPeerJoined(group_number, peer_id);
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 24 and 28): a manager sends it the state of the entries 5 to
+        // 11 s later, and to a key banned here its ban, then removes it.
+        GroupModeration.onPeerJoined(group_number, peer_id);
         HelperGeneric.logI(TAG, "group_peer_join_cb:group_number=" + group_number + " peer_id=" + peer_id
                 + " id=" + tox_group_by_groupnum__wrapper(group_number));
 
@@ -9410,6 +9421,9 @@ public class MainActivity extends KqActivity
         GroupInfoActivity.privacyChanged(group_identifier);
         // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
         NewMemberHistoryClient.onPeersChanged(group_number);
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 25): a join of our own: the managers' states that differ are
+        // asked for again, three at most.
+        GroupModeration.onSelfJoined(group_number);
         // KHANDAQ (testers' ideas, 0.2.67): in the four languages, as the lines of other members joining are.
         add_system_message_to_group_chat(group_identifier, HelperGroup.group_joined_line());
         update_savedata_file_wrapper();
@@ -9456,6 +9470,14 @@ public class MainActivity extends KqActivity
             final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
             HelperGeneric.logI(TAG, "group_moderation_cb:group_number=" + group_number + " group_identifier=" + group_identifier + " speer=" + source_peer_id + " tpeer=" + target_peer_id + " a_Tox_Group_Mod_Event=" + a_Tox_Group_Mod_Event);
 
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 42): toxcore removed us, whoever did it. The group
+            // is left at once, kept with its line, and never joined again by itself.
+            if ((a_Tox_Group_Mod_Event == ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_KICK.value)
+                && (target_peer_id == tox_group_self_get_peer_id(group_number)))
+            {
+                GroupModeration.onRemoved(group_number);
+            }
+
             String group_peer_pubkey = null;
             try
             {
@@ -9484,6 +9506,14 @@ public class MainActivity extends KqActivity
             {
                 update_group_peer_in_db(group_number, group_identifier, target_peer_id, group_peer_pubkey, target_role);
                 update_group_messages_peer_role(group_identifier, group_peer_pubkey, target_role);
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 24): another member made member counts as a peer
+                // that joins. toxcore's event does not say the role before it: one made member from moderator
+                // compares the state as a joiner does.
+                if ((target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value)
+                    && (target_peer_id != tox_group_self_get_peer_id(group_number)))
+                {
+                    GroupModeration.onMadeMember(group_number, target_peer_id);
+                }
                 // KHANDAQ (testers' ideas, 0.2.67): the member by name and the role in the app's words, where the
                 // line said "peer 3 changed role to" and toxcore's name of the event. KHANDAQ (GRP-31,
                 // docs/GROUP-HIDDEN-LIST.md rule 23): about another member, while the list is hidden from us, only a
@@ -9658,6 +9688,14 @@ public class MainActivity extends KqActivity
         if (GroupHiddenList.isOurs(data, length))
         {
             GroupHiddenList.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): a group's moderation, 02 6F and 02 70, before the mute check:
+        // its entries are taken from a founder or a moderator alone, each by rule 14 (rule 22).
+        if (GroupModeration.isOurs(data, length))
+        {
+            GroupModeration.onPacket(group_number, peer_id, data, length);
             return;
         }
 
@@ -9923,6 +9961,14 @@ public class MainActivity extends KqActivity
         if (GroupHiddenList.isOurs(data, length))
         {
             GroupHiddenList.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): the state, an ask and its answer, and the ban sent to a banned
+        // member that joins (rules 24 to 28), before the mute check as above.
+        if (GroupModeration.isOurs(data, length))
+        {
+            GroupModeration.onPacket(group_number, peer_id, data, length);
             return;
         }
 

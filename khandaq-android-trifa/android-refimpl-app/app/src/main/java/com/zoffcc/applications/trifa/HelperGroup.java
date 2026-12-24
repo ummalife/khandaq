@@ -1263,6 +1263,9 @@ public class HelperGroup
 
     static void clear_group_group_we_left(String group_identifier)
     {
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 39): in the group again, the line of a removal goes with the
+        // mark of a group that we left.
+        GroupModeration.joinedAgain(group_identifier);
         try
         {
             orma.updateGroupDB().
@@ -5877,6 +5880,8 @@ public class HelperGroup
             GroupPhotos.groupGone(group_identifier);
             // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): and the state of its member list.
             GroupHiddenList.groupGone(group_identifier);
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and the entries of its moderation and its line.
+            GroupModeration.groupGone(group_identifier);
         }
         catch (Exception e)
         {
@@ -13692,6 +13697,18 @@ public class HelperGroup
             if (normalized_group_id == null)
             {
                 say_join_failure(join_public_group_failure_message(-2L), show_toast, failures);
+                return false;
+            }
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban is not joined
+            // again by its ID or its link. Asked for by the person, the toast or the screen says that line; Delete of
+            // the group lifts it.
+            if (GroupModeration.refusesJoin(normalized_group_id))
+            {
+                if (still_wanted == null)
+                {
+                    say_join_failure(MainActivity.context_s.getString(R.string.air_group_moderation_banned), true,
+                                     failures);
+                }
                 return false;
             }
 

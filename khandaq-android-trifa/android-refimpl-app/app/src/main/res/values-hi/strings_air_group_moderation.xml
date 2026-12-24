@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">आपको इस ग्रुप से हटा दिया गया है।</string>
+    <string name="air_group_moderation_banned">आपको इस ग्रुप से प्रतिबंधित कर दिया गया है।</string>
+</resources>

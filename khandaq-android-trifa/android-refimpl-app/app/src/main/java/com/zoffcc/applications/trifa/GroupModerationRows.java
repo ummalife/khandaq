@@ -21,12 +21,6 @@ final class GroupModerationRows
 {
     private static final String TAG = "trifa.ModerationRows";
 
-    /** The red step of the series: the code of this rule comes in the next commit. */
-    private static UnsupportedOperationException notYet(final int rule)
-    {
-        return new UnsupportedOperationException("docs/GROUP-MODERATION.md rule " + rule + " is not here yet");
-    }
-
     private GroupModerationRows()
     {
     }
@@ -44,7 +38,66 @@ final class GroupModerationRows
      */
     static List<GroupMessage> taken(final String groupId, final GroupModerationRules.Entry entry, final boolean moment)
     {
-        throw notYet(30);
+        final List<GroupMessage> out = new ArrayList<>();
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null || orma == null)
+        {
+            return out;
+        }
+        final String key = entry.keyHex();
+        try
+        {
+            if (entry.kind() == GroupModerationRules.KIND_DELETION
+                && entry.anchorKind() == GroupModerationRules.ANCHOR_TEXT)
+            {
+                // The id as the row keeps it: 8 hex digits in lower case, as the 01 42 of a text names it.
+                final String id = String.format(Locale.ROOT, "%08x", entry.textId());
+                for (final String form : forms(key))
+                {
+                    for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(g)
+                                                    .tox_group_peer_pubkeyEq(form).message_id_toxEq(id).toList())
+                    {
+                        if (m.private_message == 0)
+                        {
+                            out.add(m);
+                        }
+                    }
+                }
+            }
+            else if (entry.kind() == GroupModerationRules.KIND_DELETION
+                     && entry.anchorKind() == GroupModerationRules.ANCHOR_FILE)
+            {
+                for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(g)
+                                                .msg_id_hashEq(entry.anchorHex()).toList())
+                {
+                    if (m.private_message == 0 && (!isKey(m.tox_group_peer_pubkey)
+                                                   || key.equalsIgnoreCase(m.tox_group_peer_pubkey.trim())))
+                    {
+                        out.add(m);
+                    }
+                }
+            }
+            else if (entry.kind() == GroupModerationRules.KIND_PURGE)
+            {
+                for (final String form : forms(key))
+                {
+                    for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(g)
+                                                    .tox_group_peer_pubkeyEq(form).toList())
+                    {
+                        if (m.private_message == 0 && (moment || Long.compareUnsigned(
+                                MessageClock.shownMs(m) / 1000L, entry.at()) <= 0))
+                        {
+                            out.add(m);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "taken:EE:" + e.getMessage());
+        }
+        return out;
     }
 
     /** A key as the rows keep it: in upper case, as most do, and in lower case, as a few ways of the history do. */

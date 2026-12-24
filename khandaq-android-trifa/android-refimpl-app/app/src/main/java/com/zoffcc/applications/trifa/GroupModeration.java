@@ -86,9 +86,14 @@ final class GroupModeration
         /** The deletion of a member's file by its 32-byte id; any other length reads as no entry (rule 18). */
         Action deleteFile(final String author, final byte[] fileId)
         {
+            // Of any other length, 32 zero bytes, which no entry reads as.
+            final byte[] anchor = new byte[GroupModerationRules.KEY_SIZE];
+            if (fileId.length == anchor.length)
+            {
+                System.arraycopy(fileId, 0, anchor, 0, anchor.length);
+            }
             wanted.add(new Wanted(GroupModerationRules.KIND_DELETION, author, GroupModerationRules.ANCHOR_FILE,
-                                  fileId.length == GroupModerationRules.KEY_SIZE ? fileId.clone()
-                                                                                  : new byte[GroupModerationRules.KEY_SIZE]));
+                                  anchor));
             return this;
         }
 
@@ -225,12 +230,6 @@ final class GroupModeration
     private final Map<String, Runnable> askWaits = new HashMap<>();
     private final Map<String, GroupModerationRules.AnswerPace> paces = new HashMap<>();
 
-    /** The red step of the series: the code of this rule comes in the next commit. */
-    private static UnsupportedOperationException notYet(final int rule)
-    {
-        return new UnsupportedOperationException("docs/GROUP-MODERATION.md rule " + rule + " is not here yet");
-    }
-
     GroupModeration(final Platform platform)
     {
         this.platform = platform;
@@ -338,7 +337,16 @@ final class GroupModeration
     /** The words of a group that we left, in place of its field and under its name (rules 39 and 40). */
     static int leftWords(@Nullable final String groupId)
     {
-        throw notYet(39);
+        final String line = line(groupId);
+        if (GroupModerationRules.LINE_BANNED.equals(line))
+        {
+            return R.string.air_group_moderation_banned;
+        }
+        if (GroupModerationRules.LINE_REMOVED.equals(line))
+        {
+            return R.string.air_group_moderation_removed;
+        }
+        return R.string.group_send_left_group;
     }
 
     /**
@@ -347,7 +355,8 @@ final class GroupModeration
      */
     static int joinFailedWords(@Nullable final AirInviteStore.Invite invite, final int otherwise)
     {
-        throw notYet(40);
+        return invite != null && invite.kind == AirInviteStore.Kind.GROUP && refusesJoin(invite.groupId())
+               ? R.string.air_group_moderation_banned : otherwise;
     }
 
     /** Whether a member's key is banned here (rule 11). */
@@ -395,7 +404,21 @@ final class GroupModeration
     /** The store of a group as it is now, read from the preferences once. Never change what this returns. */
     GroupModerationRules.Store view(final String groupId)
     {
-        throw notYet(73);
+        final GroupModerationRules.Store shown = views.get(groupId);
+        if (shown != null)
+        {
+            return shown;
+        }
+        synchronized (viewsLock)
+        {
+            GroupModerationRules.Store read = views.get(groupId);
+            if (read == null)
+            {
+                read = load(groupId);
+                views.put(groupId, read);
+            }
+            return read;
+        }
     }
 
     private void publish(final String groupId, final GroupModerationRules.Store store)
@@ -478,7 +501,31 @@ final class GroupModeration
 
     void packet(final long groupNumber, final long peerId, final byte[] data, final long length)
     {
-        throw notYet(14);
+        if (!GroupModerationRules.isOurs(data, length))
+        {
+            return;
+        }
+        final String groupId = GroupPhotoBook.id(platform.groupId(groupNumber));
+        if (groupId == null)
+        {
+            return;
+        }
+        final byte[] bytes = Arrays.copyOf(data, (int) length);
+        // The sender as toxcore gives it at the packet's moment (rules 14 and 21).
+        final int role = platform.peerRole(groupNumber, peerId);
+        final String key = GroupPhotoRules.key(platform.peerKey(groupNumber, peerId));
+        if (key.isEmpty())
+        {
+            return;
+        }
+        if ((bytes[7] & 0xFF) == GroupModerationRules.PKT_ENTRIES)
+        {
+            platform.run(() -> takeEntries(groupId, groupNumber, key, role, bytes));
+        }
+        else
+        {
+            platform.run(() -> takeState(groupId, groupNumber, peerId, key, role, bytes));
+        }
     }
 
     private void takeEntries(final String groupId, final long groupNumber, final String senderKey,
@@ -679,14 +726,37 @@ final class GroupModeration
 
     void selfJoined(final long groupNumber)
     {
-        throw notYet(25);
+        final String groupId = GroupPhotoBook.id(platform.groupId(groupNumber));
+        if (groupId == null)
+        {
+            return;
+        }
+        platform.run(() -> {
+            cancel(askWaits.remove(groupId));
+            asksOf(groupId).joined();
+        });
     }
 
     // ---- a peer that joins (rules 24 and 28) ----
 
     void peerJoined(final long groupNumber, final long peerId, final boolean join)
     {
-        throw notYet(24);
+        // On toxcore's thread: with no entry held there is no ban to keep and no state to send (rules 24 and 28), so
+        // nothing more is asked of toxcore, whatever the number of members online.
+        final String groupId = GroupPhotoBook.id(platform.groupId(groupNumber));
+        if (groupId == null || view(groupId).count() == 0)
+        {
+            return;
+        }
+        final String key = GroupPhotoRules.key(platform.peerKey(groupNumber, peerId));
+        if (key.isEmpty())
+        {
+            return;
+        }
+        // Our role and theirs as toxcore gives them at the join; one made member is a member by the event itself.
+        final int ourRole = platform.selfRole(groupNumber);
+        final int peerRole = join ? platform.peerRole(groupNumber, peerId) : GroupPhotoRules.ROLE_USER;
+        platform.run(() -> joined(groupId, groupNumber, key, ourRole, peerRole, join));
     }
 
     private void joined(final String groupId, final long groupNumber, final String key, final int ourRole,
@@ -719,8 +789,8 @@ final class GroupModeration
         {
             return;
         }
-        final boolean sent = platform.sendPrivate(groupNumber, peerId,
-                                                  GroupModerationRules.entriesPacket(0, Collections.singletonList(ban)));
+        final byte[] packet = GroupModerationRules.entriesPacket(0, Collections.singletonList(ban));
+        final boolean sent = platform.sendPrivate(groupNumber, peerId, packet);
         Log.i(TAG, "banJoin:gn=" + groupNumber + ":sent=" + sent);
     }
 
@@ -766,7 +836,43 @@ final class GroupModeration
 
     Result act(@Nullable final String groupId, final Action action)
     {
-        throw notYet(23);
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null || action.wanted.isEmpty())
+        {
+            return Result.NOT_ALLOWED;
+        }
+        final long groupNumber = platform.groupNumber(g);
+        if (groupNumber < 0)
+        {
+            return Result.NOT_ALLOWED;
+        }
+        final int ourRole = platform.selfRole(groupNumber);
+        if (!GroupPhotoRules.isManager(ourRole))
+        {
+            return Result.NOT_ALLOWED;
+        }
+        if (!platform.connected(groupNumber))
+        {
+            return Result.NOT_CONNECTED;
+        }
+        final String self = GroupPhotoRules.key(platform.selfKey(groupNumber));
+        for (final Wanted w : action.wanted)
+        {
+            if (w.key.equals(self) || !GroupModerationRules.mayModerate(
+                    ourRole, platform.memberRole(g, groupNumber, w.key)))
+            {
+                return Result.NOT_ALLOWED;
+            }
+        }
+        try
+        {
+            return platform.call(() -> make(g, groupNumber, action));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "act:EE:" + e.getMessage());
+            return Result.FAILED;
+        }
     }
 
     private Result make(final String groupId, final long groupNumber, final Action action)
@@ -848,7 +954,21 @@ final class GroupModeration
 
     void removed(final long groupNumber)
     {
-        throw notYet(39);
+        final String groupId = GroupPhotoBook.id(platform.groupId(groupNumber));
+        if (groupId == null)
+        {
+            return;
+        }
+        final GroupModerationRules.SelfOutcome out = GroupModerationRules.self(
+                true, true, GroupModerationRules.ROLE_NONE, platform.selfRole(groupNumber), false);
+        if (!out.leave)
+        {
+            return;
+        }
+        keepLine(groupId, out.line);
+        Log.i(TAG, "self:gn=" + groupNumber + ":" + out.line);
+        platform.leave(groupId, groupNumber);
+        platform.changed(groupId);
     }
 
     private void bannedOurselves(final String groupId, final long groupNumber, final int senderRole)
@@ -876,24 +996,81 @@ final class GroupModeration
     @Nullable
     String lineOf(@Nullable final String groupId)
     {
-        throw notYet(40);
+        final String g = GroupPhotoBook.id(groupId);
+        final SharedPreferences prefs = platform.prefs();
+        if (g == null || prefs == null)
+        {
+            return null;
+        }
+        final String line = prefs.getString(LINE + g, null);
+        return GroupModerationRules.LINE_REMOVED.equals(line) || GroupModerationRules.LINE_BANNED.equals(line) ? line
+                                                                                                               : null;
     }
 
     void lineGone(@Nullable final String groupId)
     {
-        throw notYet(39);
+        final String g = GroupPhotoBook.id(groupId);
+        final SharedPreferences prefs = platform.prefs();
+        if (g == null || prefs == null || !prefs.contains(LINE + g))
+        {
+            return;
+        }
+        prefs.edit().remove(LINE + g).commit();
+        platform.changed(g);
     }
 
     // ---- gone (rule 74) ----
 
     void gone(final String groupId)
     {
-        throw notYet(74);
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null)
+        {
+            return;
+        }
+        // The line and its refusal go at once: a join right after the delete is not refused (rule 40).
+        final SharedPreferences prefs = platform.prefs();
+        if (prefs != null)
+        {
+            prefs.edit().remove(LINE + g).commit();
+        }
+        platform.run(() -> {
+            cancel(askWaits.remove(g));
+            asks.remove(g);
+            paces.remove(g);
+            final SharedPreferences p = platform.prefs();
+            if (p != null)
+            {
+                p.edit().remove(ENTRIES + g).commit();
+            }
+            synchronized (viewsLock)
+            {
+                views.remove(g);
+            }
+            platform.changed(g);
+        });
     }
 
     void allGone()
     {
-        throw notYet(74);
+        platform.run(() -> {
+            for (final Runnable r : askWaits.values())
+            {
+                cancel(r);
+            }
+            askWaits.clear();
+            asks.clear();
+            paces.clear();
+            final SharedPreferences prefs = platform.prefs();
+            if (prefs != null)
+            {
+                prefs.edit().clear().commit();
+            }
+            synchronized (viewsLock)
+            {
+                views.clear();
+            }
+        });
     }
 
     private static void cancel(@Nullable final Runnable r)
@@ -1054,7 +1231,9 @@ final class GroupModeration
         @Override
         public int memberRole(final String groupId, final long groupNumber, final String key)
         {
-            throw notYet(1);
+            // toxcore's while it lists them and the role is known, else the one stored here (AirGroupPanel.roleOf).
+            final int role = AirGroupPanel.roleOf(groupId, groupNumber, key, true);
+            return AirGroupModel.isKnownRole(role) ? role : GroupPhotoRules.ROLE_USER;
         }
 
         @Override
@@ -1089,19 +1268,40 @@ final class GroupModeration
         @Override
         public boolean remove(final String groupId, final long groupNumber, final long peerId, final String key)
         {
-            throw notYet(28);
+            try
+            {
+                final int result = MainActivity.tox_group_mod_kick_peer(groupNumber, peerId);
+                HelperGeneric.update_savedata_file_wrapper_async();
+                if (result < 0)
+                {
+                    return false;
+                }
+                // toxcore calls back nothing for a member we remove: it goes as at a kick's exit (GroupMemberActions).
+                HelperGroup.forget_group_member_we_removed(groupId, key);
+                return true;
+            }
+            catch (Throwable e)
+            {
+                return false;
+            }
         }
 
         @Override
         public void apply(final String groupId, final GroupModerationRules.Entry entry, final boolean moment)
         {
-            throw notYet(30);
+            for (final com.zoffcc.applications.sorm.GroupMessage gm : GroupModerationRows.taken(groupId, entry,
+                                                                                               moment))
+            {
+                HelperMessageDelete.deleteGroupMessageHere(gm);
+            }
         }
 
         @Override
         public void leave(final String groupId, final long groupNumber)
         {
-            throw notYet(39);
+            // As Leave and keep the history: left in toxcore, kept in the list, never joined again by itself, Khandaq
+            // Community included (rule 41). The chat stays open while the line is kept, its field saying why.
+            GroupListHolder.leave_group(groupId);
         }
 
         @Override

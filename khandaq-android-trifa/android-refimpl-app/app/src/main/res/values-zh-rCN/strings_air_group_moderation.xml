@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">你已被移出该群组。</string>
+    <string name="air_group_moderation_banned">你已被禁止加入该群组。</string>
+</resources>

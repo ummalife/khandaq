@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">このグループから削除されました。</string>
+    <string name="air_group_moderation_banned">このグループへの参加を禁止されました。</string>
+</resources>

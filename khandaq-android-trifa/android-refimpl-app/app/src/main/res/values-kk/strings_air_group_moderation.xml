@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_moderation_removed">Сіз бұл топтан шығарылдыңыз.</string>
+    <string name="air_group_moderation_banned">Сізге бұл топқа кіруге тыйым салынды.</string>
+</resources>

@@ -427,6 +427,33 @@ final class ChatMuteTests: XCTestCase {
         XCTAssertEqual(picker.errorLabel.text, String(localized: "chat_notify_picker_error"))
     }
 
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): the time refused is said after what VoiceOver says of the tap on
+    /// Mute, where it was said over it, once a tap, and nothing is said of a time it takes.
+    func testThePickerSaysATimeRefusedAfterWhatVoiceOverSays() {
+        var told: [(UIAccessibilityNotifications, Any?)] = []
+        let before = ChatMuteUntilController.post
+        ChatMuteUntilController.post = { told.append(($0, $1)) }
+        defer {
+            ChatMuteUntilController.post = before
+        }
+        var muted: [Int64] = []
+        let picker = ChatMuteUntilController { muted.append($0) }
+        host(picker)
+        picker.picker.minimumDate = nil
+        picker.picker.date = Date().addingTimeInterval(-120)
+        picker.muteTapped()
+        picker.muteTapped()
+        let words = TheirVideosAskedFor.queued(String(localized: "chat_notify_picker_error"))
+        XCTAssertEqual(told.map { $0.0 }, Array(repeating: UIAccessibilityAnnouncementNotification, count: 2))
+        XCTAssertTrue(told.allSatisfy { ($0.1 as? NSAttributedString)?.isEqual(to: words) ?? false },
+                      "the time refused was said over what VoiceOver was saying")
+        told = []
+        picker.picker.date = Date().addingTimeInterval(7_200)
+        picker.muteTapped()
+        XCTAssertEqual(muted.count, 1)
+        XCTAssertTrue(told.isEmpty, "a time taken was said")
+    }
+
     func testThePickerMutesUntilThePickedTimeOrForever() {
         var muted: [Int64] = []
         let picker = ChatMuteUntilController { muted.append($0) }

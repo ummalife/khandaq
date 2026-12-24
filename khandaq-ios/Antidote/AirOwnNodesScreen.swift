@@ -469,7 +469,10 @@ final class AirOwnNodeController: AirStepController {
         for refusal in refusals {
             guard let field = self.field(of: refusal) else {
                 setWaiting(refusal.words)
-                UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, refusal.words)
+                // KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): after what VoiceOver says of the tap on Save, where
+                // it was said over it.
+                AirStepController.post(UIAccessibilityAnnouncementNotification,
+                                       TheirVideosAskedFor.queued(refusal.words))
                 continue
             }
             field.hasError = true
@@ -479,7 +482,7 @@ final class AirOwnNodeController: AirStepController {
         }
         if let field = first {
             _ = field.field.becomeFirstResponder()
-            UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, field.field)
+            AirStepController.post(UIAccessibilityLayoutChangedNotification, field.field)
         }
     }
 

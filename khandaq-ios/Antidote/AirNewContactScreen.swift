@@ -807,11 +807,13 @@ final class AirNewContactController: AirScrollController {
         whyLabel.isHidden = sendButton.isEnabled
         sendButton.accessibilityHint = sendButton.isEnabled ? nil : whyLabel.text
 
+        // KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): the verdict that turns into another kind is said after what
+        // VoiceOver says, the key it echoes first; it was said at once, over that echo.
         if fromUser, kind(previous) != kind(verdict), let text = verdictLabel.text, kind(verdict) != 0 {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
+            AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(text))
         }
         else if fromUser, keyLine != nil, keyLine != previousLine, let text = verdictLabel.text {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
+            AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(text))
         }
     }
 
@@ -918,10 +920,11 @@ final class AirNewContactController: AirScrollController {
         // KHANDAQ (links, task 11): the same request the card of a link sends (AirContactRequest).
         if let text = AirContactRequest.send(toAddress: address, message: AirContactRequest.message(typed: messageField.text),
                                              friends: submanagerFriends) {
-            // Said where the action is, not in an alert (E21).
+            // Said where the action is, not in an alert (E21); after what VoiceOver says of the tap and of the
+            // keyboard that goes (APP-13 i12, docs/SPOKEN.md section 5).
             sendError.text = text
             sendError.isHidden = false
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
+            AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(text))
             return
         }
         let key = String(address.prefix(AirToxId.keyLength))

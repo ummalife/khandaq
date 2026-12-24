@@ -68,6 +68,12 @@ extension UIView {
 /// middle, then the hero (.id-hero): what stands over the title (a photo, a tile, a code), the title and the line
 /// under it, centred; the blocks of the page 14 apart.
 class AirStepController: AirScrollController {
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md sections 4 and 5): what a step's own answers tell a screen reader, a focus
+    /// moved and words after it, goes through here; the tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
     let titleLabel = AirKit.label(.display, color: KQColor.ink, lines: 0)
     /// KHANDAQ (redesign v2): the line under the title of the kit's hero: label size, regular, ink-2.
     let bodyLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
@@ -1312,8 +1318,12 @@ final class AirPasswordChoiceController: AirStepController {
             self.fields.isHidden = !self.withPassword
         })
         update()
-        if announce {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, modeNote.text)
+        // KHANDAQ (APP-13 i12, docs/SPOKEN.md sections 4 and 5): the link tapped goes, and the one in its place takes
+        // VoiceOver's focus, as a control that goes gives its focus to the one that takes its place; the note says what
+        // the way taken means after what VoiceOver says of it. The focus stayed on the link that went.
+        if announce, let words = modeNote.text {
+            AirStepController.post(UIAccessibilityLayoutChangedNotification, show ? skipLink : setLink)
+            AirStepController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
         }
     }
 

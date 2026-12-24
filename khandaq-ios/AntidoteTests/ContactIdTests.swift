@@ -379,6 +379,9 @@ final class ContactIdTests: XCTestCase {
         let ear = listenToNewContact()
         let world = try newContactWorld()
         let screen = newContact(world, key: vectorAddress)
+        // The verdict of the ID put in, said as the screen opens (APP-13 i12), before the request goes.
+        XCTAssertEqual(ear.words, [String(localized: "air_nc_verdict_ok")])
+        ear.clear()
         (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
         let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
         XCTAssertEqual(ear.words, [], "something was said before they accepted")
@@ -405,12 +408,47 @@ final class ContactIdTests: XCTestCase {
         let ear = listenToNewContact()
         let world = try newContactWorld()
         let screen = newContact(world, key: vectorAddress)
+        // What the screen said as it opened, the verdict of the ID put in (APP-13 i12), is not this test's.
+        ear.clear()
         (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
         let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
         try connect(vectorKey, in: world)
         waitUntil("they accepted") { title.text == String(localized: "air_nc_accepted_title") }
         settle(0.2)
         XCTAssertEqual(ear.told, [UIAccessibilityAnnouncementNotification], "VoiceOver's focus was moved")
+    }
+
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): a verdict that turns into another kind as an ID is put in, and
+    /// the line of 64 characters that are a key, is said after what VoiceOver says, the characters it echoes first,
+    /// where it was said over them: an ID whose check does not match, and your own key, each once, with no change of
+    /// layout or screen.
+    func testTheVerdictThatTurnsIsSaidAfterWhatVoiceOverSays() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let wrong = newContact(world, key: String(vectorAddress.dropLast()) + "3")
+        let own = newContact(world, key: String(ownAddress.prefix(64)))
+        let bad = String(localized: "air_nc_verdict_bad")
+        let ownKey = String(localized: "air_nc_key_own")
+        XCTAssertEqual(wrong.verdict, bad)
+        XCTAssertEqual(own.verdict, ownKey)
+        XCTAssertEqual(ear.words, [bad, ownKey])
+        XCTAssertEqual(ear.queued, [true, true], "a verdict was said over what VoiceOver was saying")
+        XCTAssertEqual(ear.told, [UIAccessibilityAnnouncementNotification, UIAccessibilityAnnouncementNotification])
+    }
+
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): a request the profile refuses at Send says why on the line
+    /// under Send, and VoiceOver hears it after what it says of the tap, where it was said over it.
+    func testARefusedRequestSaysWhyAfterWhatVoiceOverSays() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress, friends: RefusingFriends())
+        ear.clear()
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        let why = String(localized: "error_contact_request_already_sent")
+        XCTAssertEqual((screen.element("air.newContact.error") as? UILabel)?.text, why)
+        XCTAssertEqual(ear.words, [why])
+        XCTAssertEqual(ear.queued, [true], "why was said over what VoiceOver was saying")
+        XCTAssertNil(screen.element("air.newContact.sentTitle"), "a refused request went")
     }
 
     /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1, as Android d70cd6e33): your QR code is the glyph at the end
@@ -1246,6 +1284,13 @@ final class ContactIdTests: XCTestCase {
         var told: [UIAccessibilityNotifications] = []
         var words: [String] = []
         var queued: [Bool] = []
+
+        /// Forgets what it heard: what a screen said as it opened, before the step a test listens to.
+        func clear() {
+            told = []
+            words = []
+            queued = []
+        }
     }
 
     /// Listens to New contact through AirNewContactController.post until the test ends.
@@ -1298,8 +1343,12 @@ final class ContactIdTests: XCTestCase {
     }
 
     /// New contact opened with `key` in its field, on the screen.
-    private func newContact(_ world: NewContactWorld, key: String) -> NewContactScreen {
-        let controller = AirNewContactController(submanagerFriends: world.friends,
+    private func newContact(_ world: NewContactWorld, key: String,
+                            friends: OCTSubmanagerFriendsMock? = nil) -> NewContactScreen {
+        if let friends = friends {
+            kept.append(friends)
+        }
+        let controller = AirNewContactController(submanagerFriends: friends ?? world.friends,
                                                  submanagerObjects: world.objects,
                                                  submanagerGroups: world.groups,
                                                  ownAddress: ownAddress,
@@ -1425,6 +1474,14 @@ private struct NewContactScreen {
             }
         }
         return nil
+    }
+}
+
+/// A profile that refuses every request, as toxcore refuses one already sent.
+private final class RefusingFriends: OCTSubmanagerFriendsMock {
+    override func sendFriendRequest(toAddress address: String!, message: String!) throws {
+        throw NSError(domain: "me.dvor.objcTox.OCTToxErrorDomain", code: OCTToxErrorFriendAdd.alreadySent.rawValue,
+                      userInfo: nil)
     }
 }
 

@@ -773,6 +773,41 @@ final class OwnNodesTests: XCTestCase {
         XCTAssertEqual(ninth.whyLabel.text, OwnNodeRefusal.full.words)
     }
 
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): at Save, VoiceOver's focus goes to the first field at fault,
+    /// which it reads with its words, and nothing is said over it; a node the list refuses whole is said after what
+    /// VoiceOver says of the tap, where it was said over it.
+    func testSaveTakesTheFocusToTheFirstFieldAtFaultAndSaysANodeRefusedWholeAfterVoiceOver() throws {
+        var told: [(UIAccessibilityNotifications, Any?)] = []
+        let before = AirStepController.post
+        AirStepController.post = { told.append(($0, $1)) }
+        defer {
+            AirStepController.post = before
+        }
+        let sheet = AirOwnNodeController(kept: .empty, index: nil, ownProxy: false)
+        sheet.loadViewIfNeeded()
+        sheet.addressField.text = "203.0.113.5"
+        sheet.portField.text = "65536"
+        sheet.keyField.text = "00112233"
+        sheet.mainTapped()
+        XCTAssertEqual(told.map { $0.0 }, [UIAccessibilityLayoutChangedNotification], "more than the focus moved")
+        XCTAssertTrue((told.first?.1 as? UIView) === sheet.portField.field,
+                      "the focus went past the first field at fault")
+
+        told = []
+        let same = AirOwnNodeController(kept: OwnNodesKept(nodes: [node("203.0.113.5")], onlyMine: false), index: nil,
+                                        ownProxy: false)
+        same.loadViewIfNeeded()
+        same.addressField.text = "203.0.113.5:33445"
+        same.keyField.text = OwnNodesTests.keyA.lowercased()
+        same.tcpPortField.text = "443"
+        same.mainTapped()
+        XCTAssertEqual(same.whyLabel.text, OwnNodeRefusal.same.words)
+        XCTAssertEqual(told.map { $0.0 }, [UIAccessibilityAnnouncementNotification])
+        let words = TheirVideosAskedFor.queued(OwnNodeRefusal.same.words)
+        XCTAssertTrue((told.first?.1 as? NSAttributedString)?.isEqual(to: words) ?? false,
+                      "a node refused whole was said over what VoiceOver was saying")
+    }
+
     /// Add a node waits while the list holds 8, says why in its hint and under the card, and opens nothing; with
     /// room again it acts.
     func testAddANodeWaitsWhileTheListHoldsEight() throws {

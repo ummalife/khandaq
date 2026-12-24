@@ -435,6 +435,36 @@ final class AirFirstPhotoTests: XCTestCase {
         XCTAssertFalse(page.mainButton.isEnabled)
     }
 
+    /// KHANDAQ (APP-13 i12, docs/SPOKEN.md sections 4 and 5): the link tapped goes and VoiceOver's focus goes to the
+    /// link in its place, as a control that goes gives its focus to the one that takes its place; then, after what
+    /// VoiceOver says of that link, what the way taken means. The focus stayed on the link that went, and the words
+    /// were said over VoiceOver's own; the page says nothing as it opens.
+    func testTheOtherWayTakesTheFocusOfTheLinkThatWentAndThenSaysWhatItMeans() throws {
+        var told: [(UIAccessibilityNotifications, Any?)] = []
+        let before = AirStepController.post
+        AirStepController.post = { told.append(($0, $1)) }
+        defer {
+            AirStepController.post = before
+        }
+        let page = AirPasswordChoiceController(step: 2, mainTitle: String(localized: "air_first_create"))
+        page.loadViewIfNeeded()
+        XCTAssertTrue(told.isEmpty, "the page said something as it opened")
+        let skip = try XCTUnwrap(view("air.first.password.skip", in: page) as? UIControl)
+        let set = try XCTUnwrap(view("air.first.password.set", in: page) as? UIControl)
+        for (tapped, coming, meaning) in [(skip, set, "air_first_password_skip_detail"),
+                                          (set, skip, "air_first_password_set_detail")] {
+            told = []
+            tapped.sendActions(for: .touchUpInside)
+            XCTAssertTrue(tapped.isHidden)
+            XCTAssertEqual(told.map { $0.0 }, [UIAccessibilityLayoutChangedNotification,
+                                               UIAccessibilityAnnouncementNotification], meaning)
+            XCTAssertTrue((told.first?.1 as? UIView) === coming, "the focus stayed on the link that went: \(meaning)")
+            XCTAssertTrue((told.last?.1 as? NSAttributedString)?.isEqual(to: TheirVideosAskedFor.queued(
+                String(localized: String.LocalizationValue(meaning)))) ?? false,
+                          "what the way means was said over what VoiceOver was saying: \(meaning)")
+        }
+    }
+
     /// KHANDAQ (18.12.2026, first launch on iOS 27): what keeps to the bottom of the name page (Move a profile, the
     /// invitation link) stands in sight above the bar with Next when the page opens. The page was as tall as the whole
     /// screen over the bar, the status bar and the navigation bar included, so its bottom went under the bar by them.

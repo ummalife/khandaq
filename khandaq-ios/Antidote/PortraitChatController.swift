@@ -247,7 +247,8 @@ extension UITableView {
     /// way, taller than its estimate, moved the end of the scroll up, and it stopped short, a screen and more from the
     /// newest message. From farther than a screen the log is put a screen from the newest message at once and scrolls
     /// the rest, over rows laid out before the scroll; a log that a change of its messages reloads during the scroll is
-    /// put on the newest message once the scroll is over. With motion reduced or animations off it goes there at once.
+    /// put on the newest message once the scroll is over. With motion reduced or animations off it goes there at once,
+    /// and is laid out there and set again until it stays, as the scroll ends.
     func scrollToNewestRow(animated: Bool) {
         guard numberOfSections > 0, numberOfRows(inSection: 0) > 0 else {
             return
@@ -257,7 +258,12 @@ extension UITableView {
         let end = CGPoint(x: contentOffset.x, y: -adjustedContentInset.top)
         guard animated, UIView.areAnimationsEnabled, !UIAccessibilityIsReduceMotionEnabled(),
               contentOffset.y > end.y + 1 else {
+            // KHANDAQ (task 48): set there once, a log reloaded just before (a group's is at each change of its
+            // messages) moved off its end with its next layout, by as much as the rows laid out there grew: your own
+            // message sent from far up was left out of sight.
             contentOffset = end
+            layoutIfNeeded()
+            settleOnNewestRow()
             return
         }
         // The rows from the newest message to the screen are laid out before the scroll goes over them: a row laid out

@@ -398,8 +398,11 @@ final class UnreadCountCapTests: XCTestCase {
             ? "chatUniqueIdentifier LIKE %@ AND dateInterval > %@" : "chatUniqueIdentifier == %@ AND dateInterval > %@"
         let predicate = NSPredicate(format: format, chat.uniqueIdentifier, NSNumber(value: chat.lastReadDateInterval))
         let results = try XCTUnwrap(bed.objects.objects(for: .messageAbstract, predicate: predicate))
-        let found: [String] = (0..<Int(results.count)).compactMap { index in
-            (results.object(at: UInt(index)) as? OCTMessageAbstract)?.uniqueIdentifier
+        // The rows are of the app's own class, which `as?` to the tests' copy of it does not take
+        // (GroupTestBed.appClass).
+        let found: [String] = (0..<Int(results.count)).compactMap { index -> String? in
+            let row = unsafeBitCast(results.object(at: UInt(index)) as AnyObject, to: OCTMessageAbstract.self)
+            return row.uniqueIdentifier
         }
         let ids: [String] = stored.compactMap { $0.uniqueIdentifier }
         XCTAssertEqual(found, ids, "the rows are not in the table in the order stored", file: file, line: line)

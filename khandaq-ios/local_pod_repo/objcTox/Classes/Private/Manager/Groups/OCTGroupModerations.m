@@ -18,6 +18,27 @@ static NSString *_Nullable OCTGroupModerationsChatIdOf(NSString *_Nullable chatI
     return [OCTGroupPhoto isChatId:chatId] ? chatId.uppercaseString : nil;
 }
 
+/// An anchor as an entry names one: 32 bytes, not all zero; nil names nothing.
+static NSData *_Nullable OCTGroupModerationsAnchorOf(NSData *_Nullable anchor)
+{
+    if (anchor.length != kOCTGroupModerationKeyLength) {
+        return nil;
+    }
+    const uint8_t *bytes = anchor.bytes;
+    for (NSUInteger i = 0; i < anchor.length; i++) {
+        if (bytes[i] != 0) {
+            return anchor;
+        }
+    }
+    return nil;
+}
+
+/// A deletion or a purge takes rows; a ban and an unban take none (rule 32).
+static BOOL OCTGroupModerationsTakesRows(OCTGroupModerationEntry *entry)
+{
+    return entry.kind == OCTGroupModerationKindDeletion || entry.kind == OCTGroupModerationKindPurge;
+}
+
 /// A state as the asks of rule 25 compare it: its count and its digest.
 static NSString *OCTGroupModerationsStateOf(NSInteger count, NSData *_Nullable digest)
 {
@@ -281,7 +302,7 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
                       what:(NSString *)what
                     anchor:(nullable NSData *)anchor
 {
-    return YES;
+    return [self admitsOfChatId:chatId author:author way:kOCTGroupModerationWayLive what:what anchor:anchor timeMs:0];
 }
 
 - (BOOL)admitsHistoryOfChatId:(nullable NSString *)chatId
@@ -290,7 +311,7 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
                        anchor:(nullable NSData *)anchor
                        timeMs:(int64_t)timeMs
 {
-    return YES;
+    return [self admitsOfChatId:chatId author:author way:kOCTGroupModerationWayHistory what:what anchor:anchor timeMs:timeMs];
 }
 
 - (BOOL)servesOfChatId:(nullable NSString *)chatId
@@ -299,7 +320,48 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
                 anchor:(nullable NSData *)anchor
                 timeMs:(int64_t)timeMs
 {
-    return YES;
+    return [self admitsOfChatId:chatId author:author way:kOCTGroupModerationWayHeld what:what anchor:anchor timeMs:timeMs];
+}
+
+/// Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out.
+- (BOOL)admitsOfChatId:(nullable NSString *)chatId
+                author:(nullable NSString *)author
+                   way:(NSString *)way
+                  what:(NSString *)what
+                anchor:(nullable NSData *)anchor
+                timeMs:(int64_t)timeMs
+{
+    NSString *upper = OCTGroupModerationsChatIdOf(chatId);
+    if (! upper) {
+        return YES;
+    }
+    // Read on any thread, a row at a time where history is served: with nothing held, nothing more is read.
+    OCTGroupModerationStore *held = [self viewOfChatId:upper];
+    if (held.count == 0 || ! [OCTGroupPhoto isChatId:author]) {
+        return YES;
+    }
+    OCTGroupModerationAnchorKind anchorKind = OCTGroupModerationAnchorKindNone;
+    if ([what isEqualToString:kOCTGroupModerationWhatMessage]) {
+        anchorKind = OCTGroupModerationAnchorKindText;
+    }
+    else if ([what isEqualToString:kOCTGroupModerationWhatFile]) {
+        anchorKind = OCTGroupModerationAnchorKindFile;
+    }
+    NSData *named = anchorKind == OCTGroupModerationAnchorKindNone ? nil : OCTGroupModerationsAnchorOf(anchor);
+    // A time as the rules compare it: unsigned, as Android's Long.compareUnsigned.
+    OCTGroupModerationAdmit *admit = [OCTGroupModeration admitsWithStore:held
+                                                                  author:[OCTGroupPhoto keyOf:author]
+                                                              anchorKind:anchorKind
+                                                                  anchor:named
+                                                                     way:way
+                                                                    what:what
+                                                                    time:(uint64_t)(timeMs / 1000)
+                                                                     now:[self nowS]];
+    // A serve asks of each row it reads: what it leaves out is not logged.
+    if (! admit.admitted && ! [way isEqualToString:kOCTGroupModerationWayHeld]) {
+        OCTLogInfo(@"moderation: %@ %@ kept out by %@", way, what, admit.reason);
+    }
+    return admit.admitted;
 }
 
 #pragma mark - The packets (rules 14, 20, 21, 25 and 27)
@@ -372,7 +434,10 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
                    (unsigned long)read.entries.count, (long)working.count);
         BOOL bannedUs = NO;
         for (OCTGroupModerationEntry *entry in taken) {
-            if (entry.kind == OCTGroupModerationKindBan && [entry.keyHex isEqualToString:selfKey]) {
+            if (OCTGroupModerationsTakesRows(entry)) {
+                [platform moderationApplyEntry:entry chatId:chatId moment:read.change];
+            }
+            else if (entry.kind == OCTGroupModerationKindBan && [entry.keyHex isEqualToString:selfKey]) {
                 bannedUs = YES;
             }
         }
@@ -711,6 +776,18 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
     OCTLogInfo(@"moderation: group %u, our action: %lu entries, sent %lu of %lu", groupNumber, (unsigned long)made.count,
                (unsigned long)sent, (unsigned long)packets);
     [platform moderationChangedOfChatId:chatId];
+    // Sections 6 and 7: what the deletions and the purge take from the rows here goes right after, so that a purge of
+    // many rows keeps neither the packets nor the person waiting.
+    NSArray<OCTGroupModerationEntry *> *ours = [made copy];
+    __weak id<OCTGroupModerationsPlatform> weakPlatform = platform;
+    [platform moderationAfter:0 run:^{
+        id<OCTGroupModerationsPlatform> later = weakPlatform;
+        for (OCTGroupModerationEntry *entry in ours) {
+            if (OCTGroupModerationsTakesRows(entry)) {
+                [later moderationApplyEntry:entry chatId:chatId moment:YES];
+            }
+        }
+    }];
     return OCTGroupModerationActionResultDone;
 }
 

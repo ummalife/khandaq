@@ -133,6 +133,12 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// KHANDAQ (inbox #106, task 14): the BEGIN of a file not taken (incomingTakesFileBlock): nothing of it is kept, and its
 /// row waits for a tap (fetchIncomingFileWithGroupNumber:...). On the main thread; the path is empty.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingBeginBlock incomingWaitsTapBlock;
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): whether a file of one packet or a BEGIN of a member is
+/// kept out by the group's moderation, asked by the member that sends it and the file's id, on the main thread, before
+/// anything else is asked of it but the notice of v2 it names; YES keeps nothing of it, no row and no transfer, as no
+/// file came. nil keeps nothing out.
+@property (atomic, copy, nullable) BOOL (^incomingKeptOutBlock)
+    (uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *msgIdHex);
 
 /// KHANDAQ (0.2.57): hears every incoming file dropped before it was complete, on the main queue like the
 /// other blocks. Set it before the first packet comes.

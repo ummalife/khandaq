@@ -894,7 +894,11 @@ static BOOL OCTGroupModerationIsPacket(NSData *data, uint8_t packetId)
 
 + (nullable NSData *)fileAnchorOfHex:(nullable NSString *)fileIdHex
 {
-    return nil;
+    NSData *anchor = [OCTGroupPhoto isChatId:fileIdHex] ? [OCTNewMemberHistory dataOfHex:fileIdHex] : nil;
+    if (anchor.length != kOCTGroupModerationKeyLength || OCTGroupModerationIsZero(anchor.bytes, anchor.length)) {
+        return nil;
+    }
+    return anchor;
 }
 
 + (OCTGroupModerationEntryRead *)readEntry:(NSData *)data offset:(NSUInteger)offset
@@ -1251,6 +1255,25 @@ static BOOL OCTGroupModerationIsPacket(NSData *data, uint8_t packetId)
                 time:(uint64_t)time
               moment:(BOOL)moment
 {
+    // A row keeps its author's key in either case; "-1", none, or any other string is no key.
+    const BOOL keyed = [OCTGroupPhoto isChatId:author];
+    const BOOL theirs = keyed && [OCTGroupModerationUpper(author) isEqualToString:entry.keyHex];
+    switch (entry.kind) {
+        case OCTGroupModerationKindDeletion:
+            if (entry.anchorKind == OCTGroupModerationAnchorKindText) {
+                return theirs && textId != 0 && textId == entry.textId;
+            }
+            if (entry.anchorKind == OCTGroupModerationAnchorKindFile) {
+                NSData *file = [self fileAnchorOfHex:fileIdHex];
+                return file && [file isEqualToData:entry.anchor] && (theirs || ! keyed);
+            }
+            return NO;
+        case OCTGroupModerationKindPurge:
+            return keyed && [self purgeTakesWithKey:entry.keyHex at:entry.at moment:moment author:author time:time];
+        case OCTGroupModerationKindBan:
+        case OCTGroupModerationKindUnban:
+            return NO;
+    }
     return NO;
 }
 

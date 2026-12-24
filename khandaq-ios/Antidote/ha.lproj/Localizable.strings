@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "baiti %d sun wuce iyaka";
 
+"air_compose_chars_left" = "sauran haruffa %d";
+
+"air_compose_chars_over_edit" = "haruffa %d sun wuce iyaka: ya yi tsayi da yawa don ajiyewa";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bayanin zai zauna a wannan naʼura kawai";

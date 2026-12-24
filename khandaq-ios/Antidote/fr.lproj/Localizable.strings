@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "%d octets de trop";
 
+"air_compose_chars_left" = "%d caractères restants";
+
+"air_compose_chars_over_edit" = "%d caractères de trop : trop long pour être enregistré";
+
 "air_compose_emoji" = "Émojis";
 
 "air_compose_hint_saved" = "La note reste uniquement sur cet appareil";

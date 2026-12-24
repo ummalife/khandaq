@@ -11,6 +11,9 @@
 #import "OCTPushPreview.h"
 #import "OCTPushRoutes.h"
 #import "OCTProfileDefaults.h"
+#import "OCTFriendKeepalive.h"
+#import "OCTMessageChunks.h"
+#import "OCTEditSlices.h"
 #import "OCTSubmanagerFriends.h"
 #import "OCTSubmanagerFiles.h"
 #import "OCTTox.h"
@@ -569,9 +572,160 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
     KQRecordDelivery(chatId, messageId, at);
 }
 
+#pragma mark - KHANDAQ (task 50) a text longer than one Tox message
+
+/// The message id of a text of ours that went whole in chunks: toxcore gives no message 0, so no receipt of toxcore's
+/// is ever taken for it; its msgV3 receipt marks it delivered. Not -1: it left.
+static const OCTToxMessageId kOCTChunkedTextMessageId = 0;
+/// How many times a chunk is tried before the text waits to go whole again (docs/LONG-TEXTS.md 4.3).
+static const NSUInteger kOCTChunkSendTries = 3;
+/// The pause after a chunk that did not go, times the tries so far.
+static const NSTimeInterval kOCTChunkRetryPause = 0.2;
+/// How far apart the rows of the parts of a text that waited stand after its own once it is cut (cutWaitingText:): in its
+/// place in the chat, before a text sent with it, which stands a millisecond after it (sendMessages:).
+static const NSTimeInterval kOCTCutPartGap = 0.000001;
+
+static NSUInteger OCTUTF8Bytes(NSString *text)
+{
+    return [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): a text of ours that goes whole, in the chunks of 182, instead of as one Tox
+ * message: on the serial send queue as any text goes, so that it keeps its place among them, and cancelled as they are
+ * (changeQueuedText:). Each chunk goes on the tox queue and is tried up to kOCTChunkSendTries times. Its success says
+ * kOCTChunkedTextMessageId once every chunk went, and -1 when one did not: the text then waits to go whole again under
+ * the same hash, which the friend's client keeps a text by once.
+ */
+@interface OCTSendChunksOperation : OCTSendMessageOperation
+@end
+
+@implementation OCTSendChunksOperation {
+    __weak OCTTox *_chunksTox;
+    OCTToxFriendNumber _chunksFriendNumber;
+    NSString *_chunksText;
+    UInt32 _chunksSent;
+    OCTSendMessageOperationSuccessBlock _chunksSuccess;
+}
+
+- (instancetype)initWithTox:(OCTTox *)tox
+               friendNumber:(OCTToxFriendNumber)friendNumber
+                messageType:(OCTToxMessageType)messageType
+                    message:(NSString *)message
+               msgv3HashHex:(NSString *)msgv3HashHex
+                 msgv3tssec:(UInt32)msgv3tssec
+               successBlock:(OCTSendMessageOperationSuccessBlock)successBlock
+               failureBlock:(OCTSendMessageOperationFailureBlock)failureBlock
+{
+    self = [super initWithTox:tox
+                 friendNumber:friendNumber
+                  messageType:messageType
+                      message:message
+                 msgv3HashHex:msgv3HashHex
+                   msgv3tssec:msgv3tssec
+                 successBlock:nil
+                 failureBlock:nil];
+    if (! self) {
+        return nil;
+    }
+    _chunksTox = tox;
+    _chunksFriendNumber = friendNumber;
+    _chunksText = [message copy];
+    _chunksSent = msgv3tssec;
+    _chunksSuccess = [successBlock copy];
+    return self;
+}
+
+- (BOOL)sendPacket:(NSData *)packet tox:(OCTTox *)tox tries:(NSUInteger)tries
+{
+    for (NSUInteger attempt = 0; attempt < tries; attempt++) {
+        __block BOOL sent = NO;
+        [tox performSyncBlockOnToxQueue:^{
+            sent = [tox sendLosslessPacketWithFriendNumber:self->_chunksFriendNumber bytes:packet error:nil];
+        }];
+        if (sent) {
+            return YES;
+        }
+        if (attempt + 1 < tries && ! self.cancelled) {
+            [NSThread sleepForTimeInterval:kOCTChunkRetryPause * (attempt + 1)];
+        }
+    }
+    return NO;
+}
+
+- (void)main
+{
+    if (self.cancelled) {
+        return;
+    }
+
+    OCTTox *tox = _chunksTox;
+    NSData *hash = [OCTAutoDelete anchorFromHex:self.msgv3HashHex];
+    NSArray<NSData *> *packets = (tox && hash) ? [OCTMessageChunks packetsWithHash:hash
+                                                                              sent:_chunksSent
+                                                                              text:_chunksText
+                                                                        chunkBytes:kOCTMessageChunkSendBytes] : nil;
+    BOOL sent = packets.count > 0;
+    if (sent && self.precedingPacket.length > 0) {
+        // Its end under the chat's timer (166) right before it, as before a text (docs/AUTO-DELETE.md 6.2).
+        [self sendPacket:self.precedingPacket tox:tox tries:1];
+    }
+    for (NSData *packet in packets) {
+        if (self.cancelled || ! [self sendPacket:packet tox:tox tries:kOCTChunkSendTries]) {
+            sent = NO;
+            break;
+        }
+    }
+
+    OCTSendMessageOperationSuccessBlock success = _chunksSuccess;
+    const OCTToxMessageId messageId = sent ? kOCTChunkedTextMessageId : -1;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.cancelled || ! success) {
+            return;
+        }
+        success(messageId);
+    });
+}
+
+@end
+
+/// KHANDAQ (task 50): one message of a text to a person: its words, how they go, and the part of the text it is of.
+@interface OCTTextMessagePlan : NSObject
+@property (copy, nonatomic) NSString *text;
+@property (assign, nonatomic) OCTLongTextGoes goes;
+@property (assign, nonatomic) NSInteger index;
+@end
+
+@implementation OCTTextMessagePlan
+@end
+
+/// KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): what became of a text of ours that waited, sent again.
+typedef NS_ENUM(NSInteger, OCTResendOutcome) {
+    /// It went, or is on its way: as one Tox message, whole in chunks, or in the parts it was cut into.
+    OCTResendOutcomeSent,
+    /// It waits whole for the friend's keepalive, and so does every text after it that never left.
+    OCTResendOutcomeHeld,
+    /// It left before, whole in chunks, and goes again in chunks alone; it holds nothing.
+    OCTResendOutcomeSkipped,
+};
+
+/// A new msgV3 id, 64 hex digits, as a text sent here gets one.
+static NSString *OCTNewMsgv3HashHex(void)
+{
+    uint8_t hash[TOX_MSGV3_MSGID_LENGTH] = {0};
+    char hex[(TOX_MSGV3_MSGID_LENGTH * 2) + 1] = {0};
+    tox_messagev3_get_new_message_id(hash);
+    bin_to_hex((const char *)hash, (size_t)TOX_MSGV3_MSGID_LENGTH, hex);
+    return [[NSString alloc] initWithBytes:hex length:(TOX_MSGV3_MSGID_LENGTH * 2) encoding:NSUTF8StringEncoding];
+}
+
+/// Whether `idHex` is the tag of an album: with the caption of a file, below.
+static BOOL OCTIsAlbumTag(NSString *idHex);
+
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
 @synthesize groupHiddenMemberKeys = _groupHiddenMemberKeys;
+@synthesize partsOfLongText = _partsOfLongText;
 
 /// KHANDAQ (task 18 R1): the request a wake to `pushUrl` goes as, with `previewFields` when there are any: what
 /// triggerPushWithPreview sends, built by the same two functions. AntidoteTests declares it to read the shape of a
@@ -1777,6 +1931,31 @@ static void triggerPushWithPreview(NSString *used_pushToken,
              successBlock:(void (^)(OCTMessageAbstract *message))userSuccessBlock
              failureBlock:(void (^)(NSError *error))userFailureBlock
 {
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text longer than one Tox message goes as a part of
+    // sendMessagePartsToChat: goes, whole or in messages of its own. The success block is told once all of them are
+    // on their way, with the first; the failure block once, at the first that failed.
+    if (OCTUTF8Bytes(text) > kOCTFriendKeepaliveMessageBytes) {
+        NSArray<OCTTextMessagePlan *> *messages = [self messagesOfParts:@[text] inChat:chat];
+        __block NSUInteger left = messages.count;
+        __block BOOL failed = NO;
+        __block OCTMessageAbstract *first = nil;
+        [self sendMessages:messages toChat:chat type:type successBlock:^(OCTMessageAbstract *message, NSInteger index) {
+            first = first ?: message;
+            left -= 1;
+            if (left == 0 && ! failed && userSuccessBlock) {
+                userSuccessBlock(first);
+            }
+        } failureBlock:^(NSError *error, NSInteger index) {
+            if (! failed) {
+                failed = YES;
+                if (userFailureBlock) {
+                    userFailureBlock(error);
+                }
+            }
+        }];
+        return;
+    }
+
     // KHANDAQ (caption above its own photo): the moment of sending, to the fraction of a second. The
     // text is stored only once the send operation has run, and it sorted by its whole-second msgV3
     // timestamp, so it went before a photo sent a moment earlier: a caption showed above its photo.
@@ -1820,29 +1999,97 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     NSParameterAssert(chat);
     NSParameterAssert(parts);
 
-    // KHANDAQ (long texts): the parts of one text, sent in order on the serial send queue. A receiver
-    // sorts them by their whole-second msgV3 timestamps, where parts stamped in the same second tie and
-    // can show in any order, so each is stamped at least a second after the one before it (see
-    // +textStampAfterStamp:now:); here they sort by the moment of sending, a millisecond apart. Only the
-    // first part wakes a friend who is offline: the wake-up loop of one message covers the text, and the
-    // push relay counts every wake.
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): each part goes as one message or more (messagesOfParts:inChat:). The
+    // blocks are told once a part, by the first of its messages to go or to fail.
+    NSMutableIndexSet *succeeded = [NSMutableIndexSet new];
+    NSMutableIndexSet *failed = [NSMutableIndexSet new];
+    [self sendMessages:[self messagesOfParts:parts inChat:chat]
+                toChat:chat
+                  type:type
+          successBlock:^(OCTMessageAbstract *message, NSInteger index) {
+        if (! [succeeded containsIndex:(NSUInteger)index]) {
+            [succeeded addIndex:(NSUInteger)index];
+            if (userSuccessBlock) {
+                userSuccessBlock(message, index);
+            }
+        }
+    }
+          failureBlock:^(NSError *error, NSInteger index) {
+        if (! [failed containsIndex:(NSUInteger)index]) {
+            [failed addIndex:(NSUInteger)index];
+            if (userFailureBlock) {
+                userFailureBlock(error, index);
+            }
+        }
+    }];
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the messages the parts of a text to the friend of `chat` go as, in order,
+ * how each goes read once for the text. A part of at most one Tox message is one; a longer one goes whole, one row, in
+ * chunks now or waiting for the friend's keepalive, as long as chunks carry it; to a friend who does not put chunks
+ * together it is cut into messages of one Tox message each (partsOfLongText), each a row of its own. While a whole text
+ * to the friend waits for their keepalive, this one or one written before it that never left, every message of the
+ * text waits with it, in its order (DirectTextRoute.writeIfWholeWaits).
+ */
+- (NSArray<OCTTextMessagePlan *> *)messagesOfParts:(NSArray<NSString *> *)parts inChat:(OCTChat *)chat
+{
+    OCTFriend *friend = [chat.friends firstObject];
+    NSMutableArray<OCTTextMessagePlan *> *messages = [NSMutableArray new];
+    BOOL waitsWhole = NO;
+    for (NSUInteger index = 0; index < parts.count; index++) {
+        NSString *part = parts[index];
+        const OCTLongTextGoes goes = [self goesOfText:part toFriend:friend];
+        waitsWhole = waitsWhole || (goes == OCTLongTextGoesWaits);
+        for (NSString *text in (goes == OCTLongTextGoesParts) ? [self toxPartsOfText:part] : @[part]) {
+            OCTTextMessagePlan *message = [OCTTextMessagePlan new];
+            message.text = text;
+            message.goes = (goes == OCTLongTextGoesParts) ? OCTLongTextGoesOne : goes;
+            message.index = (NSInteger)index;
+            [messages addObject:message];
+        }
+    }
+    if ([self friendIsOnline:friend] && [self wholeTextWouldWaitForFriend:friend]
+        && (waitsWhole || [self aWholeTextThatNeverLeftIsInChat:chat])) {
+        for (OCTTextMessagePlan *message in messages) {
+            message.goes = OCTLongTextGoesWaits;
+        }
+    }
+    return messages;
+}
+
+/**
+ * The messages of one text, sent in order on the serial send queue. A receiver sorts them by their whole-second msgV3
+ * timestamps, where messages stamped in the same second tie and can show in any order, so each is stamped at least a
+ * second after the one before it (see +textStampAfterStamp:now:); here they sort by the moment of sending, a
+ * millisecond apart. Only the first wakes a friend who is offline: the wake-up loop of one message covers the text,
+ * and the push relay counts every wake. The blocks are told for each message, with the part it is of.
+ */
+- (void)sendMessages:(NSArray<OCTTextMessagePlan *> *)messages
+              toChat:(OCTChat *)chat
+                type:(OCTToxMessageType)type
+        successBlock:(void (^)(OCTMessageAbstract *message, NSInteger index))successBlock
+        failureBlock:(void (^)(NSError *error, NSInteger index))failureBlock
+{
     NSTimeInterval firstSentDateInterval = [[NSDate date] timeIntervalSince1970];
 
-    [parts enumerateObjectsUsingBlock:^(NSString *part, NSUInteger index, BOOL *stop) {
+    [messages enumerateObjectsUsingBlock:^(OCTTextMessagePlan *message, NSUInteger n, BOOL *stop) {
+        const NSInteger index = message.index;
         [self sendMessageToChat:chat
-                           text:part
+                           text:message.text
                            type:type
-               sentDateInterval:firstSentDateInterval + index * 0.001
-                     wakeFriend:(index == 0)
+               sentDateInterval:firstSentDateInterval + n * 0.001
+                     wakeFriend:(n == 0)
                    msgv3HashHex:nil
-                   successBlock:^(OCTMessageAbstract *message) {
-            if (userSuccessBlock) {
-                userSuccessBlock(message, (NSInteger)index);
+                           goes:message.goes
+                   successBlock:^(OCTMessageAbstract *sent) {
+            if (successBlock) {
+                successBlock(sent, index);
             }
         }
                    failureBlock:^(NSError *error) {
-            if (userFailureBlock) {
-                userFailureBlock(error, (NSInteger)index);
+            if (failureBlock) {
+                failureBlock(error, index);
             }
         }];
     }];
@@ -1862,6 +2109,33 @@ static void triggerPushWithPreview(NSString *used_pushToken,
          sentDateInterval:(NSTimeInterval)sentDateInterval
                wakeFriend:(BOOL)wakeFriend
              msgv3HashHex:(NSString *)givenMsgv3HashHex
+             successBlock:(void (^)(OCTMessageAbstract *message))userSuccessBlock
+             failureBlock:(void (^)(NSError *error))userFailureBlock
+{
+    [self sendMessageToChat:chat
+                       text:text
+                       type:type
+           sentDateInterval:sentDateInterval
+                 wakeFriend:wakeFriend
+               msgv3HashHex:givenMsgv3HashHex
+                       goes:OCTLongTextGoesOne
+               successBlock:userSuccessBlock
+               failureBlock:userFailureBlock];
+}
+
+/**
+ * As above, the text going as `goes` says (KHANDAQ task 50, docs/LONG-TEXTS.md 4.1): one Tox message; whole in chunks
+ * (OCTSendChunksOperation); or stored to wait, unsent, for the friend's keepalive or for a whole text before it, as a
+ * text waits for a friend who is offline. A text that waits while the friend is online wakes nobody; once it is stored,
+ * the texts that waited go if nothing holds them any more (the keepalive may have come while it was on its way).
+ */
+- (void)sendMessageToChat:(OCTChat *)chat
+                     text:(NSString *)text
+                     type:(OCTToxMessageType)type
+         sentDateInterval:(NSTimeInterval)sentDateInterval
+               wakeFriend:(BOOL)wakeFriend
+             msgv3HashHex:(NSString *)givenMsgv3HashHex
+                     goes:(OCTLongTextGoes)goes
              successBlock:(void (^)(OCTMessageAbstract *message))userSuccessBlock
              failureBlock:(void (^)(NSError *error))userFailureBlock
 {
@@ -1967,30 +2241,152 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     // device as one to a friend who is offline does (no message id, not delivered, the wake of the friend as then), and
     // goes once our node and the friend's link are up (-resendUndeliveredMessagesToFriend:, -tickDeliveryWatchdog). It
     // waits its turn on the send queue, so that it is stored after the texts sent before it.
-    if (! [self.dataSource managerIsToxConnected]) {
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): so does a text that waits whole for the friend's keepalive, or behind a
+    // whole text that waits for it.
+    const BOOL waitsWhole = (goes == OCTLongTextGoesWaits);
+    if (waitsWhole || ! [self.dataSource managerIsToxConnected]) {
+        const BOOL wakes = wakeFriend && ! (waitsWhole && friend.isConnected);
         [self.sendMessageQueue addOperationWithBlock:^{
             dispatch_async(dispatch_get_main_queue(), ^{
                 __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
 
-                if (wakeFriend && [strongSelf.dataSource managerUseFauxOfflineMessaging]) {
+                if (wakes && [strongSelf.dataSource managerUseFauxOfflineMessaging]) {
                     [strongSelf wakeFriendWithPushToken:friend.pushToken forMessageWithHash:msgv3HashHex text:text inChat:chat];
                 }
                 successBlock(-1);
+                // The keepalive may have come while it was on its way here: then what waited goes now.
+                if (waitsWhole && ! friend.isInvalidated && [strongSelf friendIsOnline:friend]
+                    && ! [strongSelf wholeTextWouldWaitForFriend:friend]) {
+                    [strongSelf sendTextsThatWaitedForFriend:friend];
+                }
             });
         }];
         return;
     }
 
-    OCTSendMessageOperation *operation = [[OCTSendMessageOperation alloc] initWithTox:[self.dataSource managerGetTox]
-                                                                         friendNumber:friend.friendNumber
-                                                                          messageType:type
-                                                                              message:text
-                                                                         msgv3HashHex:msgv3HashHex
-                                                                           msgv3tssec:msgv3tssec
-                                                                         successBlock:successBlock
-                                                                         failureBlock:failureBlock];
+    Class operationClass = (goes == OCTLongTextGoesChunks) ? [OCTSendChunksOperation class] : [OCTSendMessageOperation class];
+    OCTSendMessageOperation *operation = [[operationClass alloc] initWithTox:[self.dataSource managerGetTox]
+                                                                friendNumber:friend.friendNumber
+                                                                 messageType:type
+                                                                     message:text
+                                                                msgv3HashHex:msgv3HashHex
+                                                                  msgv3tssec:msgv3tssec
+                                                                successBlock:successBlock
+                                                                failureBlock:failureBlock];
     operation.precedingPacket = autoDeletePacket;
     [self.sendMessageQueue addOperation:operation];
+}
+
+#pragma mark -  KHANDAQ (task 50) how a text to a person goes
+
+/// Whether our node is online and the link of `friend` is up.
+- (BOOL)friendIsOnline:(OCTFriend *)friend
+{
+    return friend != nil && ! friend.isInvalidated && friend.isConnected && [self.dataSource managerIsToxConnected];
+}
+
+/**
+ * How a message of `bytes` bytes of UTF-8 goes to `friend` now (docs/LONG-TEXTS.md 4.1): their link, what their
+ * keepalive said on it as the loop of Tox keeps it, and what is remembered of them. Nothing is read for one that fits one
+ * Tox message.
+ */
+- (OCTLongTextGoes)goesOfBytes:(NSUInteger)bytes toFriend:(OCTFriend *)friend
+{
+    if (bytes <= kOCTFriendKeepaliveMessageBytes) {
+        return OCTLongTextGoesOne;
+    }
+    const BOOL online = [self friendIsOnline:friend];
+    OCTFriendKeepalive *keepalive = online ? [self.dataSource managerGetTox].keepalive : nil;
+    const OCTToxFriendNumber friendNumber = online ? friend.friendNumber : 0;
+    return [OCTFriendKeepalive goesWithBytes:bytes
+                                      online:online
+                                    onlineMs:[keepalive linkedMsOfFriendNumber:friendNumber atMs:[OCTFriendKeepalive nowMs]]
+                                        live:[keepalive liveOfFriendNumber:friendNumber]
+                                  remembered:(friend.isInvalidated ? nil : [OCTFriendKeepalive rememberedOfPublicKey:friend.publicKey])];
+}
+
+/// How `text` goes to `friend` now: whole (in chunks, or waiting for their keepalive) only while chunks carry it.
+- (OCTLongTextGoes)goesOfText:(NSString *)text toFriend:(OCTFriend *)friend
+{
+    const OCTLongTextGoes goes = [self goesOfBytes:OCTUTF8Bytes(text) toFriend:friend];
+    if ((goes == OCTLongTextGoesChunks || goes == OCTLongTextGoesWaits) && ! [OCTMessageChunks canCarryText:text]) {
+        return OCTLongTextGoesParts;
+    }
+    return goes;
+}
+
+/// Whether a whole text to `friend` waits now for their keepalive (DirectTextRoute.Friend.wholeWaits). Only a friend
+/// remembered as putting chunks together is waited for: for anyone else nothing more is read.
+- (BOOL)wholeTextWouldWaitForFriend:(OCTFriend *)friend
+{
+    if (friend == nil || friend.isInvalidated || ! [OCTFriendKeepalive rememberedOfPublicKey:friend.publicKey].boolValue) {
+        return NO;
+    }
+    return [self goesOfBytes:kOCTFriendKeepaliveMessageBytes + 1 toFriend:friend] == OCTLongTextGoesWaits;
+}
+
+/// Whether `text` is longer than one Tox message and chunks carry it: whole, it goes in chunks or waits to.
+static BOOL OCTTextGoesWhole(NSString *text)
+{
+    return OCTUTF8Bytes(text) > kOCTFriendKeepaliveMessageBytes && [OCTMessageChunks canCarryText:text];
+}
+
+/**
+ * Whether `chat` holds a text of ours that never left and goes whole, longer than one Tox message: while the friend's
+ * keepalive has not come, it waits (DirectTextRoute.wholeTextWaits). A text that ended under the chat's timer never goes.
+ */
+- (BOOL)aWholeTextThatNeverLeftIsInChat:(OCTChat *)chat
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == nil"
+                              @" AND messageText.isDelivered == NO AND messageText.messageId == -1",
+                              chat.uniqueIdentifier];
+    const int64_t autoDeleteNow = [self.autoDeleteBook nowMs];
+    for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]) {
+        if (OCTTextGoesWhole(message.messageText.text) && ! [OCTAutoDeleteBook isMessage:message hiddenAtMs:autoDeleteNow]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+/**
+ * `text`, longer than one Tox message, in the messages it goes as to a friend who does not put chunks together, each of
+ * one Tox message at most: as partsOfLongText cuts it, or, when that gives none or one too long, after the last whole
+ * character that fits.
+ */
+- (NSArray<NSString *> *)toxPartsOfText:(NSString *)text
+{
+    NSArray<NSString *> *(^cut)(NSString *) = self.partsOfLongText;
+    NSArray<NSString *> *parts = cut ? cut(text) : nil;
+    BOOL fits = [parts isKindOfClass:[NSArray class]] && parts.count > 0;
+    for (id part in fits ? parts : @[]) {
+        if (! [part isKindOfClass:[NSString class]] || [part length] == 0
+            || OCTUTF8Bytes(part) > kOCTFriendKeepaliveMessageBytes) {
+            fits = NO;
+            break;
+        }
+    }
+    if (fits) {
+        return parts;
+    }
+
+    NSMutableArray<NSString *> *cutHere = [NSMutableArray new];
+    NSString *rest = text;
+    while (OCTUTF8Bytes(rest) > kOCTFriendKeepaliveMessageBytes) {
+        NSData *bytes = [rest dataUsingEncoding:NSUTF8StringEncoding];
+        const NSUInteger length = [OCTTox utf8LengthOfMessage:rest fittingLength:kOCTFriendKeepaliveMessageBytes];
+        NSString *head = [[NSString alloc] initWithBytes:bytes.bytes length:length encoding:NSUTF8StringEncoding];
+        if (head.length == 0) {
+            break;
+        }
+        [cutHere addObject:head];
+        rest = [rest substringFromIndex:head.length];
+    }
+    if (rest.length > 0) {
+        [cutHere addObject:rest];
+    }
+    return cutHere;
 }
 
 - (BOOL)setIsTyping:(BOOL)isTyping inChat:(OCTChat *)chat error:(NSError **)error
@@ -2230,7 +2626,6 @@ static void triggerPushWithPreview(NSString *used_pushToken,
               completion:(void (^)(BOOL changed))completion
 {
     NSString *messageIdentifier = message.uniqueIdentifier;
-    NSString *hash = message.messageText.msgv3HashHex;
     __weak OCTSubmanagerChatsImpl *weakSelf = self;
 
     // A barrier on the serial send queue: every send queued before it has handed its words to toxcore, and its success,
@@ -2252,7 +2647,9 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                 return;
             }
             // A send of it queued behind the barrier holds the old words: it goes no more, and the next resend
-            // (the watchdog's, or the person's link coming up) takes the new ones.
+            // (the watchdog's, or the person's link coming up) takes the new ones. KHANDAQ (task 50): it holds the hash
+            // the row has now, which only this block changes.
+            NSString *hash = current.messageText.msgv3HashHex;
             for (NSOperation *operation in strongSelf.sendMessageQueue.operations) {
                 if ([operation isKindOfClass:[OCTSendMessageOperation class]] && ! operation.isExecuting
                     && ! operation.isFinished && hash.length > 0
@@ -2260,8 +2657,17 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                     [operation cancel];
                 }
             }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): words longer than one Tox message may have gone in part, the
+            // chunks of a send of them that failed, and the friend's client holds those by this hash for up to 120 s.
+            // The new words go under a new hash, never put together with them. A shorter text went whole or not at all,
+            // and keeps its hash; so does the caption of an album, whose tag pairs it with the album.
+            NSString *newHash = (OCTTextGoesWhole(current.messageText.text) && ! OCTIsAlbumTag(hash))
+                ? OCTNewMsgv3HashHex() : nil;
             [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
                 theMessage.messageText.text = text;
+                if (newHash.length > 0) {
+                    theMessage.messageText.msgv3HashHex = newHash;
+                }
             }];
             changed = YES;
         });
@@ -2315,31 +2721,123 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     // KHANDAQ: preserve intra-batch order — RLMResults is unsorted by default
     results = [results sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
 
-    const int64_t autoDeleteNow = [self.autoDeleteBook nowMs];
+    // KHANDAQ (task 50): read whole before any goes, as a text cut into parts here adds rows to the chat.
+    NSMutableArray<OCTMessageAbstract *> *messages = [NSMutableArray new];
     for (OCTMessageAbstract *message in results) {
+        [messages addObject:message];
+    }
+    [self resendMessages:messages toFriend:friend passingOver:waitingForTheirFiles];
+}
+
+/**
+ * `messages`, texts of ours to `friend` that wait, in their order, each sent again with the msgV3 stamp of its row,
+ * but for the ids in `passedOver`. KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a whole text that waits for the friend's
+ * keepalive holds every text after it that never left, as it held them when they were written.
+ */
+- (void)resendMessages:(NSArray<OCTMessageAbstract *> *)messages
+              toFriend:(OCTFriend *)friend
+           passingOver:(NSSet<NSString *> *)passedOver
+{
+    const int64_t autoDeleteNow = [self.autoDeleteBook nowMs];
+    BOOL held = NO;
+    for (OCTMessageAbstract *message in messages) {
+        if (message.isInvalidated) {
+            continue;
+        }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.8): a text that ended while it waited never goes; the sweep takes it.
         if ([OCTAutoDeleteBook isMessage:message hiddenAtMs:autoDeleteNow]) {
             continue;
         }
-        if ([waitingForTheirFiles containsObject:message.uniqueIdentifier]) {
+        if ([passedOver containsObject:message.uniqueIdentifier]) {
+            continue;
+        }
+        if (held && message.messageText.messageId == -1) {
             continue;
         }
         OCTLogInfo(@"Resending message to friend %@", friend);
 
-        [self resendMessage:message toFriend:friend msgv3tssec:message.tssent];
+        if ([self resendMessage:message toFriend:friend msgv3tssec:message.tssent] == OCTResendOutcomeHeld) {
+            held = YES;
+        }
     }
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the texts of ours to `friend` that waited for their keepalive go as it says
+ * now: those that never left, in their order, whole in chunks or cut into parts, and a whole one that left in chunks
+ * again in chunks. Told when a keepalive of a friend remembered as putting chunks together said something new, when
+ * their link has been up for 10 s with none, and when a text that waited is stored after one came. Nothing while our
+ * node or their link is down; no file, and no text that left as one Tox message, goes again here.
+ */
+- (void)sendTextsThatWaitedForFriend:(OCTFriend *)friend
+{
+    if (! [self friendIsOnline:friend]) {
+        return;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@"
+                              @" AND senderUniqueIdentifier == nil"
+                              @" AND messageText.isDelivered == NO",
+                              chat.uniqueIdentifier];
+    RLMResults *results = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                           sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
+    NSMutableArray<OCTMessageAbstract *> *waited = [NSMutableArray new];
+    for (OCTMessageAbstract *message in results) {
+        if (message.messageText.messageId == -1 || OCTTextGoesWhole(message.messageText.text)) {
+            [waited addObject:message];
+        }
+    }
+    [self resendMessages:waited toFriend:friend passingOver:[self captionsWaitingForTheirFilesInChat:chat]];
 }
 
 /**
  * A text of ours that waits, sent again with the msgV3 stamp `msgv3tssec`: the resend passes its row's, the caption that
  * waited for the offer of its file the second it goes in (KHANDAQ 23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4). The
  * row keeps its own.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): as the friend takes it now. One longer than one Tox message goes whole in
+ * chunks to a friend whose keepalive says they put chunks together, unless a send of it in chunks is on its way already.
+ * One that never left waits whole for that keepalive while it is due (OCTResendOutcomeHeld), and is cut into the parts
+ * it goes as for a friend who does not put chunks together (cutWaitingText:). One that left whole in chunks goes again
+ * in chunks alone.
  */
-- (void)resendMessage:(OCTMessageAbstract *)message toFriend:(OCTFriend *)friend msgv3tssec:(UInt32)msgv3tssec
+- (OCTResendOutcome)resendMessage:(OCTMessageAbstract *)message toFriend:(OCTFriend *)friend msgv3tssec:(UInt32)msgv3tssec
+{
+    const BOOL left = message.messageText.messageId != -1;
+    switch ([self goesOfText:message.messageText.text toFriend:friend]) {
+        case OCTLongTextGoesOne:
+            [self queueResendOfMessage:message toFriend:friend msgv3tssec:msgv3tssec inChunks:NO];
+            return OCTResendOutcomeSent;
+        case OCTLongTextGoesChunks:
+            if (! [self chunksOfMessageAreOnTheirWay:message]) {
+                [self queueResendOfMessage:message toFriend:friend msgv3tssec:msgv3tssec inChunks:YES];
+            }
+            return OCTResendOutcomeSent;
+        case OCTLongTextGoesWaits:
+            return left ? OCTResendOutcomeSkipped : OCTResendOutcomeHeld;
+        case OCTLongTextGoesParts:
+            if (left) {
+                return OCTResendOutcomeSkipped;
+            }
+            [self cutWaitingText:message toFriend:friend msgv3tssec:msgv3tssec];
+            return OCTResendOutcomeSent;
+    }
+    return OCTResendOutcomeSkipped;
+}
+
+- (void)queueResendOfMessage:(OCTMessageAbstract *)message
+                    toFriend:(OCTFriend *)friend
+                  msgv3tssec:(UInt32)msgv3tssec
+                    inChunks:(BOOL)inChunks
 {
     __weak OCTSubmanagerChatsImpl *weakSelf = self;
     OCTSendMessageOperationSuccessBlock successBlock = ^(OCTToxMessageId messageId) {
         __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
+
+        // KHANDAQ (task 50): chunks that did not all go leave the row as it was; one that left stays so.
+        if (messageId == -1) {
+            return;
+        }
 
         OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
 
@@ -2352,17 +2850,46 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         OCTLogWarn(@"Cannot resend message to friend %@, error %@", friend, error);
     };
 
-    OCTSendMessageOperation *operation = [[OCTSendMessageOperation alloc] initWithTox:[self.dataSource managerGetTox]
-                                                                         friendNumber:friend.friendNumber
-                                                                          messageType:message.messageText.type
-                                                                              message:message.messageText.text
-                                                                         msgv3HashHex:message.messageText.msgv3HashHex
-                                                                           msgv3tssec:msgv3tssec
-                                                                         successBlock:successBlock
-                                                                         failureBlock:failureBlock];
+    Class operationClass = inChunks ? [OCTSendChunksOperation class] : [OCTSendMessageOperation class];
+    OCTSendMessageOperation *operation = [[operationClass alloc] initWithTox:[self.dataSource managerGetTox]
+                                                                friendNumber:friend.friendNumber
+                                                                 messageType:message.messageText.type
+                                                                     message:message.messageText.text
+                                                                msgv3HashHex:message.messageText.msgv3HashHex
+                                                                  msgv3tssec:msgv3tssec
+                                                                successBlock:successBlock
+                                                                failureBlock:failureBlock];
     // KHANDAQ (task 31): its end again, right before it (docs/AUTO-DELETE.md 6.2).
     operation.precedingPacket = [self.autoDeleteBook endPacketOfOurMessage:message];
     [self.sendMessageQueue addOperation:operation];
+}
+
+/// KHANDAQ (task 50): whether a send of `message` in chunks waits on the send queue or runs: it is not queued again.
+- (BOOL)chunksOfMessageAreOnTheirWay:(OCTMessageAbstract *)message
+{
+    NSString *hash = message.messageText.msgv3HashHex;
+    if (hash.length == 0) {
+        return NO;
+    }
+    for (NSOperation *operation in self.sendMessageQueue.operations) {
+        if ([operation isKindOfClass:[OCTSendChunksOperation class]] && ! operation.isCancelled && ! operation.isFinished
+            && [((OCTSendChunksOperation *)operation).msgv3HashHex isEqualToString:hash]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+/// KHANDAQ (task 50): the msgV3 stamp of the last text to `chat` is at least `stamp`: a text sent next is stamped after it.
+- (void)keepTextStamp:(UInt32)stamp forChat:(OCTChat *)chat
+{
+    NSString *key = chat.uniqueIdentifier ?: @"";
+
+    @synchronized(self.lastTextStamps) {
+        if (self.lastTextStamps[key].unsignedIntValue < stamp) {
+            self.lastTextStamps[key] = @(stamp);
+        }
+    }
 }
 
 #pragma mark -  The caption of a file still to be offered
@@ -2461,7 +2988,74 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
             return;
         }
         OCTLogInfo(@"Sending the caption of an offered file to friend %@", friend);
-        [self resendMessage:row toFriend:friend msgv3tssec:[self nextTextStampForChat:chat now:now + index * 0.001]];
+        const UInt32 stamp = [self nextTextStampForChat:chat now:now + index * 0.001];
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a whole caption that waits for the friend's keepalive holds the parts
+        // after it; they go with it (sendTextsThatWaitedForFriend:).
+        if ([self resendMessage:row toFriend:friend msgv3tssec:stamp] == OCTResendOutcomeHeld) {
+            *stop = YES;
+        }
+    }];
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1, rule 3): `message`, a text of ours to `friend` that never left and that one
+ * Tox message cannot carry, now that it goes to them in parts: it becomes the parts it goes as, each a row of its own, in
+ * its order, and they go, the first with the stamp `msgv3tssec` and each next one a second later. Its time is kept: the
+ * rows of the parts after the first stand right after it, kOCTCutPartGap apart, say a second apart after its own, and
+ * keep its push and its period under the chat's timer. They are written before its text is cut to the first part, so
+ * that no part is lost (TrifaToxService.split_waiting_texts_that_cannot_go_whole); a text written next is stamped after
+ * the last. A message of the chat newer than the text stays its last.
+ */
+- (void)cutWaitingText:(OCTMessageAbstract *)message toFriend:(OCTFriend *)friend msgv3tssec:(UInt32)msgv3tssec
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]];
+    NSArray<NSString *> *parts = [self toxPartsOfText:message.messageText.text];
+    if (! chat || parts.count == 0) {
+        return;
+    }
+
+    OCTMessageAbstract *lastBefore = chat.lastMessage;
+    const NSTimeInterval lastActivityBefore = chat.lastActivityDateInterval;
+    const UInt32 tssent = (UInt32)message.tssent;
+    const BOOL ends = message.autoDeleteSource == OCTAutoDeleteSourceAuthor && message.autoDeletePeriod > 0;
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithObject:message];
+    for (NSUInteger i = 1; i < parts.count; i++) {
+        OCTMessageAbstract *row = [realmManager addMessageWithText:parts[i]
+                                                              type:message.messageText.type
+                                                              chat:chat
+                                                            sender:nil
+                                                         messageId:-1
+                                                      msgv3HashHex:OCTNewMsgv3HashHex()
+                                                          sentPush:message.messageText.sentPush
+                                                            tssent:tssent + (UInt32)i
+                                                            tsrcvd:0
+                                                  sentDateInterval:message.sortTimestamp + i * kOCTCutPartGap];
+        const NSTimeInterval dateInterval = message.dateInterval + i * kOCTCutPartGap;
+        [realmManager updateObject:row withBlock:^(OCTMessageAbstract *theRow) {
+            theRow.dateInterval = dateInterval;
+        }];
+        if (ends) {
+            [self.autoDeleteBook markOurs:row sentSeconds:(int64_t)tssent + (int64_t)i period:message.autoDeletePeriod];
+        }
+        [rows addObject:row];
+    }
+    NSString *firstPart = parts[0];
+    [realmManager updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
+        theMessage.messageText.text = firstPart;
+    }];
+    OCTMessageAbstract *lastPart = rows.lastObject;
+    const BOOL newerBefore = lastBefore != nil && ! lastBefore.isInvalidated && lastBefore.dateInterval > lastPart.dateInterval;
+    OCTMessageAbstract *last = newerBefore ? lastBefore : lastPart;
+    const NSTimeInterval lastActivity = MAX(lastActivityBefore, lastPart.dateInterval);
+    [realmManager updateObject:chat withBlock:^(OCTChat *theChat) {
+        theChat.lastMessage = last;
+        theChat.lastActivityDateInterval = lastActivity;
+    }];
+    [self keepTextStamp:msgv3tssec + (UInt32)(parts.count - 1) forChat:chat];
+
+    [rows enumerateObjectsUsingBlock:^(OCTMessageAbstract *row, NSUInteger i, BOOL *stop) {
+        [self queueResendOfMessage:row toFriend:friend msgv3tssec:msgv3tssec + (UInt32)i inChunks:NO];
     }];
 }
 
@@ -3112,31 +3706,30 @@ serialize:
 
 #pragma mark - KHANDAQ (#208) message edit ("KQ" lossless packet id 186, byte-parity with Android)
 
-// 40-byte header {186,'K','Q',1} + msgv3 hash 32B + edit-ts u32 BE + new text UTF-8 (variable).
-- (NSData *)kqEditPacketWithHashHex:(NSString *)hashHex newText:(NSString *)newText ts:(uint32_t)ts
+// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1 and 6.2): an edit of up to 1300 bytes is one packet of version 1, the 40-byte
+// header {186,'K','Q',1} + msgv3 hash 32B + edit-ts u32 BE + the new text, UTF-8; a longer one the packets of version 2,
+// its slices of 1331 bytes after a header of 42 (OCTEditSlices). nil for one longer than they carry.
+- (NSArray<NSData *> *)editPacketsWithHashHex:(NSString *)hashHex newText:(NSString *)newText ts:(uint32_t)ts
 {
     if (hashHex.length != 64) {
         return nil;
     }
-    NSMutableData *pkt = [NSMutableData dataWithCapacity:64];
-    const uint8_t header[4] = { 186, 'K', 'Q', 1 };
-    [pkt appendBytes:header length:4];
-    for (int i = 0; i < 64; i += 2) {
-        unsigned int b = 0;
-        [[NSScanner scannerWithString:[hashHex substringWithRange:NSMakeRange(i, 2)]] scanHexInt:&b];
-        uint8_t byte = (uint8_t)b;
-        [pkt appendBytes:&byte length:1];
+    NSData *hash = [OCTAutoDelete anchorFromHex:hashHex];
+    return hash ? [OCTEditSlices packetsWithHash:hash editTime:ts text:newText] : nil;
+}
+
+/// KHANDAQ (task 50): the packets of an edit, at once and in order; whether every one went.
+- (BOOL)sendEditPackets:(NSArray<NSData *> *)packets toFriendNumber:(OCTToxFriendNumber)friendNumber tox:(OCTTox *)tox
+{
+    if (packets.count == 0) {
+        return NO;
     }
-    const uint8_t tsbe[4] = {
-        (uint8_t)((ts >> 24) & 0xFF), (uint8_t)((ts >> 16) & 0xFF),
-        (uint8_t)((ts >> 8) & 0xFF), (uint8_t)(ts & 0xFF)
-    };
-    [pkt appendBytes:tsbe length:4];
-    NSData *textData = [newText dataUsingEncoding:NSUTF8StringEncoding];
-    if (textData != nil) {
-        [pkt appendData:textData];
+    for (NSData *packet in packets) {
+        if (! [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil]) {
+            return NO;
+        }
     }
-    return pkt;
+    return YES;
 }
 
 - (void)editMessage:(OCTMessageAbstract *)message newText:(NSString *)newText
@@ -3160,7 +3753,8 @@ serialize:
     // KHANDAQ (ideas 1): a text longer than the packet can carry is refused before the row changes; it
     // used to change here, stay pending and fail again on every reconnect. KHANDAQ (28.11.2026): a note of Saved
     // Messages goes nowhere and takes any length, as a new note does (Android isDirectEditTooLong).
-    if (! chat.isSavedMessages && [trimmed lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTMaxEditTextBytes) {
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1, rule 2): the packets of version 2 carry up to kOCTFriendEditTextBytesMax.
+    if (! chat.isSavedMessages && [trimmed lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTFriendEditTextBytesMax) {
         return;
     }
 
@@ -3183,11 +3777,11 @@ serialize:
         return;
     }
 
-    NSData *pkt = [self kqEditPacketWithHashHex:anchorHex newText:trimmed ts:ts];
+    NSArray<NSData *> *packets = [self editPacketsWithHashHex:anchorHex newText:trimmed ts:ts];
     OCTToxFriendNumber friendNumber = [[self.dataSource managerGetTox] friendNumberWithPublicKey:friend.publicKey error:nil];
     BOOL sent = NO;
-    if (pkt != nil && friendNumber != kOCTToxFriendNumberFailure) {
-        sent = [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friendNumber bytes:pkt error:nil];
+    if (packets.count > 0 && friendNumber != kOCTToxFriendNumberFailure) {
+        sent = [self sendEditPackets:packets toFriendNumber:friendNumber tox:[self.dataSource managerGetTox]];
     }
     if (sent) {
         [realmManager updateObject:message withBlock:^(OCTMessageAbstract *m) {
@@ -3223,8 +3817,8 @@ serialize:
             continue;
         }
         uint32_t ts = (uint32_t)[[NSDate date] timeIntervalSince1970]; // fresh ts, like the delete/reaction flush
-        NSData *pkt = [self kqEditPacketWithHashHex:anchorHex newText:msg.messageText.text ts:ts];
-        if (pkt != nil && [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:pkt error:nil]) {
+        NSArray<NSData *> *packets = [self editPacketsWithHashHex:anchorHex newText:msg.messageText.text ts:ts];
+        if ([self sendEditPackets:packets toFriendNumber:friendNumber tox:tox]) {
             [realmManager updateObject:msg withBlock:^(OCTMessageAbstract *m) {
                 m.editPending = NO;
             }];
@@ -3264,6 +3858,39 @@ serialize:
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *m) {
         [m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];
     }];
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): what a friend's keepalive says is remembered with the profile by their key,
+ * across their links and our starts: a text longer than one Tox message waits whole for one that is remembered as
+ * putting chunks together while they are away. Every keepalive that says something new writes it; silence never does.
+ * When they were remembered so, a whole text to them may have waited for it: the texts that waited go now, whole in
+ * chunks or in parts (DirectTextRoute.keepaliveAnswered).
+ */
+- (void)tox:(OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length == 0) {
+        return;
+    }
+    NSNumber *before = [OCTFriendKeepalive remember:reassembles ofPublicKey:publicKey];
+    if (before.boolValue) {
+        [self sendTextsThatWaitedForFriend:[[self.dataSource managerGetRealmManager] friendWithPublicKey:publicKey]];
+    }
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the friend's link has been up for 10 s with no keepalive. A whole text to
+ * them that waited for one, as they are remembered as putting chunks together, goes in parts now
+ * (DirectTextRoute.keepaliveGraceOver).
+ */
+- (void)tox:(OCTTox *)tox friendKeepaliveGraceOverWithFriendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length == 0 || ! [OCTFriendKeepalive rememberedOfPublicKey:publicKey].boolValue) {
+        return;
+    }
+    [self sendTextsThatWaitedForFriend:[[self.dataSource managerGetRealmManager] friendWithPublicKey:publicKey]];
 }
 
 // KHANDAQ (0.2.57): the friend has seen everything we sent them up to the anchored message or file (read

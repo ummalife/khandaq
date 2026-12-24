@@ -121,23 +121,35 @@ final class SavedNoteEditTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(tox).packets.count, 0)
     }
 
-    /// The edit of a message to a friend goes in one packet: 1300 bytes of text with the header of its reply, no more.
-    func testAnEditOfAReplyToAFriendCarriesItsHeaderUpToThePacket() throws {
+    /// The edit of a message to a friend goes with the header of its reply: up to 1300 bytes in one packet of version 1,
+    /// longer in the slices of version 2, and one longer than those carry is refused (KHANDAQ task 50,
+    /// docs/LONG-TEXTS.md 6.1).
+    func testAnEditOfAReplyToAFriendCarriesItsHeaderInItsPackets() throws {
         let hash = String(repeating: "0123456789ABCDEF", count: 4)
         let header = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]\n"
         let message = try storeSentText(header + "On my way", msgv3HashHex: hash)
-        let fits = header + String(repeating: "a", count: Int(kOCTMaxEditTextBytes) - header.utf8.count)
+        let fits = header + String(repeating: "a", count: Int(kOCTFriendEditV1Bytes) - header.utf8.count)
+        let tooLong = header + String(repeating: "a", count: Int(kOCTFriendEditTextBytesMax) + 1 - header.utf8.count)
         let chats = try XCTUnwrap(self.chats)
+        let tox = try XCTUnwrap(self.tox)
 
-        chats.editMessage(message, newText: fits + "a")
-        XCTAssertEqual(text(of: message), header + "On my way", "an edit longer than its packet changed the message")
-        XCTAssertEqual(try XCTUnwrap(tox).packets.count, 0)
+        chats.editMessage(message, newText: tooLong)
+        XCTAssertEqual(text(of: message), header + "On my way", "an edit longer than its packets changed the message")
+        XCTAssertEqual(tox.packets.count, 0)
 
         chats.editMessage(message, newText: fits)
         XCTAssertEqual(text(of: message), fits)
-        let packet = [UInt8](try XCTUnwrap(try XCTUnwrap(tox).packets.first))
-        XCTAssertEqual(packet.count, 40 + Int(kOCTMaxEditTextBytes))
+        let packet = [UInt8](try XCTUnwrap(tox.packets.first))
+        XCTAssertEqual(packet.count, 40 + Int(kOCTFriendEditV1Bytes))
         XCTAssertEqual(String(decoding: packet.dropFirst(40), as: UTF8.self), fits, "the packet lost the header of the reply")
+
+        chats.editMessage(message, newText: fits + "a")
+        XCTAssertEqual(text(of: message), fits + "a")
+        XCTAssertEqual(tox.packets.count, 2)
+        let slice = [UInt8](try XCTUnwrap(tox.packets.last))
+        XCTAssertEqual(Array(slice.prefix(4)), [186, 0x4B, 0x51, 2], "not a slice of version 2")
+        XCTAssertEqual(Array(slice[40 ..< 42]), [0, 1], "not the one slice of its edit")
+        XCTAssertEqual(String(decoding: slice.dropFirst(42), as: UTF8.self), fits + "a", "the slice lost the header of the reply")
     }
 
     // MARK: - Helpers

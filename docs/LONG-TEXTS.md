@@ -123,7 +123,7 @@ says no; the bits besides 0x01 and the bytes after the second are not read.
 1. A client that puts chunks together sends it to every friend whose link is up: as soon as the link comes up
    (Android at the next tick of its monitor, within 5 s), then every 30 s, from the loop that runs Tox and from
    nothing else. On iOS that is while Tox runs: in the foreground, in the background while iOS lets it, and during a
-   push wake (I PushWake.swift; the notification extension runs no Tox).
+   push wake (PushWake.swift; the notification extension runs no Tox).
 2. **Live:** what the friend's last keepalive since their link came up said; unknown until one comes.
 3. **Remembered:** what the last keepalive of a friend said, kept with the profile by their public key, across links
    and runs: Android in its options table (`g_opts`), iOS and the desktop in the profile's settings. Every keepalive
@@ -144,6 +144,13 @@ The payload is `[msgV3 hash 32][sent, unix seconds, u32 big-endian][the text, UT
 A sender puts 1024 bytes in every chunk but the last (Android 256 or 512 on a weak link) and sends them all at once,
 in order, each tried up to three times. The hash is the msgV3 hash of the text's row: its receipt comes as for any
 msgV3 text, and a text sent again goes under the same hash.
+
+A text that never left and changes where it waits (docs/MESSAGE-TIME-AND-EDITS.md 3.1) goes under a new hash when its
+old words were longer than one Tox message: chunks of a send of them that failed may lie with the receiver, which would
+put the new words together with them (2 below). Android keeps no hash for a text whose send failed, so it goes again
+under a new one. The caption of an album keeps the tag that pairs it with the album, so when one longer than one Tox
+message changes where it waits within 120 s of a send of it that failed, the receiver may put it together from old and
+new words.
 
 A receiver:
 

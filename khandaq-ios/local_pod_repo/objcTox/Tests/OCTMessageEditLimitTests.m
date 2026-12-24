@@ -6,6 +6,7 @@
 #import <OCMock/OCMock.h>
 
 #import "OCTChat.h"
+#import "OCTEditSlices.h"
 #import "OCTFriend.h"
 #import "OCTMessageAbstract.h"
 #import "OCTMessageText.h"
@@ -27,6 +28,11 @@ static NSString *const kEditLimitTestsHashHex = @"00112233445566778899AABBCCDDEE
 // the 8-byte magic, the message id and the stamp in a group.
 static const NSUInteger kEditLimitTestsFriendHeaderBytes = 4 + 32 + 4;
 static const NSUInteger kEditLimitTestsGroupHeaderBytes = 8 + 4 + 4;
+// Past version 1, with one person: {186, 'K', 'Q', 2}, the hash, the stamp, the index of the slice and the count of
+// slices, then a slice of at most 1331 bytes of the new text; 16 slices at most.
+static const NSUInteger kEditLimitTestsFriendV2HeaderBytes = 4 + 32 + 4 + 1 + 1;
+static const NSUInteger kEditLimitTestsFriendSliceBytes = 1331;
+static const NSUInteger kEditLimitTestsFriendSlicesMax = 16;
 
 /// A text of `bytes` UTF-8 bytes: Russian letters, two bytes each, as the long edits were written; an odd count
 /// ends with one Latin letter.
@@ -43,12 +49,15 @@ static NSString *OCTEditLimitTestsText(NSUInteger bytes)
 }
 
 /**
- * KHANDAQ (ideas 1): an edit is no longer than the packet that carries it.
+ * KHANDAQ (ideas 1): an edit is no longer than the packets that carry it.
  *
  * An edit changed the text on this device first and only then went to the others. A new text longer than a
  * custom packet holds never reached anybody: in a group the send failed silently and the group kept the old
  * text while this device showed the new one; with one person the edit stayed pending and failed again on every
- * reconnect. Both now take at most Android's 1300 bytes (kOCTMaxEditTextBytes) and change nothing beyond it.
+ * reconnect. A group takes at most Android's 1300 bytes (kOCTMaxEditTextBytes) and changes nothing beyond them.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1 and 6.2): with one person 1300 bytes are the most of one packet of
+ * version 1 only; a longer edit goes as packets of version 2, a header of 42 bytes and a slice of up to 1331 bytes
+ * each, and only one longer than their 16 slices (kOCTFriendEditTextBytesMax) changes nothing.
  */
 @interface OCTMessageEditLimitTests : XCTestCase
 
@@ -114,16 +123,49 @@ static NSString *OCTEditLimitTestsText(NSUInteger bytes)
 
 #pragma mark - With one person
 
-- (void)testAnEditLongerThanItsPacketCarriesLeavesTheTextAndSendsNothing
+- (void)testAnEditLongerThanItsPacketsCarryLeavesTheTextAndSendsNothing
 {
     OCTMessageAbstract *message = [self storedOwnTextToFriend];
 
-    [[self chats] editMessage:message newText:OCTEditLimitTestsText(kOCTMaxEditTextBytes + 1)];
+    [[self chats] editMessage:message newText:OCTEditLimitTestsText(kOCTFriendEditTextBytesMax + 1)];
 
     XCTAssertEqualObjects(message.messageText.text, @"salam");
     XCTAssertFalse(message.edited);
     XCTAssertFalse(message.editPending, @"an edit that can never go is not left waiting");
     XCTAssertEqualObjects(self.sentPacketLengths, @[]);
+}
+
+- (void)testAnEditPastVersionOneChangesTheTextAndGoesAsVersionTwo
+{
+    OCTMessageAbstract *message = [self storedOwnTextToFriend];
+    NSString *text = OCTEditLimitTestsText(kOCTMaxEditTextBytes + 1);
+
+    [[self chats] editMessage:message newText:text];
+
+    XCTAssertEqualObjects(message.messageText.text, text);
+    XCTAssertTrue(message.edited);
+    XCTAssertFalse(message.editPending);
+    XCTAssertEqualObjects(self.sentPacketLengths, @[@(kEditLimitTestsFriendV2HeaderBytes + kOCTMaxEditTextBytes + 1)]);
+}
+
+- (void)testAnEditOfTheMostVersionTwoCarriesGoesInSixteenFullPackets
+{
+    OCTMessageAbstract *message = [self storedOwnTextToFriend];
+    XCTAssertEqual(kOCTFriendEditTextBytesMax, kEditLimitTestsFriendSliceBytes * kEditLimitTestsFriendSlicesMax);
+    NSString *text = OCTEditLimitTestsText(kOCTFriendEditTextBytesMax);
+
+    [[self chats] editMessage:message newText:text];
+
+    XCTAssertEqualObjects(message.messageText.text, text);
+    XCTAssertTrue(message.edited);
+    XCTAssertFalse(message.editPending);
+    NSMutableArray<NSNumber *> *full = [NSMutableArray new];
+    for (NSUInteger index = 0; index < kEditLimitTestsFriendSlicesMax; index++) {
+        [full addObject:@(kEditLimitTestsFriendV2HeaderBytes + kEditLimitTestsFriendSliceBytes)];
+    }
+    XCTAssertEqualObjects(self.sentPacketLengths, full);
+    XCTAssertLessThanOrEqual(kEditLimitTestsFriendV2HeaderBytes + kEditLimitTestsFriendSliceBytes,
+                             kOCTToxMaxCustomPacketSize);
 }
 
 - (void)testAnEditAtTheLimitChangesTheTextAndGoesInOnePacket
@@ -148,7 +190,8 @@ static NSString *OCTEditLimitTestsText(NSUInteger bytes)
     [[self chats] editMessage:message newText:[NSString stringWithFormat:@"  %@\n", text]];
 
     XCTAssertEqualObjects(message.messageText.text, text);
-    XCTAssertEqual(self.sentPacketLengths.count, 1u);
+    XCTAssertEqualObjects(self.sentPacketLengths, @[@(kEditLimitTestsFriendHeaderBytes + kOCTMaxEditTextBytes)],
+                          @"the spaces took the edit past version 1");
 }
 
 #pragma mark - In a group

@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "Çäkden %d baýt artyk";
 
+"air_compose_chars_left" = "%d nyşan galdy";
+
+"air_compose_chars_over_edit" = "Çäkden %d nyşan artyk: ýatda saklamak üçin gaty uzyn";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bellik diňe bu enjamda galýar";

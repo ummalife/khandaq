@@ -923,8 +923,11 @@ enum MessageForwarder {
                   let header = text.header else {
                 return false
             }
-            let maxBytes = chat.isGroup ? AirGroupComposeLimit.bytes : AirComposeLimit.bytes
-            let parts = forwardTextParts(header: header, body: text.words, maxBytes: maxBytes)
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md section 2): to a person in messages of 4096 characters, the header
+            // in the first and not counted.
+            let parts = chat.isGroup
+                ? forwardTextParts(header: header, body: text.words, maxBytes: AirGroupComposeLimit.bytes)
+                : AirTextLimit.messages(of: header + "\n" + text.words, headUnits: header.utf16.count + 1)
             if chat.isGroup {
                 // One after another, in order, as a shared text goes to a group.
                 for part in parts {
@@ -1046,7 +1049,7 @@ enum MessageForwarder {
             manager.files.sendFile(atPath: prepared.url.path, moveToUploads: true, replyHeader: nil, fileIdHex: nil, to: chat) { _ in
                 failed?(String(localized: "group_file_send_failed"))
             }
-            manager.chats.sendMessageParts(to: chat, parts: AirComposeLimit.parts(ofComposed: words, body: words), type: .normal,
+            manager.chats.sendMessageParts(to: chat, parts: AirTextLimit.messages(of: words), type: .normal,
                                            successBlock: { message, index in
                 if index == 0, let message = message {
                     manager.objects.markMessage(asCaption: message)
@@ -1256,7 +1259,7 @@ enum MessageForwarder {
         }
         steps.append(.text {
             if !chat.isInvalidated {
-                manager.objects.addSavedTextMessage(text, to: chat)
+                manager.objects.addSavedNotes(text, to: chat)
             }
         })
         return steps
@@ -1282,7 +1285,7 @@ enum MessageForwarder {
         if let words = captionWords(of: caption) {
             steps.append(.text {
                 if !chat.isInvalidated {
-                    manager.objects.addSavedTextMessage(words, to: chat)
+                    manager.objects.addSavedNotes(words, to: chat)
                 }
             })
         }
@@ -1327,7 +1330,7 @@ enum MessageForwarder {
             let words = text.header.map { $0 + "\n" + text.words } ?? text.words
             return [.text {
                 if !chat.isInvalidated {
-                    manager.objects.addSavedTextMessage(words, to: chat)
+                    manager.objects.addSavedNotes(words, to: chat)
                 }
             }]
         }

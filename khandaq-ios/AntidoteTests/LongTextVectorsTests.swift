@@ -1,0 +1,880 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (task 50, docs/LONG-TEXTS.md): what objcTox makes of a long text between two people, against the cases the
+ clients share, read from the repository (tools/long-texts/long_text_vectors.json), never from a copy: how a text goes
+ by what the friend's keepalive (185) said, what a keepalive says, the chunks of a long text (182) a sender writes and a
+ receiver takes or drops, and the edits of version 1 and 2 (186) a sender writes and a receiver takes. And what the app
+ makes of one (AirTextLimit): where it cuts a text into messages, and what the counter under the field says.
+ */
+final class LongTextVectorsTests: XCTestCase {
+    func testTheNumbersAreThoseOfTheClient() throws {
+        let vectors = try LongTextVectors.load()
+        let person = try LongTextVectors.object(vectors["person"])
+        XCTAssertEqual(try LongTextVectors.int(person["messageBytes"]), Int(kOCTFriendKeepaliveMessageBytes))
+        XCTAssertEqual(try LongTextVectors.int(person["graceMs"]), Int(kOCTFriendKeepaliveGraceMs))
+        XCTAssertEqual(try LongTextVectors.int(person["keepaliveMs"]), Int(kOCTFriendKeepaliveIntervalMs))
+        XCTAssertEqual(try LongTextVectors.int(person["chunkSend"]), Int(kOCTMessageChunkSendBytes))
+        XCTAssertEqual(try LongTextVectors.int(person["chunkPayloadMax"]), Int(kOCTMessageChunkBytesMax))
+        XCTAssertEqual(try LongTextVectors.int(person["chunkCountMax"]), Int(kOCTMessageChunkCountMax))
+        XCTAssertEqual(try LongTextVectors.int(person["chunkedBytesMax"]), Int(kOCTMessageChunkPayloadBytesMax))
+        XCTAssertEqual(try LongTextVectors.int(person["assembliesPerFriend"]), Int(kOCTMessageChunkAssembliesPerFriend))
+        XCTAssertEqual(try LongTextVectors.int(person["assembliesAll"]), Int(kOCTMessageChunkAssembliesAll))
+        XCTAssertEqual(try LongTextVectors.int(person["assemblyBytesAll"]), Int(kOCTMessageChunkHeldBytesMax))
+        XCTAssertEqual(try LongTextVectors.int(person["assemblyIdleMs"]), Int(kOCTMessageChunkAssemblyIdleMs))
+        // A chunk's header and its most fill a custom packet of toxcore, 1373 bytes.
+        XCTAssertEqual(Int(kOCTMessageChunkHeaderBytes + kOCTMessageChunkBytesMax), 1373)
+
+        let edit = try LongTextVectors.object(vectors["edit"])
+        XCTAssertEqual(try LongTextVectors.int(edit["v1Bytes"]), Int(kOCTFriendEditV1Bytes))
+        XCTAssertEqual(try LongTextVectors.int(edit["v2Slice"]), Int(kOCTFriendEditSliceBytes))
+        XCTAssertEqual(try LongTextVectors.int(edit["v2CountMax"]), Int(kOCTFriendEditCountMax))
+        XCTAssertEqual(try LongTextVectors.int(edit["assembliesPerFriend"]), Int(kOCTFriendEditAssembliesPerFriend))
+        XCTAssertEqual(try LongTextVectors.int(edit["assembliesAll"]), Int(kOCTFriendEditAssembliesAll))
+        XCTAssertEqual(try LongTextVectors.int(edit["assemblyIdleMs"]), Int(kOCTFriendEditAssemblyIdleMs))
+        XCTAssertEqual(Int(kOCTFriendEditTextBytesMax), Int(kOCTFriendEditSliceBytes * kOCTFriendEditCountMax))
+        XCTAssertEqual(Int(kOCTFriendEditV2HeaderBytes + kOCTFriendEditSliceBytes), 1373)
+    }
+
+    func testTheCutAndTheCounterAreThoseOfTheClient() throws {
+        let vectors = try LongTextVectors.load()
+        XCTAssertEqual(try LongTextVectors.int(vectors["limit"]), AirTextLimit.units)
+        let left = try LongTextVectors.int(vectors["counterLeft"])
+        let roomy = String(repeating: "x", count: AirTextLimit.units - left - 1)
+        XCTAssertNil(AirTextLimit.counter(of: roomy, edit: false), "the counter shows before \(left) are left")
+        XCTAssertEqual(AirTextLimit.counter(of: roomy + "x", edit: false), .left(left))
+        // Each kind of unit a cut looks for is the reference's, and no other unit of the plane is.
+        let kinds: [(String, (UInt16) -> Bool)] = [("lineBreaks", AirTextLimit.isLineBreak), ("spaces", AirTextLimit.isSpace),
+                                                   ("stops", AirTextLimit.isStop), ("fullStops", AirTextLimit.isFullStop),
+                                                   ("closers", AirTextLimit.isCloser)]
+        for (kind, holds) in kinds {
+            let units = Set(try LongTextVectors.strings(vectors[kind]).map { try XCTUnwrap(UInt16($0, radix: 16), kind) })
+            XCTAssertFalse(units.isEmpty, kind)
+            let held = (0 ... 0xFFFF).filter { holds(UInt16($0)) }.map { UInt16($0) }
+            XCTAssertEqual(Set(held), units, kind)
+        }
+    }
+
+    func testEveryTextIsCutWhereTheReferenceCutsIt() throws {
+        let cases = try LongTextVectors.cases("cuts")
+        XCTAssertEqual(cases.count, 40)
+        for c in cases {
+            let head = c["head"] as? String ?? ""
+            let got = AirTextLimit.ranges(of: head + (try LongTextVectors.textOf(c)), headUnits: head.utf16.count,
+                                          limit: try LongTextVectors.int(c["limit"]))
+            let expected = try XCTUnwrap(c["ranges"] as? [[Int]], LongTextVectors.name(c))
+            XCTAssertEqual(got.map { [$0.lowerBound, $0.upperBound] }, expected, LongTextVectors.name(c))
+        }
+    }
+
+    func testEveryCounterSaysWhatTheReferenceSays() throws {
+        let cases = try LongTextVectors.cases("counter")
+        XCTAssertEqual(cases.count, 14)
+        for c in cases {
+            let head = c["head"] as? String ?? ""
+            let said = AirTextLimit.counter(of: head + (try LongTextVectors.textOf(c)), headUnits: head.utf16.count,
+                                            edit: try LongTextVectors.bool(c["edit"]))
+            let expected: AirTextLimit.Counter?
+            switch c["shows"] as? String {
+                case "left"?:
+                    expected = .left(try LongTextVectors.int(c["n"]))
+                case "messages"?:
+                    expected = .messages(try LongTextVectors.int(c["n"]))
+                case "over"?:
+                    expected = .over(try LongTextVectors.int(c["n"]))
+                default:
+                    XCTAssertTrue(c["shows"] is NSNull, LongTextVectors.name(c))
+                    expected = nil
+            }
+            XCTAssertEqual(said, expected, LongTextVectors.name(c))
+        }
+    }
+
+    func testEveryMessageGoesAsTheReferenceSays() throws {
+        let cases = try LongTextVectors.cases("goes")
+        XCTAssertEqual(cases.count, 12)
+        for c in cases {
+            let goes = OCTFriendKeepalive.goes(bytes: UInt(try LongTextVectors.int(c["bytes"])),
+                                               online: try LongTextVectors.bool(c["online"]),
+                                               onlineMs: Int64(try LongTextVectors.int(c["onlineMs"])),
+                                               live: LongTextVectors.said(c["live"]),
+                                               remembered: LongTextVectors.said(c["remembered"]))
+            XCTAssertEqual(Self.word(goes), c["goes"] as? String, LongTextVectors.name(c))
+        }
+    }
+
+    func testEveryKeepaliveSaysWhatTheReferenceReads() throws {
+        let cases = try LongTextVectors.cases("keepalive")
+        XCTAssertEqual(cases.count, 6)
+        for c in cases {
+            let packet = try LongTextVectors.data(c["hex"])
+            XCTAssertEqual(OCTFriendKeepalive.saysReassembles(packet), try LongTextVectors.bool(c["reassembles"]),
+                           LongTextVectors.name(c))
+        }
+        XCTAssertEqual(LongTextVectors.hex(OCTFriendKeepalive.packet()), "B901", "ours says that we put chunks together")
+    }
+
+    func testASenderWritesTheChunksOfTheReference() throws {
+        let cases = try LongTextVectors.cases("chunkWrites")
+        XCTAssertEqual(cases.count, 2)
+        for c in cases {
+            let packets = try XCTUnwrap(OCTMessageChunks.packets(hash: try LongTextVectors.data(c["hash"]),
+                                                                 sent: UInt32(try LongTextVectors.int(c["sent"])),
+                                                                 text: try LongTextVectors.string(c["text"]),
+                                                                 chunkBytes: UInt(try LongTextVectors.int(c["chunk"]))),
+                                        LongTextVectors.name(c))
+            XCTAssertEqual(packets.map(LongTextVectors.hex), try LongTextVectors.strings(c["packets"]),
+                           LongTextVectors.name(c))
+        }
+    }
+
+    func testAReceiverTakesTheTextsOfTheReference() throws {
+        let cases = try LongTextVectors.cases("chunkReads")
+        XCTAssertEqual(cases.count, 6)
+        for c in cases {
+            var expected: [String] = []
+            for text in try XCTUnwrap(c["texts"] as? [[String: Any]], LongTextVectors.name(c)) {
+                let hash = try LongTextVectors.string(text["hash"])
+                let sent = try LongTextVectors.int(text["sent"])
+                let words = try LongTextVectors.string(text["text"])
+                expected.append("\(hash) \(sent) \(words)")
+            }
+            XCTAssertEqual(try Self.take(try LongTextVectors.strings(c["packets"])), expected, LongTextVectors.name(c))
+        }
+    }
+
+    func testAReceiverTakesNothingOfWhatTheReferenceDrops() throws {
+        let cases = try LongTextVectors.cases("chunkDrops")
+        XCTAssertEqual(cases.count, 9)
+        for c in cases {
+            XCTAssertEqual(try Self.take(try LongTextVectors.strings(c["packets"])), [], LongTextVectors.name(c))
+        }
+    }
+
+    func testASenderWritesTheEditsOfTheReference() throws {
+        let cases = try LongTextVectors.cases("editWrites")
+        XCTAssertEqual(cases.count, 7)
+        for c in cases {
+            let name = LongTextVectors.name(c)
+            let text = try LongTextVectors.textOf(c)
+            let packets = OCTEditSlices.packets(hash: try LongTextVectors.data(c["hash"]),
+                                                editTime: UInt32(try LongTextVectors.int(c["editTime"])), text: text)
+            if c["version"] is NSNull {
+                XCTAssertNil(packets, name)
+                XCTAssertEqual(try LongTextVectors.int(c["packets"]), 0, name)
+                continue
+            }
+            let written = try XCTUnwrap(packets, name)
+            let utf8 = Array(text.utf8)
+            var expected: [String] = []
+            for slice in try XCTUnwrap(c["slices"] as? [[String: Any]], name) {
+                let head = try LongTextVectors.string(slice["head"])
+                let from = try LongTextVectors.int(slice["from"])
+                let bytes = try LongTextVectors.int(slice["bytes"])
+                expected.append(head + LongTextVectors.hex(Data(utf8[from ..< from + bytes])))
+            }
+            XCTAssertEqual(written.count, try LongTextVectors.int(c["packets"]), name)
+            let version = try LongTextVectors.int(c["version"])
+            for packet in written {
+                XCTAssertEqual(Int(packet[packet.startIndex + 3]), version, name)
+            }
+            XCTAssertEqual(written.map(LongTextVectors.hex), expected, name)
+        }
+    }
+
+    func testAReceiverTakesTheEditsOfTheReference() throws {
+        let cases = try LongTextVectors.cases("editReads")
+        XCTAssertEqual(cases.count, 12)
+        for c in cases {
+            let slices = OCTEditSliceAssembler()
+            var taken: [String] = []
+            for packet in try LongTextVectors.strings(c["packets"]) {
+                if let edit = slices.take(packet: try LongTextVectors.data(packet), friendNumber: 5, atMs: 0) {
+                    taken.append("\(edit.version) \(edit.msgv3HashHex) \(edit.editTime) \(edit.text)")
+                }
+            }
+            var expected: [String] = []
+            for edit in try XCTUnwrap(c["edits"] as? [[String: Any]], LongTextVectors.name(c)) {
+                let version = try LongTextVectors.int(edit["version"])
+                let hash = try LongTextVectors.string(edit["hash"])
+                let editTime = try LongTextVectors.int(edit["editTime"])
+                let words = try LongTextVectors.string(edit["text"])
+                expected.append("\(version) \(hash) \(editTime) \(words)")
+            }
+            XCTAssertEqual(taken, expected, LongTextVectors.name(c))
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// What a receiver takes of `packets`, fed in their order from one friend: "HASH sent text" each.
+    private static func take(_ packets: [String]) throws -> [String] {
+        let chunks = OCTMessageChunkAssembler()
+        var taken: [String] = []
+        for packet in packets {
+            if let text = chunks.take(packet: try LongTextVectors.data(packet), friendNumber: 5, atMs: 0) {
+                taken.append("\(text.msgv3HashHex) \(text.sent) \(text.text)")
+            }
+        }
+        return taken
+    }
+
+    private static func word(_ goes: OCTLongTextGoes) -> String {
+        switch goes {
+        case .one:
+            return "one"
+        case .chunks:
+            return "chunks"
+        case .waits:
+            return "waits"
+        case .parts:
+            return "parts"
+        @unknown default:
+            return "unknown"
+        }
+    }
+}
+
+/**
+ KHANDAQ (task 50, docs/LONG-TEXTS.md 4): objcTox's side of a long text between two people, with the bytes Android sends.
+ OCTTox's receive path reads a keepalive (185) of any length, one byte too, and tells its word to the profile only when it
+ is new; a keepalive is no event of the core. A text whose last chunk came is taken as a msgV3 text, with its hash and
+ time, and its receipt goes; a copy that comes again is one row with its receipt again. An edit of version 2 is taken once
+ its last slice came. Our keepalive goes at once over a link, then every 30 s, from the loop that runs toxcore alone.
+ What a receiver holds meanwhile: four texts being put together for a friend and 24 in all, 1 MiB of one and 8 MiB of
+ all, a text fed nothing for longer than 120 s dropped; two edits for a friend and 16 in all, one fed nothing
+ for 60 s dropped.
+ */
+final class LongTextReceiveTests: XCTestCase {
+    private let friendKey = String(repeating: "E7", count: 32)
+    private var directory: URL?
+    private var realmManager: OCTRealmManager?
+    private var chat: OCTChat?
+    private var receiver: NSObject?
+    private var kept: [AnyObject] = []
+    private var writes: RealmWrites?
+
+    override func tearDown() {
+        writes?.remove()
+        writes = nil
+        if let queue = receiver?.value(forKey: "sendMessageQueue") as? OperationQueue {
+            queue.cancelAllOperations()
+            queue.isSuspended = false
+        }
+        receiver = nil
+        kept = []
+        chat = nil
+        realmManager = nil
+        OCTProfileDefaults.spaceStore = nil
+        if let directory = directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        super.tearDown()
+    }
+
+    /// A keepalive of one byte says no: it is read, not dropped as a packet of one byte is. Its word goes to the profile
+    /// when it is the first on the link or differs from the one before it.
+    func testAKeepaliveOfAnyLengthIsReadAndOnlyANewWordIsTold() throws {
+        let sink = LongTextSink()
+        let tox = StandInTox(delegate: sink)
+        let packets = try LongTextVectors.cases("keepalive").map { try LongTextVectors.data($0["hex"]) }
+        // B901 yes, B900 no, B9 no, B90103 yes, B902 no, B9FF yes.
+        XCTAssertEqual(packets.map(LongTextVectors.hex), ["B901", "B900", "B9", "B90103", "B902", "B9FF"])
+        feed(tox, packets + [Data([0xB9, 0x01]), Data([0xB9])])
+        XCTAssertEqual(sink.calls, ["keepalive 5 true", "keepalive 5 false", "keepalive 5 true", "keepalive 5 false",
+                                    "keepalive 5 true", "keepalive 5 false"])
+    }
+
+    /// A keepalive holds no pace of toxcore in the background: a friend's every 30 s would hold it as long as they are
+    /// online. What it said is kept for the link; a chunk is an event of the core as any packet of a person is.
+    func testAKeepaliveIsNoEventOfTheCoreAndWhatItSaidIsKeptForTheLink() throws {
+        let tox = try Self.offlineTox()
+        let core = tox.iterationIntervalMs()
+        tox.idleIterationAllowed = true
+        XCTAssertEqual(tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs)
+
+        feed(tox, [Data([0xB9, 0x01])])
+        XCTAssertEqual(tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs, "a keepalive held toxcore's pace")
+        XCTAssertEqual(tox.keepalive.live(friendNumber: 5)?.boolValue, true)
+        feed(tox, [Data([0xB9])])
+        XCTAssertEqual(tox.keepalive.live(friendNumber: 5)?.boolValue, false, "a keepalive of one byte says no")
+        XCTAssertNil(tox.keepalive.live(friendNumber: 6))
+
+        tox.keepalive.friendNumber(5, linkUp: false, atMs: OCTFriendKeepalive.nowMs())
+        XCTAssertNil(tox.keepalive.live(friendNumber: 5), "what a keepalive said goes with the link")
+
+        feed(tox, try chunks(of: "Salam", hash: 1))
+        XCTAssertEqual(tox.iterationIntervalMs(), core, "a chunk is an event of the core")
+    }
+
+    /// The last chunk of a text: its words, hash and time go on as a msgV3 text of the friend, then its receipt.
+    /// A chunk's acknowledgement (183) is read by nobody.
+    func testATextPutTogetherGoesOnAsAMsgV3TextWithItsReceipt() throws {
+        let sink = LongTextSink()
+        let tox = StandInTox(delegate: sink)
+        let text = Self.longText
+        let hash = Self.hash(7)
+        let packets = try chunks(of: text, hash: 7)
+        XCTAssertEqual(packets.count, 3)
+
+        feed(tox, Array(packets.reversed().dropLast()))
+        XCTAssertEqual(sink.calls, [], "a text with its first chunk missing")
+        feed(tox, [packets[0], Data([0xB7]) + packets[0].subdata(in: 1 ..< 13)])
+        XCTAssertEqual(sink.calls, ["capability 5 true", "message 5 \(hash) 1798106400 \(text)",
+                                    "receipt 5 _ \(hash) 1798106400"])
+    }
+
+    /// An edit of version 2, its slices in any order: one edit, once the last came.
+    func testAnEditOfVersionTwoIsTakenOnceItsLastSliceCame() throws {
+        let sink = LongTextSink()
+        let tox = StandInTox(delegate: sink)
+        let text = String(repeating: "一", count: 4096)
+        let packets = try XCTUnwrap(OCTEditSlices.packets(hash: try LongTextVectors.data(Self.hash(9)), editTime: 1_798_110_000,
+                                                          text: text))
+        XCTAssertEqual(packets.count, 10)
+        feed(tox, Array(packets.reversed()))
+        XCTAssertEqual(sink.calls, ["edit \(Self.hash(9)) 1798110000 5 \(text)"])
+    }
+
+    /// The same text taken twice, as its sender sends it again until the receipt comes: one row of the text in one write,
+    /// and its receipt goes each time, through the receipt's own path (the one that writes nothing).
+    func testATextPutTogetherTwiceIsOneRowAndItsReceiptGoesEachTime() throws {
+        try makeProfile()
+        let receiver = try XCTUnwrap(self.receiver)
+        let queue = try XCTUnwrap(receiver.value(forKey: "sendMessageQueue") as? OperationQueue)
+        queue.isSuspended = true
+        let tox = StandInTox(delegate: receiver)
+        let packets = try chunks(of: Self.longText, hash: 11)
+        let writes = try XCTUnwrap(RealmWrites(), "no write transaction to count")
+        self.writes = writes
+
+        feed(tox, packets)
+        feed(tox, packets)
+
+        XCTAssertEqual(writes.count, 1, "the text put together was written more than once")
+        let rows = try texts()
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?.messageText?.text, Self.longText)
+        XCTAssertEqual(rows.first?.messageText?.msgv3HashHex, Self.hash(11))
+        XCTAssertEqual(queue.operationCount, 2, "a receipt for each time the text came")
+    }
+
+    /// What a keepalive said is kept with the profile by the friend's key, written when it is new.
+    func testWhatAKeepaliveSaidIsRememberedByTheKeyOfTheFriend() throws {
+        let store = LongTextDefaults()
+        OCTProfileDefaults.spaceStore = store
+        let chats = OCTSubmanagerChatsImpl()
+        let dataSource = KeepaliveDataSource(tox: KeepaliveTox(friendKey: friendKey.lowercased()))
+        chats.setValue(dataSource, forKey: "dataSource")
+        kept += [chats, dataSource]
+
+        XCTAssertNil(OCTFriendKeepalive.remembered(publicKey: friendKey))
+        chats.tox(nil, friendKeepaliveSaysReassembles: true, friendNumber: 5)
+        XCTAssertEqual(OCTFriendKeepalive.remembered(publicKey: friendKey)?.boolValue, true)
+        XCTAssertEqual(OCTFriendKeepalive.remembered(publicKey: friendKey.lowercased())?.boolValue, true)
+        XCTAssertEqual(store.writes, 1)
+
+        chats.tox(nil, friendKeepaliveSaysReassembles: true, friendNumber: 5)
+        XCTAssertEqual(store.writes, 1, "the same word again wrote")
+        chats.tox(nil, friendKeepaliveSaysReassembles: false, friendNumber: 5)
+        XCTAssertEqual(OCTFriendKeepalive.remembered(publicKey: friendKey)?.boolValue, false)
+        XCTAssertEqual(store.writes, 2)
+
+        chats.tox(nil, friendKeepaliveSaysReassembles: true, friendNumber: 6)
+        XCTAssertEqual(store.writes, 2, "a friend number with no key")
+    }
+
+    /// Ours goes at once over a link that came up, then every 30 s, to friends over a link alone: 120 an hour and one more
+    /// for each time the link came up. A link up for 10 s with no keepalive of theirs is told once.
+    func testOurKeepaliveGoesAtOnceThenEveryThirtySecondsOverALinkAlone() {
+        let keepalive = OCTFriendKeepalive()
+        let friends: [NSNumber] = [5, 6]
+        keepalive.friendNumber(5, linkUp: true, atMs: 0)
+
+        var sent = 0
+        var told: [Int64] = []
+        var ms: Int64 = 0
+        while ms < 3_600_000 {
+            let tick = keepalive.tick(atMs: ms, friendNumbers: friends, linked: [5])
+            XCTAssertFalse(tick.sendTo.contains(6), "a friend with no link")
+            if tick.sendTo.contains(5) {
+                sent += 1
+                keepalive.sent(friendNumber: 5, atMs: ms)
+            }
+            if tick.graceOver.contains(5) {
+                told.append(ms)
+            }
+            ms += 1_000
+        }
+        XCTAssertEqual(sent, 120, "an hour")
+        XCTAssertEqual(told, [10_000], "the grace is told once a link")
+
+        keepalive.friendNumber(5, linkUp: false, atMs: ms)
+        keepalive.friendNumber(5, linkUp: true, atMs: ms + 500)
+        XCTAssertEqual(keepalive.tick(atMs: ms + 500, friendNumbers: friends, linked: [5]).sendTo, [5],
+                       "at once on a link that came up again")
+        XCTAssertTrue(keepalive.friendNumber(5, saidReassembles: true))
+        XCTAssertEqual(keepalive.tick(atMs: ms + 20_000, friendNumbers: friends, linked: [5]).graceOver, [],
+                       "a friend whose keepalive came")
+        XCTAssertEqual(keepalive.tick(atMs: ms + 20_000, friendNumbers: [6], linked: [6]).sendTo, [6])
+        XCTAssertNil(keepalive.live(friendNumber: 5), "a friend no longer among the friends")
+    }
+
+    /// Ours goes from the timer of the loop right after its tox_iterate, and from nothing else: only while toxcore runs.
+    func testOurKeepaliveGoesFromTheLoopOfToxcoreAndFromNothingElse() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent("local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("            tox_iterate(strongSelf.tox, (__bridge void *)self);\n"
+                                      + "            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs "
+                                      + "toxcore, and from nothing else.\n"
+                                      + "            [strongSelf passKeepalives];\n"))
+        XCTAssertEqual(source.components(separatedBy: " passKeepalives]").count, 2, "called once")
+    }
+
+    // MARK: - What a receiver holds (docs/LONG-TEXTS.md 4.3 and 6.2, rule 3)
+
+    /// A friend has four texts put together at once: a fifth pushes out theirs fed longest ago, whose last chunk then
+    /// makes nothing whole. Another friend's text, fed earlier still, stays.
+    func testAFriendHasFourTextsPutTogetherAtOnceAndAFifthPushesOutTheOneFedLongestAgo() {
+        let chunks = OCTMessageChunkAssembler()
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2), friendNumber: 6, atMs: 0))
+        for id in 1 ... 5 {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: UInt8(id), index: 0, of: 2), friendNumber: 5, atMs: Int64(id)))
+        }
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesPerFriend + 1)
+
+        for id in 2 ... 5 {
+            XCTAssertNotNil(chunks.take(packet: Self.chunk(id: UInt8(id), index: 1, of: 2), friendNumber: 5, atMs: 10),
+                            "text \(id)")
+        }
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 9, index: 1, of: 2), friendNumber: 6, atMs: 10),
+                        "the text of another friend went")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 5, atMs: 10),
+                     "the text fed longest ago was kept")
+    }
+
+    /// Twenty-four texts in all: a new one pushes out the one fed longest ago of its own friend first, else anyone's.
+    func testTwentyFourTextsArePutTogetherInAllAndANewOnePushesOutTheOneFedLongestAgo() {
+        let chunks = OCTMessageChunkAssembler()
+        var ms: Int64 = 0
+        for friend in UInt32(1) ... 6 {
+            for id in UInt8(1) ... 4 {
+                ms += 1
+                XCTAssertNil(chunks.take(packet: Self.chunk(id: id, index: 0, of: 2), friendNumber: friend, atMs: ms))
+            }
+        }
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+
+        // A friend with none: anyone's fed longest ago goes, friend 1's first text.
+        ms += 1
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 0, of: 2), friendNumber: 7, atMs: ms))
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+        // Friend 2 with three of theirs: their own fed longest ago goes, not friend 1's second, fed earlier.
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 4, index: 1, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: 0, of: 2), friendNumber: 7, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 5, index: 0, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertEqual(chunks.count, kOCTMessageChunkAssembliesAll)
+
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 1, atMs: ms),
+                        "friend 1's second text went for friend 2's")
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 2, atMs: ms))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 2, atMs: ms),
+                     "friend 2's text fed longest ago was kept")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 1, atMs: ms),
+                     "the text fed longest ago of all was kept")
+    }
+
+    /// A text over 1 MiB is dropped whole, with its bytes; one of 1 MiB is whole.
+    func testATextOverAMebibyteIsDroppedWhole() {
+        let chunks = OCTMessageChunkAssembler()
+        let most = Int(kOCTMessageChunkBytesMax)
+        let full = Int(kOCTMessageChunkPayloadBytesMax) / most
+        for index in 0 ..< full {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: index, of: full + 1, bytes: most), friendNumber: 5,
+                                     atMs: 0))
+        }
+        XCTAssertEqual(Int(chunks.heldBytes), full * most)
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: full, of: full + 1, bytes: most), friendNumber: 5, atMs: 0))
+        XCTAssertEqual(chunks.count, 0, "a text over 1 MiB was kept")
+        XCTAssertEqual(chunks.heldBytes, 0)
+
+        for index in 0 ..< full {
+            XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: index, of: full + 1, bytes: most), friendNumber: 5,
+                                     atMs: 0))
+        }
+        let rest = Int(kOCTMessageChunkPayloadBytesMax) - full * most
+        let whole = chunks.take(packet: Self.chunk(id: 2, index: full, of: full + 1, bytes: rest), friendNumber: 5, atMs: 0)
+        XCTAssertEqual(whole?.text.utf8.count, Int(kOCTMessageChunkPayloadBytesMax), "a text of 1 MiB was dropped")
+        XCTAssertEqual(chunks.heldBytes, 0)
+    }
+
+    /// The texts put together hold 8 MiB in all: one that would take them past it is dropped whole, and a chunk that
+    /// fits within them is kept.
+    func testTheTextsPutTogetherHoldEightMebibytesInAll() {
+        let chunks = OCTMessageChunkAssembler()
+        let most = Int(kOCTMessageChunkBytesMax)
+        let full = Int(kOCTMessageChunkPayloadBytesMax) / most
+        for text in 0 ..< 8 {
+            for index in 0 ..< full {
+                _ = chunks.take(packet: Self.chunk(id: UInt8(text + 1), index: index, of: full + 1, bytes: most),
+                                friendNumber: UInt32(1 + text / 4), atMs: 0)
+            }
+        }
+        XCTAssertEqual(chunks.count, 8)
+        let held = 8 * full * most
+        XCTAssertEqual(Int(chunks.heldBytes), held)
+        let room = Int(kOCTMessageChunkHeldBytesMax) - held
+
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2, bytes: room + 1), friendNumber: 3, atMs: 0))
+        XCTAssertEqual(chunks.count, 8, "a text past the bytes of all was kept")
+        XCTAssertEqual(Int(chunks.heldBytes), held)
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 9, index: 0, of: 2, bytes: room), friendNumber: 3, atMs: 0))
+        XCTAssertEqual(chunks.count, 9)
+        XCTAssertEqual(chunks.heldBytes, kOCTMessageChunkHeldBytesMax)
+    }
+
+    /// A text fed nothing for longer than 120 s is dropped; one fed 120 s ago stays.
+    func testATextFedNothingForLongerThanTwoMinutesIsDropped() {
+        let chunks = OCTMessageChunkAssembler()
+        let idle = kOCTMessageChunkAssemblyIdleMs
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 0, of: 2), friendNumber: 5, atMs: 0))
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 2, index: 0, of: 2), friendNumber: 5, atMs: idle))
+        XCTAssertEqual(chunks.count, 2, "a text fed 120 s ago went")
+
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 3, index: 0, of: 2), friendNumber: 6, atMs: idle + 1))
+        XCTAssertEqual(chunks.count, 2, "a text fed nothing for longer than 120 s was kept")
+        XCTAssertNil(chunks.take(packet: Self.chunk(id: 1, index: 1, of: 2), friendNumber: 5, atMs: idle + 1))
+        XCTAssertNotNil(chunks.take(packet: Self.chunk(id: 2, index: 1, of: 2), friendNumber: 5, atMs: 2 * idle))
+    }
+
+    /// Edits of version 2: two put together at once for a friend and sixteen in all, a new one pushing out the one fed
+    /// longest ago; one fed nothing for 60 s is dropped.
+    func testEditsArePutTogetherTwoForAFriendSixteenInAllForAMinute() throws {
+        let slices = OCTEditSliceAssembler()
+        var ms: Int64 = 0
+        for friend in UInt32(1) ... 8 {
+            for time in UInt32(1) ... 2 {
+                ms += 1
+                XCTAssertNil(slices.take(packet: try Self.slice(0, editTime: time), friendNumber: friend, atMs: ms))
+            }
+        }
+        XCTAssertEqual(slices.count, kOCTFriendEditAssembliesAll)
+        ms += 1
+        XCTAssertNil(slices.take(packet: try Self.slice(0, editTime: 1), friendNumber: 9, atMs: ms))
+        XCTAssertEqual(slices.count, kOCTFriendEditAssembliesAll)
+        XCTAssertNotNil(slices.take(packet: try Self.slice(1, editTime: 2), friendNumber: 1, atMs: ms))
+        XCTAssertNil(slices.take(packet: try Self.slice(1, editTime: 1), friendNumber: 1, atMs: ms),
+                     "the edit fed longest ago of all was kept")
+
+        // Three edits of one friend, with room for more in all: the third pushes out their first.
+        let theirs = OCTEditSliceAssembler()
+        for time in UInt32(1) ... 3 {
+            XCTAssertNil(theirs.take(packet: try Self.slice(0, editTime: time), friendNumber: 5, atMs: Int64(time)))
+        }
+        XCTAssertEqual(theirs.count, kOCTFriendEditAssembliesPerFriend)
+        XCTAssertNotNil(theirs.take(packet: try Self.slice(1, editTime: 2), friendNumber: 5, atMs: 4))
+        XCTAssertNotNil(theirs.take(packet: try Self.slice(1, editTime: 3), friendNumber: 5, atMs: 4))
+        XCTAssertNil(theirs.take(packet: try Self.slice(1, editTime: 1), friendNumber: 5, atMs: 4),
+                     "a friend's edit fed longest ago was kept")
+
+        let idle = kOCTFriendEditAssemblyIdleMs
+        let later = OCTEditSliceAssembler()
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 1), friendNumber: 5, atMs: 0))
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 2), friendNumber: 6, atMs: idle - 1))
+        XCTAssertEqual(later.count, 2, "an edit fed less than 60 s ago went")
+        XCTAssertNil(later.take(packet: try Self.slice(0, editTime: 3), friendNumber: 7, atMs: idle))
+        XCTAssertEqual(later.count, 2, "an edit fed nothing for 60 s was kept")
+        XCTAssertNil(later.take(packet: try Self.slice(1, editTime: 1), friendNumber: 5, atMs: idle))
+        XCTAssertNotNil(later.take(packet: try Self.slice(1, editTime: 2), friendNumber: 6, atMs: idle))
+    }
+
+    // MARK: - Helpers
+
+    /// A chunk by hand: [182][message id: `id` and seven zeros][index u16][count u16], then `bytes` bytes of "a".
+    private static func chunk(id: UInt8, index: Int, of count: Int, bytes: Int = 100) -> Data {
+        var packet = Data([kOCTMessageChunkPacketId, id, 0, 0, 0, 0, 0, 0, 0])
+        packet.append(contentsOf: [UInt8(index >> 8), UInt8(index & 0xFF), UInt8(count >> 8), UInt8(count & 0xFF)])
+        packet.append(Data(repeating: 0x61, count: bytes))
+        return packet
+    }
+
+    /// Slice `index` of the two of an edit of version 2 at `editTime`: 1400 bytes of words.
+    private static func slice(_ index: Int, editTime: UInt32) throws -> Data {
+        let packets = try XCTUnwrap(OCTEditSlices.packets(hash: Data(repeating: 0xAB, count: 32), editTime: editTime,
+                                                          text: String(repeating: "a", count: 1400)))
+        XCTAssertEqual(packets.count, 2)
+        return packets[index]
+    }
+
+    /// Three chunks: 2964 characters and the prefix of the payload, in chunks of 1024 bytes.
+    private static let longText = String(repeating: "Peace be upon you and the mercy of God. ", count: 74) + "Amen"
+
+    private static func hash(_ index: Int) -> String {
+        return String(format: "%064X", index)
+    }
+
+    private func chunks(of text: String, hash index: Int) throws -> [Data] {
+        return try XCTUnwrap(OCTMessageChunks.packets(hash: try LongTextVectors.data(Self.hash(index)), sent: 1_798_106_400,
+                                                      text: text, chunkBytes: kOCTMessageChunkSendBytes))
+    }
+
+    /// Hands `packets` from friend 5 to OCTTox's receive path, then waits for what it handed on to the main queue.
+    private func feed(_ tox: AnyObject, _ packets: [Data]) {
+        let userData = Unmanaged.passUnretained(tox).toOpaque()
+        for packet in packets {
+            [UInt8](packet).withUnsafeBufferPointer { bytes in
+                friendLosslessPacketCallback(nil, 5, bytes.baseAddress, bytes.count, userData)
+            }
+        }
+        let flushed = expectation(description: "the main queue ran what the receive path handed it")
+        DispatchQueue.main.async {
+            flushed.fulfill()
+        }
+        wait(for: [flushed], timeout: 5)
+    }
+
+    private static func offlineTox() throws -> OCTTox {
+        let options = OCTToxOptions()
+        options.udpEnabled = false
+        options.ipv6Enabled = false
+        options.localDiscoveryEnabled = false
+        return try OCTTox(options: options, savedData: nil)
+    }
+
+    /// A profile of the test's own with friend 5, made from the app's classes, and the app's submanager of chats.
+    private func makeProfile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("long-texts-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.directory = directory
+
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = friendKey
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        self.chat = realmManager.getOrCreateChat(with: friend)
+        self.realmManager = realmManager
+
+        let tox = KeepaliveTox(friendKey: friendKey)
+        let dataSource = KeepaliveDataSource(tox: tox, realmManager: realmManager, friend: friend)
+        let chats = try GroupTestBed.appClass("OCTSubmanagerChatsImpl", as: NSObject.Type.self).init()
+        chats.setValue(dataSource, forKey: "dataSource")
+        kept += [tox, dataSource]
+        self.receiver = chats
+    }
+
+    /// The texts of the chat.
+    private func texts() throws -> [OCTMessageAbstract] {
+        let chat = try XCTUnwrap(self.chat)
+        let found = try XCTUnwrap(try XCTUnwrap(realmManager).objects(
+            with: try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self),
+            predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText != nil", chat.uniqueIdentifier)))
+        return (0 ..< found.count).map { unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+}
+
+/// Reads tools/long-texts/long_text_vectors.json of the checkout the tests were built from.
+private enum LongTextVectors {
+    static func load() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/long-texts/long_text_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    static func cases(_ kind: String) throws -> [[String: Any]] {
+        let cases = try object(try load()["cases"])
+        return try XCTUnwrap(cases[kind] as? [[String: Any]], "no cases \(kind)")
+    }
+
+    static func object(_ value: Any?) throws -> [String: Any] {
+        return try XCTUnwrap(value as? [String: Any], "not an object: \(String(describing: value))")
+    }
+
+    static func int(_ value: Any?) throws -> Int {
+        return try XCTUnwrap(value as? NSNumber, "not a number: \(String(describing: value))").intValue
+    }
+
+    static func bool(_ value: Any?) throws -> Bool {
+        return try XCTUnwrap(value as? NSNumber, "not a boolean: \(String(describing: value))").boolValue
+    }
+
+    static func string(_ value: Any?) throws -> String {
+        return try XCTUnwrap(value as? String, "not a string: \(String(describing: value))")
+    }
+
+    static func strings(_ value: Any?) throws -> [String] {
+        return try XCTUnwrap(value as? [String], "not strings: \(String(describing: value))")
+    }
+
+    /// A keepalive's word in a case: true, false, or nil for none.
+    static func said(_ value: Any?) -> NSNumber? {
+        return (value as? NSNumber).map { NSNumber(value: $0.boolValue) }
+    }
+
+    static func name(_ c: [String: Any]) -> String {
+        let name = c["name"] as? String ?? "?"
+        return (c["why"] as? String).map { "\(name): \($0)" } ?? name
+    }
+
+    /// The text of a case: its text, or its pieces, each repeated its count of times.
+    static func textOf(_ c: [String: Any]) throws -> String {
+        if let text = c["text"] as? String {
+            return text
+        }
+        var text = ""
+        for piece in try XCTUnwrap(c["pieces"] as? [[Any]], name(c)) {
+            text += String(repeating: try string(piece.first), count: try int(piece.last))
+        }
+        return text
+    }
+
+    static func data(_ value: Any?) throws -> Data {
+        let hex = Array(try string(value).utf8)
+        XCTAssertEqual(hex.count % 2, 0)
+        var bytes: [UInt8] = []
+        bytes.reserveCapacity(hex.count / 2)
+        var index = 0
+        while index + 1 < hex.count {
+            bytes.append(try XCTUnwrap(UInt8(String(decoding: hex[index ..< index + 2], as: UTF8.self), radix: 16)))
+            index += 2
+        }
+        return Data(bytes)
+    }
+
+    static func hex(_ data: Data) -> String {
+        return data.map { String(format: "%02X", $0) }.joined()
+    }
+}
+
+/// Stands in for OCTTox: the 1:1 receive path reads only its delegate.
+private final class StandInTox: NSObject {
+    @objc var delegate: AnyObject?
+
+    init(delegate: AnyObject) {
+        self.delegate = delegate
+        super.init()
+    }
+}
+
+/// Records what the 1:1 receive path hands on, by the selectors of OCTToxDelegate.
+private final class LongTextSink: NSObject {
+    var calls: [String] = []
+
+    @objc(tox:friendKeepaliveSaysReassembles:friendNumber:)
+    func keepalive(_ tox: AnyObject, reassembles: Bool, friendNumber: Int32) {
+        calls.append("keepalive \(friendNumber) \(reassembles)")
+    }
+
+    @objc(tox:friendSetMsgv3Capability:friendNumber:)
+    func capability(_ tox: AnyObject, msgv3Capability: Bool, friendNumber: Int32) {
+        calls.append("capability \(friendNumber) \(msgv3Capability)")
+    }
+
+    @objc(tox:friendMessage:type:friendNumber:msgv3HashHex:sendTimestamp:)
+    func message(_ tox: AnyObject, message: String, type: OCTToxMessageType, friendNumber: Int32, hash: String?,
+                 sendTimestamp: UInt32) {
+        calls.append("message \(friendNumber) \(hash ?? "no hash") \(sendTimestamp) \(message)")
+    }
+
+    @objc(tox:sendFriendHighlevelACK:friendNumber:msgv3HashHex:sendTimestamp:)
+    func receipt(_ tox: AnyObject, message: String, friendNumber: Int32, hash: String?, sendTimestamp: UInt32) {
+        calls.append("receipt \(friendNumber) \(message) \(hash ?? "no hash") \(sendTimestamp)")
+    }
+
+    @objc(tox:friendMessageEditWithMsgv3Hash:newText:editTs:friendNumber:)
+    func edit(_ tox: AnyObject, hash: String, newText: String, editTs: UInt32, friendNumber: Int32) {
+        calls.append("edit \(hash) \(editTs) \(friendNumber) \(newText)")
+    }
+}
+
+/// What objcTox keeps for the profile, in memory (OCTProfileDefaults), with its writes counted.
+private final class LongTextDefaults: NSObject, OCTProfileDefaultsStore {
+    var values: [String: Any] = [:]
+    var writes = 0
+
+    func object(forKey key: String) -> Any? {
+        return values[key]
+    }
+
+    func setObject(_ value: Any?, forKey key: String) {
+        writes += 1
+        values[key] = value
+    }
+}
+
+/// Stands in for OCTTox: friend 5 is the friend of the test.
+private final class KeepaliveTox: NSObject {
+    private let friendKey: String
+
+    init(friendKey: String) {
+        self.friendKey = friendKey
+        super.init()
+    }
+
+    @objc(publicKeyFromFriendNumber:error:)
+    func publicKey(fromFriendNumber friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> String? {
+        return friendNumber == 5 ? friendKey : nil
+    }
+}
+
+/// What OCTSubmanagerChatsImpl asks of OCTManager as it takes a text and a keepalive's word.
+private final class KeepaliveDataSource: NSObject {
+    private let tox: KeepaliveTox
+    private let realmManager: OCTRealmManager?
+    private let friends: KeepaliveFriends?
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: KeepaliveTox, realmManager: OCTRealmManager? = nil, friend: OCTFriend? = nil) {
+        self.tox = tox
+        self.realmManager = realmManager
+        self.friends = friend.map { KeepaliveFriends(friend: $0) }
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return friends
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager? {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+}
+
+/// Stands in for objcTox's friends submanager: a text that comes is from the friend of the test.
+private final class KeepaliveFriends: NSObject {
+    private let friend: OCTFriend
+
+    init(friend: OCTFriend) {
+        self.friend = friend
+        super.init()
+    }
+
+    @objc(ensureFriendForFriendNumber:)
+    func ensureFriend(forFriendNumber number: OCTToxFriendNumber) -> OCTFriend? {
+        return number == 5 ? friend : nil
+    }
+}

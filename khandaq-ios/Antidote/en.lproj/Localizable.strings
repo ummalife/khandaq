@@ -856,6 +856,8 @@
 "air_compose_attach" = "Attach a file";
 "air_compose_bytes_left" = "%d bytes left";
 "air_compose_bytes_over" = "%d bytes over the limit";
+"air_compose_chars_left" = "%d characters left";
+"air_compose_chars_over_edit" = "%d characters over the limit: too long to save";
 "air_compose_emoji" = "Emoji";
 "air_compose_hint_saved" = "The note stays only on this device";
 "air_compose_parts_format" = "Goes as %d messages";

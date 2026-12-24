@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "چەكتىن %d بايت ئېشىپ كەتتى";
 
+"air_compose_chars_left" = "%d ھەرپ قالدى";
+
+"air_compose_chars_over_edit" = "چەكتىن %d ھەرپ ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن";
+
 "air_compose_emoji" = "ئېموجى";
 
 "air_compose_hint_saved" = "خاتىرە پەقەت بۇ ئۈسكۈنىدىلا قالىدۇ";

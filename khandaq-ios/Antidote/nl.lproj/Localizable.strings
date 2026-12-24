@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "%d bytes boven de limiet";
 
+"air_compose_chars_left" = "nog %d tekens over";
+
+"air_compose_chars_over_edit" = "%d tekens boven de limiet: te lang om op te slaan";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "De notitie blijft alleen op dit apparaat";

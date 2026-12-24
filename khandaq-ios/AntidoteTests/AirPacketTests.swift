@@ -114,7 +114,16 @@ class AirPacketTests: XCTestCase {
         XCTAssertEqual(deliver(packet), ["edit \(anchorHex) 16909060 5 \(text)"])
     }
 
+    /// Version 2 since task 50 (docs/LONG-TEXTS.md 6.2): an edit of up to 4096 characters in slices of 1331 bytes, after
+    /// the header its slice's index and the count of slices. One slice of one is the whole edit.
+    func testAnEditOfVersionTwoInOneSliceArrives() {
+        let packet = bytes([186, 0x4B, 0x51, 2], anchor, bigEndian(16_909_060), [0, 1], Array("Салам".utf8))
+        XCTAssertEqual(deliver(packet), ["edit \(anchorHex) 16909060 5 Салам"])
+    }
+
     func testAPacketOfAnotherVersionOrLengthIsLeftAlone() {
+        XCTAssertEqual(deliver(bytes([186, 0x4B, 0x51, 3], anchor, bigEndian(1), [0x78]), expectingCall: false), [])
+        // Version 2 with no index and count of its slice.
         XCTAssertEqual(deliver(bytes([186, 0x4B, 0x51, 2], anchor, bigEndian(1), [0x78]), expectingCall: false), [])
         XCTAssertEqual(deliver(bytes([187, 0x4B, 0x51, 1], anchor, [0, 0, 1]), expectingCall: false), [])
         XCTAssertEqual(deliver(bytes([188, 0x4B, 0x51, 1, 3], anchor, bigEndian(1), [1, 1, 0x41]), expectingCall: false), [],

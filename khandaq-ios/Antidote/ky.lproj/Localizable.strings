@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "чектен %d байт ашты";
 
+"air_compose_chars_left" = "%d белги калды";
+
+"air_compose_chars_over_edit" = "чектен %d белги ашты: сактоо үчүн өтө узун";
+
 "air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Жазма ушул түзмөктө гана калат";

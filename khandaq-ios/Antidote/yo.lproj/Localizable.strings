@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "báìtì %d ju ààlà lọ";
 
+"air_compose_chars_left" = "àmì %d ló kù";
+
+"air_compose_chars_over_edit" = "àmì %d ju ààlà lọ: ó ti gùn jù láti fi pamọ́";
+
 "air_compose_emoji" = "Émójì";
 
 "air_compose_hint_saved" = "Àkọsílẹ̀ náà yóò wà lórí ẹ̀rọ yìí nìkan";

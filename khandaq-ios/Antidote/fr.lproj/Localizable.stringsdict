@@ -164,6 +164,42 @@
 			<string>%d octets de trop</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>%d caractères restants</string>
+			<key>one</key>
+			<string>%d caractère restant</string>
+			<key>other</key>
+			<string>%d caractères restants</string>
+		</dict>
+	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>%d caractères de trop : trop long pour être enregistré</string>
+			<key>one</key>
+			<string>%d caractère de trop : trop long pour être enregistré</string>
+			<key>other</key>
+			<string>%d caractères de trop : trop long pour être enregistré</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

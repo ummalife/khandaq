@@ -76,7 +76,8 @@ final class EditHistoryTests: XCTestCase {
                                                     isFirst: true)])
         XCTAssertEqual(world.tox.packets.map { String(decoding: $0.dropFirst(40), as: UTF8.self) }, ["See you at seven"])
 
-        world.chats.editMessage(text, newText: String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 1))
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): longer than the packets of version 2 carry.
+        world.chats.editMessage(text, newText: String(repeating: "a", count: Int(kOCTFriendEditTextBytesMax) + 1))
         world.chats.editMessage(text, newText: " \n")
         world.chats.editMessage(text, newText: "See you at seven ")
         XCTAssertEqual(versions(of: text).count, 1, "an edit that is refused, or changes nothing, kept a version")

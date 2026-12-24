@@ -44,6 +44,9 @@ extern const NSUInteger kOCTToxMaxCustomPacketSize;
  * group alike. It is Android's budget (HelperMessageEdit.MAX_EDIT_TEXT_BYTES), below both packets that
  * carry an edit within kOCTToxMaxCustomPacketSize: the 1:1 one has a 40-byte header, the group one 16.
  * A longer edit could not go, and would change the text on this device only.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): the limit of an edit in a group, and of version 1 of the packet 186
+ * (kOCTFriendEditV1Bytes). An edit of a text to a person holds 4096 characters of words now and goes past it as
+ * version 2, up to kOCTFriendEditTextBytesMax.
  */
 extern const NSUInteger kOCTMaxEditTextBytes;
 extern const NSUInteger kOCTToxMaxFileNameLength;

@@ -163,6 +163,8 @@ NS_ASSUME_NONNULL_END
  * (KQ lossless packet id 186, byte-parity with Android). Applied to Realm immediately; delivery
  * is queued (editPending) when the peer is offline. No-op for incoming messages, files, replies
  * without a msgV3 hash, or empty text. Saved Messages is edited locally only.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1 and 6.2): an edit of up to kOCTFriendEditV1Bytes goes as one packet of
+ * version 1, a longer one as version 2 in up to 16 packets at once; one longer than kOCTFriendEditTextBytesMax is a no-op.
  */
 - (void)editMessage:(OCTMessageAbstract *)message newText:(NSString *)newText;
 
@@ -178,6 +180,10 @@ NS_ASSUME_NONNULL_END
 
 /**
  * Send text message to specific chat
+ *
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text longer than one Tox message goes as a part of
+ * sendMessagePartsToChat: goes; successBlock is called once all of its messages are on their way, with the first, and
+ * failureBlock once, at the first that failed.
  *
  * @param chat Chat send message to.
  * @param text Text to send.
@@ -201,13 +207,20 @@ NS_ASSUME_NONNULL_END
  * text sent right after them keep their order there. Only the first part wakes a friend who is offline:
  * its wake-up loop covers the text, and the push relay counts each wake.
  *
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a part longer than one Tox message goes whole, in chunks, to a friend whose
+ * keepalive says they put chunks together, and waits whole for that keepalive while they are away or their link came up
+ * less than 10 s ago and they are remembered so; to anyone else it goes in the parts partsOfLongText cuts, each a message
+ * of its own. While a whole text to the friend waits, every part of a text written after it waits with it.
+ *
  * @param chat Chat send the parts to.
  * @param parts Texts that each fit one message.
  * @param type Type of message to send.
- * @param successBlock Block called for each part that was successfully sent, in order.
+ * @param successBlock Block called for each part that was successfully sent, in order; for a part that goes as several
+ *        messages, once, with the first of them.
  * @param message Message that was sent.
  * @param index Index of the part in `parts`.
- * @param failureBlock Block called for each part submanager failed to send.
+ * @param failureBlock Block called for each part submanager failed to send; once a part, at the first of its messages
+ *        that failed.
  * @param error Error that occurred. See OCTToxErrorFriendSendMessage for all error codes.
  */
 - (void)sendMessagePartsToChat:(OCTChat *)chat
@@ -344,6 +357,8 @@ NS_ASSUME_NONNULL_END
  * left (its message id still -1, no receipt) changed where it waits, in one step with the queue that sends it: no send
  * of its old words may leave after it. completion (main queue): YES when it still waited there and changed, NO when it
  * had left meanwhile or is gone.
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): one whose old words were longer than one Tox message takes a new msgV3
+ * hash with the new ones, unless it is the caption of an album.
  */
 - (void)changeQueuedText:(OCTMessageAbstract *)message
                   toText:(NSString *)text
@@ -361,6 +376,13 @@ NS_ASSUME_NONNULL_END
  * KHANDAQ (GRP-09): whether `memberPublicKeyHex` (any case) is on that list.
  */
 - (BOOL)isGroupMemberHidden:(nullable NSString *)memberPublicKeyHex;
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1, rule 4): `text`, longer than one Tox message, in the parts it goes as to a
+ * friend who does not put chunks together: in order, each of at most one Tox message (kOCTFriendKeepaliveMessageBytes),
+ * as the app cuts a text (AirComposeLimit). Asked on the main thread. nil cuts after the last whole character that fits.
+ */
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfLongText)(NSString *_Nonnull text);
 
 /**
  * KHANDAQ (task 10, power P3): the retry of the app's delivery watchdog, which comes on a backoff and when our node

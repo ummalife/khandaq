@@ -69,6 +69,9 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         return keys.contains { $0.caseInsensitiveCompare(key) == .orderedSame }
     }
 
+    /// KHANDAQ (task 50): the demo world keeps every text whole.
+    var partsOfLongText: ((String) -> [String])?
+
     func tickDeliveryWatchdogForMsgV3Friends() {
         // nop
     }

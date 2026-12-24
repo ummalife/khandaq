@@ -1460,6 +1460,10 @@
 
 "air_compose_bytes_over" = "%d bytes por encima del límite";
 
+"air_compose_chars_left" = "Quedan %d caracteres";
+
+"air_compose_chars_over_edit" = "%d caracteres por encima del límite: demasiado largo para guardarlo";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "La nota se queda solo en este dispositivo";

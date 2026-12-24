@@ -146,6 +146,38 @@
 			<string>chegaradan %d bayt ortiq</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d ta belgi qoldi</string>
+			<key>other</key>
+			<string>%d ta belgi qoldi</string>
+		</dict>
+	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>chegaradan %d ta belgi ortiq: saqlash uchun juda uzun</string>
+			<key>other</key>
+			<string>chegaradan %d ta belgi ortiq: saqlash uchun juda uzun</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -91,6 +91,7 @@ final class OldProfileMigrationTests: XCTestCase {
     /// it.
     private static let unversionedIndexes: [String: [String]] = [
         "OCTMessageAbstract": ["chatUniqueIdentifier"],
+        "OCTMessageText": ["messageId"],
     ]
 
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links

@@ -2924,6 +2924,24 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return packets;
 }
 
+/// KHANDAQ (task 48 B): whether any text of the profile has the id `messageId`, as a text keeps it (an int, see
+/// -groupTextMessageExistsInChat:messageId:peerId:text:), through the index of the id of a text (OCTMessageText). The
+/// lookups of a group's text by its id ask it first: the id of a text that comes in is new, and the query of the chat's
+/// rows by it compared the id of each of them to say so.
+- (BOOL)anyTextHasMessageId:(OCTToxMessageId)messageId
+{
+    __block BOOL found = NO;
+
+    dispatch_sync(self.queue, ^{
+        @autoreleasepool {
+            NSPredicate *predicate = [NSPredicate predicateWithFormat:@"messageId == %d", messageId];
+            found = [OCTMessageText objectsInRealm:self.realm withPredicate:predicate].count > 0;
+        }
+    });
+
+    return found;
+}
+
 - (nullable OCTMessageAbstract *)firstRowOfPredicate:(nonnull NSPredicate *)predicate
                                             withText:(nonnull NSString *)text
                                           senderName:(nullable NSString *)senderName
@@ -3035,6 +3053,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // edit lookups in OCTSubmanagerGroupsImpl already pass the id this way.
     // KHANDAQ (task 48): the words compared on the rows the query leaves, see
     // -firstRowOfPredicate:withText:senderName:authorKeyHex:.
+    // KHANDAQ (task 48 B): no text has the id, no copy of it is kept (-anyTextHasMessageId:).
+    if (! [self anyTextHasMessageId:(OCTToxMessageId)messageId]) {
+        return NO;
+    }
+
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
                               @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
                               chat.uniqueIdentifier, (OCTToxMessageId)messageId];
@@ -3076,6 +3099,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
     // KHANDAQ (audit): public-timeline scope, see the peerId variant above; the id as the row keeps it (0.2.63),
     // see there too. KHANDAQ (task 48): the words compared on the rows the query leaves.
+    // KHANDAQ (task 48 B): no text has the id, no copy of it is kept (-anyTextHasMessageId:).
+    if (! [self anyTextHasMessageId:(OCTToxMessageId)messageId]) {
+        return NO;
+    }
+
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
                               @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
                               chat.uniqueIdentifier, (OCTToxMessageId)messageId];
@@ -3090,7 +3118,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSParameterAssert(chat);
 
     // An id of 0 is no id (a text still on its way), and the dedup of #114 skips it too.
-    if (messageId == 0 || authorKeyHex.length != 64) {
+    // KHANDAQ (task 48 B): an id no text has, none of the chat's rows either (-anyTextHasMessageId:).
+    if (messageId == 0 || authorKeyHex.length != 64 || ! [self anyTextHasMessageId:(OCTToxMessageId)messageId]) {
         return [self objectsWithClass:[OCTMessageAbstract class] predicate:[NSPredicate predicateWithValue:NO]];
     }
 

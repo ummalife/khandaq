@@ -30,6 +30,9 @@ final class GroupLiveSignatureTests: XCTestCase {
     private static let relayPeer: UInt32 = 7
     /// A peer toxcore does not list: it has no key.
     private static let unknownPeer: UInt32 = 13
+    /// A moderator of the group, whose entries its moderation takes (GRP-33).
+    private static let moderatorKey = String(repeating: "E5E5", count: 16)
+    private static let moderatorPeer: UInt32 = 15
     /// The signature of the packet vectors: the bytes 0x40 to 0x7F.
     private static let pattern = Data((0x40 ..< 0x80).map { UInt8($0) })
     /// Posted once a verdict is stored (OCTNgcSignedHistory.h): the chat draws its rows again.
@@ -806,6 +809,55 @@ final class GroupLiveSignatureTests: XCTestCase {
                        "since did not bound the long part")
         XCTAssertEqual(longPart(world.bed.group, false, Self.writerKey, now - 24 * 3600, TimeInterval(now)), [],
                        "a member never seen got a long part")
+    }
+
+    /// docs/GROUP-MODERATION.md rule 37: the long part serves no text the group's moderation keeps out, one stored
+    /// before its entry came too: a text its author signed after their ban, which came live before the ban did. Their
+    /// text written before the ban goes, right after its signed copy.
+    func testALongPartServesNoTextTheGroupsModerationKeepsOut() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        // The relay asks. This device first saw it 8 hours ago.
+        try firstSee(Self.relayKey, at: TimeInterval(now - 8 * 3600), in: world)
+        let texts: [(words: String, id: UInt32, ago: UInt64)] = [
+            ("Before the ban 33", 0x0A1B_3301, 5 * 3600),
+            ("After the ban 33", 0x0A1B_3302, 3 * 3600),
+        ]
+        var rows: [OCTMessageAbstract] = []
+        for text in texts {
+            rows.append(try live(text.words, id: text.id, from: Self.authorPeer, in: world))
+            deliver(try signature(by: authorSigner, author: Self.authorKey, id: text.id, ts: now - text.ago,
+                                  words: text.words, in: world.bed), from: Self.authorPeer, in: world)
+        }
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+        // As if each came when it was written.
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        for (row, text) in zip(rows, texts) {
+            row.dateInterval = TimeInterval(now - text.ago)
+            row.sortTimestamp = TimeInterval(now - text.ago)
+        }
+        try realm.commitWriteTransaction()
+
+        // The author's ban, of 4 hours ago, comes now, from a moderator: it takes no row (rule 32).
+        world.tox.members.peers.append(MembersTox.Peer(peerId: Self.moderatorPeer, key: Self.moderatorKey,
+                                                       name: "Moderator", role: .moderator, online: true))
+        let ban = ModerationClasses.entry.ban(key: Data(Self.hexBytes(Self.authorKey)), at: now - 4 * 3600)
+        deliver(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]),
+                from: Self.moderatorPeer, in: world)
+        XCTAssertTrue(world.groups.groupModerations.isBanned(key: Self.authorKey,
+                                                             chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                      "the ban was not taken")
+        XCTAssertFalse(rows.contains { $0.isInvalidated }, "the ban took a row")
+
+        world.groups.setupHistSyncIfNeeded()
+        let longPart = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
+        let packets = longPart(world.bed.group, false, Self.relayKey, now - 24 * 3600, TimeInterval(now))
+        XCTAssertEqual(packets.compactMap { Self.historyRow($0)?.words }, ["Before the ban 33"],
+                       "the long part served a text its author signed after their ban")
+        XCTAssertEqual(packets.count, 2, "a row went without its signed copy, or something else went")
     }
 
     /// A member's long request (16 bytes) gets the 130 minutes, then the long part. Within 20 s of a serve the long

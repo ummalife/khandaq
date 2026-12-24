@@ -500,6 +500,26 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(served.count, 3, "a row went twice")
     }
 
+    /// The 130 minutes send no record (02 53) of a file the entries keep out, one stored before its entry came too
+    /// (rule 37): a file its author sent after their ban, which came live before the ban did. Their file sent before
+    /// the ban has its record. Both are of more than one packet, so that a record goes unsigned.
+    func testThe130MinutesSendNoRecordOfAFileTheEntriesKeepOut() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        _ = try theirFile("before.pdf", fileIdHex: Self.fileIdHex, author: Self.memberKey, at: now - 1_200,
+                          size: 900_000, in: bed)
+        _ = try theirFile("after.pdf", fileIdHex: Self.afterFileIdHex, author: Self.memberKey, at: now - 60,
+                          size: 900_000, in: bed)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 600)]))
+
+        groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(groups.histSync.historySyncPacketsForGroupBlock, "no serve of the 130 minutes")
+        let records = serve(bed.group, 3).compactMap { OCTGroupFileRecord.read($0)?.fileIdHex.uppercased() }
+        XCTAssertEqual(records, [Self.fileIdHex], "a record of a file its author sent after their ban went, or none of"
+                                                  + " the file sent before it")
+    }
+
     /// A new member's session serves no row the entries keep out: it counts for nothing (deleted), its file has no
     /// record, and the server's checks as each row and each record goes, which the submanager gives it, say so too.
     func testANewMembersSessionServesNoRowTheEntriesKeepOut() throws {
@@ -689,8 +709,8 @@ final class GroupModerationStoreTests: XCTestCase {
     }
 
     /// A member's file that came live, as objcTox keeps one: its author's key and its id on the row, its copy in a
-    /// folder of the test inside the app's home.
-    private func theirFile(_ name: String, fileIdHex: String, author: String, at time: TimeInterval,
+    /// folder of the test inside the app's home; of `size` bytes as its row says, 3 as its copy holds unless told.
+    private func theirFile(_ name: String, fileIdHex: String, author: String, at time: TimeInterval, size: Int64 = 3,
                            in bed: GroupTestBed) throws -> (OCTMessageAbstract, String) {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("GroupModerationStoreTests-\(UUID().uuidString)", isDirectory: true)
@@ -701,7 +721,7 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertTrue(OCTSubmanagerGroupsImpl.removableFile(atPath: path, home: NSHomeDirectory()), "the copy is not in the home")
         let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = name
-        file.fileSize = 3
+        file.fileSize = size
         file.fileType = .ready
         file.groupMsgIdHashHex = fileIdHex.lowercased()
         file.groupSenderPubkey = author.lowercased()

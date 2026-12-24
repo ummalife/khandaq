@@ -133,7 +133,8 @@ public class ChatBadgeRowTest
     public void aScreenReaderHearsWhatARowShows() throws Exception
     {
         final String ui = read(JAVA + "AirUi.java");
-        final int unread = ui.indexOf("context.getString(R.string.air_unread_a11y, entry.unreadCount)");
+        final int unread = ui.indexOf(
+                "context.getString(R.string.air_unread_a11y, countText(context, entry.unreadCount))");
         final int reactions = ui.indexOf("context.getString(R.string.air_badge_reactions_a11y, entry.reactionCount)");
         final int mentions = ui.indexOf("context.getString(R.string.air_badge_mentions_a11y, entry.mentionCount)");
         final int time = ui.indexOf("append(text, entry.timeText, join);", unread);

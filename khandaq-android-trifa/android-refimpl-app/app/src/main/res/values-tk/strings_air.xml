@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">gowşuryldy</string>
     <string name="air_delivery_seen">okaldy</string>
     <string name="air_transit_format">%1$d sany ýolda</string>
-    <string name="air_unread_a11y">okalmadyk: %1$d</string>
+    <string name="air_unread_a11y">okalmadyk: %1$s</string>
     <string name="air_hint_request_sent">haýyş iberildi</string>
     <string name="air_hint_saved">diňe bu enjamda</string>
     <string name="air_hint_no_messages">entek habar ýok</string>

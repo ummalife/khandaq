@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%d በመንገድ ላይ";
 
-"air_unread_a11y" = "ያልተነበቡ፦ %d";
+"air_unread_a11y" = "ያልተነበቡ፦ %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "አዲስ የስሜት ምላሾች፦ %d";

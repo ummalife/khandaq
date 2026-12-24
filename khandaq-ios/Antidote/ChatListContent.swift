@@ -231,6 +231,7 @@ enum ChatListContent {
         return holds
     }
 
+    /// KHANDAQ (task 48, C): up to unreadCap; past 99 the badge writes "99+", and VoiceOver says what it writes.
     static func unreadCount(for chat: OCTChat,
                             submanagerGroups: OCTSubmanagerGroups,
                             submanagerObjects: OCTSubmanagerObjects) -> Int {
@@ -238,7 +239,7 @@ enum ChatListContent {
         let privateUnread = chat.isGroup ? AirHiddenMembers.privateUnread(in: chat, groups: submanagerGroups,
                                                                           objects: submanagerObjects) : 0
         if privateUnread > 0 {
-            return privateUnread
+            return min(privateUnread, unreadCap)
         }
 
         // KHANDAQ (#G8): do NOT gate on chat.hasUnreadMessages(). The core version is date-only and
@@ -248,19 +249,126 @@ enum ChatListContent {
         // KHANDAQ (27.11): the moment of the reading as an NSNumber, to the second. With %f NSPredicate takes a float,
         // which holds today's dates only to 128 s: a message read up to a minute before counted unread, or one that
         // came up to a minute after the reading did not.
-        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",
-                                    chat.uniqueIdentifier,
-                                    NSNumber(value: chat.lastReadDateInterval))
+        // KHANDAQ (task 48, C): the chat named as namesByLike says.
+        let chatId: String = chat.uniqueIdentifier
+        let format = namesByLike(chatId, submanagerObjects: submanagerObjects)
+            ? "chatUniqueIdentifier LIKE %@ AND dateInterval > %@"
+            : "chatUniqueIdentifier == %@ AND dateInterval > %@"
+        let predicate = NSPredicate(format: format, chatId, NSNumber(value: chat.lastReadDateInterval))
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return 0
         }
         // KHANDAQ (#41): only genuine incoming messages count: skip outgoing messages and "X joined"
         // system notices (isOutgoing() returns NO for system messages, so guard explicitly).
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album with its caption counts once.
-        return unreadCount(of: Results<OCTMessageAbstract>(results: results), isGroup: chat.isGroup,
-                           lastRead: chat.lastReadDateInterval, now: Date()) {
+        let withheld: (OCTMessageAbstract) -> Bool = {
             AirGroupTranscript.withholdsAuthor(of: $0, in: chat, groups: submanagerGroups)
         }
+        if let count = cappedUnreadCount(of: results, isGroup: chat.isGroup, withheld: withheld).count {
+            return count
+        }
+        return min(unreadCount(of: Results<OCTMessageAbstract>(results: results), isGroup: chat.isGroup,
+                               lastRead: chat.lastReadDateInterval, now: Date(), withheld: withheld), unreadCap)
+    }
+
+    /// KHANDAQ (task 48, C): the most the unread count of a chat's row counts. Its badge writes "99+" past 99
+    /// (AirCountBadge.countText), and VoiceOver says what the badge writes; no one reads more of it.
+    static let unreadCap = 100
+    /// KHANDAQ (task 48, C): the rows cappedUnreadCount reads at most; past them the query counts (C4).
+    static let unreadRowsRead = 2_000
+    /// KHANDAQ (task 48, C): a chat is named by LIKE from this many rows of its own, when they are at least the
+    /// likeShare-th part of the messages of the profile (namesByLike).
+    static let likeFloor = 1_000
+    static let likeShare = 10
+
+    /// KHANDAQ (task 48, C): whether the unread count names the chat by LIKE rather than by ==. Realm answers == by the
+    /// index of chatUniqueIdentifier and then reads every row of the chat for the read date, though only its last rows
+    /// are unread: on a computer some 0.21 µs a row of the chat, about 42 ms for 200 000 texts. LIKE uses no index and
+    /// reads every row of the table, some 0.021 µs a row. So LIKE once the chat holds a tenth of the messages of the
+    /// profile, from 1 000 rows; never for an id with a sign LIKE reads as a pattern (* ? \).
+    static func namesByLike(_ chatId: String, submanagerObjects: OCTSubmanagerObjects) -> Bool {
+        guard !chatId.contains(where: { "*?\\".contains($0) }) else {
+            return false
+        }
+        // Of an index alone Realm counts the rows without reading them.
+        let own = NSPredicate(format: "chatUniqueIdentifier == %@", chatId)
+        let rows = Int(submanagerObjects.objects(for: .messageAbstract, predicate: own)?.count ?? 0)
+        guard rows >= likeFloor else {
+            return false
+        }
+        let table = Int(submanagerObjects.objects(for: .messageAbstract, predicate: nil)?.count ?? 0)
+        return rows * likeShare >= table
+    }
+
+    /// KHANDAQ (task 48, C): how many of `unread`, the rows of one chat after its read date, count, as
+    /// MediaAlbumLog.unreadCount counts all of them, up to unreadCap; nil when unreadRowsRead of them were read and
+    /// told neither. They are read as rows from the last the table holds, the newest as a rule, and judged here
+    /// (countsAsUnread); the count stops once unreadLowerBound of those that count reaches unreadCap, which no order
+    /// of the rows puts above the count of all of them. C4 counted all the unread rows of a chat by a query on each
+    /// count, about a second for a chat of 200 000 texts on a computer, all of them unread or only the last; this,
+    /// some 5 ms with the last unread and 24 ms with all of them (task 48, probe r3). `read` is how many rows were
+    /// judged.
+    static func cappedUnreadCount(of unread: RLMResults<AnyObject>, isGroup: Bool,
+                                  withheld: (OCTMessageAbstract) -> Bool) -> (count: Int?, read: Int) {
+        // The first object makes the rows of the query, once; their count is then theirs, with no second pass.
+        guard unread.firstObject() != nil else {
+            return (0, 0)
+        }
+        var index = Int(unread.count) - 1
+        var newestFirst: [OCTMessageAbstract] = []
+        var read = 0
+        while true {
+            // Each row counts one at most, so no fewer than unreadCap less the bound can reach it; and no fewer than
+            // all before, so that the bound, which albums and files cut by the edge hold back, is made a few times.
+            let bound = newestFirst.isEmpty ? 0 : unreadLowerBound(of: newestFirst.reversed(), isGroup: isGroup,
+                                                                   withheld: withheld)
+            if bound >= unreadCap {
+                return (unreadCap, read)
+            }
+            if read >= unreadRowsRead {
+                return (nil, read)
+            }
+            let wanted = max(unreadCap - bound, newestFirst.count)
+            var added = 0
+            while index >= 0 && read < unreadRowsRead && added < wanted {
+                if let message = unread.object(at: UInt(index)) as? OCTMessageAbstract, !message.isInvalidated,
+                   countsAsUnread(message) {
+                    newestFirst.append(message)
+                    added += 1
+                }
+                index -= 1
+                read += 1
+            }
+            if index < 0 {
+                let count = MediaAlbumLog.unreadCount(of: newestFirst.reversed(), isGroup: isGroup,
+                                                      countsAsUnread: { _ in true }, withheld: withheld)
+                return (min(count, unreadCap), read)
+            }
+        }
+    }
+
+    /// KHANDAQ (task 48, C): what `counting`, some of the rows that count of one chat in the order of the table, count
+    /// at least of all those rows, whichever they are: MediaAlbumLog.unreadCount of them, less what their albums
+    /// (MediaAlbumLog.albumsSurplus) and forwarded files (ForwardLineLog.filesWithoutTheirLines) may count more there.
+    ///
+    /// Why (MediaAlbum.assemble, ForwardLine.linesOf): each row of all of them is of one entry of the count, which
+    /// shows one row: an album's grid with its items, copies and caption, an item with its copies where no grid forms,
+    /// any other row on its own; but a forwarded file that counts with its line shows none. Some of the rows count
+    /// more than all of them only by the rows they show of an entry beyond the one it shows among all of them.
+    /// - An album: of its grid among all the rows, at most its files there and its caption show, where one shows among
+    ///   all: at most its files there more. Of an album there whole, each index once, the files show one row, so only
+    ///   its caption may show apart, one more: in a group, where it goes by the 5 s after the last item, and only when
+    ///   the tag says the album has one; to a person it goes by its tag, with its album there as among all the rows.
+    /// - A forwarded file with no line there may show where all of them count it with its line: one more each.
+    /// - Any other row shows there as among all of them, or not: a text an album takes there as its caption, a file
+    ///   whose line there is a later text.
+    /// The rows go in the order of the table, as all of them do, so that rows of one time sort as among all of them.
+    static func unreadLowerBound(of counting: [OCTMessageAbstract], isGroup: Bool,
+                                 withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        return MediaAlbumLog.unreadCount(of: counting, isGroup: isGroup, countsAsUnread: { _ in true },
+                                         withheld: withheld)
+            - MediaAlbumLog.albumsSurplus(of: counting, isGroup: isGroup, withheld: withheld)
+            - ForwardLineLog.filesWithoutTheirLines(counting, isGroup: isGroup, withheld: withheld)
     }
 
     /// KHANDAQ (task 48, C4): how many of `unread`, the rows of one chat after its read date `lastRead`, count, as

@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">an isar</string>
     <string name="air_delivery_seen">an gani</string>
     <string name="air_transit_format">%1$d suna kan hanya</string>
-    <string name="air_unread_a11y">ba a karanta ba: %1$d</string>
+    <string name="air_unread_a11y">ba a karanta ba: %1$s</string>
     <string name="air_hint_request_sent">an aika buƙata</string>
     <string name="air_hint_saved">a wannan naʼura kawai</string>
     <string name="air_hint_no_messages">babu saƙo tukuna</string>

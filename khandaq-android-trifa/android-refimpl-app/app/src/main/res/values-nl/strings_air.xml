@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">bezorgd</string>
     <string name="air_delivery_seen">gelezen</string>
     <string name="air_transit_format">%1$d onderweg</string>
-    <string name="air_unread_a11y">ongelezen: %1$d</string>
+    <string name="air_unread_a11y">ongelezen: %1$s</string>
     <string name="air_hint_request_sent">verzoek verstuurd</string>
     <string name="air_hint_saved">alleen op dit apparaat</string>
     <string name="air_hint_no_messages">nog geen berichten</string>

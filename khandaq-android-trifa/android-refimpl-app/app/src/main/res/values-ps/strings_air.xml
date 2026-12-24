@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">رسېدلی</string>
     <string name="air_delivery_seen">لیدل شوی</string>
     <string name="air_transit_format">%1$d په لاره کې</string>
-    <string name="air_unread_a11y">نالوستي: %1$d</string>
+    <string name="air_unread_a11y">نالوستي: %1$s</string>
     <string name="air_hint_request_sent">غوښتنه ولېږل شوه</string>
     <string name="air_hint_saved">یوازې په دې وسیله کې</string>
     <string name="air_hint_no_messages">تر اوسه پیغام نشته</string>

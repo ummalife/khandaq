@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">تحویل داده شد</string>
     <string name="air_delivery_seen">دیده شد</string>
     <string name="air_transit_format">%1$d در راه</string>
-    <string name="air_unread_a11y">خوانده‌نشده: %1$d</string>
+    <string name="air_unread_a11y">خوانده‌نشده: %1$s</string>
     <string name="air_hint_request_sent">درخواست ارسال شد</string>
     <string name="air_hint_saved">فقط روی این دستگاه</string>
     <string name="air_hint_no_messages">هنوز پیامی نیست</string>

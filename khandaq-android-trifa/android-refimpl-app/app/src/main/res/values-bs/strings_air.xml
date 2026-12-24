@@ -92,7 +92,7 @@
     <string name="air_delivery_delivered">isporučeno</string>
     <string name="air_delivery_seen">pročitano</string>
     <string name="air_transit_format">%1$d u tranzitu</string>
-    <string name="air_unread_a11y">nepročitano: %1$d</string>
+    <string name="air_unread_a11y">nepročitano: %1$s</string>
     <string name="air_hint_request_sent">zahtjev je poslan</string>
     <string name="air_hint_saved">samo na ovom uređaju</string>
     <string name="air_hint_no_messages">još nema poruka</string>

@@ -95,7 +95,7 @@
     <string name="air_delivery_delivered">доставлено</string>
     <string name="air_delivery_seen">прочитано</string>
     <string name="air_transit_format">%1$d в дорозі</string>
-    <string name="air_unread_a11y">непрочитаних: %1$d</string>
+    <string name="air_unread_a11y">непрочитаних: %1$s</string>
     <string name="air_hint_request_sent">запит надіслано</string>
     <string name="air_hint_saved">лише на цьому пристрої</string>
     <string name="air_hint_no_messages">повідомлень поки немає</string>

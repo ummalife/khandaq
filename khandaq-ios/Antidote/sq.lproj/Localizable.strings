@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%d në tranzit";
 
-"air_unread_a11y" = "të palexuara: %d";
+"air_unread_a11y" = "të palexuara: %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "reagime të reja: %d";

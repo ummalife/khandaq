@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">жеткізілді</string>
     <string name="air_delivery_seen">көрілді</string>
     <string name="air_transit_format">%1$d жолда</string>
-    <string name="air_unread_a11y">оқылмаған: %1$d</string>
+    <string name="air_unread_a11y">оқылмаған: %1$s</string>
     <string name="air_hint_request_sent">сұрау жіберілді</string>
     <string name="air_hint_saved">тек осы құрылғыда</string>
     <string name="air_hint_no_messages">әзірге хабар жоқ</string>

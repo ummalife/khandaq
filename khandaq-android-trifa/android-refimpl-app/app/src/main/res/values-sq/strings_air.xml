@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">dorëzuar</string>
     <string name="air_delivery_seen">parë</string>
     <string name="air_transit_format">%1$d në tranzit</string>
-    <string name="air_unread_a11y">të palexuara: %1$d</string>
+    <string name="air_unread_a11y">të palexuara: %1$s</string>
     <string name="air_hint_request_sent">kërkesa u dërgua</string>
     <string name="air_hint_saved">vetëm në këtë pajisje</string>
     <string name="air_hint_no_messages">ende pa mesazhe</string>

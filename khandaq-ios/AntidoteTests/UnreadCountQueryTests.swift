@@ -359,8 +359,11 @@ final class UnreadCountQueryTests: XCTestCase {
             XCTAssertEqual(ChatListContent.rowsThatMayJoin(counting, isGroup: chat.isGroup).count, 0)
             XCTAssertNil(AirHiddenMembers.judgedPredicate(after: chat.lastReadDateInterval))
         }
-        XCTAssertEqual(ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 300)
-        XCTAssertEqual(ChatListContent.unreadCount(for: person, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 240)
+        // KHANDAQ (task 48, C): the query counts them all; the row's count stops at 100.
+        XCTAssertEqual(queryCount(group, bed), 300)
+        XCTAssertEqual(queryCount(person, bed), 240)
+        XCTAssertEqual(ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 100)
+        XCTAssertEqual(ChatListContent.unreadCount(for: person, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 100)
 
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
         rows = try plan.itemIds.enumerated().map { place, id in
@@ -371,24 +374,36 @@ final class UnreadCountQueryTests: XCTestCase {
         let counting = bed.unread(group).objects(with: ChatListContent.countsAsUnreadPredicate(now: Date()))
         let read = ChatListContent.rowsThatMayJoin(counting, isGroup: true).map { $0.messageText?.text ?? "file" }
         XCTAssertEqual(read.sorted(), ["Our trip", "file", "file", "text 100"].sorted())
-        XCTAssertEqual(ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 301)
+        XCTAssertEqual(queryCount(group, bed), 301)
+        XCTAssertEqual(ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups, submanagerObjects: bed.objects), 100)
         assertSame(group, bed, "an album among the texts")
     }
 
     // MARK: - Helpers
 
     /// What reading every row of `chat` after its read date counted, and whether one of them counted at all, as the
-    /// two did before the query.
+    /// two did before the query; the count of the row stops at 100 (task 48, C).
     private func assertSame(_ chat: OCTChat, _ bed: Bed, _ what: String, file: StaticString = #file, line: UInt = #line) {
         let rows = bed.unread(chat).allObjects()
         let before = MediaAlbumLog.unreadCount(of: rows, isGroup: chat.isGroup, countsAsUnread: ChatListContent.countsAsUnread) {
             AirGroupTranscript.withholdsAuthor(of: $0, in: chat, groups: bed.groups)
         }
+        XCTAssertEqual(queryCount(chat, bed), before, "the query of \(chat.isGroup ? "a group" : "a person"), \(what)",
+                       file: file, line: line)
         let now = ChatListContent.unreadCount(for: chat, submanagerGroups: bed.groups, submanagerObjects: bed.objects)
-        XCTAssertEqual(now, before, "the count of \(chat.isGroup ? "a group" : "a person"), \(what)", file: file, line: line)
+        XCTAssertEqual(now, min(before, 100), "the count of \(chat.isGroup ? "a group" : "a person"), \(what)",
+                       file: file, line: line)
         XCTAssertEqual(ChatListContent.holdsUnread(chat, submanagerObjects: bed.objects),
                        rows.contains(where: ChatListContent.countsAsUnread),
                        "holdsUnread of \(chat.isGroup ? "a group" : "a person"), \(what)", file: file, line: line)
+    }
+
+    /// What the query counts of the rows of `chat` after its read date (C4), with no cap.
+    private func queryCount(_ chat: OCTChat, _ bed: Bed) -> Int {
+        return ChatListContent.unreadCount(of: bed.unread(chat), isGroup: chat.isGroup, lastRead: chat.lastReadDateInterval,
+                                           now: Date()) {
+            AirGroupTranscript.withholdsAuthor(of: $0, in: chat, groups: bed.groups)
+        }
     }
 
     private func hide(_ keys: [String], shownAgain: [String: TimeInterval]) {

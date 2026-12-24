@@ -92,7 +92,7 @@
     <string name="air_delivery_delivered">consegnato</string>
     <string name="air_delivery_seen">letto</string>
     <string name="air_transit_format">%1$d in transito</string>
-    <string name="air_unread_a11y">non letti: %1$d</string>
+    <string name="air_unread_a11y">non letti: %1$s</string>
     <string name="air_hint_request_sent">richiesta inviata</string>
     <string name="air_hint_saved">solo su questo dispositivo</string>
     <string name="air_hint_no_messages">ancora nessun messaggio</string>

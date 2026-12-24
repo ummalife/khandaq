@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">umewasilishwa</string>
     <string name="air_delivery_seen">umesomwa</string>
     <string name="air_transit_format">%1$d njiani</string>
-    <string name="air_unread_a11y">hazijasomwa: %1$d</string>
+    <string name="air_unread_a11y">hazijasomwa: %1$s</string>
     <string name="air_hint_request_sent">ombi limetumwa</string>
     <string name="air_hint_saved">kwenye kifaa hiki tu</string>
     <string name="air_hint_no_messages">bado hakuna ujumbe</string>

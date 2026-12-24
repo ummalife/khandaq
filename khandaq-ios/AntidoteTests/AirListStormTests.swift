@@ -116,7 +116,8 @@ final class AirListStormTests: XCTestCase {
               + " grew \((Int64(footprintAfter) - Int64(footprintBefore)) / 1024) KB")
         let row = try XCTUnwrap(world.entry(world.aminaChat), "the list has no row of Amina")
         XCTAssertEqual(row.preview, "Storm 499", "the last message of the storm is not on Amina's row")
-        XCTAssertEqual(row.unreadCount, 502, "Amina's count is not the one after the storm")
+        // KHANDAQ (task 48, C): 502 unread, the count stops at 100.
+        XCTAssertEqual(row.unreadCount, 100, "Amina's count is not the one after the storm")
         XCTAssertLessThanOrEqual(world.builds.count, 2, "a build for each change of the storm")
         XCTAssertGreaterThanOrEqual(world.counts(of: world.aminaChat), 1)
         XCTAssertLessThanOrEqual(world.counts(of: world.aminaChat), 2, "Amina's count made more than once a build")
@@ -399,11 +400,13 @@ private final class CountingObjects: OCTSubmanagerObjectsMock {
         return super.objects(for: type, predicate: predicate)
     }
 
-    /// The chat a read of an unread count is of: `chatUniqueIdentifier == "<chat>" AND dateInterval > <read date>`.
+    /// The chat a read of an unread count is of: `chatUniqueIdentifier == "<chat>" AND dateInterval > <read date>`, or
+    /// LIKE for ==, as ChatListContent.namesByLike names a large chat.
     private static func unreadChat(of predicate: NSPredicate) -> String? {
         let format = predicate.predicateFormat
-        let head = "chatUniqueIdentifier == \""
-        guard format.hasPrefix(head), let tail = format.range(of: "\" AND dateInterval > ") else {
+        let heads = ["chatUniqueIdentifier == \"", "chatUniqueIdentifier LIKE \""]
+        guard let head = heads.first(where: { format.hasPrefix($0) }),
+              let tail = format.range(of: "\" AND dateInterval > ") else {
             return nil
         }
         return String(format[format.index(format.startIndex, offsetBy: head.count) ..< tail.lowerBound])

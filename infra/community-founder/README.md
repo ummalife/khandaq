@@ -185,7 +185,11 @@ The mesh has no TCP relays, so members there can take a minute and a half to fin
 The admin test pairs (a near-miss code is dropped, the right one accepted, a request without a code
 never), joins with a member and fillers, drives every command with good and bad arguments, checks
 the replies, the effects as members see them and the state files, and leaves the group at peer
-limit 260 with a test topic, for a restart check. `--make-identity FILE` and `--preauth FILE` check
+limit 260 with a test topic, for a restart check. A second admin pairs with the same code and
+answers the bot's questions of member proof about its own key, which the bot makes a moderator; the
+first admin's `/unmod`, `/mute` and `/unmute` of that key are answered to the first admin alone,
+with the second admin's tag and name, never in the group nor in the founder's log, and back in the
+group the key is a moderator again and off `muted.txt`. `--make-identity FILE` and `--preauth FILE` check
 a key added to `admins.txt` by hand. `--restart-mute` mutes a member, prints "restart the founder
 now" and checks that the member is still muted after the restart, for the founder, for the members
 who stayed and for one who joins afterwards; restart the founder with its log appended to the same

@@ -9,6 +9,9 @@
  *   member    the target of /mod, /mute, /kick and the rest; checks their effect from inside
  *   fillers   more members: at least three, and enough for two keys to share a first hex digit,
  *             which the ambiguous-prefix check needs
+ *   admin2    pairs with the same code and answers the bot's questions of member proof about its own
+ *             key in the group, which the bot then makes a moderator; the target of the admin's
+ *             /unmod, /mute and /unmute of an admin's key, whose replies go to the admin alone
  * With --founder-log, it also confirms from the founder's log that a refused request was really
  * received and dropped, and that a kicked muted member was re-muted on return.
  *
@@ -50,6 +53,7 @@
 #include <sodium.h>
 
 #include "community_common.h"
+#include "community_moderation.h"
 
 #define MAX_NODES    24
 #define MAX_TEXTS    256
@@ -60,6 +64,8 @@
 #define REPLY_MS     30000u
 #define EFFECT_MS    30000u
 #define DROP_LINE    "contact request dropped"
+#define SECOND_ADMIN "admin2-test"
+#define AGAIN_LINE   "a moderator again at its next join"
 #define MESH_NODES   6
 
 typedef struct {
@@ -77,6 +83,9 @@ typedef struct {
     unsigned ack_count;
     char group_text[256]; /* the last group message from a member other than the founder */
     unsigned group_text_count;
+    bool proves;          /* answers the bot's questions of member proof about its own key in the group */
+    unsigned proof_yes;
+    unsigned proof_no;
 } Node;
 
 static Node g_nodes[MAX_NODES];
@@ -270,6 +279,35 @@ static void on_group_private_message(Tox *tox, uint32_t gn, uint32_t peer_id, To
     }
 }
 
+/* Section 5 of docs/DESIGN-group-member-proof.md as a client answers the bot: yes when the subject is that of
+ * its own key in the group, no for any other. Only a node that proves answers, and only the bot. */
+static void on_friend_lossless_packet(Tox *tox, uint32_t fn, const uint8_t *data, size_t len, void *ud)
+{
+    Node *node = ud;
+    uint8_t why;
+    uint8_t subject[MOD_SUBJECT_SIZE];
+    if (!node->proves || fn != node->bot || !mod_read_member_proof(data, len, &why, subject) ||
+        why != MOD_WHY_QUESTION) {
+        return;
+    }
+    uint8_t key[KEY_SIZE];
+    uint8_t mine[MOD_SUBJECT_SIZE];
+    bool ours = false;
+    if (node->group != UINT32_MAX && tox_group_self_get_public_key(tox, node->group, key, NULL)) {
+        mod_subject(g_chat_id, key, mine);
+        ours = memcmp(mine, subject, MOD_SUBJECT_SIZE) == 0;
+    }
+    uint8_t answer[MOD_MEMBER_PROOF_SIZE];
+    mod_member_proof_packet(answer, ours ? MOD_WHY_YES : MOD_WHY_NO, subject);
+    if (tox_friend_send_lossless_packet(tox, fn, answer, sizeof answer, NULL)) {
+        if (ours) {
+            node->proof_yes++;
+        } else {
+            node->proof_no++;
+        }
+    }
+}
+
 static void pump(void)
 {
     for (size_t i = 0; i < g_node_count; i++) {
@@ -338,6 +376,7 @@ static Node *node_new(const char *label, const uint8_t *savedata, size_t savedat
     tox_callback_friend_message(node->tox, on_friend_message);
     tox_callback_group_message(node->tox, on_group_message);
     tox_callback_group_private_message(node->tox, on_group_private_message);
+    tox_callback_friend_lossless_packet(node->tox, on_friend_lossless_packet);
     if (bootstrap_from_file(node->tox, g_nodes_path) <= 0) {
         say("no usable bootstrap node in %s", g_nodes_path);
         exit(1);
@@ -791,6 +830,105 @@ static bool load_pairing_code(char code[64])
     return true;
 }
 
+/* An admin's own key in the group (docs/GROUP-MODERATION.md section 10.1). A second admin, whose client
+ * answers the bot's questions of member proof, gets that key made a moderator by the bot. The admin's /unmod,
+ * /mute and /unmute of it are answered to the admin alone, over the 1:1 chat, with the second admin's tag and
+ * name: the second admin gets no reply, the members nothing from the founder (final_checks), and the founder's
+ * log no name. Muted, then back in the group, the key is a moderator again, off muted.txt, and stays one. */
+static void run_admin_key(Node *admin)
+{
+    char code[64];
+    if (!load_pairing_code(code)) {
+        check(false, "a pairing code for the second admin");
+        return;
+    }
+    const unsigned again_before = founder_log_count(AGAIN_LINE);
+    const unsigned remuted_before = founder_log_count("re-muted ");
+    Node *second = node_new(SECOND_ADMIN, NULL, 0);
+    second->proves = true;
+    check(wait_for(p_all_dht, NULL, 120000), "the second admin is on the DHT");
+    node_join(second);
+    second->bot = tox_friend_add(second->tox, g_bot_address, (const uint8_t *)code, strlen(code), NULL);
+    sodium_memzero(code, sizeof code);
+    check(wait_for(p_bot_online, second, 180000), "a second admin pairs with the same code");
+    check(wait_for(p_connected, second, 240000), "the second admin joined the group");
+    uint8_t key[KEY_SIZE];
+    uint8_t pk[TOX_PUBLIC_KEY_SIZE];
+    check(node_group_key(second, key), "the second admin has a key in the group");
+    tox_self_get_public_key(second->tox, pk);
+    char key_hex[KEY_HEX_LEN + 1];
+    char pk_hex[KEY_HEX_LEN + 1];
+    char tag[KEY_TAG_LEN + 1];
+    char pk_tag[KEY_TAG_LEN + 1];
+    bin_to_hex(key, KEY_SIZE, key_hex);
+    bin_to_hex(pk, sizeof pk, pk_hex);
+    key_tag(key, tag);
+    key_tag(pk, pk_tag);
+
+    Role_Wait self = {second, NULL, TOX_GROUP_ROLE_MODERATOR, false};
+    check(wait_for(p_role, &self, 240000), "the bot makes the second admin's own key a moderator");
+    char line[2 * KEY_HEX_LEN + 16];
+    snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
+    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt links the second admin to that key");
+    check(second->proof_yes == 1, "the second admin said yes once, about its own key");
+
+    char note[320];
+    snprintf(note, sizeof note,
+             ". It is the group key of admin %s (%s): it becomes a moderator again when it next joins, and only "
+             "taking that admin off admins.txt ends that",
+             pk_tag, SECOND_ADMIN);
+    char buf[64];
+    char expected[400];
+    const unsigned texts = second->text_count;
+    snprintf(buf, sizeof buf, "/unmod %s", tag);
+    snprintf(expected, sizeof expected, "%s is now a user%s", tag, note);
+    expect_reply(admin, buf, expected, "/unmod of an admin's key says whose it is and how that ends");
+    self.role = TOX_GROUP_ROLE_USER;
+    check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as user");
+    snprintf(line, sizeof line, "%s %s other\n", pk_hex, key_hex);
+    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link no longer gave the role");
+
+    snprintf(buf, sizeof buf, "/mute %s", tag);
+    snprintf(expected, sizeof expected, "%s is muted: they can read but not write%s", tag, note);
+    expect_reply(admin, buf, expected, "/mute of an admin's key says the same");
+    self.role = TOX_GROUP_ROLE_OBSERVER;
+    check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as observer");
+    check(data_file_contains("muted.txt", key_hex), "muted.txt lists the admin's key");
+    snprintf(buf, sizeof buf, "/unmute %s", tag);
+    snprintf(expected, sizeof expected, "%s is unmuted: they can write again%s", tag, note);
+    expect_reply(admin, buf, expected, "/unmute of an admin's key says the same");
+    self.role = TOX_GROUP_ROLE_USER;
+    check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as user again");
+    snprintf(buf, sizeof buf, "/mute %s", tag);
+    snprintf(expected, sizeof expected, "%s is muted: they can read but not write%s", tag, note);
+    expect_reply(admin, buf, expected, "/mute of the admin's key again");
+    self.role = TOX_GROUP_ROLE_OBSERVER;
+    check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as observer again");
+    spin(3000);
+    check(second->text_count == texts, "the second admin got no reply to the commands it did not give");
+
+    /* Back in the group with the same key: a moderator again at its join, off muted.txt, and no mute again
+     * after it, neither the one 5 s after a join nor the one every 30 s. */
+    Tox_Err_Group_Reconnect rerr;
+    tox_group_reconnect(second->tox, second->group, &rerr);
+    check(rerr == TOX_ERR_GROUP_RECONNECT_OK && wait_for(p_connected, second, 180000),
+          "the second admin's key comes back to the group");
+    self.role = TOX_GROUP_ROLE_MODERATOR;
+    check(wait_for(p_role, &self, 150000), "the bot makes it a moderator again at its join");
+    check(!data_file_contains("muted.txt", key_hex), "and takes it off muted.txt");
+    snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
+    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link gave the role again");
+    spin(40000);
+    check(self_role(second) == TOX_GROUP_ROLE_MODERATOR, "it stays a moderator: nothing mutes it again");
+    check(second->text_count == texts, "the second admin still got no reply");
+    if (g_founder_log) {
+        check(founder_log_count(AGAIN_LINE) == again_before + 4,
+              "the founder logged each of the four roles set on the admin's key");
+        check(founder_log_count("re-muted ") == remuted_before, "the founder did not mute the admin's key again");
+        check(founder_log_count(SECOND_ADMIN) == 0, "the founder's log never names the admin");
+    }
+}
+
 static int run_full(void)
 {
     load_founder_files();
@@ -1083,6 +1221,8 @@ static int run_full(void)
     check(wait_for(p_ack, &aw, 15000), "a resent command is acknowledged again");
     spin(6000);
     check(admin->text_count == texts_before, "a resent command is not answered twice");
+
+    run_admin_key(admin);
 
     /* Leave the group as the restart check expects it. */
     expect_reply(admin, "/limit 260", "peer limit set to 260", "/limit 260 for the restart check");

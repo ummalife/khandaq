@@ -121,6 +121,11 @@ final class LongTextSendTests: XCTestCase {
         let rows = try texts()
         XCTAssertEqual(rows.map(text), parts + ["See you at six"])
         XCTAssertEqual(rows.prefix(3).map(stamp), [second, second + 1, second + 2])
+        // The rows are read by index below: with any other count the test ends here, red, and the app runs on.
+        XCTAssertEqual(rows.count, 4)
+        guard rows.count == 4 else {
+            return
+        }
         XCTAssertEqual(rows[0].sortTimestamp, place)
         XCTAssertEqual(rows[2].sortTimestamp - place, 0, accuracy: 0.0001, "a part left the place of its text")
         XCTAssertEqual(hash(rows[0]), firstId, "the first part took a new id")

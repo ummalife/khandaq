@@ -224,7 +224,7 @@ share no store and no words with either.
 All numbers are big-endian. `magic` is `66 77 88 11 34 35`. These are lossless group custom packets under **version
 `0x02`**, which every shipped client drops (section 12).
 - Their ids are below `0x80`, so a Java `byte` reads them as positive.
-- `0x6E` is held for the whole words of a long text in a group (docs/PARITY.md MSG-44), and `0x71` for the topics of
+- `0x6E` is the map that joins the parts of a long text (docs/LONG-TEXTS.md, section 7.3), and `0x71` for the topics of
   a group (DESIGN-group-topics.md). So this contract takes `0x6F` and `0x70`, which are free in every client.
 - DESIGN-ngc-signed-history-sync.md section 5.1 names the four.
 

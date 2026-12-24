@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">la gaarsiiyay</string>
     <string name="air_delivery_seen">la arkay</string>
     <string name="air_transit_format">%1$d jidka ku jira</string>
-    <string name="air_unread_a11y">aan la akhrin: %1$d</string>
+    <string name="air_unread_a11y">aan la akhrin: %1$s</string>
     <string name="air_hint_request_sent">codsi la diray</string>
     <string name="air_hint_saved">qalabkan oo keliya</string>
     <string name="air_hint_no_messages">weli fariin ma jirto</string>

@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">ደርሷል</string>
     <string name="air_delivery_seen">ታይቷል</string>
     <string name="air_transit_format">%1$d በመንገድ ላይ</string>
-    <string name="air_unread_a11y">ያልተነበቡ፦ %1$d</string>
+    <string name="air_unread_a11y">ያልተነበቡ፦ %1$s</string>
     <string name="air_hint_request_sent">ጥያቄ ተልኳል</string>
     <string name="air_hint_saved">በዚህ መሣሪያ ላይ ብቻ</string>
     <string name="air_hint_no_messages">እስካሁን መልእክት የለም</string>

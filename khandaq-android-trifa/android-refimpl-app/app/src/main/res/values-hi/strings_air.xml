@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">डिलीवर हुआ</string>
     <string name="air_delivery_seen">देखा गया</string>
     <string name="air_transit_format">%1$d रास्ते में</string>
-    <string name="air_unread_a11y">बिना पढ़े: %1$d</string>
+    <string name="air_unread_a11y">बिना पढ़े: %1$s</string>
     <string name="air_hint_request_sent">अनुरोध भेजा गया</string>
     <string name="air_hint_saved">सिर्फ़ इस डिवाइस पर</string>
     <string name="air_hint_no_messages">अभी कोई मैसेज नहीं</string>

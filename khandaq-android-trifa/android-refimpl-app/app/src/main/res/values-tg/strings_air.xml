@@ -86,7 +86,7 @@
     <string name="air_delivery_delivered">расид</string>
     <string name="air_delivery_seen">хонда шуд</string>
     <string name="air_transit_format">%1$d дар роҳ</string>
-    <string name="air_unread_a11y">нохонда: %1$d</string>
+    <string name="air_unread_a11y">нохонда: %1$s</string>
     <string name="air_hint_request_sent">дархост фиристода шуд</string>
     <string name="air_hint_saved">танҳо дар ҳамин дастгоҳ</string>
     <string name="air_hint_no_messages">ҳанӯз паём нест</string>

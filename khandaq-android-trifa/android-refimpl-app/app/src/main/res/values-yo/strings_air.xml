@@ -86,7 +86,7 @@
     <string name="air_delivery_delivered">ó ti dé</string>
     <string name="air_delivery_seen">ó ti rí i</string>
     <string name="air_transit_format">%1$d lójú ọ̀nà</string>
-    <string name="air_unread_a11y">tí a kò kà: %1$d</string>
+    <string name="air_unread_a11y">tí a kò kà: %1$s</string>
     <string name="air_hint_request_sent">a ti fi ìbéèrè ránṣẹ́</string>
     <string name="air_hint_saved">lórí ẹ̀rọ yìí nìkan</string>
     <string name="air_hint_no_messages">kò tíì sí ìfiránṣẹ́</string>

@@ -86,7 +86,7 @@
     <string name="air_delivery_delivered">sampai</string>
     <string name="air_delivery_seen">dilihat</string>
     <string name="air_transit_format">%1$d dalam perjalanan</string>
-    <string name="air_unread_a11y">belum dibaca: %1$d</string>
+    <string name="air_unread_a11y">belum dibaca: %1$s</string>
     <string name="air_hint_request_sent">permintaan dihantar</string>
     <string name="air_hint_saved">hanya pada peranti ini</string>
     <string name="air_hint_no_messages">belum ada mesej</string>

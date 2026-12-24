@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">yetkazildi</string>
     <string name="air_delivery_seen">o‘qildi</string>
     <string name="air_transit_format">%1$d ta yo‘lda</string>
-    <string name="air_unread_a11y">o‘qilmagan: %1$d</string>
+    <string name="air_unread_a11y">o‘qilmagan: %1$s</string>
     <string name="air_hint_request_sent">so‘rov yuborildi</string>
     <string name="air_hint_saved">faqat shu qurilmada</string>
     <string name="air_hint_no_messages">hozircha xabar yo‘q</string>

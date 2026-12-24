@@ -814,7 +814,8 @@ final class AirUi
         }
         if (entry.unreadCount > 0)
         {
-            append(text, context.getString(R.string.air_unread_a11y, entry.unreadCount), join);
+            // KHANDAQ (task 48, C; docs/PARITY.md APP-14): what the badge writes, "99+" past 99, in its digits.
+            append(text, context.getString(R.string.air_unread_a11y, countText(context, entry.unreadCount)), join);
         }
         // KHANDAQ (task 19 B): what the marks of the row show, with their counts (docs/DESIGN-chatlist-badges.md §3).
         if (entry.reactionCount > 0)

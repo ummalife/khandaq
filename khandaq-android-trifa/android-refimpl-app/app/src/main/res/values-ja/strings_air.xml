@@ -86,7 +86,7 @@
     <string name="air_delivery_delivered">配信済み</string>
     <string name="air_delivery_seen">既読</string>
     <string name="air_transit_format">送信待ち%1$d件</string>
-    <string name="air_unread_a11y">未読：%1$d</string>
+    <string name="air_unread_a11y">未読：%1$s</string>
     <string name="air_hint_request_sent">リクエスト送信済み</string>
     <string name="air_hint_saved">この端末にのみ保存</string>
     <string name="air_hint_no_messages">まだメッセージはありません</string>

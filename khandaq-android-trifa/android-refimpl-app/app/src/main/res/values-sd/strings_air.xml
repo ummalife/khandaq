@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">پهچي ويو</string>
     <string name="air_delivery_seen">ڏٺو ويو</string>
     <string name="air_transit_format">%1$d رستي ۾</string>
-    <string name="air_unread_a11y">اڻ پڙهيل: %1$d</string>
+    <string name="air_unread_a11y">اڻ پڙهيل: %1$s</string>
     <string name="air_hint_request_sent">درخواست موڪلي وئي</string>
     <string name="air_hint_saved">صرف هن ڊيوائس تي</string>
     <string name="air_hint_no_messages">اڃا ڪوبه پيغام ناهي</string>

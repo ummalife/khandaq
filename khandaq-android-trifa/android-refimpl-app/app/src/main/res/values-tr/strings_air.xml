@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">teslim edildi</string>
     <string name="air_delivery_seen">görüldü</string>
     <string name="air_transit_format">%1$d mesaj yolda</string>
-    <string name="air_unread_a11y">okunmamış: %1$d</string>
+    <string name="air_unread_a11y">okunmamış: %1$s</string>
     <string name="air_hint_request_sent">istek gönderildi</string>
     <string name="air_hint_saved">yalnızca bu cihazda</string>
     <string name="air_hint_no_messages">henüz mesaj yok</string>

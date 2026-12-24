@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">پہنچ گیا</string>
     <string name="air_delivery_seen">دیکھ لیا گیا</string>
     <string name="air_transit_format">%1$d راستے میں</string>
-    <string name="air_unread_a11y">نہ پڑھے گئے: %1$d</string>
+    <string name="air_unread_a11y">نہ پڑھے گئے: %1$s</string>
     <string name="air_hint_request_sent">درخواست بھیج دی گئی</string>
     <string name="air_hint_saved">صرف اس ڈیوائس پر</string>
     <string name="air_hint_no_messages">ابھی کوئی پیغام نہیں</string>

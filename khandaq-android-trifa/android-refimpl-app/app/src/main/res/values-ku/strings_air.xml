@@ -89,7 +89,7 @@
     <string name="air_delivery_delivered">gihîşt</string>
     <string name="air_delivery_seen">hate dîtin</string>
     <string name="air_transit_format">%1$d di rê de</string>
-    <string name="air_unread_a11y">nexwendî: %1$d</string>
+    <string name="air_unread_a11y">nexwendî: %1$s</string>
     <string name="air_hint_request_sent">daxwaz hate şandin</string>
     <string name="air_hint_saved">tenê li ser vê amûrê</string>
     <string name="air_hint_no_messages">hîn peyam tune</string>

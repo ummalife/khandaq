@@ -694,13 +694,46 @@ extension AirUnreadBand {
     /// (not your own messages, not the notices of a group, not a synced row nobody can be named for).
     /// KHANDAQ (task 48 F): past AirUnreadBand.messagesWalked of them, which is the first message that came by the read
     /// date is asked of the log (firstCame), not read from it message by message.
-    init(messages: Results<OCTMessageAbstract>, lastRead: TimeInterval) {
+    /// KHANDAQ (task 48 H): and so is which of those above that first one is the oldest that counts (oldestCounting).
+    /// `judge` is countsAsUnread; a test counts what it is asked.
+    init(messages: Results<OCTMessageAbstract>, lastRead: TimeInterval,
+         judge: @escaping (OCTMessageAbstract) -> Bool = ChatListContent.countsAsUnread) {
         self.init(count: messages.count,
                   lastRead: lastRead,
                   arrival: { messages[$0].dateInterval },
-                  countsAsUnread: { ChatListContent.countsAsUnread(messages[$0]) },
+                  countsAsUnread: { judge(messages[$0]) },
                   id: { messages[$0].uniqueIdentifier },
-                  boundary: { AirUnreadBand.firstCame(by: $0, in: messages) })
+                  boundary: { AirUnreadBand.firstCame(by: $0, in: messages) },
+                  oldestCounting: { readUntil, range in
+                      AirUnreadBand.oldestCounting(among: range, cameAfter: readUntil, in: messages, judge: judge)
+                  })
+    }
+
+    /// KHANDAQ (task 48 H): the index in `messages` (newest first) of the oldest of those in `range` that counts as
+    /// unread, every one of them having come after `readUntil`; `range.upperBound` for none, nil when the log cannot
+    /// say. It is looked for (AirUnreadBand.oldestCounting(among:candidates:listIndex:counts:)) among the messages a
+    /// query of the same list finds, in its order: those that came after `readUntil` and count as the query of the
+    /// unread count reads them (ChatListContent.countsAsUnreadPredicate). Each of them it asks of is judged (`judge`)
+    /// for the hide of a member, which the query leaves to it. A message the query does not count is not read at all.
+    static func oldestCounting(among range: Range<Int>,
+                               cameAfter readUntil: TimeInterval,
+                               in messages: Results<OCTMessageAbstract>,
+                               now: Date = Date(),
+                               judge: (OCTMessageAbstract) -> Bool = ChatListContent.countsAsUnread) -> Int? {
+        let came = NSPredicate(format: "dateInterval > %@", NSNumber(value: readUntil))
+        let counting = messages.objects(with: NSCompoundPredicate(andPredicateWithSubpredicates: [
+            came, ChatListContent.countsAsUnreadPredicate(now: now)
+        ]))
+        return AirUnreadBand.oldestCounting(among: range,
+                                            candidates: counting.count,
+                                            listIndex: { position in
+                                                autoreleasepool {
+                                                    counting.object(at: position).map(messages.indexOfObject) ?? -1
+                                                }
+                                            },
+                                            counts: { position in
+                                                autoreleasepool { counting.object(at: position).map(judge) ?? false }
+                                            })
     }
 
     /// KHANDAQ (task 48 F): the index in `messages` (newest first) of the first of them that came by `readUntil`: a

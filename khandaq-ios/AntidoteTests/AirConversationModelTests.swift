@@ -980,6 +980,182 @@ final class UnreadBandTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    // MARK: - The oldest that counts, asked of the log (task 48 H)
+
+    /// KHANDAQ (task 48 H): past the messages walked, the log says which of those above the first read one is the
+    /// oldest that counts, and the band is where the walk of all the messages put it: none counts above the first read
+    /// one, or one does among the walked ones, in the middle or just above it, and now and then one under it came late.
+    /// The log looks among what its query found (oldestCounting(among:candidates:listIndex:counts:)); whether a message
+    /// counts is asked of the walked ones alone, and so is the date it came. Where the log cannot say, the walk goes on
+    /// to the same band, and so it does where what the query found goes against the order of the list: on the way up
+    /// from the oldest of them, one not above the one before it.
+    func testPastTheWalkedTheLogSaysWhichMessageIsTheOldestThatCounts() {
+        let walked = AirUnreadBand.messagesWalked
+        let readUntil = lastRead - AirUnreadBand.creationLead
+        let count = 3_000
+        for first in [walked, walked + 1, 1_500, count - 1, count] {
+            for counting in [nil, 10, walked, first / 2, first - 1] as [Int?] {
+                // Newest first: new ones above `first`, of which `counting` alone counts; under it, read ones that do,
+                // and now and then one of them that came late, after the read date.
+                let rows: [(TimeInterval, Bool)] = (0 ..< count).map { index in
+                    if index < first {
+                        return (lastRead + 10_000 - TimeInterval(index), index == counting)
+                    }
+                    return ((index - first) % 97 == 5 ? lastRead + 20_000 : readUntil - TimeInterval(index), true)
+                }
+                // What the query of the log finds, in the order of the list: those that came after the read date and
+                // count.
+                let queried = rows.indices.filter { rows[$0].0 > readUntil && rows[$0].1 }
+                let what = "the first read at \(first), " + (counting.map { "one counting at \($0)" } ?? "none")
+                let boundary: (TimeInterval) -> Int? = { until in rows.firstIndex { $0.0 <= until } ?? count }
+                var dates = 0
+                var asked = 0
+                let band = AirUnreadBand.index(count: count,
+                                               lastRead: lastRead,
+                                               arrival: { dates += 1; return rows[$0].0 },
+                                               countsAsUnread: { asked += 1; return rows[$0].1 },
+                                               boundary: boundary,
+                                               oldestCounting: { _, above in
+                                                   AirUnreadBand.oldestCounting(among: above,
+                                                                                candidates: queried.count,
+                                                                                listIndex: { queried[$0] },
+                                                                                counts: { rows[queried[$0]].1 })
+                                               })
+                XCTAssertEqual(band, walkedBandIndex(rows), what)
+                XCTAssertLessThanOrEqual(asked, walked + 1, what)
+                XCTAssertLessThanOrEqual(dates, walked, what)
+
+                let unsaid = AirUnreadBand.index(count: count,
+                                                 lastRead: lastRead,
+                                                 arrival: { rows[$0].0 },
+                                                 countsAsUnread: { rows[$0].1 },
+                                                 boundary: boundary,
+                                                 oldestCounting: { _, _ in nil })
+                XCTAssertEqual(unsaid, walkedBandIndex(rows), "\(what): the log cannot say")
+            }
+        }
+
+        // What the query found goes against the order of the list: on the way up from the oldest of them, the one at
+        // 1 200 is not above the one at 900 before it, which does not count after all. The log cannot say, and the walk
+        // goes on to the band, at 1 400, not at 1 200.
+        let rows: [(TimeInterval, Bool)] = (0 ..< count).map { index in
+            index < 1_500 ? (lastRead + 10_000 - TimeInterval(index), index == 1_200 || index == 1_400)
+                : (readUntil - TimeInterval(index), true)
+        }
+        let against = [1_400, 1_200, 900]
+        XCTAssertNil(AirUnreadBand.oldestCounting(among: walked ..< 1_500, candidates: against.count,
+                                                  listIndex: { against[$0] }, counts: { rows[against[$0]].1 }),
+                     "against the order of the list, the log said")
+        let band = AirUnreadBand.index(count: count,
+                                       lastRead: lastRead,
+                                       arrival: { rows[$0].0 },
+                                       countsAsUnread: { rows[$0].1 },
+                                       boundary: { until in rows.firstIndex { $0.0 <= until } ?? count },
+                                       oldestCounting: { _, above in
+                                           AirUnreadBand.oldestCounting(among: above,
+                                                                        candidates: against.count,
+                                                                        listIndex: { against[$0] },
+                                                                        counts: { rows[against[$0]].1 })
+                                       })
+        XCTAssertEqual(band, walkedBandIndex(rows), "against the order of the list")
+        XCTAssertEqual(band, 1_400, "against the order of the list")
+    }
+
+    /// KHANDAQ (task 48 H): over a group's log of 2,000 messages above the read date, of which one text of someone else
+    /// counts among ours, the notices of the group and a synced row nobody can be named for, the band is on that text,
+    /// where the walk of all of them put it. Whether a message counts is asked of the 64 walked and of that text, not
+    /// of the long run under it of those that do not count.
+    func testOverALongRunOfMessagesThatDoNotCountTheBandIsOnTheOneThatDoes() throws {
+        let (chat, realmManager) = try group()
+        let readUntil = lastRead - AirUnreadBand.creationLead
+        var theirs: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            for index in 0 ..< 5 {
+                try store("Read \(index)", at: readUntil - 600 + TimeInterval(index), in: chat, realmManager, peer: 7)
+            }
+            for index in 0 ..< 2_000 {
+                let date = lastRead + 60 + TimeInterval(index)
+                if index == 1_900 {
+                    theirs = try store("See you at six", at: date, in: chat, realmManager, peer: 7)
+                }
+                else if index % 50 == 7 {
+                    try store("Amina joined", at: date, in: chat, realmManager, notice: true)
+                }
+                else if index == 1_000 {
+                    try store("An old line", at: date, in: chat, realmManager, synced: true)
+                }
+                else {
+                    try store("On my way \(index)", at: date, in: chat, realmManager)
+                }
+            }
+        }
+        let messages = log(of: chat, realmManager)
+        var asked = 0
+
+        let band = AirUnreadBand(messages: messages, lastRead: lastRead, judge: { message in
+            asked += 1
+            return ChatListContent.countsAsUnread(message)
+        })
+
+        let walked = walkedBandIndex((0 ..< messages.count).map { index in
+            (messages[index].dateInterval, ChatListContent.countsAsUnread(messages[index]))
+        })
+        XCTAssertEqual(walked, 99)
+        XCTAssertEqual(band.jumpIndex, walked)
+        XCTAssertEqual(band.messageId, theirs?.uniqueIdentifier)
+        XCTAssertLessThanOrEqual(asked, AirUnreadBand.messagesWalked + 2, "the run of those that do not count was read")
+    }
+
+    /// KHANDAQ (task 48 H): the query of the log counts the texts of a member hidden here, as the query of the unread
+    /// count does, and countsAsUnread does not. Past the walked messages the band is not on the oldest of them but on
+    /// the text of Amina above them, where the walk of all the messages put it.
+    func testPastTheWalkedTheBandIsNotOnTheTextsOfAHiddenMember() throws {
+        let hiddenKey = String(repeating: "5A", count: 32)
+        let savedKeys = AirHiddenMembers.keys
+        let savedShownAgainAt = AirHiddenMembers.shownAgainAt
+        let savedShownAgain = AirHiddenMembers.shownAgain
+        AirHiddenMembers.keys = { [hiddenKey] }
+        AirHiddenMembers.shownAgainAt = { _ in nil }
+        AirHiddenMembers.shownAgain = { [:] }
+        defer {
+            AirHiddenMembers.keys = savedKeys
+            AirHiddenMembers.shownAgainAt = savedShownAgainAt
+            AirHiddenMembers.shownAgain = savedShownAgain
+        }
+        let (chat, realmManager) = try group()
+        let readUntil = lastRead - AirUnreadBand.creationLead
+        var amina: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            for index in 0 ..< 5 {
+                try store("Read \(index)", at: readUntil - 600 + TimeInterval(index), in: chat, realmManager, peer: 7)
+            }
+            for index in 0 ..< 3 {
+                let yusuf = try store("Salam \(index)", at: lastRead + 60 + TimeInterval(index), in: chat, realmManager,
+                                      peer: 9)
+                yusuf.groupPrivatePeerPubkey = hiddenKey
+            }
+            amina = try store("See you at six", at: lastRead + 120, in: chat, realmManager, peer: 7)
+            for index in 0 ..< 100 {
+                try store("On my way \(index)", at: lastRead + 180 + TimeInterval(index), in: chat, realmManager)
+            }
+        }
+        let messages = log(of: chat, realmManager)
+        // Newest first: ours at 0 to 99, Amina's at 100, the hidden member's at 101 to 103, those read at 104 to 108.
+        XCTAssertEqual((0 ..< messages.count).filter { AirHiddenMembers.hides(messages[$0]) }, [101, 102, 103])
+        XCTAssertEqual(AirUnreadBand.oldestCounting(among: 64 ..< 104, cameAfter: readUntil, in: messages,
+                                                    judge: { _ in true }),
+                       103, "the query does not count the texts of the hidden member")
+
+        let band = AirUnreadBand(messages: messages, lastRead: lastRead)
+
+        let walked = walkedBandIndex((0 ..< messages.count).map { index in
+            (messages[index].dateInterval, ChatListContent.countsAsUnread(messages[index]))
+        })
+        XCTAssertEqual(walked, 100)
+        XCTAssertEqual(band.jumpIndex, walked)
+        XCTAssertEqual(band.messageId, amina?.uniqueIdentifier)
+    }
+
     // MARK: - The group screen
 
     /// A group opens at its first unread message, under the band: past the 50 rows the log loads first, and
@@ -1099,6 +1275,14 @@ private extension UnreadBandTests {
             }
         }
         return found
+    }
+
+    /// KHANDAQ (task 48 H): the log of `chat`, newest first, as the group's screen sorts it.
+    func log(of chat: OCTChat, _ realmManager: OCTRealmManager) -> Results<OCTMessageAbstract> {
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        kept.append(objects)
+        return objects.messages(predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+            .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
     }
 
     /// How the messages of a case of the band count (unreadRows).

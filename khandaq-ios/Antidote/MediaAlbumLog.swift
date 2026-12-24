@@ -567,10 +567,22 @@ struct AlbumLogGate {
             return false
         }
         // The log as it is now may hold rows whose change is not heard yet: they are looked at with the others.
-        let count = messages.count
+        return needsReading(count: messages.count, row: { messages.object(at: $0) }, mayChange: mayChange)
+    }
+
+    /// KHANDAQ (task 48): the same of a log of `count` rows, newest first, `row` giving each of them; nil for one that
+    /// went reads the logs again. A group's screen gives the log it holds, as its notification gave it.
+    mutating func needsReading(count: Int, row: (Int) -> OCTMessageAbstract?,
+                               mayChange: (OCTMessageAbstract) -> Bool) -> Bool {
+        if readAgain {
+            return true
+        }
+        guard cameOnTop > 0 else {
+            return false
+        }
         var reachedTheReading = false
         for index in 0 ..< min(count, AlbumLogGate.rowsLookedAt) {
-            guard let row = messages.object(at: index), !row.isInvalidated else {
+            guard let row = row(index), !row.isInvalidated else {
                 return true
             }
             if let newest = newestRead, row.uniqueIdentifier == newest {
@@ -585,7 +597,7 @@ struct AlbumLogGate {
         guard reachedTheReading || (newestRead == nil && count <= AlbumLogGate.rowsLookedAt) else {
             return true
         }
-        newestRead = messages.object(at: 0)?.uniqueIdentifier ?? newestRead
+        newestRead = row(0)?.uniqueIdentifier ?? newestRead
         cameOnTop = 0
         return false
     }

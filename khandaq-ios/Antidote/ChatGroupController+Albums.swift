@@ -53,7 +53,8 @@ extension ChatGroupController {
     func refreshAlbumLogIfChanged() {
         let window = TimeInterval(max(MediaAlbum.captionWindowMs, ForwardLine.lineMs)) / 1000
         let newestFile = [albumLog.newestFileDate, lineLog.newestFileDate].compactMap { $0 }.max()
-        let changed = albumGate.needsReading(messages) { row in
+        // KHANDAQ (task 48): the rows that came, as the log the screen holds gave them, no query of it run.
+        let changed = albumGate.needsReading(count: logRows.count, row: { logRow($0) }) { row in
             row.messageFile != nil || newestFile.map { row.dateInterval <= $0 + window } ?? false
         }
         if changed {

@@ -378,20 +378,35 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     every socket at once, which says nothing of any relay.
 20. Every tox call of a pass runs on the thread that calls `tox_iterate`: the desktop core thread
     (under `coreLoopLock`), the iOS tox queue (`performBlockOnToxQueue`), the Android tox thread.
-    No client turns on the option `experimental_thread_safety`, so `tox_lock` is a no-op, and
-    `create_tcp_connection` and `wipe_tcp_connection` reallocate the relay array that `do_tcp_conns`
-    walks. **Android breaks this today:** when a pass is asked for on the main thread (the reconnect
-    backoff, a network change, the group-foreground nudge), `bootstrap_me` and `bootstrap_fast_set`
-    run it on `bootstrap_executor`, and it calls `tox_get_all_tcp_relays`, `tox_bootstrap` and
-    `tox_add_tcp_relay` there while the tox thread iterates.
-    The fix ships first and on its own: passes go to a queue the tox thread drains after each
-    `tox_iterate` (woken by `wakeup_tox_thread`). Every address of a pass is an IP literal (rule 8),
-    so nothing of it waits for DNS there.
-    A save of the profile calls `tox_get_savedata`, which reads all of toxcore's state. On Android
-    the tox thread writes the saves asked for by the group callbacks (within 3 s, `ToxSaveWindow`)
-    and by our own actions off it (`update_savedata_file_wrapper_async`) after that queue (task 48);
-    the saves at once that still run beside its `tox_iterate` are listed, with why, in
-    `ToxProfileSaveSitesTest`.
+    toxcore locks itself in every client: in zoff99's fork that Android pins and in the copies of it
+    that the desktop and iOS build, `tox_options_default` turns on `experimental_thread_safety`, the
+    options of every client start from it, and none turns it off. Each `tox_*` call of a pass
+    (`tox_get_all_tcp_relays`, `tox_bootstrap`, `tox_add_tcp_relay`, the two calls below) takes
+    toxcore's one lock, which `tox_iterate` holds for its pass but lets go around each callback it
+    makes: a callback may call `tox_*`, and a call of another thread may come in while a callback
+    runs. After the callbacks of each relay `do_tcp_conns` reads the relay again, since a relay
+    added meanwhile may have moved the array (`create_tcp_connection`), but takes it that the relay
+    was not dropped (`kill_tcp_relay_connection`, which the drop of rule 16 makes).
+    On Android a pass asked for on another thread (the reconnect backoff, a network change, the
+    group-foreground nudge) waits in a queue that the tox thread drains between two of its
+    `tox_iterate` calls (`ToxThreadTasks`, woken by `wakeup_tox_thread`), and its caller goes on;
+    one asked for on the main thread gets there through `bootstrap_executor`, so the main thread
+    never waits for toxcore's lock. The queue keeps a pass in order with what the tox thread does
+    itself, and a pass asked for on another thread out of the callbacks of its `tox_iterate`. On the
+    tox thread a pass runs at once; before a session starts and once it has ended, on the caller's
+    thread (on `bootstrap_executor` for the main thread). Every address of a pass is an IP literal
+    (rule 8), so nothing of it waits for DNS there.
+    A save of the profile asks toxcore for the size of its state and then for the state, each under
+    the lock but not under one: `tox_get_savedata` clears and writes as much as the state has by
+    then, so a state that grew in between is written past the buffer of the size asked for. On
+    Android every save of the profile is written on the tox thread, or as the profile opens before
+    a first `tox_iterate` (task 48; each site, with why, in `ToxProfileSaveSitesTest`): those the
+    group callbacks ask for within 3 s (`ToxSaveWindow`), and those of our own actions off it at its
+    next pass (`update_savedata_file_wrapper_async`), so no `tox_iterate` comes between the two
+    calls of a save. A call of another thread that grows the state still can, and an export of the
+    save (`export_savedata_file_unsecure`: a backup, the export of the profile, the copy that an
+    import or a new key of the database makes) asks for the two on its own thread, beside
+    `tox_iterate`.
 
 **Native API**, in `tox.h` beside `tox_get_all_tcp_relays`:
 

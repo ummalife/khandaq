@@ -6,13 +6,13 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
 /**
- * KHANDAQ (wave 2, docs/NETWORK.md rule 20): the work other threads ask of the tox thread. No client turns on
- * toxcore's experimental_thread_safety, so tox_lock is a no-op, and toxcore has no lock of its own around its TCP
- * relays: a relay added or dropped on another thread reallocates the array that tox_iterate walks at that moment
- * (create_tcp_connection and wipe_tcp_connection against do_tcp_conns). The tox thread owns this queue while its tox
- * instance lives ({@link #open} to {@link #close}) and runs what was asked for between two of its tox_iterate calls
- * ({@link #drain}). Nobody waits for it. Without an owner, work runs as it did before this queue: at once, on the
- * caller's thread.
+ * KHANDAQ (wave 2, docs/NETWORK.md rule 20): the work other threads ask of the tox thread. toxcore here locks itself
+ * (tox_options_default turns on experimental_thread_safety): a tox call takes its one lock, which tox_iterate holds
+ * for its pass and lets go only around the callbacks it makes. What another thread asks for here runs on the tox
+ * thread instead, between two of its tox_iterate calls ({@link #drain}): in order with what that thread does itself,
+ * never inside a callback of its tox_iterate, and with no caller waiting for toxcore's lock. The tox thread owns this
+ * queue while its tox instance lives ({@link #open} to {@link #close}). Nobody waits for it. Without an owner, work
+ * runs as it did before this queue: at once, on the caller's thread.
  *
  * <p>No work runs on the UI thread (ANR): work asked for there goes to {@code offUi} first, which queues it for the
  * owner or, without one, runs it. Work asked for on one thread runs in that order, also across {@link #open}; across

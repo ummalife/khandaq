@@ -987,9 +987,32 @@ final class AirCallVideoSlot: UIView {
                 return
             }
             applyLook()
+            applyAccessibility()
             setNeedsLayout()
         }
     }
+
+    /// KHANDAQ (APP-13 i6, docs/SPOKEN.md section 5, as Android's AirCallStageController.describeTile): what VoiceOver
+    /// calls the picture while it is the box, "Your camera" or "Their video". On the stage the picture is no element,
+    /// as TalkBack does not see the big one; the box is one, a button that says what a double tap does while there is
+    /// another picture to swap it with.
+    var spokenName: String? {
+        didSet {
+            applyAccessibility()
+        }
+    }
+
+    /// Whether the box has another picture to swap with, the stage's.
+    var swaps = false {
+        didSet {
+            if swaps != oldValue {
+                applyAccessibility()
+            }
+        }
+    }
+
+    /// The swap that VoiceOver's double tap on the box asks for.
+    var onSwap: (() -> Void)?
 
     /// KHANDAQ (redesign v2, C07): the stage as the video card, with its corners and call-tile under a frame that
     /// fits; the whole screen with black bars while the controls are hidden.
@@ -1018,6 +1041,7 @@ final class AirCallVideoSlot: UIView {
         super.init(frame: frame)
         clipsToBounds = true
         applyLook()
+        applyAccessibility()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1089,6 +1113,22 @@ final class AirCallVideoSlot: UIView {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         applyLook()
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard isBox, swaps, let onSwap = onSwap else {
+            return false
+        }
+        onSwap()
+        return true
+    }
+
+    /// The box is an element with its name, a button with its hint while it swaps; the stage is none.
+    private func applyAccessibility() {
+        isAccessibilityElement = isBox
+        accessibilityLabel = isBox ? spokenName : nil
+        accessibilityHint = isBox && swaps ? String(localized: "air_call_swap_views") : nil
+        accessibilityTraits = isBox && swaps ? UIAccessibilityTraitButton : UIAccessibilityTraitNone
     }
 
     /// R4: the box has a hairline of white at 20 % and its ground until the first frame. R1: the stage

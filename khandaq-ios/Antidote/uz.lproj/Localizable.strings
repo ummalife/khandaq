@@ -510,6 +510,7 @@
 "media_edit_crop" = "Kesish va burish";
 
 "media_edit_markup" = "Chizish va matn qo‘shish";
+"media_send_edit_failed" = "Rasmni tahrirlab bo‘lmadi";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Olib tashlash";
 
-"media_send_reorder_hint" = "Tartibni o‘zgartirish uchun torting";
+"media_album_move_earlier" = "Oldingi o‘ringa surish";
+"media_album_move_later" = "Keyingi o‘ringa surish";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Qo‘ng‘iroq, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "o‘chiq";
 
 "air_call_switch_camera" = "Kamerani almashtirish";
+"air_call_self_view" = "Sizning kamerangiz";
+"air_call_their_view" = "Suhbatdosh videosi";
+"air_call_swap_views" = "Tasvirlarni almashtirish";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Profilni ulashish";

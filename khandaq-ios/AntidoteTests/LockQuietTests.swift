@@ -10,7 +10,8 @@ import XCTest
  KHANDAQ (docs/DESIGN-spaces.md 7.1): what the app shows or says while a lock is up stays under it. A toast or an alert
  that comes by itself shows in the app's own window, never in a lock's, even when the lock's window is the key window;
  a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows, and
- so does the in-app band once it came down (APP-13);
+ so do the in-app band once it came down, the note under a field, the band of no network once it is open, "Request
+ accepted" of New contact and what a screen says by itself through the lock's gate (APP-13, SpokenGate);
  the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
  modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
  next session. The app leaving the screen between two sessions, which no session's lock sees, is owed to the next
@@ -18,9 +19,9 @@ import XCTest
 
  Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
  started as the app does at a restart of the network; what a toast tells a screen reader is heard through
- AirToast.post, and what the band tells it through NotificationWindow.post. A PIN is typed as a hardware keyboard
- types it at a lock, through the app. The app leaves the screen as iOS tells it (UIApplicationWillResignActive); the
- clock of a session started after it is the test's.
+ AirToast.post, what the band tells it through NotificationWindow.post, and what the others tell it through their own
+ post. A PIN is typed as a hardware keyboard types it at a lock, through the app. The app leaves the screen as iOS tells
+ it (UIApplicationWillResignActive); the clock of a session started after it is the test's.
  */
 final class LockQuietTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -28,6 +29,32 @@ final class LockQuietTests: XCTestCase {
         func read() -> Data? { return data }
         func write(_ data: Data) { self.data = data }
         func delete() { data = nil }
+    }
+
+    /// The clock of a band of no network of the test's own: its work runs as the test moves the time on.
+    private final class NoticeClock: AirNoticeScheduling {
+        private var now: TimeInterval = 0
+        private var pending: [(at: TimeInterval, id: Int, work: () -> Void)] = []
+        private var lastId = 0
+
+        func schedule(after delay: TimeInterval, _ work: @escaping () -> Void) -> AirNoticeTimer {
+            lastId += 1
+            let id = lastId
+            pending.append((at: now + delay, id: id, work: work))
+            return AirNoticeTimer { [weak self] in
+                self?.pending.removeAll { $0.id == id }
+            }
+        }
+
+        func advance(_ seconds: TimeInterval) {
+            let end = now + seconds
+            while let next = pending.filter({ $0.at <= end + 1e-9 }).min(by: { ($0.at, $0.id) < ($1.at, $1.id) }) {
+                pending.removeAll { $0.id == next.id }
+                now = next.at
+                next.work()
+            }
+            now = end
+        }
     }
 
     private final class TestClock: LockSessionClock {
@@ -294,6 +321,305 @@ final class LockQuietTests: XCTestCase {
         waitUntil("the lock opened again") { lock.window.isHidden }
         XCTAssertFalse(came(within: KQMotion.layout) { said.count > 1 }, "a band that went under the lock spoke")
         XCTAssertEqual(said, ["Amina Safina, See you at the station"])
+    }
+
+    /// A note under a field that shows a refusal or an error while a lock is up says nothing under it, and its words
+    /// once the last lock goes, if it still shows them; words it no longer shows say nothing then (docs/SPOKEN.md
+    /// section 5, APP-13 i1). What a note tells a screen reader is heard through AirFieldNote.post.
+    func testANoteUnderAFieldUnderALockSaysItsWordsOnceTheLockGoes() throws {
+        var said: [String] = []
+        let postBefore = AirFieldNote.post
+        AirFieldNote.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                said.append(LockQuietTests.words(of: argument))
+            }
+        }
+        defer {
+            AirFieldNote.post = postBefore
+        }
+        let screen = UIViewController()
+        let note = AirFieldNote(hint: nil)
+        screen.view.addSubview(note)
+        note.frame = CGRect(x: 16, y: 120, width: 358, height: 60)
+        shown(screen)
+        let lock = try makeLock("note", format: LockVault.formatSix)
+        try show(lock)
+        note.showError("Couldn't save the name", details: false)
+        // Its fade is over within this, under the lock.
+        XCTAssertFalse(came(within: KQMotion.state * 3) { !said.isEmpty }, "the note spoke under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(said, ["Couldn't save the name"], "the note's words held under the lock were not said once")
+
+        try show(lock)
+        note.showRefusal("Use 8 characters or more")
+        XCTAssertFalse(came(within: KQMotion.state * 3) { said.count > 1 }, "the note spoke under the lock")
+        note.clear()
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertFalse(came(within: KQMotion.state * 2) { said.count > 1 }, "words the note no longer showed were said")
+        XCTAssertEqual(said, ["Couldn't save the name"])
+    }
+
+    /// The band of no network that opens while a lock is up says nothing under it, and its title once the last lock
+    /// goes, if it still shows; one that went under the lock says nothing then (docs/SPOKEN.md section 5, APP-13 i2).
+    /// What the band tells a screen reader is heard through AirNetworkBandView.post.
+    func testTheBandOfNoNetworkUnderALockSaysItsTitleOnceTheLockGoes() throws {
+        var said: [String] = []
+        let postBefore = AirNetworkBandView.post
+        AirNetworkBandView.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                said.append(LockQuietTests.words(of: argument))
+            }
+        }
+        defer {
+            AirNetworkBandView.post = postBefore
+        }
+        let clock = NoticeClock()
+        let notice = AirNetworkNotice(scheduler: clock)
+        let screen = UIViewController()
+        let band = AirNetworkBandView()
+        screen.view.addSubview(band)
+        band.frame = CGRect(x: 0, y: 100, width: 390, height: 60)
+        shown(screen)
+        let lock = try makeLock("network", format: LockVault.formatSix)
+        try show(lock)
+        notice.networkChanged(available: false)
+        clock.advance(AirNetworkNotice.offlineDelay)
+        band.follow(notice, animated: true)
+        XCTAssertFalse(band.isHidden)
+        // Its way in is over within this, under the lock.
+        XCTAssertFalse(came(within: KQMotion.layout * 2) { !said.isEmpty }, "the band spoke under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(said, [String(localized: "air_net_band_offline")],
+                       "the title held under the lock was not said once")
+
+        notice.networkChanged(available: true)
+        clock.advance(AirNetworkNotice.connectingCap)
+        band.follow(notice, animated: false)
+        XCTAssertTrue(band.isHidden)
+        try show(lock)
+        notice.networkChanged(available: false)
+        clock.advance(AirNetworkNotice.offlineDelay)
+        band.follow(notice, animated: true)
+        XCTAssertFalse(came(within: KQMotion.layout * 2) { said.count > 1 }, "the band spoke under the lock")
+        notice.networkChanged(available: true)
+        clock.advance(AirNetworkNotice.connectingCap)
+        band.follow(notice, animated: false)
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertFalse(came(within: KQMotion.layout) { said.count > 1 }, "a band that went under the lock spoke")
+        XCTAssertEqual(said, [String(localized: "air_net_band_offline")])
+    }
+
+    /// "Request accepted" that comes while a lock is up is not said under it, but once the last lock goes, if New
+    /// contact still shows it (docs/SPOKEN.md section 5, APP-13 i2). What New contact tells a screen reader is heard
+    /// through AirNewContactController.post.
+    func testRequestAcceptedUnderALockIsSaidOnceTheLockGoes() throws {
+        var said: [String] = []
+        let postBefore = AirNewContactController.post
+        AirNewContactController.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                said.append(LockQuietTests.words(of: argument))
+            }
+        }
+        defer {
+            AirNewContactController.post = postBefore
+        }
+        let profile = try makeVault("contact", format: LockVault.formatSix)
+        let friends = OCTSubmanagerFriendsMock()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.objects.realm
+        held += [friends, groups]
+        // Their key is 5A 32 times; the antispam DE AD BE EF, whose check is 60 42. Your own key is 7F 32 times.
+        let theirKey = String(repeating: "5A", count: 32)
+        let screen = AirNewContactController(submanagerFriends: friends, submanagerObjects: profile.objects,
+                                             submanagerGroups: groups,
+                                             ownAddress: String(repeating: "7F", count: 32) + "00C0FFEEFF2E",
+                                             prefilled: theirKey + "DEADBEEF6042")
+        shown(screen)
+        let send = try XCTUnwrap(descendant(of: screen.view, identifier: "air.newContact.send") as? UIControl)
+        send.sendActions(for: .touchUpInside)
+        let title = try XCTUnwrap(descendant(of: screen.view, identifier: "air.newContact.sentTitle") as? UILabel)
+        XCTAssertEqual(title.text, String(localized: "air_nc_sent_title"))
+
+        let lock = try makeLock("accepted", format: LockVault.formatSix)
+        try show(lock)
+        // The app's own class, as the profile's database holds it (GroupTestBed says why).
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = theirKey
+        friend.nickname = "Vector"
+        friend.name = "Vector"
+        friend.friendNumber = 9
+        friend.connectionStatus = .UDP
+        friend.isConnected = true
+        let realm = profile.objects.realm
+        realm.beginWriteTransaction()
+        realm.add(friend)
+        try realm.commitWriteTransaction()
+        waitUntil("they accepted") { title.text == String(localized: "air_nc_accepted_title") }
+        XCTAssertFalse(came(within: 0.3) { !said.isEmpty }, "Request accepted was said under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(said, [String(localized: "air_nc_accepted_title")], "Request accepted was not said once")
+        try show(lock)
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertEqual(said, [String(localized: "air_nc_accepted_title")], "Request accepted was said again")
+    }
+
+    // MARK: - What a screen says by itself (APP-13 i3)
+
+    /// What a screen says by itself is said at once with no lock up, after what VoiceOver says when it asks so; under
+    /// a lock it says nothing, and once the last lock goes its words are said once, after what VoiceOver says there,
+    /// and not again at the next lock (SpokenGate, docs/DESIGN-spaces.md 7.1). Words with nothing left to say them
+    /// from are said at once with no lock up, as before the gate, and not at all under one.
+    func testWhatAScreenSaysByItselfUnderALockIsSaidOnceTheLockGoes() throws {
+        let ear = listenToTheGate()
+        let line = lineOnAScreen()
+        SpokenGate.say("Saved", from: line)
+        SpokenGate.say("Video downloaded", from: line, queued: true)
+        SpokenGate.say("Not delivered", from: nil)
+        XCTAssertEqual(ear.said, ["Saved", "Video downloaded", "Not delivered"],
+                       "with no lock up the words were not said at once")
+        XCTAssertEqual(ear.queued, [false, true, false])
+
+        let lock = try makeLock("gate", format: LockVault.formatSix)
+        try show(lock)
+        SpokenGate.say("The messages in transit have gone", from: line)
+        SpokenGate.say("Not delivered", from: nil)
+        XCTAssertEqual(ear.said.count, 3, "the words were said under the lock")
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said, ["Saved", "Video downloaded", "Not delivered", "The messages in transit have gone"],
+                       "the words held under the lock were not said once it went, or words of nothing were")
+        XCTAssertEqual(ear.queued, [false, true, false, true],
+                       "the words held were said over what VoiceOver says there")
+
+        try show(lock)
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertEqual(ear.said.count, 4, "the words held were said again at the next lock")
+    }
+
+    /// Words held under a lock are said after it only if what says them still shows and they are still to the point:
+    /// nothing of a line taken off the screen or hidden under the lock, nor of words whose own check says no.
+    func testWordsWhoseLineWentOrThatAreNoLongerToThePointAreNotSaidAfterTheLock() throws {
+        let ear = listenToTheGate()
+        let line = lineOnAScreen()
+        let gone = UILabel(frame: CGRect(x: 16, y: 200, width: 358, height: 40))
+        let hidden = UILabel(frame: CGRect(x: 16, y: 260, width: 358, height: 40))
+        line.superview?.addSubview(gone)
+        line.superview?.addSubview(hidden)
+        var stillPlays = true
+        let lock = try makeLock("gate-gone", format: LockVault.formatSix)
+        try show(lock)
+        SpokenGate.say("Video downloaded", from: gone)
+        SpokenGate.say("Couldn't change the photo", from: hidden)
+        SpokenGate.say("Next voice message", from: line, still: { stillPlays })
+        SpokenGate.say("Saved", from: line)
+        gone.removeFromSuperview()
+        hidden.isHidden = true
+        stillPlays = false
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said, ["Saved"], "words of a line gone, hidden or no longer to the point were said")
+    }
+
+    /// Words held under a lock longer than ten minutes are not said after it; those of the last ten minutes are.
+    func testWordsHeldLongerThanTenMinutesAreNotSaidAfterTheLock() throws {
+        let ear = listenToTheGate()
+        var clock: TimeInterval = 5000
+        SpokenGate.now = { clock }
+        let line = lineOnAScreen()
+        let lock = try makeLock("gate-old", format: LockVault.formatSix)
+        try show(lock)
+        SpokenGate.say("The messages in transit have gone", from: line)
+        clock += 1
+        SpokenGate.say("Saved", from: line)
+        clock += SpokenGate.keepFor
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(SpokenGate.keepFor, 600)
+        XCTAssertEqual(ear.said, ["Saved"], "words held more than ten minutes were said, or those of ten were not")
+    }
+
+    /// The same words wait once, in the place of their last coming; at most three wait, the newest.
+    func testTheSameWordsWaitOnceAndAtMostThreeTheNewest() throws {
+        let ear = listenToTheGate()
+        let line = lineOnAScreen()
+        let lock = try makeLock("gate-three", format: LockVault.formatSix)
+        try show(lock)
+        SpokenGate.say("Saved", from: line)
+        SpokenGate.say("Video downloaded", from: line)
+        SpokenGate.say("Saved", from: line)
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said, ["Video downloaded", "Saved"], "the same words waited twice")
+
+        try show(lock)
+        for words in ["Saved", "Video downloaded", "Next voice message", "The messages in transit have gone"] {
+            SpokenGate.say(words, from: line)
+        }
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertEqual(SpokenGate.heldMax, 3)
+        XCTAssertEqual(Array(ear.said.dropFirst(2)),
+                       ["Video downloaded", "Next voice message", "The messages in transit have gone"],
+                       "more than three words waited, or not the newest")
+    }
+
+    /// A lock's own window says its words with the lock up: they are the lock's.
+    func testALocksOwnWindowSaysItsWordsWithTheLockUp() throws {
+        let ear = listenToTheGate()
+        let lock = try makeLock("gate-own", format: LockVault.formatSix)
+        let pin = try show(lock)
+        let note = UILabel(frame: CGRect(x: 16, y: 120, width: 358, height: 40))
+        pin.view.addSubview(note)
+        defer {
+            note.removeFromSuperview()
+        }
+        SpokenGate.say("Try again in 30 seconds", from: note)
+        XCTAssertEqual(ear.said, ["Try again in 30 seconds"], "the lock's own window did not speak with the lock up")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said.count, 1, "the lock's own words were said again after it")
+    }
+
+    /// "Saved" of the profile's status: at once with no lock up; a status saved under a lock, as a lock that comes
+    /// ends its editing, says it once the lock goes.
+    func testSavedOfTheProfileUnderALockIsSaidOnceTheLockGoes() throws {
+        let ear = listenToTheGate()
+        let user = OCTSubmanagerUserMock()
+        user.userAddress = OCTManagerMock.demoOwnAddress
+        user.nospam = OCTManagerMock.demoOwnAntispam
+        held.append(user)
+        let you = ProfileMainController(theme: ThemeAppearance.resolvedTheme(), submanagerUser: user)
+        you.networkState = { .direct }
+        you.copyText = { _ in }
+        shown(you)
+        let saved = String(localized: "air_you_saved")
+        // What the field hands on as its editing ends, at Done or as a lock takes the keyboard.
+        let commit = try XCTUnwrap(you.statusArea.onCommit, "the status saves nothing")
+        commit("At the station")
+        XCTAssertEqual(ear.said, [saved], "Saved was not said at once with no lock up")
+
+        let lock = try makeLock("gate-saved", format: LockVault.formatSix)
+        try show(lock)
+        commit("On my way")
+        XCTAssertEqual(user.userStatusMessage(), "On my way")
+        XCTAssertEqual(ear.said, [saved], "Saved was said under the lock")
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said, [saved, saved], "Saved held under the lock was not said once it went")
+        XCTAssertEqual(ear.queued, [false, true])
     }
 
     // MARK: - A screen reader under a lock
@@ -637,6 +963,59 @@ final class LockQuietTests: XCTestCase {
         XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock",
                       file: file, line: line)
         dismissToasts()
+    }
+
+    /// `controller` in a window of the test's own in the app's scene, under a lock that is up, as the app's own
+    /// screens are; its window goes at the end of the test.
+    @discardableResult
+    private func shown(_ controller: UIViewController) -> UIWindow {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.windowScene = AppDelegate.shared.window?.windowScene
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.layoutIfNeeded()
+        windows.append(window)
+        return window
+    }
+
+    /// The words of an announcement, queued or not.
+    private static func words(of argument: Any?) -> String {
+        return (argument as? NSAttributedString)?.string ?? (argument as? String) ?? String(describing: argument)
+    }
+
+    /// What the lock's gate tells VoiceOver: the words, and whether each waits for what VoiceOver says.
+    private final class GateEar {
+        var said: [String] = []
+        var queued: [Bool] = []
+    }
+
+    /// Listens to the lock's gate (SpokenGate.post) for the test; its post and its clock are put back at the end.
+    private func listenToTheGate() -> GateEar {
+        let ear = GateEar()
+        let postBefore = SpokenGate.post
+        let nowBefore = SpokenGate.now
+        SpokenGate.post = { notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            let words = argument as? NSAttributedString
+            ear.said.append(LockQuietTests.words(of: argument))
+            ear.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
+        }
+        addTeardownBlock {
+            SpokenGate.post = postBefore
+            SpokenGate.now = nowBefore
+        }
+        return ear
+    }
+
+    /// A line on a screen of the app's own, in a window of the test's.
+    private func lineOnAScreen() -> UILabel {
+        let screen = UIViewController()
+        let line = UILabel(frame: CGRect(x: 16, y: 120, width: 358, height: 40))
+        screen.view.addSubview(line)
+        shown(screen)
+        return line
     }
 
     /// A lock of the test's own on a vault of its own (makeVault); its window goes at the end of the test.

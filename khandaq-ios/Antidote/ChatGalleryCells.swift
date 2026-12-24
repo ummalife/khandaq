@@ -518,7 +518,8 @@ final class ChatGalleryRowCell: UICollectionViewCell {
         let plays = here && (entry.kind == .voice || entry.playsInRow)
         playButton.isHidden = !plays
         playButton.isPlaying = playing
-        playButton.accessibilityLabel = String(localized: playing ? "air_voice_pause" : "air_voice_listen")
+        // KHANDAQ (APP-13 i4): said again under VoiceOver's focus, as in the conversation.
+        ChatVoiceMessageView.relabel(playButton, String(localized: playing ? "air_voice_pause" : "air_voice_listen"))
         circle.isHidden = entry.kind != .circle
         plate.isHidden = plays || entry.kind == .circle
         glyph.isHidden = !here

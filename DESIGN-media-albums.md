@@ -119,11 +119,13 @@ its tag pairs, still goes without waiting.
 - The preview shows them in the order they were picked: the pager, and the strip of thumbnails under
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
-- **A screen reader on the strip** (Android, accessibility A-14, 23.12.2026): each thumbnail says its
-  kind, a video's length once read, and its place in the order they go in, "Photo, 2 of 5"; the one on
-  screen is selected. Its actions Move earlier and Move later move it one place, as a drag does, none
-  past an end; the thumbnail moved keeps the screen reader's focus and says its new place. The places
-  follow items removed and added.
+- **A screen reader on the strip** (Android, accessibility A-14, 23.12.2026; iOS, 24.12.2026): each
+  thumbnail says its kind, a video's length once read, and its place in the order they go in, "Photo,
+  2 of 5"; the one on screen is selected. Its actions Move earlier and Move later move it one place, as
+  a drag does, none past an end; the thumbnail moved keeps the screen reader's focus and says its new
+  place. The places follow items removed and added. On iOS a thumbnail shows no length and says none,
+  VoiceOver's focus goes with the thumbnail moved by a layout change that names it at its new place,
+  and the hint of a drag is gone.
 - **Move earlier and Move later at the sides of the strip** (Android, accessibility A-14, WCAG 2.5.7,
   23.12.2026): the moves of a drag for a finger that does not drag, a switch and a keyboard. They move
   the item on screen one place, by the code of a drag; it stays on screen, and "n / N" and the strip's
@@ -131,7 +133,10 @@ its tag pairs, still goes without waiting.
   mirrored right to left as the strip is; 48 dp each, in the strip's row, which is no higher than the
   strip. The focus on a button, the screen reader's or a keyboard's, stays on it; at an end the screen
   reader's stays on the button, now off, and a keyboard's goes to the other one. With TalkBack on, the
-  counter says the new place once, "3 of 5" (docs/SPOKEN.md section 5).
+  counter says the new place once, "3 of 5" (docs/SPOKEN.md section 5). On iOS (24.12.2026) they are
+  44 pt, fixed-white arrows on round plates of media-shade, the dark shade over media; with VoiceOver
+  on the new place is said once by an announcement, as the counter of an album there shows how many
+  are chosen; a keyboard's focus at an end is not looked at there.
 - **One caption** for the whole album, in the field under the preview, at most 1334 bytes of UTF-8
   (§6); past it the field says "The caption is too long: shorten it" and Send stays off. A screen
   reader hears those words once as they come, from the line that shows them, and the field reads them
@@ -238,7 +243,8 @@ singular noun, so the 21st item says "صورة" where the 11th said "صور".
 | Send again (menu, viewer) | Send again | Отправить снова | الإرسال مجددًا | 重新发送 |
 
 The words a screen reader hears on Android (accessibility, 23.12.2026), in the app's 37 languages
-through the translation memory (docs/APP-LANGUAGES.md section 6); iOS not looked at yet.
+through the translation memory (docs/APP-LANGUAGES.md section 6). iOS has Move earlier and Move later
+in the same 37 languages, Android's words (24.12.2026); the rest of the table is not looked at there yet.
 
 | what | en | ru | ar | zh-Hans |
 |---|---|---|---|---|

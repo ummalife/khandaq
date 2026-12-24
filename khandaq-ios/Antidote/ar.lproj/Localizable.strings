@@ -422,6 +422,7 @@
 "media_send_add_more" = "إضافة صور أو فيديوهات";
 "media_edit_crop" = "قص وتدوير";
 "media_edit_markup" = "رسم ونص";
+"media_send_edit_failed" = "تعذر تعديل الصورة";
 "media_crop_original" = "الأصلي";
 "media_crop_set_back" = "إرجاع";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
@@ -437,7 +438,8 @@
 "media_album_download_all" = "تنزيل الكل";
 "media_album_show_all" = "عرض الكل";
 "media_send_remove" = "إزالة";
-"media_send_reorder_hint" = "اسحب لتغيير الترتيب";
+"media_album_move_earlier" = "نقل إلى موضع سابق";
+"media_album_move_later" = "نقل إلى موضع لاحق";
 "media_send_summary_format" = "%1$@، %2$@";
 "call_error_codec" = "تعذر تهيئة برامج ترميز الصوت أو الفيديو";
 "call_error_connection" = "تعذرت المزامنة مع المتصل. حاول مرة أخرى.";
@@ -1249,6 +1251,8 @@
 "air_spoken_label_format" = "%1$@: %2$@";
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "مكالمة، %@";
 "air_call_missed" = "مكالمة فائتة";
@@ -1293,6 +1297,9 @@
 "air_call_camera_on" = "مفعّلة";
 "air_call_camera_off" = "متوقفة";
 "air_call_switch_camera" = "تبديل الكاميرا";
+"air_call_self_view" = "كاميرتك";
+"air_call_their_view" = "فيديو الطرف الآخر";
+"air_call_swap_views" = "تبديل الصورتين";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "مشاركة الملف الشخصي";

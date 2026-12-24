@@ -18,6 +18,17 @@ import SnapKit
 /// KHANDAQ (owner, 30.11.2026, task 7): an audio file plays in the same view; the scrub, the drag and the VoiceOver
 /// step are those of every player of the app (MediaSeek, MediaScrub), the video's too.
 final class ChatVoiceMessageView: UIView {
+    /// KHANDAQ (APP-13 i4, docs/SPOKEN.md section 4, the third way): what tells VoiceOver that Listen became Pause, or
+    /// Pause Listen, under its focus, and where the speed that goes gives the focus; the tests listen here, as for
+    /// ChatInputView.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
+
     var onPlayTapped: (() -> Void)?
     // KHANDAQ (Android parity): scrub, a drag or a tap on the wave seeks; reports the share 0 to 1.
     var onSeek: ((Float) -> Void)? {
@@ -81,8 +92,8 @@ final class ChatVoiceMessageView: UIView {
         playedTime = currentTime
         self.duration = duration
         playButton.isPlaying = isPlaying
-        // The words are not drawn: they are what VoiceOver says for the button.
-        playButton.accessibilityLabel = String(localized: isPlaying ? "air_voice_pause" : "air_voice_listen")
+        // The words are not drawn: they are what VoiceOver says for the button, said again under its focus (relabel).
+        ChatVoiceMessageView.relabel(playButton, String(localized: isPlaying ? "air_voice_pause" : "air_voice_listen"))
         // At rest the length of the note; while it plays the time played so far. KHANDAQ (task 7): a length not
         // known yet, with no size to say instead, is "--:--", not a length of "0:00".
         if isPlaying {
@@ -170,7 +181,13 @@ final class ChatVoiceMessageView: UIView {
         if let text = text {
             speedButton.text = text
         }
+        // KHANDAQ (APP-13 i4): the speed goes as the note ends; VoiceOver's focus on it goes to the play button, which
+        // says Listen by then, as Android's AirFocusKeep.handOver. A focus elsewhere stays.
+        let focusGoes = text == nil && !speedButton.isHidden && ChatVoiceMessageView.isFocused(speedButton)
         speedButton.isHidden = text == nil
+        if focusGoes {
+            ChatVoiceMessageView.post(UIAccessibilityLayoutChangedNotification, playButton)
+        }
         // The wave gives the speed its room, or takes it back, on the next pass.
         setNeedsLayout()
     }
@@ -178,6 +195,22 @@ final class ChatVoiceMessageView: UIView {
     /// The speed as it shows, nil while it is hidden.
     var shownSpeedText: String? {
         return speedButton.isHidden ? nil : speedButton.text
+    }
+
+    /**
+     KHANDAQ (APP-13 i4, docs/SPOKEN.md section 5): `button` is named `label` from now on. VoiceOver says an element's
+     words as its focus comes to it, not as they change under it: a new name under its focus, as Listen that becomes
+     Pause at a tap or Pause that becomes Listen as the note ends, is said again by a layout change that names the
+     button, where the focus already stands. A focus elsewhere stays, and the same name says nothing.
+     */
+    static func relabel(_ button: UIView, _ label: String) {
+        guard button.accessibilityLabel != label else {
+            return
+        }
+        button.accessibilityLabel = label
+        if isFocused(button) {
+            post(UIAccessibilityLayoutChangedNotification, button)
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

@@ -510,6 +510,7 @@
 "media_edit_crop" = "Kata na zungusha";
 
 "media_edit_markup" = "Chora na uongeze maandishi";
+"media_send_edit_failed" = "Imeshindwa kuhariri picha";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Ondoa";
 
-"media_send_reorder_hint" = "Buruta ili ubadilishe mpangilio";
+"media_album_move_earlier" = "Sogeza mbele";
+"media_album_move_later" = "Sogeza nyuma";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Simu, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "imezimwa";
 
 "air_call_switch_camera" = "Badilisha kamera";
+"air_call_self_view" = "Kamera yako";
+"air_call_their_view" = "Video yake";
+"air_call_swap_views" = "Badilisha nafasi za picha";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Shiriki wasifu";

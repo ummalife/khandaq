@@ -334,6 +334,7 @@
 "media_send_add_more" = "Add photos or videos";
 "media_edit_crop" = "Crop and rotate";
 "media_edit_markup" = "Draw and add text";
+"media_send_edit_failed" = "Couldn't edit photo";
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
 "media_crop_original" = "Original";
@@ -351,7 +352,8 @@
 "media_album_download_all" = "Download all";
 "media_album_show_all" = "Show all";
 "media_send_remove" = "Remove";
-"media_send_reorder_hint" = "Drag to change the order";
+"media_album_move_earlier" = "Move earlier";
+"media_album_move_later" = "Move later";
 "media_send_summary_format" = "%1$@, %2$@";
 /* Error */
 "error_wrong_password_title" = "Wrong password";
@@ -1267,6 +1269,8 @@
 "air_spoken_parts_format" = "%1$@, %2$@";
 "air_spoken_label_format" = "%1$@: %2$@";
 "air_spoken_sentences_format" = "%1$@. %2$@";
+/* KHANDAQ (accessibility A-59, docs/SPOKEN.md rule 4): the title and the message of a failure as one line under a field or a setting shows them, two sentences with the full stop of the language, as Android shows a failure in one text of two sentences. */
+"air_failure_line_format" = "%1$@. %2$@";
 
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Call, %@";
@@ -1313,6 +1317,9 @@
 "air_call_camera_on" = "on";
 "air_call_camera_off" = "off";
 "air_call_switch_camera" = "Switch camera";
+"air_call_self_view" = "Your camera";
+"air_call_their_view" = "Their video";
+"air_call_swap_views" = "Swap the pictures";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Share profile";

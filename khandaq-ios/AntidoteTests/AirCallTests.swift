@@ -971,6 +971,147 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
 }
 
 /**
+ KHANDAQ (APP-13 i6, docs/SPOKEN.md section 5; Android's AirCallStageController.describeTile and swap): the two
+ pictures of a video call to VoiceOver. The small one is an element with its name, "Your camera" or "Their video", a
+ button that says it swaps the pictures while there is another one; the big one is none. VoiceOver's double tap on it
+ swaps them and sends VoiceOver's focus to the small picture, the other one now; a finger's tap and their video
+ coming or going send it nowhere. The call screen is the real one, without picture in picture; where the focus is
+ sent is heard through CallActiveController.post.
+ */
+final class AirCallPicturesVoiceOverTests: XCTestCase {
+    private var window: UIWindow?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    /// Each layout change posted and the element it named.
+    private var sent: [(notification: UIAccessibilityNotifications, element: AnyObject?)] = []
+
+    override func setUp() {
+        super.setUp()
+        AirCallOnTop.systemCanForTests = false
+        postBefore = CallActiveController.post
+        sent = []
+        CallActiveController.post = { [weak self] notification, argument in
+            self?.sent.append((notification, argument as AnyObject?))
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            CallActiveController.post = post
+        }
+        AirCallOnTop.systemCanForTests = nil
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// A video call on the screen of a phone: their video and your camera as asked.
+    private func callScreen(theirs: Bool, yours: Bool) -> CallActiveController {
+        let controller = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Amina Karimova")
+        controller.state = .active(duration: 12)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.frame = window.bounds
+        self.window = window
+        if yours {
+            controller.outgoingVideo = true
+            controller.videoPreviewLayer = CALayer()
+        }
+        if theirs {
+            controller.videoFeed = UIView()
+        }
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        return controller
+    }
+
+    private func slot(_ identifier: String, of controller: CallActiveController) throws -> AirCallVideoSlot {
+        let slots = controller.view.subviews.compactMap { $0 as? AirCallVideoSlot }
+        return try XCTUnwrap(slots.first { $0.accessibilityIdentifier == identifier }, "no slot \(identifier)")
+    }
+
+    func testTheSmallPictureIsAButtonThatSaysWhatItIsAndTheBigOneIsNoElement() throws {
+        let controller = callScreen(theirs: true, yours: true)
+        let own = try slot("air.call.video.own", of: controller)
+        let remote = try slot("air.call.video.remote", of: controller)
+        XCTAssertTrue(own.isBox)
+        XCTAssertTrue(own.isAccessibilityElement, "VoiceOver does not find the small picture")
+        XCTAssertEqual(own.accessibilityLabel, String(localized: "air_call_self_view"))
+        XCTAssertEqual(own.accessibilityHint, String(localized: "air_call_swap_views"))
+        XCTAssertTrue(own.accessibilityTraits & UIAccessibilityTraitButton != 0, "the small picture is no button")
+        XCTAssertFalse(remote.isAccessibilityElement, "VoiceOver finds the big picture")
+        XCTAssertTrue(sent.isEmpty, "the call screen sent VoiceOver's focus by itself")
+    }
+
+    func testVoiceOversDoubleTapSwapsThePicturesAndTheSmallOneTakesTheFocus() throws {
+        let controller = callScreen(theirs: true, yours: true)
+        let own = try slot("air.call.video.own", of: controller)
+        let remote = try slot("air.call.video.remote", of: controller)
+
+        XCTAssertTrue(own.accessibilityActivate(), "VoiceOver's double tap did nothing")
+        XCTAssertTrue(remote.isBox, "the pictures did not swap")
+        XCTAssertTrue(remote.isAccessibilityElement)
+        XCTAssertEqual(remote.accessibilityLabel, String(localized: "air_call_their_view"))
+        XCTAssertEqual(remote.accessibilityHint, String(localized: "air_call_swap_views"))
+        XCTAssertFalse(own.isAccessibilityElement, "the big picture is still an element")
+        XCTAssertEqual(sent.count, 1, "VoiceOver's focus was not sent, or not once")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityLayoutChangedNotification)
+        XCTAssertTrue(sent.first?.element === remote, "VoiceOver's focus went elsewhere than the small picture")
+
+        XCTAssertTrue(remote.accessibilityActivate())
+        XCTAssertTrue(own.isBox, "the pictures did not swap back")
+        XCTAssertEqual(sent.count, 2)
+        XCTAssertTrue(sent.last?.element === own, "VoiceOver's focus did not come back to your camera")
+    }
+
+    func testAFingersTapSwapsThePicturesWithTheirNamesAndSendsNoFocus() throws {
+        let controller = callScreen(theirs: true, yours: true)
+        let own = try slot("air.call.video.own", of: controller)
+        let remote = try slot("air.call.video.remote", of: controller)
+        controller.boxTapped()
+        controller.view.layoutIfNeeded()
+        XCTAssertTrue(remote.isBox, "the tap did not swap the pictures")
+        XCTAssertTrue(remote.isAccessibilityElement)
+        XCTAssertEqual(remote.accessibilityLabel, String(localized: "air_call_their_view"))
+        XCTAssertEqual(remote.accessibilityHint, String(localized: "air_call_swap_views"))
+        XCTAssertFalse(own.isAccessibilityElement, "the big picture is still an element")
+        XCTAssertTrue(sent.isEmpty, "a finger's tap sent VoiceOver's focus")
+    }
+
+    func testYourCameraAloneIsNamedAndSwapsNothing() throws {
+        let controller = callScreen(theirs: false, yours: true)
+        let own = try slot("air.call.video.own", of: controller)
+        XCTAssertTrue(own.isBox)
+        XCTAssertTrue(own.isAccessibilityElement)
+        XCTAssertEqual(own.accessibilityLabel, String(localized: "air_call_self_view"))
+        XCTAssertNil(own.accessibilityHint, "a picture alone says it swaps")
+        XCTAssertFalse(own.accessibilityTraits & UIAccessibilityTraitButton != 0, "a picture alone is a button")
+        XCTAssertFalse(own.accessibilityActivate(), "a picture alone took the double tap")
+        XCTAssertTrue(own.isBox)
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func testTheirVideoComingOrGoingSendsNoFocus() throws {
+        let controller = callScreen(theirs: false, yours: true)
+        let own = try slot("air.call.video.own", of: controller)
+        let remote = try slot("air.call.video.remote", of: controller)
+        controller.videoFeed = UIView()
+        controller.view.layoutIfNeeded()
+        XCTAssertTrue(sent.isEmpty, "their video coming sent VoiceOver's focus")
+        XCTAssertEqual(own.accessibilityHint, String(localized: "air_call_swap_views"), "the box does not say it swaps")
+
+        XCTAssertTrue(own.accessibilityActivate())
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertTrue(remote.isBox)
+        controller.videoFeed = nil
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(sent.count, 1, "their video going sent VoiceOver's focus")
+        XCTAssertTrue(own.isBox, "your camera did not become the box again")
+        XCTAssertNil(own.accessibilityHint)
+    }
+}
+
+/**
  KHANDAQ (task 33, 15.12.2026): the owner's iPhone (iOS 26, 1.4.41) showed his own picture turned on the call screen.
  Task 23 turned the preview only where its connection took the angle (isVideoRotationAngleSupported) and did nothing
  otherwise; now the old orientation turns it where the connection still takes one, else the preview's layer turns

@@ -510,6 +510,7 @@
 "media_edit_crop" = "Yanke kuma juya";
 
 "media_edit_markup" = "Zana kuma ƙara rubutu";
+"media_send_edit_failed" = "Ba a iya gyara hoto ba";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Cire";
 
-"media_send_reorder_hint" = "Ja don canza tsari";
+"media_album_move_earlier" = "Matsar zuwa gaba";
+"media_album_move_later" = "Matsar zuwa baya";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Kira, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "a kashe";
 
 "air_call_switch_camera" = "Sauya kyamara";
+"air_call_self_view" = "Kyamararku";
+"air_call_their_view" = "Bidiyon ɗayan";
+"air_call_swap_views" = "Musanya hotunan";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Raba bayanan martaba";

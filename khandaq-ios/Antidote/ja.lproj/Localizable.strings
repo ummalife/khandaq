@@ -510,6 +510,7 @@
 "media_edit_crop" = "切り取りと回転";
 
 "media_edit_markup" = "描画とテキスト";
+"media_send_edit_failed" = "写真を編集できませんでした";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "削除";
 
-"media_send_reorder_hint" = "ドラッグして並べ替え";
+"media_album_move_earlier" = "前に移動";
+"media_album_move_later" = "後ろに移動";
 
 "media_send_summary_format" = "%1$@、%2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@。%2$@";
 
+"air_failure_line_format" = "%1$@。%2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "通話、%@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "オフ";
 
 "air_call_switch_camera" = "カメラを切り替え";
+"air_call_self_view" = "あなたのカメラ";
+"air_call_their_view" = "相手の映像";
+"air_call_swap_views" = "画面を入れ替え";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "プロファイルを共有";

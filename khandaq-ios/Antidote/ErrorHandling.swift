@@ -167,6 +167,18 @@ struct ErrorAlert: Equatable {
     static func details(of error: NSError) -> String {
         return "\(error.domain) \(error.code)"
     }
+
+    /// KHANDAQ (accessibility A-59, docs/SPOKEN.md rule 4): a title and its message as one line shows them, two
+    /// sentences with the full stop of the language, as Android shows a failure in one text of two sentences. The
+    /// stop is the text between the two places of air_failure_line_format, a format of its own, or the English one
+    /// where the format is not two places around it; after a title that ends with a stop of its own comes a space,
+    /// and a title without a message stays alone (AirFieldNote.sentences).
+    static func line(_ title: String, _ message: String?) -> String {
+        let format = NSLocalizedString("air_failure_line_format", tableName: nil, bundle: Bundle.main, value: "",
+                                       comment: "")
+        let stop = SpokenJoin.between(format, otherwise: SpokenJoin.english.sentences)
+        return AirFieldNote.sentences(title, message ?? "", stop: stop)
+    }
 }
 
 /**

@@ -596,7 +596,8 @@ final class MediaAlbumMenuTests: XCTestCase {
     func testTheItemsOfTheAlbumAreWordedInEachLanguage() throws {
         let keys = ["media_album_copy_caption", "media_album_save_all", "media_album_download_all", "media_album_counter_format",
                     "media_album_group_switch", "media_album_limit", "media_album_caption_too_long", "media_send_remove",
-                    "media_send_reorder_hint", "media_send_summary_format", "media_send_chosen_format",
+                    "media_album_move_earlier", "media_album_move_later", "media_send_summary_format",
+                    "media_send_chosen_format",
                     "media_album_sending_format", "media_album_received_format", "media_album_not_sent_format"]
         let english = try strings("en")
         for language in ["en", "ru", "ar", "zh"] {
@@ -1176,6 +1177,54 @@ final class MediaAlbumViewerTests: XCTestCase {
         let caption = try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view))
         XCTAssertEqual(caption.text, "Trip")
         XCTAssertFalse(try XCTUnwrap(caption.superview).isHidden)
+    }
+
+    /// KHANDAQ (APP-13 i5, accessibility A-12, docs/SPOKEN.md section 5): VoiceOver's scroll of three fingers says the
+    /// place of the album the counter shows, "2 of 2", where it would say "Page 3 of 3" by its own words; the counter
+    /// follows the page first. A page out of an album and the strip of thumbnails keep VoiceOver's own words. Asked as
+    /// VoiceOver asks it, of the delegate of the pages.
+    func testVoiceOversScrollOfTheViewerSaysThePlaceTheCounterShows() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let items = [GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 1, count: 2, caption: "Trip")),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 2, count: 2, caption: "Trip"))]
+        let gallery = MediaGalleryViewController(items: items, startIndex: 1)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = gallery
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let shown = expectation(description: "the gallery showed its item")
+        DispatchQueue.main.async { shown.fulfill() }
+        wait(for: [shown], timeout: 5)
+        window.layoutIfNeeded()
+
+        func collections(in view: UIView) -> [UICollectionView] {
+            return (view as? UICollectionView).map { [$0] } ?? view.subviews.flatMap { collections(in: $0) }
+        }
+        let all = collections(in: gallery.view)
+        let pages = try XCTUnwrap(all.first { $0.isPagingEnabled }, "the viewer has no pages")
+        let thumbs = try XCTUnwrap(all.first { !$0.isPagingEnabled }, "the viewer has no thumbnails")
+        let status = try XCTUnwrap(pages.delegate as? UIScrollViewAccessibilityDelegate,
+                                   "VoiceOver finds no words for its scroll")
+        let counter = try XCTUnwrap(label("media.gallery.album.counter", in: gallery.view))
+        XCTAssertEqual(counter.text, String(localized: "media_album_counter_format", 1, 2))
+
+        pages.contentOffset = CGPoint(x: pages.bounds.width * 2, y: 0)
+        let place = String(localized: "media_album_counter_format", 2, 2)
+        XCTAssertEqual(status.accessibilityScrollStatus?(for: pages), place,
+                       "VoiceOver's scroll does not say the album's place")
+        XCTAssertEqual(counter.text, place, "the counter stayed behind")
+        XCTAssertFalse(counter.isHidden)
+
+        pages.contentOffset = .zero
+        XCTAssertNil(status.accessibilityScrollStatus?(for: pages), "a page out of an album lost VoiceOver's own words")
+        XCTAssertTrue(counter.isHidden, "the counter of the album stays over a page out of it")
+        XCTAssertNil(status.accessibilityScrollStatus?(for: thumbs), "the thumbnails lost VoiceOver's own words")
     }
 
     /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): under the sender, the day as the log marks it and the
@@ -1827,6 +1876,74 @@ final class MediaAlbumPreviewTests: XCTestCase {
         XCTAssertTrue(send.isEnabled)
     }
 
+    /// KHANDAQ (APP-13 i5, accessibility A-13, docs/SPOKEN.md section 5, as Android's refreshCaptionLimit): a caption
+    /// too long for the album is said by the line over Send, once as the line comes and after what VoiceOver says (the
+    /// key typed), not again at the keys that leave it; a caption that fits again and goes over again is said again,
+    /// and so is one that Group makes an album's again. Through SpokenGate, no lock up.
+    func testACaptionTooLongForTheAlbumIsSaidOnceAsItsLineComes() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["a", "b"])
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        field.text = String(repeating: "a", count: 1334)
+        preview.textViewDidChange(field)
+        XCTAssertTrue(ear.said.isEmpty, "a caption that fits was said: \(ear.said)")
+
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words], "the line that came was not said, or not once")
+        XCTAssertEqual(ear.queued, [true], "the words did not wait for what VoiceOver says")
+        field.text = String(repeating: "a", count: 1336)
+        preview.textViewDidChange(field)
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said.count, 1, "the keys that left the line as it was said it again")
+
+        field.text = "Trip"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said.count, 1, "a caption that fits again was said")
+        field.text = String(repeating: "a", count: 1400)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words, words], "the line that came again was not said")
+
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertEqual(ear.said.count, 2, "the caption out of an album was said")
+        preview.groupSwitch.isOn = true
+        preview.refreshAlbumControls()
+        XCTAssertEqual(ear.said, [words, words, words], "the caption an album's again was not said")
+        XCTAssertEqual(ear.queued, [true, true, true])
+    }
+
+    /// KHANDAQ (APP-13 i5, accessibility A-13): while the caption is too long for the album the field reads the words
+    /// of the line as its hint, as Android's field reads them as its error, its name kept; none once it fits, or the
+    /// items go one by one.
+    func testTheCaptionFieldReadsTheWordsOfItsLineWhileTheyStay() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["a", "b"])
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        XCTAssertNil(field.accessibilityHint)
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(field.accessibilityHint, words, "the field does not read the words of its line")
+        XCTAssertEqual(field.accessibilityLabel, String(localized: "media_send_caption_hint"),
+                       "the field lost its name")
+        XCTAssertEqual(preview.albumSummary, words, "the line does not show the words the field reads")
+
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertNil(field.accessibilityHint, "a caption that goes in parts still reads the words")
+        preview.groupSwitch.isOn = true
+        preview.refreshAlbumControls()
+        XCTAssertEqual(field.accessibilityHint, words)
+        field.text = "Trip"
+        preview.textViewDidChange(field)
+        XCTAssertNil(field.accessibilityHint, "a caption that fits still reads the words")
+    }
+
     /// Each key typed in the caption had every photo encoded again until the first count was done.
     func testTheSizeOfEachItemIsCountedOnceWhileTheCaptionIsTyped() throws {
         let preview = MediaSendPreviewController(items: (0..<3).map { .image(photo(), fileName: "\($0).jpg") },
@@ -1901,6 +2018,617 @@ final class MediaAlbumPreviewTests: XCTestCase {
             return button
         }
         return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}
+
+// MARK: - Move earlier and Move later
+
+/// KHANDAQ (accessibility A-14, WCAG 2.5.7, as Android's MediaStripSpokenTest and MediaPreviewMovesTest): a
+/// thumbnail of the preview's strip says its kind and its place and moves by its actions, Move earlier and Move later,
+/// VoiceOver's focus going with the one moved; Move earlier and Move later at the sides of the strip move the item on
+/// screen, its new place said once with VoiceOver on, the focus left on the button. What the preview tells VoiceOver is
+/// heard through MediaSendPreviewController.post; where VoiceOver's focus stands and whether VoiceOver runs, the test
+/// says.
+final class MediaPreviewMovesTests: XCTestCase {
+    private var window: UIWindow?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var isFocusedBefore: ((UIView) -> Bool)?
+    private var voiceOverBefore: (() -> Bool)?
+    private var videos: [URL] = []
+    /// What the preview told VoiceOver: each notification and its argument.
+    private var sent: [(notification: UIAccessibilityNotifications, argument: AnyObject?)] = []
+    /// The element VoiceOver's focus stands on, as the preview asks it.
+    private var focus: UIView?
+    private var voiceOver = false
+
+    override func setUp() {
+        super.setUp()
+        postBefore = MediaSendPreviewController.post
+        isFocusedBefore = MediaSendPreviewController.isFocused
+        voiceOverBefore = MediaSendPreviewController.voiceOverRunning
+        sent = []
+        focus = nil
+        voiceOver = false
+        MediaSendPreviewController.post = { [weak self] notification, argument in
+            self?.sent.append((notification, argument as AnyObject?))
+        }
+        MediaSendPreviewController.isFocused = { [weak self] view in
+            return self?.focus === view
+        }
+        MediaSendPreviewController.voiceOverRunning = { [weak self] in
+            return self?.voiceOver == true
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            MediaSendPreviewController.post = post
+        }
+        if let isFocused = isFocusedBefore {
+            MediaSendPreviewController.isFocused = isFocused
+        }
+        if let running = voiceOverBefore {
+            MediaSendPreviewController.voiceOverRunning = running
+        }
+        window?.isHidden = true
+        window = nil
+        videos.forEach { try? FileManager.default.removeItem(at: $0) }
+        super.tearDown()
+    }
+
+    /// A thumbnail says its kind and its place, "Photo, 2 of 3", the one on screen selected; Move earlier and Move
+    /// later are its actions, none past an end, in place of the words of a drag. An action moves it as a drag does: the
+    /// item on screen stays on screen, and every thumbnail says its new place. With VoiceOver's focus elsewhere nothing
+    /// is told.
+    func testTheThumbnailsSayTheirKindAndPlaceAndMoveByTheirActions() throws {
+        let preview = try self.preview(["a", "v", "c"])
+        let expected: [(words: String, actions: [String])] = [
+            (photoWords(place(1, of: 3)), [later]),
+            (videoWords(place(2, of: 3)), [earlier, later]),
+            (photoWords(place(3, of: 3)), [earlier]),
+        ]
+        for (index, one) in expected.enumerated() {
+            let cell = try thumbnail(index, of: preview)
+            XCTAssertEqual(cell.accessibilityLabel, one.words, "thumbnail \(index + 1)")
+            XCTAssertNil(cell.accessibilityHint, "thumbnail \(index + 1) still says the words of a drag")
+            XCTAssertEqual(actionNames(of: cell), one.actions, "thumbnail \(index + 1)")
+            XCTAssertTrue(cell.accessibilityTraits & UIAccessibilityTraitButton != 0,
+                          "thumbnail \(index + 1) is no button")
+            XCTAssertEqual(cell.accessibilityTraits & UIAccessibilityTraitSelected != 0, index == 0,
+                           "thumbnail \(index + 1): selected only while on screen")
+        }
+
+        XCTAssertTrue(perform(later, on: try thumbnail(0, of: preview)), "Move later did nothing")
+        XCTAssertEqual(names(preview), ["v", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1, "the item on screen did not stay on screen")
+        let moved = try thumbnail(1, of: preview)
+        XCTAssertEqual(moved.accessibilityLabel, photoWords(place(2, of: 3)),
+                       "the thumbnail moved does not say its new place")
+        XCTAssertTrue(moved.accessibilityTraits & UIAccessibilityTraitSelected != 0,
+                      "the item on screen is not selected")
+        XCTAssertEqual(try thumbnail(0, of: preview).accessibilityLabel, videoWords(place(1, of: 3)))
+        XCTAssertEqual(actionNames(of: try thumbnail(0, of: preview)), [later])
+        XCTAssertEqual(actionNames(of: moved), [earlier, later])
+
+        XCTAssertTrue(perform(earlier, on: try thumbnail(2, of: preview)), "Move earlier did nothing")
+        XCTAssertEqual(names(preview), ["v", "c", "a"])
+        XCTAssertEqual(preview.currentIndex, 2, "the item on screen did not stay on screen")
+        XCTAssertEqual(try thumbnail(2, of: preview).accessibilityLabel, photoWords(place(3, of: 3)))
+        XCTAssertTrue(sent.isEmpty, "a move with VoiceOver's focus elsewhere told VoiceOver: \(sent)")
+    }
+
+    /// The thumbnail moved by its action keeps VoiceOver's focus: a layout change names it at its new place, where it
+    /// says its words, and nothing else is told; a thumbnail moved with the focus on another moves no focus.
+    func testAThumbnailMovedByItsActionKeepsVoiceOversFocus() throws {
+        voiceOver = true
+        let preview = try self.preview(["a", "b", "c", "d"])
+        let first = try thumbnail(0, of: preview)
+        focus = first
+        XCTAssertTrue(perform(later, on: first), "Move later did nothing")
+        XCTAssertEqual(names(preview), ["b", "a", "c", "d"])
+        let moved = try thumbnail(1, of: preview)
+        XCTAssertEqual(moved.accessibilityLabel, photoWords(place(2, of: 4)))
+        XCTAssertEqual(sent.count, 1, "not one change told: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityLayoutChangedNotification, "the focus was not moved")
+        XCTAssertTrue(sent.first?.argument === moved, "the focus did not go with the thumbnail moved")
+
+        sent = []
+        focus = moved
+        XCTAssertTrue(perform(earlier, on: try thumbnail(3, of: preview)), "Move earlier did nothing")
+        XCTAssertEqual(names(preview), ["b", "a", "d", "c"])
+        XCTAssertTrue(sent.isEmpty, "a thumbnail moved with the focus on another moved the focus: \(sent)")
+    }
+
+    /// Move earlier and Move later stand at the sides of the strip, in its row and no higher than it, a finger's target
+    /// each, with their arrows, named with the words of the thumbnails' actions. A tap moves the item on screen one
+    /// place: it stays on screen, the ring and the places follow it, and so do the buttons, each off and dimmed at its
+    /// end and still an element for VoiceOver. Without VoiceOver nothing is told.
+    func testMoveEarlierAndLaterAtTheSidesMoveTheItemOnScreen() throws {
+        let preview = try self.preview(["a", "b", "c"])
+        let strip = try self.strip(of: preview)
+        let earlierButton = try button("media.preview.earlier", of: preview)
+        let laterButton = try button("media.preview.later", of: preview)
+        XCTAssertEqual(earlierButton.accessibilityLabel, earlier)
+        XCTAssertEqual(laterButton.accessibilityLabel, later)
+        for button in [earlierButton, laterButton] {
+            XCTAssertFalse(button.isHidden, "\(button.accessibilityLabel ?? "") does not show")
+            XCTAssertEqual(button.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+            XCTAssertEqual(button.frame.midY, strip.frame.midY, accuracy: 0.5, "a button out of the strip's row")
+            XCTAssertLessThanOrEqual(button.frame.height, strip.frame.height, "the row is higher than the strip")
+            XCTAssertNotNil(button.image(for: .normal), "a button with no arrow")
+        }
+        XCTAssertLessThanOrEqual(earlierButton.frame.maxX, strip.frame.minX, "Move earlier is not before the strip")
+        XCTAssertGreaterThanOrEqual(laterButton.frame.minX, strip.frame.maxX, "Move later is not after the strip")
+
+        XCTAssertFalse(earlierButton.isEnabled, "Move earlier is on for the first item")
+        XCTAssertEqual(earlierButton.alpha, 0.4, accuracy: 0.01, "Move earlier off is not dimmed")
+        XCTAssertTrue(laterButton.isEnabled)
+        XCTAssertEqual(laterButton.alpha, 1)
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1, "the item on screen did not stay on screen")
+        XCTAssertTrue(earlierButton.isEnabled && laterButton.isEnabled)
+        let ring = try thumbnail(1, of: preview)
+        XCTAssertTrue(ring.accessibilityTraits & UIAccessibilityTraitSelected != 0, "the ring did not follow the item")
+        XCTAssertEqual(ring.accessibilityLabel, photoWords(place(2, of: 3)))
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "c", "a"])
+        XCTAssertEqual(preview.currentIndex, 2)
+        XCTAssertFalse(laterButton.isEnabled, "Move later is on at the end")
+        XCTAssertEqual(laterButton.alpha, 0.4, accuracy: 0.01, "Move later off is not dimmed")
+        XCTAssertTrue(laterButton.isAccessibilityElement && !laterButton.isHidden,
+                      "VoiceOver loses the button that is off")
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "c", "a"], "Move later moved past the end")
+        earlierButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(names(preview), ["b", "a", "c"])
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertTrue(sent.isEmpty, "a move without VoiceOver told VoiceOver: \(sent)")
+    }
+
+    /// With VoiceOver on, the new place of the item on screen is said once each move, after what VoiceOver says, in the
+    /// words a thumbnail says its place with ("2 of 3"); VoiceOver's focus stays on the button, also at the end, where
+    /// a tap on the button off says nothing.
+    func testWithVoiceOverTheNewPlaceIsSaidOnceAndTheFocusStaysOnTheButton() throws {
+        voiceOver = true
+        let preview = try self.preview(["a", "b", "c"])
+        let laterButton = try button("media.preview.later", of: preview)
+        focus = laterButton
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 1, "not one word told: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityAnnouncementNotification)
+        let words = try XCTUnwrap(sent.first?.argument as? NSAttributedString, "the words do not wait for VoiceOver")
+        XCTAssertEqual(words.string, place(2, of: 3))
+        XCTAssertTrue(words.isEqual(to: TheirVideosAskedFor.queued(words.string)),
+                      "the words do not wait for what VoiceOver says")
+
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.map { ($0.argument as? NSAttributedString)?.string ?? "" },
+                       [place(2, of: 3), place(3, of: 3)])
+        XCTAssertEqual(sent.map { $0.notification }, [UIAccessibilityAnnouncementNotification,
+                                                      UIAccessibilityAnnouncementNotification],
+                       "VoiceOver's focus was moved off the button")
+        laterButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 2, "Move later off at the end told VoiceOver: \(sent)")
+    }
+
+    /// With one item neither button shows, and with two they do; right to left Move earlier stands at the right, where
+    /// the strip starts, and both arrows turn.
+    func testWithOneItemNeitherShowsAndRightToLeftTheyStandMirrored() throws {
+        let preview = try self.preview(["a"])
+        let earlierButton = try button("media.preview.earlier", of: preview)
+        let laterButton = try button("media.preview.later", of: preview)
+        XCTAssertTrue(earlierButton.isHidden && laterButton.isHidden, "a button shows for one item")
+
+        preview.appendItems([.image(photo(), fileName: "b")])
+        preview.view.layoutIfNeeded()
+        XCTAssertFalse(earlierButton.isHidden || laterButton.isHidden, "the buttons do not show for two items")
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertTrue(earlierButton.isEnabled)
+        XCTAssertFalse(laterButton.isEnabled)
+        XCTAssertLessThan(earlierButton.frame.minX, laterButton.frame.minX)
+        let leftToRight = arrows(of: [earlierButton, laterButton])
+
+        forceRightToLeft(preview.view)
+        preview.view.setNeedsLayout()
+        preview.view.layoutIfNeeded()
+        XCTAssertGreaterThan(earlierButton.frame.minX, laterButton.frame.minX,
+                             "Move earlier does not stand where the strip starts right to left")
+        let rightToLeft = arrows(of: [earlierButton, laterButton])
+        XCTAssertNotNil(rightToLeft[0])
+        XCTAssertNotEqual(rightToLeft[0], leftToRight[0], "the arrow of Move earlier does not turn right to left")
+        XCTAssertNotEqual(rightToLeft[1], leftToRight[1], "the arrow of Move later does not turn right to left")
+
+        preview.removeItem(at: 0)
+        XCTAssertTrue(earlierButton.isHidden && laterButton.isHidden, "a button shows for the one item left")
+    }
+
+    private var earlier: String {
+        return String(localized: "media_album_move_earlier")
+    }
+
+    private var later: String {
+        return String(localized: "media_album_move_later")
+    }
+
+    private func place(_ place: Int, of count: Int) -> String {
+        return String(localized: "media_album_counter_format", place, count)
+    }
+
+    private func photoWords(_ place: String) -> String {
+        return String(localized: "media_label_photo") + SpokenJoin.current.parts + place
+    }
+
+    private func videoWords(_ place: String) -> String {
+        return String(localized: "media_label_video") + SpokenJoin.current.parts + place
+    }
+
+    /// A preview of an album on the screen of a phone, one item a name: a video for a name that starts with "v", a
+    /// photo for any other.
+    private func preview(_ names: [String]) throws -> MediaSendPreviewController {
+        var items: [MediaSendPreviewItem] = []
+        for name in names {
+            guard name.hasPrefix("v") else {
+                items.append(.image(photo(), fileName: name))
+                continue
+            }
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("moves-\(UUID().uuidString).mov")
+            try Data([0]).write(to: url)
+            videos.append(url)
+            items.append(.video(url, fileName: name))
+        }
+        let preview = MediaSendPreviewController(items: items, maxItemCount: ChatInputViewManager.mediaPerSendLimit,
+                                                 offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = preview
+        window.isHidden = false
+        preview.view.frame = window.bounds
+        self.window = window
+        preview.view.layoutIfNeeded()
+        try strip(of: preview).layoutIfNeeded()
+        return preview
+    }
+
+    private func strip(of preview: MediaSendPreviewController) throws -> UICollectionView {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "media.preview.strip" }, "no strip")
+    }
+
+    private func button(_ identifier: String, of preview: MediaSendPreviewController) throws -> UIButton {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UIButton }
+            .first { $0.accessibilityIdentifier == identifier }, "no button \(identifier)")
+    }
+
+    /// The thumbnail at `index` as the strip lays it out now.
+    private func thumbnail(_ index: Int, of preview: MediaSendPreviewController) throws -> UICollectionViewCell {
+        let strip = try self.strip(of: preview)
+        strip.layoutIfNeeded()
+        return try XCTUnwrap(strip.cellForItem(at: IndexPath(item: index, section: 0)), "no thumbnail \(index + 1)")
+    }
+
+    /// The arrows of `buttons`, drawn as PNG.
+    private func arrows(of buttons: [UIButton]) -> [Data?] {
+        return buttons.map { $0.image(for: .normal).flatMap { UIImagePNGRepresentation($0) } }
+    }
+
+    private func actionNames(of cell: UIView) -> [String] {
+        return (cell.accessibilityCustomActions ?? []).map { $0.name }
+    }
+
+    /// The action `name` of `cell` done as VoiceOver does it; false when it has none so named.
+    private func perform(_ name: String, on cell: UIView) -> Bool {
+        guard let action = cell.accessibilityCustomActions?.first(where: { $0.name == name }),
+              let handler = action.actionHandler else {
+            return false
+        }
+        return handler(action)
+    }
+
+    private func names(_ preview: MediaSendPreviewController) -> [String] {
+        return preview.items.map { item in
+            switch item {
+                case .image(_, let name), .video(_, let name):
+                    return name ?? ""
+            }
+        }
+    }
+
+    private func forceRightToLeft(_ view: UIView) {
+        view.semanticContentAttribute = .forceRightToLeft
+        view.subviews.forEach { forceRightToLeft($0) }
+    }
+}
+
+// MARK: - A photo of the preview that could not be edited
+
+/// KHANDAQ (APP-13 i9, docs/SPOKEN.md section 5, as Android's sayEditFailed): a photo of the preview that could not be
+/// edited shows "Couldn't edit photo" on the plate of the counter, in place of the general alert, said once after what
+/// VoiceOver says; the counter comes back six seconds after the last failure. The markup cannot start for a photo with
+/// no pixels to hand QuickLook; QuickLook itself is not shown, and its calls are made as QuickLook makes them.
+final class MediaPreviewEditFailedTests: XCTestCase {
+    private var window: UIWindow?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var runAfterBefore: ((TimeInterval, @escaping () -> Void) -> Void)?
+    /// What the preview told VoiceOver: each notification, its argument and whether it came on the main thread.
+    private var sent: [(notification: UIAccessibilityNotifications, argument: AnyObject?, onMain: Bool)] = []
+    /// What the preview asked to run later and after how many seconds, the oldest first.
+    private var waiting: [(seconds: TimeInterval, block: () -> Void)] = []
+
+    override func setUp() {
+        super.setUp()
+        postBefore = MediaSendPreviewController.post
+        runAfterBefore = MediaSendPreviewController.runAfter
+        sent = []
+        waiting = []
+        MediaSendPreviewController.post = { [weak self] notification, argument in
+            self?.sent.append((notification, argument as AnyObject?, Thread.isMainThread))
+        }
+        MediaSendPreviewController.runAfter = { [weak self] seconds, block in
+            self?.waiting.append((seconds, block))
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            MediaSendPreviewController.post = post
+        }
+        if let runAfter = runAfterBefore {
+            MediaSendPreviewController.runAfter = runAfter
+        }
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The markup that cannot start: the words on the plate in place of the counter, said once after what VoiceOver
+    /// says, and nothing over the preview. Six seconds later the counter is back on its one line, and that is not said.
+    func testAMarkupThatCannotStartSaysSoOnThePlateOnce() throws {
+        let preview = try self.preview([.image(UIImage(), fileName: "empty"), .image(photo(), fileName: "b")])
+        let plate = try counter(of: preview)
+        let chosen = String(localized: "media_send_chosen_format", 2, ChatInputViewManager.mediaPerSendLimit)
+        XCTAssertEqual(plate.text, chosen)
+
+        preview.openMarkupEditor()
+
+        XCTAssertNil(preview.markupEditor, "the markup started")
+        XCTAssertNil(preview.presentedViewController, "something came over the preview")
+        XCTAssertEqual(plate.text, failed, "the plate does not show the words")
+        XCTAssertFalse(plate.isHidden)
+        XCTAssertEqual(sent.count, 1, "not said once: \(sent)")
+        XCTAssertEqual(sent.first?.notification, UIAccessibilityAnnouncementNotification)
+        let words = try XCTUnwrap(sent.first?.argument as? NSAttributedString, "the words do not wait for VoiceOver")
+        XCTAssertEqual(words.string, failed)
+        XCTAssertTrue(words.isEqual(to: TheirVideosAskedFor.queued(failed)),
+                      "the words do not wait for what VoiceOver says")
+
+        XCTAssertEqual(waiting.map { $0.seconds }, [6], "the counter is not asked back after six seconds")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen, "the counter did not come back")
+        XCTAssertEqual(plate.numberOfLines, 1, "the counter takes more than one line")
+        XCTAssertEqual(sent.count, 1, "the counter's return was said")
+    }
+
+    /// An edit QuickLook saved that cannot be read: nothing while QuickLook still shows, the words once it has closed,
+    /// and once only.
+    func testAnEditThatCannotBeReadIsSaidOnceQuickLookHasClosed() throws {
+        let preview = try self.preview([.image(photo(), fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        let counterWords = plate.text
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+
+        editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missingCopy())
+        XCTAssertTrue(sent.isEmpty, "said while QuickLook shows: \(sent)")
+        XCTAssertEqual(plate.text, counterWords, "shown under QuickLook")
+
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertNil(preview.markupEditor)
+        XCTAssertEqual(plate.text, failed, "the plate does not show the words")
+        XCTAssertEqual(saidWords, [failed])
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertEqual(saidWords, [failed], "said again")
+    }
+
+    /// An edit read after one that could not be: the photo is the edit, nothing is lost, and nothing is said.
+    func testAnEditReadAfterALostOneLeavesNothingToSay() throws {
+        let original = photo()
+        let preview = try self.preview([.image(original, fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        let counterWords = plate.text
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+
+        editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missingCopy())
+        // What QuickLook does when the markup is saved: the copy is overwritten, then the delegate is told.
+        try XCTUnwrap(UIImageJPEGRepresentation(photo(.systemRed), 0.95)).write(to: editor.fileURL)
+        editor.previewController(quickLook, didUpdateContentsOf: editor.fileURL as NSURL)
+        editor.previewControllerDidDismiss(quickLook)
+
+        XCTAssertTrue(sent.isEmpty, "a failure was said after an edit that came: \(sent)")
+        XCTAssertEqual(plate.text, counterWords)
+        guard case .image(let now, let name) = preview.items[0] else {
+            return XCTFail("the photo is gone: \(preview.items)")
+        }
+        XCTAssertFalse(now === original, "the edit did not take the photo's place")
+        XCTAssertEqual(name, "a")
+    }
+
+    /// A failure that comes once QuickLook has closed, off the main thread as QuickLook may hand an edit over, is said
+    /// at once, from the main thread.
+    func testAFailureAfterQuickLookClosedIsSaidAtOnce() throws {
+        let preview = try self.preview([.image(photo(), fileName: "a")], inWindow: false)
+        let plate = try counter(of: preview)
+        preview.openMarkupEditor()
+        let editor = try XCTUnwrap(preview.markupEditor, "the markup did not start")
+        let quickLook = editor.makePreviewController()
+        editor.previewControllerDidDismiss(quickLook)
+        XCTAssertTrue(sent.isEmpty, "QuickLook's close was said: \(sent)")
+
+        let missing = missingCopy()
+        let handed = expectation(description: "QuickLook's call")
+        DispatchQueue.global().async {
+            editor.previewController(quickLook, didSaveEditedCopyOf: editor.fileURL as NSURL, at: missing)
+            handed.fulfill()
+        }
+        wait(for: [handed], timeout: 5)
+        let deadline = Date().addingTimeInterval(5)
+        while sent.isEmpty && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(saidWords, [failed], "a failure after QuickLook closed was not said once")
+        XCTAssertEqual(sent.map { $0.onMain }, [true], "said off the main thread")
+        XCTAssertEqual(plate.text, failed)
+    }
+
+    /// A second failure before the counter is back holds the words six seconds more; another page brings the counter
+    /// back at once, on its one line of 24 points.
+    func testTheCounterComesBackAfterTheLastFailureOrWithAnotherPage() throws {
+        let preview = try self.preview([.image(UIImage(), fileName: "empty"), .image(photo(), fileName: "b")])
+        let plate = try counter(of: preview)
+        let chosen = plate.text
+        preview.openMarkupEditor()
+        preview.openMarkupEditor()
+        XCTAssertEqual(saidWords, [failed, failed], "the second failure was not said")
+        XCTAssertEqual(waiting.count, 2)
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, failed, "the counter came back six seconds after the first failure, not the last")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen)
+
+        preview.openMarkupEditor()
+        XCTAssertEqual(plate.text, failed)
+        preview.collectionView(try strip(of: preview), didSelectItemAt: IndexPath(item: 1, section: 0))
+        XCTAssertEqual(preview.currentIndex, 1)
+        XCTAssertEqual(plate.text, chosen, "another page did not bring the counter back")
+        XCTAssertEqual(plate.numberOfLines, 1, "the counter of another page takes more than one line")
+        preview.view.layoutIfNeeded()
+        XCTAssertEqual(plate.bounds.height, 24, accuracy: 0.5, "the plate of the counter is not 24 points high")
+        waiting.removeFirst().block()
+        XCTAssertEqual(plate.text, chosen)
+    }
+
+    /// The words show whole on the plate in each of the app's 37 languages, on an iPhone 375 points wide: the plate as
+    /// high as the lines they take at its own font, not shrunk to fit, and clear of the buttons at its sides. The
+    /// English words are Android's.
+    func testTheWordsShowWholeOnThePlateInEachLanguage() throws {
+        XCTAssertEqual(table("en")["media_send_edit_failed"], "Couldn't edit photo")
+        let preview = try self.preview([.image(UIImage(), fileName: "empty")], width: 375)
+        let plate = try counter(of: preview)
+        preview.openMarkupEditor()
+        XCTAssertEqual(plate.text, failed)
+        var languages: [String] = []
+        // The app's languages, each once: the bundle's own list (Bundle.main.localizations) names each of them twice.
+        for language in AppLanguage.supportedCodes {
+            guard let words = table(language)["media_send_edit_failed"] else {
+                continue
+            }
+            languages.append(language)
+            plate.text = words
+            preview.view.layoutIfNeeded()
+            let whole = CGRect(x: 0, y: 0, width: plate.bounds.width, height: .greatestFiniteMagnitude)
+            let needed = plate.textRect(forBounds: whole, limitedToNumberOfLines: 0)
+            XCTAssertGreaterThanOrEqual(plate.bounds.height + 0.5, needed.height,
+                                        "\(language): the plate is lower than its words")
+            // The label's own measure shrinks the words to fit one line as it may (adjustsFontSizeToFitWidth):
+            // measured at its font, they keep their size.
+            let font = try XCTUnwrap(plate.font)
+            let lines = (words as NSString).boundingRect(
+                with: CGSize(width: plate.bounds.width, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin], attributes: [.font: font], context: nil)
+            XCTAssertGreaterThanOrEqual(plate.bounds.height + 0.5, lines.height,
+                                        "\(language): the words are shrunk to fit the plate")
+            XCTAssertLessThanOrEqual(plate.bounds.width, 375 - 224 + 0.5, "\(language): the plate reaches the buttons")
+        }
+        XCTAssertEqual(languages.count, 37, "\(languages)")
+    }
+
+    private var failed: String {
+        return String(localized: "media_send_edit_failed")
+    }
+
+    private var saidWords: [String] {
+        return sent.map { ($0.argument as? NSAttributedString)?.string ?? ($0.argument as? String) ?? "" }
+    }
+
+    /// The preview of `items`: an album of several, the plain preview of one; in a window of the test's own, or out of
+    /// any window, where nothing comes over it (QuickLook).
+    private func preview(_ items: [MediaSendPreviewItem], inWindow: Bool = true,
+                         width: CGFloat = 393) throws -> MediaSendPreviewController {
+        let album = items.count > 1
+        let preview = MediaSendPreviewController(items: items,
+                                                 maxItemCount: album ? ChatInputViewManager.mediaPerSendLimit : 1,
+                                                 offersAlbum: album)
+        preview.imageByteCount = { _ in 1_000 }
+        let frame = CGRect(x: 0, y: 0, width: width, height: 852)
+        if inWindow {
+            let window = UIWindow(frame: frame)
+            window.rootViewController = preview
+            window.isHidden = false
+            self.window = window
+        }
+        else {
+            preview.loadViewIfNeeded()
+        }
+        preview.view.frame = frame
+        preview.view.layoutIfNeeded()
+        return preview
+    }
+
+    private func counter(of preview: MediaSendPreviewController) throws -> UILabel {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UILabel }
+            .first { $0.accessibilityIdentifier == "media.preview.counter" }, "no counter")
+    }
+
+    private func strip(of preview: MediaSendPreviewController) throws -> UICollectionView {
+        return try XCTUnwrap(preview.view.subviews.compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "media.preview.strip" }, "no strip")
+    }
+
+    /// A copy QuickLook names that is not there to read.
+    private func missingCopy() -> URL {
+        return FileManager.default.temporaryDirectory.appendingPathComponent("edit-gone-\(UUID().uuidString).jpg")
+    }
+
+    /// The words of `language`'s table, read from it rather than through the app's language switch.
+    private func table(_ language: String) -> [String: String] {
+        guard let path = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                          forLocalization: language) else {
+            return [:]
+        }
+        return NSDictionary(contentsOfFile: path) as? [String: String] ?? [:]
+    }
+}
+
+/// What SpokenGate tells VoiceOver while a test of the preview listens (APP-13 i5): the words of each announcement and
+/// whether they wait for what VoiceOver says; `stop` gives the gate back what it told before.
+private final class AlbumGateEar {
+    private(set) var said: [String] = []
+    private(set) var queued: [Bool] = []
+    private let before = SpokenGate.post
+
+    init() {
+        SpokenGate.post = { [weak self] notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            if let words = argument as? NSAttributedString {
+                self?.said.append(words.string)
+                self?.queued.append(words.isEqual(to: TheirVideosAskedFor.queued(words.string)))
+            }
+            else {
+                self?.said.append(argument as? String ?? "")
+                self?.queued.append(false)
+            }
+        }
+    }
+
+    func stop() {
+        SpokenGate.post = before
     }
 }
 

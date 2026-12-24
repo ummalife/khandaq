@@ -528,15 +528,16 @@ final class TheirVideosAskedFor {
     /// The conversation shows again: a video asked for that came while it was away is not said later, at some change of
     /// its log; one still coming stays asked for.
     func shownAgain(_ objects: OCTSubmanagerObjects?) {
-        heard(objects) { _ in
+        heard(objects, from: nil) { _ in
             false
         }
     }
 
     /// After a change of the log: each video asked for whose bytes are all here now is said to be, once, where `onScreen`
     /// says its bubble stands on the screen; one that stopped coming, or went, is forgotten (asked for again, it is
-    /// added again).
-    func heard(_ objects: OCTSubmanagerObjects?, onScreen: (OCTMessageAbstract) -> Bool) {
+    /// added again). KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): under a lock the words wait for it to go, and are said
+    /// then if `log`, the conversation's, still shows (SpokenGate).
+    func heard(_ objects: OCTSubmanagerObjects?, from log: UIView?, onScreen: (OCTMessageAbstract) -> Bool) {
         guard !ids.isEmpty, let objects = objects else {
             return
         }
@@ -550,7 +551,10 @@ final class TheirVideosAskedFor {
                 case .ready:
                     ids.remove(id)
                     if onScreen(message) {
-                        TheirVideosAskedFor.announce(String(localized: "air_file_video_downloaded"))
+                        let words = String(localized: "air_file_video_downloaded")
+                        SpokenGate.later(words, from: log) { _ in
+                            TheirVideosAskedFor.announce(words)
+                        }
                     }
                 case .canceled:
                     ids.remove(id)

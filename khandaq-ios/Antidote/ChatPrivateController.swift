@@ -3343,7 +3343,9 @@ private extension ChatPrivateController {
                 case .update(_, let deletions, let insertions, let modifications):
                     // KHANDAQ (35b): last of all, a video asked for that is all here now is said to be.
                     defer {
-                        self.videosAskedFor.heard(self.submanagerObjects) { self.bubbleIsOnScreen($0) }
+                        self.videosAskedFor.heard(self.submanagerObjects, from: self.tableView) {
+                            self.bubbleIsOnScreen($0)
+                        }
                     }
                     // KHANDAQ (02.12.2026, inbox #104): once the log is through with the change, what came while it
                     // was off the screen, or comes while what was missed may, takes the line.
@@ -5358,7 +5360,8 @@ extension ChatPrivateController {
                 self.updateTableHeaderView()
             }
         }
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_tray_departed"))
+        // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): it comes by itself, so under a lock it waits for the lock to go.
+        SpokenGate.say(String(localized: "air_tray_departed"), from: view)
     }
 
     fileprivate func trayMessage(id: String) -> OCTMessageAbstract? {
@@ -5506,12 +5509,13 @@ extension ChatPrivateController {
             return
         }
         AirFailedSends.shared.remove(id: id, fromChat: chatId)
-        chatInputViewManager.resend(item.text) { sent in
+        chatInputViewManager.resend(item.text) { [weak self] sent in
             guard !sent else {
                 return
             }
             AirFailedSends.shared.add(text: item.text, date: item.date, toChat: chatId)
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_delivery_failed"))
+            // KHANDAQ (APP-13 i3): the answer comes later than the tap, so a lock can be up by then (SpokenGate).
+            SpokenGate.say(String(localized: "air_delivery_failed"), from: self?.view)
         }
     }
 

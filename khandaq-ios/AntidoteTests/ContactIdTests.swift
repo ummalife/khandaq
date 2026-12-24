@@ -372,6 +372,47 @@ final class ContactIdTests: XCTestCase {
         XCTAssertTrue(accepted.subviews.contains { $0 is AirOnlineDot })
     }
 
+    /// KHANDAQ (APP-13 i2, docs/SPOKEN.md section 5): once they accept, VoiceOver hears "Request accepted" once, after
+    /// what it is saying, as Android says the new title of its pane; their going offline and online again after that
+    /// says nothing more. What New contact tells a screen reader is heard through AirNewContactController.post.
+    func testRequestAcceptedIsSaidOnceAfterWhatVoiceOverSays() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        XCTAssertEqual(ear.words, [], "something was said before they accepted")
+
+        let friend = try connect(vectorKey, in: world)
+        waitUntil("they accepted") { title.text == String(localized: "air_nc_accepted_title") }
+        XCTAssertEqual(ear.words, [String(localized: "air_nc_accepted_title")])
+        XCTAssertEqual(ear.queued, [true], "Request accepted was said over what VoiceOver was saying")
+
+        let realm = world.objects.realm
+        for online in [false, true] {
+            realm.beginWriteTransaction()
+            friend.isConnected = online
+            try realm.commitWriteTransaction()
+            settle(0.2)
+        }
+        XCTAssertEqual(ear.words, [String(localized: "air_nc_accepted_title")], "Request accepted was said again")
+    }
+
+    /// KHANDAQ (APP-13 i2, docs/SPOKEN.md section 4, rule 3): nothing the other side does moves VoiceOver's focus. Once
+    /// they accept, the focus stays where the person left it: the screen posts no change of its layout or of the
+    /// screen for it, only the announcement of its new title.
+    func testRequestAcceptedLeavesVoiceOversFocusWhereItWas() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        try connect(vectorKey, in: world)
+        waitUntil("they accepted") { title.text == String(localized: "air_nc_accepted_title") }
+        settle(0.2)
+        XCTAssertEqual(ear.told, [UIAccessibilityAnnouncementNotification], "VoiceOver's focus was moved")
+    }
+
     /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1, as Android d70cd6e33): your QR code is the glyph at the end
     /// of the bar and opens your own QR page; your ID with Copy stays in the form; a request sent leaves the bar the way
     /// back only.
@@ -1197,6 +1238,63 @@ final class ContactIdTests: XCTestCase {
         let friends = OCTSubmanagerFriendsMock()
         kept += [realmManager, objects, groups, friends]
         return NewContactWorld(objects: objects, groups: groups, friends: friends, chat: chat)
+    }
+
+    /// What New contact told a screen reader by itself, in order: each notification, and the words of each
+    /// announcement with whether it was to be said after what VoiceOver is saying.
+    private final class NewContactEar {
+        var told: [UIAccessibilityNotifications] = []
+        var words: [String] = []
+        var queued: [Bool] = []
+    }
+
+    /// Listens to New contact through AirNewContactController.post until the test ends.
+    private func listenToNewContact() -> NewContactEar {
+        let ear = NewContactEar()
+        let postBefore = AirNewContactController.post
+        AirNewContactController.post = { notification, argument in
+            ear.told.append(notification)
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            let words = argument as? NSAttributedString
+            ear.words.append(words?.string ?? (argument as? String) ?? String(describing: argument))
+            ear.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
+        }
+        addTeardownBlock {
+            AirNewContactController.post = postBefore
+        }
+        return ear
+    }
+
+    /// The contact of `key` in the world's profile, online: as they are once they accept a request.
+    @discardableResult
+    private func connect(_ key: String, in world: NewContactWorld) throws -> OCTFriend {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = key
+        friend.nickname = "Vector"
+        friend.name = "Vector"
+        friend.friendNumber = 9
+        friend.connectionStatus = .UDP
+        friend.isConnected = true
+        let realm = world.objects.realm
+        realm.beginWriteTransaction()
+        realm.add(friend)
+        try realm.commitWriteTransaction()
+        return friend
+    }
+
+    private func waitUntil(_ what: String, file: StaticString = #filePath, line: UInt = #line,
+                           _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertTrue(condition(), "not in 3 s: \(what)", file: file, line: line)
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
     /// New contact opened with `key` in its field, on the screen.

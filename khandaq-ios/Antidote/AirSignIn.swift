@@ -227,7 +227,7 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         note.onDetails = failure.details.map { code in
             { UIAlertController.showDetails(code) }
         }
-        note.showError(failure.text, details: failure.details != nil)
+        note.showError(failure.text, details: failure.details != nil, said: failure.said)
         passwordField.hasError = selectedProfile?.needsPassword == true
         if failure == .wrongPassword {
             passwordField.shake()
@@ -500,7 +500,8 @@ final class AirImportPasswordController: AirStepController {
             { UIAlertController.showDetails(code) }
         }
         let wrong = String(localized: backup ? "air_signin_wrong_password" : "air_import_wrong_password")
-        note.showError(failure == .wrongPassword ? wrong : failure.text, details: failure.details != nil)
+        note.showError(failure == .wrongPassword ? wrong : failure.text, details: failure.details != nil,
+                       said: failure == .wrongPassword ? nil : failure.said)
         passwordField.hasError = true
         if failure == .wrongPassword {
             passwordField.shake()
@@ -582,7 +583,7 @@ final class AirImportPreviewController: AirStepController {
         note.onDetails = failure.details.map { code in
             { UIAlertController.showDetails(code) }
         }
-        note.showError(failure.text, details: failure.details != nil)
+        note.showError(failure.text, details: failure.details != nil, said: failure.said)
     }
 
     override func mainTapped() {

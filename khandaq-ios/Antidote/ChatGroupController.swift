@@ -1891,7 +1891,7 @@ extension ChatGroupController: UITableViewDelegate {
         // missed may, takes the line.
         absenceMark.messagesChanged()
         // KHANDAQ (35b): last of all, a video asked for that is all here now is said to be.
-        videosAskedFor.heard(submanagerObjects) { bubbleIsOnScreen($0) }
+        videosAskedFor.heard(submanagerObjects, from: tableView) { bubbleIsOnScreen($0) }
     }
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.

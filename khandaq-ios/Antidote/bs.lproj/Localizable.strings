@@ -510,6 +510,7 @@
 "media_edit_crop" = "Izreži i rotiraj";
 
 "media_edit_markup" = "Crtaj i dodaj tekst";
+"media_send_edit_failed" = "Fotografiju nije bilo moguće urediti";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Ukloni";
 
-"media_send_reorder_hint" = "Prevucite da promijenite redoslijed";
+"media_album_move_earlier" = "Pomjeri ranije";
+"media_album_move_later" = "Pomjeri kasnije";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Poziv, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "isključeno";
 
 "air_call_switch_camera" = "Promijeni kameru";
+"air_call_self_view" = "Vaša kamera";
+"air_call_their_view" = "Video sagovornika";
+"air_call_swap_views" = "Zamijeni slike";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Podijeli profil";

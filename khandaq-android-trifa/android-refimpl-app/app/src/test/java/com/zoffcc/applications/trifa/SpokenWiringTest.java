@@ -33,8 +33,10 @@ public class SpokenWiringTest
         final String preview = source("MediaSendPreviewActivity.java");
         assertInOrder(preview, "counterView=findViewById(R.id.media_preview_counter);",
                       "counterSpoken=newSpokenOnce(counterView);");
-        assertInOrder(body(preview, "privatevoidsayEditFailed()"), "counterView.setText(words);",
-                      "counterView.setVisibility(View.VISIBLE);", "counterSpoken.say(words);",
+        // APP-13 a1, seen on a device: its text held back until the words, which it says once.
+        assertInOrder(body(preview, "privatevoidsayEditFailed()"), "counterSpoken.hold();",
+                      "counterView.setText(words);", "counterView.setVisibility(View.VISIBLE);",
+                      "counterSpoken.say(words);",
                       "counterView.postDelayed(restoreCounter,AirComposerNotice.stayMs(this,false));");
     }
 

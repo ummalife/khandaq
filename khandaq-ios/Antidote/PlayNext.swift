@@ -500,14 +500,26 @@ final class PlayNextChain {
                       ChatVoiceMessagePlayer.shared.togglePlayback(messageId: id, filePath: path) else {
                     return
                 }
-                PlayNextChain.announce(String(localized: "play_next_voice_spoken"))
+                // KHANDAQ (APP-13 i3, DESIGN-spaces.md 7.1): under a lock the words wait for it to go, and are said
+                // then only while the next one still plays (SpokenGate).
+                let words = String(localized: "play_next_voice_spoken")
+                SpokenGate.later(words, from: table, still: {
+                    ChatVoiceMessagePlayer.shared.activeMessageId == id && ChatVoiceMessagePlayer.shared.isPlaying
+                }, said: { _ in
+                    PlayNextChain.announce(words)
+                })
             case .circle:
                 guard let cell = table.cellForRow(at: path) as? ChatCircleCell,
                       cell.messageId == id, let path = cell.playablePath else {
                     return
                 }
                 VideoCirclePlayer.shared.playWithSound(id: id, path: path, in: cell.circleView, theirs: cell.isIncoming)
-                PlayNextChain.announce(String(localized: "play_next_circle_spoken"))
+                let words = String(localized: "play_next_circle_spoken")
+                SpokenGate.later(words, from: table, still: {
+                    VideoCirclePlayer.shared.currentId == id && !VideoCirclePlayer.shared.isPaused
+                }, said: { _ in
+                    PlayNextChain.announce(words)
+                })
             default:
                 return
         }

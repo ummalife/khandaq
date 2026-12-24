@@ -176,7 +176,14 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private let sendButton = UIButton(type: .system)
     private let bottomBar = UIView()
     /// The markup of the photo shown, while QuickLook has it.
-    private var markupEditor: MediaMarkupEditor?
+    private(set) var markupEditor: MediaMarkupEditor?
+    /// An edit QuickLook saved that could not be read while QuickLook still showed: said once it has closed.
+    private var editFailedOwed = false
+    /// One more at each failed edit shown: the counter comes back only after the last.
+    private var editFailedShown = 0
+    /// The 24 points of the plate of the counter; off while the words of an edit that failed show, which may take more
+    /// lines.
+    private var counterHeight: Constraint?
 
     private var captionHeightConstraint: Constraint?
     /// KHANDAQ (ideas 1): Send hands the items over once. A second tap while the screen was going away
@@ -190,10 +197,20 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     let offersAlbum: Bool
     private let stripLayout = UICollectionViewFlowLayout()
     private lazy var strip = UICollectionView(frame: .zero, collectionViewLayout: stripLayout)
+    /// KHANDAQ (accessibility A-14, WCAG 2.5.7 and 2.1.1, as Android's #2130): Move earlier and Move later
+    /// at the sides of the strip, in its row: they move the item on screen one place, as a drag moves its thumbnail,
+    /// for a finger that does not drag, a switch, a voice and a keyboard.
+    private let earlierButton = UIButton(type: .system)
+    private let laterButton = UIButton(type: .system)
+    /// Whether the arrows of Move earlier and Move later point right to left now; nil before they are drawn.
+    private var moveGlyphsRightToLeft: Bool?
     private let removeButton = UIButton(type: .system)
     /// Over the caption: what goes ("Album: 5 photos, 12.4 MB"), or why Send is off, and the "Group" switch.
     private let albumBar = UIView()
     private let summaryLabel = UILabel()
+    /// Whether the line over Send says that the caption is too long for the album (APP-13 i5): its words are said as
+    /// the line comes, not at the keys that leave it as it is.
+    fileprivate var captionTooLongShows = false
     private let groupLabel = UILabel()
     let groupSwitch = UISwitch()
     private var albumBarHeight: Constraint?
@@ -210,6 +227,28 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     }
     /// KHANDAQ (task 24, D2): the caption the screen opens with (Send in a personal chat of a group's send).
     var initialCaption = ""
+
+    /// KHANDAQ (accessibility A-14): what tells VoiceOver where a thumbnail moved by its action stands now, and the new
+    /// place of the item on screen moved by Move earlier or Move later; the tests listen here, as for
+    /// ChatVoiceMessageView.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
+    /// Whether VoiceOver runs; the tests say whether it does.
+    static var voiceOverRunning: () -> Bool = {
+        return UIAccessibilityIsVoiceOverRunning()
+    }
+    /// How long the words of an edit that failed stay on the plate of the counter, in seconds (Android's
+    /// AirComposerNotice.SHOW_MS).
+    static let editFailedStay: TimeInterval = 6
+    /// Runs a block on the main queue after a time in seconds; the tests run it when they choose.
+    static var runAfter: (TimeInterval, @escaping () -> Void) -> Void = { seconds, block in
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: block)
+    }
 
     init(items: [MediaSendPreviewItem], maxItemCount: Int = 1, offersAlbum: Bool = false) {
         self.items = Array(items.prefix(maxItemCount))
@@ -239,6 +278,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        pointMoveButtons(rightToLeft: rightToLeft)
         guard rightToLeft != sendGlyphMirrored else {
             return
         }
@@ -411,7 +451,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.snp.makeConstraints { make in
             make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(16)
             make.centerX.equalToSuperview()
-            make.height.equalTo(24)
+            counterHeight = make.height.equalTo(24).constraint
+            make.height.greaterThanOrEqualTo(24)
             make.width.greaterThanOrEqualTo(56)
             // Clear of Close on one side and of Remove and Add on the other.
             make.width.lessThanOrEqualToSuperview().offset(-224)
@@ -551,20 +592,91 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         dismissKeyboard()
         let index = currentIndex
         guard let editor = MediaMarkupEditor(image: image, onEdited: { [weak self] edited in
-            self?.replaceImage(at: index, with: edited)
+            self?.editSaved(edited, at: index)
         }) else {
-            UIAlertController.showWithTitle(String(localized: "error_failed_generic"),
-                                            message: String(localized: "error_try_again_message"),
-                                            retryBlock: nil)
+            // KHANDAQ (accessibility, as Android's sayEditFailed): said on the plate of the counter, not in the
+            // general alert.
+            showEditFailed()
             return
+        }
+        editor.onFailed = { [weak self, weak editor] in
+            self?.editLost(in: editor)
         }
         editor.onFinished = { [weak self, weak editor] in
             if let editor = editor, self?.markupEditor === editor {
                 self?.markupEditor = nil
             }
+            self?.coverClosed()
         }
         markupEditor = editor
         present(editor.makePreviewController(), animated: true)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): where the send offers an album the counter says how many are
+    /// chosen of how many one send takes; the ring in the strip shows the one on screen.
+    private var counterText: String {
+        return offersAlbum
+            ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
+            : String(localized: "media_send_counter_format", currentIndex + 1, items.count)
+    }
+
+    /// An edit QuickLook saved, in place of the photo at `index`: an edit before it that could not be read is not lost
+    /// any more.
+    private func editSaved(_ image: UIImage, at index: Int) {
+        editFailedOwed = false
+        replaceImage(at: index, with: image)
+    }
+
+    /// An edit QuickLook saved that could not be read (MediaMarkupEditor.onFailed): said once QuickLook has closed,
+    /// at once when it already has.
+    private func editLost(in editor: MediaMarkupEditor?) {
+        guard let editor = editor, markupEditor === editor else {
+            showEditFailed()
+            return
+        }
+        editFailedOwed = true
+    }
+
+    /// QuickLook has closed: an edit lost under it is shown and said now.
+    private func coverClosed() {
+        guard editFailedOwed else {
+            return
+        }
+        editFailedOwed = false
+        showEditFailed()
+    }
+
+    /**
+     KHANDAQ (accessibility, as Android's sayEditFailed, docs/SPOKEN.md section 5): an edit of a photo that failed,
+     the markup that could not start or an edit QuickLook saved that could not be read. The plate of the counter at the
+     top shows Android's words, "Couldn't edit photo", in place of the general alert that came before, and an
+     announcement says them once, after what VoiceOver says: the answer to the person's own choice. The counter comes
+     back after editFailedStay, counted from the last failure, or at once with another page.
+     */
+    private func showEditFailed() {
+        let words = String(localized: "media_send_edit_failed")
+        editFailedShown += 1
+        let shown = editFailedShown
+        // KHANDAQ (step i9): the words take the lines they need, as on Android's plate, and the plate grows to them;
+        // the counter keeps its one line.
+        counterHeight?.deactivate()
+        counterLabel.numberOfLines = 0
+        counterLabel.text = words
+        counterLabel.isHidden = false
+        Self.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+        Self.runAfter(Self.editFailedStay) { [weak self] in
+            guard let self = self, self.editFailedShown == shown else {
+                return
+            }
+            self.showCounter()
+        }
+    }
+
+    /// The counter on its plate, one line of 24 points.
+    private func showCounter() {
+        counterLabel.numberOfLines = 1
+        counterHeight?.activate()
+        counterLabel.text = counterText
     }
 
     /// An edited photo in place of the one at `index`, under the same name.
@@ -645,11 +757,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         let requestToken = UUID()
         previewRequestToken = requestToken
 
-        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): where the send offers an album the counter says how many are
-        // chosen of how many one send takes; the ring in the strip shows the one on screen.
-        counterLabel.text = offersAlbum
-            ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
-            : String(localized: "media_send_counter_format", index + 1, items.count)
+        showCounter()
         counterLabel.isHidden = false
         addButton.isHidden = items.count >= maxItemCount
         refreshAlbumControls()
@@ -807,9 +915,39 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         drag.minimumPressDuration = 0.2
         strip.addGestureRecognizer(drag)
         view.addSubview(strip)
-        strip.snp.makeConstraints { make in
+        // KHANDAQ (accessibility A-14, WCAG 2.5.7): Move earlier and Move later at the sides of the strip,
+        // in its row, which is no higher than the strip: the bottom of the screen grows by nothing. The kit's arrows,
+        // fixed-white on round plates of the dark shade over media, which holds them at 4.5:1 over any picture; named
+        // with the words of the thumbnails' actions.
+        for (button, words, identifier, action) in [
+            (earlierButton, "media_album_move_earlier", "media.preview.earlier", #selector(moveShownEarlier)),
+            (laterButton, "media_album_move_later", "media.preview.later", #selector(moveShownLater)),
+        ] {
+            button.tintColor = KQColor.fixedWhite
+            button.accessibilityLabel = String(localized: words)
+            button.accessibilityIdentifier = identifier
+            // UIKit makes a button an element only while an assistive technology runs (MenuAccessibilityTests).
+            button.isAccessibilityElement = true
+            button.backgroundColor = KQColor.mediaShade
+            button.layer.cornerRadius = KQSize.targetIos / 2
+            button.addTarget(self, action: action, for: .touchUpInside)
+            button.isHidden = true
+            view.addSubview(button)
+            button.snp.makeConstraints { make in
+                make.centerY.equalTo(strip)
+                make.width.height.equalTo(KQSize.targetIos)
+            }
+        }
+        earlierButton.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(8)
+        }
+        laterButton.snp.makeConstraints { make in
             make.trailing.equalToSuperview().offset(-8)
+        }
+        pointMoveButtons(rightToLeft: view.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        strip.snp.makeConstraints { make in
+            make.leading.equalTo(earlierButton.snp.trailing)
+            make.trailing.equalTo(laterButton.snp.leading)
             make.bottom.equalTo(bottomBar.snp.top).offset(-8)
             make.height.equalTo(KQSize.stripThumb + 2 * KQSpace.x2)
         }
@@ -850,6 +988,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
         let several = items.count >= MediaAlbum.minCount
         strip.isHidden = !several
+        showMoveButtons(shown: several)
         strip.reloadData()
         if several, items.indices.contains(currentIndex) {
             strip.scrollToItem(at: IndexPath(item: currentIndex, section: 0), at: .centeredHorizontally, animated: false)
@@ -863,14 +1002,29 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
     }
 
     /// Shows what the caption changes: the line over Send, and whether Send is on.
+    ///
+    /// KHANDAQ (APP-13 i5, accessibility A-13, docs/SPOKEN.md section 5, as Android's refreshCaptionLimit): a caption
+    /// too long for the album is said by the line that shows it, once as the line comes, after what VoiceOver says
+    /// (the key typed), not again at the next keys while it stays; under a lock it waits, as what a screen says by
+    /// itself (SpokenGate). The field reads the words as its hint while they stay, as Android's field its error.
     private func refreshAlbumSummary() {
         guard offersAlbum, isViewLoaded else {
             return
         }
+        let tooLong = !captionFits
+        let comes = tooLong && !captionTooLongShows
+        captionTooLongShows = tooLong
         summaryLabel.text = albumSummary
         summaryLabel.textColor = captionFits ? KQColor.mediaInk2 : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         sendButton.isEnabled = sendAllowed
         sendButton.alpha = sendAllowed ? 1 : 0.4
+        let words = String(localized: "media_album_caption_too_long")
+        captionField.accessibilityHint = tooLong ? words : nil
+        if comes {
+            SpokenGate.say(words, from: summaryLabel, queued: true, still: { [weak self] in
+                self?.captionTooLongShows == true
+            })
+        }
     }
 
     @objc private func groupSwitched() {
@@ -918,6 +1072,101 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         if redraw {
             showItem(at: currentIndex)
         }
+    }
+
+    /// Whether the item at `index` moves `step` places and stays among the `count` that go (Android's movable).
+    static func movable(_ index: Int, by step: Int, count: Int) -> Bool {
+        return index >= 0 && index < count && index + step >= 0 && index + step < count
+    }
+
+    @objc private func moveShownEarlier() {
+        moveShown(by: -1)
+    }
+
+    @objc private func moveShownLater() {
+        moveShown(by: 1)
+    }
+
+    /**
+     KHANDAQ (accessibility A-14, WCAG 2.5.7 and 2.1.1; Android's moveShown): the item on screen moved one
+     place by Move earlier or Move later, by the code a drag moves it with (moveItem). It stays on screen; the strip's
+     ring, the places its thumbnails say and the buttons follow it. VoiceOver's focus stays on the button, at an end
+     too, where the button is off. With VoiceOver on, the new place is said once, after what VoiceOver says, in the
+     words a thumbnail says its place with ("3 of 5"): the ring that shows it is no element of its own
+     (docs/SPOKEN.md section 5). Nothing is said without VoiceOver: the strip shows it.
+     */
+    func moveShown(by step: Int) {
+        let from = currentIndex
+        guard Self.movable(from, by: step, count: items.count) else {
+            return
+        }
+        moveItem(from: from, to: from + step)
+        if Self.voiceOverRunning() {
+            let place = String(localized: "media_album_counter_format", from + step + 1, items.count)
+            Self.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(place))
+        }
+    }
+
+    /// KHANDAQ (accessibility A-14, WCAG 2.5.7; Android's showMoves): Move earlier and Move later for the
+    /// item on screen: none for one item; each off at its end, in its place, and dimmed, which tells the end.
+    /// VoiceOver's focus stays on one that goes off, which reads as dimmed.
+    private func showMoveButtons(shown: Bool) {
+        for (button, step) in [(earlierButton, -1), (laterButton, 1)] {
+            let on = Self.movable(currentIndex, by: step, count: items.count)
+            button.isHidden = !shown
+            button.isEnabled = on
+            button.alpha = on ? 1 : 0.4
+        }
+    }
+
+    /// KHANDAQ (accessibility A-14): the arrows of Move earlier and Move later point the way the strip runs, mirrored
+    /// right to left as the strip is, drawn once for each way (AirIcon.image(_:side:rightToLeft:), as the way back of a
+    /// stack).
+    private func pointMoveButtons(rightToLeft: Bool) {
+        guard offersAlbum, moveGlyphsRightToLeft != rightToLeft else {
+            return
+        }
+        moveGlyphsRightToLeft = rightToLeft
+        earlierButton.setImage(AirIcon.image("arrow-left", side: KQSize.icon, rightToLeft: rightToLeft), for: .normal)
+        laterButton.setImage(AirIcon.image("arrow-right", side: KQSize.icon, rightToLeft: rightToLeft), for: .normal)
+    }
+
+    /// KHANDAQ (accessibility A-14): Move earlier and Move later of the thumbnail at `index`, none past an
+    /// end, as Android's thumbnails have them; VoiceOver offers them in place of the words of a drag.
+    private func moveActions(at index: Int) -> [UIAccessibilityCustomAction] {
+        var actions: [UIAccessibilityCustomAction] = []
+        for (step, words) in [(-1, "media_album_move_earlier"), (1, "media_album_move_later")]
+            where Self.movable(index, by: step, count: items.count) {
+            actions.append(UIAccessibilityCustomAction(name: String(localized: words)) { [weak self] _ in
+                return self?.moveThumbnail(at: index, by: step) ?? false
+            })
+        }
+        return actions
+    }
+
+    /**
+     KHANDAQ (accessibility A-14; Android's moveByAction): the thumbnail at `index` moved one place by its
+     action, as a drag moves it (moveItem): the item on screen stays on screen, and every thumbnail says its new place.
+     VoiceOver's focus on the thumbnail goes with it to its new place, by a layout change that names it there, where it
+     says its words ("Photo, 3 of 5"; docs/SPOKEN.md section 4, the third way); a focus elsewhere stays.
+     */
+    @discardableResult
+    func moveThumbnail(at index: Int, by step: Int) -> Bool {
+        guard Self.movable(index, by: step, count: items.count) else {
+            return false
+        }
+        let focused = strip.cellForItem(at: IndexPath(item: index, section: 0)).map { Self.isFocused($0) } ?? false
+        moveItem(from: index, to: index + step)
+        guard focused else {
+            return true
+        }
+        let moved = IndexPath(item: index + step, section: 0)
+        strip.scrollToItem(at: moved, at: .centeredHorizontally, animated: false)
+        strip.layoutIfNeeded()
+        if let cell = strip.cellForItem(at: moved) {
+            Self.post(UIAccessibilityLayoutChangedNotification, cell)
+        }
+        return true
     }
 
     fileprivate func showLimitNotice() {
@@ -1005,8 +1254,18 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         let key = Self.itemKey(item)
         cell.key = key
         cell.isCurrent = indexPath.item == currentIndex
-        cell.accessibilityLabel = String(localized: "media_album_counter_format", indexPath.item + 1, items.count)
-        cell.accessibilityHint = String(localized: "media_send_reorder_hint")
+        // KHANDAQ (accessibility A-14, as Android's thumbnails): its kind and its place in the order they go
+        // in, "Photo, 2 of 5", the one on screen selected; Move earlier and Move later in place of the words of a drag.
+        let kind: String
+        switch item {
+            case .image:
+                kind = String(localized: "media_label_photo")
+            case .video:
+                kind = String(localized: "media_label_video")
+        }
+        let place = String(localized: "media_album_counter_format", indexPath.item + 1, items.count)
+        cell.accessibilityLabel = [kind, place].joined(separator: SpokenJoin.current.parts)
+        cell.accessibilityCustomActions = moveActions(at: indexPath.item)
         switch item {
             case .image(let image, _):
                 cell.imageView.image = image
@@ -1050,14 +1309,18 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
 /// KHANDAQ (task 14): the counter over the preview, its words clear of its rounded ends.
 private final class MediaSendCounterLabel: UILabel {
     private static let inset: CGFloat = 10
+    /// Over and under words that may take more lines; one line stands as it always did.
+    private static let lineInset: CGFloat = 2
 
     override func textRect(forBounds bounds: CGRect, limitedToNumberOfLines numberOfLines: Int) -> CGRect {
-        let text = super.textRect(forBounds: bounds.insetBy(dx: Self.inset, dy: 0), limitedToNumberOfLines: numberOfLines)
-        return text.insetBy(dx: -Self.inset, dy: 0)
+        let dy = numberOfLines == 1 ? 0 : Self.lineInset
+        let text = super.textRect(forBounds: bounds.insetBy(dx: Self.inset, dy: dy),
+                                  limitedToNumberOfLines: numberOfLines)
+        return text.insetBy(dx: -Self.inset, dy: -dy)
     }
 
     override func drawText(in rect: CGRect) {
-        super.drawText(in: rect.insetBy(dx: Self.inset, dy: 0))
+        super.drawText(in: rect.insetBy(dx: Self.inset, dy: numberOfLines == 1 ? 0 : Self.lineInset))
     }
 }
 
@@ -1070,6 +1333,10 @@ private final class MediaSendStripCell: UICollectionViewCell {
     var isCurrent = false {
         didSet {
             contentView.layer.borderWidth = isCurrent ? KQStroke.rule : 0
+            // KHANDAQ (accessibility A-14): the thumbnail of the item on screen, which its ring shows, is
+            // selected to VoiceOver too.
+            accessibilityTraits = isCurrent
+                ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         }
     }
 
@@ -1238,6 +1505,9 @@ final class MediaMarkupEditor: NSObject {
     let fileURL: URL
     /// Called when QuickLook has closed and the folder is gone.
     var onFinished: (() -> Void)?
+    /// KHANDAQ (accessibility, as Android's markup that failed): called on the main queue for an edit QuickLook saved
+    /// that could not be read, which is lost.
+    var onFailed: (() -> Void)?
 
     private let directory: URL
     private let onEdited: (UIImage) -> Void
@@ -1280,6 +1550,15 @@ final class MediaMarkupEditor: NSObject {
     /// The edit at `url`, read at once: QuickLook may remove a copy as soon as its call returns.
     private func takeEdit(at url: URL) {
         guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else {
+            let failed = onFailed
+            if Thread.isMainThread {
+                failed?()
+            }
+            else {
+                DispatchQueue.main.async {
+                    failed?()
+                }
+            }
             return
         }
         if Thread.isMainThread {

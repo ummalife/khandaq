@@ -510,6 +510,7 @@
 "media_edit_crop" = "Recadrer et pivoter";
 
 "media_edit_markup" = "Dessiner et ajouter du texte";
+"media_send_edit_failed" = "Impossible de modifier la photo";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Retirer";
 
-"media_send_reorder_hint" = "Faites glisser pour changer l’ordre";
+"media_album_move_earlier" = "Déplacer avant";
+"media_album_move_later" = "Déplacer après";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Appel, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "désactivée";
 
 "air_call_switch_camera" = "Changer de caméra";
+"air_call_self_view" = "Votre caméra";
+"air_call_their_view" = "Vidéo de votre interlocuteur";
+"air_call_swap_views" = "Échanger les images";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Partager le profil";

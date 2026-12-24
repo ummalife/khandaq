@@ -421,7 +421,9 @@ private extension ChatAttachmentsController {
             }
             let playing = ChatVoiceMessagePlayer.shared.state(for: id)?.isPlaying ?? false
             row.playButton.isPlaying = playing
-            row.playButton.accessibilityLabel = String(localized: playing ? "air_voice_pause" : "air_voice_listen")
+            // KHANDAQ (APP-13 i4): said again under VoiceOver's focus, as in the conversation.
+            ChatVoiceMessageView.relabel(row.playButton,
+                                         String(localized: playing ? "air_voice_pause" : "air_voice_listen"))
         }
     }
 }

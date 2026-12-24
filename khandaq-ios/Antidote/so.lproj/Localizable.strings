@@ -510,6 +510,7 @@
 "media_edit_crop" = "Jar oo leexi";
 
 "media_edit_markup" = "Sawir oo ku dar qoraal";
+"media_send_edit_failed" = "Sawirka wax lagama beddeli karin";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Ka saar";
 
-"media_send_reorder_hint" = "Jiid si aad u beddesho kala horreynta";
+"media_album_move_earlier" = "U wareeji meel hore";
+"media_album_move_later" = "U wareeji meel dambe";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Wicitaan, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "dansan";
 
 "air_call_switch_camera" = "Beddel kamarada";
+"air_call_self_view" = "Kamaradaada";
+"air_call_their_view" = "Muuqaalka qofka kale";
+"air_call_swap_views" = "Isku beddel sawirrada";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "La wadaag profile-ka";

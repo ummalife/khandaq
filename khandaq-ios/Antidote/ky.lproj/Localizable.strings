@@ -510,6 +510,7 @@
 "media_edit_crop" = "Кесүү жана буруу";
 
 "media_edit_markup" = "Сүрөт тартуу жана текст кошуу";
+"media_send_edit_failed" = "Сүрөттү түзөтүү мүмкүн болгон жок";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -542,7 +543,8 @@
 
 "media_send_remove" = "Алып салуу";
 
-"media_send_reorder_hint" = "Тартибин өзгөртүү үчүн сүйрөңүз";
+"media_album_move_earlier" = "Мурунку орунга жылдыруу";
+"media_album_move_later" = "Кийинки орунга жылдыруу";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
@@ -2246,6 +2248,8 @@
 
 "air_spoken_sentences_format" = "%1$@. %2$@";
 
+"air_failure_line_format" = "%1$@. %2$@";
+
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
 "air_call_entry_format" = "Чалуу, %@";
 
@@ -2333,6 +2337,9 @@
 "air_call_camera_off" = "өчүк";
 
 "air_call_switch_camera" = "Камераны алмаштыруу";
+"air_call_self_view" = "Сиздин камера";
+"air_call_their_view" = "Анын видеосу";
+"air_call_swap_views" = "Сүрөттөрдүн ордун алмаштыруу";
 
 /* Redesign stage 3, E17: You */
 "air_you_share" = "Профиль менен бөлүшүү";

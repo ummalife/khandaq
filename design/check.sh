@@ -101,6 +101,10 @@ python3 -I -W error "$ROOT/scripts/check-windows-paths.py" --self-test
 # app joins them with a comma, a colon or a full stop written in the code; and the gate's own cases.
 python3 -I "$ROOT/scripts/check-ios-spoken-joins.py"
 python3 -I -W error "$ROOT/scripts/check-ios-spoken-joins.py" --self-test
+# Every announcement of the iOS app (APP-13, docs/SPOKEN.md section 6): on the list, by its file, type and function,
+# with what it does under a lock (docs/DESIGN-spaces.md 7.1); and the gate's own cases.
+python3 -I "$ROOT/scripts/check-ios-announcements.py"
+python3 -I -W error "$ROOT/scripts/check-ios-announcements.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"

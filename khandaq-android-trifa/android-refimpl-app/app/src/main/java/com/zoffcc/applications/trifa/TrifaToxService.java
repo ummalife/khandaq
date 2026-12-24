@@ -1056,6 +1056,9 @@ public class TrifaToxService extends Service
                 MessageListActivity.migrate_old_dates_once();
                 // KHANDAQ (ANR, 16.12.2026): and its stored push token, so that no screen has to read it.
                 HelperRelay.read_own_push_token();
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): and the tails of files the
+                // last one kept, to draw them and for offers of ours (BeginTail), as on iOS.
+                BeginTail.forgetAll();
                 // KHANDAQ (ANR, 16.12.2026): and the photos found for its rows (PeerPhotos).
                 PeerPhotos.forgetAll();
                 // KHANDAQ (inbox #81): and the contacts behind the members of its groups, with their photos.

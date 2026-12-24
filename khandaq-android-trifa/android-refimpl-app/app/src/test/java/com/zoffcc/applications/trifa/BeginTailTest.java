@@ -68,7 +68,7 @@ public class BeginTailTest
     @After
     public void forget()
     {
-        BeginTail.clear();
+        BeginTail.forgetAll();
     }
 
     private static byte[] hex(final JsonElement value)

@@ -106,7 +106,8 @@ public class GroupFileTailBookTest
     private final List<GroupMessage> redraws = new ArrayList<>();
     private final Map<String, byte[]> known = new HashMap<>();
     private final Map<String, String> served = new TreeMap<>();
-    private int nextFile = 1;
+    /** The files of every test have ids of their own: what one test keeps for its run never answers another. */
+    private static int nextFile = 1;
 
     @Before
     public void setUp()
@@ -115,7 +116,7 @@ public class GroupFileTailBookTest
         db = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "main.db"), null);
         OrmaDatabase.sqldb = SqliteJdbcForTest.forSteps(db, writes::add);
         AppSchemaForTest.create(db, AppSchemaForTest.version());
-        BeginTail.clear();
+        BeginTail.forgetAll();
     }
 
     @After
@@ -124,7 +125,7 @@ public class GroupFileTailBookTest
         OrmaDatabase.sqldb = savedConnection;
         GroupFileSignature.useForTest(null, null, null, null);
         GroupFileTails.useForTest(null);
-        BeginTail.clear();
+        BeginTail.forgetAll();
         if (db != null)
         {
             db.close();
@@ -478,8 +479,8 @@ public class GroupFileTailBookTest
         GroupFileTailBook.keep(sameId, another);
         assertEquals(800, BeginTail.drawn(sameId.msg_id_hash, sameId.file_tail_sha256).width);
         assertEquals(1200, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
-        // A new run (clear) keeps none of them.
-        BeginTail.clear();
+        // A new session keeps none of them.
+        BeginTail.forgetAll();
         assertNull(BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256));
         assertNull(BeginTail.theirs(row.msg_id_hash));
     }
@@ -558,6 +559,39 @@ public class GroupFileTailBookTest
 
         m.file_tail_sha256 = hex(sha256(PHOTO_TAIL));
         assertNull(boxPoster(context, row, preview, m));
+    }
+
+    /**
+     * As on iOS (OCTBeginTail forgetAll): a new session, after a profile switch or a restart of the service in this
+     * process, forgets every tail the last one kept, to draw it or for an offer of ours.
+     */
+    @Test
+    public void a_new_session_forgets_every_tail_the_last_one_kept()
+    {
+        final String id = "7C".repeat(32);
+        final String hash = hex(sha256(PHOTO_TAIL));
+        final byte[] beginPkt = begin(NgcHskStore.fromHex(id), FILE_TS, utf8("photo.jpg"), 5_000_000L, PHOTO_TAIL);
+        BeginTail.keep(id, BeginTail.of(beginPkt, beginPkt.length));
+        BeginTail.keepOurs(id, PHOTO_TAIL);
+        BeginTail.keepSigned(id, hash, BeginTail.ofRecord(NgcHskStore.fromHex(id), utf8("photo.jpg"), PHOTO_TAIL));
+        assertNotNull(BeginTail.theirs(id));
+        assertNotNull(BeginTail.ours(id));
+        assertNotNull(BeginTail.drawn(id, hash));
+
+        BeginTail.forgetAll();
+        assertNull(BeginTail.theirs(id));
+        assertNull(BeginTail.ours(id));
+        assertNull(BeginTail.drawn(id, hash));
+        assertNull(BeginTail.drawn(id, null));
+    }
+
+    /** Where the service starts a session: before it is numbered and tox counts as started. */
+    @Test
+    public void a_session_forgets_them_where_the_service_starts_it()
+    {
+        assertInOrder(bare(read(JAVA + "TrifaToxService.java")), "NgcHistoryServeLedger.reset();",
+                      "HelperRelay.read_own_push_token();BeginTail.forgetAll();PeerPhotos.forgetAll();",
+                      "tox_session_number.incrementAndGet();", "is_tox_started=true;");
     }
 
     /** The places that keep, drop and read a row's tail. */

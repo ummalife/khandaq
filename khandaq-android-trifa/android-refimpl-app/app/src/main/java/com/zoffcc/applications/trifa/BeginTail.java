@@ -375,7 +375,13 @@ final class BeginTail
         }
     }
 
-    static void clear()
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a new session, after a profile switch or
+     * a restart of the service in this process, forgets every tail the last one kept, theirs, ours and those of rows
+     * that keep a signature, as on iOS (OCTBeginTail forgetAll): no tail of another profile's file is drawn here, and
+     * one of ours is made again from its file when it is offered.
+     */
+    static void forgetAll()
     {
         synchronized (THEIRS)
         {

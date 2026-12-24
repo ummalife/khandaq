@@ -983,10 +983,12 @@ final class ForwardVectorsTests: XCTestCase {
             realm.add(message)
         }
         try realm.commitWriteTransaction()
-        let messages = objects.messages().sortedResultsUsingProperty("dateInterval", ascending: false)
-        // Newest first: the plain text, the line, the photo.
-        XCTAssertEqual(messages.object(at: 1)?.uniqueIdentifier, line.uniqueIdentifier)
-        XCTAssertEqual(notifications.passAlbumGate(rows: [0, 1, 2], of: messages), [1],
+        // Newest first, as a change hands them over (NotificationCoordinator.newestFirst): the plain text, the line,
+        // the photo.
+        let inserted = [photo, line, plain]
+        let newestFirst = NotificationCoordinator.newestFirst(inserted.map { $0.dateInterval }).map { inserted[$0] }
+        XCTAssertEqual(newestFirst[1].uniqueIdentifier, line.uniqueIdentifier)
+        XCTAssertEqual(notifications.passAlbumGate(newestFirst), [1],
                        "the line alerts, the photo does not, or the plain text is kept silent")
     }
 

@@ -330,28 +330,31 @@ class AirNetworkTests: XCTestCase {
         XCTAssertTrue(NotificationFreshness.isPastEntryGrace(becameActive: becameActive, now: becameActive.addingTimeInterval(3)))
     }
 
-    /// KHANDAQ (notification parity, 2026-11-20): Realm hands the rows written together over in one change, newest first.
-    /// The newest one the filter passes notifies, not the newest of all alone: a 1:1 message under a muted Community
-    /// one, a synced row, a notice or our own message. One at most, and never a row under one stored before.
+    /// KHANDAQ (notification parity, 2026-11-20): Realm hands the rows written together over in one change. The newest
+    /// new one the filter passes notifies, not the newest of all alone: a 1:1 message under a muted Community one, a
+    /// synced row, a notice or our own message. One at most, and never a row older than the newest known before the
+    /// change (task 48: NotificationCoordinator.freshRows, the first of them the filter passes, as the app takes it).
     func testAChangeNotifiesTheNewestInsertedRowTheFilterPasses() {
-        func pick(_ insertions: [Int], passing: Set<Int>) -> Int? {
-            return NotificationCoordinator.indexToNotify(insertions: insertions, notifies: { passing.contains($0) })
+        let known: TimeInterval = 1_000
+        func pick(_ dates: [TimeInterval], passing: Set<Int>) -> Int? {
+            return NotificationCoordinator.freshRows(dates: dates, after: known).first { passing.contains($0) }
         }
 
-        XCTAssertEqual(pick([0], passing: [0]), 0, "one new message, as before")
-        XCTAssertEqual(pick([0, 1], passing: [1]), 1, "the 1:1 message under a muted Community one")
-        XCTAssertEqual(pick([0, 1, 2], passing: [1, 2]), 1, "one band for the change, the newest")
-        XCTAssertEqual(pick([2, 0, 1], passing: [2]), 2, "in whatever order the change lists them")
-        XCTAssertNil(pick([0, 1], passing: []), "nothing in it notifies")
+        XCTAssertEqual(pick([1_001], passing: [0]), 0, "one new message, as before")
+        XCTAssertEqual(pick([1_002, 1_001], passing: [1]), 1, "the 1:1 message under a muted Community one")
+        XCTAssertEqual(pick([1_003, 1_002, 1_001], passing: [1, 2]), 1, "one band for the change, the newest")
+        XCTAssertEqual(pick([1_001, 1_003, 1_002], passing: [0, 2]), 2, "in whatever order the change lists them")
+        XCTAssertNil(pick([1_002, 1_001], passing: []), "nothing in it notifies")
         XCTAssertNil(pick([], passing: [0]))
-        XCTAssertNil(pick([1, 2], passing: [1, 2]), "under the newest row, stored before: a synced row with its old date")
-        XCTAssertNil(pick([0, 2], passing: [2]), "row 1 was stored before")
+        XCTAssertNil(pick([999, 998], passing: [0, 1]), "older than the newest known: a synced row with its old date")
+        XCTAssertNil(pick([1_002, 999], passing: [1]), "row 1 is older than the newest known")
+        XCTAssertNil(pick([known], passing: [0]), "a row of the date of the newest known is not newer than it")
 
         var asked: [Int] = []
-        let picked = NotificationCoordinator.indexToNotify(insertions: [0, 1, 2, 3], notifies: { row in
+        let picked = NotificationCoordinator.freshRows(dates: [1_004, 1_003, 1_002, 1_001], after: known).first { row in
             asked.append(row)
             return row >= 1
-        })
+        }
         XCTAssertEqual(picked, 1)
         XCTAssertEqual(asked, [0, 1], "the rows under the one that notifies are not even looked at")
     }

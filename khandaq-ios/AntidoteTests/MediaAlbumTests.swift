@@ -372,10 +372,14 @@ final class MediaAlbumNotificationTests: XCTestCase {
         XCTAssertTrue(gate.file(chat: chat, author: "AA", id: plan.itemIds[1], nowMs: t0 + MediaAlbumAlertGate.forgetMs + 1).alerts)
     }
 
-    func testTheNewRowsOfAChangeAreThoseOverEverythingStoredBefore() {
-        XCTAssertEqual(NotificationCoordinator.newRows(insertions: [2, 0, 1, 5]), [0, 1, 2])
-        XCTAssertEqual(NotificationCoordinator.newRows(insertions: [1, 2]), [])
-        XCTAssertEqual(NotificationCoordinator.newRows(insertions: []), [])
+    /// The new rows of a change (task 48): those dated after the newest message known before it, newest first; on a tie
+    /// the one the change lists first.
+    func testTheNewRowsOfAChangeAreThoseNewerThanEverythingKnownBefore() {
+        XCTAssertEqual(NotificationCoordinator.freshRows(dates: [102, 104, 103, 99], after: 100), [1, 2, 0])
+        XCTAssertEqual(NotificationCoordinator.freshRows(dates: [99, 100], after: 100), [])
+        XCTAssertEqual(NotificationCoordinator.freshRows(dates: [], after: 100), [])
+        XCTAssertEqual(NotificationCoordinator.freshRows(dates: [101, 102, 101], after: 100), [1, 0, 2])
+        XCTAssertEqual(NotificationCoordinator.newestFirst([99, 104, 99]), [1, 0, 2])
     }
 
     func testOnlyItem0OfAnAlbumWakes() throws {

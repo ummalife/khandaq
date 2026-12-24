@@ -46,9 +46,9 @@ enum NotificationFreshness {
     /// arriving while the app is already open, past this short grace window, rings normally.
     static let entryGrace: TimeInterval = 3
 
-    /// KHANDAQ (#H3): the sound is gated only on "inserted at index 0 of the global dateInterval-DESC
-    /// list", so a 1:1 message that was offline-QUEUED and flushed on reconnect (old send time, stored
-    /// now) inserted at 0 and rang with no visible new message ("звук на входе, а сообщений нет"). A
+    /// KHANDAQ (#H3): a row new to the messages (NotificationCoordinator.freshRows: dated after every one
+    /// known) is not enough for the sound: a 1:1 message offline-QUEUED and flushed on reconnect (old
+    /// send time, stored now) is new and rang with no visible new message ("a sound on entry, no messages"). A
     /// genuinely-live message has tssent ≈ now; a flushed/backfilled one has an old tssent. 45s absorbs
     /// sender clock skew. Non-msgv3 peers have tssent==0 (can't be offline-queued) and ring normally.
     static let lateDelivery: TimeInterval = 45
@@ -168,6 +168,8 @@ class NotificationCoordinator: NSObject {
     /// KHANDAQ (GRP-08): how many private messages of its members a group holds unread
     /// (OCTSubmanagerGroups.totalUnreadPrivateMessageCount), for the app icon's badge.
     var groupPrivateUnread: ((OCTChat) -> Int)?
+    /// KHANDAQ (task 48): what the coordinator made of each change of the messages, for the tests (MessagesHeard).
+    var messagesHeard: ((MessagesHeard) -> Void)?
 
     fileprivate let theme: Theme
     fileprivate let userDefaults = UserDefaultsManager()
@@ -177,6 +179,9 @@ class NotificationCoordinator: NSObject {
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
 
     fileprivate var messagesToken: RLMNotificationToken?
+    /// KHANDAQ (task 48): the newest date of a message the coordinator knows (dateInterval): the moment it began to
+    /// listen, then the newest row a change inserted. A row a change inserts after it is new (freshRows).
+    fileprivate var newestKnown: TimeInterval = 0
     fileprivate var chats: Results<OCTChat>
     fileprivate var chatsToken: RLMNotificationToken?
     fileprivate var requests: Results<OCTFriendRequest>
@@ -548,37 +553,22 @@ extension NotificationCoordinator {
         return KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat?.groupName) ?? String(localized: "group_chat_default_title")
     }
 
-    /// KHANDAQ (notification parity, 2026-11-20): which inserted row of the messages, newest first, a change notifies.
-    /// Realm hands the rows written together over in one change, and the newest alone was looked at: a muted
-    /// Community message, a synced row, a notice or our own message on top kept the message under it, a 1:1 one too,
-    /// from notifying. Now it is the newest that `notifies` passes, of the rows inserted above everything stored
-    /// before (an insert below a stored row, a synced one with its old date, is not new, as before); one at most, as
-    /// before, so a change never sets off a run of bands.
-    static func indexToNotify(insertions: [Int], notifies: (Int) -> Bool) -> Int? {
-        var expected = 0
-        for index in insertions.sorted() {
-            guard index == expected else {
-                break
-            }
-            if notifies(index) {
-                return index
-            }
-            expected += 1
-        }
-        return nil
+    /// KHANDAQ (task 48): the rows a change of the messages inserted, by their dates (dateInterval), newest first; on a
+    /// tie the one the change lists first, as Realm's sort keeps the order of the table. Places in `dates`.
+    static func newestFirst(_ dates: [TimeInterval]) -> [Int] {
+        return dates.indices.sorted { dates[$0] != dates[$1] ? dates[$0] > dates[$1] : $0 < $1 }
     }
 
-    /// KHANDAQ (media albums): the rows of a change that are new, as indexToNotify takes them: those inserted above
-    /// everything stored before.
-    static func newRows(insertions: [Int]) -> [Int] {
-        var rows = [Int]()
-        for index in insertions.sorted() {
-            guard index == rows.count else {
-                break
-            }
-            rows.append(index)
-        }
-        return rows
+    /// KHANDAQ (notification parity, 2026-11-20; task 48): the rows of a change that are new, newest first: those dated
+    /// after `newest`, the newest date of a message known before the change. A row of an older date, a synced one or
+    /// one restored, is not new, as before; a live row is dated when it came. Realm hands the rows written together
+    /// over in one change, and the newest alone was looked at: a muted Community message, a synced row, a notice or our
+    /// own message on top kept the message under it, a 1:1 one too, from notifying. Now it is the first of these that
+    /// the filter passes (first(where:)), one at most, so a change never sets off a run of bands. They were the rows
+    /// inserted above everything stored before in every message sorted by date, which sorted the whole history again
+    /// at each write and kept the date of every message decrypted (task 48).
+    static func freshRows(dates: [TimeInterval], after newest: TimeInterval) -> [Int] {
+        return newestFirst(dates).filter { dates[$0] > newest }
     }
 
     /// KHANDAQ (0.2.69, group message wakes): the event a group message wake names in `khq_ev`: a text by its message
@@ -653,53 +643,36 @@ extension NotificationCoordinator {
 
 private extension NotificationCoordinator {
     func addNotificationBlocks() {
-        let messages = submanagerObjects.messages().sortedResultsUsingProperty("dateInterval", ascending: false)
-        messagesToken = messages.addNotificationBlock { [weak self] change in
-            guard let self = self else {
-                return
-            }
-
-            switch change {
-                case .initial:
-                    break
-                case .update(let messages, _, let insertions, _):
-                    guard let messages = messages else {
-                        break
-                    }
-                    // KHANDAQ (task 10, power P1): a push wake on now hears of every message written, synced rows
-                    // with their old dates included, to tell when its sender's message is in and when all is quiet.
-                    if PushWakeWatch.isOn {
-                        for row in insertions {
-                            if let message = messages.object(at: row) {
-                                PushWakeWatch.noteInserted(message)
-                            }
-                        }
-                    }
-                    // KHANDAQ (task 10, power P3): something new of ours starts the retries' backoff over.
-                    if insertions.contains(where: { messages.object(at: $0)?.isOutgoing() == true }) {
-                        MessageDeliveryWatchdog.shared.noteOutgoing()
-                    }
-                    // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so
-                    // that an album alerts once, for its first row to come.
-                    let silent = self.passAlbumGate(rows: NotificationCoordinator.newRows(insertions: insertions), of: messages)
-                    // KHANDAQ (notification parity, 2026-11-20): not only the newest row of the change (indexToNotify).
-                    let picked = NotificationCoordinator.indexToNotify(insertions: insertions) { row in
-                        return messages.object(at: row).map { !silent.contains(row) && self.shouldEnqueueMessage($0) } ?? false
-                    }
-                    if let row = picked, let message = messages.object(at: row) {
-                        self.enqueueNotification(.newMessage(message))
-                    }
-                    // KHANDAQ (sounds, 29.11.2026): the chat open on screen notifies nothing (shouldEnqueueMessage)
-                    // and rings message_in, for the newest message of the change that rings at all.
-                    let inOpenChat = NotificationCoordinator.indexToNotify(insertions: insertions) { row in
-                        return messages.object(at: row).map { !silent.contains(row) && self.ringsInOpenChat($0) } ?? false
-                    }
-                    if let row = inOpenChat, let message = messages.object(at: row) {
-                        self.playChatSound(of: .newMessage(message))
-                    }
-                case .error(let error):
+        // KHANDAQ (task 48): every message, unsorted, of which a change gives the rows it inserted, read in Realm's
+        // own call, where their places are those of the change. Sorted by date, the results sorted the whole history
+        // again at each write on Realm's thread, which every write of the main thread waited for, and again on the
+        // main thread when read a turn later, the profile moved on, their places then another row's; and they kept
+        // the date of every message decrypted while the profile was open. Only a change that inserts or deletes rows,
+        // or changes a date, calls here.
+        newestKnown = Date().timeIntervalSince1970
+        if let messages = submanagerObjects.objects(for: .messageAbstract, predicate: nil) {
+            messagesToken = messages.addNotificationBlock({ [weak self] results, change, error in
+                if let error = error {
                     os_log("NotificationCoordinator:messages:realm:error:%{public}@", String(describing: error))
-            }
+                    return
+                }
+                guard let self = self, let results = results, let change = change, !change.insertions.isEmpty else {
+                    return
+                }
+                var rows: [OCTMessageAbstract] = []
+                for place in change.insertions where place.uintValue < results.count {
+                    if let message = results.object(at: place.uintValue) as? OCTMessageAbstract,
+                       !message.isInvalidated {
+                        rows.append(message)
+                    }
+                }
+                let taken = self.take(inserted: rows)
+                // On a turn of its own, as the changes of the messages always came (Results.addNotificationBlock):
+                // Realm may call this inside a write of objcTox.
+                DispatchQueue.main.async { [weak self] in
+                    self?.hear(inserted: taken.inserted, fresh: taken.fresh)
+                }
+            }, keyPaths: ["dateInterval"])
         }
 
         chatsToken = chats.addNotificationBlock { [weak self] change in
@@ -746,6 +719,54 @@ private extension NotificationCoordinator {
                     os_log("NotificationCoordinator:requests:realm:error:%{public}@", String(describing: error))
             }
         }
+    }
+
+    /// KHANDAQ (task 48): the rows a change of the messages inserted, newest first, and the new ones of them
+    /// (freshRows); the newest date known moves on to the newest of them. In Realm's call, at the version of the
+    /// change.
+    func take(inserted rows: [OCTMessageAbstract]) -> (inserted: [OCTMessageAbstract], fresh: [OCTMessageAbstract]) {
+        let dates = rows.map { $0.dateInterval }
+        let fresh = NotificationCoordinator.freshRows(dates: dates, after: newestKnown)
+        if let newest = dates.max(), newest > newestKnown {
+            newestKnown = newest
+        }
+        return (NotificationCoordinator.newestFirst(dates).map { rows[$0] }, fresh.map { rows[$0] })
+    }
+
+    /// KHANDAQ (task 48): what a change of the messages inserted, `inserted` and the new rows of it `fresh`, newest
+    /// first, on a turn of its own: those a row deleted since has let go of left out.
+    func hear(inserted: [OCTMessageAbstract], fresh: [OCTMessageAbstract]) {
+        let inserted = inserted.filter { !$0.isInvalidated }
+        let fresh = fresh.filter { !$0.isInvalidated }
+        // KHANDAQ (task 10, power P1): a push wake on now hears of every message written, synced rows with their old
+        // dates included, to tell when its sender's message is in and when all is quiet.
+        if PushWakeWatch.isOn {
+            for message in inserted {
+                PushWakeWatch.noteInserted(message)
+            }
+        }
+        // KHANDAQ (task 10, power P3): something new of ours starts the retries' backoff over.
+        let anyOutgoing = inserted.contains { $0.isOutgoing() }
+        if anyOutgoing {
+            MessageDeliveryWatchdog.shared.noteOutgoing()
+        }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so that an
+        // album alerts once, for its first row to come.
+        let silent = passAlbumGate(fresh)
+        let passing = fresh.indices.filter { !silent.contains($0) }.map { fresh[$0] }
+        // KHANDAQ (notification parity, 2026-11-20): not only the newest row of the change (freshRows).
+        let notified = passing.first { shouldEnqueueMessage($0) }
+        if let message = notified {
+            enqueueNotification(.newMessage(message))
+        }
+        // KHANDAQ (sounds, 29.11.2026): the chat open on screen notifies nothing (shouldEnqueueMessage) and rings
+        // message_in, for the newest message of the change that rings at all.
+        let rung = passing.first { ringsInOpenChat($0) }
+        if let message = rung {
+            playChatSound(of: .newMessage(message))
+        }
+        messagesHeard?(MessagesHeard(inserted: inserted, fresh: fresh, anyOutgoing: anyOutgoing, notified: notified,
+                                     rung: rung))
     }
 
     /// KHANDAQ (sounds, 29.11.2026): what decides the sound of `notification` now (ChatSoundPolicy). Incoming
@@ -806,14 +827,30 @@ private extension NotificationCoordinator {
 
 // KHANDAQ (15.12.2026): what a change of the messages passes, which the tests take as the app does.
 extension NotificationCoordinator {
-    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.6 and 5.6): the new `rows` (newest first) of an album move, and
-    /// those of someone else pass the album gate, oldest first, then the gate of the line of a forwarded file
-    /// (docs/DESIGN-forward-multi.md 5.1); the rows they keep silent come back.
-    func passAlbumGate(rows: [Int], of messages: Results<OCTMessageAbstract>) -> Set<Int> {
+    /// KHANDAQ (task 48): what the coordinator made of a change of the messages (messagesHeard).
+    struct MessagesHeard {
+        /// Every row the change inserted, newest first: a push wake hears of them all.
+        let inserted: [OCTMessageAbstract]
+        /// Those of them newer than every message known before the change, newest first (freshRows).
+        let fresh: [OCTMessageAbstract]
+        /// Whether one of them all is ours: the retries of the delivery watchdog start over.
+        let anyOutgoing: Bool
+        /// The row a notification or a band tells of, nil for none.
+        let notified: OCTMessageAbstract?
+        /// The row that rings in the chat open on screen, nil for none.
+        let rung: OCTMessageAbstract?
+    }
+
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.6 and 5.6): the new rows of a change, `newestFirst`: those of an
+    /// album move, and those of someone else pass the album gate, oldest first, then the gate of the line of a
+    /// forwarded file (docs/DESIGN-forward-multi.md 5.1); the places in `newestFirst` of the rows they keep silent come
+    /// back.
+    func passAlbumGate(_ newestFirst: [OCTMessageAbstract]) -> Set<Int> {
         var silent = Set<Int>()
         let nowMs = MediaAlbumMotion.shared.now()
-        for row in rows.reversed() {
-            guard let message = messages.object(at: row), !message.isInvalidated else {
+        for row in newestFirst.indices.reversed() {
+            let message = newestFirst[row]
+            guard !message.isInvalidated else {
                 continue
             }
             let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat

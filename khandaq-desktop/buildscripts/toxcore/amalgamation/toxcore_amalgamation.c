@@ -22974,11 +22974,28 @@ static void dht_save_gather(const DHT *dht, dht_gather_cb *callback, void *userd
     }
 }
 
+/* KHANDAQ (DHT save): dht_load passes the nodes section to unpack_nodes, which takes its length as a uint16_t, so a
+ * section of more than UINT16_MAX bytes loads none of its nodes or only some. dht_size and dht_save call this for each
+ * node in the order of dht_save_gather and leave out a node that would make the section longer, so both keep the same
+ * nodes and the next start reads them all. */
+non_null()
+static bool dht_save_node_fits(uint32_t *packed_size, const IP_Port *ipport)
+{
+    const int node_size = packed_node_size(ipport->ip.family);
+
+    if (node_size <= 0 || *packed_size + (uint32_t)node_size > UINT16_MAX) {
+        return false;
+    }
+
+    *packed_size += (uint32_t)node_size;
+    return true;
+}
+
 non_null(1, 2) nullable(3)
 static void cb_dht_save_size_only(const uint8_t *public_key, const IP_Port *ipport, void *userdata)
 {
     uint32_t *packed_size = (uint32_t *)userdata;
-    *packed_size += packed_node_size(ipport->ip.family);
+    dht_save_node_fits(packed_size, ipport);
 }
 
 /** Get the size of the DHT (for saving). */
@@ -22997,12 +23014,17 @@ uint32_t dht_size(const DHT *dht)
 struct DHT_Save_Gather_Data {
     Node_format *clients;
     uint32_t clients_num;
+    uint32_t packed_size;
 };
 
 non_null(1, 2) nullable(3)
 static void cb_dht_save(const uint8_t *public_key, const IP_Port *ipport, void *userdata)
 {
     struct DHT_Save_Gather_Data *cb_ctx = (struct DHT_Save_Gather_Data *)userdata;
+
+    if (!dht_save_node_fits(&cb_ctx->packed_size, ipport)) {
+        return;
+    }
 
     memcpy(cb_ctx->clients[cb_ctx->clients_num].public_key, public_key, CRYPTO_PUBLIC_KEY_SIZE);
     cb_ctx->clients[cb_ctx->clients_num].ip_port = *ipport;
@@ -23027,7 +23049,7 @@ void dht_save(const DHT *dht, uint8_t *data)
         return;
     }
 
-    struct DHT_Save_Gather_Data cb_ctx = {clients, 0};
+    struct DHT_Save_Gather_Data cb_ctx = {clients, 0, 0};
     dht_save_gather(dht, cb_dht_save, &cb_ctx);
 
     /* KHANDAQ (DHT save): pack_nodes takes the room it may fill as a uint16_t. The room of all the nodes at once,

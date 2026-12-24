@@ -2,18 +2,26 @@
  *
  * A DHT of its own, without UDP and without a tox around it, filled through dht_load and addto_lists as a running one
  * is, saved into a buffer of dht_size bytes with a canary after it, and read back node by node. Every save must hold
- * the bytes dht_size counted, a nodes section of that length, each node once, and leave the canary whole.
+ * the bytes dht_size counted, a nodes section of that length, each node once, and leave the canary whole. And dht_load
+ * passes the nodes section to unpack_nodes, which takes its length as a uint16_t, so a section of more than 65535 bytes
+ * loads none of its nodes or only some: most, edge and edge+1 load their save into a new DHT, which must save the same
+ * bytes again.
  *   once:   nodes in the close list and in the lists of both fake friends, and loaded nodes that repeat them and each
  *           other, are saved once each: the close list first, then the loaded nodes of their own in their order.
  *   starts: 200 starts that reach only the LAN, each loading the save of the start before and finding the same 7
  *           nodes of the LAN, save those 7 nodes and no more. Before, the first start saved 21 nodes (the close list
  *           and the lists of both fake friends) and each start after it 21 more.
- *   most:   as many loaded nodes as dht_load takes (1680 IPv4 nodes, a section of 65520 bytes: unpack_nodes reads the
- *           length of a section as a uint16_t), the close list full in both families (2048) and the lists of both
- *           fake friends full in both families with nodes the close list has not (32). The save holds
- *           MAX_SAVED_DHT_NODES (2080) nodes, the close list's and the friends'.
+ *   most:   as many loaded nodes as dht_load takes (1680 IPv4 nodes, a section of 65520 bytes), the close list full in
+ *           both families (2048) and the lists of both fake friends full in both families with nodes the close list
+ *           has not (32). The save holds the close list from its bucket 0 as far as a section of 65535 bytes goes: 728
+ *           entries in both families, 1456 nodes in 65520 bytes. Without that bound it held all 2080 nodes in 93600
+ *           bytes, of which dht_load reads 28064 and loads no node.
  *   loaded: a DHT with only those 1680 loaded nodes saves them all, in their order. Before, pack_nodes was given the
  *           room of all of them at once as a uint16_t, which wraps from 1024 nodes on, and cut the save short.
+ *   edge:   loaded nodes that fill a section of exactly 65535 bytes (1666 IPv4 and 11 IPv6 nodes, the last IPv4 one
+ *           after the IPv6 ones) are saved back, all of them.
+ *   edge+1: the same and an IPv6 node in the close list, which comes first. The last IPv6 loaded node no longer fits
+ *           and is left out, the IPv4 one after it still fits, and the section is again of exactly 65535 bytes.
  * Run it with toxcore and the test built with -fsanitize=address. A case named on the command line runs alone.
  */
 
@@ -43,12 +51,21 @@
 
 #define LAN_NODES 7
 #define STARTS 200
-/* The most IPv4 nodes a section that dht_load takes holds: unpack_nodes reads its length as a uint16_t. */
-#define MOST_LOADED ((uint32_t)(UINT16_MAX / PACKED_NODE_SIZE_IP4))
+/* The most bytes of a nodes section that dht_load takes: unpack_nodes reads its length as a uint16_t. */
+#define SECTION_MAX ((uint32_t)UINT16_MAX)
+/* The most IPv4 nodes such a section holds, and the most entries of the close list in both families. */
+#define MOST_LOADED (SECTION_MAX / (uint32_t)PACKED_NODE_SIZE_IP4)
+#define MOST_CLOSE_ENTRIES (SECTION_MAX / (uint32_t)(PACKED_NODE_SIZE_IP4 + PACKED_NODE_SIZE_IP6))
+/* Loaded nodes that fill such a section to its last byte, and the one of them that no longer fits after one more. */
+#define EDGE_IP4 1666
+#define EDGE_IP6 11
+#define EDGE_LOADED (EDGE_IP4 + EDGE_IP6)
+#define EDGE_LAST_IP6 (EDGE_IP4 - 1 + EDGE_IP6 - 1)
 
-/* What the third and fourth bytes of an IPv4 address, or the 12th byte of an IPv6 one, tell of a node of a test. */
+/* The second byte of an IPv4 address, or the 12th byte of an IPv6 one, that tells the list of a node of a test. */
 #define CLOSE_NET 18
 #define FRIEND_NET 19
+#define EDGE_NET 20
 
 typedef struct Env {
     Logger *log;
@@ -244,6 +261,24 @@ static void free_save(Save *save)
     free(save->nodes);
 }
 
+/* The save loaded into a new DHT, which must save the same bytes: dht_load took every node of the section. */
+static void check_loads_back(const Env *env, const Save *save, const char *name)
+{
+    DHT *dht = start_dht(env);
+    ck_assert_msg(dht_load(dht, save->data, save->size) == 0, "%s: a new DHT could not load the save", name);
+
+    Save again = save_of(dht);
+    ck_assert_msg(again.num_nodes == save->num_nodes, "%s: a new DHT loaded %u of the %u nodes of the save", name,
+                  again.num_nodes, save->num_nodes);
+    ck_assert_msg(again.size == save->size && memcmp(again.data, save->data, save->size) == 0,
+                  "%s: a new DHT that loaded the save saves other bytes", name);
+    ck_assert_msg(save->size - SAVE_HEAD <= SECTION_MAX, "%s: the nodes section is %u bytes, more than %u", name,
+                  save->size - SAVE_HEAD, SECTION_MAX);
+
+    free_save(&again);
+    kill_dht(dht);
+}
+
 static void test_each_once(const Env *env)
 {
     DHT *dht = start_dht(env);
@@ -400,11 +435,12 @@ static void test_most(const Env *env)
         }
     }
 
+    /* The close list comes first, from its bucket 0, each entry in both families: the save holds its first
+     * MOST_CLOSE_ENTRIES entries, and the next node would make the section longer than SECTION_MAX bytes. */
     Save save = save_of(dht);
-    ck_assert_msg(save.num_nodes == MAX_SAVED_DHT_NODES, "the save holds %u nodes, expected %d", save.num_nodes,
-                  MAX_SAVED_DHT_NODES);
-
-    const uint32_t close_entries = 2 * LCLIENT_LIST;
+    check_loads_back(env, &save, "most");
+    ck_assert_msg(save.num_nodes == 2 * MOST_CLOSE_ENTRIES, "the save holds %u nodes, expected %u", save.num_nodes,
+                  2 * MOST_CLOSE_ENTRIES);
 
     for (uint32_t i = 0; i < save.num_nodes; ++i) {
         const Node_format *node = &save.nodes[i];
@@ -425,27 +461,22 @@ static void test_most(const Env *env)
             b = ip[15];
         }
 
-        if (i < close_entries) {
-            ck_assert_msg(net == CLOSE_NET, "node %u of the save is not of the close list", i);
-            key_in_bucket(key, self, a, b);
-        } else {
-            ck_assert_msg(net == FRIEND_NET, "node %u of the save is not of a fake friend", i);
-            key_by_friend(key, dht_get_friend_public_key(dht, a), b);
-        }
-
+        ck_assert_msg(net == CLOSE_NET, "node %u of the save is not of the close list", i);
+        ck_assert_msg((uint32_t)a < MOST_CLOSE_ENTRIES / LCLIENT_NODES, "node %u of the save is of bucket %u", i,
+                      (unsigned)a);
+        key_in_bucket(key, self, a, b);
         ck_assert_msg(pk_equal(node->public_key, key), "node %u of the save has another key", i);
     }
 
-    const uint32_t per_family = LCLIENT_LIST + DHT_FAKE_FRIEND_NUMBER * MAX_FRIEND_CLIENTS;
-    ck_assert_msg(save.size == SAVE_HEAD + per_family * (PACKED_NODE_SIZE_IP4 + PACKED_NODE_SIZE_IP6),
+    ck_assert_msg(save.size == SAVE_HEAD + MOST_CLOSE_ENTRIES * (PACKED_NODE_SIZE_IP4 + PACKED_NODE_SIZE_IP6),
                   "the save is %u bytes", save.size);
 
+    printf("most: %u loaded, the close list and both fake friends full: %u nodes saved in %u bytes, loaded back\n",
+           MOST_LOADED, save.num_nodes, save.size);
     free_save(&save);
     kill_dht(dht);
     free(state);
     free(loaded);
-    printf("most: %u loaded, the close list and both fake friends full: %d nodes saved in %u bytes\n", MOST_LOADED,
-           MAX_SAVED_DHT_NODES, (unsigned)(SAVE_HEAD + per_family * (PACKED_NODE_SIZE_IP4 + PACKED_NODE_SIZE_IP6)));
 }
 
 static void test_most_loaded_back(const Env *env)
@@ -476,12 +507,95 @@ static void test_most_loaded_back(const Env *env)
     printf("loaded: %u loaded nodes saved back as they came, %u bytes\n", MOST_LOADED, length);
 }
 
+/* Loaded nodes that fill a section of exactly SECTION_MAX bytes: EDGE_IP4 - 1 IPv4 nodes, the EDGE_IP6 IPv6 ones,
+ * then the last IPv4 one. */
+static void edge_nodes(Node_format *nodes)
+{
+    uint8_t key[CRYPTO_PUBLIC_KEY_SIZE];
+
+    for (uint32_t i = 0; i < EDGE_LOADED; ++i) {
+        key_of(key, 'E', i);
+        const bool ipv6 = i >= EDGE_IP4 - 1 && i < EDGE_IP4 - 1 + EDGE_IP6;
+        nodes[i] = node_of(key, ipv6 ? ipv6_at(EDGE_NET, (uint8_t)(i >> 8), (uint8_t)i)
+                           : ipv4_at(100, 65, (uint8_t)(i >> 8), (uint8_t)i));
+    }
+}
+
+static void test_edge(const Env *env)
+{
+    Node_format *loaded = (Node_format *)calloc(EDGE_LOADED, sizeof(Node_format));
+    ck_assert(loaded != nullptr);
+    edge_nodes(loaded);
+    uint32_t length;
+    uint8_t *state = state_of(env->log, loaded, EDGE_LOADED, &length);
+    ck_assert(length == SAVE_HEAD + SECTION_MAX);
+
+    DHT *dht = start_dht(env);
+    ck_assert_msg(dht_load(dht, state, length) == 0, "the DHT could not load %d nodes", EDGE_LOADED);
+
+    Save save = save_of(dht);
+    check_loads_back(env, &save, "edge");
+    ck_assert_msg(save.num_nodes == EDGE_LOADED, "the save holds %u nodes, expected %d", save.num_nodes, EDGE_LOADED);
+    ck_assert_msg(save.size == length && memcmp(save.data, state, length) == 0, "the save is not the state it loaded");
+
+    printf("edge: %d loaded nodes saved back as they came, a section of %u bytes, loaded back\n", EDGE_LOADED,
+           save.size - SAVE_HEAD);
+    free_save(&save);
+    kill_dht(dht);
+    free(state);
+    free(loaded);
+}
+
+static void test_edge_and_one(const Env *env)
+{
+    Node_format *loaded = (Node_format *)calloc(EDGE_LOADED, sizeof(Node_format));
+    ck_assert(loaded != nullptr);
+    edge_nodes(loaded);
+    uint32_t length;
+    uint8_t *state = state_of(env->log, loaded, EDGE_LOADED, &length);
+
+    DHT *dht = start_dht(env);
+    ck_assert_msg(dht_load(dht, state, length) == 0, "the DHT could not load %d nodes", EDGE_LOADED);
+
+    uint8_t key[CRYPTO_PUBLIC_KEY_SIZE];
+    key_of(key, 'C', 0);
+    const Node_format close_node = node_of(key, ipv6_at(CLOSE_NET, 0, 1));
+    addto_lists(dht, &close_node.ip_port, close_node.public_key);
+
+    Save save = save_of(dht);
+    check_loads_back(env, &save, "edge+1");
+    ck_assert_msg(save.num_nodes == EDGE_LOADED, "the save holds %u nodes, expected %d", save.num_nodes, EDGE_LOADED);
+    ck_assert_msg(save.size == SAVE_HEAD + SECTION_MAX, "the save is %u bytes, expected %u", save.size,
+                  SAVE_HEAD + SECTION_MAX);
+    ck_assert_msg(same_node(&save.nodes[0], &close_node), "the save does not start with the node of the close list");
+
+    uint32_t at = 1;
+
+    for (uint32_t i = 0; i < EDGE_LOADED; ++i) {
+        if (i == EDGE_LAST_IP6) {
+            continue;
+        }
+
+        ck_assert_msg(same_node(&save.nodes[at], &loaded[i]), "node %u of the save is not loaded node %u", at, i);
+        ++at;
+    }
+
+    printf("edge+1: the close list's node, then every loaded node but the last IPv6 one: %u nodes, a section of %u "
+           "bytes, loaded back\n", save.num_nodes, save.size - SAVE_HEAD);
+    free_save(&save);
+    kill_dht(dht);
+    free(state);
+    free(loaded);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
 
     ck_assert(MAX_SAVED_DHT_NODES == 2080);
     ck_assert(MOST_LOADED == 1680);
+    ck_assert(MOST_CLOSE_ENTRIES == 728);
+    ck_assert(EDGE_IP4 * PACKED_NODE_SIZE_IP4 + EDGE_IP6 * PACKED_NODE_SIZE_IP6 == SECTION_MAX);
 
     Env env;
     env.log = logger_new();
@@ -518,7 +632,17 @@ int main(int argc, char **argv)
         ran = true;
     }
 
-    ck_assert_msg(ran, "no case named %s: once, starts, most or loaded", only);
+    if (only == nullptr || strcmp(only, "edge") == 0) {
+        test_edge(&env);
+        ran = true;
+    }
+
+    if (only == nullptr || strcmp(only, "edge+1") == 0) {
+        test_edge_and_one(&env);
+        ran = true;
+    }
+
+    ck_assert_msg(ran, "no case named %s: once, starts, most, loaded, edge or edge+1", only);
 
     kill_networking(env.net);
     mono_time_free(env.mono_time);

@@ -162,9 +162,9 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// served.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivatePacketBlock;
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the peer number of the member whose key is
-/// `publicKeyHex` in the group now, 0 for none: the sender a file that asks its sender alone sends its requests to
-/// (fetchIncomingFileWithGroupNumber:...fromSenderAlone:). Called on the queues that send, never on the main one.
-/// Without it such a file asks nobody.
+/// `publicKeyHex` in the group now, 0 for none: the source a row of the history that keeps its author's signature asks
+/// alone, its author or a member that holds the file (fetchSourcedFileWithGroupNumber:...). Called on the queues that
+/// send, never on the main one. Without it such a file asks nobody.
 @property (atomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber, NSString *publicKeyHex);
 /// KHANDAQ (0.2.60): where a file this device sent the group with `msgIdHex` is on the device, while it may go again;
 /// reply nil when the app keeps no such file. A member that missed chunks of a file of ours asks for them; after a
@@ -281,26 +281,6 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
                                  fileName:(NSString *)fileName
                                  fileSize:(uint64_t)fileSize
                                  msgIdHex:(NSString *)msgIdHex;
-
-/**
- * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): as fetchIncomingFileWithGroupNumber:..., and
- * when `fromSenderAlone` the file asks its sender alone, never the whole group: that REQUEST for the whole file, then
- * those for the chunks it misses, go to the sender's peer now (peerIdForPublicKeyBlock, sendPrivatePacketBlock), and
- * none goes while the sender is not in the group. For a row of the history that keeps its author's signature.
- */
-- (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber
-                       senderPublicKeyHex:(NSString *)senderPublicKeyHex
-                                 fileName:(NSString *)fileName
-                                 fileSize:(uint64_t)fileSize
-                                 msgIdHex:(NSString *)msgIdHex
-                          fromSenderAlone:(BOOL)fromSenderAlone;
-
-/**
- * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the file `msgIdHex` that comes now asks its
- * sender alone for the chunks it misses from now on, as one fetched from its sender alone: for a row of the history that
- * keeps its author's signature, whose transfer its author's BEGIN opened. Nothing when no such file comes. Any thread.
- */
-- (void)askSenderAloneForIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex;
 
 /**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps its author's

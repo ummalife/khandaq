@@ -126,8 +126,7 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, assign) int nackRounds;
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 5): the requests for missing chunks this assembly may send,
 // at most 24 in a window of 10 minutes that starts again at each new chunk (it was 24 in its whole life, so a file of
-// 2 GiB that came for hours ran out of them). Each one goes to the whole group, unless asksSenderAlone. Guarded by the
-// assembly.
+// 2 GiB that came for hours ran out of them). Each one goes to the whole group. Guarded by the assembly.
 @property (nonatomic, strong) OCTLargeFileNackWindow *nackWindow;
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the version of its packets, 2 for a file over 200 MiB; for
 // v2 the SHA-256 of the whole file its BEGIN named (empty while none came, for one a tap fetches); and whether its
@@ -138,10 +137,6 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): opened by a tap (fetchIncomingFileWithGroupNumber:...),
 // not by a BEGIN that came by itself.
 @property (nonatomic, assign) BOOL askedByTap;
-// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): its REQUESTs go to its sender alone, never to the
-// whole group (sendRequestPacket:forAssembly:): a row of the history that keeps its author's signature. Guarded by the
-// assembly.
-@property (nonatomic, assign) BOOL asksSenderAlone;
 // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when the BEGIN that opened it says the file was sent, in seconds
 // since 1970; 0 for none, and for one a tap opened.
 @property (nonatomic, assign) NSTimeInterval sentAt;
@@ -1731,27 +1726,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  fileSize:(uint64_t)fileSize
                                  msgIdHex:(NSString *)msgIdHex
 {
-    [self fetchIncomingFileWithGroupNumber:groupNumber
-                        senderPublicKeyHex:senderPublicKeyHex
-                                  fileName:fileName
-                                  fileSize:fileSize
-                                  msgIdHex:msgIdHex
-                           fromSenderAlone:NO];
-}
-
-- (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber
-                       senderPublicKeyHex:(NSString *)senderPublicKeyHex
-                                 fileName:(NSString *)fileName
-                                 fileSize:(uint64_t)fileSize
-                                 msgIdHex:(NSString *)msgIdHex
-                          fromSenderAlone:(BOOL)fromSenderAlone
-{
     [self fetchFileWithGroupNumber:groupNumber
                 senderPublicKeyHex:senderPublicKeyHex
                           fileName:fileName
                           fileSize:fileSize
                           msgIdHex:msgIdHex
-                   fromSenderAlone:fromSenderAlone
                            sourced:nil];
 }
 
@@ -1777,17 +1756,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                           fileName:fileName
                           fileSize:fileSize
                           msgIdHex:msgIdHex
-                   fromSenderAlone:NO
                            sourced:sourced];
 }
 
-/// The fetch of a file of a member: from the whole group, from its sender alone, or from its sources (`sourced`).
+/// The fetch of a file of a member: from the whole group, or from its sources (`sourced`).
 - (void)fetchFileWithGroupNumber:(uint32_t)groupNumber
               senderPublicKeyHex:(NSString *)senderPublicKeyHex
                         fileName:(NSString *)fileName
                         fileSize:(uint64_t)fileSize
                         msgIdHex:(NSString *)msgIdHex
-                 fromSenderAlone:(BOOL)fromSenderAlone
                          sourced:(nullable OCTNgcSourcedFile *)sourced
 {
     NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
@@ -1844,8 +1821,6 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
         @synchronized (coming) {
             coming.askedByTap = YES;
-            // KHANDAQ (GRP-28, rule 6): the fetch says whom the file asks, one that came already too.
-            coming.asksSenderAlone = fromSenderAlone;
             // A file that came by itself becomes one of its sources: bytes of no source known go, and the source asked
             // binds it with its BEGIN.
             if (sourced && coming.version == kOCTLargeFileVersionV1 && ! coming.sourced) {
@@ -1861,34 +1836,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     });
 }
 
-- (void)askSenderAloneForIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
-{
-    NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
-
-    if (msgId.length != 32) {
-        return;
-    }
-
-    NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
-    OCTNgcIncomingAssembly *coming = nil;
-    @synchronized (self.assemblies) {
-        coming = self.assemblies[assemblyKey];
-    }
-
-    if (! coming) {
-        return;
-    }
-
-    @synchronized (coming) {
-        coming.asksSenderAlone = YES;
-    }
-}
-
 /**
  * KHANDAQ (inbox #106, task 14): asks the group for the whole of the file of `assembly` while nothing of it is here,
  * else for the chunks it misses: a REQUEST of 44 bytes with a count of 0, as Android asks, which every client answers
- * with its BEGIN and every chunk to the member that asked. KHANDAQ (GRP-28): its sender alone, when the file asks so
- * (sendRequestPacket:forAssembly:).
+ * with its BEGIN and every chunk to the member that asked.
  */
 - (void)sendWholeFileRequestForAssembly:(OCTNgcIncomingAssembly *)assembly
 {
@@ -1909,44 +1860,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     [packet appendBytes:&(uint8_t){kOCTNgcPktFileRequest} length:1];
     [self appendMsgId:assembly.msgId toData:packet];
     [self appendU32BE:0 toData:packet];
-    [self sendRequestPacket:packet forAssembly:assembly];
-}
-
-/**
- * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a REQUEST (01 14) of the file of `assembly`
- * goes to the whole group, or to its sender alone when the file asks so: a row of the history that keeps its author's
- * signature asks only its source, never the whole group (#126). Nothing goes while the sender is not in the group: the
- * next round asks again, and the NACK timer gives the file up after a minute of nothing. On sendQueue.
- */
-- (void)sendRequestPacket:(NSData *)packet forAssembly:(OCTNgcIncomingAssembly *)assembly
-{
-    BOOL alone = NO;
-    @synchronized (assembly) {
-        alone = assembly.asksSenderAlone;
-    }
-
-    if (! alone) {
-        [self sendPacket:packet groupNumber:assembly.groupNumber error:nil];
-        return;
-    }
-
-    uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
-    OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivatePacketBlock = self.sendPrivatePacketBlock;
-    NSString *senderPublicKeyHex = assembly.originPublicKeyHex;
-    const uint32_t peerId = (peerIdBlock && senderPublicKeyHex.length > 0)
-                            ? peerIdBlock(assembly.groupNumber, senderPublicKeyHex) : 0;
-    NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
-
-    if (peerId == 0 || ! sendPrivatePacketBlock) {
-        OCTLogInfo(@"NGC group file %@: its sender is not in group %u, nothing asked", OCTNgcShortMsgId(msgIdHex),
-                   assembly.groupNumber);
-        return;
-    }
-
-    NSError *error = nil;
-    if (! sendPrivatePacketBlock(assembly.groupNumber, peerId, packet, &error)) {
-        OCTLogWarn(@"NGC group file %@: its REQUEST did not go to peer %u: %@", OCTNgcShortMsgId(msgIdHex), peerId, error);
-    }
+    [self sendPacket:packet groupNumber:assembly.groupNumber error:nil];
 }
 
 /** KHANDAQ (inbox #106, task 14): nothing of the file under `assemblyKey` is kept, the chunks that came before too. */
@@ -2924,8 +2838,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     [self appendU32BE:count toData:packet];
     [packet appendData:indexData];
 
-    // KHANDAQ (GRP-28): to its sender alone, when the file asks so.
-    [self sendRequestPacket:packet forAssembly:assembly];
+    [self sendPacket:packet groupNumber:assembly.groupNumber error:nil];
 }
 
 - (void)handleIncomingRequestWithGroupNumber:(uint32_t)groupNumber

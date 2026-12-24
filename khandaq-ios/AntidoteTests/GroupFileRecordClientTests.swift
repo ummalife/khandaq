@@ -14,10 +14,11 @@ import XCTest
  of the history or of no file of v1. A file whose id is here gets no second row, and a record that proves its author
  names the row nobody named. The bytes of a 01 03 fill the row, a signed row only with the signed bytes; the author's own
  bytes and BEGIN name a row nobody named, a fetch of ours names none. A file in chunks asks for its bytes by itself, four
- rows of a chat at a time, and loses its signature when its bytes are not the signed ones; a row that keeps its author's
- signature asks the author alone, never the whole group (rule 6). A record of a new member's session is read and waits
- for a tap, at most 64 a session, and the preview of the session fills its row. The members' signing keys are
- CryptoKit's, made for one run.
+ rows of a chat at a time. A row that keeps its author's signature asks its sources one at a time, each alone, never the
+ whole group (rule 6): the member whose record said it holds the file first, then the author; bytes that are not the
+ signed ones go, and the member that sent them is not asked again; with no source in the group the row waits, and a
+ source that comes asks again. A record of a new member's session is read and waits for a tap, at most 64 a session,
+ and the preview of the session fills its row. The members' signing keys are CryptoKit's, made for one run.
  */
 final class GroupFileRecordClientTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -290,52 +291,126 @@ final class GroupFileRecordClientTests: XCTestCase {
     }
 
     /// A file in chunks whose record its author signed asks the author for its bytes by itself, comes from the author's
-    /// peer, and is its row's file. Bytes of another hash drop the signature, and the file stays as it came, the author's;
-    /// the signed ones keep it.
-    func testAFileInChunksWhoseBytesAreNotTheSignedOnesLosesTheSignature() throws {
+    /// peer, and is its row's file with the signature. Bytes of another hash go, as on Android (rule 6): the row keeps
+    /// the signature and no file, the author is not asked for them again, and with no other source in the group the
+    /// file stops. A member whose record then says it holds the file is asked alone for it (02 54), and its bytes, the
+    /// signed ones, are the row's file.
+    func testBytesOfAFileInChunksThatAreNotTheSignedOnesGoAndTheirSourceIsNotAskedAgain() throws {
         let world = try start()
         try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
         downloads(true, in: world)
         let ts = UInt64(Date().timeIntervalSince1970) - 600
         let good = Self.file(0x91, name: "good.jpg", count: Self.chunked)
-        let bad = Self.file(0x92, name: "bad.jpg", count: Self.chunked)
-        for file in [good, bad] {
-            serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
-        }
+        let wronged = Self.file(0x92, name: "wronged.jpg", count: Self.chunked)
+        let packet = try record(of: wronged, ts: ts, signer: authorSigner, in: world.bed)
+        serve(try record(of: good, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        serve(packet, from: Self.relayPeer, in: world)
         XCTAssertTrue(Self.within(seconds: 10) {
             Set(world.tox.requestedAlone.filter { $0.peer == Self.authorPeer }.map { $0.id })
-                .isSuperset(of: [good.idHex, bad.idHex])
+                .isSuperset(of: [good.idHex, wronged.idHex])
         }, "the files did not ask the author for their bytes")
         let byId = try rowsById(in: world.bed)
         let goodRow = try XCTUnwrap(byId[good.idHex])
-        let badRow = try XCTUnwrap(byId[bad.idHex])
+        let wrongedRow = try XCTUnwrap(byId[wronged.idHex])
+        let signature = try XCTUnwrap(OCTGroupFileRecord.read(packet)?.signature)
+        // A file with no source left stops after 25 rounds without a chunk: 5 s.
+        _ = try quickRounds(in: world)
 
-        for packet in Self.packets(of: good) {
+        let twisted = SharedFile(fileId: wronged.fileId, name: wronged.name, bytes: Data(wronged.bytes.reversed()),
+                                 tail: wronged.tail)
+        for packet in Self.packets(of: good) + Self.packets(of: twisted) {
             deliver(packet, from: Self.authorPeer, in: world)
         }
+        let askedOfTheAuthor = world.tox.requestedAlone.filter { $0.id == wronged.idHex }.count
         XCTAssertTrue(Self.within(seconds: 15) { goodRow.messageFile?.fileType == .ready }, "the signed bytes did not come")
-        let other = SharedFile(fileId: bad.fileId, name: bad.name, bytes: Data(bad.bytes.reversed()), tail: bad.tail)
-        for packet in Self.packets(of: other) {
-            deliver(packet, from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { wrongedRow.messageFile?.fileType == .canceled },
+                      "a file whose bytes were not the signed ones and that has no other source did not stop")
+        XCTAssertEqual(wrongedRow.messageFile?.fileSig, signature,
+                       "bytes that are not the signed ones dropped the signature")
+        XCTAssertEqual(wrongedRow.messageFile?.fileSha256, GroupFileVectors.sha256(wronged.bytes))
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(wrongedRow, in: world.bed.chat))
+        if let path = wrongedRow.messageFile?.filePath() {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: path), "bytes that are not the signed ones stayed")
         }
-        XCTAssertTrue(Self.within(seconds: 15) { badRow.messageFile?.fileType == .ready }, "the other bytes did not come")
-        XCTAssertTrue(Self.within(seconds: 15) { badRow.messageFile?.fileSig == nil },
-                      "bytes that are not the signed ones kept the signature")
-        XCTAssertNil(badRow.messageFile?.fileSha256)
-        XCTAssertEqual(badRow.messageFile?.fileSigTs, 0)
-        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(badRow.messageFile?.filePath())), other.bytes,
-                       "the file did not stay as it came")
-        XCTAssertFalse(world.api.isGroupMessageAuthorVerified(badRow, in: world.bed.chat))
-        XCTAssertTrue(world.api.isGroupMessageAttributable(badRow, in: world.bed.chat),
-                      "the file from the author's peer is no longer the author's")
-        // The check of the signed bytes ran before that of the others, on the same queue.
+        XCTAssertEqual(world.tox.requestedAlone.filter { $0.id == wronged.idHex }.count, askedOfTheAuthor,
+                       "the member that sent bytes that are not the signed ones was asked for them again")
+        XCTAssertTrue(world.tox.requestedOfHolders.isEmpty, "a member was asked that holds nothing")
         XCTAssertNotNil(goodRow.messageFile?.fileSig, "the signed bytes lost the signature")
         XCTAssertTrue(world.api.isGroupMessageAuthorVerified(goodRow, in: world.bed.chat))
+
+        // Another member's record of the file says that member holds it: the file is asked of that member alone.
+        serve(try record(of: wronged, ts: ts, signer: authorSigner, in: world.bed, holds: true), from: Self.otherPeer,
+              in: world)
+        XCTAssertTrue(Self.within(seconds: 10) {
+            world.tox.requestedOfHolders.contains {
+                $0.peer == Self.otherPeer && $0.id == wronged.idHex && $0.length == 44
+            }
+        }, "the member that holds the file was not asked for the whole of it")
+        XCTAssertEqual(wrongedRow.messageFile?.fileType, .loading)
+        for packet in Self.packets(of: wronged, created: UInt32(ts)) {
+            serve(packet, from: Self.otherPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { wrongedRow.messageFile?.fileType == .ready },
+                      "the bytes of the member that holds the file did not come")
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(wrongedRow.messageFile?.filePath())),
+                       wronged.bytes)
+        settle(0.5)
+        XCTAssertEqual(wrongedRow.messageFile?.fileSig, signature, "the signed bytes lost the signature")
+        XCTAssertEqual(world.tox.requestedAlone.filter { $0.id == wronged.idHex }.count, askedOfTheAuthor,
+                       "the author was asked again")
+        XCTAssertTrue(world.tox.requested.isEmpty, "a row that keeps its author's signature asked the whole group")
     }
 
-    /// A row that keeps its author's signature asks its author alone for its bytes, never the whole group (rule 6): a tap
-    /// asks the author for the whole file, and then for the chunks it misses, whether the tap or the author's BEGIN opened
-    /// its transfer. A row whose author is not in the group asks nobody.
+    /// A record its author signed whose sender says it holds the file (bit 1) makes that member the first source of the
+    /// file, before its author, who is in the group too (rule 6): the row asks that member alone for the whole file
+    /// with 02 54, and the author and the group nothing. A BEGIN and chunks of the file from another member, not asked,
+    /// are dropped. The BEGIN of the member asked, as the author's with the name, the size and the tail the author
+    /// signed, and its chunks, to us alone, are the row's file, which keeps the author's signature.
+    func testARecordWhoseSenderHoldsTheFileMakesThatMemberItsFirstSource() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let held = Self.file(0xE1, name: "held.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let packet = try record(of: held, ts: ts, signer: authorSigner, in: world.bed, holds: true)
+
+        serve(packet, from: Self.relayPeer, in: world)
+
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[held.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the file in chunks did not ask for its bytes")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requestedOfHolders.contains { $0.id == held.idHex } },
+                      "the member that holds the file was not asked for it")
+        settle(0.5)
+        XCTAssertEqual(world.tox.requestedOfHolders.map { $0.peer }, [Self.relayPeer],
+                       "the 02 54 went to another member than the one whose record said it holds the file")
+        XCTAssertEqual(world.tox.requestedOfHolders.first?.length, 44, "the 02 54 did not ask for the whole file")
+        XCTAssertTrue(world.tox.requestedAlone.isEmpty, "the author was asked while the member that holds the file is")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+
+        let twisted = SharedFile(fileId: held.fileId, name: held.name, bytes: Data(held.bytes.reversed()),
+                                 tail: held.tail)
+        for packet in Self.packets(of: twisted, created: UInt32(ts)) {
+            serve(packet, from: Self.otherPeer, in: world)
+        }
+        for packet in Self.packets(of: held, created: UInt32(ts)) {
+            serve(packet, from: Self.relayPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { row.messageFile?.fileType == .ready },
+                      "the bytes of the member that holds the file did not come")
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(row.messageFile?.filePath())), held.bytes,
+                       "the row's file is not the signed one")
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileSig, OCTGroupFileRecord.read(packet)?.signature,
+                       "the signed bytes dropped the signature")
+        XCTAssertEqual(row.messageFile?.groupSenderPubkey?.uppercased(), Self.authorKey)
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat))
+        XCTAssertTrue(world.tox.requestedAlone.isEmpty, "the author was asked")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+    }
+
+    /// A row that keeps its author's signature and that no member said it holds asks its author alone for its bytes,
+    /// never the whole group (rule 6): a tap asks the author for the whole file, and then for the chunks it misses,
+    /// whether the tap or the author's BEGIN opened its transfer. A row whose author is not in the group asks nobody.
     func testARowThatKeepsItsAuthorsSignatureAsksItsAuthorAloneAndNeverTheGroup() throws {
         let world = try start()
         try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
@@ -392,6 +467,41 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertTrue(world.tox.requestedAlone.allSatisfy { $0.peer == Self.authorPeer },
                       "a member other than the author was asked")
         XCTAssertTrue(world.tox.requested.isEmpty, "a row that keeps its author's signature asked the whole group")
+    }
+
+    /// A row that keeps its author's signature and would ask for its bytes by itself waits, asking nobody, while no
+    /// source of them is in the group (rule 6). A member that is no source of the file joining asks nothing; its author
+    /// joining asks the author alone for the whole file at once.
+    func testARowWithNoSourceInTheGroupAsksOnceItsSourceJoins() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let author = try XCTUnwrap(world.members.peers.first { $0.peerId == Self.authorPeer })
+        let other = try XCTUnwrap(world.members.peers.first { $0.peerId == Self.otherPeer })
+        world.members.peers.removeAll { $0.peerId == Self.authorPeer || $0.peerId == Self.otherPeer }
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0xE2, name: "later.jpg", count: Self.chunked)
+
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat), "the row keeps no signature")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row with no source in the group asked")
+
+        world.members.peers.append(other)
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.otherPeer)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation,
+                       "a member that is no source of the file made it ask")
+        XCTAssertTrue(world.tox.requestedAlone.isEmpty && world.tox.requestedOfHolders.isEmpty, "a member was asked")
+
+        world.members.peers.append(author)
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.authorPeer)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the author's join did not make the row ask for its bytes")
+        XCTAssertTrue(Self.within(seconds: 10) {
+            world.tox.requestedAlone.contains { $0.peer == Self.authorPeer && $0.id == file.idHex && $0.length == 44 }
+        }, "the author was not asked alone for the whole file")
+        XCTAssertTrue(world.tox.requestedOfHolders.isEmpty, "a member was asked that holds nothing")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
     }
 
     /// Records of files in chunks ask for their bytes by themselves four rows of a chat at a time: the fifth waits for a
@@ -577,6 +687,8 @@ final class GroupFileRecordClientTests: XCTestCase {
     /// member and the relay, in a public group (the history is for public groups only).
     private struct World {
         let bed: GroupTestBed
+        /// The peers listed in the group, which a test changes.
+        let members: MembersTox
         let tox: RecordTox
         let groups: OCTSubmanagerGroupsImpl
 
@@ -619,7 +731,7 @@ final class GroupFileRecordClientTests: XCTestCase {
         groups.setValue(source, forKey: "dataSource")
         kept.append(source)
         kept.append(groups)
-        return World(bed: bed, tox: tox, groups: groups)
+        return World(bed: bed, members: members, tox: tox, groups: groups)
     }
 
     /// The downloads setting as the app hands it to objcTox: whether a member's file comes by itself now.
@@ -666,9 +778,11 @@ final class GroupFileRecordClientTests: XCTestCase {
     }
 
     /// The record (02 53) of `file` by `author` at `ts`: signed by `signer` over the pre-image of rule 1 in the bed's
-    /// group, or by nobody; saying `size` in place of the size of its bytes.
+    /// group, or by nobody; saying `size` in place of the size of its bytes; saying that its sender holds the file
+    /// (bit 1) when `holds`.
     private func record(of file: SharedFile, author: String = GroupFileRecordClientTests.authorKey, ts: UInt64,
-                        signer: Curve25519.Signing.PrivateKey?, in bed: GroupTestBed, size: UInt64? = nil) throws -> Data {
+                        signer: Curve25519.Signing.PrivateKey?, in bed: GroupTestBed, size: UInt64? = nil,
+                        holds: Bool = false) throws -> Data {
         let authorKey = Data(Self.hexBytes(author))
         let said = size ?? UInt64(file.bytes.count)
         let hash = GroupFileVectors.sha256(file.bytes)
@@ -681,9 +795,9 @@ final class GroupFileRecordClientTests: XCTestCase {
                                                                         tail: file.tail))
             signature = try signer.signature(for: preimage)
         }
+        let flags = (signature == nil ? 0 : kOCTGroupFileRecordFlagSigned) | (holds ? kOCTGroupFileRecordFlagHolds : 0)
         return try XCTUnwrap(OCTGroupFileRecord.packet(fileId: file.fileId, authorKey: authorKey, timestamp: ts,
-                                                       authorName: Data("Author".utf8),
-                                                       flags: signature == nil ? 0 : kOCTGroupFileRecordFlagSigned,
+                                                       authorName: Data("Author".utf8), flags: flags,
                                                        size: said, fileSha256: signature == nil ? nil : hash,
                                                        signature: signature, name: Data(file.name.utf8),
                                                        tailSha256: GroupFileVectors.sha256(file.tail), tail: file.tail))
@@ -749,9 +863,10 @@ final class GroupFileRecordClientTests: XCTestCase {
         return Data(bytes)
     }
 
-    /// The packets the author's peer sends of `file` (OCTNgcGroupFileTransfer): its BEGIN (01 12) of 315 bytes, then its
-    /// chunks (01 13), each with the id of the file.
-    private static func packets(of file: SharedFile) -> [Data] {
+    /// The packets the author's peer sends of `file` (OCTNgcGroupFileTransfer), and a member that holds it as its
+    /// author would: its BEGIN (01 12), which says `created`, of 315 bytes and its tail, then its chunks (01 13), each
+    /// with the id of the file.
+    private static func packets(of file: SharedFile, created: UInt32 = 0) -> [Data] {
         func head(_ type: UInt8) -> Data {
             var head = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, type])
             head.append(file.fileId)
@@ -761,11 +876,12 @@ final class GroupFileRecordClientTests: XCTestCase {
         nameField.append(Data(count: 255 - nameField.count))
         let count = (file.bytes.count + chunkPayload - 1) / chunkPayload
         var begin = head(0x12)
-        begin.append(Data(GroupFileVectors.bigEndian(UInt32(0))))
+        begin.append(Data(GroupFileVectors.bigEndian(created)))
         begin.append(nameField)
         begin.append(Data(GroupFileVectors.bigEndian(UInt64(file.bytes.count))))
         begin.append(Data(GroupFileVectors.bigEndian(UInt32(chunkPayload))))
         begin.append(Data(GroupFileVectors.bigEndian(UInt32(count))))
+        begin.append(file.tail)
         var packets = [begin]
         for index in 0 ..< count {
             let part = file.bytes.subdata(in: index * chunkPayload ..< min(file.bytes.count, (index + 1) * chunkPayload))
@@ -801,14 +917,16 @@ final class GroupFileRecordClientTests: XCTestCase {
 }
 
 /// Stands in for OCTTox: the members (MembersTox), a group that is connected, a member's peer number by their key, the
-/// ids of the files the REQUESTs (01 14) that go to the group ask for, and the REQUESTs that go to one member alone.
-/// Sent from the transfer's queue: locked. Any other packet to one member alone goes to the bed's Tox, as before.
+/// ids of the files the requests that go to the group ask for, REQUESTs (01 14) and requests to a member that holds a
+/// file (02 54), and those that go to one member alone. Sent from the transfer's queue: locked. Any other packet to one
+/// member alone goes to the bed's Tox, as before.
 private final class RecordTox: NSObject {
     private let members: MembersTox
     private let real: OCTTox
     private let lock = NSLock()
     private var asked: Set<String> = []
     private var askedAlone: [(peer: UInt32, id: String, length: Int)] = []
+    private var askedOfHolders: [(peer: UInt32, id: String, length: Int)] = []
 
     init(members: MembersTox, real: OCTTox) {
         self.members = members
@@ -839,6 +957,13 @@ private final class RecordTox: NSObject {
         return askedAlone
     }
 
+    /// The requests to a member that holds a file (02 54), each to that member alone, in order, as `requestedAlone`.
+    var requestedOfHolders: [(peer: UInt32, id: String, length: Int)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return askedOfHolders
+    }
+
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return 1
@@ -855,9 +980,9 @@ private final class RecordTox: NSObject {
 
     @objc(groupSendCustomPacket:groupNumber:lossless:error:)
     func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
-        if let id = Self.requestedFile(in: data) {
+        if let request = Self.requestedFile(in: data) {
             lock.lock()
-            asked.insert(id)
+            asked.insert(request.id)
             lock.unlock()
         }
         return true
@@ -866,7 +991,7 @@ private final class RecordTox: NSObject {
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
-        guard let id = Self.requestedFile(in: data) else {
+        guard let request = Self.requestedFile(in: data) else {
             do {
                 try real.groupSendCustomPrivatePacket(data, groupNumber: groupNumber, peerId: peerId, lossless: lossless)
                 return true
@@ -876,18 +1001,24 @@ private final class RecordTox: NSObject {
             }
         }
         lock.lock()
-        askedAlone.append((peer: peerId, id: id, length: data.count))
+        if request.ofHolder {
+            askedOfHolders.append((peer: peerId, id: request.id, length: data.count))
+        }
+        else {
+            askedAlone.append((peer: peerId, id: request.id, length: data.count))
+        }
         lock.unlock()
         return true
     }
 
-    /// The id of the file a REQUEST (01 14) asks for, upper case; nil for any other packet.
-    private static func requestedFile(in data: Data) -> String? {
+    /// The id of the file a REQUEST (01 14) or a request to a member that holds it (02 54) asks for, upper case, and
+    /// whether it is the latter; nil for any other packet.
+    private static func requestedFile(in data: Data) -> (id: String, ofHolder: Bool)? {
         let bytes = [UInt8](data)
-        guard bytes.count >= 44, bytes[6] == 0x01, bytes[7] == 0x14 else {
+        guard bytes.count >= 44, (bytes[6] == 0x01 && bytes[7] == 0x14) || (bytes[6] == 0x02 && bytes[7] == 0x54) else {
             return nil
         }
-        return bytes[8 ..< 40].map { String(format: "%02X", $0) }.joined()
+        return (id: bytes[8 ..< 40].map { String(format: "%02X", $0) }.joined(), ofHolder: bytes[6] == 0x02)
     }
 }
 

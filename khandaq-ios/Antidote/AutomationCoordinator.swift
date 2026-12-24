@@ -100,17 +100,17 @@ class AutomationCoordinator: NSObject {
         // for a tap. A file of another member of Khandaq Community waits for a tap under every choice, a voice note too
         // (decision X-5, 10.12.2026, as on Android; AirAutoDownload.groupFileComes).
         submanagerGroups?.groupFileComesByItself = { [weak self] chat, fileName, fileSize in
-            guard let self = self,
-                  AirAutoDownload.groupFileComes(community: KhandaqCommunity.isCommunity(chat),
-                                                 choice: self.userDefaults.autodownloadImages,
-                                                 onWiFi: self.usingWiFi(),
-                                                 size: fileSize,
-                                                 voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
-                                                     fileName: fileName, fileSize: fileSize)) else {
+            guard let self = self, self.groupFileComesByRule(chat: chat, fileName: fileName, fileSize: fileSize) else {
                 return false
             }
             return self.hasRoomToComeByItself(key: "\(chat.uniqueIdentifier ?? "")/\(fileName)/\(fileSize)",
                                               name: fileName, size: fileSize)
+        }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the same rule, without the room and
+        // saying nothing: a file of another member this phone holds goes to a member that asks it alone only while the
+        // rule would take that file by itself now.
+        submanagerGroups?.groupFileWouldComeByItself = { [weak self] chat, fileName, fileSize in
+            return self?.groupFileComesByRule(chat: chat, fileName: fileName, fileSize: fileSize) ?? false
         }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a blocked person's ask for a file of ours again
@@ -206,6 +206,18 @@ private extension AutomationCoordinator {
         }
         return hasRoomToComeByItself(key: message.uniqueIdentifier ?? "\(file.fileName ?? "")/\(file.fileSize)",
                                      name: file.fileName, size: file.fileSize)
+    }
+
+    /// KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): the downloads rule for a file of a member of a
+    /// group, before the room it needs: the choice, Wi-Fi, 200 MiB, a voice note on any network; none of another member
+    /// of Khandaq Community.
+    func groupFileComesByRule(chat: OCTChat, fileName: String, fileSize: OCTToxFileSize) -> Bool {
+        return AirAutoDownload.groupFileComes(community: KhandaqCommunity.isCommunity(chat),
+                                              choice: userDefaults.autodownloadImages,
+                                              onWiFi: usingWiFi(),
+                                              size: fileSize,
+                                              voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
+                                                  fileName: fileName, fileSize: fileSize))
     }
 
     /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file that would come by itself needs the room of any other;

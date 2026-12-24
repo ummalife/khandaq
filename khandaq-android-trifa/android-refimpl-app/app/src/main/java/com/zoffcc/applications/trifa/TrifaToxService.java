@@ -1613,8 +1613,9 @@ public class TrifaToxService extends Service
 
                 // KHANDAQ (QA live, F11): groups still being left are left now, and saved without them.
                 HelperGroup.flush_pending_group_leaves();
-                // KHANDAQ (task 48): and a save that still waits its window (ToxSaveWindow), on this thread while the
-                // queue below is still open: stop_tox_fg's own save took what waited before it.
+                // KHANDAQ (task 48): and a save that still waits, on this thread while the queue below is still open:
+                // the one stop_tox_fg asked for before it told the loop to stop, if no pass wrote it yet, or one that
+                // waits its window; one save writes both (ToxSaveWindow).
                 HelperGeneric.update_savedata_file_wrapper_if_waiting();
 
                 try

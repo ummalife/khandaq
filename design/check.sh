@@ -54,6 +54,10 @@ python3 -I -W error "$ROOT/tools/own-nodes/build_own_nodes_vectors.py" --check
 # The save without the nodes of the last run (rule 55): Android's native code on the same vectors. Without a C
 # compiler it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_own_nodes_save_test.sh"
+# The key of the Tox profile's save, derived once a session on Android (PWR-03, task 48): kept, compared and wiped as
+# savedata_key.h says, and its save the file toxencryptsave writes. Without a C compiler, or without libsodium for the
+# second test, it passes with a SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_savedata_key_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

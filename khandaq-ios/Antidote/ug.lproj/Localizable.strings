@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%d يولدا";
 
-"air_unread_a11y" = "ئوقۇلمىغان: %d";
+"air_unread_a11y" = "ئوقۇلمىغان: %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "يېڭى ئىنكاسلار: %d";

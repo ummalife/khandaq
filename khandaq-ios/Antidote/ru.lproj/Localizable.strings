@@ -812,7 +812,7 @@
 "air_delivery_delivered" = "доставлено";
 "air_delivery_seen" = "прочитано";
 "air_transit_format" = "%d в пути";
-"air_unread_a11y" = "непрочитанных: %d";
+"air_unread_a11y" = "непрочитанных: %@";
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "новых реакций: %d";
 "air_badge_mentions_a11y" = "упоминаний вас: %d";

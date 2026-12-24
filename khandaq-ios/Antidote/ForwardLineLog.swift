@@ -185,6 +185,20 @@ extension ForwardLineLog {
         let rows = ordered.map { row(of: $0, isGroup: isGroup, withheld: withheld) }
         return ForwardLine.linesCountedWithTheirFiles(rows, isGroup: isGroup)
     }
+
+    /// KHANDAQ (task 48, C): of `messages`, some of the rows that count of one chat, how many are forwarded files that
+    /// count with their line and find none among them (ChatListContent.unreadLowerBound).
+    static func filesWithoutTheirLines(_ messages: [OCTMessageAbstract], isGroup: Bool,
+                                       withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        let files = messages.filter { message in
+            !message.isInvalidated && message.messageFile != nil
+                && ForwardLineAlertGate.alertsWithItsLine(idOf(message, isGroup: isGroup))
+        }.count
+        guard files > 0 else {
+            return 0
+        }
+        return files - linesCountedWithTheirFiles(messages, isGroup: isGroup, withheld: withheld)
+    }
 }
 
 extension ForwardLineAlertGate {

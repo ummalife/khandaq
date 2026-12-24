@@ -405,6 +405,46 @@ final class MediaAlbumLog {
         return counted.count - assembly.hidden.count - lines
     }
 
+    /// KHANDAQ (task 48, C): how many more entries the albums of `messages`, some of the rows that count of one chat,
+    /// may show among them than among all those rows (ChatListContent.unreadLowerBound says why): of an album whose
+    /// files there are not each index of its shape once, its files there; of a group's album there whole whose tag says
+    /// it has a caption, one; nothing of another album there whole. An album goes by its author and its id, as
+    /// MediaAlbum.assemble keys it.
+    static func albumsSurplus(of messages: [OCTMessageAbstract], isGroup: Bool,
+                              withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        struct Seen {
+            let shape: MediaAlbum.Tag
+            var indices: Set<Int>
+            var files: Int
+            var shapes: Int
+        }
+        var albums: [String: Seen] = [:]
+        for message in messages where !message.isInvalidated {
+            guard let file = message.messageFile,
+                  let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file),
+                  let index = tag.index else {
+                continue
+            }
+            let key = author(of: message, isGroup: isGroup, withheld: withheld) + "\n" + tag.album
+            if var seen = albums[key] {
+                seen.indices.insert(index)
+                seen.files += 1
+                seen.shapes = seen.shape.sameShape(tag) ? seen.shapes : 2
+                albums[key] = seen
+            }
+            else {
+                albums[key] = Seen(shape: tag, indices: [index], files: 1, shapes: 1)
+            }
+        }
+        return albums.values.reduce(0) { surplus, seen in
+            let whole = seen.shapes == 1 && seen.files == seen.shape.count && seen.indices.count == seen.shape.count
+            guard whole else {
+                return surplus + seen.files
+            }
+            return surplus + (isGroup && seen.shape.hasCaption ? 1 : 0)
+        }
+    }
+
     /// KHANDAQ (media albums, section 5.5): what the list of chats says of `message`, the last of its chat, when it is a
     /// row of an album: the caption, else "Album: 5 photos". Nil for any other message.
     static func listPreview(of message: OCTMessageAbstract, in chat: OCTChat) -> String? {

@@ -429,7 +429,8 @@ final class AirRowCell: UITableViewCell {
             parts.append(String(localized: "air_transit_format", entry.transitCount))
         }
         if entry.unreadCount > 0 {
-            parts.append(String(localized: "air_unread_a11y", entry.unreadCount))
+            // KHANDAQ (task 48, C; docs/PARITY.md APP-14): what the badge writes, "99+" past 99, in the language's digits.
+            parts.append(String(localized: "air_unread_a11y", AirCountBadge.countText(entry.unreadCount)))
         }
         // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3): after the unread part, with their counts.
         if entry.reactionCount > 0 {

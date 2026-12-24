@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%dটি পথে";
 
-"air_unread_a11y" = "না পড়া: %d";
+"air_unread_a11y" = "না পড়া: %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "নতুন প্রতিক্রিয়া: %d";

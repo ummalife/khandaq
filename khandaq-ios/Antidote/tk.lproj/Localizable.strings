@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%d sany ýolda";
 
-"air_unread_a11y" = "okalmadyk: %d";
+"air_unread_a11y" = "okalmadyk: %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "täze reaksiýalar: %d";

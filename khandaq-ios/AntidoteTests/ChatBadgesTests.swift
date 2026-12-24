@@ -256,7 +256,7 @@ final class ChatBadgesTests: XCTestCase {
         let spoken = AirRowCell.accessibilityText(for: entry, reach: "")
         XCTAssertTrue(spoken.contains(String(localized: "air_badge_reactions_a11y", 2)), spoken)
         XCTAssertTrue(spoken.contains(String(localized: "air_badge_mentions_a11y", 1)), spoken)
-        let unread = try XCTUnwrap(spoken.range(of: String(localized: "air_unread_a11y", 3)))
+        let unread = try XCTUnwrap(spoken.range(of: String(localized: "air_unread_a11y", AirCountBadge.countText(3))))
         let reactions = try XCTUnwrap(spoken.range(of: String(localized: "air_badge_reactions_a11y", 2)))
         XCTAssertLessThan(unread.lowerBound, reactions.lowerBound, "the marks come after the unread part")
     }
@@ -295,7 +295,7 @@ final class ChatBadgesTests: XCTestCase {
         let spoken = AirRowCell.accessibilityText(for: muted, reach: "")
         let pinned = try XCTUnwrap(spoken.range(of: String(localized: "air_pinned_a11y")))
         let word = try XCTUnwrap(spoken.range(of: String(localized: "air_row_muted")), spoken)
-        let unread = try XCTUnwrap(spoken.range(of: String(localized: "air_unread_a11y", 2)))
+        let unread = try XCTUnwrap(spoken.range(of: String(localized: "air_unread_a11y", AirCountBadge.countText(2))))
         XCTAssertLessThan(pinned.lowerBound, word.lowerBound, "muted comes after the pinned word")
         XCTAssertLessThan(word.lowerBound, unread.lowerBound, "muted comes before the unread part")
         XCTAssertFalse(AirRowCell.accessibilityText(for: loud, reach: "").contains(String(localized: "air_row_muted")))

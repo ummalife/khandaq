@@ -312,6 +312,7 @@
 		KQLQUIETTEST000000000002 /* LockQuietTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLQUIETTEST000000000001 /* LockQuietTests.swift */; };
 		B6GHMT021012000000000006 /* GroupHiddenMembersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */; };
 		C4UCQT021012000000000048 /* UnreadCountQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4UCQT011012000000000048 /* UnreadCountQueryTests.swift */; };
+		C5UCAP021224000000000048 /* UnreadCountCapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5UCAP011224000000000048 /* UnreadCountCapTests.swift */; };
 		B6GMOT021012000000000006 /* GroupMentionsOnlyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */; };
 		B5AAET020912000000000005 /* AirAppearanceExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */; };
 		B5PRFB021212000000000009 /* ProfileBackupHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5PRFB011212000000000009 /* ProfileBackupHistoryTests.swift */; };
@@ -1284,6 +1285,7 @@
 		KQLQUIETTEST000000000001 /* LockQuietTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockQuietTests.swift; sourceTree = "<group>"; };
 		B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenMembersTests.swift; sourceTree = "<group>"; };
 		C4UCQT011012000000000048 /* UnreadCountQueryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnreadCountQueryTests.swift; sourceTree = "<group>"; };
+		C5UCAP011224000000000048 /* UnreadCountCapTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnreadCountCapTests.swift; sourceTree = "<group>"; };
 		B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMentionsOnlyTests.swift; sourceTree = "<group>"; };
 		B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAppearanceExchangeTests.swift; sourceTree = "<group>"; };
 		B5PRFB011212000000000009 /* ProfileBackupHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileBackupHistoryTests.swift; sourceTree = "<group>"; };
@@ -1988,6 +1990,7 @@
 				KQLQUIETTEST000000000001 /* LockQuietTests.swift */,
 				B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */,
 				C4UCQT011012000000000048 /* UnreadCountQueryTests.swift */,
+				C5UCAP011224000000000048 /* UnreadCountCapTests.swift */,
 				B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */,
 				B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */,
 				B5PRFB011212000000000009 /* ProfileBackupHistoryTests.swift */,
@@ -4078,6 +4081,7 @@
 				KQLQUIETTEST000000000002 /* LockQuietTests.swift in Sources */,
 				B6GHMT021012000000000006 /* GroupHiddenMembersTests.swift in Sources */,
 				C4UCQT021012000000000048 /* UnreadCountQueryTests.swift in Sources */,
+				C5UCAP021224000000000048 /* UnreadCountCapTests.swift in Sources */,
 				B6GMOT021012000000000006 /* GroupMentionsOnlyTests.swift in Sources */,
 				B5AAET020912000000000005 /* AirAppearanceExchangeTests.swift in Sources */,
 				B5PRFB021212000000000009 /* ProfileBackupHistoryTests.swift in Sources */,

@@ -1379,7 +1379,7 @@
 
 "air_transit_format" = "%d in transito";
 
-"air_unread_a11y" = "non letti: %d";
+"air_unread_a11y" = "non letti: %@";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "nuove reazioni: %d";

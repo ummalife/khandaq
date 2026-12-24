@@ -295,6 +295,12 @@ final class ChatMessageEditor {
             return .removed
         }
         let text = session.parts.markup + body
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): an edit of a text to a person holds 4096 characters of words, its
+        // markup not counted, whether it changes a text that never left or goes as the packet; past them it says by how
+        // many, as the counter under the field. A group keeps its limits below.
+        let refusal = rules == .direct && how != .local
+            ? ChatMessageEditor.refusalOfAPersonsEdit(text: text, body: body) : nil
+        let packetCarriesIt = rules == .direct ? refusal == nil : text.utf8.count <= Int(kOCTMaxEditTextBytes)
         // KHANDAQ (13.12.2026, MSG-03): a text changed in place goes later as a message, by the limit of one; it never
         // left, so nobody has its words to change.
         if how == .inPlace {
@@ -307,8 +313,12 @@ final class ChatMessageEditor {
             // KHANDAQ (19.12.2026, MSG-03; docs/MESSAGE-TIME-AND-EDITS.md 3.1 rule 3): by the room of a new message, 1334
             // bytes of text (AirComposeLimit.bytes: toxcore keeps 38 of its 1372 for the id and the time of msgV3), as
             // Android counts it; 1372 let a text through that could not go whole as one message.
-            if text.utf8.count > AirComposeLimit.bytes {
-                onRefused?(String(localized: "chat_edit_too_long"))
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): to a person by the limit of an edit, 4096 characters of words
+            // (`refusal`): a text that waits goes as any long text does, whole in chunks or in parts. A group keeps the
+            // room of one message.
+            let waitsWithIt = rules == .direct ? refusal == nil : text.utf8.count <= AirComposeLimit.bytes
+            guard waitsWithIt else {
+                onRefused?(refusal ?? String(localized: "chat_edit_too_long"))
                 return .tooLong
             }
             changing = true
@@ -325,7 +335,7 @@ final class ChatMessageEditor {
                     self.end()
                 }
                 else if let left = self.message(id), !left.isInvalidated, let current = self.session,
-                        self.way(of: left, session: current) == .packet, text.utf8.count <= Int(kOCTMaxEditTextBytes) {
+                        self.way(of: left, session: current) == .packet, packetCarriesIt {
                     // It left and its receipt came meanwhile: the packet in place of the change in place.
                     self.save(left, text)
                     self.end()
@@ -337,14 +347,25 @@ final class ChatMessageEditor {
             }
             return .changingInPlace
         }
-        // The edit goes in one packet, its markup counted with it; a note of Saved Messages goes nowhere.
-        if how == .packet, text.utf8.count > Int(kOCTMaxEditTextBytes) {
-            onRefused?(String(localized: "chat_edit_too_long"))
+        // The edit goes in one packet, its markup counted with it; a note of Saved Messages goes nowhere. KHANDAQ (task
+        // 50): to a person in the packets 186 its words fit, up to 16 of version 2.
+        if how == .packet, !packetCarriesIt {
+            onRefused?(refusal ?? String(localized: "chat_edit_too_long"))
             return .tooLong
         }
         save(message, text)
         end()
         return .saved
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1, rule 1): why the edit of a text to a person cannot be saved, in the words
+    /// of the counter under the field; nil while it fits: 4096 characters of words (`body`), and with its markup
+    /// (`text`) the bytes the packets of version 2 carry.
+    static func refusalOfAPersonsEdit(text: String, body: String) -> String? {
+        if let counter = AirTextLimit.counter(of: body, edit: true), counter.isOver {
+            return AirTextLimit.words(of: counter)
+        }
+        return text.utf8.count > Int(kOCTFriendEditTextBytesMax) ? String(localized: "chat_edit_too_long") : nil
     }
 
     /// The cross of the bar, leaving the chat, or a reply chosen meanwhile: nothing is saved.

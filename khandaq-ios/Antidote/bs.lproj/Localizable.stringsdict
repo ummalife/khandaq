@@ -182,6 +182,24 @@
 			<string>još %d znakova</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d znaka preko ograničenja: predugo za čuvanje</string>
+			<key>one</key>
+			<string>%d znak preko ograničenja: predugo za čuvanje</string>
+			<key>other</key>
+			<string>%d znakova preko ograničenja: predugo za čuvanje</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

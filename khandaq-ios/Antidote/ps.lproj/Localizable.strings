@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d توري پاتې دي";
 
+"air_compose_chars_over_edit" = "%d توري له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی";
+
 "air_compose_emoji" = "ایموجي";
 
 "air_compose_hint_saved" = "یادښت یوازې په دې وسیله کې پاتې کېږي";

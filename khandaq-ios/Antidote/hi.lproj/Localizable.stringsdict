@@ -162,6 +162,22 @@
 			<string>%d अक्षर बाक़ी</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>सीमा से %d अक्षर ज़्यादा: सेव करने के लिए बहुत लंबा</string>
+			<key>other</key>
+			<string>सीमा से %d अक्षर ज़्यादा: सेव करने के लिए बहुत लंबा</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

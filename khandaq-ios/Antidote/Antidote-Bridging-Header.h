@@ -19,6 +19,9 @@
 #import <objcTox/OCTOnlineSeen.h>
 #import <objcTox/OCTGroupPasswordJoin.h>
 #import <objcTox/OCTDefaultFileStorage.h>
+// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): the bytes the packets 186 of version 2 carry, the limit of an edit
+// to a person past its characters (ChatMessageEditor).
+#import <objcTox/OCTEditSlices.h>
 #import <objcTox/OCTFriend.h>
 #import <objcTox/OCTFriendRequest.h>
 #import <objcTox/OCTManager.h>

@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "još %d znakova";
 
+"air_compose_chars_over_edit" = "%d znakova preko ograničenja: predugo za čuvanje";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bilješka ostaje samo na ovom uređaju";

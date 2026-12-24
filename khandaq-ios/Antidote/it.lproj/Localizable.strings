@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d caratteri rimasti";
 
+"air_compose_chars_over_edit" = "%d caratteri oltre il limite: troppo lungo per salvarlo";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "La nota resta solo su questo dispositivo";

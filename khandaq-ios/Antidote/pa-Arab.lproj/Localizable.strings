@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d حرف باقی";
 
+"air_compose_chars_over_edit" = "حد توں %d حرف ودھ: سانبھݨ لئی بہت لمّا";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "ایہہ نوٹ صرف ایس ڈیوائس اُتے رہندا اے";

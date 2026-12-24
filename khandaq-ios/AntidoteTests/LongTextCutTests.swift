@@ -111,6 +111,28 @@ final class LongTextCutTests: XCTestCase {
                        "осталось 2 символа")
     }
 
+    /// An edit counts the same characters and has no messages to go on in: past 4096 it says by how many it is over, in
+    /// the colour of a fault, and Save saves nothing (ChatMessageEditor).
+    func testTheCounterOfAnEditSaysByHowManyItIsOver() {
+        let over = AirTextLimit.counter(of: String(repeating: "a", count: AirTextLimit.units + 1), edit: true)
+        XCTAssertEqual(over, .over(1))
+        XCTAssertEqual(over?.isOver, true)
+        XCTAssertEqual(AirTextLimit.counter(of: String(repeating: "a", count: AirTextLimit.units), edit: true), .left(0))
+        XCTAssertEqual(AirTextLimit.counter(of: String(repeating: "a", count: AirTextLimit.units), edit: true)?.isOver,
+                       false)
+        XCTAssertNil(AirTextLimit.counter(of: String(repeating: "a", count: AirTextLimit.units - 410), edit: true))
+        XCTAssertEqual(AirTextLimit.Counter.messages(2).isOver, false)
+        XCTAssertEqual(AirTextLimit.words(of: .over(1)), "1 character over the limit: too long to save")
+        XCTAssertEqual(AirTextLimit.words(of: .over(5)), "5 characters over the limit: too long to save")
+        XCTAssertEqual(AirTextLimit.words(of: .left(409)), "409 characters left")
+        XCTAssertEqual(AirTextLimit.words(of: .messages(3)), "Goes as 3 messages")
+
+        AppLanguage.set("ru")
+        XCTAssertEqual(AirTextLimit.words(of: .over(1)), "на 1 символ больше предела: так не сохранится")
+        XCTAssertEqual(AirTextLimit.words(of: .over(3)), "на 3 символа больше предела: так не сохранится")
+        XCTAssertEqual(AirTextLimit.words(of: .over(5)), "на 5 символов больше предела: так не сохранится")
+    }
+
     /// The field hands its text over as an NSString (AirConversationModelTests,
     /// testTheCounterOfMegabytesFromTheFieldIsCheapAndSaysTheSame): the counter of a pasted megabyte stays cheap.
     func testTheCounterOfMegabytesFromTheFieldIsCheapAndSaysTheSame() throws {

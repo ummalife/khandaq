@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "残り%d文字";
 
+"air_compose_chars_over_edit" = "上限を%d文字超えているため、保存できません";
+
 "air_compose_emoji" = "絵文字";
 
 "air_compose_hint_saved" = "メモはこの端末にのみ保存されます";

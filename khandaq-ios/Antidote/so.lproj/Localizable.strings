@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d xaraf ayaa haray";
 
+"air_compose_chars_over_edit" = "%d xaraf ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Qoraalku qalabkan oo keliya ayuu ku jirayaa";

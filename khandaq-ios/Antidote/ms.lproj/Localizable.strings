@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d aksara lagi";
 
+"air_compose_chars_over_edit" = "%d aksara melebihi had: terlalu panjang untuk disimpan";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Nota ini kekal pada peranti ini sahaja";

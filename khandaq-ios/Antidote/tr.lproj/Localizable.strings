@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d karakter kaldı";
 
+"air_compose_chars_over_edit" = "Sınır %d karakter aşıldı: kaydetmek için çok uzun";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Not yalnızca bu cihazda kalır";

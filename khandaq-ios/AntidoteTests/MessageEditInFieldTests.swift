@@ -595,23 +595,72 @@ final class ChatMessageEditorTests: XCTestCase {
         XCTAssertEqual(input.text, "A draft")
     }
 
-    /// The edit goes whole, in one packet: 1300 bytes with its markup. Longer, the field keeps the words to shorten.
-    func testAnEditLongerThanThePacketStaysInTheField() throws {
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): the words of an edit to a person hold 4096 characters, the header of
+    /// its reply not counted, and past 1300 bytes go as version 2 of the packet; it held 1300 bytes with its markup.
+    /// Longer, the field keeps the words to shorten, and the notice says by how many characters, as the counter does.
+    func testAnEditLongerThanItsLimitStaysInTheField() throws {
         try begin(replyHeader + "On my way")
-        let room = Int(kOCTMaxEditTextBytes) - replyHeader.utf8.count
-        let long = String(repeating: "a", count: room + 1)
+        let long = String(repeating: "a", count: AirTextLimit.units + 1)
         input.text = long
 
         XCTAssertEqual(editor.submit(), .tooLong)
 
         XCTAssertTrue(saved.isEmpty)
-        XCTAssertEqual(refusals, [String(localized: "chat_edit_too_long")])
+        XCTAssertEqual(refusals, [String(localized: "air_compose_chars_over_edit", 1)])
         XCTAssertTrue(editor.isEditing, "the edit ended with the words lost")
         XCTAssertEqual(input.text, long)
 
-        input.text = String(repeating: "a", count: room)
-        XCTAssertEqual(editor.submit(), .saved, "an edit of exactly 1300 bytes was refused")
+        input.text = String(repeating: "a", count: AirTextLimit.units)
+        XCTAssertEqual(editor.submit(), .saved, "an edit of exactly 4096 characters was refused")
+        XCTAssertEqual(saved.first?.text, replyHeader + String(repeating: "a", count: AirTextLimit.units))
+        XCTAssertGreaterThan(saved.first?.text.utf8.count ?? 0, Int(kOCTMaxEditTextBytes))
+    }
+
+    /// Characters are UTF-16 code units, as the counter counts them: an emoji takes two, and 2048 fill an edit.
+    func testAnEditCountsItsCharactersAsTheCounterDoes() throws {
+        try begin("See you")
+        input.text = String(repeating: "\u{1F600}", count: AirTextLimit.units / 2 + 1)
+        XCTAssertEqual(editor.submit(), .tooLong)
+        XCTAssertEqual(refusals, [String(localized: "air_compose_chars_over_edit", 2)])
+
+        input.text = String(repeating: "\u{1F600}", count: AirTextLimit.units / 2)
+        XCTAssertEqual(editor.submit(), .saved)
+        XCTAssertEqual(saved.first?.text.utf16.count, AirTextLimit.units)
+    }
+
+    /// Words that fit with markup past the bytes the 16 packets of version 2 carry are refused as too long.
+    func testAnEditPastTheBytesOfItsPacketsIsRefused() {
+        let most = Int(kOCTFriendEditTextBytesMax)
+        XCTAssertNil(ChatMessageEditor.refusalOfAPersonsEdit(text: String(repeating: "a", count: most), body: "a"))
+        XCTAssertEqual(ChatMessageEditor.refusalOfAPersonsEdit(text: String(repeating: "a", count: most + 1), body: "a"),
+                       String(localized: "chat_edit_too_long"))
+        let over = String(repeating: "a", count: AirTextLimit.units + 3)
+        XCTAssertEqual(ChatMessageEditor.refusalOfAPersonsEdit(text: over, body: over),
+                       String(localized: "air_compose_chars_over_edit", 3))
+    }
+
+    /// A group keeps the limit of its packet: 1300 bytes with the markup.
+    func testAGroupEditKeepsTheLimitOfItsPacket() throws {
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        try begin("Salam all")
+        input.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 1)
+        XCTAssertEqual(editor.submit(), .tooLong)
+        XCTAssertEqual(refusals, [String(localized: "chat_edit_too_long")])
+
+        input.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes))
+        XCTAssertEqual(editor.submit(), .saved)
         XCTAssertEqual(saved.first?.text.utf8.count, Int(kOCTMaxEditTextBytes))
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): the edit of a note keeps no limit, past 4096 characters too.
+    func testANoteOfSavedMessagesTakesMoreThanAMessage() throws {
+        try begin("Buy dates", isSaved: true)
+        let long = String(repeating: "a", count: AirTextLimit.units * 2)
+        input.text = long
+
+        XCTAssertEqual(editor.submit(), .saved)
+        XCTAssertEqual(saved.first?.text, long)
+        XCTAssertTrue(refusals.isEmpty)
     }
 
     func testANoteOfSavedMessagesTakesAnyLength() throws {
@@ -753,25 +802,40 @@ final class ChatMessageEditorTests: XCTestCase {
     /// A text changed in place goes later as a message: by the limit of one, not the 1300 bytes of an edit. KHANDAQ
     /// (19.12.2026, MSG-03): the room of a new message, 1334 bytes of text (AirComposeLimit.bytes), as Android counts it,
     /// not the 1372 of toxcore, 38 of which go to the id and the time of msgV3.
-    func testATextChangedInPlaceKeepsTheLimitOfAMessage() throws {
-        _ = try begin("See you", messageId: -1, delivered: false)
-        input.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 20)
-        XCTAssertEqual(editor.submit(), .changingInPlace, "a text of a message's length was refused")
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): to a person by the limit of an edit, 4096 characters, as Android: a
+    /// text that waits goes as any long text does, whole in chunks or in parts. A group keeps the room of one message.
+    func testATextChangedInPlaceKeepsTheLimitOfAnEdit() throws {
+        for count in [AirComposeLimit.bytes + 1, Int(kOCTToxMaxMessageLength), AirTextLimit.units] {
+            _ = try begin("See you", messageId: -1, delivered: false)
+            input.text = String(repeating: "a", count: count)
+            XCTAssertEqual(editor.submit(), .changingInPlace, "\(count) characters were refused")
+        }
+        XCTAssertEqual(changedInPlace.map { $0.text.utf16.count }, [1335, 1372, 4096])
 
         _ = try begin("See you", messageId: -1, delivered: false)
+        input.text = String(repeating: "a", count: AirTextLimit.units + 1)
+        XCTAssertEqual(editor.submit(), .tooLong)
+        XCTAssertTrue(editor.isEditing)
+        XCTAssertEqual(input.text.utf16.count, AirTextLimit.units + 1, "the words of the edit were lost")
+        XCTAssertEqual(refusals, [String(localized: "air_compose_chars_over_edit", 1)])
+        XCTAssertEqual(changedInPlace.count, 3, "a text over the limit of an edit was changed in place")
+        editor.cancel()
+
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        _ = try begin("Salam all", messageId: 0, waitsForGroup: true)
         input.text = String(repeating: "a", count: AirComposeLimit.bytes)
         XCTAssertEqual(editor.submit(), .changingInPlace, "a text that fills a new message was refused")
         XCTAssertEqual(changedInPlace.last?.text.utf8.count, 1334)
-
         for bytes in [AirComposeLimit.bytes + 1, Int(kOCTToxMaxMessageLength)] {
-            _ = try begin("See you", messageId: -1, delivered: false)
+            _ = try begin("Salam all", messageId: 0, waitsForGroup: true)
             input.text = String(repeating: "a", count: bytes)
-            XCTAssertEqual(editor.submit(), .tooLong, "\(bytes) bytes changed in place")
+            XCTAssertEqual(editor.submit(), .tooLong, "\(bytes) bytes changed in place in a group")
             XCTAssertTrue(editor.isEditing)
             XCTAssertEqual(input.text.utf8.count, bytes, "the words of the edit were lost")
+            XCTAssertEqual(refusals.last, String(localized: "chat_edit_too_long"))
             editor.cancel()
         }
-        XCTAssertEqual(changedInPlace.count, 2, "a text over the room of a message was changed in place")
+        XCTAssertEqual(changedInPlace.count, 4, "a text over the room of a group message was changed in place")
         XCTAssertEqual(AirComposeLimit.bytes, 1334)
     }
 

@@ -5577,8 +5577,11 @@ extension ChatPrivateController {
         let text = chatInputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (28.11.2026): an edit goes whole, in one packet with the markup it keeps; a note of Saved Messages
         // takes any length.
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 3 and 6.1): the characters of its words against 4096, the markup it keeps
+        // not counted; past them by how many, in the colour of a fault, and Save saves nothing (ChatMessageEditor).
         if let edit = messageEditor?.session {
-            hintView.setCounter(text: edit.isSaved || text.isEmpty ? nil : AirComposeLimit.editCounterText(for: text, head: edit.parts.markup))
+            let said = edit.isSaved || text.isEmpty ? nil : AirTextLimit.counter(of: text, edit: true)
+            hintView.setCounter(text: said.map { AirTextLimit.words(of: $0) }, warning: said?.isOver ?? false)
             chatInputView.sendBlocked = false
             return
         }

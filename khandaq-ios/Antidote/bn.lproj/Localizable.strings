@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%dটি অক্ষর বাকি";
 
+"air_compose_chars_over_edit" = "সীমার চেয়ে %dটি অক্ষর বেশি: সেভ করার জন্য অনেক লম্বা";
+
 "air_compose_emoji" = "ইমোজি";
 
 "air_compose_hint_saved" = "নোটটি শুধু এই ডিভাইসেই থাকবে";

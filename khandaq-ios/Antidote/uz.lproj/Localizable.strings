@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d ta belgi qoldi";
 
+"air_compose_chars_over_edit" = "chegaradan %d ta belgi ortiq: saqlash uchun juda uzun";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Qayd faqat shu qurilmada qoladi";

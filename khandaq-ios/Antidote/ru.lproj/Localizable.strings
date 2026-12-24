@@ -856,6 +856,7 @@
 "air_compose_bytes_left" = "осталось %d байта";
 "air_compose_bytes_over" = "на %d байта больше предела";
 "air_compose_chars_left" = "осталось %d символа";
+"air_compose_chars_over_edit" = "на %d символа больше предела: так не сохранится";
 "air_compose_emoji" = "Эмодзи";
 "air_compose_hint_saved" = "Заметка останется только на этом устройстве";
 "air_compose_parts_format" = "Уйдёт %d сообщениями";

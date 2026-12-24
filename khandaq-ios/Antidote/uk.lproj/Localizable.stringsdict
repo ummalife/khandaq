@@ -202,6 +202,26 @@
 			<string>залишилося %d символу</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>на %d символи більше за ліміт: задовге для збереження</string>
+			<key>many</key>
+			<string>на %d символів більше за ліміт: задовге для збереження</string>
+			<key>one</key>
+			<string>на %d символ більше за ліміт: задовге для збереження</string>
+			<key>other</key>
+			<string>на %d символу більше за ліміт: задовге для збереження</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

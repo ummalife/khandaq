@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "залишилося %d символу";
 
+"air_compose_chars_over_edit" = "на %d символу більше за ліміт: задовге для збереження";
+
 "air_compose_emoji" = "Емодзі";
 
 "air_compose_hint_saved" = "Нотатка залишиться лише на цьому пристрої";

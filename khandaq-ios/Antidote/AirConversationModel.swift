@@ -450,6 +450,7 @@ enum AirComposeLimit {
     /// KHANDAQ (28.11.2026): what the counter says while a message of yours is edited in the field: an edit goes whole,
     /// in one packet of at most `maxBytes` with `head` (the markup it keeps in front of the body), never in parts. nil
     /// while there is plenty of room, the room left once only a tenth remains, then by how much it is over.
+    /// KHANDAQ (task 50): an edit in a group; one to a person counts characters (AirTextLimit.counter, edit).
     static func editCounterText(for body: String, head: String, maxBytes: Int = Int(kOCTMaxEditTextBytes)) -> String? {
         let left = maxBytes - head.utf8.count - body.utf8.count
         return Double(left) < Double(maxBytes) * 0.1 ? counterText(remaining: left) : nil
@@ -567,6 +568,14 @@ enum AirTextLimit {
         case messages(Int)
         /// An edit past the limit: by how much it is over.
         case over(Int)
+
+        /// Past the limit of an edit: said in the colour of a fault, and Save saves nothing.
+        var isOver: Bool {
+            if case .over = self {
+                return true
+            }
+            return false
+        }
     }
 
     /// The messages `text` goes as, in order: none for an empty text. The first `headUnits` units, the head, stay in
@@ -651,13 +660,19 @@ enum AirTextLimit {
     /// The words of the counter under the field of a new text: "N characters left", then "Goes as N messages"; nil says
     /// nothing.
     static func counterText(of text: String, headUnits: Int = 0) -> String? {
-        switch counter(of: text, headUnits: headUnits, edit: false) {
-            case .left(let n)?:
+        return counter(of: text, headUnits: headUnits, edit: false).map { words(of: $0) }
+    }
+
+    /// What the counter says: "N characters left", "Goes as N messages", or of an edit past the limit "N characters
+    /// over the limit: too long to save".
+    static func words(of counter: Counter) -> String {
+        switch counter {
+            case .left(let n):
                 return String(localized: "air_compose_chars_left", n)
-            case .messages(let n)?:
+            case .messages(let n):
                 return String(localized: "air_compose_parts_format", n)
-            case .over?, nil:
-                return nil
+            case .over(let n):
+                return String(localized: "air_compose_chars_over_edit", n)
         }
     }
 

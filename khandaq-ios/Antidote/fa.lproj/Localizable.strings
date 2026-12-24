@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d کاراکتر باقی مانده";
 
+"air_compose_chars_over_edit" = "%d کاراکتر بیش از حد مجاز: برای ذخیره خیلی طولانی است";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "یادداشت فقط روی این دستگاه می‌ماند";

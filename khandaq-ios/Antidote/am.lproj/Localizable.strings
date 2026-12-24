@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d ቁምፊዎች ቀርተዋል";
 
+"air_compose_chars_over_edit" = "ከገደቡ በ%d ቁምፊዎች በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው";
+
 "air_compose_emoji" = "ኢሞጂ";
 
 "air_compose_hint_saved" = "ማስታወሻው በዚህ መሣሪያ ላይ ብቻ ይቆያል";

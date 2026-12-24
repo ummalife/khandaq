@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "sisa %d karakter";
 
+"air_compose_chars_over_edit" = "%d karakter melebihi batas: terlalu panjang untuk disimpan";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Catatan ini hanya tersimpan di perangkat ini";

@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d اکر باقي";
 
+"air_compose_chars_over_edit" = "حد کان %d اکر وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو";
+
 "air_compose_emoji" = "ايموجي";
 
 "air_compose_hint_saved" = "نوٽ صرف هن ڊيوائس تي رهي ٿو";

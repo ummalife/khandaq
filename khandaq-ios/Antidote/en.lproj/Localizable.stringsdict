@@ -114,6 +114,22 @@
 			<string>%d characters left</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_over_edit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d character over the limit: too long to save</string>
+			<key>other</key>
+			<string>%d characters over the limit: too long to save</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

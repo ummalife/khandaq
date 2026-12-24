@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d حروف باقی";
 
+"air_compose_chars_over_edit" = "حد سے %d حروف زیادہ: محفوظ کرنے کے لیے بہت لمبا";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "یہ نوٹ صرف اس ڈیوائس پر رہتا ہے";

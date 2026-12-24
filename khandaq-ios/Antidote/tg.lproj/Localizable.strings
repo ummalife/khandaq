@@ -1462,6 +1462,8 @@
 
 "air_compose_chars_left" = "%d аломат боқӣ монд";
 
+"air_compose_chars_over_edit" = "%d аломат аз ҳад зиёд: барои захира аз ҳад дароз";
+
 "air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Ин қайд танҳо дар ҳамин дастгоҳ мемонад";

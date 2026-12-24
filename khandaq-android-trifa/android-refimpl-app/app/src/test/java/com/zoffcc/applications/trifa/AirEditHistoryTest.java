@@ -814,12 +814,13 @@ public class AirEditHistoryTest
     @Test
     public void the_row_gives_the_target_of_the_mark_its_touches_outside_select()
     {
+        // KHANDAQ (MSG-45): the touches as the double tap hands them on (QuickReactionWiringTest).
         assertEquals("{if(event.getActionMasked()==MotionEvent.ACTION_DOWN){markTarget=AirBubbles.choosing("
                      + "getContext())?null:AirEditHistory.targetAt(this,(int)event.getX(),(int)event.getY());}"
                      + "if(markTarget==null){returnsuper.dispatchTouchEvent(event);}finalMotionEventhanded="
                      + "MotionEvent.obtain(event);try{returnmarkTarget.onTouchEvent(handed);}finally{"
                      + "handed.recycle();}}",
-                     bare("AirBubbleRow.java", "public boolean dispatchTouchEvent(final MotionEvent event)"));
+                     bare("AirBubbleRow.java", "private boolean dispatchSeen(final MotionEvent event)"));
     }
 
     @Test

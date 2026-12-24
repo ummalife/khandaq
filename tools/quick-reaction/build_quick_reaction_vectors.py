@@ -66,9 +66,7 @@ PENDING = {
         "takes a text of a person without its id",
         "takes a file of a person without its id",
     ],
-    "android": [
-        "takes a file of a person without its id",
-    ],
+    "android": [],
 }
 
 

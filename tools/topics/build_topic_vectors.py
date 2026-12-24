@@ -29,7 +29,9 @@ where each row stands once it is stored: a topic, "general" or "none". The capti
 caption of a picture or an album (tools/replies "shownBy", DESIGN-ngc-signed-history-sync.md section 13 rule 6), the
 line the text it draws over a forwarded file (tools/forwards, "relayed" for the rows of the history), and the message a
 reply quotes the one its head finds among the rows stored before it (tools/replies "target"), which is never private nor
-of an author nobody confirmed.
+of an author nobody confirmed. The chat of a group stands its rows where they came (docs/MESSAGE-TIME-AND-EDITS.md
+2.4.4, rule 5), so a log is in that order whatever the "ms" of its rows say: the caption of a picture alone is the text
+stored right after it, never a text stored before it, whatever its time (rule 33).
 
 A record is written as the bytes of a topic in a `02 71` after its flags: `id | openedAt | opener | namedAt | icon
 length | icon | title length | title | stateAt | closed`, a part not known as zeros (12.6). Topic ids are written in
@@ -1548,6 +1550,13 @@ def placed_cases():
                     placed_photo(i, 2, "A", 0, NEWS),
                     placed_text(3, "A", 300, PLACED_SEA, NEWS),
                     placed_text(4, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_SEA))]),
+        ("words-that-came-before-their-photo",
+         "Words written with the block of News came before a photo of QA of their author, which is dated before them: "
+         "the chat of a group stands its rows where they came, so the words are no caption of the photo, and stay "
+         "where they stood. A reply quoting them at the time of the photo quotes the words, and stands in News.",
+         lambda i: [placed_text(1, "A", 300, PLACED_SEA, NEWS),
+                    placed_photo(i, 2, "A", 0, QA),
+                    placed_text(3, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_SEA))]),
         ("the-caption-of-a-photo-stored-before-the-topics",
          "A photo whose id names News, stored before this device knew the topics, stands in General; the words that "
          "come after the update as its caption, written with the block of Lessons, stand in General with it.",
@@ -1924,6 +1933,7 @@ BY_HAND = {
         "a-reply-whose-message-is-private-beside-another-of-its-author": "none QA Lessons",
         "a-reply-naming-a-member-over-the-same-words-of-another": "QA QA",
         "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author": "QA News News News",
+        "words-that-came-before-their-photo": "News QA News",
         "the-caption-of-a-photo-stored-before-the-topics": "general general",
         "the-line-of-a-file-stored-before-the-topics": "general general",
         "a-reply-to-a-message-stored-before-the-topics": "general general",
@@ -2374,6 +2384,11 @@ def quoted_row_named_only(one, head):
     return None if head["author"] is None else ORIGINAL["quoted_row"](one, head)
 
 
+def quoted_row_by_the_times_of_the_rows(one, head):
+    by_time = sorted(one["log"], key=lambda row: (row["ms"], row["row"]))
+    return ORIGINAL["quoted_row"](dict(one, log=by_time), head)
+
+
 MUTANTS = [
     ("a block in capitals is read", {"read_block": read_block_upper}),
     ("the line feed after a block is kept", {"read_block": read_block_keeps_line_feed}),
@@ -2417,6 +2432,7 @@ MUTANTS = [
     ("a head found among the messages of the author it names alone",
      {"quoted_row": quoted_row_of_the_named_author_alone}),
     ("a picture quoted by no words", {"quoted_row": quoted_row_pictures_say_nothing}),
+    ("a picture quoted by the words its time puts after it", {"quoted_row": quoted_row_by_the_times_of_the_rows}),
     ("a caption by the topic of its file's id", {"caption_place": caption_place_by_the_id}),
     ("a line by the topic of its file's id", {"line_place": line_place_by_the_id}),
     ("a reply by what the message it quotes carries", {"quoted_place": quoted_place_by_itself}),

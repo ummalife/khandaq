@@ -4002,6 +4002,56 @@
    }
   },
   {
+   "id": "words-that-came-before-their-photo",
+   "says": "Words written with the block of News came before a photo of QA of their author, which is dated before them: the chat of a group stands its rows where they came, so the words are no caption of the photo, and stay where they stood. A reply quoting them at the time of the photo quotes the words, and stands in News.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "fileId": "4B5154011A8100766F942E6E6E1E1D350EE6F6A093450A3D425E25C1074BD84C"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "The sea this morning"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "1a8100766f942e6e",
+     "3": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
    "id": "the-caption-of-a-photo-stored-before-the-topics",
    "says": "A photo whose id names News, stored before this device knew the topics, stands in General; the words that come after the update as its caption, written with the block of Lessons, stand in General with it.",
    "log": [

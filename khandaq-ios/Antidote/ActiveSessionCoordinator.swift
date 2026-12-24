@@ -2001,7 +2001,7 @@ private extension ActiveSessionCoordinator {
                     handed = true
 
                     if chat.isSavedMessages {
-                        toxManager.objects.addSavedTextMessage(text, to: chat)
+                        toxManager.objects.addSavedNotes(text, to: chat)
                     }
                     else if chat.isGroup {
                         for part in AirComposeLimit.parts(of: text) {
@@ -2014,7 +2014,7 @@ private extension ActiveSessionCoordinator {
                         }
                     }
                     else {
-                        sendSharedText(AirComposeLimit.parts(of: text), toPerson: chat)
+                        sendSharedText(AirTextLimit.messages(of: text), toPerson: chat)
                     }
 
                 case .file:

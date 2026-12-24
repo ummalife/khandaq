@@ -5568,6 +5568,8 @@ extension ChatPrivateController {
 
     /// The length counter once a tenth of the room is left, then how many messages a longer text goes
     /// as. Nothing waits for its length: ChatInputViewManager sends a long text in parts.
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md section 3): it counts characters, the 4096 of one message, in Saved Messages
+    /// too, whose notes are cut the same way.
     fileprivate func updateComposeLimit() {
         guard let hintView = chatInputView?.hintView else {
             return
@@ -5580,14 +5582,14 @@ extension ChatPrivateController {
             chatInputView.sendBlocked = false
             return
         }
-        guard friend != nil, !chat.isSavedMessages, !text.isEmpty else {
+        guard friend != nil || chat.isSavedMessages, !text.isEmpty else {
             hintView.setCounter(remaining: nil)
             chatInputView.sendBlocked = false
             return
         }
-        // The reply header travels in the first message.
+        // The reply header travels in the first message and is not counted.
         let head = MessageReplyHelper.encode(replyController.pendingMeta, bodyText: "")
-        hintView.setCounter(text: AirComposeLimit.counterText(for: text, head: head))
+        hintView.setCounter(text: AirTextLimit.counterText(of: head + text, headUnits: head.utf16.count))
         chatInputView.sendBlocked = false
     }
 

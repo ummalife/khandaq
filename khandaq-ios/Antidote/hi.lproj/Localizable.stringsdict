@@ -146,6 +146,22 @@
 			<string>सीमा से %d बाइट ज़्यादा</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d अक्षर बाक़ी</string>
+			<key>other</key>
+			<string>%d अक्षर बाक़ी</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

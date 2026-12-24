@@ -330,7 +330,8 @@ final class ForwardPicker: UIViewController {
 
     private func updateComment() {
         commentPlaceholder.isHidden = !commentView.text.isEmpty
-        let counter = AirComposeLimit.counterText(for: commentView.text)
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 3): the characters of the words that go, the 4096 of a message.
+        let counter = AirTextLimit.counterText(of: commentView.text.trimmingCharacters(in: .whitespacesAndNewlines))
         counterLabel.text = counter
         counterLabel.isHidden = counter == nil
         // One line, growing to five.
@@ -973,7 +974,7 @@ extension MessageForwarder {
                     let words = send.words
                     steps.append(.text {
                         if !chat.isInvalidated {
-                            manager.objects.addSavedTextMessage(words, to: chat)
+                            manager.objects.addSavedNotes(words, to: chat)
                         }
                     })
                     handed = true
@@ -1035,7 +1036,7 @@ extension MessageForwarder {
     /// Saved Messages as a note of ours.
     static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager) {
         if chat.isSavedMessages {
-            manager.objects.addSavedTextMessage(words, to: chat)
+            manager.objects.addSavedNotes(words, to: chat)
             return
         }
         sendPlainCaption(words, to: chat, manager: manager)

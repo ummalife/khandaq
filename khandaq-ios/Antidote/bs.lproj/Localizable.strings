@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "%d bajtova preko ograničenja";
 
+"air_compose_chars_left" = "još %d znakova";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bilješka ostaje samo na ovom uređaju";

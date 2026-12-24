@@ -164,6 +164,24 @@
 			<string>%d bytes acima do limite</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>restam %d caracteres</string>
+			<key>one</key>
+			<string>resta %d caractere</string>
+			<key>other</key>
+			<string>restam %d caracteres</string>
+		</dict>
+	</dict>
 	<key>air_compose_parts_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

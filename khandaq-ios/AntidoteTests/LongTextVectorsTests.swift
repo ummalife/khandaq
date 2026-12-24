@@ -9,7 +9,8 @@ import XCTest
  KHANDAQ (task 50, docs/LONG-TEXTS.md): what objcTox makes of a long text between two people, against the cases the
  clients share, read from the repository (tools/long-texts/long_text_vectors.json), never from a copy: how a text goes
  by what the friend's keepalive (185) said, what a keepalive says, the chunks of a long text (182) a sender writes and a
- receiver takes or drops, and the edits of version 1 and 2 (186) a sender writes and a receiver takes.
+ receiver takes or drops, and the edits of version 1 and 2 (186) a sender writes and a receiver takes. And what the app
+ makes of one (AirTextLimit): where it cuts a text into messages, and what the counter under the field says.
  */
 final class LongTextVectorsTests: XCTestCase {
     func testTheNumbersAreThoseOfTheClient() throws {
@@ -38,6 +39,60 @@ final class LongTextVectorsTests: XCTestCase {
         XCTAssertEqual(try LongTextVectors.int(edit["assemblyIdleMs"]), Int(kOCTFriendEditAssemblyIdleMs))
         XCTAssertEqual(Int(kOCTFriendEditTextBytesMax), Int(kOCTFriendEditSliceBytes * kOCTFriendEditCountMax))
         XCTAssertEqual(Int(kOCTFriendEditV2HeaderBytes + kOCTFriendEditSliceBytes), 1373)
+    }
+
+    func testTheCutAndTheCounterAreThoseOfTheClient() throws {
+        let vectors = try LongTextVectors.load()
+        XCTAssertEqual(try LongTextVectors.int(vectors["limit"]), AirTextLimit.units)
+        let left = try LongTextVectors.int(vectors["counterLeft"])
+        let roomy = String(repeating: "x", count: AirTextLimit.units - left - 1)
+        XCTAssertNil(AirTextLimit.counter(of: roomy, edit: false), "the counter shows before \(left) are left")
+        XCTAssertEqual(AirTextLimit.counter(of: roomy + "x", edit: false), .left(left))
+        // Each kind of unit a cut looks for is the reference's, and no other unit of the plane is.
+        let kinds: [(String, (UInt16) -> Bool)] = [("lineBreaks", AirTextLimit.isLineBreak), ("spaces", AirTextLimit.isSpace),
+                                                   ("stops", AirTextLimit.isStop), ("fullStops", AirTextLimit.isFullStop),
+                                                   ("closers", AirTextLimit.isCloser)]
+        for (kind, holds) in kinds {
+            let units = Set(try LongTextVectors.strings(vectors[kind]).map { try XCTUnwrap(UInt16($0, radix: 16), kind) })
+            XCTAssertFalse(units.isEmpty, kind)
+            let held = (0 ... 0xFFFF).filter { holds(UInt16($0)) }.map { UInt16($0) }
+            XCTAssertEqual(Set(held), units, kind)
+        }
+    }
+
+    func testEveryTextIsCutWhereTheReferenceCutsIt() throws {
+        let cases = try LongTextVectors.cases("cuts")
+        XCTAssertEqual(cases.count, 40)
+        for c in cases {
+            let head = c["head"] as? String ?? ""
+            let got = AirTextLimit.ranges(of: head + (try LongTextVectors.textOf(c)), headUnits: head.utf16.count,
+                                          limit: try LongTextVectors.int(c["limit"]))
+            let expected = try XCTUnwrap(c["ranges"] as? [[Int]], LongTextVectors.name(c))
+            XCTAssertEqual(got.map { [$0.lowerBound, $0.upperBound] }, expected, LongTextVectors.name(c))
+        }
+    }
+
+    func testEveryCounterSaysWhatTheReferenceSays() throws {
+        let cases = try LongTextVectors.cases("counter")
+        XCTAssertEqual(cases.count, 14)
+        for c in cases {
+            let head = c["head"] as? String ?? ""
+            let said = AirTextLimit.counter(of: head + (try LongTextVectors.textOf(c)), headUnits: head.utf16.count,
+                                            edit: try LongTextVectors.bool(c["edit"]))
+            let expected: AirTextLimit.Counter?
+            switch c["shows"] as? String {
+                case "left"?:
+                    expected = .left(try LongTextVectors.int(c["n"]))
+                case "messages"?:
+                    expected = .messages(try LongTextVectors.int(c["n"]))
+                case "over"?:
+                    expected = .over(try LongTextVectors.int(c["n"]))
+                default:
+                    XCTAssertTrue(c["shows"] is NSNull, LongTextVectors.name(c))
+                    expected = nil
+            }
+            XCTAssertEqual(said, expected, LongTextVectors.name(c))
+        }
     }
 
     func testEveryMessageGoesAsTheReferenceSays() throws {

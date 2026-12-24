@@ -626,6 +626,30 @@
 			<string>أكثر من الحد بـ %d بايت</string>
 		</dict>
 	</dict>
+	<key>air_compose_chars_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chars@</string>
+		<key>chars</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>zero</key>
+			<string>المتبقي: %d حرف</string>
+			<key>one</key>
+			<string>المتبقي: %d حرف</string>
+			<key>two</key>
+			<string>المتبقي: %d حرف</string>
+			<key>few</key>
+			<string>المتبقي: %d أحرف</string>
+			<key>many</key>
+			<string>المتبقي: %d حرفًا</string>
+			<key>other</key>
+			<string>المتبقي: %d حرف</string>
+		</dict>
+	</dict>
 	<key>air_reach_minutes</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

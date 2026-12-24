@@ -259,7 +259,7 @@ extension MessageForwarder {
         }
         return items + [.text {
             if !chat.isInvalidated {
-                manager.objects.addSavedTextMessage(words, to: chat)
+                manager.objects.addSavedNotes(words, to: chat)
             }
         }]
     }
@@ -268,7 +268,8 @@ extension MessageForwarder {
     /// then its caption: `line`, the line of a forward, kept whole under tags that say so (flags bit 1), Saved
     /// Messages having no limit of a message, or else `words`, under the tag of the caption when it fits one, as a note
     /// after the album when it is longer, as a caption is sent. Nil when they go as no album: fewer than two, or a row
-    /// not here.
+    /// not here. KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): a note holds 4096 characters now; a longer caption is
+    /// kept as several notes after the album, with no tag.
     private static func savedAlbumSteps(_ rows: [OCTMessageAbstract], line: String?, words: String?, to chat: OCTChat,
                                         manager: OCTManager) -> [SavedMessagesQueue.Step]? {
         let videos = rows.filter { row in
@@ -297,7 +298,7 @@ extension MessageForwarder {
             let id = tagged ? plan.captionId : nil
             steps.append(.text {
                 if !chat.isInvalidated {
-                    manager.objects.addSavedTextMessage(caption, msgv3HashHex: id, to: chat)
+                    manager.objects.addSavedNotes(caption, msgv3HashHex: id, to: chat)
                 }
             })
         }
@@ -542,7 +543,7 @@ extension MessageForwarder {
             }
         }
         else {
-            manager.chats.sendMessageParts(to: chat, parts: AirComposeLimit.parts(ofComposed: caption, body: caption),
+            manager.chats.sendMessageParts(to: chat, parts: AirTextLimit.messages(of: caption),
                                            type: .normal, successBlock: { _, _ in }, failureBlock: { _, _ in })
         }
     }

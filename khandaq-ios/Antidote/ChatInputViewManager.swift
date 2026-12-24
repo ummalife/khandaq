@@ -236,8 +236,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
         let outgoing = outgoingTextComposer?(text) ?? text
 
         // KHANDAQ: Saved Messages is a friend-less local chat — store, don't transfer over Tox.
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): in notes of up to 4096 characters, as a message is cut.
         if chat.isSavedMessages {
-            submanagerObjects.addSavedTextMessage(outgoing, to: chat)
+            submanagerObjects.addSavedNotes(outgoing, to: chat)
             AlertAudioPlayer.shared.playMessageSent()
             view.text = ""
             endUserInteraction()
@@ -247,7 +248,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
         // KHANDAQ (long texts): a text longer than one message goes as several, in order, through
         // OCTSubmanagerChatsImpl.m -> sendMessagePartsToChat(). The field is cleared once the core has
         // taken a part or kept a refused one with "Retry"; one wake-up signal covers every part.
-        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text)
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 2): a message holds 4096 characters; objcTox sends a longer one
+        // than one Tox message whole in chunks, or in parts of one Tox message each.
+        let parts = AirTextLimit.messages(ofComposed: outgoing, body: text)
         var cleared = false
         var alerted = false
         var pushScheduled = false
@@ -1028,8 +1031,9 @@ fileprivate extension ChatInputViewManager {
         steps = roomy.kept
         let words = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         if !words.isEmpty {
+            // KHANDAQ (task 50): a caption longer than a note is kept as several; the first is the caption of the files.
             steps.append(.text {
-                guard !chat.isInvalidated, let message = objects.addSavedTextMessage(words, to: chat) else {
+                guard !chat.isInvalidated, let message = objects.addSavedNotes(words, to: chat).first else {
                     return
                 }
                 objects.markMessage(asCaption: message)
@@ -1456,8 +1460,8 @@ fileprivate extension ChatInputViewManager {
         }
 
         // KHANDAQ (long texts): a caption longer than one message goes as several; the first is the
-        // caption of the media, the rest follow it as texts.
-        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text)
+        // caption of the media, the rest follow it as texts. KHANDAQ (task 50): a message holds 4096 characters.
+        let parts = AirTextLimit.messages(ofComposed: outgoing, body: text)
         var alerted = false
         submanagerChats.sendMessageParts(to: chat, parts: parts, type: .normal, successBlock: { [weak self] message, index in
             // Mark as caption so it renders merged into the preceding media bubble (Telegram-style).

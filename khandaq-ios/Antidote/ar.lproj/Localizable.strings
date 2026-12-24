@@ -839,6 +839,7 @@
 "air_compose_attach" = "إرفاق ملف";
 "air_compose_bytes_left" = "المتبقي: %d بايت";
 "air_compose_bytes_over" = "أكثر من الحد بـ %d بايت";
+"air_compose_chars_left" = "المتبقي: %d حرف";
 "air_compose_emoji" = "الرموز التعبيرية";
 "air_compose_hint_saved" = "ستبقى الملاحظة على هذا الجهاز فقط";
 "air_compose_parts_format" = "ستُرسل في %d رسائل";

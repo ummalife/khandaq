@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "Limitdən %d bayt artıq";
 
+"air_compose_chars_left" = "%d simvol qalıb";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Qeyd yalnız bu cihazda qalır";

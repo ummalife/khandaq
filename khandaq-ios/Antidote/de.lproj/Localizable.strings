@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "%d Byte über dem Limit";
 
+"air_compose_chars_left" = "noch %d Zeichen";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Die Notiz bleibt nur auf diesem Gerät";

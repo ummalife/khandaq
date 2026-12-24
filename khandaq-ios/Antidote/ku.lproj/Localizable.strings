@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "%d bayt ji sînor zêdetir in";
 
+"air_compose_chars_left" = "%d tîp man";
+
 "air_compose_emoji" = "Emojî";
 
 "air_compose_hint_saved" = "Têbînî tenê li ser vê amûrê dimîne";

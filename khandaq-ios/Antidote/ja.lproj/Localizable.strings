@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "上限を%dバイト超えています";
 
+"air_compose_chars_left" = "残り%d文字";
+
 "air_compose_emoji" = "絵文字";
 
 "air_compose_hint_saved" = "メモはこの端末にのみ保存されます";

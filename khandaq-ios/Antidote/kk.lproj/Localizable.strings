@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "Шектен %d байт асып кетті";
 
+"air_compose_chars_left" = "%d таңба қалды";
+
 "air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Жазба тек осы құрылғыда қалады";

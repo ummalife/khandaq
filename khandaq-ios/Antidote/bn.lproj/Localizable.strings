@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "সীমার চেয়ে %d বাইট বেশি";
 
+"air_compose_chars_left" = "%dটি অক্ষর বাকি";
+
 "air_compose_emoji" = "ইমোজি";
 
 "air_compose_hint_saved" = "নোটটি শুধু এই ডিভাইসেই থাকবে";

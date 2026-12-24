@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "حد توں %d بائٹ ودھ";
 
+"air_compose_chars_left" = "%d حرف باقی";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "ایہہ نوٹ صرف ایس ڈیوائس اُتے رہندا اے";

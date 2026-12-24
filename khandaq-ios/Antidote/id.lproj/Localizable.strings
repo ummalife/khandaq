@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "%d byte melebihi batas";
 
+"air_compose_chars_left" = "sisa %d karakter";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Catatan ini hanya tersimpan di perangkat ini";

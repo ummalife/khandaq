@@ -1460,6 +1460,8 @@
 
 "air_compose_bytes_over" = "baiti %d zaidi ya kikomo";
 
+"air_compose_chars_left" = "herufi %d zimebaki";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Dokezo linabaki kwenye kifaa hiki tu";

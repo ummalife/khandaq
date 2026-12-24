@@ -1291,9 +1291,12 @@ final class AirToast: UIView {
 
     /// Shows `text` for `seconds`; `actionTitle` with `action` adds the one underlined button.
     /// `expired` runs once when the toast goes without its action being taken: its time ran out or
-    /// another toast took its place. An undo commits there.
+    /// another toast took its place. An undo commits there. KHANDAQ (accessibility I-56): `queued`, the words wait for
+    /// what the screen reader says (TheirVideosAskedFor.queued), as after a focus moved a moment before.
     @discardableResult
-    static func show(_ text: String, actionTitle: String? = nil, seconds: TimeInterval = 3, in host: UIView, above anchor: UIView? = nil, action: (() -> Void)? = nil, expired: (() -> Void)? = nil) -> AirToast {
+    static func show(_ text: String, actionTitle: String? = nil, seconds: TimeInterval = 3, in host: UIView,
+                     above anchor: UIView? = nil, action: (() -> Void)? = nil, expired: (() -> Void)? = nil,
+                     queued: Bool = false) -> AirToast {
         current?.dismiss(animated: false)
         let toast = AirToast(text: text, actionTitle: actionTitle, action: action)
         toast.expired = expired
@@ -1319,6 +1322,8 @@ final class AirToast: UIView {
         if PinAuthorizationCoordinator.isUnderLock(host) {
             _ = lockWatch
             toast.heldWords = words
+        } else if queued {
+            post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
         } else {
             post(UIAccessibilityAnnouncementNotification, words)
         }

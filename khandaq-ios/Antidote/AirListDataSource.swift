@@ -95,6 +95,20 @@ final class AirListDataSource: NSObject {
     private var isSwipingRow = false
     /// KHANDAQ (wave 1, 30.11.2026): a row was pinned or unpinned: the next update moves it with the layout motion.
     private var movesPinnedRow = false
+    /// KHANDAQ (accessibility I-56, 23.12.2026): a card answered by Accept, until the list shows it gone: its item's id
+    /// and where a screen reader's focus stood in it, its place among what the list reads (AirSnapshot.stops); nil for
+    /// none.
+    private var accepted: (row: String, place: Int?)?
+
+    /// KHANDAQ (accessibility I-56, 23.12.2026; docs/SPOKEN.md section 4): where a card answered by Accept gives a
+    /// screen reader's focus; the tests listen here, as for ChatInputView.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether a screen reader's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
 
     init(theme: Theme,
          tableView: UITableView,
@@ -159,6 +173,8 @@ final class AirListDataSource: NSObject {
     }
 
     func willAppear() {
+        // KHANDAQ (accessibility I-56): a card accepted just before the list was left says nothing when it comes back.
+        accepted = nil
         refreshGroupPeers()
         // Not in the window yet at this point, so the usual hold would keep the list as it was.
         if pendingRebuild || !hasLoaded {
@@ -1035,6 +1051,10 @@ private extension AirListDataSource {
 
 private extension AirListDataSource {
     func apply(_ next: AirSnapshot, animated: Bool) {
+        // KHANDAQ (accessibility I-56): once the rows are in place, however they came.
+        defer {
+            sayAccepted()
+        }
         let previous = snapshot
         // KHANDAQ (wave 1, 30.11.2026): only the update that follows a pin moves its row with the layout motion.
         let movesPinnedRow = self.movesPinnedRow
@@ -1105,6 +1125,79 @@ private extension AirListDataSource {
         }
         refreshVisibleContent()
         delegate?.airListDidUpdate(self)
+    }
+
+    /// KHANDAQ (accessibility I-56, 23.12.2026; docs/SPOKEN.md sections 4 and 5): a card answered by Accept, once the
+    /// list shows it gone: a screen reader's focus, where it stood in the card, on what the list reads in its place
+    /// (firstElement(atStop:)), then "Request accepted" as a toast, queued after what the screen reader says of it. The
+    /// card went with nothing said before, and the focus with it. A focus that stood elsewhere stays, and the toast
+    /// speaks as Decline's does; off the screen nothing is said.
+    func sayAccepted() {
+        guard let answer = accepted,
+              !snapshot.sections.contains(where: { $0.items.contains { $0.id == answer.row } }) else {
+            return
+        }
+        accepted = nil
+        guard tableView.window != nil else {
+            return
+        }
+        var moved = false
+        if let place = answer.place {
+            tableView.layoutIfNeeded()
+            if let element = firstElement(atStop: place) {
+                AirListDataSource.post(UIAccessibilityLayoutChangedNotification, element)
+                moved = true
+            }
+        }
+        AirToast.show(String(localized: "air_nc_accepted_title"), in: tableView.superview ?? tableView, queued: moved)
+    }
+
+    /// KHANDAQ (accessibility I-56): what a screen reader comes to first at the stop `place` of the list, or at the
+    /// next stop shown, else at the last one shown before it, as Android's list gives TalkBack's focus
+    /// (AirFocusKeep.readAt): a section's heading, or the first element of a row, the row itself where it reads as one.
+    func firstElement(atStop place: Int) -> NSObject? {
+        let stops = snapshot.stops
+        guard !stops.isEmpty else {
+            return nil
+        }
+        let after = place < stops.count ? Array(stops[place...]) : []
+        let before = stops[..<min(place, stops.count)].reversed()
+        for stop in after + before {
+            if let view = shownView(of: stop), let element = AirListDataSource.firstElement(in: view) {
+                return element
+            }
+        }
+        return nil
+    }
+
+    /// The heading or the row of `stop`, where the table shows it.
+    func shownView(of stop: AirListStop) -> UIView? {
+        switch stop {
+            case .heading(let section):
+                return tableView.headerView(forSection: section)
+            case .row(let indexPath):
+                return tableView.cellForRow(at: indexPath)
+        }
+    }
+
+    /// Where a screen reader's focus stands in the row of the item `id`: its place among the list's stops; nil when it
+    /// stands elsewhere or there is none (a finger's tap, no screen reader).
+    func spokenPlace(of id: String) -> Int? {
+        for (place, stop) in snapshot.stops.enumerated() {
+            guard case .row(let indexPath) = stop, snapshot.item(at: indexPath)?.id == id else {
+                continue
+            }
+            guard let cell = tableView.cellForRow(at: indexPath) else {
+                return nil
+            }
+            return AirListDataSource.spokenIn(cell) ? place : nil
+        }
+        return nil
+    }
+
+    /// Whether a screen reader's focus stands on `view` or on a view in it.
+    static func spokenIn(_ view: UIView) -> Bool {
+        return isFocused(view) || view.subviews.contains { spokenIn($0) }
     }
 
     /// Rows that kept or changed their place still show the newest text, marks and counts.
@@ -1241,10 +1334,14 @@ private extension AirListDataSource {
         guard let request = liveRequest(card.id) else {
             return
         }
+        // KHANDAQ (accessibility I-56, 23.12.2026): a screen reader's focus in the card, where it stands, before the
+        // card goes; kept before the request goes, so that any build of the list without it answers.
+        accepted = (AirItem.request(card).id, spokenPlace(of: AirItem.request(card).id))
         do {
             try submanagerFriends.approveKeepingItsTime(request)
         }
         catch let error as NSError {
+            accepted = nil
             handleErrorWithType(.toxAddFriend, error: error)
         }
     }
@@ -2508,5 +2605,41 @@ extension AirListDataSource {
             return nil
         }
         return chat.lastMessage.flatMap { $0.isInvalidated ? nil : $0.shownDate() } ?? date
+    }
+}
+
+// MARK: - What a screen reader comes to first
+
+extension AirListDataSource {
+    /// KHANDAQ (accessibility I-56, 23.12.2026): the first element a screen reader reads in `view`: the view itself
+    /// when it is one and says something, else the first in it, in the order of its elements where it gives one, else
+    /// of its subviews; nil when it reads nothing. Hidden views and what hides its elements are not read.
+    static func firstElement(in view: UIView) -> NSObject? {
+        guard !view.isHidden, !view.accessibilityElementsHidden else {
+            return nil
+        }
+        if view.isAccessibilityElement {
+            return (view.accessibilityLabel ?? "").isEmpty ? nil : view
+        }
+        if let elements = view.accessibilityElements {
+            for element in elements {
+                if let inside = element as? UIView {
+                    if let found = firstElement(in: inside) {
+                        return found
+                    }
+                }
+                else if let object = element as? NSObject, object.isAccessibilityElement,
+                        !(object.accessibilityLabel ?? "").isEmpty {
+                    return object
+                }
+            }
+            return nil
+        }
+        for inside in view.subviews {
+            if let found = firstElement(in: inside) {
+                return found
+            }
+        }
+        return nil
     }
 }

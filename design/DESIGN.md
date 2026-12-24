@@ -1620,7 +1620,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Accept says so.** The card leaves and "Request accepted" comes as a toast, unless the card said
   why as it went (a member of a group already a contact). A focus that stood in the card, a screen
   reader's or a keyboard's, goes to the row that takes its place in the list, and the toast is said
-  after it (Android since 23.12.2026, accessibility A-19; iOS next).
+  after it (Android since 23.12.2026, accessibility A-19; iOS since 23.12.2026 for VoiceOver's focus,
+  accessibility I-56).
 
 ### Groups on the phone
 

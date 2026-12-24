@@ -890,6 +890,96 @@ final class UnreadBandTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(band.jumpIndex, 1)
     }
 
+    // MARK: - Past the messages walked (task 48 F)
+
+    /// KHANDAQ (task 48 F): where the log says which message is the first that came by the read date, the band is where
+    /// the walk of all the messages put it (the walk as it was, walkedBandIndex), within the 64 walked and past them;
+    /// past them the messages are not read one by one: the dates of 64 at most, and whether they count of those and of
+    /// the ones the look up from that first message passes.
+    func testTheBandIsWhereTheWalkOfAllTheMessagesPutIt() {
+        let walked = AirUnreadBand.messagesWalked
+        var cases = 0
+        for count in [0, 1, 10, 63, 64, 65, 66, 100, 300] {
+            for first in Set([0, 1, 5, 62, 63, 64, 65, 66, 99, 200, count]).sorted() where first <= count {
+                for pattern in RowsPattern.all {
+                    let rows = unreadRows(count: count, firstRead: first, pattern)
+                    let what = "\(count) messages, the first read at \(first), \(pattern)"
+                    let expected = walkedBandIndex(rows)
+                    var dates = 0
+                    var counted = 0
+                    let found = AirUnreadBand.index(count: rows.count,
+                                                    lastRead: lastRead,
+                                                    arrival: { dates += 1; return rows[$0].0 },
+                                                    countsAsUnread: { counted += 1; return rows[$0].1 },
+                                                    boundary: { readUntil in
+                                                        rows.firstIndex { $0.0 <= readUntil } ?? rows.count
+                                                    })
+                    XCTAssertEqual(found, expected, what)
+                    XCTAssertEqual(bandIndex(rows), expected, "\(what): the walk of them all")
+                    XCTAssertLessThanOrEqual(dates, walked, what)
+                    if first > walked {
+                        let passed = first - max(expected ?? walked, walked)
+                        XCTAssertLessThanOrEqual(counted, walked + passed, what)
+                    }
+                    cases += 1
+                }
+            }
+        }
+        print("T48 ios unread band: cases=\(cases) compared with the walk of all the messages")
+    }
+
+    /// KHANDAQ (task 48 F): over a group's log as its screen sorts it, the band the log's own answer puts is the one
+    /// the walk of all its messages finds, a few new messages and many: your own messages just above the first read
+    /// one, notices and unnamed synced rows among the new ones, the first read one come at the read date itself, and
+    /// one that came late sorted under it.
+    func testOverAGroupsLogTheBandIsWhereTheWalkOfAllItsMessagesPutIt() throws {
+        let readUntil = lastRead - AirUnreadBand.creationLead
+        for newOnes in [10, 64, 65, 150] {
+            let (chat, realmManager) = try group()
+            try inOneWrite(realmManager) {
+                for index in 0 ..< 40 {
+                    let date = readUntil - 600 + TimeInterval(index)
+                    try store("Read \(index)", at: date, in: chat, realmManager, peer: 7)
+                }
+                // Sorted with those read, it came after the read date.
+                let late = try store("Came late", at: readUntil - 300, in: chat, realmManager, peer: 7)
+                late.dateInterval = lastRead + 7_200
+                try store("At the read date", at: readUntil, in: chat, realmManager, peer: 7)
+                for index in 0 ..< newOnes {
+                    let date = lastRead + 60 + TimeInterval(index * 60)
+                    if index < 2 {
+                        try store("Mine \(index)", at: date, in: chat, realmManager)
+                    }
+                    else if index % 7 == 3 {
+                        try store("Amina joined", at: date, in: chat, realmManager, notice: true)
+                    }
+                    else if index % 11 == 5 {
+                        try store("An old line", at: date, in: chat, realmManager, synced: true)
+                    }
+                    else {
+                        try store("New \(index)", at: date, in: chat, realmManager, peer: 7)
+                    }
+                }
+            }
+            let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+            kept.append(objects)
+            let ofChat = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+            let messages = objects.messages(predicate: ofChat)
+                .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+            let what = "\(newOnes) new"
+
+            let band = AirUnreadBand(messages: messages, lastRead: lastRead)
+
+            let walked = walkedBandIndex((0 ..< messages.count).map { index in
+                (messages[index].dateInterval, ChatListContent.countsAsUnread(messages[index]))
+            })
+            XCTAssertEqual(walked, newOnes - 3, what)
+            XCTAssertEqual(band.jumpIndex, walked, what)
+            XCTAssertEqual(band.messageId, walked.flatMap { messages[$0].uniqueIdentifier }, what)
+            XCTAssertEqual(AirUnreadBand.firstCame(by: readUntil, in: messages), newOnes, what)
+        }
+    }
+
     // MARK: - The group screen
 
     /// A group opens at its first unread message, under the band: past the 50 rows the log loads first, and
@@ -918,6 +1008,39 @@ final class UnreadBandTests: XCTestCase, GroupScreenTesting {
 
         let table = try XCTUnwrap(screen.tableView)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 60, "the log did not load past its first 50 rows")
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(bandRow) == true,
+                      "the log does not stand at the first unread message")
+        let unread = String(localized: "unread_messages_separator")
+        let banded = table.indexPathsForVisibleRows?.filter { indexPath in
+            (table.cellForRow(at: indexPath) as? ChatMovableDateCell)?.transcriptMarksSpoken?.contains(unread) == true
+        }
+        XCTAssertEqual(banded, [bandRow], "the band is not over the first unread message alone")
+    }
+
+    /// KHANDAQ (task 48 F): past the 64 messages walked, the group opens at its first unread message under the band as
+    /// before, the log loaded down to it.
+    func testAGroupOpensAtTheFirstOfAHundredAndTwentyUnreadMessagesUnderTheBand() throws {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            for minute in 0..<5 {
+                try store("Read \(minute)", at: lastRead - 600 + TimeInterval(minute * 60), in: chat, realmManager, peer: 7)
+            }
+            for minute in 0..<120 {
+                try store("New \(minute)", at: lastRead + 60 + TimeInterval(minute * 60), in: chat, realmManager, peer: 7)
+            }
+            try store("Coming", at: lastRead + 9_000, in: chat, realmManager)
+        }
+        // Newest first: yours at 0, the new ones at 1 to 120, the ones read before at 121 to 125.
+        let bandRow = IndexPath(row: 120, section: 0)
+
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        waitOnTheState("the list was never heard") { screen.logApplications > 0 }
+        screen.viewDidAppear(false)
+        settle(for: 1.0)
+
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 126, "the log was not loaded down to the band")
         XCTAssertTrue(table.indexPathsForVisibleRows?.contains(bandRow) == true,
                       "the log does not stand at the first unread message")
         let unread = String(localized: "unread_messages_separator")
@@ -961,6 +1084,68 @@ private extension UnreadBandTests {
                                    lastRead: lastRead,
                                    arrival: { rows[$0].0 },
                                    countsAsUnread: { rows[$0].1 })
+    }
+
+    /// KHANDAQ (task 48 F): the band's index as AirUnreadBand.index found it before, walking all the messages down to
+    /// the first that came by the read date.
+    func walkedBandIndex(_ rows: [(TimeInterval, Bool)]) -> Int? {
+        var found: Int?
+        for (index, row) in rows.enumerated() {
+            if row.0 <= lastRead - AirUnreadBand.creationLead {
+                break
+            }
+            if row.1 {
+                found = index
+            }
+        }
+        return found
+    }
+
+    /// How the messages of a case of the band count (unreadRows).
+    enum RowsPattern: String {
+        case allCount
+        case noneCounts
+        case everyOtherCounts
+        /// The two just above the first read one are yours.
+        case yoursAboveTheFirstRead
+        /// From the 64th down to the first read one none counts; above them every third does.
+        case noneCountsPastTheWalked
+        /// The first read one came at the read date itself, and one under it came after it.
+        case firstReadAtTheReadDate
+
+        static let all: [RowsPattern] = [.allCount, .noneCounts, .everyOtherCounts, .yoursAboveTheFirstRead,
+                                         .noneCountsPastTheWalked, .firstReadAtTheReadDate]
+    }
+
+    /// `count` messages newest first, those above `firstRead` new, as (the date they came, whether they count).
+    func unreadRows(count: Int, firstRead: Int, _ pattern: RowsPattern) -> [(TimeInterval, Bool)] {
+        let readUntil = lastRead - AirUnreadBand.creationLead
+        return (0 ..< count).map { index in
+            var date = index < firstRead ? lastRead + 10_000 : readUntil - 30
+            date -= TimeInterval(index)
+            if pattern == .firstReadAtTheReadDate {
+                if index == firstRead {
+                    date = readUntil
+                }
+                else if index == firstRead + 1 {
+                    date = lastRead + 20_000
+                }
+            }
+            let counts: Bool
+            switch pattern {
+                case .allCount, .firstReadAtTheReadDate:
+                    counts = true
+                case .noneCounts:
+                    counts = false
+                case .everyOtherCounts:
+                    counts = index % 2 == 0
+                case .yoursAboveTheFirstRead:
+                    counts = index < firstRead - 2 || index >= firstRead
+                case .noneCountsPastTheWalked:
+                    counts = index < AirUnreadBand.messagesWalked ? index % 3 == 0 : index >= firstRead
+            }
+            return (date, counts)
+        }
     }
 }
 

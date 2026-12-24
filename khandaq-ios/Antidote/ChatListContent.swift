@@ -584,11 +584,26 @@ extension AirUnreadBand {
     /// KHANDAQ (ideas 1): the band over a conversation's messages, newest first, by the rule the unread
     /// count keeps: a message's dateInterval against the read date, and only what countsAsUnread counts
     /// (not your own messages, not the notices of a group, not a synced row nobody can be named for).
+    /// KHANDAQ (task 48 F): past AirUnreadBand.messagesWalked of them, which is the first message that came by the read
+    /// date is asked of the log (firstCame), not read from it message by message.
     init(messages: Results<OCTMessageAbstract>, lastRead: TimeInterval) {
         self.init(count: messages.count,
                   lastRead: lastRead,
                   arrival: { messages[$0].dateInterval },
                   countsAsUnread: { ChatListContent.countsAsUnread(messages[$0]) },
-                  id: { messages[$0].uniqueIdentifier })
+                  id: { messages[$0].uniqueIdentifier },
+                  boundary: { AirUnreadBand.firstCame(by: $0, in: messages) })
+    }
+
+    /// KHANDAQ (task 48 F): the index in `messages` (newest first) of the first of them that came by `readUntil`: a
+    /// query of the same list for those that came by then, in its order, its first message found in the list;
+    /// `messages.count` for none, nil when the list does not hold it.
+    static func firstCame(by readUntil: TimeInterval, in messages: Results<OCTMessageAbstract>) -> Int? {
+        let came = messages.objects(with: NSPredicate(format: "dateInterval <= %@", NSNumber(value: readUntil)))
+        guard let first = came.object(at: 0) else {
+            return messages.count
+        }
+        let index = messages.indexOfObject(first)
+        return index >= 0 ? index : nil
     }
 }

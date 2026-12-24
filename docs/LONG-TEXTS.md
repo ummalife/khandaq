@@ -191,7 +191,8 @@ rule 2): it changes this device only.
 ### 6.1 The rule
 
 1. An edit of a text to a person holds at most 4096 units without its head, whether it goes as a packet or changes
-   a text that never left; past it the counter says so (section 3) and Save does nothing.
+   a text that never left; past it the counter says so (section 3), and Save saves nothing: it says the same and the
+   edit stays open.
 2. To a person, an edit of up to 1300 bytes goes as the packet 186 of version 1, as today; a longer one as version 2
    (6.2), in up to 16 packets. One longer than those can carry, 21296 bytes, is refused as too long.
 3. A text that went in chunks is one row with one hash: it is edited as any other text of ours that reached them

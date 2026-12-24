@@ -98,15 +98,19 @@ public class ChatEditBlockReasonTest
     }
 
     @Test
-    public void a_text_that_only_chunks_can_carry_is_too_long_to_edit_even_with_its_hash()
+    public void a_text_that_went_whole_in_chunks_is_edited_by_its_hash()
     {
-        // chunked texts now carry a msgV3 hash; an edit still carries at most MAX_EDIT_TEXT_BYTES
+        // KHANDAQ (task 50, MESSAGE-TIME-AND-EDITS.md version 9, e11): a text that only chunks carry has its msgV3 hash
+        // as any other, and its edit goes as the packets 186 of version 2; before, it had no edit.
         final StringBuilder longText = new StringBuilder();
         while (longText.length() <= ToxVars.TOX_MSGV3_MAX_MESSAGE_LENGTH)
         {
             longText.append("long text ");
         }
-        assertEquals(R.string.chat_edit_too_long, directEditBlockReason(own(longText.toString(), HASH, true, 60_000), NOW));
+        final Message chunked = own(longText.toString(), HASH, true, 60_000);
+        assertEquals(0, directEditBlockReason(chunked, NOW));
+        assertEquals(HelperMessageEdit.EditWay.PACKET,
+                     HelperMessageEdit.editWay(HelperMessageEdit.directEditFacts(chunked, NOW)));
     }
 
     @Test

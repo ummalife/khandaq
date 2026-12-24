@@ -17,7 +17,11 @@ shipped client drops (section 2.5, the `written` cases, its own `shown` among th
 never touched. Version 7, 16.12.2026 (inbox #146, main): where a person's text stands in the log: one that came live
 where it came, one that came late at the second it says (section 2.4.3). Version 8, 23.12.2026 (a tester's report,
 main): a caption of ours goes right after the offer of its file, in the second it goes in, and a person's caption a
-phone stands over their picture is its caption all the same (section 2.4.4).
+phone stands over their picture is its caption all the same (section 2.4.4). Version 9, 24.12.2026 (task 50, MSG-44):
+a text that went whole in chunks is edited as any other text of ours that reached them, and the words of an edit of a
+text to a person hold 4096 characters, its header not counted, by the packet or in place (section 3.1, rules 3 and 4).
+Past 1300 bytes the packet 186 goes as its version 2, in up to 16 packets: that change on the wire is
+docs/LONG-TEXTS.md's (section 6), which a client before it drops.
 
 | File | What |
 |---|---|
@@ -28,6 +32,7 @@ phone stands over their picture is its caption all the same (section 2.4.4).
 | `tools/large-files/build_large_file_vectors.py`, `tools/large-files/large_file_vectors.json` `createdWrite`, `createdRead`, `singleCreated`, `beginCreated` | version 5: the time of a group's file in its packets (docs/LARGE-FILES.md section 12); `python3 -I tools/large-files/build_large_file_vectors.py --check` checks them |
 | `tools/message-time-edit/time_edit_vectors.json` `written` | version 6: the packet `02 69`, when it goes, which text it names and what it dates (section 2.5) |
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "late" | version 8: a person's caption a phone stands over their picture (section 2.4.4, rule 4) |
+| `tools/long-texts/long_text_vectors.json` `editWrites`, `editReads`, `counter` | version 9: the packets 186 of an edit past 1300 bytes and the counter of an edit (docs/LONG-TEXTS.md sections 3 and 6); `python3 -I tools/long-texts/build_long_text_vectors.py --check` checks them |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -336,13 +341,15 @@ The menu of a message offers Edit (docs/MESSAGE-MENU.md, 2.1) exactly when this 
    (`local`).
 3. **Not left yet** (it waits in the queue for the person or for the group, and was never handed to the network):
    always, at any age: its words change where it waits, and it goes with the new words later (`inPlace`). Nobody saw
-   the old words, so the log shows no "edited" mark, and no edit packet goes. The limits of a new message hold, not
-   those of an edit.
+   the old words, so the log shows no "edited" mark, and no edit packet goes. In a group the limits of a new message
+   hold, not those of an edit; to a person, since version 9, the limit of an edit (4): 4096 characters of words.
 4. **Reached them:** to a person, once its receipt came (delivered or read); in a group, once it has its message id
    (it went to the group). Then, within **48 hours** of its sending on this device's clock (`ageMs` below 48 hours;
-   at 48 hours exactly no more), the edit goes as the packet, at most 1300 bytes (`packet`), and waits as edits wait
-   today while the person or the group is away. A long text that went in pieces under one id (Android's
-   `MessageChunker`) has no single message to change: no Edit.
+   at 48 hours exactly no more), the edit goes as the packet (`packet`), and waits as edits wait today while the
+   person or the group is away. To a person its words hold 4096 characters, the header of a reply not counted (version
+   9, docs/LONG-TEXTS.md 6.1): up to 1300 bytes the packet 186 of version 1, longer its version 2 (docs/LONG-TEXTS.md
+   6.2); in a group at most 1300 bytes, the packet 0x41. A long text that went whole in chunks (docs/LONG-TEXTS.md
+   section 4) is one message with one hash and is edited as any other (version 9; before, it had no Edit).
 5. **Anything else, no Edit:** a text that left without a receipt yet (one check), a text the network refused (it has
    Retry and Delete), someone else's message.
 
@@ -397,7 +404,8 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
   client's own function in en, ru, ar and zh and checks the numbers it reads back (digits of any system), that there
   is no third number, and for 12 hours that `am` and `pm` at the same numbers read differently.
 - `edit`: `chat` (person, group, saved), `ours`, `kind` (text, caption, location, call), `state` (person: queued,
-  left, delivered, read, failed; group: queued, sent, failed; saved: saved), `groupPrivate`, `chunked`, `wordsApart`
+  left, delivered, read, failed; group: queued, sent, failed; saved: saved), `groupPrivate`, `chunked` (a text that
+  went whole in chunks; since version 9 it changes nothing, e11), `wordsApart`
   (true when left out), `forwarded` (its words open with the header lines of a forward; false when left out),
   `ageMs`; whether Edit is offered (`editable`) and `how` (`local`, `inPlace`, `packet`).
 - `forward` (version 3): edit cases of a forwarded text, `forwarded` true, none editable, in a list of their own so

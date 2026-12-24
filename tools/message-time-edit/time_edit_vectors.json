@@ -362,7 +362,7 @@
     }
    },
    {
-    "name": "e11 a long text of ours that went in pieces under one id",
+    "name": "e11 a long text of ours that went whole in chunks, edited as any other (version 9)",
     "facts": {
      "chat": "person",
      "ours": true,
@@ -372,8 +372,8 @@
      "ageMs": 3600000
     },
     "expect": {
-     "editable": false,
-     "how": null
+     "editable": true,
+     "how": "packet"
     }
    },
    {

@@ -690,7 +690,10 @@ public class HelperMessageEdit
         boolean forwarded;
         /** It waits in the queue and was never handed to the network. */
         boolean queued;
-        /** A long text that went in pieces under one id (MessageChunker). */
+        /**
+         * A long text that went whole in chunks (MessageChunker). KHANDAQ (task 50, MESSAGE-TIME-AND-EDITS.md version
+         * 9): it is one message with one hash, and the rule reads this no more (e11).
+         */
         boolean chunked;
         /** To a person its receipt came (delivered or read); in a group it has its message id. */
         boolean reached;
@@ -734,7 +737,7 @@ public class HelperMessageEdit
         {
             return EditWay.IN_PLACE;
         }
-        if (f.chunked || !f.reached || !f.addressed || (f.ageMs >= EDIT_WINDOW_MS))
+        if (!f.reached || !f.addressed || (f.ageMs >= EDIT_WINDOW_MS))
         {
             return EditWay.NONE;
         }
@@ -1094,7 +1097,7 @@ public class HelperMessageEdit
     /** Why a text has no way of an edit now, in the words Android said for it before (3.2). */
     static int noWayReason(final EditFacts f)
     {
-        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.forwarded || f.chunked)
+        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.forwarded)
         {
             return R.string.chat_edit_failed;
         }
@@ -1186,19 +1189,11 @@ public class HelperMessageEdit
         {
             return R.string.chat_edit_blocked_too_old;
         }
-        // too long for one msgV3 message: it went out in chunks under a hash, but an edit carries at most
-        // MAX_EDIT_TEXT_BYTES of text
-        if (MessageChunker.needsChunks(m.text))
-        {
-            return R.string.chat_edit_too_long;
-        }
+        // KHANDAQ (task 50, MESSAGE-TIME-AND-EDITS.md version 9): a text that went whole in chunks has its hash as any
+        // other, and its edit goes as the packets 186 of version 2 past 1300 bytes: no more "too long" for it.
         // network edit needs the msgv3 hash to address the original
         if (m.msg_idv3_hash == null || m.msg_idv3_hash.length() < 64)
         {
-            if (m.text != null && MessageChunker.shouldChunk(m.text))
-            {
-                return R.string.chat_edit_too_long; // went out in chunks, there is no single original
-            }
             // still queued (the hash is assigned when it is actually sent), or delivered to a client
             // that only speaks plain Tox messages
             return m.read ? R.string.chat_edit_blocked_unsupported : R.string.chat_edit_blocked_not_delivered;

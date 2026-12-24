@@ -20,7 +20,8 @@ import static org.junit.Assert.assertTrue;
  * pinned on the sources: a manager's Delete opens the sheet in place of today's question; the sheet's boxes, Continue
  * and Cancel, and the mail of Report written before anything goes; Ban, Unban and the founder's items on the member's
  * sheet and page; the row Banned in the group's settings and its list; the founder's packets where a friend's packet
- * 162 is read. No screen makes a moderation on its own thread: they all go through GroupModerationSheet's worker.
+ * 162 is read, and its word gone with a group left and with the last session. No screen makes a moderation on its own
+ * thread: they all go through GroupModerationSheet's worker.
  */
 public class GroupModerationScreensTest
 {
@@ -142,6 +143,18 @@ public class GroupModerationScreensTest
         assertInOrder(dispatch, "if(GroupMemberProof.onPacket(friendNumber,data,length)){return;}",
                       "if(GroupFounderWord.onPacket(friendNumber,data,length)){return;}",
                       "onPacket(GROUPS,friendNumber,data,length,");
+    }
+
+    @Test
+    public void the_founders_word_goes_with_a_group_left_and_with_the_last_session()
+    {
+        final String leave = bare(body(read(JAVA + "HelperGroup.java"),
+                                       "static void leave_group_with_notice(final long group_num, final String "));
+        assertInOrder(leave, "clear_pending_friend_assisted_join(tox_group_by_groupnum__wrapper(group_num));",
+                      "GroupFounderWord.groupGone(tox_group_by_groupnum__wrapper(group_num));",
+                      "GroupPeerKeys.leaveNoticePacket();");
+        assertInOrder(bare(read(JAVA + "TrifaToxService.java")), "AirMemberContacts.forgetAll();",
+                      "GroupFounderWord.forgetAll();", "tox_session_number.incrementAndGet();");
     }
 
     /** Only the sheet's worker makes a moderation of the screens: never their main thread (rule 8). */

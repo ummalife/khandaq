@@ -2799,6 +2799,9 @@
   "{1} characters missing": {
    "other": "{1} аломат намерасад"
   },
+  "{1} characters over the limit: too long to save": {
+   "other": "{1} аломат аз ҳад зиёд: барои захира аз ҳад дароз"
+  },
   "{1} chats": {
    "other": "{1} чат"
   },

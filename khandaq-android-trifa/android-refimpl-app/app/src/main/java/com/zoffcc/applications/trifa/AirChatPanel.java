@@ -70,7 +70,6 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1553,19 +1552,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final String body = HelperGeneric.normalize_chat_input_text(String.valueOf(field.getText()));
             if (!body.isEmpty() && edit)
             {
-                // KHANDAQ (owner, 28.11): the reply header a correction keeps travels with it and counts.
-                // KHANDAQ (redesign v2, registry C03 editPending): a text still in transit changes where it waits,
-                // by the limit of a new message (HelperMessageEdit.saveDirectEdit, IN_PLACE).
-                final Integer remaining = AirConversationModel.composeRemaining(
-                        utf8Length(ChatReplyPreviewController.editedText(body)),
-                        ChatReplyPreviewController.isEditInTransit() ? AirConversationModel.COMPOSE_LIMIT_BYTES
-                                                                     : HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
-                if (remaining != null)
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 3 and 6.1): a correction counts the characters of its words, the
+                // reply header it keeps not counted, against 4096, whether it goes as the packet or changes a text still
+                // in transit where it waits (HelperMessageEdit.isDirectEditTooLong); past them Save does nothing.
+                final AirConversationModel.TextCounter said = AirConversationModel.textCounter(body, 0, true);
+                if (said != null)
                 {
-                    final int left = remaining;
-                    over = left < 0;
-                    text = left >= 0 ? quantity(R.plurals.air_compose_bytes_left, left)
-                                     : quantity(R.plurals.air_compose_bytes_over_edit, -left);
+                    over = said.shows == AirConversationModel.TextCounter.Shows.OVER;
+                    text = over ? quantity(R.plurals.air_compose_chars_over_edit, said.n)
+                                : quantity(R.plurals.air_compose_chars_left, said.n);
                 }
             }
             else if (!body.isEmpty())
@@ -3525,11 +3520,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private String quantity(final int plural, final int count)
     {
         return activity.getResources().getQuantityString(plural, count, count);
-    }
-
-    private static int utf8Length(final String text)
-    {
-        return text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
     }
 
     /** Sets a text only when it differs, so an unchanged read neither lays out nor speaks. */

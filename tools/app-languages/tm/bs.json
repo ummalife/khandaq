@@ -2874,6 +2874,11 @@
    "one": "nedostaje {1} znak",
    "other": "nedostaje {1} znakova"
   },
+  "{1} characters over the limit: too long to save": {
+   "few": "{1} znaka preko ograničenja: predugo za čuvanje",
+   "one": "{1} znak preko ograničenja: predugo za čuvanje",
+   "other": "{1} znakova preko ograničenja: predugo za čuvanje"
+  },
   "{1} chats": {
    "few": "{1} chata",
    "one": "{1} chat",

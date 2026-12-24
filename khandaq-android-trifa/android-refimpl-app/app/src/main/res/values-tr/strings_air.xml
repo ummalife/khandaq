@@ -157,6 +157,10 @@
         <item quantity="one">Sınır %1$d bayt aşıldı: kaydetmek için çok uzun</item>
         <item quantity="other">Sınır %1$d bayt aşıldı: kaydetmek için çok uzun</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">Sınır %1$d karakter aşıldı: kaydetmek için çok uzun</item>
+        <item quantity="other">Sınır %1$d karakter aşıldı: kaydetmek için çok uzun</item>
+    </plurals>
     <string name="air_compose_send">Gönder</string>
     <string name="air_compose_attach">Dosya ekle</string>
     <string name="air_attach_show_recent">Son fotoğrafları göster</string>

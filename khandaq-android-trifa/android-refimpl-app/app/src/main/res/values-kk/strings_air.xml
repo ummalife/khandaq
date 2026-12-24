@@ -157,6 +157,10 @@
         <item quantity="one">Шектен %1$d байт асып кетті: сақтау үшін тым ұзын</item>
         <item quantity="other">Шектен %1$d байт асып кетті: сақтау үшін тым ұзын</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">Шектен %1$d таңба асып кетті: сақтау үшін тым ұзын</item>
+        <item quantity="other">Шектен %1$d таңба асып кетті: сақтау үшін тым ұзын</item>
+    </plurals>
     <string name="air_compose_send">Жіберу</string>
     <string name="air_compose_attach">Файл тіркеу</string>
     <string name="air_attach_show_recent">Соңғы фотоларды көрсету</string>

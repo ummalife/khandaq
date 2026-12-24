@@ -177,6 +177,12 @@
         <item quantity="many">на %1$d байтів більше за ліміт: задовге для збереження</item>
         <item quantity="other">на %1$d байта більше за ліміт: задовге для збереження</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">на %1$d символ більше за ліміт: задовге для збереження</item>
+        <item quantity="few">на %1$d символи більше за ліміт: задовге для збереження</item>
+        <item quantity="many">на %1$d символів більше за ліміт: задовге для збереження</item>
+        <item quantity="other">на %1$d символу більше за ліміт: задовге для збереження</item>
+    </plurals>
     <string name="air_compose_send">Надіслати</string>
     <string name="air_compose_attach">Прикріпити файл</string>
     <string name="air_attach_show_recent">Показати нещодавні фото</string>

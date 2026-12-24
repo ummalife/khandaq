@@ -2829,6 +2829,10 @@
    "one": "saura harafi {1}",
    "other": "saura haruffa {1}"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "harafi {1} ya wuce iyaka: ya yi tsayi da yawa don ajiyewa",
+   "other": "haruffa {1} sun wuce iyaka: ya yi tsayi da yawa don ajiyewa"
+  },
   "{1} chats": {
    "one": "hira {1}",
    "other": "hirarraki {1}"

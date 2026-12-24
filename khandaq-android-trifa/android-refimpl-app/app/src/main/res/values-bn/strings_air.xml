@@ -157,6 +157,10 @@
         <item quantity="one">সীমার চেয়ে %1$d বাইট বেশি: সেভ করার জন্য অনেক লম্বা</item>
         <item quantity="other">সীমার চেয়ে %1$d বাইট বেশি: সেভ করার জন্য অনেক লম্বা</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">সীমার চেয়ে %1$dটি অক্ষর বেশি: সেভ করার জন্য অনেক লম্বা</item>
+        <item quantity="other">সীমার চেয়ে %1$dটি অক্ষর বেশি: সেভ করার জন্য অনেক লম্বা</item>
+    </plurals>
     <string name="air_compose_send">পাঠান</string>
     <string name="air_compose_attach">ফাইল সংযুক্ত করুন</string>
     <string name="air_attach_show_recent">সাম্প্রতিক ছবি দেখান</string>

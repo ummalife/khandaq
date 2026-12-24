@@ -157,6 +157,10 @@
         <item quantity="one">baiti %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
         <item quantity="other">baiti %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">herufi %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
+        <item quantity="other">herufi %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
+    </plurals>
     <string name="air_compose_send">Tuma</string>
     <string name="air_compose_attach">Ambatisha faili</string>
     <string name="air_attach_show_recent">Onyesha picha za hivi karibuni</string>

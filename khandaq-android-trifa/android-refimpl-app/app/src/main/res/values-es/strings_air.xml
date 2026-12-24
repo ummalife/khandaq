@@ -167,6 +167,11 @@
         <item quantity="many">%1$d bytes por encima del límite: demasiado largo para guardarlo</item>
         <item quantity="other">%1$d bytes por encima del límite: demasiado largo para guardarlo</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d carácter por encima del límite: demasiado largo para guardarlo</item>
+        <item quantity="many">%1$d caracteres por encima del límite: demasiado largo para guardarlo</item>
+        <item quantity="other">%1$d caracteres por encima del límite: demasiado largo para guardarlo</item>
+    </plurals>
     <string name="air_compose_send">Enviar</string>
     <string name="air_compose_attach">Adjuntar un archivo</string>
     <string name="air_attach_show_recent">Mostrar fotos recientes</string>

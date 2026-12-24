@@ -147,6 +147,9 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="other">%1$d байт аз ҳад зиёд: барои захира аз ҳад дароз</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="other">%1$d аломат аз ҳад зиёд: барои захира аз ҳад дароз</item>
+    </plurals>
     <string name="air_compose_send">Фиристодан</string>
     <string name="air_compose_attach">Замима кардани файл</string>
     <string name="air_attach_show_recent">Нишон додани аксҳои охирин</string>

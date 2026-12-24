@@ -147,6 +147,9 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="other">%1$d byte melebihi batas: terlalu panjang untuk disimpan</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="other">%1$d karakter melebihi batas: terlalu panjang untuk disimpan</item>
+    </plurals>
     <string name="air_compose_send">Kirim</string>
     <string name="air_compose_attach">Lampirkan file</string>
     <string name="air_attach_show_recent">Tampilkan foto terbaru</string>

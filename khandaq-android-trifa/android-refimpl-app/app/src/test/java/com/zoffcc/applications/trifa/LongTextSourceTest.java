@@ -180,6 +180,21 @@ public class LongTextSourceTest
                      + " orderBySent_timestampAsc(). limit(1)")));
     }
 
+    @Test
+    public void a_direct_edit_past_its_limit_says_by_how_many_characters() throws Exception
+    {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): Save past the 4096 characters of an edit to a person says what the
+        // counter under the field says, not the 1300 bytes of an edit in a group.
+        final String signature = "public void send_text_message(final String friend_pubkey, final String message, "
+                                 + "final boolean rawStandalone)";
+        final String send = bare(method(read("MessageListActivity.java"), signature));
+        final int tooLong = send.indexOf("if(outcome==HelperMessageEdit.SaveOutcome.TOO_LONG){");
+        assertTrue(tooLong > 0);
+        final String said = send.substring(tooLong, send.indexOf("return;", tooLong));
+        assertTrue(said.contains("AirConversationModel.textCounter(newBody,0,true);"));
+        assertTrue(said.contains("R.plurals.air_compose_chars_over_edit"));
+    }
+
     /** The source with each run of white space as one space, so a check does not hang on line breaks. */
     private static String flat(final String source)
     {

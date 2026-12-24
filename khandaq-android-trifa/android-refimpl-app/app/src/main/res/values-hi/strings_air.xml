@@ -157,6 +157,10 @@
         <item quantity="one">सीमा से %1$d बाइट ज़्यादा: सेव करने के लिए बहुत लंबा</item>
         <item quantity="other">सीमा से %1$d बाइट ज़्यादा: सेव करने के लिए बहुत लंबा</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">सीमा से %1$d अक्षर ज़्यादा: सेव करने के लिए बहुत लंबा</item>
+        <item quantity="other">सीमा से %1$d अक्षर ज़्यादा: सेव करने के लिए बहुत लंबा</item>
+    </plurals>
     <string name="air_compose_send">भेजें</string>
     <string name="air_compose_attach">फ़ाइल अटैच करें</string>
     <string name="air_attach_show_recent">हाल की तस्वीरें दिखाएँ</string>

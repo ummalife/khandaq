@@ -157,6 +157,10 @@
         <item quantity="one">chegaradan %1$d bayt ortiq: saqlash uchun juda uzun</item>
         <item quantity="other">chegaradan %1$d bayt ortiq: saqlash uchun juda uzun</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">chegaradan %1$d ta belgi ortiq: saqlash uchun juda uzun</item>
+        <item quantity="other">chegaradan %1$d ta belgi ortiq: saqlash uchun juda uzun</item>
+    </plurals>
     <string name="air_compose_send">Yuborish</string>
     <string name="air_compose_attach">Fayl biriktirish</string>
     <string name="air_attach_show_recent">So‘nggi suratlarni ko‘rsatish</string>

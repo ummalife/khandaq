@@ -167,6 +167,11 @@
         <item quantity="many">%1$d octets de trop : trop long pour être enregistré</item>
         <item quantity="other">%1$d octets de trop : trop long pour être enregistré</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d caractère de trop : trop long pour être enregistré</item>
+        <item quantity="many">%1$d caractères de trop : trop long pour être enregistré</item>
+        <item quantity="other">%1$d caractères de trop : trop long pour être enregistré</item>
+    </plurals>
     <string name="air_compose_send">Envoyer</string>
     <string name="air_compose_attach">Joindre un fichier</string>
     <string name="air_attach_show_recent">Afficher les photos récentes</string>

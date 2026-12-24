@@ -157,6 +157,10 @@
         <item quantity="one">Limitdən %1$d bayt artıq: yadda saxlamaq üçün çox uzundur</item>
         <item quantity="other">Limitdən %1$d bayt artıq: yadda saxlamaq üçün çox uzundur</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">Limitdən %1$d simvol artıq: yadda saxlamaq üçün çox uzundur</item>
+        <item quantity="other">Limitdən %1$d simvol artıq: yadda saxlamaq üçün çox uzundur</item>
+    </plurals>
     <string name="air_compose_send">Göndər</string>
     <string name="air_compose_attach">Fayl əlavə et</string>
     <string name="air_attach_show_recent">Son fotoları göstər</string>

@@ -186,16 +186,16 @@ public class ChatEditBlockReasonTest
     }
 
     @Test
-    public void the_limit_of_a_correction_counts_the_header_with_the_words()
+    public void the_limit_of_a_correction_counts_its_words_and_not_the_header_it_keeps()
     {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): 4096 characters of words, as the counter counts them; the header
+        // travels with them and counted before.
         final String header = "[KQ|17|C397E117|1790954870517|Khandaq Demo]\nquoted text\n[KQ/end]\n";
-        final int room = HelperMessageEdit.MAX_EDIT_TEXT_BYTES
-                         - header.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
         final Message reply = own(header + "my answer", HASH, true, 60_000);
-        assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2",
-                                                          HelperMessageEdit.editedDirectText(reply, repeat("a", room))));
-        assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2",
-                                                         HelperMessageEdit.editedDirectText(reply, repeat("a", room + 1))));
+        assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2", HelperMessageEdit.editedDirectText(
+                reply, repeat("a", HelperMessageEdit.MAX_EDIT_TEXT_CHARS))));
+        assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2", HelperMessageEdit.editedDirectText(
+                reply, repeat("a", HelperMessageEdit.MAX_EDIT_TEXT_CHARS + 1))));
     }
 
     @Test
@@ -209,9 +209,9 @@ public class ChatEditBlockReasonTest
     @Test
     public void a_long_correction_of_a_note_is_saved_a_long_correction_to_a_contact_is_refused()
     {
-        // KHANDAQ (Khandaq Testers 8253): a note stays on this device and takes a text of any length, as a new
-        // note does; a correction to a contact goes out in one packet of at most MAX_EDIT_TEXT_BYTES.
-        final String limit = repeat("a", HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
+        // KHANDAQ (Khandaq Testers 8253): a note stays on this device and its correction keeps no limit; a correction
+        // to a contact holds 4096 characters (task 50, docs/LONG-TEXTS.md 6.1), in as many packets 186 as it takes.
+        final String limit = repeat("a", HelperMessageEdit.MAX_EDIT_TEXT_CHARS);
         final String over = limit + "a";
         final String longNote = repeat("a long note \u2713 ", 2_000); // 16 bytes each in UTF-8: 32,000 bytes
         assertFalse(HelperMessageEdit.isDirectEditTooLong(FavoritesChatHelper.CHAT_ID, over));
@@ -219,10 +219,10 @@ public class ChatEditBlockReasonTest
         assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2", limit));
         assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2", over));
         assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2", longNote));
-        // The limit counts bytes, not characters: 650 two-byte letters fit, one more does not.
-        final int twoByteLetters = HelperMessageEdit.MAX_EDIT_TEXT_BYTES / 2;
-        assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2", repeat("\u00fc", twoByteLetters)));
-        assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2", repeat("\u00fc", twoByteLetters + 1)));
+        // The limit counts characters, not bytes: 4096 letters of three bytes each fit, one more does not.
+        assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2", repeat("\u4e00", HelperMessageEdit.MAX_EDIT_TEXT_CHARS)));
+        assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2",
+                                                         repeat("\u4e00", HelperMessageEdit.MAX_EDIT_TEXT_CHARS + 1)));
         assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2", null));
     }
 

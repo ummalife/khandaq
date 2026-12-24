@@ -183,6 +183,12 @@
         <item quantity="many">на %1$d байт больше предела: так не сохранится</item>
         <item quantity="other">на %1$d байта больше предела: так не сохранится</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">на %1$d символ больше предела: так не сохранится</item>
+        <item quantity="few">на %1$d символа больше предела: так не сохранится</item>
+        <item quantity="many">на %1$d символов больше предела: так не сохранится</item>
+        <item quantity="other">на %1$d символа больше предела: так не сохранится</item>
+    </plurals>
     <string name="air_compose_send">Отправить</string>
     <string name="air_compose_attach">Прикрепить файл</string>
     <string name="air_attach_show_recent">Показать недавние фото</string>

@@ -2808,6 +2808,9 @@
   "{1} characters missing": {
    "other": "あと{1}文字"
   },
+  "{1} characters over the limit: too long to save": {
+   "other": "上限を{1}文字超えているため、保存できません"
+  },
   "{1} chats": {
    "other": "{1}件のチャット"
   },

@@ -157,6 +157,10 @@
         <item quantity="one">%1$d بایت بیش از حد مجاز: برای ذخیره خیلی طولانی است</item>
         <item quantity="other">%1$d بایت بیش از حد مجاز: برای ذخیره خیلی طولانی است</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d کاراکتر بیش از حد مجاز: برای ذخیره خیلی طولانی است</item>
+        <item quantity="other">%1$d کاراکتر بیش از حد مجاز: برای ذخیره خیلی طولانی است</item>
+    </plurals>
     <string name="air_compose_send">ارسال</string>
     <string name="air_compose_attach">پیوست کردن فایل</string>
     <string name="air_attach_show_recent">نمایش عکس‌های اخیر</string>

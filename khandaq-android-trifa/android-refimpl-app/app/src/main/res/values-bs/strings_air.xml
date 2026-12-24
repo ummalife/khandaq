@@ -167,6 +167,11 @@
         <item quantity="few">%1$d bajta preko ograničenja: predugo za čuvanje</item>
         <item quantity="other">%1$d bajtova preko ograničenja: predugo za čuvanje</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d znak preko ograničenja: predugo za čuvanje</item>
+        <item quantity="few">%1$d znaka preko ograničenja: predugo za čuvanje</item>
+        <item quantity="other">%1$d znakova preko ograničenja: predugo za čuvanje</item>
+    </plurals>
     <string name="air_compose_send">Pošalji</string>
     <string name="air_compose_attach">Priloži datoteku</string>
     <string name="air_attach_show_recent">Prikaži nedavne fotografije</string>

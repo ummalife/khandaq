@@ -2826,6 +2826,10 @@
    "one": "{1} karakter eksik",
    "other": "{1} karakter eksik"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "Sınır {1} karakter aşıldı: kaydetmek için çok uzun",
+   "other": "Sınır {1} karakter aşıldı: kaydetmek için çok uzun"
+  },
   "{1} chats": {
    "one": "{1} sohbet",
    "other": "{1} sohbet"

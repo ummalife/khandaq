@@ -2889,6 +2889,11 @@
    "one": "falta {1} carácter",
    "other": "faltan {1} caracteres"
   },
+  "{1} characters over the limit: too long to save": {
+   "many": "{1} caracteres por encima del límite: demasiado largo para guardarlo",
+   "one": "{1} carácter por encima del límite: demasiado largo para guardarlo",
+   "other": "{1} caracteres por encima del límite: demasiado largo para guardarlo"
+  },
   "{1} chats": {
    "many": "{1} chats",
    "one": "{1} chat",

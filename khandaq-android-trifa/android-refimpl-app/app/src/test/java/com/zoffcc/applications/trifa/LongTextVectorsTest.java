@@ -17,6 +17,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -30,7 +31,8 @@ import static org.junit.Assert.assertTrue;
  * (MessageSplitter.textRanges), what the counter under the field says (AirConversationModel.textCounter), how a
  * message to a person goes (DirectTextRoute.goes), what a keepalive 185 says of a friend (ConnectionHealthMonitor), the
  * chunks 182 a sender writes (MessageChunker.chunkPackets) and what a receiver takes of them
- * (MessageChunker.handleIncoming).
+ * (MessageChunker.handleIncoming), and the packets 186 of an edit a sender writes (HelperMessageEdit.buildFriendEditPackets)
+ * and what a receiver takes of them (HelperMessageEdit.readFriendEdit, EditSlices).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -70,6 +72,14 @@ public class LongTextVectorsTest
         assertEquals(person.get("chunkCountMax").getAsInt(), MessageChunker.MAX_LEGIT_CHUNKS);
         assertEquals(person.get("graceMs").getAsLong(), ConnectionHealthMonitor.FIRST_KEEPALIVE_GRACE_MS);
         assertEquals(person.get("keepaliveMs").getAsLong(), ConnectionHealthMonitor.FRIEND_KEEPALIVE_INTERVAL_MS);
+        final JsonObject edit = vectors.getAsJsonObject("edit");
+        assertEquals(edit.get("v1Bytes").getAsInt(), HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
+        assertEquals(edit.get("v2Slice").getAsInt(), EditSlices.SLICE_BYTES);
+        assertEquals(edit.get("v2CountMax").getAsInt(), EditSlices.COUNT_MAX);
+        assertEquals(edit.get("assembliesPerFriend").getAsInt(), EditSlices.ASSEMBLIES_PER_FRIEND);
+        assertEquals(edit.get("assembliesAll").getAsInt(), EditSlices.ASSEMBLIES_ALL);
+        assertEquals(edit.get("assemblyIdleMs").getAsLong(), EditSlices.ASSEMBLY_IDLE_MS);
+        assertEquals(vectors.get("limit").getAsInt(), HelperMessageEdit.MAX_EDIT_TEXT_CHARS);
     }
 
     @Test
@@ -186,6 +196,74 @@ public class LongTextVectorsTest
         {
             final JsonObject c = element.getAsJsonObject();
             assertEquals(name(c), new ArrayList<String>(), take(c.getAsJsonArray("packets")));
+        }
+    }
+
+    @Test
+    public void aSenderWritesTheEditsOfTheReference()
+    {
+        final JsonArray cases = cases("editWrites");
+        assertEquals(7, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String text = textOf(c);
+            final List<byte[]> packets = HelperMessageEdit.buildFriendEditPackets(c.get("hash").getAsString(),
+                                                                                  c.get("editTime").getAsLong(), text);
+            if (c.get("version").isJsonNull())
+            {
+                assertNull(name(c), packets);
+                assertEquals(name(c), 0, c.get("packets").getAsInt());
+                continue;
+            }
+            assertTrue(name(c), packets != null);
+            final byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+            final List<String> expected = new ArrayList<>();
+            for (final JsonElement slice : c.getAsJsonArray("slices"))
+            {
+                final JsonObject s = slice.getAsJsonObject();
+                final int from = s.get("from").getAsInt();
+                expected.add(s.get("head").getAsString()
+                             + hex(Arrays.copyOfRange(utf8, from, from + s.get("bytes").getAsInt())));
+            }
+            final List<String> got = new ArrayList<>();
+            for (final byte[] packet : packets)
+            {
+                assertEquals(name(c), c.get("version").getAsInt(), packet[3]);
+                got.add(hex(packet));
+            }
+            assertEquals(name(c), c.get("packets").getAsInt(), packets.size());
+            assertEquals(name(c), expected, got);
+        }
+    }
+
+    @Test
+    public void aReceiverTakesTheEditsOfTheReference()
+    {
+        final JsonArray cases = cases("editReads");
+        assertEquals(12, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final EditSlices.Assembler slices = new EditSlices.Assembler();
+            final List<String> taken = new ArrayList<>();
+            for (final JsonElement packet : c.getAsJsonArray("packets"))
+            {
+                final byte[] data = bytes(packet.getAsString());
+                final EditSlices.Edit edit = HelperMessageEdit.readFriendEdit(FRIEND, data, data.length, slices, 0L);
+                if (edit != null)
+                {
+                    taken.add(edit.version + " " + edit.hashHex + " " + edit.editTs + " " + edit.text);
+                }
+            }
+            final List<String> expected = new ArrayList<>();
+            for (final JsonElement edit : c.getAsJsonArray("edits"))
+            {
+                final JsonObject e = edit.getAsJsonObject();
+                expected.add(e.get("version").getAsInt() + " " + e.get("hash").getAsString() + " "
+                             + e.get("editTime").getAsLong() + " " + e.get("text").getAsString());
+            }
+            assertEquals(name(c), expected, taken);
         }
     }
 

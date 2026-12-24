@@ -2361,8 +2361,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 return;
             }
             // KHANDAQ (owner, 28.11): a reply is corrected too. The words change, the reply header before them stays
-            // byte for byte, and the limit counts the whole text that travels. A note whose markup cannot be kept
-            // takes the words as its whole text, as before.
+            // byte for byte; the limit counts the words, 4096 characters, the header not counted (task 50,
+            // docs/LONG-TEXTS.md 6.1). A note whose markup cannot be kept takes the words as its whole text, as before.
             final com.zoffcc.applications.sorm.Message edited = ChatReplyPreviewController.peekEditDirect();
             final String newText = HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody);
             if ((edited != null) && (newText != null)
@@ -2382,7 +2382,13 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             HelperMessageEdit.saveDirectEditLater(this, friend_pubkey, edited, newText, outcome -> {
                 if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
                 {
-                    AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
+                    // KHANDAQ (task 50): by how many characters, as the counter under the field says it; the 1300
+                    // bytes the old notice named are a limit of a group's edit now.
+                    final AirConversationModel.TextCounter said = AirConversationModel.textCounter(newBody, 0, true);
+                    AirComposerNotice.say((said != null) && (said.shows == AirConversationModel.TextCounter.Shows.OVER)
+                                          ? getResources().getQuantityString(R.plurals.air_compose_chars_over_edit,
+                                                                             said.n, said.n)
+                                          : getString(R.string.chat_edit_too_long), false);
                     return; // edit mode stays active so the user can shorten the text
                 }
                 final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();

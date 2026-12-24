@@ -157,6 +157,10 @@
         <item quantity="one">حد سے %1$d بائٹ زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
         <item quantity="other">حد سے %1$d بائٹس زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">حد سے %1$d حرف زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
+        <item quantity="other">حد سے %1$d حروف زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
+    </plurals>
     <string name="air_compose_send">بھیجیں</string>
     <string name="air_compose_attach">فائل منسلک کریں</string>
     <string name="air_attach_show_recent">حالیہ تصاویر دکھائیں</string>

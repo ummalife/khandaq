@@ -153,6 +153,9 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="other">超出上限 %1$d 字节：无法保存</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="other">超出上限 %1$d 个字符：无法保存</item>
+    </plurals>
     <string name="air_compose_send">发送</string>
     <string name="air_compose_attach">附加文件</string>
     <string name="air_attach_show_recent">显示最近的照片</string>

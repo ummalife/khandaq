@@ -2835,6 +2835,10 @@
    "one": "{1} ta belgi yetishmaydi",
    "other": "{1} ta belgi yetishmaydi"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "chegaradan {1} ta belgi ortiq: saqlash uchun juda uzun",
+   "other": "chegaradan {1} ta belgi ortiq: saqlash uchun juda uzun"
+  },
   "{1} chats": {
    "one": "{1} ta chat",
    "other": "{1} ta chat"

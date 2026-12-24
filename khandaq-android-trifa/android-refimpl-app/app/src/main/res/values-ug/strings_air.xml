@@ -157,6 +157,10 @@
         <item quantity="one">چەكتىن %1$d بايت ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
         <item quantity="other">چەكتىن %1$d بايت ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">چەكتىن %1$d ھەرپ ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
+        <item quantity="other">چەكتىن %1$d ھەرپ ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
+    </plurals>
     <string name="air_compose_send">يوللاش</string>
     <string name="air_compose_attach">ھۆججەت قوشۇش</string>
     <string name="air_attach_show_recent">يېقىنقى سۈرەتلەرنى كۆرسىتىش</string>

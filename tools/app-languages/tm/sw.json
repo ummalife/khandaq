@@ -2830,6 +2830,10 @@
    "one": "herufi {1} inakosekana",
    "other": "herufi {1} zinakosekana"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "herufi {1} zaidi ya kikomo: ni mrefu mno kuhifadhiwa",
+   "other": "herufi {1} zaidi ya kikomo: ni mrefu mno kuhifadhiwa"
+  },
   "{1} chats": {
    "one": "gumzo {1}",
    "other": "gumzo {1}"

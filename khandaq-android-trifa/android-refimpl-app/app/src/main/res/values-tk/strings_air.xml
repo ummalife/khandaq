@@ -157,6 +157,10 @@
         <item quantity="one">Çäkden %1$d baýt artyk: ýatda saklamak üçin gaty uzyn</item>
         <item quantity="other">Çäkden %1$d baýt artyk: ýatda saklamak üçin gaty uzyn</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">Çäkden %1$d nyşan artyk: ýatda saklamak üçin gaty uzyn</item>
+        <item quantity="other">Çäkden %1$d nyşan artyk: ýatda saklamak üçin gaty uzyn</item>
+    </plurals>
     <string name="air_compose_send">Iber</string>
     <string name="air_compose_attach">Faýl goş</string>
     <string name="air_attach_show_recent">Soňky suratlary görkez</string>

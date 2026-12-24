@@ -157,6 +157,10 @@
         <item quantity="one">حد کان %1$d بائيٽ وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو</item>
         <item quantity="other">حد کان %1$d بائيٽ وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">حد کان %1$d اکر وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو</item>
+        <item quantity="other">حد کان %1$d اکر وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو</item>
+    </plurals>
     <string name="air_compose_send">موڪليو</string>
     <string name="air_compose_attach">فائل منسلڪ ڪريو</string>
     <string name="air_attach_show_recent">تازا تصويرون ڏيکاريو</string>

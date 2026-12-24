@@ -157,6 +157,10 @@
         <item quantity="one">baiti %1$d ya wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
         <item quantity="other">baiti %1$d sun wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">harafi %1$d ya wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
+        <item quantity="other">haruffa %1$d sun wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
+    </plurals>
     <string name="air_compose_send">Aika</string>
     <string name="air_compose_attach">Haɗa fayil</string>
     <string name="air_attach_show_recent">Nuna hotunan baya-bayan nan</string>

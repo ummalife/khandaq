@@ -157,6 +157,10 @@
         <item quantity="one">%1$d byte boven de limiet: te lang om op te slaan</item>
         <item quantity="other">%1$d bytes boven de limiet: te lang om op te slaan</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d teken boven de limiet: te lang om op te slaan</item>
+        <item quantity="other">%1$d tekens boven de limiet: te lang om op te slaan</item>
+    </plurals>
     <string name="air_compose_send">Versturen</string>
     <string name="air_compose_attach">Bestand bijvoegen</string>
     <string name="air_attach_show_recent">Recente foto\'s tonen</string>

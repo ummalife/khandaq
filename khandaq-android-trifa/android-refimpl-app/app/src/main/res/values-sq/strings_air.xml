@@ -157,6 +157,10 @@
         <item quantity="one">%1$d bajt mbi kufi: shumë i gjatë për t’u ruajtur</item>
         <item quantity="other">%1$d bajtë mbi kufi: shumë i gjatë për t’u ruajtur</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d karakter mbi kufi: shumë i gjatë për t’u ruajtur</item>
+        <item quantity="other">%1$d karaktere mbi kufi: shumë i gjatë për t’u ruajtur</item>
+    </plurals>
     <string name="air_compose_send">Dërgo</string>
     <string name="air_compose_attach">Bashkëngjit një skedar</string>
     <string name="air_attach_show_recent">Shfaq fotot e fundit</string>

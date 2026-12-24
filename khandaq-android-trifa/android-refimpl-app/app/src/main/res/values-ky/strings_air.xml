@@ -157,6 +157,10 @@
         <item quantity="one">чектен %1$d байт ашты: сактоо үчүн өтө узун</item>
         <item quantity="other">чектен %1$d байт ашты: сактоо үчүн өтө узун</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">чектен %1$d белги ашты: сактоо үчүн өтө узун</item>
+        <item quantity="other">чектен %1$d белги ашты: сактоо үчүн өтө узун</item>
+    </plurals>
     <string name="air_compose_send">Жөнөтүү</string>
     <string name="air_compose_attach">Файл тиркөө</string>
     <string name="air_attach_show_recent">Акыркы сүрөттөрдү көрсөтүү</string>

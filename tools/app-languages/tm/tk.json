@@ -2833,6 +2833,10 @@
    "one": "{1} nyşan ýetmeýär",
    "other": "{1} nyşan ýetmeýär"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "Çäkden {1} nyşan artyk: ýatda saklamak üçin gaty uzyn",
+   "other": "Çäkden {1} nyşan artyk: ýatda saklamak üçin gaty uzyn"
+  },
   "{1} chats": {
    "one": "{1} söhbetdeşlik",
    "other": "{1} söhbetdeşlik"

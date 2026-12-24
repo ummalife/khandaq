@@ -14,6 +14,7 @@ import org.khandaq.messenger.R;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +36,7 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  *   1:1 friend lossless packet (pkt id 186, "KQ" magic):
  *     [0]=0xBA  [1..2]='K','Q'  [3]=version(1)  [4..35]=msgv3 hash of the original (32 bytes)
  *     [36..39]=edit unix-seconds u32 BE  [40..]=new text UTF-8 (1..MAX_EDIT_TEXT_BYTES)
+ *   KHANDAQ (task 50): a longer edit goes as version 2, in up to 16 packets (EditSlices, docs/LONG-TEXTS.md 6.2).
  *
  *   NGC custom broadcast packet (standard NGC header, pkt id 0x41):
  *     [0..5]=0x667788113435  [6]=version(1)  [7]=0x41
@@ -64,6 +66,15 @@ public class HelperMessageEdit
 
     /** Единый безопасный лимит нового текста (ниже обоих транспортных потолков). */
     static final int MAX_EDIT_TEXT_BYTES = 1300;
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1, rule 1): the words of an edit of a text to a person hold at most 4096
+     * characters (UTF-16 code units) without the markup before them, as one message of a new text does.
+     */
+    static final int MAX_EDIT_TEXT_CHARS = MessageSplitter.TEXT_LIMIT_CHARS;
+
+    /** KHANDAQ (task 50): the edits of version 2 of 186 being put together, from every friend (EditSlices). */
+    static final EditSlices.Assembler FRIEND_EDIT_SLICES = new EditSlices.Assembler();
 
     /** Окно редактирования на СТОРОНЕ ОТПРАВИТЕЛЯ (приёмник окно не проверяет). */
     static final long EDIT_WINDOW_MS = 48L * 60 * 60 * 1000;
@@ -114,26 +125,76 @@ public class HelperMessageEdit
         }
     }
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1, rule 2): the packets 186 of an edit, in the order they go: one of
+     * version 1 up to MAX_EDIT_TEXT_BYTES, as before, else up to 16 of version 2 (EditSlices); null for none.
+     */
+    @Nullable
+    static List<byte[]> buildFriendEditPackets(final String msgV3HashHex, final long editTsSec, final String newText)
+    {
+        if (newText == null)
+        {
+            return null;
+        }
+        final byte[] text = newText.getBytes(StandardCharsets.UTF_8);
+        if (text.length <= MAX_EDIT_TEXT_BYTES)
+        {
+            final byte[] one = buildFriendEditPacket(msgV3HashHex, editTsSec, newText);
+            return (one == null) ? null : Collections.singletonList(one);
+        }
+        return EditSlices.packets(hexToBytes(msgV3HashHex), editTsSec, text);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.2): the edit a packet 186 of a friend completes: one of version 1 whole,
+     * one of version 2 once its last slice came ({@code slices}); null while it is not complete, and for a packet
+     * dropped. Any other version is not read.
+     */
+    @Nullable
+    static EditSlices.Edit readFriendEdit(final long friendNumber, @Nullable final byte[] data, final int length,
+                                          final EditSlices.Assembler slices, final long now)
+    {
+        if ((data == null) || (length < 4) || (length > data.length) || (data[1] != MAGIC_1) || (data[2] != MAGIC_2))
+        {
+            return null;
+        }
+        if (data[3] == EditSlices.VERSION)
+        {
+            return slices.feed(friendNumber, data, length, now);
+        }
+        if ((data[3] != VERSION) || (length < (FRIEND_HEADER_LEN + 1)))
+        {
+            return null;
+        }
+        final int textLen = length - FRIEND_HEADER_LEN;
+        if (textLen > MAX_EDIT_TEXT_BYTES)
+        {
+            return null;
+        }
+        final String newText = new String(data, FRIEND_HEADER_LEN, textLen, StandardCharsets.UTF_8);
+        if (newText.isEmpty())
+        {
+            return null;
+        }
+        return new EditSlices.Edit(VERSION, EditSlices.hex(data, 4, 32), readU32BE(data, 36), newText);
+    }
+
     /** Incoming 1:1 edit — called from the friend lossless packet dispatcher. */
     static void handleIncomingFriendEdit(final long friend_number, final byte[] data, final int length)
     {
         try
         {
-            if (length < (FRIEND_HEADER_LEN + 1) || data[1] != MAGIC_1 || data[2] != MAGIC_2
-                || data[3] != VERSION)
+            final EditSlices.Edit edit = readFriendEdit(friend_number, data, length, FRIEND_EDIT_SLICES,
+                                                        System.currentTimeMillis());
+            if (edit == null)
             {
                 return;
             }
-            final String hashHex = HelperGeneric.bytesToHex(data, 4, 32).toUpperCase(Locale.ENGLISH);
-            final long editTs = readU32BE(data, 36);
-            final int textLen = length - FRIEND_HEADER_LEN;
-            if (textLen > MAX_EDIT_TEXT_BYTES)
-            {
-                return;
-            }
-            final String newText = new String(data, FRIEND_HEADER_LEN, textLen, StandardCharsets.UTF_8);
+            final String hashHex = edit.hashHex;
+            final long editTs = edit.editTs;
+            final String newText = edit.text;
             final String senderPubkey = HelperFriend.tox_friend_get_public_key__wrapper(friend_number);
-            if (senderPubkey == null || newText.isEmpty())
+            if (senderPubkey == null)
             {
                 return;
             }
@@ -271,18 +332,24 @@ public class HelperMessageEdit
     {
         try
         {
-            final byte[] pkt = buildFriendEditPacket(m.msg_idv3_hash, m.edited_timestamp, m.text);
-            if (pkt == null)
+            final List<byte[]> packets = buildFriendEditPackets(m.msg_idv3_hash, m.edited_timestamp, m.text);
+            if (packets == null)
             {
                 return;
             }
-            final int res = MainActivity.tox_friend_send_lossless_packet(friend_number, pkt, pkt.length);
-            if (HelperFriend.is_friend_lossless_packet_send_ok(res))
+            // KHANDAQ (task 50): every packet of the edit, in order; one toxcore does not take leaves it pending, and
+            // the flush sends them all again (the receiver drops a slice it holds already).
+            for (final byte[] pkt : packets)
             {
-                orma.updateMessage().idEq(m.id).edit_pending(false).execute();
-                m.edit_pending = false;
+                final int res = MainActivity.tox_friend_send_lossless_packet(friend_number, pkt, pkt.length);
+                if (!HelperFriend.is_friend_lossless_packet_send_ok(res))
+                {
+                    // not sent (offline / temporary failure): edit_pending stays set for the reconnect flush
+                    return;
+                }
             }
-            // not sent (offline / temporary failure): edit_pending stays set → reconnect flush
+            orma.updateMessage().idEq(m.id).edit_pending(false).execute();
+            m.edit_pending = false;
         }
         catch (Exception e)
         {
@@ -782,7 +849,8 @@ public class HelperMessageEdit
                 return editLocalDirectMessage(now, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
             case IN_PLACE:
             {
-                if (utf8(newText) > AirConversationModel.COMPOSE_LIMIT_BYTES)
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1, rule 1): the limit of an edit, as by the packet.
+                if (isDirectEditTooLong(now.tox_friendpubkey, newText))
                 {
                     return SaveOutcome.TOO_LONG;
                 }
@@ -1082,10 +1150,11 @@ public class HelperMessageEdit
 
     /**
      * KHANDAQ (Khandaq Testers 8253): whether a correction of a 1:1 text is too long to save. A note in Saved
-     * Messages stays on this device, so it takes a text of any length, as a new note does
-     * (FavoritesChatHelper.sendTextMessage); a correction to a contact travels in one packet and holds at most
-     * MAX_EDIT_TEXT_BYTES. The 1300-byte limit used to be checked before the chat was, so a long note could be
-     * written but not corrected.
+     * Messages stays on this device, so its correction keeps no limit (docs/LONG-TEXTS.md section 5). The limit used
+     * to be checked before the chat was, so a long note could be written but not corrected.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): a correction to a contact holds at most MAX_EDIT_TEXT_CHARS of words,
+     * the markup before them not counted, and goes in the packets 186 it fits (buildFriendEditPackets); it held
+     * MAX_EDIT_TEXT_BYTES, the markup counted, as one packet of version 1 carries.
      */
     static boolean isDirectEditTooLong(final String friendPubkey, final String newText)
     {
@@ -1093,7 +1162,8 @@ public class HelperMessageEdit
         {
             return false;
         }
-        return newText.getBytes(StandardCharsets.UTF_8).length > MAX_EDIT_TEXT_BYTES;
+        return (directEditBody(newText).length() > MAX_EDIT_TEXT_CHARS)
+               || (newText.getBytes(StandardCharsets.UTF_8).length > EditSlices.TEXT_BYTES_MAX);
     }
 
     static int directEditBlockReason(final Message m, final long nowMs)

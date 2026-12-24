@@ -2833,6 +2833,10 @@
    "one": "{1} simvol çatmır",
    "other": "{1} simvol çatmır"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "Limitdən {1} simvol artıq: yadda saxlamaq üçün çox uzundur",
+   "other": "Limitdən {1} simvol artıq: yadda saxlamaq üçün çox uzundur"
+  },
   "{1} chats": {
    "one": "{1} çat",
    "other": "{1} çat"

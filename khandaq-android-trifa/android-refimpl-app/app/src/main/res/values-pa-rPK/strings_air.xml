@@ -157,6 +157,10 @@
         <item quantity="one">حد توں %1$d بائٹ ودھ: سانبھݨ لئی بہت لمّا</item>
         <item quantity="other">حد توں %1$d بائٹ ودھ: سانبھݨ لئی بہت لمّا</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">حد توں %1$d حرف ودھ: سانبھݨ لئی بہت لمّا</item>
+        <item quantity="other">حد توں %1$d حرف ودھ: سانبھݨ لئی بہت لمّا</item>
+    </plurals>
     <string name="air_compose_send">گھلو</string>
     <string name="air_compose_attach">فائل نال لاؤ</string>
     <string name="air_attach_show_recent">حالیہ تصویراں وکھاؤ</string>

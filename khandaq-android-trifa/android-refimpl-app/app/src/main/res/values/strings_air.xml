@@ -169,6 +169,10 @@
         <item quantity="one">%1$d byte over the limit: too long to save</item>
         <item quantity="other">%1$d bytes over the limit: too long to save</item>
     </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d character over the limit: too long to save</item>
+        <item quantity="other">%1$d characters over the limit: too long to save</item>
+    </plurals>
     <string name="air_compose_send">Send</string>
     <string name="air_compose_attach">Attach a file</string>
     <string name="air_attach_show_recent">Show recent photos</string>

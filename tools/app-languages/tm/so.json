@@ -2833,6 +2833,10 @@
    "one": "{1} xaraf ayaa ka maqan",
    "other": "{1} xaraf ayaa ka maqan"
   },
+  "{1} characters over the limit: too long to save": {
+   "one": "{1} xaraf ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo",
+   "other": "{1} xaraf ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo"
+  },
   "{1} chats": {
    "one": "{1} sheeko",
    "other": "{1} sheeko"

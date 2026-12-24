@@ -244,6 +244,17 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 @property (nonatomic, copy, nullable) OCTNgcGroupHistSyncFillRecordRowBlock fillRecordRowBlock;
 
 /**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps out a member's file that the
+ * history brings (01 03, a file of a new member's session), by its author, its id and the time its author's app wrote
+ * for it: asked before anything of it is kept, the row of a record that waits for its bytes, its copy or a row. One kept
+ * out goes as a file deleted here goes (fileExistsBlock). Nil asks nothing.
+ */
+@property (nonatomic, copy, nullable) BOOL (^fileKeptOutBlock)(OCTChat *_Nonnull chat,
+                                                              NSString *_Nullable senderPubkeyHex,
+                                                              NSString *_Nonnull msgIdHashHex,
+                                                              uint64_t timestamp);
+
+/**
  * KHANDAQ (external audit #2, finding 1, step 4) — signed history, wired in as an OPTIONAL twin.
  *
  * Nil means the whole version-0x02 layer is off: nothing is signed on the way out and 0x02 records

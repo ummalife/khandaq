@@ -171,6 +171,20 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
 
 @end
 
+#pragma mark - A snapshot for a walk of rows (rule 37)
+
+@implementation OCTGroupModerationServe
+
+- (BOOL)servesAuthor:(nullable NSString *)author
+                what:(NSString *)what
+              anchor:(nullable NSData *)anchor
+              timeMs:(int64_t)timeMs
+{
+    return YES;
+}
+
+@end
+
 #pragma mark - The runtime
 
 @interface OCTGroupModerations ()
@@ -321,6 +335,11 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
                 timeMs:(int64_t)timeMs
 {
     return [self admitsOfChatId:chatId author:author way:kOCTGroupModerationWayHeld what:what anchor:anchor timeMs:timeMs];
+}
+
+- (nullable OCTGroupModerationServe *)serveOfChatId:(nullable NSString *)chatId
+{
+    return nil;
 }
 
 /// Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out.

@@ -411,10 +411,178 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(try fileRowCount(Self.afterFileIdHex, in: bed), 1, "a file of a member unbanned got no row")
     }
 
+    // MARK: - History (rules 36 and 37)
+
+    /// The history sync of the group asks the entries of a file of the history before it keeps anything of it
+    /// (OCTNgcGroupHistSync fileKeptOutBlock, which the submanager sets): one its author wrote after their ban, or one
+    /// a deletion names, is kept out; one written before the ban, another of theirs and one of no key are not.
+    func testTheHistorySyncAsksTheEntriesOfAFileOfTheHistoryBeforeItKeepsIt() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let b = UInt64(Date().timeIntervalSince1970) - 600
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: change([
+            ModerationClasses.entry.ban(key: key(Self.memberKey), at: b),
+            ModerationClasses.entry.deletionOfFile(key: key(Self.observerKey), at: b, fileId: key(Self.fileIdHex)),
+        ]))
+        XCTAssertEqual(groups.groupModerations.held(chatId: try XCTUnwrap(bed.chat.groupChatIdHex)).count, 2)
+
+        groups.setupHistSyncIfNeeded()
+        let histSync = try XCTUnwrap(groups.value(forKey: "histSync") as? NSObject, "the group's history sync is not set up")
+        let block = try XCTUnwrap(histSync.value(forKey: "fileKeptOutBlock"),
+                                  "the history sync asks nothing of a file of the history")
+        let keptOut = unsafeBitCast(block as AnyObject, to: ModerationFileKeptOut.self)
+        let chat: OCTChat = bed.chat
+        XCTAssertTrue(keptOut(chat, Self.memberKey as NSString, Self.afterFileIdHex as NSString, b + 60),
+                      "a file its author wrote after their ban")
+        XCTAssertTrue(keptOut(chat, Self.memberKey.lowercased() as NSString, Self.afterFileIdHex.lowercased() as NSString,
+                              b + 60), "the key and the id in lower case")
+        XCTAssertFalse(keptOut(chat, Self.memberKey as NSString, Self.afterFileIdHex as NSString, b - 60),
+                       "a file written before the ban (rule 32)")
+        XCTAssertTrue(keptOut(chat, Self.observerKey as NSString, Self.fileIdHex as NSString, b - 60),
+                      "a file a deletion names")
+        XCTAssertFalse(keptOut(chat, Self.observerKey as NSString, Self.whileFileIdHex as NSString, b + 60),
+                       "another file of the same member")
+        XCTAssertFalse(keptOut(chat, nil, Self.afterFileIdHex as NSString, b + 60), "a file of no author's key")
+    }
+
+    /// A text of the history (01 02) is not stored when the entries keep it out by the time its author's app wrote for
+    /// it: one written after its author's ban, one up to a purge of its author, a key no member has now. One written
+    /// before the ban, and one after the purge, are (rules 31, 32 and 36). The group is public: the 130 minutes are
+    /// taken in a public group only (docs/DESIGN-history-new-members.md rule 38), and no row of another one comes
+    /// as far as the entries.
+    func testATextOfTheHistoryIsStoredOrNotByTheTimeItsAuthorWroteIt() throws {
+        let (bed, tox, groups) = try start(selfRole: .user, privacy: .public)
+        let b = UInt64(Date().timeIntervalSince1970) - 1_800
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: change([
+            ModerationClasses.entry.ban(key: key(Self.memberKey), at: b),
+            ModerationClasses.entry.purge(key: key(Self.strangerKey), at: b),
+        ]))
+        groups.setupHistSyncIfNeeded()
+
+        let texts: [(id: UInt32, author: String, at: UInt64, words: String)] = [
+            (0x71, Self.memberKey, b - 60, "Written before the ban"),
+            (0x72, Self.memberKey, b + 60, "Written after the ban"),
+            (0x73, Self.strangerKey, b, "Written up to the purge"),
+            (0x74, Self.strangerKey, b + 60, "Written after the purge"),
+        ]
+        for text in texts {
+            groups.histSync.handleIncomingPrivatePacket(withGroupNumber: bed.group, peerId: 4,
+                                                        data: historyPacket(id: text.id, author: text.author,
+                                                                            at: UInt32(text.at), text: text.words))
+        }
+
+        XCTAssertNotNil(try row(withText: "Written before the ban", in: bed), "a text written before the ban was not stored")
+        XCTAssertNil(try row(withText: "Written after the ban", in: bed), "a text written after its author's ban was stored")
+        XCTAssertNil(try row(withText: "Written up to the purge", in: bed), "a text up to its author's purge was stored")
+        XCTAssertNotNil(try row(withText: "Written after the purge", in: bed), "a text after the purge was not stored")
+    }
+
+    /// The 130 minutes serve no row the entries keep out, one stored before its entry came too (rule 37): a text its
+    /// author wrote after their ban, which came live before the ban did. One written before the ban, the founder's and
+    /// ours go.
+    func testThe130MinutesServeNoRowTheEntriesKeepOutOneStoredBeforeThemToo() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        groups.tox(tox, groupMessage: "Before the ban", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x81)
+        let early = try XCTUnwrap(try row(withText: "Before the ban", in: bed), "the member's text did not come")
+        bed.realmManager.update(early, with: { ($0 as AnyObject).setValue(now - 1_200, forKey: "dateInterval") })
+        groups.tox(tox, groupMessage: "After the ban", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x82)
+        groups.tox(tox, groupMessage: "The founder's", type: .normal, groupNumber: bed.group, peerId: 4, messageId: 0x83)
+        _ = try XCTUnwrap(bed.realmManager.addGroupMessage(withText: "Ours", type: .normal, chat: bed.chat, peerId: 0,
+                                                           peerName: "", messageId: 0x84))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 600)]))
+        XCTAssertNotNil(try row(withText: "After the ban", in: bed), "a ban took a row (rule 32)")
+
+        groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(groups.histSync.historySyncPacketsForGroupBlock, "no serve of the 130 minutes")
+        let served = serve(bed.group, 3).compactMap { Self.historyText($0) }
+        XCTAssertEqual(Set(served), ["Before the ban", "The founder's", "Ours"])
+        XCTAssertEqual(served.count, 3, "a row went twice")
+    }
+
+    /// A new member's session serves no row the entries keep out: it counts for nothing (deleted), its file has no
+    /// record, and the server's checks as each row and each record goes, which the submanager gives it, say so too.
+    func testANewMembersSessionServesNoRowTheEntriesKeepOut() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        groups.tox(tox, groupMessage: "After the ban", type: .normal, groupNumber: bed.group, peerId: 2, messageId: 0x91)
+        groups.tox(tox, groupMessage: "The founder's", type: .normal, groupNumber: bed.group, peerId: 4, messageId: 0x92)
+        _ = try theirFile("after.pdf", fileIdHex: Self.afterFileIdHex, author: Self.memberKey, at: now - 60, in: bed)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 600)]))
+
+        groups.setupHistSyncIfNeeded()
+        groups.setupNewMemberHistoryIfNeeded()
+        let server = try XCTUnwrap(groups.memberHistoryServer, "no server of the history of new members")
+        // Read through the runtime: what the blocks hand over is of the app's copy of the classes.
+        let rowsBlock = unsafeBitCast(try XCTUnwrap(server.value(forKey: "rowsBlock") as AnyObject?), to: SessionRows.self)
+        let raw = rowsBlock(bed.group, UInt64(now) - 3_600)
+        let rows = (0 ..< raw.count).map { unsafeBitCast(raw.object(at: $0) as AnyObject, to: OCTNewMemberHistoryRow.self) }
+        let items = rows.compactMap { $0.tag.map { unsafeBitCast($0 as AnyObject, to: OCTNewMemberHistoryServeItem.self) } }
+        XCTAssertEqual(items.count, rows.count, "a row of the session has no item")
+        func sessionRow(_ id: String?) throws -> (OCTNewMemberHistoryRow, OCTNewMemberHistoryServeItem) {
+            let id = try XCTUnwrap(id, "no such row here")
+            let at = try XCTUnwrap(items.firstIndex { $0.messageId == id || $0.msgIdHex == id }, "no row of the session")
+            return (rows[at], items[at])
+        }
+        let after = try sessionRow(try row(withText: "After the ban", in: bed)?.uniqueIdentifier)
+        let founders = try sessionRow(try row(withText: "The founder's", in: bed)?.uniqueIdentifier)
+        let file = try sessionRow(Self.afterFileIdHex)
+        XCTAssertTrue(after.0.deleted, "a text written after its author's ban counts")
+        XCTAssertEqual(after.1.textId, 0x91)
+        XCTAssertEqual(after.1.authorKey, Self.memberKey)
+        XCTAssertFalse(founders.0.deleted)
+        XCTAssertTrue(file.0.deleted, "a file sent after its author's ban counts")
+        XCTAssertNil(file.1.recordFile, "a file sent after its author's ban has a record")
+
+        let serves = unsafeBitCast(try XCTUnwrap(server.value(forKey: "servesItemBlock") as AnyObject?,
+                                                 "the server asks nothing of a row as it goes"), to: SessionServesItem.self)
+        XCTAssertFalse(serves(bed.group, after.1))
+        XCTAssertFalse(serves(bed.group, file.1))
+        XCTAssertTrue(serves(bed.group, founders.1))
+        let records = unsafeBitCast(try XCTUnwrap(server.value(forKey: "servedRecordsBlock") as AnyObject?,
+                                                  "the server asks nothing of a record as it goes"),
+                                    to: SessionServedRecords.self)
+        let fileClass = try GroupTestBed.appClass("OCTGroupFileRecordFile", as: OCTGroupFileRecordFile.Type.self)
+        let theirs = fileClass.init()
+        theirs.authorKey = key(Self.memberKey)
+        theirs.fileId = key(Self.afterFileIdHex)
+        theirs.sentTs = UInt64(now) - 60
+        let earlier = fileClass.init()
+        earlier.authorKey = key(Self.memberKey)
+        earlier.fileId = key(Self.whileFileIdHex)
+        earlier.sentTs = UInt64(now) - 1_200
+        let kept = records(bed.group, [theirs, earlier] as NSArray)
+        XCTAssertEqual((0 ..< kept.count).map { unsafeBitCast(kept.object(at: $0) as AnyObject, to: OCTGroupFileRecordFile.self).fileId },
+                       [earlier.fileId], "a record of a file sent after its author's ban goes")
+    }
+
+    /// A member's file this device holds is not served to a member that asks it alone (02 54) when the entries keep it
+    /// out: it reads as a file deleted here (OCTGroupFileHolderFile deleted). One sent before the ban is served.
+    func testAFileThisDeviceHoldsIsNotServedWhenTheEntriesKeepItOut() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let now = Date().timeIntervalSince1970
+        _ = try theirFile("after.pdf", fileIdHex: Self.afterFileIdHex, author: Self.memberKey, at: now - 60, in: bed)
+        _ = try theirFile("before.pdf", fileIdHex: Self.whileFileIdHex, author: Self.memberKey, at: now - 1_200, in: bed)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 600)]))
+
+        // The submanager is of the app's copy of objcTox: asked through the runtime, not cast.
+        let selector = #selector(OCTGroupFileHolderDevice.holderFile(groupNumber:fileIdHex:nowMs:))
+        XCTAssertTrue((groups as AnyObject).responds(to: selector), "the submanager holds no files")
+        let device = unsafeBitCast(groups as AnyObject, to: OCTGroupFileHolderDevice.self)
+        let nowMs = UInt64(now * 1000)
+        XCTAssertEqual(device.holderFile(groupNumber: bed.group, fileIdHex: Self.afterFileIdHex, nowMs: nowMs)?.deleted, true,
+                       "a file sent after its author's ban is served")
+        XCTAssertEqual(device.holderFile(groupNumber: bed.group, fileIdHex: Self.whileFileIdHex, nowMs: nowMs)?.deleted, false,
+                       "a file sent before the ban is not served (rule 32)")
+    }
+
     // MARK: - The bed
 
-    private func start(selfRole: OCTToxGroupRole) throws -> (GroupTestBed, PhotoTox, OCTSubmanagerGroupsImpl) {
-        let bed = try GroupTestBed(peerName: "This phone")
+    private func start(selfRole: OCTToxGroupRole, privacy: OCTToxGroupPrivacyState = .private) throws
+        -> (GroupTestBed, PhotoTox, OCTSubmanagerGroupsImpl) {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: privacy)
         self.bed = bed
         let members = MembersTox(real: bed.tox, selfKey: Self.selfKey, peers: [
             peer(1, "22", "Moderator", role: .moderator),
@@ -594,4 +762,33 @@ final class GroupModerationStoreTests: XCTestCase {
     private func bigEndian(_ value: UInt32) -> Data {
         return withUnsafeBytes(of: value.bigEndian) { Data($0) }
     }
+
+    /// A text of the history (01 02): magic, layer 1, type 2, the id, the author's key, the time, the author's name in
+    /// 25 bytes, the words.
+    private func historyPacket(id: UInt32, author: String, at time: UInt32, text: String) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02])
+        packet.append(bigEndian(id))
+        packet.append(key(author))
+        packet.append(bigEndian(time))
+        let name = Data("Member".utf8)
+        packet.append(name + Data(count: 25 - name.count))
+        packet.append(Data(text.utf8))
+        return packet
+    }
+
+    /// The words of a text of the history (01 02); nil for any other packet.
+    private static func historyText(_ packet: Data) -> String? {
+        let head = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02])
+        guard packet.count > 73, packet.prefix(8) == head else {
+            return nil
+        }
+        return String(decoding: packet.dropFirst(73), as: UTF8.self)
+    }
 }
+
+/// OCTNgcGroupHistSync fileKeptOutBlock: the chat, the author's key, the id of the file and the time its author wrote.
+private typealias ModerationFileKeptOut = @convention(block) (OCTChat, NSString?, NSString, UInt64) -> Bool
+/// OCTNewMemberHistoryServer rowsBlock, servesItemBlock and servedRecordsBlock.
+private typealias SessionRows = @convention(block) (UInt32, UInt64) -> NSArray
+private typealias SessionServesItem = @convention(block) (UInt32, OCTNewMemberHistoryServeItem) -> Bool
+private typealias SessionServedRecords = @convention(block) (UInt32, NSArray) -> NSArray

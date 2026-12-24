@@ -26,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) uint64_t fileSize;
 /// The 32-byte id of the group file, upper-case hex.
 @property (nonatomic, copy, nullable) NSString *msgIdHex;
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the id of a text in the group, as toxcore gave it; 0 for a file.
+@property (nonatomic, assign) uint32_t textId;
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): its file as a record (02 53) may name it; nil
 /// for a row a record never names.
 @property (nonatomic, strong, nullable) OCTGroupFileRecordFile *recordFile;
@@ -76,6 +78,14 @@ NS_ASSUME_NONNULL_BEGIN
 /// the files of the window of the serve to the member `asker` (OCTGroupFileRecordPlan, every tail withheld), which go
 /// before the row after them, each after its end. Nil, or nil for a serve, sends none.
 @property (nonatomic, copy, nullable) OCTGroupFileRecordPlan *_Nullable (^recordsBlock)(uint32_t groupNumber, NSString *asker, NSArray<OCTGroupFileRecordFile *> *files);
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): whether the row of `item` still goes, by the entries of the
+/// group's moderation held now. Asked as each row goes, for a text or a file sent whole in the hop of packetsBlock,
+/// before it, and for a voice note or a preview in the hop of servedRecordsBlock; one that does not go sends nothing
+/// and counts for nothing. Nil: every row goes.
+@property (nonatomic, copy, nullable) BOOL (^servesItemBlock)(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item);
+/// KHANDAQ (GRP-33, rule 37): of the records of files due before a row, or left at the end, those that still go, asked
+/// once for them all. Nil: all of them go.
+@property (nonatomic, copy, nullable) NSArray<OCTGroupFileRecordFile *> *_Nonnull (^servedRecordsBlock)(uint32_t groupNumber, NSArray<OCTGroupFileRecordFile *> *files);
 /// The blocks below are asked on the queues of the server: they reach toxcore, never the Realm.
 /// A private lossless packet to the member of that key, one try; NO when toxcore did not take it.
 @property (nonatomic, copy, nullable) BOOL (^sendBlock)(NSString *chatIdHex, NSString *peerKey, NSData *packet);

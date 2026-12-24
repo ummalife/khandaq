@@ -480,6 +480,36 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
     }
 
+    /// docs/GROUP-MODERATION.md rules 32 and 36: a record of a file its author wrote after their ban held here is
+    /// dropped: no row, and nobody is asked for its bytes, neither the member whose record said it holds the file
+    /// (02 54) nor its author nor the group, so no member that holds it sends them and no message of it shows. One its
+    /// author wrote before the ban is the row whose holder is asked, as before.
+    func testARecordOfAFileItsAuthorWroteAfterTheirBanMakesNoRowAndAsksNobody() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try hold([ModerationClasses.entry.ban(key: Data(Self.hexBytes(Self.authorKey)), at: now - 900)], in: world.bed)
+        let after = Self.file(0xE7, name: "after.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let before = Self.file(0xE8, name: "before.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+
+        serve(try record(of: after, ts: now - 600, signer: authorSigner, in: world.bed, holds: true), from: Self.relayPeer,
+              in: world)
+        XCTAssertNil(try rowsById(in: world.bed)[after.idHex], "a record its author wrote after their ban made a row")
+        serve(try record(of: before, ts: now - 1_200, signer: authorSigner, in: world.bed, holds: true), from: Self.relayPeer,
+              in: world)
+        XCTAssertNotNil(try rowsById(in: world.bed)[before.idHex], "a record written before the ban made no row (rule 32)")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requestedOfHolders.contains { $0.id == before.idHex } },
+                      "the member that holds the file of before the ban was not asked for it")
+        settle(0.5)
+
+        XCTAssertFalse(world.tox.requestedOfHolders.contains { $0.id == after.idHex },
+                       "the member that holds a file its author wrote after their ban was asked for it")
+        XCTAssertFalse(world.tox.requestedAlone.contains { $0.id == after.idHex }, "its author was asked for it")
+        XCTAssertFalse(world.tox.requested.contains(after.idHex), "the group was asked for it")
+        XCTAssertNil(try rowsById(in: world.bed)[after.idHex])
+    }
+
     /// A row that keeps its author's signature and that no member said it holds asks its author alone for its bytes,
     /// never the whole group (rule 6): a tap asks the author for the whole file, and then for the chunks it misses,
     /// whether the tap or the author's BEGIN opened its transfer. A row whose author is not in the group asks nobody.
@@ -896,6 +926,14 @@ final class GroupFileRecordClientTests: XCTestCase {
         let rowKey = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: key))
         let value = try XCTUnwrap(directoryClass.encodeRecord(record))
         XCTAssertTrue(bed.realmManager.setNgcValue(value, forKey: rowKey))
+    }
+
+    /// These entries of the group's moderation held for the bed's group, as after a start of the app: in the row of the
+    /// profile the moderation reads them from, written before it first does.
+    private func hold(_ entries: [OCTGroupModerationEntry], in bed: GroupTestBed) throws {
+        let chatId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group).uppercased()
+        let value = entries.reduce(Data()) { $0 + $1.bytes }.base64EncodedString()
+        XCTAssertTrue(bed.realmManager.setNgcValue(value, forKey: ModerationClasses.runtime.rowPrefix() + chatId))
     }
 
     /// The record (02 53) of `file` by `author` at `ts`: signed by `signer` over the pre-image of rule 1 in the bed's

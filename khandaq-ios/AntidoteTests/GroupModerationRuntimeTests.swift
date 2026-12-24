@@ -758,6 +758,8 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
     /// at the moment of the action.
     private(set) var applied: [String] = []
     private(set) var left: [String] = []
+    /// The rows of the profile read, by their keys, in order.
+    private(set) var reads: [String] = []
     private(set) var changed: [String] = []
     private(set) var randomBounds: [UInt32] = []
     private var tasks: [Task] = []
@@ -905,6 +907,7 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
     }
 
     func moderationValue(key: String) -> String? {
+        reads.append(key)
         return rows[key]
     }
 

@@ -27,6 +27,8 @@ final class GroupModerationWiringTests: XCTestCase {
     private static let delegate = "local_pod_repo/objcTox/Classes/Public/Wrapper/OCTToxDelegate.h"
     private static let fileTransfer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.m"
     private static let fileTransferHeader = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.h"
+    private static let histSync = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupHistSync.m"
+    private static let memberHistoryServer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.m"
 
     func testBothPacketPathsHandTheModerationOnAfterTheHiddenListAndBeforeTheBlockCheck() throws {
         let impl = try Self.source(Self.groups)
@@ -327,6 +329,148 @@ final class GroupModerationWiringTests: XCTestCase {
         ], "the event of a row")
     }
 
+    // MARK: - History (rules 36 and 37)
+
+    /// A text of the history and our own text relayed back are asked of by the time their author's app wrote for them,
+    /// after the marks of today and before a row: one kept out is one here, as a text deleted here is.
+    func testATextOfTheHistoryAndOurOwnRelayedBackAreAskedOfByTheTimeTheyWereWritten() throws {
+        let impl = try Self.source(Self.groups)
+        let exists = try XCTUnwrap(Self.between("messageExistsBlock:^BOOL(OCTChat *chat, uint32_t messageId,", "fileExistsBlock:^",
+                                                in: impl))
+        Self.assertBareInOrder(exists, [
+            "if ([self isDeletedGroupTextInChat:chat",
+            "OCTLogInfo(@\"NGC history copy of a message deleted here skipped msgid=%u\", messageId); return YES; }",
+            "if ([self moderationKeepsOutHistoryInChat:chat author:senderPubkeyHex textId:messageId fileIdHex:nil"
+                + " dateInterval:dateInterval]) { return YES; }",
+            "if ([self isGroupTextHeldInChat:chat messageId:messageId authorKeyHex:senderPubkeyHex]) {",
+        ], "a text of the history")
+        let own = try XCTUnwrap(Self.body(of: "- (OCTNgcGroupHistSyncOwnText)ownRelayedTextInGroupNumber:(uint32_t)groupNumber\n",
+                                          in: impl))
+        Self.assertBareInOrder(own, [
+            "const NSTimeInterval sentAt = (NSTimeInterval)entry.sentSeconds;",
+            "OCTLogInfo(@\"NGC history text of ours deleted here skipped msgid=%u\", messageId);"
+                + " return OCTNgcGroupHistSyncOwnTextTaken; }",
+            "if ([self moderationKeepsOutHistoryInChat:chat author:authorPubkeyHex textId:messageId fileIdHex:nil"
+                + " dateInterval:sentAt]) { return OCTNgcGroupHistSyncOwnTextTaken; }",
+            "NSPredicate *memberCopyPredicate =",
+        ], "our own text relayed back")
+    }
+
+    /// A file of the history (01 03, a new member's session) is asked of by its author, its id and its time before
+    /// anything of it is kept: before the row of a record takes its bytes, and it goes as a file deleted here goes. A
+    /// record of a file (02 53) is dropped as one of a file deleted here, before its proof and its row.
+    func testAFileOfTheHistoryAndARecordAreAskedOfBeforeAnythingOfThemIsKept() throws {
+        let sync = try Self.source(Self.histSync)
+        let store = try XCTUnwrap(Self.body(of: "- (nullable OCTMessageAbstract *)storeSyncedFileWithGroupNumber:(uint32_t)groupNumber\n",
+                                            in: sync))
+        Self.assertBareInOrder(store, [
+            "OCTChat *chat = self.chatForGroupBlock(groupNumber, YES);",
+            "if (self.fileKeptOutBlock && self.fileKeptOutBlock(chat, senderPubkeyHex, msgIdHashHex, timestamp)) {"
+                + " if (self.fileSyncConfirmationBlock) { self.fileSyncConfirmationBlock(chat, msgIdHashHex, peerId); }"
+                + " return nil; }",
+            "OCTMessageAbstract *recordRow = [self fillRecordRowInChat:chat",
+            "if (self.fileExistsBlock(chat, msgIdHashHex)) {",
+        ], "a file of the history")
+        let impl = try Self.source(Self.groups)
+        XCTAssertTrue(Self.bare(impl).contains(Self.bare(
+            "self.histSync.fileKeptOutBlock = ^BOOL (OCTChat *chat, NSString *senderPubkeyHex, NSString *msgIdHashHex,"
+                + " uint64_t timestamp) { return [weakSelf moderationKeepsOutHistoryInChat:chat author:senderPubkeyHex"
+                + " textId:0 fileIdHex:msgIdHashHex dateInterval:(NSTimeInterval)timestamp]; };")),
+            "the submanager does not hand the history sync the check of its files")
+        let record = try XCTUnwrap(Self.body(of: "- (OCTNgcGroupHistSyncRecord)takeGroupFileRecord:(OCTGroupFileRecordPacket *)record\n",
+                                             in: impl))
+        Self.assertBareInOrder(record, [
+            "|| [self isDeletedGroupFileInChat:chat msgIdHashHex:record.fileIdHex]"
+                + " || [self moderationKeepsOutHistoryInChat:chat author:record.authorKeyHex textId:0"
+                + " fileIdHex:record.fileIdHex dateInterval:(NSTimeInterval)record.timestamp]) {"
+                + " return OCTNgcGroupHistSyncRecordDropped; }",
+            "[self setupSignedHistoryIfNeeded];",
+            "const OCTGroupFileRecordProof proof = [self.signedHistory proofOfFileRecord:record groupNumber:groupNumber];",
+        ], "a record of a file")
+    }
+
+    /// Every way of the history serves nothing the entries keep out, by a snapshot of them taken on the main thread
+    /// before its walk of the realm: the 130 minutes and the records of their files, the long part, the rows of a new
+    /// member's session, which count for nothing, and a member's file this device holds (02 54), as a file deleted
+    /// here. A session asks again as each row and each record goes (testTheServerOfASessionAsksAgainInTheHopsItMakes).
+    func testEveryWayOfTheHistoryServesNothingTheEntriesKeepOut() throws {
+        let impl = try Self.source(Self.groups)
+        let snapshot = "OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];"
+        let recent = try XCTUnwrap(Self.body(of: "- (NSArray<NSData *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber\n",
+                                             in: impl))
+        Self.assertBareInOrder(recent, [
+            snapshot, "NSString *selfKey = [self groupPhotoSelfKey:groupNumber];",
+            "NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber",
+            "[self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]"
+                + " toPackets:withEnds];",
+            "if (! OCTGroupModerationServesRow(moderation, message, selfKey)) { return nil; }",
+            "NSData *packet = [histSync buildSyncPacketForMessage:message",
+        ], "the 130 minutes")
+        let plan = try XCTUnwrap(Self.body(of: "- (OCTGroupFileRecordPlan *)recordPlanOfServeOfGroupNumber:(uint32_t)groupNumber\n",
+                                           in: impl))
+        Self.assertBareInOrder(plan, [
+            snapshot, "[[self.dataSource managerGetRealmManager] groupNewMemberHistoryRowsForGroupNumber:groupNumber",
+            "if (! OCTGroupModerationServesRow(moderation, message, selfKey)) { return nil; }",
+            "return message.dateInterval > since ? [self recordFileOfMessage:message",
+        ], "the records of the 130 minutes")
+        let long = try XCTUnwrap(Self.between("self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<NSData *> *",
+                                              "self.histSync.newestHistoryRowBlock = ", in: impl))
+        Self.assertBareInOrder(long, [
+            snapshot, "[realmManager groupHistoryLongPartForGroupNumber:groupNumber",
+            "rowFromMessage:^BOOL (OCTMessageAbstract *message) {"
+                + " if (! OCTGroupModerationServesRow(moderation, message, selfKey)) { return YES; }",
+            "if (message.messageFile) {",
+        ], "the long part")
+        let session = try XCTUnwrap(Self.body(of: "- (NSArray<OCTNewMemberHistoryRow *> *)memberHistoryRowsOfGroupNumber:(uint32_t)groupNumber since:(uint64_t)since\n",
+                                              in: impl))
+        Self.assertBareInOrder(session, [
+            snapshot, "return [realmManager groupNewMemberHistoryRowsForGroupNumber:groupNumber",
+            "const BOOL served = OCTGroupModerationServesRow(moderation, message, selfKey);",
+            "item.textId = (uint32_t)messageText.messageId;",
+            "item.recordFile = served ? [self recordFileOfMessage:message",
+            "deleted:! served",
+        ], "the rows of a session")
+        Self.assertBareInOrder(impl, [
+            "server.packetsBlock = ^NSArray<NSData *> *(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {",
+            "server.servesItemBlock = ^BOOL (uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {"
+                + " return [weakSelf moderationServesItem:item groupNumber:groupNumber]; };",
+            "server.servedRecordsBlock = ^NSArray<OCTGroupFileRecordFile *> *(uint32_t groupNumber,"
+                + " NSArray<OCTGroupFileRecordFile *> *files) {"
+                + " return [weakSelf moderationServedRecordFiles:files groupNumber:groupNumber] ?: files; };",
+        ], "what a session asks again")
+        let holder = try XCTUnwrap(Self.body(of: "- (nullable OCTGroupFileHolderFile *)holderFileOfRow:(nullable OCTMessageAbstract *)row\n",
+                                             in: impl))
+        XCTAssertTrue(Self.bare(holder).contains(Self.bare(
+            "holder.deleted = [self isDeletedGroupFileInChat:chat msgIdHashHex:file.groupMsgIdHashHex]"
+                + " || ! OCTGroupModerationServesRow([self moderationServeOfGroupNumber:groupNumber], row, nil);")),
+            "a member's file this device holds is not asked of")
+    }
+
+    /// The server of a new member's session asks of a row again as it goes, in the hops to the main thread it makes:
+    /// a text or a file sent whole in the hop of its packets, before them; the records due before a row, and the row of
+    /// a voice note or a preview, in one hop of their own, and those left at the end in another.
+    func testTheServerOfASessionAsksAgainInTheHopsItMakes() throws {
+        let server = try Self.source(Self.memberHistoryServer)
+        let serve = try XCTUnwrap(Self.body(of: "- (void)serve:(OCTNewMemberHistorySelection *)selection\n", in: server))
+        Self.assertBareInOrder(serve, [
+            "const BOOL alone = pick.form == OCTNewMemberHistoryFormVoice || pick.form == OCTNewMemberHistoryFormPreview;",
+            "NSArray<OCTGroupFileRecordFile *> *served = [self servedRecords:due item:alone ? item : nil goes:&goes"
+                + " groupNumber:groupNumber];",
+            "const OCTNewMemberHistoryRecords before = [self sendRecords:served chatIdHex:chatIdHex asker:asker"
+                + " sent:&recordsSent];",
+            "if (! goes) { continue; }",
+            "OCTNewMemberHistoryOnProfileThread(^{ if (self.servesItemBlock && ! self.servesItemBlock(groupNumber, item)) {"
+                + " return; } packets = self.packetsBlock(groupNumber, item); });",
+            "const OCTNewMemberHistoryRecords after = [self sendRecords:[self servedRecords:[records takeFilesLeft]"
+                + " item:nil goes:NULL groupNumber:groupNumber]",
+        ], "the serve of a session")
+        XCTAssertEqual(Self.count("OCTNewMemberHistoryOnProfileThread(", in: serve), 3,
+                       "the serve makes another hop to the main thread")
+        let asks = try XCTUnwrap(Self.body(of: "- (NSArray<OCTGroupFileRecordFile *> *)servedRecords:(nullable NSArray<OCTGroupFileRecordFile *> *)files\n",
+                                           in: server))
+        XCTAssertEqual(Self.count("OCTNewMemberHistoryOnProfileThread(", in: asks), 1)
+    }
+
     // MARK: - The founder's word (section 10.2)
 
     /// toxcore's bytes, as many as its length, go to the main thread as the founder's packet after member proof's and
@@ -487,6 +631,14 @@ final class GroupModerationWiringTests: XCTestCase {
             return nil
         }
         return String(text[start.upperBound..<end.lowerBound])
+    }
+
+    /// The text after `head` up to the first `end` after it.
+    private static func between(_ head: String, _ end: String, in text: String) -> String? {
+        guard let start = text.range(of: head), let stop = text.range(of: end, range: start.upperBound..<text.endIndex) else {
+            return nil
+        }
+        return String(text[start.upperBound..<stop.lowerBound])
     }
 
     private static func moderationEvent(in impl: String) throws -> String {

@@ -59,6 +59,24 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held for a group at one moment, for a walk of rows that
+ * may not read the profile, as a block on the queue of the realm, where a read of it would wait for itself. It says of
+ * each row what -[OCTGroupModerations servesOfChatId:author:what:anchor:timeMs:] said when it was made, on any thread
+ * and reading nothing else: an entry taken later is not in it. Made by -[OCTGroupModerations serveOfChatId:].
+ */
+@interface OCTGroupModerationServe : NSObject
+
+- (instancetype)init NS_UNAVAILABLE;
+
+/// servesOfChatId:author:what:anchor:timeMs: of its group, by the entries held when it was made.
+- (BOOL)servesAuthor:(nullable NSString *)author
+                what:(NSString *)what
+              anchor:(nullable NSData *)anchor
+              timeMs:(int64_t)timeMs NS_SWIFT_NAME(serves(author:what:anchor:timeMs:));
+
+@end
+
+/**
  * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): a group's moderation on this device, over the rules of OCTGroupModeration:
  * the packets `02 6F` and `02 70` as they come (both packet paths of the groups submanager, before the check of an
  * observer), the entries held for each group (rules 11, 16 and 73), the state that goes to a peer that joins and the
@@ -144,6 +162,10 @@ NS_ASSUME_NONNULL_BEGIN
                   what:(NSString *)what
                 anchor:(nullable NSData *)anchor
                 timeMs:(int64_t)timeMs NS_SWIFT_NAME(serves(chatId:author:what:anchor:timeMs:));
+/// Rule 37 for a walk of rows that may not read the profile: the entries held for the group now, read here once
+/// (OCTGroupModerationServe). Nil for a group of no id or with nothing held, which serves every row. On a thread that
+/// may read the platform, before the walk.
+- (nullable OCTGroupModerationServe *)serveOfChatId:(nullable NSString *)chatId NS_SWIFT_NAME(serve(chatId:));
 
 // ---- an action made here ----
 

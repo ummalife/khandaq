@@ -181,6 +181,76 @@ final class GroupModerationHistoryTests: XCTestCase {
                                         anchor: text(1), timeMs: tox.now))
     }
 
+    // MARK: - A walk of rows that may not read the profile (rule 37)
+
+    /// A walk of rows on the queue of the realm, where a read of the profile would wait for itself, takes the entries
+    /// held where it starts (OCTGroupModerationServe): of each row it says what servesOfChatId said then, and it reads
+    /// nothing of the platform however many rows it is asked of.
+    func testATakenSnapshotServesAsTheRuntimeDoesAndReadsNothingMore() throws {
+        let b = nowS - 600
+        let bMs = Int64(b) * 1000
+        let fileAnchor = ModerationClasses.rules.fileAnchor(hex: Self.fileId)
+        let otherFile = ModerationClasses.rules.fileAnchor(hex: Self.otherFileId)
+        hold([
+            ModerationClasses.entry.ban(key: key(Self.user), at: b),
+            ModerationClasses.entry.purge(key: key(Self.user2), at: b),
+            ModerationClasses.entry.deletionOfText(key: key(Self.user2), at: b, textId: 7),
+            ModerationClasses.entry.deletionOfFile(key: key(Self.user2), at: b,
+                                                   fileId: try XCTUnwrap(OCTNewMemberHistory.data(hex: Self.fileId))),
+        ])
+
+        let serve = try XCTUnwrap(moderation.serve(chatId: Self.group.lowercased()),
+                                  "no snapshot of a group with entries held, its id in either case")
+        let reads = tox.reads.count
+        let rows: [(author: String?, what: String, anchor: Data?, timeMs: Int64, serves: Bool)] = [
+            (Self.user, kOCTGroupModerationWhatMessage, text(1), bMs - 1000, true),
+            (Self.user, kOCTGroupModerationWhatMessage, text(1), bMs + 1000, false),
+            (Self.user.lowercased(), kOCTGroupModerationWhatFile, otherFile, bMs + 1000, false),
+            (Self.user2, kOCTGroupModerationWhatMessage, text(8), bMs, false),
+            (Self.user2, kOCTGroupModerationWhatMessage, text(8), bMs + 1000, true),
+            (Self.user2, kOCTGroupModerationWhatMessage, text(7), bMs + 1000, false),
+            (Self.user2, kOCTGroupModerationWhatFile, fileAnchor, bMs + 1000, false),
+            (Self.user2, kOCTGroupModerationWhatFile, otherFile, bMs + 1000, true),
+            ("-1", kOCTGroupModerationWhatMessage, text(1), bMs + 1000, true),
+            (nil, kOCTGroupModerationWhatFile, fileAnchor, bMs + 1000, true),
+        ]
+        for _ in 0 ..< 3 {
+            for (i, row) in rows.enumerated() {
+                XCTAssertEqual(serve.serves(author: row.author, what: row.what, anchor: row.anchor, timeMs: row.timeMs),
+                               row.serves, "row \(i)")
+                XCTAssertEqual(moderation.serves(chatId: Self.group, author: row.author, what: row.what, anchor: row.anchor,
+                                                 timeMs: row.timeMs), row.serves, "row \(i) of the runtime")
+            }
+        }
+        XCTAssertEqual(tox.reads.count, reads, "the snapshot or the runtime read the profile again")
+    }
+
+    /// A snapshot keeps the entries of its moment: one taken later by the runtime, an unban newer than the ban, is not
+    /// in it, and the next snapshot has it. A group with nothing held, or of no id, has none: it serves every row.
+    func testASnapshotKeepsTheEntriesOfItsMomentAndAGroupWithNothingHeldHasNone() throws {
+        let b = nowS - 600
+        let after = Int64(b) * 1000 + 60_000
+        hold([ModerationClasses.entry.ban(key: key(Self.user), at: b)])
+        let before = try XCTUnwrap(moderation.serve(chatId: Self.group))
+        XCTAssertFalse(before.serves(author: Self.user, what: kOCTGroupModerationWhatMessage, anchor: text(1), timeMs: after))
+
+        tox.peer(9, GroupModerationRuntimeTests.founder, .founder)
+        moderation.packet(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
+            ModerationClasses.entry.unban(key: key(Self.user), at: b + 30),
+        ]), groupNumber: ModerationWorld.number, peerId: 9)
+        XCTAssertEqual(moderation.held(chatId: Self.group).map { $0.kind }, [.unban], "the unban was not taken")
+        XCTAssertFalse(before.serves(author: Self.user, what: kOCTGroupModerationWhatMessage, anchor: text(1), timeMs: after),
+                       "a snapshot took an entry taken after it")
+        let later = try XCTUnwrap(moderation.serve(chatId: Self.group))
+        XCTAssertTrue(later.serves(author: Self.user, what: kOCTGroupModerationWhatMessage, anchor: text(1), timeMs: after))
+
+        XCTAssertNil(moderation.serve(chatId: Self.otherGroup), "a group with nothing held")
+        XCTAssertNil(moderation.serve(chatId: "not a group"))
+        XCTAssertNil(moderation.serve(chatId: nil))
+        hold([])
+        XCTAssertNil(moderation.serve(chatId: Self.group))
+    }
+
     // MARK: - The rows an entry takes (rules 30, 31 and 34)
 
     func testADeletionOfATextTakesTheRowOfItsIdWhoseAuthorHoldsEitherCaseOfTheKey() {

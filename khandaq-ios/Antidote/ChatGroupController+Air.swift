@@ -270,7 +270,10 @@ extension ChatGroupController {
             return
         }
         table.reloadVisibleRowsKeepingSelection { indexPath in
-            ChatGroupController.waitsHere(messageEntry(atDisplayIndex: indexPath.row).message)
+            guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+                return false
+            }
+            return ChatGroupController.waitsHere(entry.message)
         }
     }
 
@@ -563,10 +566,7 @@ extension ChatGroupController {
 
     /// Whether the row at `row` of the log is a system line drawn as one.
     private func isSystemLine(atDisplayIndex row: Int) -> Bool {
-        guard row >= 0, row < displayableRowCount() else {
-            return false
-        }
-        return messageEntry(atDisplayIndex: row).message.groupSystemMessage
+        return messageEntryIfPresent(atDisplayIndex: row)?.message.groupSystemMessage ?? false
     }
 
     /// What a toast of the conversation stands above: the field, or the bar in its place while you may only
@@ -640,7 +640,7 @@ extension ChatGroupController {
         let count = displayableRowCount()
         var next = row + step
         while next >= 0 && next < count {
-            guard isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
+            guard isMergedCaptionEntry(atRow: next) else {
                 return next
             }
             next += step
@@ -650,11 +650,15 @@ extension ChatGroupController {
 
     /// Whether a day or the unread mark stands over the row at `row`.
     private func hasMark(atDisplayIndex row: Int) -> Bool {
-        return unreadBand.marks(messageEntry(atDisplayIndex: row).message.uniqueIdentifier) || daySeparatorString(forDisplayIndex: row) != nil
+        let id = messageEntryIfPresent(atDisplayIndex: row)?.message.uniqueIdentifier
+        return (id.map { unreadBand.marks($0) } ?? false) || daySeparatorString(forDisplayIndex: row) != nil
     }
 
     private func groupRunKey(forDisplayIndex row: Int) -> AirRunKey? {
-        return AirGroupTranscript.runKey(of: messageEntry(atDisplayIndex: row).message, in: chat, groups: submanagerGroups)
+        guard let message = messageEntryIfPresent(atDisplayIndex: row)?.message else {
+            return nil
+        }
+        return AirGroupTranscript.runKey(of: message, in: chat, groups: submanagerGroups)
     }
 }
 

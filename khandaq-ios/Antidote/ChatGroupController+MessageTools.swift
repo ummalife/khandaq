@@ -73,7 +73,8 @@ extension ChatGroupController {
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): every loaded message, a search open or not: a search
     /// leaves none out.
     func displayableRowCount() -> Int {
-        return min(visibleMessages, messages.count)
+        // KHANDAQ (task 48): of the log as the screen holds it (logRows).
+        return min(visibleMessages, logRows.count)
     }
 
     func messageEntry(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int) {
@@ -85,12 +86,13 @@ extension ChatGroupController {
     /// member's retraction) is in it at once, and the table hears of it on a later turn of the loop, when
     /// handleMessagesChange reloads it. A pass of the table's layout in between asked for a row past the new end, and
     /// Realm threw. What reads a row the table gives, rather than one of the source, reads it here.
+    /// KHANDAQ (task 48): the row of the log as the screen holds it (logRows), found by its id: nil for one that went
+    /// since. Read in `messages`, a log a write had moved on ran its whole query again for it.
     func messageEntryIfPresent(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int)? {
-        let loadedCount = min(visibleMessages, messages.count)
-        guard index >= 0 else {
+        guard index >= 0, index < displayableRowCount(), let message = logRow(index) else {
             return nil
         }
-        return index < loadedCount ? (messages[index], index) : nil
+        return (message, index)
     }
 
     func quoteText(for message: OCTMessageAbstract) -> String? {

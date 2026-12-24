@@ -67,8 +67,8 @@ class ChatGroupController: PortraitChatController {
     private(set) var logApplications = 0
     /// How many times the log was read again as its changes went on the screen (applyLogChanges).
     private(set) var logReadings = 0
-    /// `messages.count` when the table last read its rows: the first list of the log, when it is the one the table
-    /// read as the screen loaded, is not read again (handleMessagesChange), as in a person's chat.
+    /// The count of the log (logRows) when the table last read its rows: the first list of the log, when it is the one
+    /// the table read as the screen loaded, is not read again (handleMessagesChange), as in a person's chat.
     fileprivate var logReadMessageCount: Int?
     /// KHANDAQ (task 48 D1): the rows that came at the top of the log since it last went on the screen, counted as
     /// their changes are heard: the frame reads them once (applyLogChanges). Each text that came into a group read the
@@ -82,6 +82,14 @@ class ChatGroupController: PortraitChatController {
     /// many messages were noted as coming in while the end of the log was in view (arrivals).
     private(set) var changeReadings = 0
     private(set) var arrivalsNoted = 0
+    /// KHANDAQ (task 48): the log as the screen holds it: as the notification of the last change heard gave it, read in
+    /// that notification (Results.addNotificationBlock(heard:)). The table's rows are read from it, and so is what
+    /// came. Read a turn of the loop later, a log that a write on this thread had moved on ran its whole query again on
+    /// this thread, at each message that came; the write's own notification tells of what it moved.
+    private(set) var logRows = GroupLogRows.none
+    /// KHANDAQ (task 48): how many times the screen read its log as it is now, its query run if a write had moved it on
+    /// (readLogAsItIsNow).
+    private(set) var logQueries = 0
     /// The log was put on its newest message, the gap under it shown, once its table had a size.
     fileprivate var logOpenedAtItsNewest = false
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
@@ -102,7 +110,14 @@ class ChatGroupController: PortraitChatController {
     fileprivate let videosAskedFor = TheirVideosAskedFor()
     /// KHANDAQ (task 48): the heights the log guesses for its rows, as they were shown or as their words take them.
     fileprivate let rowHeights = AirRowHeights(tiles: true)
-    var visibleMessages: Int
+    var visibleMessages: Int {
+        didSet {
+            // KHANDAQ (task 48): more of the log is loaded than its rows held: they are read again, as it is now.
+            if visibleMessages > oldValue {
+                readLogAsItIsNow()
+            }
+        }
+    }
     fileprivate var showsSystemMessages: Bool
     /// KHANDAQ (GRP-09): the members whose rows the log leaves out now (AirHiddenMembers).
     fileprivate var hiddenKeys: [String]
@@ -286,6 +301,7 @@ class ChatGroupController: PortraitChatController {
 
         super.init()
 
+        readLogAsItIsNow()
         edgesForExtendedLayout = UIRectEdge()
         hidesBottomBarWhenPushed = true
         // KHANDAQ (#46): prefer the owner-changeable TOPIC (NGC group name is immutable; a "rename"
@@ -620,11 +636,13 @@ class ChatGroupController: PortraitChatController {
         installMentionPicker()
 
         refreshAlbumLog()
-        messagesToken = messages.addNotificationBlock { [weak self] change in
+        messagesToken = messages.addNotificationBlock(heard: { [weak self] results in
+            GroupLogRows(of: results, loading: self?.visibleMessages ?? Constants.MessagesPortionSize)
+        }) { [weak self] change, rows in
             guard let self = self, self.mayHear() else {
                 return
             }
-            self.handleMessagesChange(change)
+            self.handleMessagesChange(change, heard: rows)
         }
         // KHANDAQ (02.12.2026, inbox #104): made now, to hear the app go to the background; a touch anywhere in the
         // group is the person at work in it.
@@ -819,10 +837,12 @@ class ChatGroupController: PortraitChatController {
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return []
         }
-        let messages = self.messages
+        // KHANDAQ (task 48): the rows round it as the table holds them.
         return ChatBadgeLogRows.messageIds(ofRowAt: entry.storageIndex, message: entry.message, albumLog: albumLog,
-                                           messageAt: { $0 >= 0 && $0 < messages.count ? messages[$0] : nil },
-                                           isMergedCaption: { [weak self] in self?.isMergedCaptionRow(storageIndex: $0) ?? false })
+                                           messageAt: { [weak self] in self?.logRow($0) },
+                                           isMergedCaption: { [weak self] in
+                                               self?.isMergedCaptionEntry(atRow: $0) ?? false
+                                           })
     }
 
     /// KHANDAQ (ideas 1): on open, the log stands at the first unread message, the one under the band, as in
@@ -940,7 +960,7 @@ class ChatGroupController: PortraitChatController {
             tableView.reloadData(); tableView.layoutIfNeeded()
         }
         let rows = tableView.numberOfRows(inSection: 0)
-        for row in 0..<rows where messageEntry(atDisplayIndex: row).message.uniqueIdentifier == id {
+        for row in 0..<rows where messageEntryIfPresent(atDisplayIndex: row)?.message.uniqueIdentifier == id {
             let ip = IndexPath(row: row, section: 0)
             // KHANDAQ (inbox #110): as the jump to a quoted message (ChatReplyController.bringUp), without animation
             // under Reduce Motion.
@@ -1016,7 +1036,7 @@ class ChatGroupController: PortraitChatController {
 
         let rows = tableView.numberOfRows(inSection: 0)
         for row in 0..<rows {
-            guard messageEntry(atDisplayIndex: row).message.uniqueIdentifier == messageId else {
+            guard messageEntryIfPresent(atDisplayIndex: row)?.message.uniqueIdentifier == messageId else {
                 continue
             }
             let indexPath = IndexPath(row: row, section: 0)
@@ -1636,7 +1656,7 @@ extension ChatGroupController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
         searchStepper.setNeedsRefresh()
-        logReadMessageCount = messages.count
+        logReadMessageCount = logRows.count
         let rows = displayableRowCount()
         // KHANDAQ (task 48 D1): the rows the table takes now, and the newest of them that stands for itself. A row is
         // drawn from the managers, and so is a fold told (isFoldedRow): none is told once they went (cellForRowAt).
@@ -1675,7 +1695,7 @@ extension ChatGroupController: UITableViewDataSource {
         let highlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.
-        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionEntry(atRow: indexPath.row) {
             return PortraitChatController.emptyRow()
         }
 
@@ -1773,8 +1793,9 @@ extension ChatGroupController: UITableViewDelegate {
         }
         let offset = scrollView.contentOffset.y
         if offset > scrollView.contentSize.height - scrollView.frame.size.height * 2 {
-            if visibleMessages < messages.count {
-                visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, messages.count)
+            // KHANDAQ (task 48): told by the log as the screen holds it; more of it loaded is read as it is now.
+            if visibleMessages < logRows.count {
+                visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, logRows.count)
                 tableView.reloadData()
             }
         }
@@ -1855,10 +1876,7 @@ extension ChatGroupController: UITableViewDelegate {
     /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
     fileprivate func isFoldedRow(_ row: Int) -> Bool {
         // KHANDAQ (TF 143032): the rows are the table's, which may be told of a change of the source a turn later.
-        guard let entry = messageEntryIfPresent(atDisplayIndex: row) else {
-            return false
-        }
-        return isMergedCaptionRow(storageIndex: entry.storageIndex)
+        return isMergedCaptionEntry(atRow: row)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -1873,7 +1891,15 @@ extension ChatGroupController: UITableViewDelegate {
     // KHANDAQ (#119): reload + jump to the newest message when WE just sent it (Telegram-style).
     /// A change of the log, as its notification gives it: noted now, put on the screen at the next frame with every
     /// other change that comes before it (KHANDAQ, inbox #118).
-    func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>) {
+    func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>, heard rows: GroupLogRows? = nil) {
+        // KHANDAQ (task 48): the log as `change` left it: as its notification gave it (`rows`), read in it; read now
+        // when none did, as for a change handed here alone.
+        if let rows = rows {
+            logRows = rows
+        }
+        else {
+            readLogAsItIsNow()
+        }
         // KHANDAQ (task 48 A): what it may do to the albums and lines of the feed, no row read.
         albumGate.note(change)
         // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.
@@ -1888,7 +1914,7 @@ extension ChatGroupController: UITableViewDelegate {
             // The table read this list as the screen loaded, unless a message came or went since: it is read again only
             // then. A reload as the list came undid a jump made meanwhile, to a quoted message or a search hit: its
             // scroll ended short, the rows on its way back at their estimated heights (KHANDAQ, inbox #118).
-            applyLogChanges(readAgain: logReadMessageCount != messages.count)
+            applyLogChanges(readAgain: logReadMessageCount != logRows.count)
             return
         }
         if case .update(_, _, let insertions, _) = change, insertions.contains(0), hasOwnMessageToBringDown() {
@@ -1928,7 +1954,7 @@ extension ChatGroupController: UITableViewDelegate {
         logApplications += 1
         scrollToNewestIfOwnOutgoing()
         arrivals.moveLog(tableView, flipped: true) { [weak self] row in
-            self?.messageEntry(atDisplayIndex: row).message.uniqueIdentifier
+            self?.messageEntryIfPresent(atDisplayIndex: row)?.message.uniqueIdentifier
         }
         // KHANDAQ (02.12.2026, inbox #104): what came while the group was off the screen, or comes while what was
         // missed may, takes the line.
@@ -1990,7 +2016,7 @@ extension ChatGroupController: UITableViewDelegate {
         }
         guard isNewestRowShown else {
             for row in rows {
-                if let message = messages.object(at: row.index), !message.isOutgoing(), !message.groupSystemMessage,
+                if let message = logRow(row.index), !message.isOutgoing(), !message.groupSystemMessage,
                    let id = message.uniqueIdentifier {
                     newBelow.insert(id)
                 }
@@ -1999,7 +2025,7 @@ extension ChatGroupController: UITableViewDelegate {
             return
         }
         for row in rows where row.isNewestOfItsChange {
-            if let message = messages.object(at: row.index), let id = message.uniqueIdentifier {
+            if let message = logRow(row.index), let id = message.uniqueIdentifier {
                 arrivals.add(id: id, fromField: message.isOutgoing())
                 arrivalsNoted += 1
             }
@@ -2009,7 +2035,7 @@ extension ChatGroupController: UITableViewDelegate {
     /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.
     private func noteArrival(_ change: ResultsChange<OCTMessageAbstract>) {
         guard case .update(_, _, let insertions, _) = change, insertions.contains(0), view.window != nil, isNewestRowShown,
-              let newest = messages.object(at: 0), let id = newest.uniqueIdentifier else {
+              let newest = logRow(0), let id = newest.uniqueIdentifier else {
             return
         }
         arrivals.add(id: id, fromField: newest.isOutgoing())
@@ -2026,17 +2052,17 @@ extension ChatGroupController: UITableViewDelegate {
             return false
         }
         changeReadings += 1
-        guard let newest = messages.object(at: 0), newest.isOutgoing() else {
+        guard let newest = logRow(0), newest.isOutgoing() else {
             return false
         }
         return newest.uniqueIdentifier != lastAutoScrolledOutgoingId
     }
 
     func scrollToNewestIfOwnOutgoing() {
-        guard messages.count > 0 else {
+        // KHANDAQ (task 48): the newest row of the log as the screen holds it.
+        guard let newest = logRow(0) else {
             return
         }
-        let newest = messages[0]
         guard newest.isOutgoing() else {
             return
         }
@@ -2095,19 +2121,19 @@ extension ChatGroupController: UITableViewDelegate {
     /// KHANDAQ (#99): day-separator label for the row that begins a calendar day's block (its oldest
     /// message). nil mid-day or while searching. Mirrors ChatPrivateController.daySeparatorString.
     func daySeparatorString(forDisplayIndex row: Int) -> String? {
-        guard row >= 0, row < displayableRowCount() else {
+        // KHANDAQ (task 48): a row that went since the log was heard has none.
+        guard row >= 0, row < displayableRowCount(),
+              let message = messageEntryIfPresent(atDisplayIndex: row)?.message else {
             return nil
         }
         let calendar = Calendar.current
-        let message = messageEntry(atDisplayIndex: row).message
         // System messages don't carry a ChatMovableDateCell, so never anchor a separator on them.
         if message.groupSystemMessage {
             return nil
         }
         let day = calendar.startOfDay(for: message.date())
         let nextRow = row + 1
-        if nextRow < displayableRowCount() {
-            let older = messageEntry(atDisplayIndex: nextRow).message
+        if nextRow < displayableRowCount(), let older = messageEntryIfPresent(atDisplayIndex: nextRow)?.message {
             if calendar.startOfDay(for: older.date()) == day {
                 return nil
             }
@@ -2131,10 +2157,10 @@ extension ChatGroupController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         // KHANDAQ (TF 143032): a row the source no longer has takes no room until the table is told (cellForRowAt).
-        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+        guard messageEntryIfPresent(atDisplayIndex: indexPath.row) != nil else {
             return 0.0
         }
-        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionEntry(atRow: indexPath.row) {
             return 0.0
         }
 
@@ -2275,10 +2301,22 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     func captionMessage(forFileAtStorageIndex storageIndex: Int) -> OCTMessageAbstract? {
-        guard storageIndex >= 0, storageIndex < messages.count else {
+        let messages = self.messages
+        return captionMessage(forFileAt: storageIndex, of: messages.count) { messages.object(at: $0) }
+    }
+
+    /// KHANDAQ (task 48): the caption of the file at the row `row` of the log as the screen holds it (logRows), its
+    /// rows found by their ids.
+    func captionMessage(forFileAtRow row: Int) -> OCTMessageAbstract? {
+        return captionMessage(forFileAt: row, of: logRows.count) { self.logRow($0) }
+    }
+
+    /// The caption of the file at `index` of a log of `count` rows, `row` giving each of them.
+    private func captionMessage(forFileAt index: Int, of count: Int,
+                                row: (Int) -> OCTMessageAbstract?) -> OCTMessageAbstract? {
+        guard index >= 0, index < count, let file = row(index) else {
             return nil
         }
-        let file = messages[storageIndex]
         // KHANDAQ (media albums): the caption of an album is the album's (MediaAlbumLog), at its anchor.
         if let album = albumLog.album(containing: file) {
             return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
@@ -2291,11 +2329,10 @@ extension ChatGroupController: UITableViewDelegate {
         guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: true), isFileDisplayedInline(file) else {
             return nil
         }
-        let captionIndex = storageIndex - 1
-        guard captionIndex >= 0 else {
+        let captionIndex = index - 1
+        guard captionIndex >= 0, let caption = row(captionIndex) else {
             return nil
         }
-        let caption = messages[captionIndex]
         guard let text = caption.messageText?.text, !text.isEmpty,
               isCaption(caption, forFile: file) else {
             return nil
@@ -2305,10 +2342,22 @@ extension ChatGroupController: UITableViewDelegate {
 
     /// True if the message at `storageIndex` is a caption merged into its file (no own row).
     func isMergedCaptionRow(storageIndex: Int) -> Bool {
-        guard storageIndex >= 0, storageIndex < messages.count else {
+        let messages = self.messages
+        return isMergedCaption(at: storageIndex, of: messages.count) { messages.object(at: $0) }
+    }
+
+    /// KHANDAQ (task 48): whether the row `row` of the log as the screen holds it (logRows) is a caption merged into
+    /// its file, its rows found by their ids: the table's rows are told by it, no query of the log run for them.
+    func isMergedCaptionEntry(atRow row: Int) -> Bool {
+        return isMergedCaption(at: row, of: logRows.count) { self.logRow($0) }
+    }
+
+    /// Whether the message at `index` of a log of `count` rows, `row` giving each of them, is a caption merged into its
+    /// file.
+    private func isMergedCaption(at index: Int, of count: Int, row: (Int) -> OCTMessageAbstract?) -> Bool {
+        guard index >= 0, index < count, let message = row(index) else {
             return false
         }
-        let message = messages[storageIndex]
         // KHANDAQ (media albums): the rows an album draws in its entry have none of their own.
         // KHANDAQ (15.12.2026, inbox #171): nor does the line of a forwarded file, which its file draws.
         if albumLog.hides(message) || lineLog.hides(message) {
@@ -2317,11 +2366,10 @@ extension ChatGroupController: UITableViewDelegate {
         guard message.messageText?.text?.isEmpty == false else {
             return false
         }
-        let fileIndex = storageIndex + 1
-        guard fileIndex < messages.count else {
+        let fileIndex = index + 1
+        guard fileIndex < count, let file = row(fileIndex) else {
             return false
         }
-        let file = messages[fileIndex]
         // An album's item is captioned by the album's caption alone.
         if albumLog.takes(file) {
             return false
@@ -2511,7 +2559,7 @@ private extension ChatGroupController {
             model = outgoingModel
         }
 
-        prepareGroupFileCell(cell, andModel: model, withMessage: message)
+        prepareGroupFileCell(cell, andModel: model, withMessage: message, atRow: indexPath.row)
         if let ms = circleMs {
             model.circleMs = ms
             // Khandaq Community: a file of another member waits for the tap before anything of it is read.
@@ -2559,9 +2607,12 @@ private extension ChatGroupController {
         return cell
     }
 
+    /// KHANDAQ (task 48): `row`, the row of the log as the screen holds it (logRows) that the file stands at; a tile
+    /// of an album gives none, and its row is found there by the id of its message.
     func prepareGroupFileCell(_ cell: ChatGenericFileCell,
                               andModel model: ChatGenericFileCellModel,
-                              withMessage message: OCTMessageAbstract) {
+                              withMessage message: OCTMessageAbstract,
+                              atRow row: Int? = nil) {
         cell.progressObject = nil
 
         guard let messageFile = message.messageFile else {
@@ -2596,8 +2647,9 @@ private extension ChatGroupController {
         // Telegram-style merged caption (the text message sent right after this file), a search open or not
         // (inbox #114).
         do {
-            let idx = messages.indexOfObject(message)
-            let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
+            // KHANDAQ (task 48): the caption round the row of the file as the table holds it, no query of the log run.
+            let fileRow = row ?? message.uniqueIdentifier.flatMap { logRows.ids.firstIndex(of: $0) } ?? -1
+            let captionMsg = captionMessage(forFileAtRow: fileRow)
             // KHANDAQ (#52): strip reply/mention wire markup so a reply sent as a media caption shows
             // its clean body, not the raw "[KQ|…][KQ/end]" header.
             // KHANDAQ (15.12.2026, inbox #171): the line's words, without its header, which stands over the file.
@@ -3120,13 +3172,16 @@ private extension ChatGroupController {
                                                            submanagerObjects: submanagerObjects,
                                                            showSystemMessages: showSystemMessages,
                                                            hiddenKeys: hidden)
+        readLogAsItIsNow()
         albumRowsSeen = nil
         refreshAlbumLog()
-        messagesToken = messages.addNotificationBlock { [weak self] change in
+        messagesToken = messages.addNotificationBlock(heard: { [weak self] results in
+            GroupLogRows(of: results, loading: self?.visibleMessages ?? Constants.MessagesPortionSize)
+        }) { [weak self] change, rows in
             guard let self = self, self.mayHear() else {
                 return
             }
-            self.handleMessagesChange(change)
+            self.handleMessagesChange(change, heard: rows)
         }
         tableView?.reloadData()
     }
@@ -3509,6 +3564,52 @@ private struct LogTopArrivals {
     }
 }
 
+/// KHANDAQ (task 48): a group's log as one reading of it gave it: how many rows it has, and the ids of the rows its
+/// screen loads, newest first, with the one after them, which a caption among them may be merged into. Its rows are
+/// found by their ids (Results.object(forPrimaryKey:)), no query of the log run for them; one that went since is found
+/// no more.
+struct GroupLogRows {
+    static let none = GroupLogRows()
+
+    let count: Int
+    let ids: [String]
+
+    private init() {
+        count = 0
+        ids = []
+    }
+
+    /// `messages` as they are read now: their count, and the ids of the first `loading` rows and the one after them.
+    init(of messages: Results<OCTMessageAbstract>, loading: Int) {
+        let count = messages.count
+        self.count = count
+        ids = (0 ..< min(count, max(loading, 0) + 1)).map { messages[$0].uniqueIdentifier ?? "" }
+    }
+
+    /// The row `index`, found in `messages` by its id; nil past the rows read, or for one that went.
+    func row(_ index: Int, in messages: Results<OCTMessageAbstract>) -> OCTMessageAbstract? {
+        guard index >= 0, index < ids.count else {
+            return nil
+        }
+        return messages.object(forPrimaryKey: ids[index])
+    }
+}
+
+extension ChatGroupController {
+    /// KHANDAQ (task 48): the row `index` of the log as the screen holds it, found by its id; nil past the rows it
+    /// holds, or for one that went since.
+    func logRow(_ index: Int) -> OCTMessageAbstract? {
+        return logRows.row(index, in: messages)
+    }
+
+    /// KHANDAQ (task 48): the log read as it is now, its query run if a write had moved it on: as the screen opens and
+    /// its log is made anew, as more of it is loaded, and for a change no notification gave.
+    func readLogAsItIsNow() {
+        logRows = GroupLogRows(of: messages, loading: visibleMessages)
+        logQueries += 1
+    }
+}
+
 // MARK: - KHANDAQ (inbox #123): where the group opens again
 
 extension ChatGroupController {
@@ -3651,7 +3752,7 @@ extension ChatGroupController {
         }
         let inserted = Set(insertions)
         var index = 0
-        while inserted.contains(index), let message = messages.object(at: index) {
+        while inserted.contains(index), let message = logRow(index) {
             if !message.isOutgoing(), !message.groupSystemMessage, let id = message.uniqueIdentifier {
                 newBelow.insert(id)
             }

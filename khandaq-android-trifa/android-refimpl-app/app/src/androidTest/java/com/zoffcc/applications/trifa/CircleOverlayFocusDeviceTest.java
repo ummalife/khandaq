@@ -61,6 +61,10 @@ import static org.junit.Assert.assertTrue;
  * told is every event it gets. A keyboard is the window out of touch mode. The overlay stands in the app's first
  * screen, over a Back of the test's own; no profile is made, and UDP and the local network are off before the app's
  * first start. The words are the English ones of res/values, written here as a phone in English says them.
+ * KHANDAQ (APP-13 a7): with them, the conversation under the overlay out of what the service reads from the lock
+ * until the overlay goes, a focus in it going to Stop first, and a keyboard's focus kept in the overlay while the
+ * file is finished. There the service is as TalkBack is: told no event of a view out of the reading and given none
+ * of its nodes, where UiAutomation by itself is told and given them.
  */
 @RunWith(AndroidJUnit4.class)
 public class CircleOverlayFocusDeviceTest
@@ -70,6 +74,11 @@ public class CircleOverlayFocusDeviceTest
     private static final String CAMERA = "Record a video message";
     private static final String STOP = "Stop";
     private static final String SEND = "Send";
+    /** The circle while its file is finished, as a keyboard comes to it (circle_kind, APP-13 a7). */
+    private static final String KIND = "Video message";
+    private static final String BACK = "Back";
+    /** What the service reads of controls it reads none of. */
+    private static final String NOT_READ = "none";
     private static final String BRIGHTNESS = "Brightness";
     /** What the full-screen code shows: any text, no link the test opens. */
     private static final String CODE = "khandaq-device-test";
@@ -104,6 +113,8 @@ public class CircleOverlayFocusDeviceTest
 
     private static Instrumentation instr;
     private static UiAutomation ui;
+    /** Whether the test's UiAutomation by itself is told the events of views out of the reading and given them. */
+    private static boolean unreadByDefault;
     private static Context app;
 
     private Activity screen;
@@ -135,6 +146,7 @@ public class CircleOverlayFocusDeviceTest
         final AccessibilityServiceInfo info = ui.getServiceInfo();
         info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
         ui.setServiceInfo(info);
+        unreadByDefault = (info.flags & AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS) != 0;
         app = instr.getTargetContext();
         // The network switches of a test profile, before the app's first start (NetworkDefaults.takeSwitchesOnce).
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(app);
@@ -146,6 +158,7 @@ public class CircleOverlayFocusDeviceTest
     public void asBefore()
     {
         ui.setOnAccessibilityEventListener(null);
+        asTalkBack(false);
         onMain(() -> {
             if ((overlay != null) && (overlay.getParent() != null))
             {
@@ -222,12 +235,16 @@ public class CircleOverlayFocusDeviceTest
     }
 
     /**
-     * TalkBack's focus elsewhere, on Back over the row: the overlay held, locked, in its preview and gone leaves it
-     * there. Nothing is told, and neither Stop nor Send tells a keyboard's focus that went nowhere.
+     * TalkBack's focus elsewhere in the conversation, on Back over the row: held, the overlay leaves it there; locked,
+     * it goes to Stop as the conversation leaves the reading, where it went with it (APP-13 a7); from there as from
+     * the camera button, to Send at the preview and to the camera button as the overlay goes. Each control the focus
+     * comes to is told alone, to the service as TalkBack is, the camera button too, back in the reading as it takes
+     * the focus; and neither Stop nor Send tells a keyboard's focus that went nowhere.
      */
     @Test
-    public void a_focus_elsewhere_stays_and_no_control_of_the_overlay_tells_a_focus()
+    public void a_focus_elsewhere_in_the_conversation_goes_to_stop_and_no_control_of_the_overlay_tells_a_focus()
     {
+        asTalkBack(true);
         spoken(true);
         front(false);
         give(back);
@@ -235,13 +252,78 @@ public class CircleOverlayFocusDeviceTest
         focused.clear();
         onMain(() -> {
             overlay = CircleOverlay.show(screen, NONE, false);
+            return null;
+        });
+        settle();
+        assertSpokenOn("held while TalkBack stood on Back", back);
+        assertEquals("held: nothing moved TalkBack's focus", Collections.emptyList(), told);
+
+        onMain(() -> {
             overlay.setLocked();
             return null;
         });
         settle();
-        assertSpokenOn("locked while TalkBack stood on Back", back);
-        assertEquals("locked: nothing moved TalkBack's focus", Collections.emptyList(), told);
+        assertSpokenOn("locked while TalkBack stood on Back", inOverlay(STOP));
+        assertEquals("locked: Stop alone was told", Collections.singletonList(STOP), told);
         assertEquals("locked: no event of a keyboard's focus", Collections.emptyList(), focused);
+
+        told.clear();
+        final File file = previewFile();
+        onMain(() -> {
+            overlay.setEnding();
+            overlay.showPreview(file);
+            return null;
+        });
+        settle();
+        assertSpokenOn("the preview", inOverlay(SEND));
+        assertEquals("the preview: Send alone was told", Collections.singletonList(SEND), told);
+        assertEquals("the preview: no event of a keyboard's focus", Collections.emptyList(), focused);
+
+        told.clear();
+        onMain(() -> {
+            overlay.dismiss();
+            return null;
+        });
+        settle();
+        assertSpokenOn("the overlay gone", camera);
+        assertEquals("the overlay gone: the camera button alone was told", Collections.singletonList(CAMERA), told);
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
+     * The conversation under the overlay, Back and the camera button, as the service reads the window, the service
+     * as TalkBack is (APP-13 a7):
+     * read while the circle is held; out of the reading from the lock, through the end and the preview, while Stop
+     * and then Send of the overlay are read; read again as the overlay goes, each view of the screen with the value
+     * it had, after a second lock too.
+     */
+    @Test
+    public void the_conversation_under_the_overlay_leaves_the_reading_from_the_lock_until_it_goes()
+    {
+        asTalkBack(true);
+        spoken(true);
+        front(false);
+        final List<Integer> before = onMain(this::importances);
+        assertEquals("before: Back read", BACK, read(BACK));
+        assertEquals("before: the camera button read", CAMERA, read(CAMERA));
+        onMain(() -> {
+            overlay = CircleOverlay.show(screen, NONE, false);
+            return null;
+        });
+        settle();
+        assertEquals("held: Back read", BACK, read(BACK));
+        assertEquals("held: the camera button read", CAMERA, read(CAMERA));
+
+        onMain(() -> {
+            overlay.setLocked();
+            overlay.setLocked();
+            return null;
+        });
+        settle();
+        log("locked twice: the screen's views " + onMain(this::importances) + ", were " + before);
+        assertEquals("locked: Back out of the reading", NOT_READ, read(BACK));
+        assertEquals("locked: the camera button out of the reading", NOT_READ, read(CAMERA));
+        assertEquals("locked: Stop read", STOP, read(STOP));
 
         final File file = previewFile();
         onMain(() -> {
@@ -250,17 +332,18 @@ public class CircleOverlayFocusDeviceTest
             return null;
         });
         settle();
-        assertSpokenOn("the preview while TalkBack stood on Back", back);
-        assertEquals("the preview: nothing moved TalkBack's focus", Collections.emptyList(), told);
-        assertEquals("the preview: no event of a keyboard's focus", Collections.emptyList(), focused);
+        assertEquals("the preview: Back out of the reading", NOT_READ, read(BACK));
+        assertEquals("the preview: the camera button out of the reading", NOT_READ, read(CAMERA));
+        assertEquals("the preview: Send read", SEND, read(SEND));
 
         onMain(() -> {
             overlay.dismiss();
             return null;
         });
         settle();
-        assertSpokenOn("the overlay gone while TalkBack stood on Back", back);
-        assertEquals("gone: nothing moved TalkBack's focus", Collections.emptyList(), told);
+        assertEquals("gone: Back read again", BACK, read(BACK));
+        assertEquals("gone: the camera button read again", CAMERA, read(CAMERA));
+        assertEquals("gone: each view of the screen with the value it had", before, onMain(this::importances));
         assertEquals("nothing announced", Collections.emptyList(), announced);
     }
 
@@ -294,6 +377,54 @@ public class CircleOverlayFocusDeviceTest
         });
         settle();
         assertKeyOn("the overlay gone from Stop", camera, CAMERA);
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
+     * A keyboard's focus on the camera button, locked on Stop (APP-13 a7): as the circle stops and its file is
+     * finished, it goes to the circle, "Video message", before Stop and the row's other buttons turn off, which can
+     * hold none; at the preview to Send; as the overlay goes, back to the camera button. Each step straight there,
+     * through no other control. It fell into the conversation under the overlay as Stop turned off.
+     */
+    @Test
+    public void a_keyboards_focus_stays_in_the_overlay_while_the_file_is_finished_and_goes_to_send()
+    {
+        front(true);
+        assertFalse("a keyboard's window", onMain(() -> camera.isInTouchMode()));
+        focusOn(camera);
+        keys.clear();
+        onMain(() -> {
+            overlay = CircleOverlay.show(screen, NONE, false);
+            overlay.setLocked();
+            return null;
+        });
+        settle();
+        assertKeyOn("locked", inOverlay(STOP), STOP);
+
+        keys.clear();
+        onMain(() -> {
+            overlay.setEnding();
+            return null;
+        });
+        settle();
+        assertKeyOn("the file being finished", inOverlay(KIND), KIND);
+
+        keys.clear();
+        final File file = previewFile();
+        onMain(() -> {
+            overlay.showPreview(file);
+            return null;
+        });
+        settle();
+        assertKeyOn("the preview", inOverlay(SEND), SEND);
+
+        keys.clear();
+        onMain(() -> {
+            overlay.dismiss();
+            return null;
+        });
+        settle();
+        assertKeyOn("the overlay gone from Send", camera, CAMERA);
         assertEquals("nothing announced", Collections.emptyList(), announced);
     }
 
@@ -348,7 +479,7 @@ public class CircleOverlayFocusDeviceTest
         assertEquals("the phone speaks English", "en", Locale.getDefault().getLanguage());
         onMain(() -> {
             back = new Button(screen);
-            back.setText("Back");
+            back.setText(BACK);
             column = new LinearLayout(screen);
             column.setOrientation(LinearLayout.VERTICAL);
             column.addView(back);
@@ -450,6 +581,54 @@ public class CircleOverlayFocusDeviceTest
             }
         }
         return null;
+    }
+
+    /**
+     * What the service reads of the controls with {@code words} in the window in front: the words, where it reads one
+     * of them, or NOT_READ, where it reads none (no node, or only nodes not important for it, as under a view hidden
+     * with its descendants, which a screen reader is not given). The words in any case: a button's node has its text
+     * as the button shows it, in capitals where its style puts them, as the test's Back ("BACK", 24.12.2026).
+     */
+    @NonNull
+    private static String read(@NonNull final String words)
+    {
+        final AtomicReference<String> got = new AtomicReference<>(NOT_READ);
+        assertTrue("the window in front for the service", waitFor(() -> {
+            final AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+            if (root == null)
+            {
+                return false;
+            }
+            for (final AccessibilityNodeInfo one : root.findAccessibilityNodeInfosByText(words))
+            {
+                final CharSequence said = TextUtils.isEmpty(one.getContentDescription()) ? one.getText()
+                                                                                         : one.getContentDescription();
+                if (one.isVisibleToUser() && one.isImportantForAccessibility()
+                    && words.equalsIgnoreCase(String.valueOf(said)))
+                {
+                    got.set(words);
+                }
+            }
+            return true;
+        }, 10_000L));
+        return got.get();
+    }
+
+    /** The value of importance for accessibility of each view of the screen's content, the overlay left out. */
+    @NonNull
+    private List<Integer> importances()
+    {
+        final ViewGroup content = screen.findViewById(android.R.id.content);
+        final List<Integer> values = new ArrayList<>();
+        for (int i = 0; i < content.getChildCount(); i++)
+        {
+            final View child = content.getChildAt(i);
+            if (!(child instanceof CircleOverlay))
+            {
+                values.add(child.getImportantForAccessibility());
+            }
+        }
+        return values;
     }
 
     /** Brightness of the full-screen code, as the service finds it in the window in front. */
@@ -556,6 +735,28 @@ public class CircleOverlayFocusDeviceTest
     {
         return TextUtils.isEmpty(event.getContentDescription()) ? TextUtils.join("", event.getText())
                                                                 : event.getContentDescription().toString();
+    }
+
+    /**
+     * The test's service as TalkBack is, told no event of a view out of the reading and given none of its nodes, as
+     * an accessibility service is that does not ask for them (FLAG_INCLUDE_NOT_IMPORTANT_VIEWS); or as UiAutomation
+     * is by itself.
+     */
+    private static void asTalkBack(final boolean on)
+    {
+        final AccessibilityServiceInfo info = ui.getServiceInfo();
+        if (on || !unreadByDefault)
+        {
+            info.flags &= ~AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+        }
+        else
+        {
+            info.flags |= AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+        }
+        ui.setServiceInfo(info);
+        log("the service " + (on ? "as TalkBack is" : "as UiAutomation is by itself") + ": events and nodes of "
+            + "views out of the reading " + (((info.flags & AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS)
+                                              != 0) ? "given" : "not given"));
     }
 
     /** TalkBack's touch exploration for the app, asked by the test's UiAutomation, or given back. */

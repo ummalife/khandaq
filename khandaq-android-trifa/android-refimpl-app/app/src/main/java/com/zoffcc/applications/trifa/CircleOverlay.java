@@ -32,7 +32,9 @@ import androidx.media3.exoplayer.ExoPlayer;
 import org.khandaq.messenger.R;
 
 import java.io.File;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * KHANDAQ (task 26): what a circle shows while it records and in its preview (docs/VIDEO-MESSAGES.md section 1): over
@@ -92,6 +94,11 @@ final class CircleOverlay extends FrameLayout
      */
     @Nullable
     private View covered;
+    /**
+     * KHANDAQ (accessibility, APP-13 a7): the views of the conversation under the overlay, out of what TalkBack reads
+     * since the circle locked, each with the value it had; none while the conversation is read.
+     */
+    private final Map<View, Integer> hiddenUnder = new LinkedHashMap<>();
 
     /** Shows it over {@code activity}'s content, held or locked. */
     static CircleOverlay show(final Activity activity, final Actions actions, final boolean locked)
@@ -292,7 +299,9 @@ final class CircleOverlay extends FrameLayout
      * KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md sections 4 and 5): locked, at a slide up or at once at a tap
      * of TalkBack or Enter, the focus the camera button held, TalkBack's or a keyboard's, goes to Stop, which ends the
      * recording at that place of the row, and TalkBack says it as it says any control it comes to; a focus that stood
-     * elsewhere stays. Stop sent an event of a focus, with TalkBack on, wherever the focus stood, and no view took it.
+     * elsewhere in the conversation goes there too as the conversation leaves the reading (APP-13 a7, hideUnder), and
+     * one outside the screen stays. Stop sent an event of a focus, with TalkBack on, wherever the focus stood, and no
+     * view took it.
      */
     void setLocked()
     {
@@ -301,11 +310,61 @@ final class CircleOverlay extends FrameLayout
         {
             AirFocusKeep.pass(covered, stop);
         }
+        hideUnder();
     }
 
-    /** Stopped, while its file is finished: no button does anything more. */
+    /**
+     * KHANDAQ (accessibility, APP-13 a7; docs/SPOKEN.md sections 4 and 5): once the circle locks, the conversation
+     * under the overlay leaves what TalkBack reads while the overlay stands, as it leaves the eye, as the row of the
+     * field under the bar of a voice note does: each view beside the overlay in its parent is noHideDescendants, with
+     * the value it had kept. A focus in it, TalkBack's or a keyboard's, goes to Stop first, as a view that leaves the
+     * reading takes TalkBack's focus with it. A second lock changes nothing. Held, it stays read: the finger holds the
+     * camera button.
+     */
+    private void hideUnder()
+    {
+        final ViewGroup parent = (ViewGroup) getParent();
+        if (parent == null || !hiddenUnder.isEmpty())
+        {
+            return;
+        }
+        for (int i = 0; i < parent.getChildCount(); i++)
+        {
+            final View under = parent.getChildAt(i);
+            if (under != this)
+            {
+                AirFocusKeep.pass(under, stop);
+                hiddenUnder.put(under, under.getImportantForAccessibility());
+                under.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            }
+        }
+    }
+
+    /** The conversation under the overlay back in what TalkBack reads, each view with the value it had (APP-13 a7). */
+    private void showUnder()
+    {
+        for (final Map.Entry<View, Integer> under : hiddenUnder.entrySet())
+        {
+            under.getKey().setImportantForAccessibility(under.getValue());
+        }
+        hiddenUnder.clear();
+    }
+
+    /**
+     * Stopped, while its file is finished: no button does anything more. KHANDAQ (accessibility, APP-13 a7;
+     * docs/SPOKEN.md section 5): a keyboard's focus on a button of the row, which a button turned off cannot hold,
+     * goes to the circle first, "Video message", which keeps it in the overlay until Send comes with the preview, or
+     * until the camera button takes it back as the overlay goes; it fell into the conversation under the overlay.
+     * TalkBack's focus stays where it is: on Stop, Send takes it with the preview.
+     */
     void setEnding()
     {
+        if (row.hasFocus())
+        {
+            round.setFocusable(true);
+            round.setContentDescription(getContext().getString(R.string.circle_kind));
+            round.requestFocus();
+        }
         for (final View b : new View[]{cancel, switchCamera, stop})
         {
             b.setEnabled(false);
@@ -357,11 +416,15 @@ final class CircleOverlay extends FrameLayout
      * there; to the screen reader the circle is a button that says what it does, Pause or Play.
      * KHANDAQ (accessibility, APP-13 a6): Send takes Stop's place, and TalkBack's focus on Stop with it, before Stop
      * goes (AirFocusKeep.handOver); Send sent an event of a focus, with TalkBack on, wherever the focus stood, and no
-     * view took it.
+     * view took it. KHANDAQ (APP-13 a7): Send takes the keyboard's focus the circle kept as the file was finished.
      */
     void showPreview(final File file)
     {
         AirFocusKeep.handOver(stop, send);
+        if (round.isFocused())
+        {
+            send.requestFocus();
+        }
         show(false, false, false, true);
         live.setVisibility(GONE);
         final TextureView view = new TextureView(getContext());
@@ -428,7 +491,7 @@ final class CircleOverlay extends FrameLayout
     /**
      * The overlay goes. KHANDAQ (accessibility, APP-13 a6): a focus in it, TalkBack's or a keyboard's, comes back to
      * the camera button before it goes (AirFocusKeep.pass), as a bar over the row of the field gives back the focus
-     * it took.
+     * it took. KHANDAQ (APP-13 a7): the conversation is read again first, so that the camera button can take it.
      */
     void dismiss()
     {
@@ -437,6 +500,7 @@ final class CircleOverlay extends FrameLayout
             player.release();
             player = null;
         }
+        showUnder();
         if (covered != null)
         {
             AirFocusKeep.pass(this, covered);

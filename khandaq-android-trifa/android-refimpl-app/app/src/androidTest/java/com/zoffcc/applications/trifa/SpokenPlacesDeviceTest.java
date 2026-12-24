@@ -78,7 +78,9 @@ import static org.junit.Assert.assertTrue;
  * and the card of a link, drawn anew at Add to contacts, gives the focus that stood on Add, TalkBack's or a keyboard's,
  * to Open chat in its place and says "Request sent" by its line after it (APP-13 a2), the focus on Show the whole ID
  * going to Hide the ID; the line of the verdict of New contact says a change of its kind once, and not each key
- * (APP-13 a3). No profile is made, so Tox never starts and a request never goes: UDP and the local network are
+ * (APP-13 a3); and the link of New contact that offers a member of a group a request gives the focus on it,
+ * TalkBack's or a keyboard's, to the line of the verdict as the offer waits and the link goes (APP-13 a7). No profile
+ * is made, so Tox never starts and a request never goes: UDP and the local network are
  * off before the app's first start, and the card's actions are the test's, which only write down what was asked. No
  * call is made and no camera opens: the call's own layout stands over the app's first screen.
  */
@@ -93,6 +95,12 @@ public class SpokenPlacesDeviceTest
                                           + "D34D34D37CB5";
     /** Our own key on the card of a link: another than the link's, so the card is a person's who is no contact. */
     private static final String SELF_KEY = "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2";
+    /** The key of ADDRESS alone: 64 characters, a key and never an ID short of 12 (APP-13 a7). */
+    private static final String KEY = ADDRESS.substring(0, 64);
+    /** The test's member of a group and the group, of no group the app has: nothing is offered to them. */
+    private static final String MEMBER = "Amina";
+    private static final String GROUP = "Book club";
+    private static final String GROUP_ID = "6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A";
     /** Past the words a view keeps for a screen reader (SpokenOnce.SAYING_MS), so each show stands alone. */
     private static final long AFTER_MS = SpokenOnce.SAYING_MS + 500L;
     /** The ids AirCallStageController finds in its screen. */
@@ -616,6 +624,64 @@ public class SpokenPlacesDeviceTest
         }
     }
 
+    /**
+     * APP-13 a7: the offer to a member of a group sent from the link of New contact waits for them, and the line of
+     * the verdict says so as the link goes: TalkBack's focus on the link goes to the line first, the service told it
+     * with the line's new words, which nothing says besides, no change of a live region and no announcement. The
+     * focus went with the link.
+     */
+    @Test
+    public void the_offer_that_waits_gives_talkbacks_focus_on_its_link_to_the_line_of_the_verdict()
+    {
+        final AirNewContactActivity contact = memberOnNewContact();
+        spoken(true);
+        final TextView link = (TextView) onMain(() -> field(contact, AirNewContactActivity.class, "verdictLink"));
+        onMain(() -> link.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on the link; the service has it on " + serviceFocusWords(),
+                   onMain(link::isAccessibilityFocused));
+        final String waits = waitingWords(contact);
+        final AtomicBoolean onLine = new AtomicBoolean();
+        final List<Seen> seen = waiting(contact, onLine);
+        log("New contact: the offer from the link waits, TalkBack's focus on the link", seen);
+        assertTrue("TalkBack's focus given to the line of the verdict with its words: " + seen,
+                   first(seen, s -> s.focused() && waits.equals(s.words)) >= 0);
+        assertTrue("right after the verdict is drawn, where followVerdict asks, TalkBack's focus is on the line, so "
+                   + "the line says nothing more", onLine.get());
+        assertEquals("the focus stays on the line", waits, serviceFocusWords());
+        assertEquals("the link gone", View.GONE, linkLineShown(contact));
+        assertTrue("nothing said besides: " + seen, told(seen, s -> true).isEmpty());
+    }
+
+    /**
+     * APP-13 a7: as above, a keyboard's focus on the link goes to the line of the verdict, a line a keyboard reaches.
+     */
+    @Test
+    public void the_offer_that_waits_gives_a_keyboards_focus_on_its_link_to_the_line_of_the_verdict()
+    {
+        instr.setInTouchMode(false);
+        try
+        {
+            final AirNewContactActivity contact = memberOnNewContact();
+            final TextView link = (TextView) onMain(() -> field(contact, AirNewContactActivity.class, "verdictLink"));
+            final TextView line = (TextView) onMain(() -> field(contact, AirNewContactActivity.class, "verdictText"));
+            assertFalse("a keyboard's window", onMain(link::isInTouchMode));
+            onMain(link::requestFocus);
+            settle();
+            assertTrue("a keyboard's focus on the link", onMain(link::isFocused));
+            final List<Seen> seen = waiting(contact, null);
+            log("New contact: the offer from the link waits, a keyboard's focus on the link", seen);
+            assertTrue("a keyboard's focus on the line of the verdict; it is on " + keyFocus(contact),
+                       onMain(line::isFocused));
+            assertEquals("the link gone", View.GONE, linkLineShown(contact));
+            assertEquals("nothing announced: " + seen, -1, first(seen, Seen::announcement));
+        }
+        finally
+        {
+            instr.setInTouchMode(true);
+        }
+    }
+
     // ---- the places ----
 
     /** The app's first screen, opened for the test: the runner finishes every screen as a test starts. */
@@ -672,6 +738,88 @@ public class SpokenPlacesDeviceTest
                                                   new Object[]{hex, true}, failed), () -> "", AFTER_MS);
         assertNull("the ID in the field", failed.get());
         return seen;
+    }
+
+    /**
+     * New contact with KEY typed whole as a paste types it, its verdict the test's own put in the page's cache of a
+     * key: MEMBER of GROUP, to whom the link sends a contact request through the group, shown with its words.
+     */
+    private AirNewContactActivity memberOnNewContact()
+    {
+        final AirNewContactActivity contact = openNewContact();
+        instr.runOnMainSync(() -> {
+            setField(contact, AirNewContactActivity.class, "keyVerdictHex", KEY);
+            setField(contact, AirNewContactActivity.class, "keyVerdict", member(false));
+        });
+        assertEquals("the page's cache of a key", KEY,
+                     onMain(() -> field(contact, AirNewContactActivity.class, "keyVerdictHex")));
+        typed(contact, KEY);
+        assertEquals("the link shown", View.VISIBLE, linkLineShown(contact));
+        final TextView link = (TextView) onMain(() -> field(contact, AirNewContactActivity.class, "verdictLink"));
+        assertEquals(app.getString(R.string.air_nc_send_member_request), onMain(() -> link.getText().toString()));
+        return contact;
+    }
+
+    /** The test's verdict of KEY: MEMBER of GROUP, an offer to them waiting or not. */
+    private static AirNewContactModel.Verdict member(final boolean waiting)
+    {
+        return AirNewContactModel.Verdict.of(KEY, "", key -> false, key -> false, key -> false,
+                                             key -> new AirNewContactModel.GroupMember(GROUP_ID, key, MEMBER, GROUP,
+                                                                                       waiting));
+    }
+
+    /**
+     * The offer from the link waiting now, as followVerdict comes to it: the page's verdict drawn again, the cache of
+     * the key holding the offer that waits; and what came. Into {@code onLine}, where given: whether TalkBack's focus
+     * stands on the line of the verdict right after, in the same turn of the main thread, as followVerdict asks
+     * before it says the line (AirFocusKeep.spokenOn).
+     */
+    private static List<Seen> waiting(final AirNewContactActivity contact, @Nullable final AtomicBoolean onLine)
+    {
+        final AtomicReference<Throwable> failed = new AtomicReference<>();
+        final List<Seen> seen = during(() -> {
+            setField(contact, AirNewContactActivity.class, "keyVerdict", member(true));
+            call(contact, AirNewContactActivity.class, "refreshVerdict", new Class<?>[]{boolean.class},
+                 new Object[]{false}, failed);
+            final Object line = field(contact, AirNewContactActivity.class, "verdictText");
+            if (onLine != null)
+            {
+                onLine.set((line instanceof View) && AirFocusKeep.spokenOn((View) line));
+            }
+        }, () -> "", AFTER_MS);
+        assertNull("the verdict drawn again", failed.get());
+        return seen;
+    }
+
+    /** The words of the line of the verdict while the offer to MEMBER waits, as the page writes them. */
+    private static String waitingWords(final AirNewContactActivity contact)
+    {
+        return onMain(() -> AirUi.localDigits(contact, contact.getString(
+                R.string.air_group_contact_waiting_format, NameRules.isolate(MEMBER),
+                NameRules.isolate(GroupContactExchange.groupLabel(GROUP_ID, GROUP)))));
+    }
+
+    /** Whether the line of the link of the verdict is shown: View.VISIBLE or View.GONE. */
+    private static int linkLineShown(final AirNewContactActivity contact)
+    {
+        return onMain(() -> ((View) field(contact, AirNewContactActivity.class, "verdictLinkLine")).getVisibility());
+    }
+
+    /** What a keyboard's focus stands on in New contact: its words, or its class. */
+    private static String keyFocus(final AirNewContactActivity contact)
+    {
+        return onMain(() -> {
+            final View focus = contact.getWindow().getDecorView().findFocus();
+            if (focus == null)
+            {
+                return "nothing";
+            }
+            if ((focus instanceof TextView) && !TextUtils.isEmpty(((TextView) focus).getText()))
+            {
+                return "'" + ((TextView) focus).getText() + "'";
+            }
+            return focus.getClass().getSimpleName();
+        });
     }
 
     /**

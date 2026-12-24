@@ -224,7 +224,7 @@ final class SpokenPunctuationTests: XCTestCase {
             // A wrong password shows the page's own words, heard as they show.
             file.showFailure(.wrongPassword)
             XCTAssertEqual(fileNote.text, String(localized: "air_import_wrong_password"), language)
-            XCTAssertNil(fileNote.accessibilityLabel, language)
+            XCTAssertEqual(heard(fileNote), fileNote.text, language)
 
             let card = ProfileFilePreview(name: "Samir", address: String(repeating: "C0DE", count: 19))
             let preview = AirImportPreviewController(preview: card, mainTitle: String(localized: "air_import_confirm"))
@@ -244,7 +244,7 @@ final class SpokenPunctuationTests: XCTestCase {
             let keychain = String(localized: "air_first_keychain_failed")
             page.showFailure(keychain, details: nil)
             XCTAssertEqual(pageNote.text, keychain, language)
-            XCTAssertNil(pageNote.accessibilityLabel, language)
+            XCTAssertEqual(heard(pageNote), pageNote.text, language)
         }
         XCTAssertEqual(ProfileOpenFailure.wrongPassword.said, ProfileOpenFailure.wrongPassword.text)
         XCTAssertEqual(ProfileOpenFailure.other(title: "The profile did not open", message: nil, details: "x").said,
@@ -333,6 +333,13 @@ final class SpokenPunctuationTests: XCTestCase {
     /// The view under `root` named `identifier`, the first depth first.
     private func view(_ identifier: String, in root: UIView) -> UIView? {
         return views(in: root).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    /// What VoiceOver hears of `label`: its words of its own, else its text. Where the accessibility of the device
+    /// is on, UIKit gives a label with no words of its own its text as its label, so a check of words heard as
+    /// they show takes either (A-59); words of its own left from before still differ.
+    private func heard(_ label: UILabel) -> String? {
+        return label.accessibilityLabel ?? label.text
     }
 
     /// The words of a field's note under `root` that show `text`.

@@ -626,12 +626,45 @@ final class AirLineField: UIView, UITextFieldDelegate {
 /// The line under a field: a quiet hint, a refusal of a rule in the ordinary colour, or an error in red
 /// with "Details" when it has a code (E21). Room for two lines is kept, so a message coming does not
 /// push what is below; it fades in from 4 points lower.
+///
+/// KHANDAQ (APP-13 i1, docs/SPOKEN.md sections 4 and 5; Android AirStepKit.fieldNote): a refusal or an error says its
+/// words itself, once, as its fade ends, after what VoiceOver is saying, and "Details" after them while it shows; at
+/// once with Reduce Motion. iOS has no live region: the note announces the words it shows by then. The same error
+/// coming again is said again, and so is a refusal that answers a tap; a refusal the next key leaves as it is says
+/// nothing again; a fade cut short by other words or by the note's clearing says nothing. Under a lock the words wait
+/// for the last lock to go (DESIGN-spaces.md 7.1), and are said then if the note still shows them. A hint is not said:
+/// its field reads it.
 final class AirFieldNote: UIView {
+    /// What the notes tell a screen reader goes through here; the tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// Whether Reduce Motion is on, as the notes read it; the tests set it.
+    static var reduceMotion: () -> Bool = { UIAccessibilityIsReduceMotionEnabled() }
+
+    /// The notes whose words a lock held back: each says them once the last lock goes, if it still shows them.
+    private static let waiting = NSHashTable<AirFieldNote>.weakObjects()
+
+    private static let lockWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: .khandaqLockCoverDidChange, object: nil, queue: nil) { _ in
+        AirFieldNote.sayHeldWords()
+    }
+
     var onDetails: (() -> Void)?
+    /// Whether the note says its refusals and errors. False where the field takes the words as its hint and VoiceOver's
+    /// focus goes to the field (AirOwnNodesScreen.show): said by the note too, they would be heard twice.
+    var speaks = true
 
     private let label = AirKit.label(.caption, color: KQColor.ink3, lines: 0)
     private let detailsButton = AirQuietButton(title: String(localized: "error_details"))
     private var hint: String?
+    /// One more at each change of what the note shows: the end of a fade says its words only if none came since.
+    private var change = 0
+    /// The words a lock held back, said once the last lock goes while the note still shows them.
+    private var heldWords: String?
+    /// Whether the fade under way ends with the note's words.
+    private var owed = false
 
     init(hint: String?) {
         self.hint = hint
@@ -658,40 +691,134 @@ final class AirFieldNote: UIView {
 
     func showHint(_ text: String?) {
         hint = text
-        set(text, color: KQColor.ink3, details: false, animated: false)
+        set(text, color: KQColor.ink3, details: false, animated: false, spoken: .never)
     }
 
-    /// A rule the input does not meet yet: what is wrong and what to do, in the ordinary colour.
-    func showRefusal(_ text: String) {
-        set(text, color: KQColor.ink2, details: false, animated: true)
+    /// A rule the input does not meet yet: what is wrong and what to do, in the ordinary colour. Said once as it comes;
+    /// the same refusal again, as the next key leaves it, is not said again. `again`: the refusal answers a tap (Save),
+    /// and the same refusal at the next tap is said again, as an error is.
+    func showRefusal(_ text: String, again: Bool = false) {
+        set(text, color: KQColor.ink2, details: false, animated: true, spoken: again ? .always : .new)
     }
 
-    /// Something failed: in red, with "Details" when there is a code for support.
+    /// Something failed: in red, with "Details" when there is a code for support. Said each time it comes, the same
+    /// error again too.
     func showError(_ text: String, details: Bool) {
-        set(text, color: KQColor.danger, details: details, animated: true)
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
+        set(text, color: KQColor.danger, details: details, animated: true, spoken: .always)
     }
 
     func clear() {
-        set(hint, color: KQColor.ink3, details: false, animated: false)
+        set(hint, color: KQColor.ink3, details: false, animated: false, spoken: .never)
     }
 
-    private func set(_ text: String?, color: UIColor, details: Bool, animated: Bool) {
+    /// What a screen reader hears of the note: its words, then "Details" while it shows, as two sentences with the
+    /// stop of the language (SpokenJoin, APP-12); after words that end with a stop of their own, a space (SPOKEN.md,
+    /// rule 1).
+    static func words(_ text: String, details: Bool, join: SpokenJoin) -> String {
+        guard details else {
+            return text
+        }
+        let more = String(localized: "error_details")
+        guard let last = text.last else {
+            return more
+        }
+        let stops = ".!?\u{2026}\u{3002}\u{FF01}\u{FF1F}\u{061F}\u{06D4}\u{0964}\u{1362}"
+        return text + (stops.contains(last) ? " " : join.sentences) + more
+    }
+
+    /// When the note says what it shows: never (a hint, a clearing), as it comes (a refusal), or each time (an error).
+    private enum Spoken {
+        case never, new, always
+    }
+
+    private func set(_ text: String?, color: UIColor, details: Bool, animated: Bool, spoken: Spoken) {
         let changed = label.text != text || label.textColor != color
         label.text = text
         label.textColor = color
         label.isHidden = (text ?? "").isEmpty
         detailsButton.isHidden = !details
+        if changed {
+            // Other words, or none: what the note held or owed of the words before goes with them.
+            change += 1
+            heldWords = nil
+            owed = false
+        }
+        let words = (spoken == .never || !speaks || (text ?? "").isEmpty) ? nil
+            : AirFieldNote.words(text ?? "", details: details, join: SpokenJoin.current)
         guard animated, changed else {
+            // The same error again: the note shows it already, and says it again, or at the end of its fade.
+            if let words = words, spoken == .always, !owed {
+                say(words)
+            }
             return
         }
         alpha = 0
-        let reduce = UIAccessibilityIsReduceMotionEnabled()
+        let reduce = AirFieldNote.reduceMotion()
         transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: KQSpace.x4)
+        let at = change
+        owed = !reduce && words != nil
         UIView.animate(withDuration: KQMotion.duration(KQMotion.state), delay: 0, options: [.curveEaseOut], animations: {
             self.alpha = 1
             self.transform = .identity
-        }, completion: nil)
+        }, completion: { [weak self] _ in
+            // Its words once the fade ends, unless other words or a clearing came on its way.
+            guard let self = self, self.change == at, self.owed, let words = words else {
+                return
+            }
+            self.owed = false
+            self.say(words)
+        })
+        if reduce, let words = words {
+            say(words)
+        }
+    }
+
+    /// Whether the note is on the screen: in a window, neither it nor what holds it hidden.
+    private var shows: Bool {
+        guard window != nil else {
+            return false
+        }
+        var view: UIView? = self
+        while let next = view {
+            if next.isHidden {
+                return false
+            }
+            view = next.superview
+        }
+        return true
+    }
+
+    /// The one place the note speaks: its words, after what VoiceOver is saying; under a lock, once the last lock goes.
+    private func say(_ words: String) {
+        guard shows else {
+            return
+        }
+        if PinAuthorizationCoordinator.isUnderLock(self) {
+            _ = AirFieldNote.lockWatch
+            heldWords = words
+            AirFieldNote.waiting.add(self)
+            return
+        }
+        AirFieldNote.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+    }
+
+    /// The words the notes held under a lock, each said once when no lock is up any more, by a note on the screen
+    /// that still shows them.
+    private static func sayHeldWords() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown else {
+            return
+        }
+        let notes = waiting.allObjects
+        waiting.removeAllObjects()
+        for note in notes {
+            guard let words = note.heldWords else {
+                continue
+            }
+            note.heldWords = nil
+            if note.shows {
+                post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+            }
+        }
     }
 
     @objc private func detailsTapped() {

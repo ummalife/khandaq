@@ -10,7 +10,7 @@ import XCTest
  KHANDAQ (docs/DESIGN-spaces.md 7.1): what the app shows or says while a lock is up stays under it. A toast or an alert
  that comes by itself shows in the app's own window, never in a lock's, even when the lock's window is the key window;
  a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows, and
- so does the in-app band once it came down (APP-13);
+ so do the in-app band once it came down and the note under a field (APP-13);
  the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
  modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
  next session. The app leaving the screen between two sessions, which no session's lock sees, is owed to the next
@@ -18,9 +18,9 @@ import XCTest
 
  Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
  started as the app does at a restart of the network; what a toast tells a screen reader is heard through
- AirToast.post, and what the band tells it through NotificationWindow.post. A PIN is typed as a hardware keyboard
- types it at a lock, through the app. The app leaves the screen as iOS tells it (UIApplicationWillResignActive); the
- clock of a session started after it is the test's.
+ AirToast.post, what the band tells it through NotificationWindow.post, and what the others tell it through their own
+ post. A PIN is typed as a hardware keyboard types it at a lock, through the app. The app leaves the screen as iOS tells
+ it (UIApplicationWillResignActive); the clock of a session started after it is the test's.
  */
 final class LockQuietTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -294,6 +294,45 @@ final class LockQuietTests: XCTestCase {
         waitUntil("the lock opened again") { lock.window.isHidden }
         XCTAssertFalse(came(within: KQMotion.layout) { said.count > 1 }, "a band that went under the lock spoke")
         XCTAssertEqual(said, ["Amina Safina, See you at the station"])
+    }
+
+    /// A note under a field that shows a refusal or an error while a lock is up says nothing under it, and its words
+    /// once the last lock goes, if it still shows them; words it no longer shows say nothing then (docs/SPOKEN.md
+    /// section 5, APP-13 i1). What a note tells a screen reader is heard through AirFieldNote.post.
+    func testANoteUnderAFieldUnderALockSaysItsWordsOnceTheLockGoes() throws {
+        var said: [String] = []
+        let postBefore = AirFieldNote.post
+        AirFieldNote.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                said.append(LockQuietTests.words(of: argument))
+            }
+        }
+        defer {
+            AirFieldNote.post = postBefore
+        }
+        let screen = UIViewController()
+        let note = AirFieldNote(hint: nil)
+        screen.view.addSubview(note)
+        note.frame = CGRect(x: 16, y: 120, width: 358, height: 60)
+        shown(screen)
+        let lock = try makeLock("note", format: LockVault.formatSix)
+        try show(lock)
+        note.showError("Couldn't save the name", details: false)
+        // Its fade is over within this, under the lock.
+        XCTAssertFalse(came(within: KQMotion.state * 3) { !said.isEmpty }, "the note spoke under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(said, ["Couldn't save the name"], "the note's words held under the lock were not said once")
+
+        try show(lock)
+        note.showRefusal("Use 8 characters or more")
+        XCTAssertFalse(came(within: KQMotion.state * 3) { said.count > 1 }, "the note spoke under the lock")
+        note.clear()
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertFalse(came(within: KQMotion.state * 2) { said.count > 1 }, "words the note no longer showed were said")
+        XCTAssertEqual(said, ["Couldn't save the name"])
     }
 
     // MARK: - A screen reader under a lock
@@ -637,6 +676,24 @@ final class LockQuietTests: XCTestCase {
         XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock",
                       file: file, line: line)
         dismissToasts()
+    }
+
+    /// `controller` in a window of the test's own in the app's scene, under a lock that is up, as the app's own
+    /// screens are; its window goes at the end of the test.
+    @discardableResult
+    private func shown(_ controller: UIViewController) -> UIWindow {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.windowScene = AppDelegate.shared.window?.windowScene
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.layoutIfNeeded()
+        windows.append(window)
+        return window
+    }
+
+    /// The words of an announcement, queued or not.
+    private static func words(of argument: Any?) -> String {
+        return (argument as? NSAttributedString)?.string ?? (argument as? String) ?? String(describing: argument)
     }
 
     /// A lock of the test's own on a vault of its own (makeVault); its window goes at the end of the test.

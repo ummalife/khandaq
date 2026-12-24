@@ -1040,7 +1040,8 @@ final class AirGroupFieldController: AirScrollController {
     private func refuse(_ words: String) {
         field.hasError = true
         field.shake()
-        note.showRefusal(words)
+        // The answer to Save: said again at the next tap (APP-13 i1).
+        note.showRefusal(words, again: true)
     }
 
     private func apply(_ value: String, confirmation: String) {

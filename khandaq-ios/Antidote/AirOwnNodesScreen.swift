@@ -391,6 +391,10 @@ final class AirOwnNodeController: AirStepController {
             field.field.semanticContentAttribute = .forceLeftToRight
             field.field.textAlignment = .left
             let note = self.note(of: field)
+            // KHANDAQ (APP-13 i1, docs/SPOKEN.md section 5): a refusal goes to its field's hint and VoiceOver's focus
+            // to the first field refused (show), which reads it: the note says nothing, or the words would be heard
+            // twice.
+            note.speaks = false
             field.onChange = { [weak self, weak field, weak note] in
                 field?.hasError = false
                 field?.field.accessibilityHint = nil

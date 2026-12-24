@@ -381,16 +381,17 @@ private extension SettingsAdvancedController {
         keepProxy(enabled: true)
     }
 
-    /// The field that cannot work marked, and why under the fields.
-    func showRefusal(_ refusal: OwnProxy.Refusal) {
+    /// The field that cannot work marked, and why under the fields. `again`: the answer to the person's keeping the
+    /// proxy, said again each time (APP-13 i1).
+    func showRefusal(_ refusal: OwnProxy.Refusal, again: Bool = false) {
         switch refusal {
             case .badHost:
                 hostField.hasError = true
                 // Its examples are addresses to type: their digits stay 0 to 9 in Arabic, as IPv6's 6 does.
-                proxyNote.showRefusal(String(localizedKeepingDigits: "air_settings_proxy_bad_host"))
+                proxyNote.showRefusal(String(localizedKeepingDigits: "air_settings_proxy_bad_host"), again: again)
             case .badPort:
                 portField.hasError = true
-                proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_port"))
+                proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_port"), again: again)
         }
     }
 
@@ -399,7 +400,7 @@ private extension SettingsAdvancedController {
         let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let port = portField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if case .refused(let refusal) = OwnProxy.make(host: host, port: port) {
-            showRefusal(refusal)
+            showRefusal(refusal, again: true)
             return
         }
         // The rows show what is kept until the restart is confirmed, as the switch of UDP does.

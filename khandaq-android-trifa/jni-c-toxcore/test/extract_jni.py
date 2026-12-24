@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""KHANDAQ (task 48): functions, defines and globals of jni-c-toxcore.c as they are, for the C tests of this folder.
+
+The tests build the code the library ships, not a copy of it: this script takes each named function out of
+jni-c-toxcore.c by brace matching, past comments and literals, and writes it with the named defines, globals and
+headers of the folder into one file, which a test includes after its stand-ins. A name it cannot find, or finds twice,
+is an error, never a skip: the test would build something else.
+
+    extract_jni.py <jni-c-toxcore.c> <out.c> [--define NAME]... [--global NAME]... [--include HEADER]... FUNCTION...
+
+--include HEADER writes #include "HEADER", once jni-c-toxcore.c is seen to include it; the test finds it in the
+folder of jni-c-toxcore.c.
+"""
+import argparse
+import re
+import sys
+
+
+def fail(message):
+    sys.stderr.write("extract_jni.py: %s\n" % message)
+    sys.exit(1)
+
+
+def skip_literal_or_comment(src, i):
+    """The index past the comment or literal that starts at i, or i when none starts there."""
+    if src.startswith("//", i):
+        end = src.find("\n", i)
+        return len(src) if end < 0 else end
+    if src.startswith("/*", i):
+        end = src.find("*/", i + 2)
+        if end < 0:
+            fail("an unterminated comment")
+        return end + 2
+    if src[i] in "\"'":
+        quote = src[i]
+        j = i + 1
+        while j < len(src) and src[j] != quote:
+            if src[j] == "\\":
+                j += 1
+            elif src[j] == "\n":
+                fail("an unterminated literal at offset %d" % i)
+            j += 1
+        return j + 1
+    return i
+
+
+def matching(src, i, opening, closing):
+    """The index past the bracket that closes the one at i."""
+    depth = 0
+    while i < len(src):
+        j = skip_literal_or_comment(src, i)
+        if j != i:
+            i = j
+            continue
+        if src[i] == opening:
+            depth += 1
+        elif src[i] == closing:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    fail("unbalanced %s%s" % (opening, closing))
+
+
+def blank_comments_and_literals(src):
+    """src with every comment and literal blanked, lines kept, so that a search finds code alone."""
+    out = list(src)
+    i = 0
+    while i < len(src):
+        j = skip_literal_or_comment(src, i)
+        if j != i:
+            for k in range(i, j):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j
+        else:
+            i += 1
+    return "".join(out)
+
+
+def function(src, code, name):
+    """The definition of name: its return type, on its line or the one before, to its closing brace."""
+    found = []
+    for m in re.finditer(r"\b%s\s*\(" % re.escape(name), code):
+        line_start = code.rfind("\n", 0, m.start()) + 1
+        head = code[line_start:m.start()]
+        if not re.fullmatch(r"[A-Za-z_][\w \t*]*|", head):
+            continue
+        after = matching(code, m.end() - 1, "(", ")")
+        rest = re.match(r"\s*\{", code[after:])
+        if rest is None:
+            continue
+        start = line_start
+        if head.strip() == "":
+            previous = code.rfind("\n", 0, line_start - 1) + 1
+            if not re.fullmatch(r"[A-Za-z_][\w \t*]*", code[previous:line_start - 1]):
+                fail("%s: no return type before it" % name)
+            start = previous
+        end = matching(code, after + rest.end() - 1, "{", "}")
+        found.append(src[start:end])
+    if len(found) != 1:
+        fail("%s: %d definitions in jni-c-toxcore.c, not one; fix the list of the test rather than the check"
+             % (name, len(found)))
+    return found[0]
+
+
+def define(src, code, name):
+    found = re.findall(r"^[ \t]*#[ \t]*define[ \t]+%s\b(?:[^\n]*\\\n)*[^\n]*" % re.escape(name), code, re.M)
+    if len(found) != 1:
+        fail("#define %s: %d in jni-c-toxcore.c, not one" % (name, len(found)))
+    start = code.find(found[0])
+    return src[start:start + len(found[0])]
+
+
+def global_variable(src, code, name):
+    found = [m for m in re.finditer(r"^[A-Za-z_][\w \t]*[\s*]%s\s*(?:=[^;]*)?;" % re.escape(name), code, re.M)]
+    if len(found) != 1:
+        fail("the global %s: %d in jni-c-toxcore.c, not one" % (name, len(found)))
+    return src[found[0].start():found[0].end()]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source")
+    parser.add_argument("out")
+    parser.add_argument("--define", action="append", default=[])
+    parser.add_argument("--global", dest="globals", action="append", default=[])
+    parser.add_argument("--include", action="append", default=[])
+    parser.add_argument("functions", nargs="+")
+    args = parser.parse_args()
+    with open(args.source, encoding="utf-8") as f:
+        src = f.read().replace("\r\n", "\n")
+    code = blank_comments_and_literals(src)
+    parts = ["/* Generated by extract_jni.py from jni-c-toxcore.c: do not edit. */"]
+    for header in args.include:
+        if not re.search(r'^#include "%s"' % re.escape(header), src, re.M):
+            fail('jni-c-toxcore.c does not include "%s"' % header)
+        parts.append('#include "%s"' % header)
+    parts += [define(src, code, name) for name in args.define]
+    parts += [global_variable(src, code, name) for name in args.globals]
+    parts += [function(src, code, name) for name in args.functions]
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n\n".join(parts) + "\n")
+
+
+if __name__ == "__main__":
+    main()

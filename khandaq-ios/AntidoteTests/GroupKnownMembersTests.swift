@@ -906,6 +906,13 @@ final class MembersTox: NSObject {
         return UInt32(listed.count)
     }
 
+    /// As OCTTox gives them: the numbers of the peers it lists, you among them.
+    @objc(groupPeerIdsForGroupNumber:error:)
+    func groupPeerIds(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> [NSNumber] {
+        calls += 1
+        return listed.map { NSNumber(value: $0.peerId) }
+    }
+
     @objc(groupPeerPublicKeyHexForGroupNumber:peerId:error:)
     func groupPeerPublicKeyHex(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> String? {
         calls += 1

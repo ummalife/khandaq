@@ -2417,6 +2417,47 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     return result;
 }
 
+- (NSArray<NSNumber *> *)groupPeerIdsForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
+{
+    __block BOOL found = NO;
+    __block NSMutableArray<NSNumber *> *result = nil;
+
+    // A peer that tox_iterate confirms between the count and the copy would not fit the copy: both run on its queue.
+    [self performSyncBlockOnToxQueue:^{
+        Tox_Err_Group_Peer_Query cError;
+        const uint32_t count = tox_group_peer_count(self.tox, groupNumber, &cError);
+
+        if (cError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+            return;
+        }
+        found = YES;
+        result = [NSMutableArray arrayWithCapacity:count];
+        if (count == 0) {
+            return;
+        }
+
+        uint32_t *peerlist = calloc(count, sizeof(uint32_t));
+
+        if (! peerlist) {
+            return;
+        }
+        tox_group_get_peerlist(self.tox, groupNumber, peerlist, &cError);
+        if (cError == TOX_ERR_GROUP_PEER_QUERY_OK) {
+            for (uint32_t i = 0; i < count; i++) {
+                [result addObject:@(peerlist[i])];
+            }
+        }
+        free(peerlist);
+    }];
+
+    if (! found && error) {
+        *error = [OCTTox createErrorWithCode:OCTToxErrorGroupStateQueriesGroupNotFound
+                                 description:@"Cannot query group peer list"
+                               failureReason:@"Group not found"];
+    }
+    return result ?: @[];
+}
+
 - (nullable NSString *)groupTopicForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error
 {
     Tox_Err_Group_State_Queries cError;

@@ -245,6 +245,36 @@ final class GroupHiddenListStoreTests: XCTestCase {
         XCTAssertEqual(everyone.filter { api.groupMemberListHidesMember(publicKey: $0, in: bed.chat) }, [])
     }
 
+    /// toxcore gives a member it lists again, unconfirmed, while it tries to reach them the role of a member. The role
+    /// last known of a founder or a moderator is then the one kept here, and the list hides neither of them meanwhile;
+    /// an ordinary member stays hidden. Once toxcore confirms them, its role comes first again.
+    func testAManagerToxcoreIsReachingAgainKeepsTheRoleKeptAndIsNotHidden() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let api = try self.api()
+        let number = { (role: OCTToxGroupRole) in NSNumber(value: role.rawValue) }
+        // The roles this device kept while toxcore listed them (knownMembersForChat:).
+        bed.realmManager.rememberGroupMembers(
+            [["publicKeyHex": Self.moderatorKey, "name": "Moderator", "role": number(.moderator), "online": true],
+             ["publicKeyHex": Self.founderKey, "name": "Founder", "role": number(.founder), "online": true],
+             ["publicKeyHex": Self.memberKey, "name": "Member", "role": number(.user), "online": true]],
+            for: bed.chat, at: Date().timeIntervalSince1970)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: OCTGroupHiddenList.statePacket(change: true, state: state(UInt64(Date().timeIntervalSince1970), true)))
+        let everyone = [Self.moderatorKey, Self.founderKey, Self.memberKey]
+        XCTAssertEqual(everyone.filter { api.groupMemberListHidesMember(publicKey: $0, in: bed.chat) }, [Self.memberKey])
+
+        // All three drop: toxcore lists them again, unconfirmed, and gives each the role of a member.
+        for peerId: UInt32 in [1, 4, 2] {
+            tox.unconfirm(peerId)
+        }
+        XCTAssertEqual(everyone.filter { api.groupMemberListHidesMember(publicKey: $0, in: bed.chat) }, [Self.memberKey])
+
+        // toxcore confirms the moderator again, made a member meanwhile: its role comes before the one kept.
+        tox.confirm(peer(1, "22", "Moderator", role: .user))
+        XCTAssertTrue(api.groupMemberListHidesMember(publicKey: Self.moderatorKey, in: bed.chat))
+        XCTAssertFalse(api.groupMemberListHidesMember(publicKey: Self.founderKey, in: bed.chat))
+    }
+
     // MARK: - Gone with the group (rule 28)
 
     func testAGroupDeletedTakesItsStateAndOneLeftKeepingItsHistoryKeepsIt() throws {

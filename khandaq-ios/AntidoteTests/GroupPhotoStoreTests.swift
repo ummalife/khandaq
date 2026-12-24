@@ -100,6 +100,27 @@ final class GroupPhotoStoreTests: XCTestCase {
         XCTAssertTrue(tox.group.isEmpty, "a member's photo was sent on to the group")
     }
 
+    /// Rules 19 and 21: a change whose JPEG does not follow it to the group asks a sender of its state once its grace
+    /// ends, one toxcore has confirmed. The moderator it lists again, unconfirmed, while it tries to reach them takes
+    /// no packet: the founder who sent the same state is asked at once, not after the wait for an answer.
+    func testAnAskGoesAtOnceToTheNextSenderPastOneToxcoreHasNotConfirmed() throws {
+        let (bed, tox, groups) = try start(selfRole: .user)
+        let change = OCTGroupPhotoState.photo(square, setAt: UInt64(Date().timeIntervalSince1970))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: OCTGroupPhoto.statePacket(change: true, state: change))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 4,
+                   data: OCTGroupPhoto.statePacket(change: false, state: change))
+        XCTAssertTrue(tox.privates.isEmpty, "an ask went in the grace of a change")
+
+        // The moderator drops: toxcore lists them again, unconfirmed, while it tries to reach them.
+        tox.unconfirm(1)
+        // The grace is 10 s (kOCTGroupPhotoAskWaitSeconds), and so is the wait for an answer.
+        let asked = expectation(for: NSPredicate { _, _ in !tox.privates.isEmpty }, evaluatedWith: nil)
+        wait(for: [asked], timeout: 15)
+        XCTAssertEqual(tox.privates.map { $0.peer }, [4])
+        XCTAssertEqual(OCTGroupPhoto.readAsk(try XCTUnwrap(tox.privates.first).packet), change.digest)
+    }
+
     // MARK: - Ours (rules 1 to 8, 13, 19 and 26)
 
     func testOurPhotoIsSetCleanSentAndRemoved() throws {
@@ -464,6 +485,7 @@ final class PhotoTox: NSObject {
     private var reached = true
     private var chatId: String?
     private var kept: (Data) -> Bool = { OCTGroupPhotos.isGroupPhotoPacket($0) }
+    private var reaching: [MembersTox.Peer] = []
 
     init(members: MembersTox, real: OCTTox, selfKey: String, selfRole: OCTToxGroupRole) {
         self.members = members
@@ -510,6 +532,27 @@ final class PhotoTox: NSObject {
         set { locked { chatId = newValue } }
     }
 
+    /// toxcore lists the member `peerId` again, unconfirmed, while it tries to reach them: it finds them by key and
+    /// gives them a connection, and MembersTox the role of a member, as toxcore gives one it has not confirmed. A
+    /// packet to them fails, as before the handshake, and is not kept.
+    func unconfirm(_ peerId: UInt32) {
+        guard let peer = members.peers.first(where: { $0.peerId == peerId }) else {
+            return
+        }
+        members.peers.removeAll { $0.peerId == peerId }
+        locked { reaching.append(peer) }
+    }
+
+    /// toxcore confirms a member again: it lists `peer`, with its role.
+    func confirm(_ peer: MembersTox.Peer) {
+        locked { reaching.removeAll { $0.peerId == peer.peerId } }
+        members.peers.append(peer)
+    }
+
+    private func isReaching(_ peerId: UInt32) -> Bool {
+        return locked { reaching.contains { $0.peerId == peerId } }
+    }
+
     /// The packets it keeps of those that go: the photo's, unless a test of another packet names its own
     /// (GroupHiddenListStoreTests).
     var keeps: (Data) -> Bool {
@@ -547,7 +590,9 @@ final class PhotoTox: NSObject {
 
     @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
     func groupPeerId(publicKeyHex: String, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
-        guard let peer = members.peers.first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) else {
+        let listedAgain = locked { reaching }
+        let found = members.peers + listedAgain
+        guard let peer = found.first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) else {
             error?.pointee = NSError(domain: "PhotoTox", code: 1, userInfo: nil)
             return 0
         }
@@ -562,9 +607,21 @@ final class PhotoTox: NSObject {
         return true
     }
 
+    @objc(groupPeerConnectionStatusForGroupNumber:peerId:error:)
+    func groupPeerConnectionStatus(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxConnectionStatus {
+        if isReaching(peerId) {
+            return .TCP
+        }
+        return members.groupPeerConnectionStatus(groupNumber: groupNumber, peerId: peerId, error: error)
+    }
+
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
+        if isReaching(peerId) {
+            error?.pointee = NSError(domain: "PhotoTox", code: 2, userInfo: nil)
+            return false
+        }
         if keeps(data) {
             locked { sentToPeer.append((peerId, data)) }
         }

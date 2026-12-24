@@ -777,6 +777,14 @@
  */
 - (NSArray<NSDictionary *> *)groupPeersForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error;
 
+/**
+ * KHANDAQ (24.12.2026): the numbers of the peers toxcore lists in the group now (tox_group_get_peerlist), you among
+ * them: the ones it has confirmed, as tox_group_peer_count counts them. Neither a name nor a role is read. The count
+ * and the list are read together on the tox queue, where tox_iterate changes them. Empty when the group is not found.
+ */
+- (nonnull NSArray<NSNumber *> *)groupPeerIdsForGroupNumber:(OCTToxGroupNumber)groupNumber
+                                                      error:(NSError *_Nullable *_Nullable)error;
+
 - (nullable NSString *)groupTopicForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error;
 
 - (nullable NSString *)groupNameForGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error;

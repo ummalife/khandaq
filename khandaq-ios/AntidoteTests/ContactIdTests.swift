@@ -727,6 +727,32 @@ final class ContactIdTests: XCTestCase {
         XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: chenKey, in: world.chat))
     }
 
+    /// toxcore finds by key a member it lists again, unconfirmed, while it tries to reach them, and gives them a
+    /// connection; no packet reaches them before their handshake. An offer to them waits as for a member offline, not
+    /// failed, and goes by itself once toxcore confirms them.
+    func testAnOfferToAMemberToxcoreHasNotConfirmedWaitsUntilItDoes() throws {
+        let world = try offerWorld(listing: [])
+        world.tox.unconfirmed = [bilal(online: true)]
+        world.groups.refreshPeers(for: world.chat)
+
+        XCTAssertEqual(world.groups.sendContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat), .memberOffline)
+        XCTAssertTrue(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat))
+        XCTAssertTrue(try XCTUnwrap(world.store.pendingOffer(toMember: bilalKey, inGroup: world.chatId, at: now())).waiting)
+        XCTAssertEqual(world.tox.offers.count, 0)
+
+        // The list changes while toxcore still tries to reach them: the send fails, and the offer waits on.
+        world.groups.refreshPeers(for: world.chat)
+        XCTAssertEqual(world.tox.offers.count, 0)
+        XCTAssertTrue(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat))
+
+        // toxcore confirms them: it lists them, and the offer goes.
+        world.tox.unconfirmed = []
+        world.tox.members.peers = [bilal(online: true)]
+        world.groups.refreshPeers(for: world.chat)
+        XCTAssertEqual(world.tox.offers.map { $0.peerId }, [2])
+        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat))
+    }
+
     func testAnOfferThatWaitedThirtyDaysIsDroppedAndNeverGoes() throws {
         let world = try offerWorld(listing: [bilal(online: true),
                                              MembersTox.Peer(peerId: 3, key: chenKey, name: "Chen", role: .user, online: true)])
@@ -1604,6 +1630,9 @@ private final class ContactIdTox: NSObject {
 private final class OfferTox: NSObject {
     let members: MembersTox
     private(set) var offers: [(peerId: UInt32, data: Data)] = []
+    /// The members toxcore finds by key but does not list: the ones it lists again, unconfirmed, while it tries to
+    /// reach them. toxcore gives them a connection, and a packet to one of them fails, as before the handshake.
+    var unconfirmed: [MembersTox.Peer] = []
     private let selfKey: String
     private let ownAddress: String
 
@@ -1638,16 +1667,28 @@ private final class OfferTox: NSObject {
 
     @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
     func groupPeerId(publicKeyHex: String, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
-        if let peer = members.peers.first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) {
+        if let peer = (members.peers + unconfirmed).first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) {
             return peer.peerId
         }
         error?.pointee = NSError(domain: "OfferTox", code: 1, userInfo: [NSLocalizedDescriptionKey: "no member with that key"])
         return UInt32.max
     }
 
+    @objc(groupPeerConnectionStatusForGroupNumber:peerId:error:)
+    func groupPeerConnectionStatus(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxConnectionStatus {
+        if unconfirmed.contains(where: { $0.peerId == peerId }) {
+            return .TCP
+        }
+        return members.groupPeerConnectionStatus(groupNumber: groupNumber, peerId: peerId, error: error)
+    }
+
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
+        if unconfirmed.contains(where: { $0.peerId == peerId }) {
+            error?.pointee = NSError(domain: "OfferTox", code: 2, userInfo: [NSLocalizedDescriptionKey: "no handshake yet"])
+            return false
+        }
         if OCTGroupContactExchange.isContactPacket(data) {
             offers.append((peerId: peerId, data: data))
         }

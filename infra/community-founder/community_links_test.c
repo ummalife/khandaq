@@ -25,6 +25,7 @@
 #define WORLD_SENT   512
 #define WORLD_SETS   64
 #define WORLD_LINES  128
+#define WORLD_MUTED  16
 
 #define CHAT  0x11
 #define SELF  0x99
@@ -60,6 +61,9 @@ typedef struct {
     size_t peer_count;
     uint8_t admins[WORLD_ADMINS][KEY_SIZE];
     size_t admin_count;
+    uint8_t muted[WORLD_MUTED][KEY_SIZE]; /* the founder's muted keys, muted.txt */
+    size_t muted_count;
+    unsigned remutes; /* members the founder's own pass over muted.txt made observers */
     World_Sent sent[WORLD_SENT];
     size_t sent_count;
     bool send_fails;
@@ -184,6 +188,18 @@ static bool world_is_admin(void *ctx, const uint8_t key[KEY_SIZE])
     return false;
 }
 
+static void world_unmute(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    (void)ctx;
+    for (size_t i = 0; i < w.muted_count; i++) {
+        if (memcmp(w.muted[i], key, KEY_SIZE) == 0) {
+            memmove(&w.muted[i], &w.muted[i + 1], (w.muted_count - i - 1) * sizeof w.muted[0]);
+            w.muted_count--;
+            return;
+        }
+    }
+}
+
 static bool world_send_contact(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len)
 {
     (void)ctx;
@@ -263,6 +279,7 @@ static const Links_Ops world_ops = {
     .members = world_members,
     .set_role = world_set_role,
     .is_admin = world_is_admin,
+    .unmute = world_unmute,
     .send_contact = world_send_contact,
     .mono_ms = world_mono_ms,
     .read = world_read,
@@ -313,6 +330,35 @@ static void online(uint8_t seed)
 static void offline(uint8_t seed)
 {
     links_contact_online(&links, key_of(seed), false);
+}
+
+/* A key on the founder's muted keys. */
+static void mute(uint8_t seed)
+{
+    memset(w.muted[w.muted_count++], seed, KEY_SIZE);
+}
+
+static bool is_muted(uint8_t seed)
+{
+    for (size_t i = 0; i < w.muted_count; i++) {
+        if (memcmp(w.muted[i], key_of(seed), KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The founder's own pass over muted.txt, as it makes after a join and every 30 s: a member on it whom toxcore
+ * lists is made an observer again. */
+static void remute(void)
+{
+    for (size_t i = 0; i < w.peer_count; i++) {
+        World_Peer *p = &w.peers[i];
+        if (p->here && p->role == MOD_ROLE_USER && is_muted(p->key[0])) {
+            p->role = MOD_ROLE_OBSERVER;
+            w.remutes++;
+        }
+    }
 }
 
 /* The clock of the main loop moves to second 0 + ms, and the tick runs. */
@@ -797,7 +843,7 @@ static void case_a_role_set_by_a_command_is_the_commands(void)
     file_line(A1, 0x0A, LINKS_GAVE);
     admin(A1);
     start();
-    links_role_set(&links, key_of(0x0A));
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
     check(file_is_line(A1, 0x0A, LINKS_DID_NOT), "the line still says that the link gave the role");
 }
 
@@ -904,8 +950,8 @@ static void case_an_admin_taken_off_after_a_mod_by_command_keeps_the_moderator(v
     at_ms(100);
     check(file_is_line(A1, 0x0A, LINKS_GAVE), "the link did not give the role");
     /* /unmod, then /mod, by the founder's commands. */
-    links_role_set(&links, key_of(0x0A));
-    links_role_set(&links, key_of(0x0A));
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_MODERATOR);
     check(file_is_line(A1, 0x0A, LINKS_DID_NOT), "the line still says that the link gave the role");
     w.admin_count = 0;
     leave(0x0A);
@@ -939,6 +985,73 @@ static void case_a_key_another_admin_links_is_not_made_member(void)
     at_ms(0);
     check(w.set_count == 0, "the key of an admin on the list was made member");
     check(links_held(&links) == 1 && file_is_line(A2, 0x0A, LINKS_DID_NOT), "the line of the admin taken off stayed");
+}
+
+static void case_a_key_of_an_admin_made_member_by_the_founder_is_a_moderator_again_at_its_next_join(void)
+{
+    char text[2 * (LINKS_LINE_LEN + 2)];
+    line_of(A1, 0x0A, LINKS_GAVE, text, sizeof text);
+    line_of(A2, 0x0B, LINKS_GAVE, text + strlen(text), sizeof text - strlen(text));
+    file_text(text);
+    admin(A1);
+    start();
+    World_Peer *a = join(0x0A, MOD_ROLE_MODERATOR);
+    World_Peer *b = join(0x0B, MOD_ROLE_MODERATOR);
+    World_Peer *c = join(0x0C, MOD_ROLE_USER);
+    /* Before the tick, as the commands run before the links in the main loop: /unmod of the key of an admin no
+     * longer on the list, and /mute of a key that no line links. */
+    b->role = MOD_ROLE_USER;
+    links_role_set(&links, key_of(0x0B), MOD_ROLE_USER);
+    c->role = MOD_ROLE_OBSERVER;
+    links_role_set(&links, key_of(0x0C), MOD_ROLE_OBSERVER);
+    uint8_t whose[KEY_SIZE];
+    check(!links_admin_of(&links, key_of(0x0B), whose) && !links_admin_of(&links, key_of(0x0C), whose),
+          "a key told as the key of an admin on the list");
+    check(!logged("again at its next join"), "a role set on a key that no admin on the list links was told as one");
+    at_ms(0);
+    check(w.set_count == 0 && file_is_line(A1, 0x0A, LINKS_GAVE),
+          "a role that a command set was changed, or the line of an admin taken off stayed");
+    /* /unmod of the key of admin A1. */
+    a->role = MOD_ROLE_USER;
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
+    check(links_admin_of(&links, key_of(0x0A), whose) && memcmp(whose, key_of(A1), KEY_SIZE) == 0,
+          "the key is not told as the key of admin A1");
+    check(logged("a moderator again at its next join"), "the role set on the key of an admin was not logged");
+    check(file_is_line(A1, 0x0A, LINKS_DID_NOT), "the line of A1 still says that the link gave the role");
+    at_ms(1000);
+    at_ms(60000);
+    check(w.set_count == 0, "made a moderator again before its next join");
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(61000);
+    check(sets_of(0x0A, MOD_ROLE_MODERATOR) == 1, "not made a moderator again at its next join");
+}
+
+static void case_a_linked_key_on_the_muted_list_is_made_a_moderator_once_and_comes_off_it(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A1);
+    mute(0x0A);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(0);
+    remute();
+    at_ms(5000);
+    remute();
+    check(sets_of(0x0A, MOD_ROLE_MODERATOR) == 1 && w.set_count == 1 && w.remutes == 0,
+          "the key linked was not made a moderator once");
+    check(!is_muted(0x0A), "the key linked stayed on the muted list");
+    /* Its admin taken off: the moderator of the link is made member, and nothing mutes it again. */
+    w.admin_count = 0;
+    leave(0x0A);
+    start();
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(6000);
+    remute();
+    at_ms(36000);
+    remute();
+    check(w.set_count == 2 && sets_of(0x0A, MOD_ROLE_USER) == 1 && w.remutes == 0 && role_of(0x0A) == MOD_ROLE_USER,
+          "the role swung once the link was gone");
 }
 
 /* --- our own answer (section 5 of member proof) --- */
@@ -987,6 +1100,28 @@ static void case_at_most_30_answers_to_a_contact_in_60_s(void)
     clock_ms(60000);
     proof_from(A1, MOD_WHY_QUESTION, CHAT, SELF);
     check(sent_to(A1) == 31, "not answered once the first answer was 60 s old");
+}
+
+static void case_an_answer_that_does_not_go_out_is_not_counted(void)
+{
+    admin(A1);
+    start();
+    online(A1);
+    w.send_fails = true;
+    for (int i = 0; i < 30; i++) {
+        clock_ms(i);
+        proof_from(A1, MOD_WHY_QUESTION, CHAT, SELF);
+    }
+    check(w.sent_count == 0, "an answer went while toxcore sent none");
+    w.send_fails = false;
+    for (int i = 0; i < 30; i++) {
+        clock_ms(100 + i);
+        proof_from(A1, MOD_WHY_QUESTION, CHAT, SELF);
+    }
+    check(sent_to(A1) == 30, "%zu answers after 30 that did not go out: those were counted", sent_to(A1));
+    clock_ms(200);
+    proof_from(A1, MOD_WHY_QUESTION, CHAT, SELF);
+    check(sent_to(A1) == 30, "a thirty-first answer within 60 s");
 }
 
 static void case_a_question_before_the_group_is_known_is_not_answered(void)
@@ -1114,7 +1249,7 @@ static void case_a_write_that_fails_keeps_the_link_in_memory(void)
     at_ms(100);
     check(logged("was not written") && sets_of(0x0A, MOD_ROLE_MODERATOR) == 1, "the link was not kept in memory");
     w.write_fails = false;
-    links_role_set(&links, key_of(0x0A));
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
     check(file_is_line(A1, 0x0A, LINKS_DID_NOT), "the next change did not write the file whole");
 }
 
@@ -1206,9 +1341,14 @@ static const Case CASES[] = {
      case_an_admin_taken_off_after_a_mod_by_command_keeps_the_moderator},
     {"an-admin-paired-again-keeps-the-link", case_an_admin_paired_again_keeps_the_link},
     {"a-key-another-admin-links-is-not-made-member", case_a_key_another_admin_links_is_not_made_member},
+    {"a-key-of-an-admin-made-member-by-the-founder-is-a-moderator-again-at-its-next-join",
+     case_a_key_of_an_admin_made_member_by_the_founder_is_a_moderator_again_at_its_next_join},
+    {"a-linked-key-on-the-muted-list-is-made-a-moderator-once-and-comes-off-it",
+     case_a_linked_key_on_the_muted_list_is_made_a_moderator_once_and_comes_off_it},
     {"a-question-about-our-own-key-gets-a-yes", case_a_question_about_our_own_key_gets_a_yes},
     {"any-other-question-gets-a-no", case_any_other_question_gets_a_no},
     {"at-most-30-answers-to-a-contact-in-60-s", case_at_most_30_answers_to_a_contact_in_60_s},
+    {"an-answer-that-does-not-go-out-is-not-counted", case_an_answer_that_does_not_go_out_is_not_counted},
     {"a-question-before-the-group-is-known-is-not-answered",
      case_a_question_before_the_group_is_known_is_not_answered},
     {"packets-that-are-not-member-proof-are-left", case_packets_that_are_not_member_proof_are_left},

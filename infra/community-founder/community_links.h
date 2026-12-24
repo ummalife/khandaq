@@ -72,6 +72,8 @@ typedef struct {
     bool (*set_role)(void *ctx, uint32_t peer_id, int role);
     /* Whether the key of a Tox ID is on the list of admins now. */
     bool (*is_admin)(void *ctx, const uint8_t key[KEY_SIZE]);
+    /* The key comes off the founder's muted keys, as /mod takes a key off them. */
+    void (*unmute)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* Packet 162 to a contact, lossless, by the key of their Tox ID. */
     bool (*send_contact)(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len);
     /* A monotonic clock in ms. */
@@ -441,10 +443,20 @@ static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
     }
 }
 
+/* Not here yet: whether a line of an admin on the list links this key, and that admin's key in admin. */
+static inline bool links_admin_of(Links *l, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE])
+{
+    (void)l;
+    (void)key;
+    (void)admin;
+    return false;
+}
+
 /* A role that the founder set by a command or by a mute set again: whatever the link gave is the command's
  * now, and stays when the admin is taken off the list (rule 49). */
-static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE])
+static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE], int role)
 {
+    (void)role;
     bool changed = false;
     for (size_t i = 0; i < l->line_count; i++) {
         if (l->lines[i].gave && memcmp(l->lines[i].member, key, KEY_SIZE) == 0) {

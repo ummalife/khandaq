@@ -150,6 +150,14 @@ final class ForumTopicWiringTests: XCTestCase {
         XCTAssertTrue(install.contains("OCTForumTopicPlaces.placer = shared"), install)
     }
 
+    /// The rules of the chat ask the groups of the session whether the author of a row of the history is proved here:
+    /// the session gives them its groups as it starts, before it takes the news of its groups.
+    func testTheSessionGivesItsGroupsToTheRulesOfTheChat() throws {
+        let session = try Self.source("Antidote/ActiveSessionCoordinator.swift")
+        try Self.assertInOrder(session, ["ForumTopicPlacer.shared.groups = toxManager.groups",
+                                         "toxManager.groups.delegate = self"])
+    }
+
     // MARK: - Sources
 
     /// A file of the app's sources (khandaq-ios/...).

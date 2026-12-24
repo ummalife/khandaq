@@ -38,8 +38,9 @@ NS_ASSUME_NONNULL_BEGIN
  * before its label once, as the label is put.
  */
 
-/// What the chat draws, which the app knows. Called in the write that stores the row, on the queue of the realm manager:
-/// it reads nothing of the profile through objcTox, whose every read waits for that queue.
+/// What the chat draws, which the app knows. Called in the write that stores the row, on the queue of the realm manager,
+/// where a read of the profile's values through objcTox goes on at once (OCTRealmManager -ngcValueForKey:): the groups of
+/// the session read there whether the author of a row of the history is proved here.
 @protocol OCTForumTopicPlacer <NSObject>
 
 /// The file among `latest` (the latest rows of the group of `text`, the latest first) whose caption or line `text` is, as
@@ -51,7 +52,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (int64_t)quotedTimeMsOfText:(nullable NSString *)text NS_SWIFT_NAME(quotedTimeMs(ofText:));
 
 /// The message among `dated` (rows of the group dated near the time the head of `reply` names) that `reply` quotes, as
-/// the quote over the reply finds it; nil when it is not among them.
+/// the quote over the reply finds it; nil when it is not among them, and when the one the head finds is private or of an
+/// author nobody confirmed.
 - (nullable OCTMessageAbstract *)messageQuotedBy:(OCTMessageAbstract *)reply
                                       amongDated:(NSArray<OCTMessageAbstract *> *)dated
                                           inChat:(OCTChat *)chat NS_SWIFT_NAME(message(quotedBy:amongDated:in:));

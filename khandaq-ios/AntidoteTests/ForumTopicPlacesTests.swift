@@ -211,11 +211,11 @@ final class ForumTopicBed {
 /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): where a row of a group stands as it is stored
 /// (OCTForumTopicPlaces with the app's ForumTopicPlacer), in a profile of the test's own: a file by its id; the caption
 /// of an album, of a photo and the line of a forwarded file where the row of their file stands, as the chat draws them
-/// together; an event in its topic; a reply where the message it quotes stands, when that message is here, of the author
-/// its head names; a text by its block. A private message and a line of this device stand in no topic, and a place is
-/// put once: a file that comes after its caption moves nothing. A group this device knows no topics of pays nothing for
-/// them (task 48). The ids are those of tools/topics/topic_vectors.json ("where"), the cases those of Android's
-/// ForumTopicPlacesTest.
+/// together; an event in its topic; a reply where the message it quotes stands, when that message is here, as the quote
+/// over the reply finds it; a text by its block. A private message and a line of this device stand in no topic, and a
+/// place is put once: a file that comes after its caption moves nothing. A group this device knows no topics of pays
+/// nothing for them (task 48). The ids are those of tools/topics/topic_vectors.json ("where"), the cases those of
+/// Android's ForumTopicPlacesTest.
 final class ForumTopicPlacesTests: ForumTopicTestCase {
     private typealias Bed = ForumTopicBed
     private let amina = ForumTopicBed.amina
@@ -473,5 +473,191 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, Bed.topic(Bed.lessons,
                                                                            Bed.reply(amina, t + 3_000, "Hello", "Hi")))).forumTopic,
                        Bed.lessons)
+    }
+}
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): the rows of each case of the vectors "placed" of
+/// tools/topics/topic_vectors.json, stored in their order in a profile of the case's own as each add of a row of a
+/// group stores them, stand where the reference puts them. A caption, the line of a forwarded file and the message a
+/// reply quotes go by whether the author of each row of the history is proved here, as the chat asks the groups of the
+/// session (AirGroupTranscript.withholdsAuthor), and by the member that relayed it; a row stored before the topics
+/// stands in General, and what goes with it stands there too.
+final class ForumTopicPlacedTests: ForumTopicTestCase {
+    private static let authors = ["A": ForumTopicBed.amina, "B": ForumTopicBed.omar]
+    private static let names = ["A": "Amina", "B": "Omar"]
+    private static let relayers = ["Z": String(repeating: "44", count: 32), "W": String(repeating: "55", count: 32)]
+
+    func testEachRowOfTheVectorsStandsWhereTheReferencePutsIt() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/topics/topic_vectors.json")
+        let cases = try XCTUnwrap(vectors["placed"] as? [[String: Any]], "the vectors \"placed\"")
+        XCTAssertEqual(cases.count, 20)
+        let groupsBefore = ForumTopicPlacer.shared.groups
+        defer { ForumTopicPlacer.shared.groups = groupsBefore }
+        for one in cases {
+            try place(one)
+        }
+    }
+
+    private func place(_ one: [String: Any]) throws {
+        let id = try XCTUnwrap(one["id"] as? String)
+        let log = try XCTUnwrap(one["log"] as? [[String: Any]], id)
+        let expect = try XCTUnwrap((one["expect"] as? [String: Any])?["standsIn"] as? [String: String], id)
+        places.forgetGroupsForTest()
+        let bed = try makeBed("placed")
+        // Whether the author of each row of the history is proved here: what the groups of the session say.
+        let proofs = RowProofs()
+        ForumTopicPlacer.shared.groups = proofs
+        var stored: [(row: Int, message: OCTMessageAbstract)] = []
+        for item in log {
+            let number = try XCTUnwrap(item["row"] as? Int, id)
+            let message = try made(item, in: bed, proofs: proofs, id: id)
+            if item["before"] as? Bool == true {
+                try bed.storedBefore(message)
+            } else {
+                try bed.store(message)
+            }
+            stored.append((number, message))
+        }
+        for (number, message) in stored {
+            let want = try XCTUnwrap(expect[String(number)], "\(id): row \(number)")
+            // A row keeps no topic for General and for a private message alike (OCTMessageAbstract.forumTopic).
+            XCTAssertEqual(message.forumTopic, want == "general" || want == "none" ? nil : want, "\(id): row \(number)")
+        }
+        withExtendedLifetime(proofs) {}
+    }
+
+    /// The row of `item` as the client keeps one: a photo by its id, a text with its block, the head of its reply and
+    /// its words; of the history with the member that relayed it, and its author proved here when `item` says so.
+    private func made(_ item: [String: Any], in bed: ForumTopicBed, proofs: RowProofs,
+                      id: String) throws -> OCTMessageAbstract {
+        let author = try XCTUnwrap(Self.authors[item["author"] as? String ?? ""], id)
+        let ms = try ForumTopicBed.t + Int64(XCTUnwrap(item["ms"] as? Int, id))
+        let message: OCTMessageAbstract
+        if item["kind"] as? String == "text" {
+            var words = try XCTUnwrap(item["words"] as? String, id)
+            if let head = item["head"] as? [String: Any] {
+                words = try reply(head, words, id: id)
+            }
+            if let block = item["block"] as? String {
+                words = ForumTopicBed.topic(block, words)
+            }
+            message = try bed.text(author, ms, words)
+        } else {
+            message = try bed.file(author, ms, XCTUnwrap(item["fileId"] as? String, id), "sea.jpg")
+        }
+        message.groupPrivateMessage = item["private"] as? Bool == true
+        if item["history"] as? Bool == true {
+            message.groupHistorySync = true
+            message.groupRelayerPubkey = (item["via"] as? String).flatMap { Self.relayers[$0] }
+            if item["confirmed"] as? Bool == true {
+                proofs.proved.insert(message.uniqueIdentifier)
+            }
+        } else {
+            XCTAssertEqual(item["confirmed"] as? Bool, true, "\(id): a live row is of its author for certain")
+        }
+        return message
+    }
+
+    /// The head of a reply to the words `head["words"]` of `head["author"]` (none: a head that names nobody, as one to
+    /// a row whose author nobody confirmed is written), dated `head["ms"]`, as another device writes it: with no row
+    /// id.
+    private func reply(_ head: [String: Any], _ words: String, id: String) throws -> String {
+        var meta = MessageReplyHelper.ReplyMeta()
+        if let author = head["author"] as? String {
+            meta.senderPubkeyTail = try MessageReplyHelper.pubkeyTail(XCTUnwrap(Self.authors[author], id))
+            meta.senderName = Self.names[author] ?? ""
+        }
+        meta.sortTimestampMs = try ForumTopicBed.t + Int64(XCTUnwrap(head["ms"] as? Int, id))
+        meta.previewText = try XCTUnwrap(head["words"] as? String, id)
+        return MessageReplyHelper.encode(meta, bodyText: words)
+    }
+}
+
+/// The groups of the session as the chat asks them whether the author of a row of the history is proved here: the rows
+/// it names by their ids, and every live row.
+private final class RowProofs: OCTSubmanagerGroupsMock {
+    var proved = Set<String>()
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        guard let message = message, message.groupHistorySync else {
+            return true
+        }
+        return proved.contains(message.uniqueIdentifier)
+    }
+}
+
+/// KHANDAQ (GRP-16): the place of a row is put in the write that stores it, on the queue of the realm manager, and the
+/// chat asks there, through the groups of the session, whether the author of a row of the history is proved here: they
+/// read the profile's values for it (OCTRealmManager -ngcValueForKey:). On its own queue the realm manager reads them
+/// at once, as waiting for the queue it holds would stop the app; off it, a read waits for the queue as every read of
+/// the profile does.
+final class ForumTopicReadsInTheWriteTests: ForumTopicTestCase {
+    /// A photo of QA from the history, its author proved by the signature its record carried (GRP-28), and words of
+    /// Lessons right after it through the same member, whose author nobody proved: the groups of the session say so in
+    /// the write of the words, and the words are no caption (DESIGN-ngc-signed-history-sync.md section 13 rule 6).
+    func testThePlaceOfARowOfTheHistoryAsksTheProfileInTheWriteThatStoresIt() throws {
+        let bed = try GroupTestBed(peerName: "This phone")
+        defer { bed.remove() }
+        bed.impl.setupSignedHistoryIfNeeded()
+        let groups = bed.groups
+        let groupsBefore = ForumTopicPlacer.shared.groups
+        ForumTopicPlacer.shared.groups = groups
+        defer { ForumTopicPlacer.shared.groups = groupsBefore }
+        let relayer = String(repeating: "44", count: 32)
+        let at = Double(ForumTopicBed.t) / 1000
+        // The file of the app's copy of objcTox, which this bundle's Swift does not take for its own: set by its keys.
+        let photo = bed.realmManager.addGroupSyncedMessage(
+            withFileName: "sea.jpg", fileSize: 120_000, filePath: "", fileType: .ready, chat: bed.chat, peerId: 7,
+            peerName: "Amina", senderPubkeyHex: ForumTopicBed.amina, fileUTI: nil,
+            groupMsgIdHashHex: ForumTopicBed.photoOfQA, dateInterval: at, relayerPubkeyHex: relayer,
+            fileBlock: { ($0 as AnyObject).setValue(Data(repeating: 7, count: 64), forKey: "fileSig") })
+        let words = bed.realmManager.addGroupSyncedMessage(
+            withText: ForumTopicBed.topic(ForumTopicBed.lessons, "The sea this morning"), type: .normal, chat: bed.chat,
+            peerId: 7, peerName: "Amina", senderPubkeyHex: ForumTopicBed.amina, messageId: 41, dateInterval: at + 0.3,
+            relayerPubkeyHex: relayer)
+        XCTAssertEqual(photo.forumTopic, ForumTopicBed.qa)
+        XCTAssertEqual(words.forumTopic, ForumTopicBed.lessons, "the caption of a photo whose author is proved")
+        withExtendedLifetime(groups) {}
+    }
+
+    /// The queue of the realm manager held by a block of its own: a read of the profile's values from the main thread
+    /// comes back only once that block lets the queue go.
+    func testAReadOfTheProfileOffTheQueueOfTheRealmManagerWaitsForTheQueue() throws {
+        let bed = try makeBed("off-queue")
+        let manager = bed.realmManager
+        XCTAssertTrue(manager.setNgcValue("kept", forKey: "kqtest_off_queue"))
+        let queue = try XCTUnwrap(manager.value(forKey: "queue") as? DispatchQueue, "the queue of the realm manager")
+        let held = DispatchSemaphore(value: 0)
+        let letGo = DispatchSemaphore(value: 0)
+        let wentOn = Flag()
+        queue.async {
+            held.signal()
+            letGo.wait()
+        }
+        held.wait()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
+            wentOn.raise()
+            letGo.signal()
+        }
+        XCTAssertEqual(manager.ngcValue(forKey: "kqtest_off_queue"), "kept")
+        XCTAssertTrue(wentOn.isRaised, "the read came back while the queue was held")
+    }
+}
+
+/// Whether something happened on another thread, read on this one.
+private final class Flag {
+    private let lock = NSLock()
+    private var raised = false
+
+    func raise() {
+        lock.lock()
+        raised = true
+        lock.unlock()
+    }
+
+    var isRaised: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return raised
     }
 }

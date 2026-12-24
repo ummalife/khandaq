@@ -23,12 +23,13 @@ by the history of the group, "via", the member that relayed such a row ("Z" or "
 date "ms" from the start of the case. A photo has its "fileId", in hex, and its part of an "album" when it is an item of
 one; a text its "words", the topic of its "block" (null for none), "forwarded" when its words open with the line of a
 forward (tools/forwards), "private" when it is to one member, and the "head" of a reply: the "author" whose key the tail
-of the head is of (null for none), the "ms" and the "words" it quotes. "standsIn" is where each row stands once it is
-stored: a topic, "general" or "none". The caption is the text the chat draws as the caption of a picture or an album
-(tools/replies "shownBy", DESIGN-ngc-signed-history-sync.md section 13 rule 6), the line the text it draws over a
-forwarded file (tools/forwards, "relayed" for the rows of the history), and the message a reply quotes the one its head
-finds among the rows stored before it (tools/replies "target"), which is never private nor of an author nobody
-confirmed.
+of the head is of (null for none), the "ms" and the "words" it quotes. A row has "before" when this device stored it
+before it knew the topics: it stands in General, whatever it carries, and nothing moves it (rule 34). "standsIn" is
+where each row stands once it is stored: a topic, "general" or "none". The caption is the text the chat draws as the
+caption of a picture or an album (tools/replies "shownBy", DESIGN-ngc-signed-history-sync.md section 13 rule 6), the
+line the text it draws over a forwarded file (tools/forwards, "relayed" for the rows of the history), and the message a
+reply quotes the one its head finds among the rows stored before it (tools/replies "target"), which is never private nor
+of an author nobody confirmed.
 
 A record is written as the bytes of a topic in a `02 71` after its flags: `id | openedAt | opener | namedAt | icon
 length | icon | title length | title | stateAt | closed`, a part not known as zeros (12.6). Topic ids are written in
@@ -694,27 +695,46 @@ def line_owner(one, row):
     return None
 
 
+def caption_place(stored, file, places):
+    """Where a caption stands: where the row of its file stands (rule 33), in General when this device stored that row
+    before it knew the topics (rule 34), whatever its id names."""
+    return places[file]
+
+
+def line_place(stored, file, places):
+    """Where the line of a forwarded file stands: where the row of that file stands, as a caption does."""
+    return places[file]
+
+
+def quoted_place(stored, quoted, places):
+    """Where a reply stands when the message it quotes is here: where the row of that message stands."""
+    return places[quoted["row"]]
+
+
 def place_of(stored, row, places):
     """Where `row`, the last of `stored`, stands as it is stored, the rows before it standing where `places` says
-    (rule 33): a private message in none; a file by the topic of its id; a caption or a line where the row of its file
-    stands; a reply where the message it quotes stands, when that message is here; else a text by its block."""
+    (rule 33): a private message in none; a row this device stored before it knew the topics in General, and nothing
+    moves it (rule 34); a file by the topic of its id; a caption or a line where the row of its file stands; a reply
+    where the message it quotes stands, when that message is here; else a text by its block."""
     if row.get("private", False):
         return "none"
+    if row.get("before", False):
+        return "general"
     if row["kind"] != "text":
         topic = file_topic(bytes.fromhex(row["fileId"]))
         return topic.hex() if topic is not None else "general"
     one = {"group": True, "log": stored}
     shown = caption_of(one)[row["row"]]
     if shown != row["row"]:
-        return places[shown]
+        return caption_place(stored, shown, places)
     file = line_owner(one, row)
     if file is not None:
-        return places[file]
+        return line_place(stored, file, places)
     head = row.get("head")
     if head is not None:
         quoted = quoted_row(one, dict(head, id=0, reply=row["row"]))
         if quoted is not None:
-            return places[quoted["row"]]
+            return quoted_place(stored, quoted, places)
     return row["block"] or "general"
 
 
@@ -1409,10 +1429,12 @@ def placed_row(row, kind, author, ms, confirmed, history, via):
 
 
 def placed_photo(ident, row, author, ms, topic, confirmed=True, history=False, via=None, album=None,
-                 forwarded=False):
+                 forwarded=False, before=False):
     """A photo whose id names `topic`: a file alone, one forwarded, or item `album` of an album of two with a
     caption."""
     made = placed_row(row, "photo", author, ms, confirmed, history, via)
+    if before:
+        made["before"] = True
     random = seeded("placed %s %d" % (ident, row), 20)
     if forwarded:
         made["fileId"] = hexed(forward_file_id(seeded("placed %s forward" % ident, 8), 0x00, random[:18], topic))
@@ -1425,9 +1447,12 @@ def placed_photo(ident, row, author, ms, topic, confirmed=True, history=False, v
     return made
 
 
-def placed_text(row, author, ms, words, block, confirmed=True, history=False, via=None, head=None, private=False):
+def placed_text(row, author, ms, words, block, confirmed=True, history=False, via=None, head=None, private=False,
+                before=False):
     made = dict(placed_row(row, "text", author, ms, confirmed, history, via), words=words,
                 block=block.hex() if block is not None else None)
+    if before:
+        made["before"] = True
     if forwards.parse_line(words) is not None:
         made["forwarded"] = True
     if head is not None:
@@ -1518,6 +1543,20 @@ def placed_cases():
                     placed_photo(i, 2, "A", 0, NEWS),
                     placed_text(3, "A", 300, PLACED_SEA, NEWS),
                     placed_text(4, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_SEA))]),
+        ("the-caption-of-a-photo-stored-before-the-topics",
+         "A photo whose id names News, stored before this device knew the topics, stands in General; the words that "
+         "come after the update as its caption, written with the block of Lessons, stand in General with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, before=True),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS)]),
+        ("the-line-of-a-file-stored-before-the-topics",
+         "The same with a photo forwarded to News and its line: the line stands in General with the photo.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, forwarded=True, before=True),
+                    placed_text(2, "A", 400, PLACED_LINE, LESSONS)]),
+        ("a-reply-to-a-message-stored-before-the-topics",
+         "A message written with the block of News, stored before this device knew the topics, stands in General; a "
+         "reply to it that comes after the update stands in General with it.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, before=True),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
     ]
     cases = []
     for ident, says, log in raw:
@@ -1879,6 +1918,9 @@ BY_HAND = {
         "a-reply-naming-nobody-to-a-message-confirmed-here": "News News",
         "a-reply-whose-message-is-private-beside-another-of-its-author": "none QA Lessons",
         "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author": "QA News News News",
+        "the-caption-of-a-photo-stored-before-the-topics": "general general",
+        "the-line-of-a-file-stored-before-the-topics": "general general",
+        "a-reply-to-a-message-stored-before-the-topics": "general general",
     },
     "rows": {
         "general-only": ["general"],
@@ -2276,6 +2318,26 @@ def line_owner_by_the_proof_of_a_caption(one, row):
     return file if replies.same_proof(next(each for each in one["log"] if each["row"] == file), row) else None
 
 
+def by_itself(row):
+    """Where a row would stand by what it carries alone: a file by the topic of its id, a text by its block."""
+    if row["kind"] != "text":
+        topic = file_topic(bytes.fromhex(row["fileId"]))
+        return topic.hex() if topic is not None else "general"
+    return row["block"] or "general"
+
+
+def caption_place_by_the_id(stored, file, places):
+    return by_itself(next(each for each in stored if each["row"] == file))
+
+
+def line_place_by_the_id(stored, file, places):
+    return by_itself(next(each for each in stored if each["row"] == file))
+
+
+def quoted_place_by_itself(stored, quoted, places):
+    return by_itself(quoted)
+
+
 def quoted_row_not_confirmed_too(one, head):
     row = replies.found(one, head, replies.words_of, replies.near(one, head))
     return row if row and not row.get("private") else None
@@ -2341,6 +2403,9 @@ MUTANTS = [
     ("a head found among the messages it may quote alone", {"quoted_row": quoted_row_among_the_quoted_alone}),
     ("a head that names nobody quotes nothing", {"quoted_row": quoted_row_named_only}),
     ("a picture quoted by no words", {"quoted_row": quoted_row_pictures_say_nothing}),
+    ("a caption by the topic of its file's id", {"caption_place": caption_place_by_the_id}),
+    ("a line by the topic of its file's id", {"line_place": line_place_by_the_id}),
+    ("a reply by what the message it quotes carries", {"quoted_place": quoted_place_by_itself}),
 ]
 ORIGINAL = {}
 

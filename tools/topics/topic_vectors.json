@@ -3961,6 +3961,115 @@
      "4": "5e36ec6f20716a9c"
     }
    }
+  },
+  {
+   "id": "the-caption-of-a-photo-stored-before-the-topics",
+   "says": "A photo whose id names News, stored before this device knew the topics, stands in General; the words that come after the update as its caption, written with the block of Lessons, stand in General with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "before": true,
+     "fileId": "4B5154015E36EC6F20716A9C2CAFA8477934C1FEE8FFB0E27DE5592140680822"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
+  },
+  {
+   "id": "the-line-of-a-file-stored-before-the-topics",
+   "says": "The same with a photo forwarded to News and its line: the line stands in General with the photo.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "before": true,
+     "fileId": "4B51460113F3E9E9BDEDB16A00015E36EC6F20716A9C40970F43A4835F44BF56"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 400,
+     "words": "↪ Forwarded from Amina\nThe sea this morning",
+     "block": "91afa260d5159acd",
+     "forwarded": true
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
+  },
+  {
+   "id": "a-reply-to-a-message-stored-before-the-topics",
+   "says": "A message written with the block of News, stored before this device knew the topics, stands in General; a reply to it that comes after the update stands in General with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c",
+     "before": true
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
   }
  ],
  "rows": [

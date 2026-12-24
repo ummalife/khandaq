@@ -549,7 +549,7 @@ The phones' tests compare the words and the mentions; the desktop's the words on
 | `merge`, `writeAt`, `digest`, `limits` | what is held after two orders, equal times included; the `at` that a writer sets; the count and the digest; past 100 | 16 to 20, 25 |
 | `join`, `ask`, `answer`, `rate` | how the list travels | 29 to 31 |
 | `where` | where each kind of message stands, and whether its topic is held | 33, 34 |
-| `placed` | where each row of a group stands as the rows are stored: the caption and the line of the history through one member, two, kept without one, and proved; a reply to a row nobody confirmed, to a private one, to one beside another of its author, and to a picture by the words of its caption | 33 |
+| `placed` | where each row of a group stands as the rows are stored: the caption and the line of the history through one member, two, kept without one, and proved; a reply to a row nobody confirmed, to a private one, to one beside another of its author, and to a picture by the words of its caption; the caption, the line and a reply that come after the update to a row stored before it | 33, 34 |
 | `rows` | the rows of the list and their order | 35 |
 | `oldView` | what an older client shows | 12.11 |
 | `push` | `tid`, `tt`, the cut over 900 bytes and the receiver's title | 37 to 40 |
@@ -561,5 +561,5 @@ A reason names the first check that fails: in `blocks` `prefix`, `length`, `hex`
 `role`, `future`, and `reads:` with the reason of `reads`.
 
 The security checks run `python3 -I tools/topics/build_topic_vectors.py --check`, and `--self-test`, which makes the
-reference wrong in each of 40 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
+reference wrong in each of 43 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
 client's.

@@ -780,7 +780,8 @@ same address under a new key. When a packet comes from the address of an entry u
 comment says the other one, and `update_client` puts no address of the LAN in place of one that is not, an empty one
 included: the entry never had its address again. `ping_add`, which found no good address of that key in the close list,
 then queued a ping to it at each of its requests (a get nodes or a ping), sent at most every 2 s, for as long as they
-came.
+came and the bucket of that key in the close list had a free or bad slot, as it has on a stand or a LAN of few
+nodes: a node whose bucket for that key is full of good nodes queues none (`node_addable_to_close_list`).
 
 **What changed.** The entry keeps the address it was found by, with the time of the packet, and the address of the
 other family is let go, as in TokTok c-toxcore b66b8ded (PR #2938). The same text in the desktop's toxcore and both
@@ -804,10 +805,21 @@ change and the stand's own pinged it 30.1 times a minute (172 pings in 342 s), t
 second, 0.1 over the bound. At the next reinstall the two with the change pinged it 3.4 and 2.7 times a minute, not
 decided, and the old toxcore 0.2 times, as the zombie before had left its entry with no address, which the next key did
 not find. Read from the capture, not proven: each of those pings after the first came within 3 s of a packet of the
-phone from another of its ports, as the emulator's NAT showed the phone to the nodes at three ports; the change keeps
-each address an entry is found by, an answer from another port moves the entry there, and the next request from the
-first port costs a ping. Open: behind a carrier NAT whose mapping depends on the destination, a phone is seen by
-different nodes at different ports too, so this remainder may be there in the field.
+phone from another of its ports, as the emulator's NAT showed the phone to the nodes at three ports. Read from the code
+and the capture, the nodes' lists themselves not seen: the entry a switch gives the new key stays in the bucket of
+the key before, and `is_pk_in_close_list` looks for a key in its own bucket alone, so each time another node named
+the phone in its send nodes, a node with the change asked the phone again at the port named. The phone's get nodes
+came to each node from one port, but the emulator's NAT answered from the port asked; an answer from the address asked
+counts, so it moved the entry there, and the next request of the phone from its own port cost a ping. The old toxcore
+asked the same way after its switch, and those answers could not move an entry with no address.
+
+**Open.** A NAT whose mapping depends on the destination either keeps from the phone a node's request to the port of
+another node's mapping, or sends the answer through the mapping of the node that asked, from its own port, and
+toxcore drops an answer from another address than the one asked: by the code there is no remainder behind such a
+NAT, only those requests left without an answer. There is one behind a NAT that lets a node in on a mapping made for
+another and answers through it, as the emulator's did; whether carrier NATs do that is not known. A possible next
+step, not done: `is_pk_in_close_list` could look for a key in the whole close list, as `client_or_ip_port_in_list`
+and `ping_add` already do, and a node would not ask a key it holds again at another port.
 
 **What it does not show.** A phone and a real LAN; iOS, whose copy only the toxcore test runs (its DHT has the bytes of
 the desktop's, which the stand's nodes ran); Android's copy as the node that holds the other; the effect on the CPU,

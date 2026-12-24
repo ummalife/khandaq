@@ -212,7 +212,8 @@ public class HelperConference
     /**
      * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8, step 2): as above, then {@code after}, when given, on the main
      * thread once each of them was deleted here and ours went for everyone or could not, and at once when the task
-     * could not start: the moderation sheet removes the member it bans once ours went.
+     * could not start: the moderation sheet removes the member it bans once ours went. With {@code after} the task
+     * says nothing of them: what follows says what was done.
      */
     static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
                                                final String dialog_text, final boolean for_everyone,

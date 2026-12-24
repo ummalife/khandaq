@@ -12401,9 +12401,14 @@ public class MainActivity extends KqActivity
             try
             {
                 progressDialog2.dismiss();
-                Context c = weakContext.get();
-                ToastGate.show(c, c.getText(R.string.MainActivity_toast_msgs_deleted), Toast.LENGTH_SHORT,
-                               ToastGate.Keep.LIFE);
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 8): what follows them says what was done, and the
+                // moderation sheet says nothing of ours.
+                if (after == null)
+                {
+                    Context c = weakContext.get();
+                    ToastGate.show(c, c.getText(R.string.MainActivity_toast_msgs_deleted), Toast.LENGTH_SHORT,
+                                   ToastGate.Keep.LIFE);
+                }
             }
             catch (Exception e4)
             {

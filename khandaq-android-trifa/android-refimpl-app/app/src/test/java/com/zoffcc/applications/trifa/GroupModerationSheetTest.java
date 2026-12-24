@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
+import android.app.ProgressDialog;
 import android.content.Context;
 import android.os.Looper;
 
@@ -12,9 +14,11 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -386,6 +390,45 @@ public class GroupModerationSheetTest
             });
             HelperConference.delete_selected_group_messages(context, false, "", true, () -> after.add(true));
             assertEquals("a task that could not start goes on at once", Arrays.asList(true, true), after);
+        }
+        finally
+        {
+            ShadowPausedAsyncTask.reset();
+            MainActivity.selected_group_messages.clear();
+            MainActivity.selected_group_messages.addAll(selected);
+        }
+    }
+
+    /**
+     * Rule 8: after Continue nothing is said but the toast of a ban. Today's task of ours says that they were deleted,
+     * as today's Delete does, only when nothing follows it; what follows says what was done. Its dialog is one that
+     * the task need not open, as the tests cannot draw the platform's.
+     */
+    @Test
+    public void todays_task_of_ours_says_they_were_deleted_only_when_nothing_follows_it()
+    {
+        final List<Long> selected = new ArrayList<>(MainActivity.selected_group_messages);
+        try
+        {
+            ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+            final Context screen = new GroupRelayedHistoryTest.AppStrings(
+                    Robolectric.buildActivity(Activity.class).setup().get());
+            MainActivity.selected_group_messages.clear();
+            MainActivity.selected_group_messages.add(-25L);
+            final int before = ShadowToast.shownToastCount();
+            new MainActivity.delete_selected_group_messages_asynchtask(screen, new ProgressDialog(screen), false, "",
+                                                                       true).execute();
+            idle();
+            assertEquals("today's Delete", before + 1, ShadowToast.shownToastCount());
+            assertEquals("Messages deleted", ShadowToast.getTextOfLatestToast());
+
+            MainActivity.selected_group_messages.add(-26L);
+            final List<String> after = new ArrayList<>();
+            new MainActivity.delete_selected_group_messages_asynchtask(screen, new ProgressDialog(screen), false, "",
+                                                                       true, () -> after.add("went on")).execute();
+            idle();
+            assertEquals(Collections.singletonList("went on"), after);
+            assertEquals("nothing said of ours", before + 1, ShadowToast.shownToastCount());
         }
         finally
         {

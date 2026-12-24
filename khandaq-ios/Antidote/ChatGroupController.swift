@@ -2528,11 +2528,10 @@ private extension ChatGroupController {
 
         switch messageFile.fileType {
             case .loading:
-                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file whose sender is not in the group
-                // waits for them with its bar and Cancel, and goes on by itself once they are back.
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file whose sender is not in the group,
+                // and ours whose members all left, wait with their bar and Cancel, and go on by themselves.
                 model.state = ChatGenericFileCellModel.groupLoadingState(
-                    cutByConnection: (messageFile.pausedBy.rawValue & OCTMessageFilePausedBy.connection.rawValue) != 0,
-                    outgoing: message.isOutgoing())
+                    cutByConnection: (messageFile.pausedBy.rawValue & OCTMessageFilePausedBy.connection.rawValue) != 0)
             case .ready:
                 model.state = .done
             case .canceled:

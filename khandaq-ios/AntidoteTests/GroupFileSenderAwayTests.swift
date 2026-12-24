@@ -255,19 +255,11 @@ final class GroupFileSenderAwayTests: XCTestCase {
 
     // MARK: - The app
 
-    /// The entry of a member's file whose sender is not in the group waits for the connection with its bar and Cancel;
-    /// ours, and one not marked, are under way.
+    /// The entry of a member's file whose sender is not in the group waits for the connection with its bar and Cancel,
+    /// as ours whose members all left does (GroupFileSendWaitsForMemberTests); one not marked is under way.
     func testTheEntryOfAFileWhoseSenderLeftWaitsForTheConnection() {
-        let cases: [(cut: Bool, outgoing: Bool, state: ChatGenericFileCellModel.State)] = [
-            (true, false, .waitingConnection),
-            (false, false, .loading),
-            (true, true, .loading),
-            (false, true, .loading),
-        ]
-        for one in cases {
-            XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: one.cut, outgoing: one.outgoing),
-                           one.state, "\(one)")
-        }
+        XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: true), .waitingConnection)
+        XCTAssertEqual(ChatGenericFileCellModel.groupLoadingState(cutByConnection: false), .loading)
     }
 
     /// The app hears a member's file given up for want of room, to say the room it needs over the screen.
@@ -366,6 +358,288 @@ final class GroupFileSenderAwayTests: XCTestCase {
 
     private static func within(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
         return GroupFileTransferBed.within(seconds: seconds, condition)
+    }
+}
+
+/**
+ KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours goes to a group with a member only. Once its group has
+ had nobody to send to for 5 s (memberToSendToBlock: a member toxcore confirmed but this device, our node online) it
+ stops before its next packet and ends for want of a member; sent again in this run, it goes on from the chunk it
+ reached, after its BEGIN, as Android's waitForMember. A member a moment away does not stop it, and a cancel ends its
+ wait. Before, it went on to nobody to its end and was marked sent. The clock of the transfer moves by its own sleeps
+ here, so its 5 s pass at once.
+ */
+final class GroupFileSendWaitsForMemberTests: XCTestCase {
+    /// Five chunks, the last of 100 bytes.
+    private static let size = 4 * GroupFileTransferBed.chunkPayload + 100
+    private static let msgIdHex = String(repeating: "6d", count: 32)
+    /// The codes of OCTNgcGroupFileTransferErrorDomain: cancelled, and no member to send to.
+    private static let cancelled = 4
+    private static let noMember = 5
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("send-waits-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        if let folder = folder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        super.tearDown()
+    }
+
+    /// Its members all leave once its third chunk went: the fourth waits 5 s for one and the file ends for want of a
+    /// member, the rest of it sent to nobody. Sent again once a member is there, its BEGIN goes and then its fourth
+    /// chunk, not its first.
+    func testAFileOfOursStopsWithNoMemberAndGoesOnFromTheChunkItReached() throws {
+        let path = try written("talk.m4a")
+        let bed = SendWaitBed()
+        bed.leave(afterChunk: 2)
+        let first = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(first?.success, false)
+        XCTAssertEqual(first?.code, Self.noMember, "it did not end for want of a member")
+        XCTAssertEqual(bed.sent, ["begin", "0", "1", "2"], "a chunk went to nobody")
+        XCTAssertGreaterThanOrEqual(bed.awayMs, 5_000, "it stopped before its group had nobody for 5 s")
+
+        bed.members = true
+        bed.forgetSent()
+        let again = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(again?.success, true)
+        XCTAssertEqual(bed.sent, ["begin", "3", "4"], "it did not go on from the chunk it reached")
+    }
+
+    /// Its group had nobody from the start: not even its BEGIN goes, and sent again it goes whole.
+    func testAFileOfOursToAGroupWithNobodySendsNothingUntilAMemberIsThere() throws {
+        let path = try written("notes.pdf")
+        let bed = SendWaitBed()
+        bed.members = false
+        let first = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(first?.code, Self.noMember)
+        XCTAssertEqual(bed.sent, [], "a packet went to nobody")
+
+        bed.members = true
+        let again = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(again?.success, true)
+        XCTAssertEqual(bed.sent, ["begin", "0", "1", "2", "3", "4"])
+    }
+
+    /// A file of one packet waits as one of chunks does, and goes whole once a member is there.
+    func testAFileOfOnePacketOfOursWaitsForAMemberToo() throws {
+        let path = try written("note.txt", bytes: 900)
+        let bed = SendWaitBed()
+        bed.members = false
+        let first = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(first?.code, Self.noMember)
+        XCTAssertEqual(bed.sent, [])
+
+        bed.members = true
+        let again = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(again?.success, true)
+        XCTAssertEqual(bed.sent, ["single"])
+    }
+
+    /// Its members are away for 2 s after its second chunk, as when a peer count is read between two of toxcore's
+    /// updates or a link drops for a second: the file waits that long and goes on, each chunk once.
+    func testAMemberAMomentAwayDoesNotStopAFileOfOurs() throws {
+        let path = try written("talk.m4a")
+        let bed = SendWaitBed()
+        bed.leave(afterChunk: 1, backAfterMs: 2_000)
+        let result = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(result?.success, true)
+        XCTAssertEqual(bed.sent, ["begin", "0", "1", "2", "3", "4"])
+        XCTAssertEqual(bed.sentToNobody, [], "a chunk went while its members were away")
+        XCTAssertGreaterThanOrEqual(bed.awayMs, 2_000)
+        XCTAssertLessThan(bed.awayMs, 5_000, "it waited as long as for a group with nobody")
+    }
+
+    /// Cancelled while it waits for a member, the file ends cancelled, not for want of a member.
+    func testAFileOfOursCancelledWhileItWaitsForAMemberEndsCancelled() throws {
+        let path = try written("talk.m4a")
+        let bed = SendWaitBed()
+        bed.leave(afterChunk: 1, cancelAfterMs: 1_000, msgIdHex: Self.msgIdHex)
+        let result = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(result?.success, false)
+        XCTAssertEqual(result?.code, Self.cancelled)
+        XCTAssertEqual(bed.sent, ["begin", "0", "1"])
+    }
+
+    /// Another file sent under the same id after a stop goes from its start: only the file that stopped goes on.
+    func testAnotherFileUnderTheSameIdGoesFromItsStart() throws {
+        let path = try written("talk.m4a")
+        let other = try written("other.m4a", multiplier: 7)
+        let bed = SendWaitBed()
+        bed.leave(afterChunk: 2)
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.code, Self.noMember)
+
+        bed.members = true
+        bed.forgetSent()
+        XCTAssertEqual(bed.send(other, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent, ["begin", "0", "1", "2", "3", "4"])
+    }
+
+    /// A file of `bytes` bytes, five chunks unless given, not all zero.
+    private func written(_ name: String, bytes: Int = GroupFileSendWaitsForMemberTests.size,
+                         multiplier: Int = 31) throws -> String {
+        let path = folder.appendingPathComponent(name).path
+        try GroupFileTransferBed.content(count: bytes, multiplier: multiplier, offset: 2)
+            .write(to: URL(fileURLWithPath: path))
+        return path
+    }
+}
+
+/// A transfer that sends files of ours to group 0 alone: what it sends the group, by kind ("begin", a chunk by its
+/// index, "single"); whether the group has a member to send to; and its clock, which moves by its sleeps alone. The
+/// members may leave once a chunk went, be back after some time away, and a cancel may come while they are away.
+private final class SendWaitBed {
+    private let lock = NSLock()
+    private var inGroup = true
+    private var log: [String] = []
+    private var nobodyLog: [String] = []
+    private var clock: UInt64 = 1_000_000
+    private var away: UInt64 = 0
+    private var leaveAfterChunk: UInt32?
+    private var backAfterMs: UInt64?
+    private var cancelAfterMs: UInt64?
+    private var cancelMsgIdHex = ""
+    private var cancelAsked = false
+    private(set) var transfer: OCTNgcGroupFileTransfer!
+
+    init() {
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { [weak self] _, packet, _ in
+                self?.record(packet)
+                return true
+            },
+            incomingFilesDirectory: { _ in NSTemporaryDirectory() },
+            incomingBegin: nil,
+            incomingComplete: { _, _, _, _, _, _, _, _, _ in },
+            transferProgressBlock: nil)
+        transfer.nowMsBlock = { [weak self] in self?.now ?? 0 }
+        transfer.sleepMsBlock = { [weak self] ms in self?.slept(ms) }
+        transfer.memberToSendToBlock = { [weak self] _ in self?.members ?? false }
+        self.transfer = transfer
+    }
+
+    var members: Bool {
+        get { return locked { inGroup } }
+        set { locked { inGroup = newValue } }
+    }
+
+    private var now: UInt64 {
+        return locked { clock }
+    }
+
+    /// What went to the group: BEGINs, chunks and files of one packet.
+    var sent: [String] {
+        return locked { log }
+    }
+
+    /// What of it went while its group had nobody.
+    var sentToNobody: [String] {
+        return locked { nobodyLog }
+    }
+
+    /// How long the transfer slept while its group had nobody.
+    var awayMs: UInt64 {
+        return locked { away }
+    }
+
+    func forgetSent() {
+        locked {
+            log = []
+            nobodyLog = []
+        }
+    }
+
+    /// The members leave once chunk `index` goes, the next time it does; back after `backAfterMs` away if given; a
+    /// cancel of `msgIdHex` after `cancelAfterMs` away if given.
+    func leave(afterChunk index: UInt32, backAfterMs: UInt64? = nil, cancelAfterMs: UInt64? = nil,
+               msgIdHex: String = "") {
+        locked {
+            leaveAfterChunk = index
+            self.backAfterMs = backAfterMs
+            self.cancelAfterMs = cancelAfterMs
+            cancelMsgIdHex = msgIdHex
+        }
+    }
+
+    /// Sends the file at `path`: its result, or nil when it did not end in 30 s.
+    func send(_ path: String, msgIdHex: String) -> (success: Bool, code: Int)? {
+        var result: (success: Bool, code: Int)?
+        transfer.sendFile(atPath: path, groupNumber: 0, msgIdHex: msgIdHex, offered: nil,
+                          progress: nil) { success, error in
+            result = (success, (error as NSError?)?.code ?? 0)
+        }
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 30) { result != nil }, "the send did not end")
+        return result
+    }
+
+    /// A packet the transfer sent the group, by its kind, and among what went to nobody while its group had nobody; the
+    /// members leave once the chunk named went (once).
+    private func record(_ packet: Data) {
+        guard packet.count >= 44 else {
+            return
+        }
+        let bytes = [UInt8](packet)
+        locked {
+            var kind: String?
+            var index: UInt32?
+            switch (bytes[6], bytes[7]) {
+                case (0x01, 0x11):
+                    kind = "single"
+                case (0x01, 0x12):
+                    kind = "begin"
+                case (0x01, 0x13):
+                    let chunk = bytes[40 ..< 44].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+                    kind = "\(chunk)"
+                    index = chunk
+                default:
+                    break
+            }
+            guard let what = kind else {
+                return
+            }
+            log.append(what)
+            if !inGroup {
+                nobodyLog.append(what)
+            }
+            if let chunk = index, chunk == leaveAfterChunk {
+                inGroup = false
+                leaveAfterChunk = nil
+            }
+        }
+    }
+
+    private func slept(_ ms: UInt64) {
+        let cancel: String? = locked {
+            clock += ms
+            guard !inGroup else {
+                return nil
+            }
+            away += ms
+            if let back = backAfterMs, away >= back {
+                inGroup = true
+            }
+            if let after = cancelAfterMs, away >= after, !cancelAsked {
+                cancelAsked = true
+                return cancelMsgIdHex
+            }
+            return nil
+        }
+        if let cancel = cancel {
+            transfer.cancelSend(forMsgIdHex: cancel)
+        }
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return body()
     }
 }
 

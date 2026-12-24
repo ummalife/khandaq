@@ -1419,6 +1419,67 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     XCTAssertEqualObjects([self chunksSentByRig:rig], @[], @"a file not ours, or changed since it went, went again");
 }
 
+#pragma mark - A file of ours with nobody to send to
+
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a packet of a file of ours reaches a member only while our node is
+// online and toxcore has a peer confirmed besides this device (its members stay confirmed for a while after the network
+// goes); the count is read on the tox queue.
+- (void)testAMemberToSendToIsAConfirmedPeerWithOurNodeOnline
+{
+    NSString *downloads = [self.root stringByAppendingPathComponent:@"Downloads"];
+    id dataSource = OCMProtocolMock(@protocol(OCTSubmanagerDataSource));
+    id tox = OCMClassMock([OCTTox class]);
+    id fileStorage = OCMProtocolMock(@protocol(OCTFileStorageProtocol));
+    __block BOOL online = YES;
+    __block uint32_t peers = 2;
+    __block BOOL onToxQueue = NO;
+    __block BOOL countedOutside = NO;
+    OCMStub([dataSource managerGetTox]).andReturn(tox);
+    OCMStub([dataSource managerGetRealmManager]).andReturn(self.realmManager);
+    OCMStub([dataSource managerGetFileStorage]).andReturn(fileStorage);
+    OCMStub([fileStorage pathForDownloadedFilesDirectory]).andReturn(downloads);
+    OCMStub([dataSource managerIsToxConnected]).andDo(^(NSInvocation *invocation) {
+        BOOL value = online;
+        [invocation setReturnValue:&value];
+    });
+    OCMStub([tox performSyncBlockOnToxQueue:[OCMArg any]]).andDo(^(NSInvocation *invocation) {
+        void (^__unsafe_unretained block)(void) = nil;
+        [invocation getArgument:&block atIndex:2];
+        onToxQueue = YES;
+        block();
+        onToxQueue = NO;
+    });
+    [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        if (! onToxQueue) {
+            countedOutside = YES;
+        }
+        uint32_t value = peers;
+        [invocation setReturnValue:&value];
+    }] groupPeerCountForGroupNumber:0 error:[OCMArg anyObjectRef]];
+
+    OCTSubmanagerGroupsImpl *submanager = [OCTSubmanagerGroupsImpl new];
+    submanager.dataSource = dataSource;
+    [submanager setupFileTransferIfNeeded];
+    OCTNgcGroupFileTransfer *transfer = [submanager valueForKey:@"fileTransfer"];
+    BOOL (^member)(uint32_t) = transfer.memberToSendToBlock;
+    XCTAssertNotNil(member, @"the transfer is not told whether a group has a member");
+    if (! member) {
+        return;
+    }
+
+    XCTAssertTrue(member(kGroupRealmTestsGroupNumber), @"a peer confirmed besides this device, our node online");
+    peers = 1;
+    XCTAssertFalse(member(kGroupRealmTestsGroupNumber), @"this device alone in the group");
+    peers = 2;
+    online = NO;
+    XCTAssertFalse(member(kGroupRealmTestsGroupNumber), @"our node offline, its members still confirmed");
+    XCTAssertFalse(countedOutside, @"the peers were counted outside the tox queue");
+
+    // Every mock lives until here: the submanager holds its data source weakly.
+    NSArray *mocks = @[dataSource, tox, fileStorage];
+    XCTAssertEqual(mocks.count, 3u);
+}
+
 #pragma mark - Rig
 
 /** The saves of the profile `dataSource` is asked for, as they come; the tox queue of `tox` runs its blocks in place. */

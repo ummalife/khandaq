@@ -428,6 +428,9 @@
 @property (atomic, copy, nullable) NSTimeInterval (^sentFileTimeBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nonnull) uint64_t (^nowMsBlock)(void);
 @property (atomic, copy, nonnull) void (^sleepMsBlock)(uint64_t ms);
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a packet to the group reaches a member now; a file of ours
+// whose group has none for 5 s waits for one (GroupFileSendWaitsForMemberTests).
+@property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
 - (void)sendFileAtPath:(nonnull NSString *)filePath
            groupNumber:(uint32_t)groupNumber
               msgIdHex:(nonnull NSString *)msgIdHex

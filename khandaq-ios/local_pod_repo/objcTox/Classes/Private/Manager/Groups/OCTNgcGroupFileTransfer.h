@@ -13,6 +13,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferError) {
     OCTNgcGroupFileTransferErrorMissingFile,
     OCTNgcGroupFileTransferErrorSendFailed,
     OCTNgcGroupFileTransferErrorCancelled,
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group of a file of ours had no member to send it to
+    // (memberToSendToBlock): it waits for one, and sent again it goes on from the chunk it reached.
+    OCTNgcGroupFileTransferErrorNoMember,
 };
 
 typedef BOOL (^OCTNgcGroupFileTransferSendPacketBlock)(uint32_t groupNumber, NSData *packet, NSError **error);
@@ -163,6 +166,14 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// relays too, which counts its bytes once. Called on the queues that send, never on the main one. Without it no packet
 /// waits for that pace.
 @property (atomic, copy, nullable) BOOL (^anyMemberRelayedBlock)(uint32_t groupNumber);
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a packet to the group reaches a member now: toxcore has one
+/// confirmed besides this device, and our own node is online (toxcore keeps members confirmed for a while after the
+/// network goes, and takes the packets for nobody). A file of ours whose group has none for 5 s stops before its next
+/// packet and ends with OCTNgcGroupFileTransferErrorNoMember; sent again in this run, it goes on from the chunk it
+/// reached, after its BEGIN, as Android's waitForMember. Called on the upload queue, never on the main one. Without it
+/// every group has a member.
+@property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
 /**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members its
  * sender sends with it, by its hash (8 bytes): that text is hidden where the BEGIN came. On the main thread, whether the

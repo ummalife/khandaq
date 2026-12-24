@@ -56,8 +56,8 @@ final class GroupModerationStoreTests: XCTestCase {
         let row = try rowKey(bed)
         let now = UInt64(Date().timeIntervalSince1970)
         try watchPeersUpdated()
-        let ban = OCTGroupModerationEntry.ban(key: key(Self.memberKey), at: now - 10)
-        let purge = OCTGroupModerationEntry.purge(key: key(Self.memberKey), at: now - 5)
+        let ban = ModerationClasses.entry.ban(key: key(Self.memberKey), at: now - 10)
+        let purge = ModerationClasses.entry.purge(key: key(Self.memberKey), at: now - 5)
 
         // A moderator's ban, to the whole group; the founder's Delete all from, to us alone.
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: change([ban]))
@@ -67,7 +67,7 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(told, [bed.chat.uniqueIdentifier, bed.chat.uniqueIdentifier], "the screens of the group were not told")
 
         // An ordinary member's and an observer's are none, by either path.
-        let stranger = OCTGroupModerationEntry.ban(key: key(Self.strangerKey), at: now)
+        let stranger = ModerationClasses.entry.ban(key: key(Self.strangerKey), at: now)
         for peer: UInt32 in [2, 3] {
             groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: peer, data: change([stranger]))
             groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: peer, data: change([stranger]))
@@ -92,7 +92,7 @@ final class GroupModerationStoreTests: XCTestCase {
         let chatId = bed.chat.uniqueIdentifier
         let row = try rowKey(bed)
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
-                   data: change([OCTGroupModerationEntry.ban(key: key(Self.selfKey), at: UInt64(Date().timeIntervalSince1970))]))
+                   data: change([ModerationClasses.entry.ban(key: key(Self.selfKey), at: UInt64(Date().timeIntervalSince1970))]))
         XCTAssertEqual(bed.realmManager.groupOutLine(for: bed.chat), kOCTGroupModerationLineBanned)
         XCTAssertTrue(api.isGroupLeft(for: bed.chat), "the group that banned us was not left")
         XCTAssertEqual(bed.chat.groupNumber, -1)
@@ -164,7 +164,7 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(moderations.moderate(chatId: chatIdHex, action: ban), .done)
         XCTAssertTrue(moderations.isBanned(key: Self.memberKey, chatId: chatIdHex))
         XCTAssertEqual(tox.group.count, 1)
-        let sent = OCTGroupModeration.readEntries(try XCTUnwrap(tox.group.first))
+        let sent = ModerationClasses.rules.readEntries(try XCTUnwrap(tox.group.first))
         XCTAssertTrue(sent.change, "our action went without bit 0")
         XCTAssertEqual(sent.entries.compactMap { $0.entry?.hex }, try kept(row, in: bed))
         XCTAssertEqual(told, [bed.chat.uniqueIdentifier])
@@ -195,7 +195,7 @@ final class GroupModerationStoreTests: XCTestCase {
         members.peers.append(peer(5, "A5", "Newcomer"))
         groups.tox(tox, groupPeerJoinWithGroupNumber: bed.group, peerId: 5)
         XCTAssertEqual(tox.privates.map { $0.peer }, [5], "the ban did not go at once")
-        let read = OCTGroupModeration.readEntries(try XCTUnwrap(tox.privates.first).packet)
+        let read = ModerationClasses.rules.readEntries(try XCTUnwrap(tox.privates.first).packet)
         XCTAssertEqual(read.entries.compactMap { $0.entry?.keyHex }, [newcomer])
         XCTAssertFalse(read.change)
         XCTAssertEqual(members.kicked, [])
@@ -218,7 +218,7 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertTrue(tox.privates.isEmpty, "the state went before its 5 s")
         wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !tox.privates.isEmpty }, object: nil)], timeout: 13)
         XCTAssertEqual(tox.privates.map { $0.peer }, [3])
-        let state = OCTGroupModeration.readState(try XCTUnwrap(tox.privates.first).packet)
+        let state = ModerationClasses.rules.readState(try XCTUnwrap(tox.privates.first).packet)
         XCTAssertEqual(state.kind, OCTGroupModerationStateKind.state.rawValue)
         XCTAssertEqual(state.count, 1)
         XCTAssertEqual(members.kicked, [], "a peer made member is not removed (rule 28)")
@@ -252,11 +252,11 @@ final class GroupModerationStoreTests: XCTestCase {
     func testAGroupWhoseIdIsNoChatIdKeepsNothing() throws {
         let (bed, tox, groups) = try start(selfRole: .user)
         tox.chatIdOverride = "../x"
-        let packet = change([OCTGroupModerationEntry.ban(key: key(Self.memberKey), at: UInt64(Date().timeIntervalSince1970))])
+        let packet = change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(Date().timeIntervalSince1970))])
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
         groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 4, data: packet)
         groups.tox(tox, groupModerationWithGroupNumber: bed.group, sourcePeerId: 1, targetPeerId: 0, event: .kick)
-        XCTAssertEqual(bed.realmManager.ngcValues(withKeyPrefix: OCTGroupModerations.rowPrefix()), [:])
+        XCTAssertEqual(bed.realmManager.ngcValues(withKeyPrefix: ModerationClasses.runtime.rowPrefix()), [:])
         XCTAssertEqual(bed.realmManager.ngcValues(withKeyPrefix: "kqgroupout:"), [:])
         XCTAssertTrue(tox.group.isEmpty && tox.privates.isEmpty)
     }
@@ -273,7 +273,7 @@ final class GroupModerationStoreTests: XCTestCase {
             peer(4, "88", "Founder", role: .founder),
         ])
         let tox = PhotoTox(members: members, real: bed.tox, selfKey: Self.selfKey, selfRole: selfRole)
-        tox.keeps = { OCTGroupModeration.isModerationPacket($0) }
+        tox.keeps = { ModerationClasses.rules.isModerationPacket($0) }
         let dataSource = PhotoDataSource(tox: tox, realmManager: bed.realmManager)
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         // The data source is weak: the test keeps it.
@@ -304,12 +304,12 @@ final class GroupModerationStoreTests: XCTestCase {
 
     /// Entries made here, sent as a change (bit 0).
     private func change(_ entries: [OCTGroupModerationEntry]) -> Data {
-        return OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: entries)
+        return ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: entries)
     }
 
     /// The row of the profile that keeps the entries of the bed's group.
     private func rowKey(_ bed: GroupTestBed) throws -> String {
-        return OCTGroupModerations.rowPrefix() + (try XCTUnwrap(bed.chat.groupChatIdHex)).uppercased()
+        return ModerationClasses.runtime.rowPrefix() + (try XCTUnwrap(bed.chat.groupChatIdHex)).uppercased()
     }
 
     /// The entries the row keeps, each as its 74 bytes in hex, in their order there.

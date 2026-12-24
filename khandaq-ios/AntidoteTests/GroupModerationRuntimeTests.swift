@@ -31,7 +31,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     override func setUp() {
         super.setUp()
         tox = ModerationWorld()
-        moderation = OCTGroupModerations(platform: tox)
+        moderation = ModerationClasses.runtime.init(platform: tox)
         tox.moderation = moderation
     }
 
@@ -45,23 +45,23 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testAManagersChangeIsHeldAndPassedOnByNobody() {
         tox.peer(1, Self.moderator, .moderator)
         tox.peer(2, Self.user, .user)
-        let deletion = OCTGroupModerationEntry.deletionOfText(key: key(Self.user), at: nowS, textId: 5)
-        let purge = OCTGroupModerationEntry.purge(key: key(Self.user), at: nowS)
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
+        let deletion = ModerationClasses.entry.deletionOfText(key: key(Self.user), at: nowS, textId: 5)
+        let purge = ModerationClasses.entry.purge(key: key(Self.user), at: nowS)
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
 
         XCTAssertEqual(moderation.held(chatId: Self.group), sorted([deletion, purge]))
         XCTAssertEqual(tox.changed, [Self.group])
         XCTAssertTrue(tox.sent.isEmpty, "a member passes nothing on (rule 15)")
 
         // The same again changes nothing.
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [deletion, purge]))
         XCTAssertEqual(tox.changed.count, 1)
 
         // Taken another way (an answer, no bit 0), and a ban, as any entry.
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast,
-                                                    entries: [OCTGroupModerationEntry.purge(key: key(Self.user2), at: nowS)]))
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast,
+                                                         entries: [ModerationClasses.entry.purge(key: key(Self.user2), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user2), at: nowS)]))
         XCTAssertEqual(moderation.held(chatId: Self.group).count, 4)
         XCTAssertEqual(tox.changed.count, 3)
         XCTAssertTrue(moderation.isBanned(key: Self.user2, chatId: Self.group))
@@ -70,8 +70,8 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
     func testAnOrdinaryMembersEntriesAreDroppedAndEachEntryIsCheckedByItself() {
         tox.peer(2, Self.user, .user)
-        receive(2, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS)]))
+        receive(2, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user2), at: nowS)]))
         XCTAssertTrue(moderation.held(chatId: Self.group).isEmpty, "an ordinary member's are dropped (rule 14)")
         XCTAssertTrue(tox.changed.isEmpty)
 
@@ -80,14 +80,14 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.peer(9, Self.founder, .founder)
         // Not listed now, kept as a moderator (rule 1).
         tox.kept[Self.user2] = .moderator
-        let good = OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS)
-        var packet = OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
-            OCTGroupModerationEntry.ban(key: key(Self.moderator), at: nowS),
-            OCTGroupModerationEntry.ban(key: key(Self.founder), at: nowS),
-            OCTGroupModerationEntry.ban(key: key(Self.moderator2), at: nowS),
-            OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS),
-            OCTGroupModerationEntry.ban(key: key(Self.newcomer), at: nowS + kOCTGroupModerationClockSlackSeconds + 1),
-            OCTGroupModerationEntry.ban(key: key(Self.newcomer), at: nowS),
+        let good = ModerationClasses.entry.ban(key: key(Self.user), at: nowS)
+        var packet = ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
+            ModerationClasses.entry.ban(key: key(Self.moderator), at: nowS),
+            ModerationClasses.entry.ban(key: key(Self.founder), at: nowS),
+            ModerationClasses.entry.ban(key: key(Self.moderator2), at: nowS),
+            ModerationClasses.entry.ban(key: key(Self.user2), at: nowS),
+            ModerationClasses.entry.ban(key: key(Self.newcomer), at: nowS + kOCTGroupModerationClockSlackSeconds + 1),
+            ModerationClasses.entry.ban(key: key(Self.newcomer), at: nowS),
             good,
         ])
         // The sixth of a later version: its kind is 5.
@@ -102,13 +102,13 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertFalse(moderation.isBanned(key: Self.user, chatId: nil))
 
         // The founder bans a moderator.
-        receive(9, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.moderator2), at: nowS)]))
+        receive(9, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.moderator2), at: nowS)]))
         XCTAssertTrue(moderation.isBanned(key: Self.moderator2, chatId: Self.group))
 
         // A packet of another length is dropped by its bytes, whole.
-        var longer = OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                      entries: [OCTGroupModerationEntry.ban(key: key(Self.newcomer), at: nowS)])
+        var longer = ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                           entries: [ModerationClasses.entry.ban(key: key(Self.newcomer), at: nowS)])
         longer.append(0)
         receive(1, longer)
         XCTAssertFalse(moderation.isBanned(key: Self.newcomer, chatId: Self.group))
@@ -119,34 +119,34 @@ final class GroupModerationRuntimeTests: XCTestCase {
     /// over.
     func testEntriesStayWithTheProfileAndADamagedRowReadsAsWhatOfItIsWhole() throws {
         tox.peer(1, Self.moderator, .moderator)
-        let ban = OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS)
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]))
-        XCTAssertEqual(OCTGroupModerations(platform: tox).held(chatId: Self.group), [ban], "after a start")
-        XCTAssertEqual(OCTGroupModerations(platform: tox).held(chatId: Self.group.lowercased()), [ban])
+        let ban = ModerationClasses.entry.ban(key: key(Self.user), at: nowS)
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]))
+        XCTAssertEqual(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group), [ban], "after a start")
+        XCTAssertEqual(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group.lowercased()), [ban])
         XCTAssertEqual(Array(tox.rows.keys), [rowKey])
 
         let kept = try XCTUnwrap(tox.rows[rowKey])
         XCTAssertEqual(Data(base64Encoded: kept), ban.bytes, "the row is the entry's 74 bytes")
-        let purge = OCTGroupModerationEntry.purge(key: key(Self.user2), at: nowS - 5)
-        var unreadable = OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS).bytes
+        let purge = ModerationClasses.entry.purge(key: key(Self.user2), at: nowS - 5)
+        var unreadable = ModerationClasses.entry.ban(key: key(Self.user2), at: nowS).bytes
         unreadable[0] = 9
         tox.rows[rowKey] = (ban.bytes + unreadable + purge.bytes + Data(count: 10)).base64EncodedString()
-        XCTAssertEqual(OCTGroupModerations(platform: tox).held(chatId: Self.group), sorted([ban, purge]),
+        XCTAssertEqual(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group), sorted([ban, purge]),
                        "an entry that does not read and a tail shorter than an entry are passed over")
         tox.rows[rowKey] = "not what was written"
-        XCTAssertTrue(OCTGroupModerations(platform: tox).held(chatId: Self.group).isEmpty)
+        XCTAssertTrue(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group).isEmpty)
 
         // A group whose id is no chat id keeps nothing.
         tox.rows = [:]
         tox.chatId = "../x"
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]))
         XCTAssertTrue(tox.rows.isEmpty)
     }
 
     // MARK: - A peer that joins (rules 24, 26 and 28)
 
     func testAPeerThatJoinsGetsTheState5To11SLaterFromAManagerThatHoldsAnEntry() {
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS - 100)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.user2), at: nowS - 100)])
         tox.selfRole = .moderator
         tox.randomValue = 3250
         tox.peer(5, Self.newcomer, .user)
@@ -157,14 +157,14 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.advance(1)
         XCTAssertEqual(tox.sentNames, ["to 5 state 1"])
         XCTAssertEqual(tox.randomBounds, [6_001])
-        let state = OCTGroupModeration.readState(went(0)?.packet ?? Data())
-        XCTAssertEqual(state.digest, OCTGroupModeration.digest(moderation.held(chatId: Self.group)))
+        let state = ModerationClasses.rules.readState(went(0)?.packet ?? Data())
+        XCTAssertEqual(state.digest, ModerationClasses.rules.digest(moderation.held(chatId: Self.group)))
         tox.advance(60_000)
         XCTAssertEqual(tox.sent.count, 1, "once")
     }
 
     func testNoStateFromAMemberNorToAnObserverNorToAPeerGoneNorWithoutAnEntry() {
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS - 100)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.user2), at: nowS - 100)])
         tox.peer(5, Self.newcomer, .user)
         moderation.peerJoined(groupNumber: ModerationWorld.number, peerId: 5)
         tox.advance(20_000)
@@ -189,7 +189,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     }
 
     func testAPeerMadeMemberGetsTheStateAsAtAJoinAndIsNotRemovedByIt() {
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 100)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 100)])
         tox.selfRole = .moderator
         tox.peer(6, Self.user, .user)
         moderation.madeMember(groupNumber: ModerationWorld.number, peerId: 6)
@@ -202,7 +202,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     }
 
     func testABannedPeerThatJoinsGetsItsBanAtOnceAndAgainRightBeforeItsRemoval() {
-        let ban = OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 500)
+        let ban = ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 500)
         holdHere([ban])
         tox.selfRole = .founder
         tox.peer(5, Self.user, .user)
@@ -230,7 +230,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     }
 
     func testABannedModeratorOrAPeerGoneOrAManagerNoLongerOneRemovesNobody() {
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.moderator2), at: nowS - 500)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.moderator2), at: nowS - 500)])
         tox.selfRole = .founder
         tox.peer(3, Self.moderator2, .moderator)
         moderation.peerJoined(groupNumber: ModerationWorld.number, peerId: 3)
@@ -238,14 +238,14 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertTrue(tox.removed.isEmpty, "a moderator is not removed at a join")
         XCTAssertEqual(tox.sentNames, ["to 3 state 1"], "it gets the state")
 
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 500)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 500)])
         tox.peer(5, Self.user, .user)
         moderation.peerJoined(groupNumber: ModerationWorld.number, peerId: 5)
         tox.gone(5)
         tox.advance(20_000)
         XCTAssertEqual(tox.events, ["to 5 entries 1"])
 
-        holdHere([OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 500)])
+        holdHere([ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 500)])
         tox.peer(5, Self.user, .user)
         moderation.peerJoined(groupNumber: ModerationWorld.number, peerId: 5)
         tox.selfRole = .user
@@ -258,20 +258,20 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testAStateThatDiffersIsAskedForAndTheAnswerIsTakenAsItComes() {
         tox.peer(1, Self.moderator, .moderator)
         tox.peer(9, Self.founder, .founder)
-        let theirs = sorted([OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 50),
-                             OCTGroupModerationEntry.purge(key: key(Self.user2), at: nowS - 40)])
-        let digest = OCTGroupModeration.digest(theirs)
-        receive(1, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2, digest: digest))
+        let theirs = sorted([ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 50),
+                             ModerationClasses.entry.purge(key: key(Self.user2), at: nowS - 40)])
+        let digest = ModerationClasses.rules.digest(theirs)
+        receive(1, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2, digest: digest))
         XCTAssertEqual(tox.sentNames, ["to 1 ask 0"])
-        XCTAssertEqual(OCTGroupModeration.readState(went(0)?.packet ?? Data()).digest, OCTGroupModeration.digest([]))
+        XCTAssertEqual(ModerationClasses.rules.readState(went(0)?.packet ?? Data()).digest, ModerationClasses.rules.digest([]))
 
         // Another manager's state while the ask waits: no second ask.
-        receive(9, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2, digest: digest))
+        receive(9, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2, digest: digest))
         XCTAssertEqual(tox.sent.count, 1)
 
         // The answer, part by part, each taken as it comes.
-        receive(1, OCTGroupModeration.entriesPacket(flags: 0, entries: [theirs[0]]))
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: [theirs[1]]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: 0, entries: [theirs[0]]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: [theirs[1]]))
         XCTAssertEqual(moderation.held(chatId: Self.group), theirs)
         // The founder's state is what is held now: nobody else is asked.
         tox.advance(30_000)
@@ -279,7 +279,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
         // An ordinary member's state is dropped (rule 21).
         tox.peer(2, Self.user, .user)
-        receive(2, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 5, digest: Data(count: 32)))
+        receive(2, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 5, digest: Data(count: 32)))
         XCTAssertEqual(tox.sent.count, 1)
     }
 
@@ -288,18 +288,18 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testTheEndOfAnAnswerAsksTheNextManagerWhoseStateStillDiffersAtOnce() {
         tox.peer(1, Self.moderator, .moderator)
         tox.peer(9, Self.founder, .founder)
-        let first = [OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 50)]
-        let more = sorted(first + [OCTGroupModerationEntry.purge(key: key(Self.user2), at: nowS - 40)])
-        receive(1, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1,
-                                                  digest: OCTGroupModeration.digest(first)))
-        receive(9, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2,
-                                                  digest: OCTGroupModeration.digest(more)))
+        let first = [ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 50)]
+        let more = sorted(first + [ModerationClasses.entry.purge(key: key(Self.user2), at: nowS - 40)])
+        receive(1, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1,
+                                                       digest: ModerationClasses.rules.digest(first)))
+        receive(9, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 2,
+                                                       digest: ModerationClasses.rules.digest(more)))
         XCTAssertEqual(tox.sentNames, ["to 1 ask 0"])
 
-        receive(9, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: []))
+        receive(9, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: []))
         XCTAssertEqual(tox.sentNames, ["to 1 ask 0"], "bit 1 of a manager not asked")
 
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: first))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast, entries: first))
         XCTAssertEqual(moderation.held(chatId: Self.group), first)
         XCTAssertEqual(tox.sentNames, ["to 1 ask 0", "to 9 ask 1"], "at once, with what is held now")
     }
@@ -311,7 +311,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.peer(4, Self.user2, .moderator)
         let other = Data(repeating: 7, count: 32)
         for id: UInt32 in [1, 3, 9, 4] {
-            receive(id, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
+            receive(id, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
         }
         XCTAssertEqual(tox.sentNames, ["to 1 ask 0"])
         tox.advance(9_999)
@@ -325,7 +325,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
         // A join of our own: three again, for the states that come after it.
         moderation.selfJoined(groupNumber: ModerationWorld.number)
-        receive(4, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
+        receive(4, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
         XCTAssertEqual(tox.sentNames.count, 4)
         XCTAssertEqual(tox.sentNames.last, "to 4 ask 0")
 
@@ -333,55 +333,55 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.selfRole = .observer
         moderation.selfJoined(groupNumber: ModerationWorld.number)
         tox.clearSent()
-        receive(1, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
+        receive(1, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 1, digest: other))
         tox.advance(30_000)
         XCTAssertTrue(tox.sent.isEmpty)
     }
 
     func testAManagerAnswersWithEveryEntry18ToAPacketTheLastWithBit1() {
-        let held = (1...20).map { OCTGroupModerationEntry.deletionOfText(key: key(Self.user), at: nowS - UInt64($0), textId: UInt32($0)) }
+        let held = (1...20).map { ModerationClasses.entry.deletionOfText(key: key(Self.user), at: nowS - UInt64($0), textId: UInt32($0)) }
         holdHere(held)
         tox.selfRole = .moderator
         tox.peer(5, Self.newcomer, .user)
-        receive(5, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.ask.rawValue, count: 0,
-                                                  digest: OCTGroupModeration.digest([])))
+        receive(5, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.ask.rawValue, count: 0,
+                                                       digest: ModerationClasses.rules.digest([])))
         XCTAssertEqual(tox.sentNames, ["to 5 entries 18", "to 5 entries 2 last"])
         XCTAssertEqual((went(0)?.entries ?? []) + (went(1)?.entries ?? []), sorted(held), "in ascending order of their bytes")
 
         // With none held, one packet with no entry and bit 1.
         holdHere([])
         tox.peer(6, Self.user2, .user)
-        receive(6, OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.ask.rawValue, count: 3,
-                                                  digest: Data(repeating: 7, count: 32)))
+        receive(6, ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.ask.rawValue, count: 3,
+                                                       digest: Data(repeating: 7, count: 32)))
         XCTAssertEqual(tox.sentNames, ["to 6 entries 0 last"])
     }
 
     func testAnswersArePacedByPeerAndByGroupAndAMemberNeverAnswers() {
-        let one = OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 10)
+        let one = ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 10)
         holdHere([one])
         tox.selfRole = .moderator
-        let empty = OCTGroupModeration.digest([])
+        let empty = ModerationClasses.rules.digest([])
         for id: UInt32 in 10...22 {
             tox.peer(id, String(format: "%064X", id), .user)
         }
         let ask = OCTGroupModerationStateKind.ask.rawValue
-        receive(10, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
-        receive(10, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
+        receive(10, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
+        receive(10, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
         XCTAssertEqual(tox.sent.count, 1, "one ask of a peer in 60 s")
-        receive(11, OCTGroupModeration.statePacket(kind: ask, count: 1, digest: OCTGroupModeration.digest([one])))
+        receive(11, ModerationClasses.rules.statePacket(kind: ask, count: 1, digest: ModerationClasses.rules.digest([one])))
         XCTAssertEqual(tox.sent.count, 1, "one that holds what we hold: none, and not counted")
         for id: UInt32 in 12...20 {
-            receive(id, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
+            receive(id, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
         }
         XCTAssertEqual(tox.sent.count, 10)
-        receive(21, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
+        receive(21, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
         XCTAssertEqual(tox.sent.count, 10, "ten of a group in 60 s")
         tox.advance(60_000)
-        receive(21, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
+        receive(21, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
         XCTAssertEqual(tox.sent.count, 11)
 
         tox.selfRole = .user
-        receive(22, OCTGroupModeration.statePacket(kind: ask, count: 0, digest: empty))
+        receive(22, ModerationClasses.rules.statePacket(kind: ask, count: 0, digest: empty))
         XCTAssertEqual(tox.sent.count, 11, "a member never answers")
     }
 
@@ -390,7 +390,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testOurActionIsHeldAndSentToTheGroup18ToAPacketThenABanRemoves() {
         tox.selfRole = .moderator
         tox.peer(2, Self.user, .user)
-        let action = OCTGroupModerationAction()
+        let action = ModerationClasses.action.init()
         for i: UInt32 in 1...20 {
             action.deleteText(author: Self.user, textId: i)
         }
@@ -414,7 +414,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
             XCTAssertEqual(entry.at, nowS)
         }
         XCTAssertEqual(moderation.held(chatId: Self.group).count, 22)
-        XCTAssertEqual(OCTGroupModerations(platform: tox).held(chatId: Self.group), moderation.held(chatId: Self.group),
+        XCTAssertEqual(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group), moderation.held(chatId: Self.group),
                        "kept with the profile (rule 73)")
         XCTAssertTrue(moderation.isBanned(key: Self.user, chatId: Self.group))
         XCTAssertEqual(tox.changed, [Self.group])
@@ -423,7 +423,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
         // Made again in the same second: a deletion held already goes no more.
         tox.events.removeAll()
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().deleteText(author: Self.user, textId: 1)),
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().deleteText(author: Self.user, textId: 1)),
                        .done)
         XCTAssertTrue(tox.events.isEmpty)
         XCTAssertEqual(tox.changed.count, 1)
@@ -432,31 +432,31 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testOurActionIsRefusedWhileItMayNotBeMade() {
         tox.peer(3, Self.moderator2, .moderator)
         tox.peer(2, Self.user, .user)
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.user)), .notAllowed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.user)), .notAllowed,
                        "a member")
         tox.selfRole = .moderator
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.moderator2)), .notAllowed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.moderator2)), .notAllowed,
                        "a moderator by a moderator")
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.selfKey.lowercased())),
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.selfKey.lowercased())),
                        .notAllowed, "ourselves")
         tox.kept[Self.user2] = .moderator
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.user2)), .notAllowed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.user2)), .notAllowed,
                        "not listed, kept as a moderator")
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction()), .notAllowed, "nothing to do")
-        XCTAssertEqual(moderation.moderate(chatId: "not a group", action: OCTGroupModerationAction().ban(author: Self.user)), .notAllowed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init()), .notAllowed, "nothing to do")
+        XCTAssertEqual(moderation.moderate(chatId: "not a group", action: ModerationClasses.action.init().ban(author: Self.user)), .notAllowed,
                        "not a group")
         tox.connected = false
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.user)), .notConnected)
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.user)), .notConnected)
         tox.connected = true
         tox.chatId = Self.newcomer
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: Self.user)), .notAllowed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: Self.user)), .notAllowed,
                        "a group that we left")
         tox.chatId = Self.group
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().deleteFile(author: Self.user, fileId: Data(count: 31))),
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().deleteFile(author: Self.user, fileId: Data(count: 31))),
                        .failed, "a file id of another length")
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().deleteText(author: Self.user, textId: 0)),
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().deleteText(author: Self.user, textId: 0)),
                        .failed, "a text of id 0")
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().ban(author: "not a key")), .failed,
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().ban(author: "not a key")), .failed,
                        "a key that is no key")
         XCTAssertTrue(tox.events.isEmpty)
         XCTAssertTrue(moderation.held(chatId: Self.group).isEmpty)
@@ -464,12 +464,12 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
         // The founder bans a moderator, who is removed in the step of its own; one who is not online is banned alone.
         tox.selfRole = .founder
-        let moderator = OCTGroupModerationAction().ban(author: Self.moderator2)
+        let moderator = ModerationClasses.action.init().ban(author: Self.moderator2)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: moderator), .done)
         XCTAssertTrue(tox.removed.isEmpty)
         moderation.removeBanned(chatId: Self.group, action: moderator)
         XCTAssertEqual(tox.removed, ["3"])
-        let away = OCTGroupModerationAction().ban(author: Self.newcomer)
+        let away = ModerationClasses.action.init().ban(author: Self.newcomer)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: away), .done)
         moderation.removeBanned(chatId: Self.group, action: away)
         XCTAssertEqual(tox.removed.count, 1)
@@ -482,7 +482,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.selfRole = .moderator
         tox.peer(2, Self.user, .user)
         tox.peer(4, Self.user2, .user)
-        let ban = OCTGroupModerationAction().deleteText(author: Self.user, textId: 7).ban(author: Self.user)
+        let ban = ModerationClasses.action.init().deleteText(author: Self.user, textId: 7).ban(author: Self.user)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ban), .done)
         XCTAssertEqual(tox.events, ["group entries 2 change"], "the entries alone")
 
@@ -492,16 +492,16 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertEqual(tox.removed, ["2"], "no longer listed")
 
         // No ban among them: a deletion, Delete all from, an unban.
-        let none = OCTGroupModerationAction().deleteText(author: Self.user2, textId: 8).purge(author: Self.user2)
+        let none = ModerationClasses.action.init().deleteText(author: Self.user2, textId: 8).purge(author: Self.user2)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: none), .done)
         moderation.removeBanned(chatId: Self.group, action: none)
-        moderation.removeBanned(chatId: Self.group, action: OCTGroupModerationAction().unban(author: Self.user2))
+        moderation.removeBanned(chatId: Self.group, action: ModerationClasses.action.init().unban(author: Self.user2))
         XCTAssertEqual(tox.removed.count, 1)
 
         // A ban lifted meanwhile, and one of a group that is not held, remove nobody.
-        let ban2 = OCTGroupModerationAction().ban(author: Self.user2)
+        let ban2 = ModerationClasses.action.init().ban(author: Self.user2)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ban2), .done)
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().unban(author: Self.user2)), .done)
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().unban(author: Self.user2)), .done)
         moderation.removeBanned(chatId: Self.group, action: ban2)
         XCTAssertEqual(tox.removed.count, 1)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ban2), .done)
@@ -524,7 +524,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.selfRole = .moderator
         tox.peer(2, Self.user, .user)
         tox.removes = false
-        let ban = OCTGroupModerationAction().ban(author: Self.user)
+        let ban = ModerationClasses.action.init().ban(author: Self.user)
         XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ban), .done)
         moderation.removeBanned(chatId: Self.group, action: ban)
         XCTAssertEqual(tox.events, ["group entries 1 change", "not removed 2"])
@@ -542,20 +542,20 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testAnUnbanMadeOnAClockBehindIsNewerThanTheBanHeld() throws {
         tox.peer(9, Self.founder, .founder)
         let banAt = nowS + 200
-        receive(9, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.user), at: banAt)]))
+        receive(9, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user), at: banAt)]))
         XCTAssertTrue(moderation.isBanned(key: Self.user, chatId: Self.group))
 
         tox.selfRole = .moderator
-        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().unban(author: Self.user)), .done)
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().unban(author: Self.user)), .done)
         XCTAssertFalse(moderation.isBanned(key: Self.user, chatId: Self.group))
         let unban = try XCTUnwrap(tox.sent.last?.entries.first)
         XCTAssertEqual(unban.kind, .unban)
         XCTAssertEqual(unban.at, banAt + 1, "after the ban held (rule 13)")
 
         // Delete all from twice in one second: the second is after the first.
-        moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().purge(author: Self.user))
-        moderation.moderate(chatId: Self.group, action: OCTGroupModerationAction().purge(author: Self.user))
+        moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().purge(author: Self.user))
+        moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().purge(author: Self.user))
         XCTAssertEqual(tox.sent.last?.entries.first?.at, nowS + 1)
     }
 
@@ -563,8 +563,8 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
     func testABanOfOurOwnKeyLeavesTheGroupWithItsLineAndRefusesAJoin() {
         tox.peer(1, Self.moderator, .moderator)
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.selfKey), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.selfKey), at: nowS)]))
         XCTAssertEqual(tox.left, [Self.group + " banned"], "the line kept before the leave")
         XCTAssertEqual(moderation.line(chatId: Self.group), kOCTGroupModerationLineBanned)
         XCTAssertTrue(moderation.refusesJoin(chatId: Self.group))
@@ -579,11 +579,11 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testABanOfOurKeyThatRule14DoesNotTakeLeavesNothing() {
         tox.selfRole = .moderator
         tox.peer(1, Self.moderator, .moderator)
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.selfKey), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.selfKey), at: nowS)]))
         tox.selfRole = .founder
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.selfKey), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.selfKey), at: nowS)]))
         XCTAssertTrue(tox.left.isEmpty)
         XCTAssertNil(moderation.line(chatId: Self.group))
         XCTAssertTrue(moderation.held(chatId: Self.group).isEmpty)
@@ -610,14 +610,14 @@ final class GroupModerationRuntimeTests: XCTestCase {
 
     func testAGroupGoneTakesItsEntries() {
         tox.peer(1, Self.moderator, .moderator)
-        receive(1, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange,
-                                                    entries: [OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS)]))
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user), at: nowS)]))
         moderation.removed(groupNumber: ModerationWorld.number)
         let changes = tox.changed.count
         moderation.forget(chatId: Self.group.lowercased())
         XCTAssertTrue(moderation.held(chatId: Self.group).isEmpty)
         XCTAssertTrue(tox.rows.isEmpty)
-        XCTAssertTrue(OCTGroupModerations(platform: tox).held(chatId: Self.group).isEmpty)
+        XCTAssertTrue(ModerationClasses.runtime.init(platform: tox).held(chatId: Self.group).isEmpty)
         XCTAssertEqual(tox.changed.count, changes + 1, "said once more")
         XCTAssertEqual(tox.changed.last, Self.group)
     }
@@ -627,11 +627,11 @@ final class GroupModerationRuntimeTests: XCTestCase {
     func testKhandaqCommunityIsModeratedAsAnyGroupAndTheBanListIsTheNewestFirst() {
         tox.chatId = kOCTNewMemberHistoryCommunityChatIdHex.lowercased()
         tox.peer(9, Self.founder, .founder)
-        receive(9, OCTGroupModeration.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
-            OCTGroupModerationEntry.ban(key: key(Self.newcomer), at: nowS - 10),
-            OCTGroupModerationEntry.ban(key: key(Self.user2), at: nowS),
-            OCTGroupModerationEntry.ban(key: key(Self.user), at: nowS - 10),
-            OCTGroupModerationEntry.unban(key: key(Self.moderator), at: nowS),
+        receive(9, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
+            ModerationClasses.entry.ban(key: key(Self.newcomer), at: nowS - 10),
+            ModerationClasses.entry.ban(key: key(Self.user2), at: nowS),
+            ModerationClasses.entry.ban(key: key(Self.user), at: nowS - 10),
+            ModerationClasses.entry.unban(key: key(Self.moderator), at: nowS),
         ]))
         XCTAssertEqual(moderation.bans(chatId: kOCTNewMemberHistoryCommunityChatIdHex).map { $0.keyHex },
                        [Self.user2, Self.user, Self.newcomer], "the newest first, of two at one second the smaller key first")
@@ -646,7 +646,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     }
 
     private var rowKey: String {
-        return OCTGroupModerations.rowPrefix() + Self.group
+        return ModerationClasses.runtime.rowPrefix() + Self.group
     }
 
     private func key(_ hex: String) -> Data {
@@ -667,7 +667,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
     }
 
     private func receive(_ peerId: UInt32, _ packet: Data, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(OCTGroupModeration.isModerationPacket(packet), file: file, line: line)
+        XCTAssertTrue(ModerationClasses.rules.isModerationPacket(packet), file: file, line: line)
         moderation.packet(packet, groupNumber: ModerationWorld.number, peerId: peerId)
     }
 
@@ -679,7 +679,7 @@ final class GroupModerationRuntimeTests: XCTestCase {
         tox.clearRemoved()
         tox.outLines = [:]
         tox.rows = [rowKey: entries.reduce(Data()) { $0 + $1.bytes }.base64EncodedString()]
-        moderation = OCTGroupModerations(platform: tox)
+        moderation = ModerationClasses.runtime.init(platform: tox)
         tox.moderation = moderation
     }
 }
@@ -694,17 +694,17 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
 
         var name: String {
             if packet.count > 7 && packet[packet.startIndex + 7] == kOCTGroupModerationPacketState {
-                let read = OCTGroupModeration.readState(packet)
+                let read = ModerationClasses.rules.readState(packet)
                 XCTAssertFalse(read.dropped)
                 return to + (read.kind == OCTGroupModerationStateKind.ask.rawValue ? " ask " : " state ") + "\(read.count)"
             }
-            let read = OCTGroupModeration.readEntries(packet)
+            let read = ModerationClasses.rules.readEntries(packet)
             XCTAssertFalse(read.dropped)
             return to + " entries \(read.entries.count)" + (read.change ? " change" : "") + (read.last ? " last" : "")
         }
 
         var entries: [OCTGroupModerationEntry] {
-            return OCTGroupModeration.readEntries(packet).entries.compactMap { $0.entry }
+            return ModerationClasses.rules.readEntries(packet).entries.compactMap { $0.entry }
         }
     }
 
@@ -897,5 +897,31 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
 
     func moderationChanged(chatId: String) {
         changed.append(chatId)
+    }
+}
+
+/**
+ The classes of a group's moderation these tests make objects of and ask, as the runtime names them. objcTox is linked
+ into this test bundle as well as into the app, and the two copies do not mix (OwnCaptionOrderTests): Swift takes an
+ element of an array that comes from Objective-C for the copy the runtime names, and an entry the bundle's own copy made
+ stopped the host of the tests there ("NSArray element failed to match the Swift Array Element type", their first
+ hosted run, 24.12.2026). Made and asked by the class of its name, an object of these tests is of the copy the runtime
+ names, as are the objects of the classes GroupTestBed.appClass gives; a run outside the app has one copy alone.
+ */
+enum ModerationClasses {
+    static let rules: OCTGroupModeration.Type = named("OCTGroupModeration")
+    static let runtime: OCTGroupModerations.Type = named("OCTGroupModerations")
+    static let entry: OCTGroupModerationEntry.Type = named("OCTGroupModerationEntry")
+    static let store: OCTGroupModerationStore.Type = named("OCTGroupModerationStore")
+    static let action: OCTGroupModerationAction.Type = named("OCTGroupModerationAction")
+    static let asks: OCTGroupModerationAsks.Type = named("OCTGroupModerationAsks")
+    static let answerPace: OCTGroupModerationAnswerPace.Type = named("OCTGroupModerationAnswerPace")
+    static let sheetMessage: OCTGroupModerationSheetMessage.Type = named("OCTGroupModerationSheetMessage")
+
+    private static func named<T>(_ name: String) -> T {
+        guard let cls = NSClassFromString(name) else {
+            preconditionFailure("no class \(name)")
+        }
+        return unsafeBitCast(cls, to: T.self)
     }
 }

@@ -44,11 +44,11 @@ final class GroupModerationVectorTests: XCTestCase {
 
     func testTheConstantsAreTheContracts() throws {
         let c = try XCTUnwrap(try Self.vectors()["constants"] as? [String: Any])
-        let state = OCTGroupModeration.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 0,
-                                                   digest: OCTGroupModeration.digest([]))
+        let state = ModerationClasses.rules.statePacket(kind: OCTGroupModerationStateKind.state.rawValue, count: 0,
+                                                        digest: ModerationClasses.rules.digest([]))
         XCTAssertEqual(state.count, int(c["stateSize"]))
         XCTAssertEqual(OCTNewMemberHistory.upperHex(state.prefix(6)), c["magic"] as? String)
-        let entries = OCTGroupModeration.entriesPacket(flags: 0, entries: [])
+        let entries = ModerationClasses.rules.entriesPacket(flags: 0, entries: [])
         XCTAssertEqual(entries.count, int(c["headSize"]))
         XCTAssertEqual(OCTNewMemberHistory.upperHex(entries.prefix(6)), c["magic"] as? String)
         XCTAssertEqual(int(c["version"]), Int(kOCTGroupModerationVersion))
@@ -80,7 +80,7 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertEqual(int(states["state"]), OCTGroupModerationStateKind.state.rawValue)
         XCTAssertEqual(int(states["ask"]), OCTGroupModerationStateKind.ask.rawValue)
         XCTAssertEqual(c["digestLabel"] as? String, kOCTGroupModerationDigestLabel)
-        XCTAssertEqual(c["emptyDigest"] as? String, OCTNewMemberHistory.upperHex(OCTGroupModeration.digest([])))
+        XCTAssertEqual(c["emptyDigest"] as? String, OCTNewMemberHistory.upperHex(ModerationClasses.rules.digest([])))
         XCTAssertEqual(uint(c["clockSlackSeconds"]), kOCTGroupModerationClockSlackSeconds)
         XCTAssertEqual(int(c["limitRegisters"]), Int(kOCTGroupModerationLimitRegisters))
         XCTAssertEqual(int(c["limitDeletions"]), Int(kOCTGroupModerationLimitDeletions))
@@ -94,9 +94,9 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertEqual(Double(int(c["founderRemoveSeconds"])), kOCTGroupModerationFounderRemoveSeconds)
         XCTAssertEqual(Double(int(c["removeDelaySeconds"])), kOCTGroupModerationRemoveDelaySeconds)
         XCTAssertEqual(Double(int(c["removeJitterSeconds"])), kOCTGroupModerationRemoveJitterSeconds)
-        XCTAssertEqual(OCTNewMemberHistory.upperHex(OCTGroupModeration.proofPrefix), c["proofPrefix"] as? String)
+        XCTAssertEqual(OCTNewMemberHistory.upperHex(ModerationClasses.rules.proofPrefix), c["proofPrefix"] as? String)
         // Packet 162, the one the invitations and member proof use.
-        XCTAssertEqual(OCTGroupModeration.proofPrefix.first, kOCTGroupInviteMemberPacketId)
+        XCTAssertEqual(ModerationClasses.rules.proofPrefix.first, kOCTGroupInviteMemberPacketId)
         let whys = try XCTUnwrap(c["whys"] as? [String: Any])
         XCTAssertEqual(int(whys["word"]), OCTGroupModerationWhy.word.rawValue)
         XCTAssertEqual(int(whys["roleAsk"]), OCTGroupModerationWhy.roleAsk.rawValue)
@@ -113,7 +113,7 @@ final class GroupModerationVectorTests: XCTestCase {
         }
         XCTAssertEqual(roles.count, Self.roles.count)
         let results = try XCTUnwrap(c["results"] as? [String: String])
-        let names = OCTGroupModeration.resultNames
+        let names = ModerationClasses.rules.resultNames
         XCTAssertEqual(names.count, results.count)
         for (value, name) in names.enumerated() {
             XCTAssertEqual(results[String(format: "%02d", value)], name, "\(value)")
@@ -125,9 +125,9 @@ final class GroupModerationVectorTests: XCTestCase {
             XCTAssertEqual(names[OCTGroupModerationResult.tooMany.rawValue], "tooMany")
         }
         // The state of rule 24 goes 5 s at the least after a join, 11 at the most, whatever the draw.
-        XCTAssertEqual(OCTGroupModeration.stateDelayMs(drawMs: -3), 5_000)
-        XCTAssertEqual(OCTGroupModeration.stateDelayMs(drawMs: 3_250), 8_250)
-        XCTAssertEqual(OCTGroupModeration.stateDelayMs(drawMs: 40_000), 11_000)
+        XCTAssertEqual(ModerationClasses.rules.stateDelayMs(drawMs: -3), 5_000)
+        XCTAssertEqual(ModerationClasses.rules.stateDelayMs(drawMs: 3_250), 8_250)
+        XCTAssertEqual(ModerationClasses.rules.stateDelayMs(drawMs: 40_000), 11_000)
     }
 
     // MARK: - The packets
@@ -142,26 +142,26 @@ final class GroupModerationVectorTests: XCTestCase {
             let built: Data
             if id.hasPrefix("entries-") {
                 let entries = try strings(f["entries"]).map { try entry($0) }
-                built = OCTGroupModeration.entriesPacket(flags: UInt8(int(f["flags"])), entries: entries)
-                XCTAssertTrue(OCTGroupModeration.isModerationPacket(built), id)
-                try assertEntries(id, expect, OCTGroupModeration.readEntries(built))
+                built = ModerationClasses.rules.entriesPacket(flags: UInt8(int(f["flags"])), entries: entries)
+                XCTAssertTrue(ModerationClasses.rules.isModerationPacket(built), id)
+                try assertEntries(id, expect, ModerationClasses.rules.readEntries(built))
             } else if id.hasPrefix("state-") || id.hasPrefix("ask-") {
-                built = OCTGroupModeration.statePacket(kind: int(f["kind"]), count: int(f["count"]), digest: try hex(f["digest"]))
-                XCTAssertTrue(OCTGroupModeration.isModerationPacket(built), id)
-                assertState(id, expect, OCTGroupModeration.readState(built))
+                built = ModerationClasses.rules.statePacket(kind: int(f["kind"]), count: int(f["count"]), digest: try hex(f["digest"]))
+                XCTAssertTrue(ModerationClasses.rules.isModerationPacket(built), id)
+                assertState(id, expect, ModerationClasses.rules.readState(built))
             } else if id.hasPrefix("word-") {
-                built = OCTGroupModeration.wordPacket(chatId: try hex(f["chatId"]), admin: UInt8(int(f["admin"])))
-                XCTAssertTrue(OCTGroupModeration.isFounderPacket(built), id)
-                try assertProof(id, expect, OCTGroupModeration.readProof(built))
+                built = ModerationClasses.rules.wordPacket(chatId: try hex(f["chatId"]), admin: UInt8(int(f["admin"])))
+                XCTAssertTrue(ModerationClasses.rules.isFounderPacket(built), id)
+                try assertProof(id, expect, ModerationClasses.rules.readProof(built))
             } else if id.hasPrefix("role-ask-") {
-                built = OCTGroupModeration.roleAskPacket(chatId: try hex(f["chatId"]), member: try hex(f["member"]),
-                                                         role: UInt8(int(f["role"])), nonce: UInt32(uint(f["nonce"])))
-                XCTAssertTrue(OCTGroupModeration.isFounderPacket(built), id)
-                try assertProof(id, expect, OCTGroupModeration.readProof(built))
+                built = ModerationClasses.rules.roleAskPacket(chatId: try hex(f["chatId"]), member: try hex(f["member"]),
+                                                              role: UInt8(int(f["role"])), nonce: UInt32(uint(f["nonce"])))
+                XCTAssertTrue(ModerationClasses.rules.isFounderPacket(built), id)
+                try assertProof(id, expect, ModerationClasses.rules.readProof(built))
             } else if id.hasPrefix("result-") {
-                built = OCTGroupModeration.resultPacket(nonce: UInt32(uint(f["nonce"])), result: UInt8(int(f["result"])))
-                XCTAssertTrue(OCTGroupModeration.isFounderPacket(built), id)
-                try assertProof(id, expect, OCTGroupModeration.readProof(built))
+                built = ModerationClasses.rules.resultPacket(nonce: UInt32(uint(f["nonce"])), result: UInt8(int(f["result"])))
+                XCTAssertTrue(ModerationClasses.rules.isFounderPacket(built), id)
+                try assertProof(id, expect, ModerationClasses.rules.readProof(built))
             } else {
                 XCTFail("\(id): no such packet")
                 continue
@@ -180,7 +180,7 @@ final class GroupModerationVectorTests: XCTestCase {
             let expect = c["read"] as? [String: Any]
             let reason = c["reason"] as? String
             if id.hasPrefix("entries-") || id.hasPrefix("entry-") {
-                let read = OCTGroupModeration.readEntries(data)
+                let read = ModerationClasses.rules.readEntries(data)
                 if let expect = expect {
                     try assertEntries(id, expect, read)
                 } else {
@@ -189,7 +189,7 @@ final class GroupModerationVectorTests: XCTestCase {
                     XCTAssertTrue(read.entries.isEmpty, id)
                 }
             } else if id.hasPrefix("state-") {
-                let read = OCTGroupModeration.readState(data)
+                let read = ModerationClasses.rules.readState(data)
                 if let expect = expect {
                     assertState(id, expect, read)
                 } else {
@@ -198,7 +198,7 @@ final class GroupModerationVectorTests: XCTestCase {
                     XCTAssertNil(read.digest, id)
                 }
             } else {
-                let read = OCTGroupModeration.readProof(data)
+                let read = ModerationClasses.rules.readProof(data)
                 if let expect = expect {
                     try assertProof(id, expect, read)
                 } else {
@@ -223,9 +223,9 @@ final class GroupModerationVectorTests: XCTestCase {
             let store = try self.store(c["held"])
             let before = store.count
             let raw = try hex(c["hex"])
-            let out = OCTGroupModeration.take(senderRole: role(c["senderRole"]), senderKey: c["senderKey"] as? String,
-                                              targetRole: role(c["targetRole"]), data: raw, offset: 0, now: uint(c["now"]),
-                                              store: store)
+            let out = ModerationClasses.rules.take(senderRole: role(c["senderRole"]), senderKey: c["senderKey"] as? String,
+                                                   targetRole: role(c["targetRole"]), data: raw, offset: 0, now: uint(c["now"]),
+                                                   store: store)
             XCTAssertEqual(out.outcome, expect["outcome"] as? String, id)
             XCTAssertEqual(out.reason, expect["reason"] as? String, id)
             XCTAssertEqual(out.gone?.hex, expect["gone"] as? String, id)
@@ -250,7 +250,7 @@ final class GroupModerationVectorTests: XCTestCase {
             let outcomes = try XCTUnwrap(expect["outcomes"] as? [[String]], id)
             XCTAssertEqual(orders.count, outcomes.count, id)
             for (o, order) in orders.enumerated() where o < outcomes.count {
-                let store = OCTGroupModerationStore()
+                let store = ModerationClasses.store.init()
                 var got: [String] = []
                 for raw in order {
                     got.append(store.offer(try entry(raw)).outcome)
@@ -270,7 +270,7 @@ final class GroupModerationVectorTests: XCTestCase {
             let id = try XCTUnwrap(c["id"] as? String)
             let kind = try XCTUnwrap(Self.kinds[c["kind"] as? String ?? ""], id)
             let heldAt: UInt64 = c["heldAt"] is NSNumber ? uint(c["heldAt"]) : 0
-            XCTAssertEqual(OCTGroupModeration.writeAt(kind: kind, heldAt: heldAt, now: uint(c["now"])), uint(c["expect"]), id)
+            XCTAssertEqual(ModerationClasses.rules.writeAt(kind: kind, heldAt: heldAt, now: uint(c["now"])), uint(c["expect"]), id)
         }
     }
 
@@ -288,7 +288,7 @@ final class GroupModerationVectorTests: XCTestCase {
                 preimage += one.hex
             }
             XCTAssertEqual(preimage, expect["preimage"] as? String, id)
-            XCTAssertEqual(OCTGroupModeration.digest(store.entries.reversed()), store.digest, id)
+            XCTAssertEqual(ModerationClasses.rules.digest(store.entries.reversed()), store.digest, id)
         }
     }
 
@@ -298,15 +298,15 @@ final class GroupModerationVectorTests: XCTestCase {
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
             let expect = try XCTUnwrap(c["expect"] as? [String: Any], id)
-            let store = OCTGroupModerationStore()
+            let store = ModerationClasses.store.init()
             for spec in try XCTUnwrap(c["fill"] as? [[String: Any]], id) {
                 let kind = try XCTUnwrap(OCTGroupModerationKind(rawValue: int(spec["kind"])), id)
                 for index in stride(from: 1, through: int(spec["count"]), by: 1) {
                     let at = uint(spec["atFrom"]) &+ uint(spec["atStep"]) &* UInt64(index)
                     let one = kind == .deletion
-                        ? OCTGroupModerationEntry.deletionOfText(key: fillKey(index), at: at, textId: UInt32(index))
-                        : OCTGroupModerationEntry(kind: kind, key: fillKey(index), at: at, anchorKind: .none,
-                                                  anchor: Data(count: Int(kOCTGroupModerationKeyLength)))
+                        ? ModerationClasses.entry.deletionOfText(key: fillKey(index), at: at, textId: UInt32(index))
+                        : ModerationClasses.entry.init(kind: kind, key: fillKey(index), at: at, anchorKind: .none,
+                                                       anchor: Data(count: Int(kOCTGroupModerationKeyLength)))
                     XCTAssertTrue(store.offer(one).taken, "\(id) fill \(index)")
                 }
             }
@@ -332,8 +332,8 @@ final class GroupModerationVectorTests: XCTestCase {
             let id = try XCTUnwrap(c["id"] as? String)
             var taken: [Int] = []
             for m in try XCTUnwrap(c["messages"] as? [[String: Any]], id) {
-                if OCTGroupModeration.purgeTakes(key: c["key"] as? String ?? "", at: uint(c["at"]), moment: bool(c["moment"]),
-                                                 author: m["author"] as? String ?? "", time: uint(m["time"])) {
+                if ModerationClasses.rules.purgeTakes(key: c["key"] as? String ?? "", at: uint(c["at"]), moment: bool(c["moment"]),
+                                                      author: m["author"] as? String ?? "", time: uint(m["time"])) {
                     taken.append(int(m["id"]))
                 }
             }
@@ -354,10 +354,10 @@ final class GroupModerationVectorTests: XCTestCase {
                 anchor = try hex(m["anchor"])
             }
             let held = try store(c["held"])
-            let admit = OCTGroupModeration.admits(store: held, author: m["author"] as? String ?? "",
-                                                  anchorKind: anchorKind, anchor: anchor, way: m["way"] as? String ?? "",
-                                                  what: m["what"] as? String ?? kOCTGroupModerationWhatMessage,
-                                                  time: uint(m["time"]), now: uint(c["now"]))
+            let admit = ModerationClasses.rules.admits(store: held, author: m["author"] as? String ?? "",
+                                                       anchorKind: anchorKind, anchor: anchor, way: m["way"] as? String ?? "",
+                                                       what: m["what"] as? String ?? kOCTGroupModerationWhatMessage,
+                                                       time: uint(m["time"]), now: uint(c["now"]))
             XCTAssertEqual(admit.admitted, bool(expect["admitted"]), id)
             XCTAssertEqual(admit.reason, expect["reason"] as? String, id)
         }
@@ -370,8 +370,8 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 7)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            XCTAssertEqual(OCTGroupModeration.sendsState(ourRole: role(c["ourRole"]), held: int(c["held"]),
-                                                         peerRole: role(c["peerRole"])),
+            XCTAssertEqual(ModerationClasses.rules.sendsState(ourRole: role(c["ourRole"]), held: int(c["held"]),
+                                                              peerRole: role(c["peerRole"])),
                            c["expect"] as? String == "state", id)
         }
     }
@@ -381,7 +381,7 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 8)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            let asks = OCTGroupModerationAsks()
+            let asks = ModerationClasses.asks.init()
             asks.joined()
             for state in try XCTUnwrap(c["states"] as? [[String]], id) where state.count == 3 {
                 asks.stateCame(peer: state[0], role: role(state[1]), state: state[2])
@@ -418,19 +418,19 @@ final class GroupModerationVectorTests: XCTestCase {
                 held = try strings(c["entries"]).map { try entry($0) }
             } else {
                 for index in stride(from: 1, through: int(c["held"]), by: 1) {
-                    held.append(OCTGroupModerationEntry.ban(key: fillKey(index), at: 1_766_361_600 - UInt64(index)))
+                    held.append(ModerationClasses.entry.ban(key: fillKey(index), at: 1_766_361_600 - UInt64(index)))
                 }
             }
             XCTAssertEqual(held.count, int(c["held"]), id)
-            let packets = OCTGroupModeration.answerPackets(held)
+            let packets = ModerationClasses.rules.answerPackets(held)
             // In the order of the bytes, whatever order the entries are given in.
-            XCTAssertEqual(OCTGroupModeration.answerPackets(held.reversed()), packets, id)
+            XCTAssertEqual(ModerationClasses.rules.answerPackets(held.reversed()), packets, id)
             let expect = try XCTUnwrap(c["expect"] as? [[String: Any]], id)
             XCTAssertEqual(packets.count, expect.count, id)
             let hexes = c["hex"] as? [String]
             var sent: [OCTGroupModerationEntry] = []
             for (i, packet) in packets.enumerated() where i < expect.count {
-                let read = OCTGroupModeration.readEntries(packet)
+                let read = ModerationClasses.rules.readEntries(packet)
                 XCTAssertFalse(read.dropped, "\(id) #\(i)")
                 XCTAssertEqual(read.entries.count, int(expect[i]["n"]), "\(id) #\(i)")
                 XCTAssertEqual(packet.count > 8 ? Int(packet[8]) : -1, int(expect[i]["flags"]), "\(id) #\(i)")
@@ -448,7 +448,7 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 8)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            let pace = OCTGroupModerationAnswerPace(communityFounder: bool(c["communityFounder"]))
+            let pace = ModerationClasses.answerPace.init(communityFounder: bool(c["communityFounder"]))
             var got: [Bool] = []
             for ask in try XCTUnwrap(c["asks"] as? [[Any]], id) where ask.count == 3 {
                 got.append(pace.answer(ourRole: role(c["ourRole"]), peer: ask[0] as? String ?? "",
@@ -463,8 +463,8 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 7)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            let out = OCTGroupModeration.banJoin(ourRole: role(c["ourRole"]), banned: bool(c["banned"]),
-                                                 peerRole: role(c["peerRole"]))
+            let out = ModerationClasses.rules.banJoin(ourRole: role(c["ourRole"]), banned: bool(c["banned"]),
+                                                      peerRole: role(c["peerRole"]))
             guard let x = c["expect"] as? [String: Any] else {
                 XCTAssertNil(out, id)
                 continue
@@ -486,15 +486,15 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 10)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            let out = OCTGroupModeration.selfOutcome(ourKey: bool(c["ourKey"]), kick: c["event"] as? String == "kick",
-                                                     senderRole: role(c["senderRole"]), ourRole: role(c["ourRole"]),
-                                                     deleted: bool(c["deleted"]))
+            let out = ModerationClasses.rules.selfOutcome(ourKey: bool(c["ourKey"]), kick: c["event"] as? String == "kick",
+                                                          senderRole: role(c["senderRole"]), ourRole: role(c["ourRole"]),
+                                                          deleted: bool(c["deleted"]))
             let expect = try XCTUnwrap(c["expect"] as? [String: Any], id)
             XCTAssertEqual(out.leave, bool(expect["leave"]), id)
             XCTAssertEqual(out.line, expect["line"] as? String, id)
             XCTAssertEqual(out.joinAgain, expect["joinAgain"] as? String, id)
             XCTAssertEqual(out.byItself?.boolValue, (expect["byItself"] as? NSNumber)?.boolValue, id)
-            XCTAssertEqual(OCTGroupModeration.refusesJoin(line: out.line), out.line == kOCTGroupModerationLineBanned, id)
+            XCTAssertEqual(ModerationClasses.rules.refusesJoin(line: out.line), out.line == kOCTGroupModerationLineBanned, id)
         }
     }
 
@@ -508,15 +508,15 @@ final class GroupModerationVectorTests: XCTestCase {
             var messages: [OCTGroupModerationSheetMessage] = []
             for m in try XCTUnwrap(c["messages"] as? [[String: Any]], id) {
                 if m["author"] as? String == "us" {
-                    messages.append(OCTGroupModerationSheetMessage.ours(named: bool(m["named"])))
+                    messages.append(ModerationClasses.sheetMessage.ours(named: bool(m["named"])))
                 } else {
-                    messages.append(OCTGroupModerationSheetMessage(author: m["author"] as? String, role: role(m["role"]),
-                                                                   listed: bool(m["listed"]), named: bool(m["named"]),
-                                                                   isPrivate: bool(m["private"])))
+                    messages.append(ModerationClasses.sheetMessage.init(author: m["author"] as? String, role: role(m["role"]),
+                                                                        listed: bool(m["listed"]), named: bool(m["named"]),
+                                                                        isPrivate: bool(m["private"])))
                 }
             }
-            let sheet = OCTGroupModeration.sheet(connected: bool(c["connected"]), ourRole: role(c["ourRole"]),
-                                                 messages: messages)
+            let sheet = ModerationClasses.rules.sheet(connected: bool(c["connected"]), ourRole: role(c["ourRole"]),
+                                                      messages: messages)
             if let question = c["expect"] as? String {
                 XCTAssertEqual(question, "question", id)
                 XCTAssertNil(sheet, id)
@@ -537,9 +537,9 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 12)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            XCTAssertEqual(OCTGroupModeration.menu(isSelf: bool(c["self"]), banned: bool(c["banned"]),
-                                                   connected: bool(c["connected"]), keyKnown: bool(c["keyKnown"]),
-                                                   ourRole: role(c["ourRole"]), targetRole: role(c["targetRole"])),
+            XCTAssertEqual(ModerationClasses.rules.menu(isSelf: bool(c["self"]), banned: bool(c["banned"]),
+                                                        connected: bool(c["connected"]), keyKnown: bool(c["keyKnown"]),
+                                                        ourRole: role(c["ourRole"]), targetRole: role(c["targetRole"])),
                            c["expect"] as? String, id)
         }
     }
@@ -549,7 +549,7 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 5)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            XCTAssertEqual(OCTGroupModeration.banListRow(ourRole: role(c["ourRole"]), banned: int(c["banned"])),
+            XCTAssertEqual(ModerationClasses.rules.banListRow(ourRole: role(c["ourRole"]), banned: int(c["banned"])),
                            c["expect"] is NSNumber ? int(c["expect"]) : 0, id)
         }
     }
@@ -568,9 +568,9 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, 12)
         for c in cases {
             let id = try XCTUnwrap(c["id"] as? String)
-            XCTAssertEqual(OCTGroupModeration.founderItem(admin: int(c["admin"]) == 1, checked: c["proof"] as? String == "yes",
-                                                          ourRole: role(c["ourRole"]), isSelf: bool(c["self"]),
-                                                          listed: bool(c["listed"]), targetRole: role(c["targetRole"])),
+            XCTAssertEqual(ModerationClasses.rules.founderItem(admin: int(c["admin"]) == 1, checked: c["proof"] as? String == "yes",
+                                                               ourRole: role(c["ourRole"]), isSelf: bool(c["self"]),
+                                                               listed: bool(c["listed"]), targetRole: role(c["targetRole"])),
                            c["expect"] as? String, id)
         }
     }
@@ -655,13 +655,13 @@ final class GroupModerationVectorTests: XCTestCase {
     }
 
     private func entry(_ raw: String) throws -> OCTGroupModerationEntry {
-        let read = OCTGroupModeration.readEntry(try hex(raw), offset: 0)
+        let read = ModerationClasses.rules.readEntry(try hex(raw), offset: 0)
         return try XCTUnwrap(read.entry, "\(raw.prefix(16)) is not an entry: \(read.reason ?? "")")
     }
 
     /// A store that holds these entries, each taken.
     private func store(_ held: Any?) throws -> OCTGroupModerationStore {
-        let store = OCTGroupModerationStore()
+        let store = ModerationClasses.store.init()
         guard let held = held, !(held is NSNull) else {
             return store
         }

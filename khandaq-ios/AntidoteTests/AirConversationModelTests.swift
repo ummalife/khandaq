@@ -1417,6 +1417,14 @@ extension GroupScreenTesting {
     func storeNewestQuietly(_ screen: ChatGroupController, _ text: String, at date: TimeInterval, in chat: OCTChat,
                             _ realmManager: OCTRealmManager, peer: Int32 = 0, messageId: OCTToxMessageId = 0,
                             notice: Bool = false) throws {
+        try writeQuietly(screen, realmManager) {
+            _ = try store(text, at: date, in: chat, realmManager, peer: peer, notice: notice, messageId: messageId)
+        }
+    }
+
+    /// KHANDAQ (task 48 D1): `body` in one write of the profile, the screen's token left out of its notifications.
+    func writeQuietly(_ screen: ChatGroupController, _ realmManager: OCTRealmManager,
+                      _ body: () throws -> Void) throws {
         // The token is the screen's own (fileprivate there); the test only hands it to Realm.
         let field = try XCTUnwrap(Mirror(reflecting: screen).children.first { $0.label == "messagesToken" }?.value,
                                   "the screen has no token of its messages")
@@ -1425,7 +1433,7 @@ extension GroupScreenTesting {
         let realm: RLMRealm = realmManager.realm
         realm.beginWriteTransaction()
         do {
-            _ = try store(text, at: date, in: chat, realmManager, peer: peer, notice: notice, messageId: messageId)
+            try body()
             try realm.commitWriteTransactionWithoutNotifying([unsafeBitCast(token, to: RLMNotificationToken.self)])
         }
         catch {
@@ -8305,7 +8313,58 @@ final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// Your own text that waits to go out, written as objcTox writes one (addGroupPendingMessageWithText): its row,
+    /// then its chat's last message, a write each. By the frame after it at the latest your text is on the log and the
+    /// log down to it, with motion reduced as well: the log goes down at once and stays there (scrollToNewestRow).
+    func testYourOwnTextThatWaitsToGoOutComesDownByTheNextFrame() throws {
+        let (chat, realmManager, screen) = try groupWithLines(40)
+        let table = try XCTUnwrap(screen.tableView)
+        // The log goes down at once, as with motion reduced (UITableView.scrollToNewestRow): the frame it goes at is
+        // the one that puts your text on it.
+        UIView.setAnimationsEnabled(false)
+        let newestLine = try XCTUnwrap(screen.messages.object(at: 0))
+        try writeQuietly(screen, realmManager) {
+            chat.lastMessage = newestLine
+        }
+        // Up the log, away from the newest message (the log is upside down: older is further down its content).
+        table.setContentOffset(CGPoint(x: 0, y: table.contentSize.height / 2), animated: false)
+        table.layoutIfNeeded()
+        XCTAssertFalse(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+        let rows = table.numberOfRows(inSection: 0)
+        let applied = screen.logApplications
+
+        var text: OCTMessageAbstract?
+        try writeQuietly(screen, realmManager) {
+            let row = try store("On my way", at: lastRead - 1, in: chat, realmManager)
+            row.messageText?.isDelivered = false
+            row.groupPendingSend = true
+            text = row
+        }
+        screen.handleMessagesChange(.update(screen.messages, deletions: [], insertions: [0], modifications: []))
+        let pending = try XCTUnwrap(text)
+        try writeQuietly(screen, realmManager) {
+            chat.lastMessage = pending
+            chat.lastActivityDateInterval = pending.dateInterval
+        }
+        XCTAssertTrue(pending.isOutgoing(), "the text is not yours")
+
+        waitOnTheState("your text never went on the screen") { screen.logApplications > applied }
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), rows + 1, "your text is not on the log")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.uniqueIdentifier, pending.uniqueIdentifier)
+        XCTAssertFalse(newBelow(of: screen).contains(pending.uniqueIdentifier), "your text is new below")
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false,
+                      "the log did not come down to your text by the frame after it")
+        XCTAssertEqual(table.contentOffset.y, -table.adjustedContentInset.top, accuracy: 0.5,
+                       "the log stopped short of your text")
+    }
+
     // MARK: - The group
+
+    /// The messages of others new below on the screen (fileprivate there), read as the token is (writeQuietly).
+    private func newBelow(of screen: ChatGroupController) -> Set<String> {
+        return Mirror(reflecting: screen).children.first { $0.label == "newBelow" }?.value as? Set<String> ?? []
+    }
 
     /// A group of `lines` lines on the screen, read to its end.
     private func groupWithLines(_ lines: Int) throws -> (OCTChat, OCTRealmManager, ChatGroupController) {

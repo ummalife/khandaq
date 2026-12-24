@@ -1,0 +1,238 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34; task 48), over the sources of the app and of its
+/// objcTox: every add of a row of a group puts its place in the write that adds it (OCTForumTopicPlaces placeRow), with
+/// nothing that decides the place set after it; no statement but that one sets the place of a row, so nothing moves a
+/// row to another topic; a change of a row keeps its times, a row deleted takes them and a history cleared or a group
+/// gone takes the times of its rows; a profile reads its groups with topics as it opens, before a row of it is stored; a
+/// profile restored from a backup places each row as it writes it; and the app gives the rules of its chat at launch,
+/// before a profile opens. ForumTopicPlacesTests and ForumTopicStoreTests hold what each does.
+final class ForumTopicWiringTests: XCTestCase {
+    private static let realmManager = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
+    private static let places = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTForumTopicPlaces.m"
+
+    /// The adds of a row that go through the write of the realm manager that places a row (addPlacedMessage:inChat:).
+    private static let placedAdds = [
+        "addGroupPendingMessageWithText:type:chat:",
+        "addGroupSystemMessageWithText:payload:inChat:",
+        "addAutoDeleteLineWithText:payload:inChat:",
+        "addGroupPrivateMessageWithText:type:chat:peerId:peerName:counterpartyId:counterpartyPubkey:messageId:isOutgoing:",
+        "addGroupMessageWithFileName:fileSize:filePath:fileType:chat:peerId:fileUTI:groupMsgIdHashHex:groupTransferProgress:",
+        "addGroupSyncedMessageWithText:type:chat:peerId:peerName:senderPubkeyHex:messageId:dateInterval:relayerPubkeyHex:",
+        "addGroupOwnRelayedMessageWithText:type:chat:authorPubkeyHex:messageId:dateInterval:",
+        "addGroupSyncedMessageWithFileName:fileSize:filePath:fileType:chat:peerId:peerName:senderPubkeyHex:fileUTI:"
+            + "groupMsgIdHashHex:dateInterval:relayerPubkeyHex:fileBlock:",
+    ]
+    private static let placedAdd = "[self addPlacedMessage:messageAbstract inChat:chat];"
+    /// What decides where a row stands, set on the row of an add.
+    private static let decides = "messageAbstract\\.(messageText|messageFile|groupPrivateMessage|groupSystemMessage"
+        + "|groupHistorySync|groupSenderPeerId|groupPrivatePeerPubkey|chatUniqueIdentifier|dateInterval|sortTimestamp"
+        + "|tssent|tsrcvd)\\s*=[^=]"
+
+    func testEveryAddOfARowOfAGroupPutsItsPlaceInTheWriteThatAddsIt() throws {
+        let source = try Self.source(Self.realmManager)
+        let methods = Self.methods(of: source)
+        for selector in Self.placedAdds {
+            let body = try XCTUnwrap(methods[selector], selector)
+            let parts = body.components(separatedBy: Self.placedAdd)
+            XCTAssertEqual(parts.count, 2, "\(selector) adds its row placed, once")
+            XCTAssertFalse(body.contains("addObject:messageAbstract"), "\(selector) adds no row unplaced")
+            if let after = parts.last, parts.count == 2 {
+                XCTAssertNil(after.range(of: Self.decides, options: .regularExpression),
+                             "\(selector) sets what decides the place after it")
+            }
+        }
+        // A member's text that came live and ours as toxcore takes it: in their own write, with the chat's last message.
+        let live = try XCTUnwrap(methods["addGroupMessageWithText:type:chat:peerId:peerName:messageId:authorKeyHex:"])
+        try Self.assertInOrder(live, ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
+                                      "[OCTForumTopicPlaces placeRow:messageAbstract inChat:chat realm:self.realm];",
+                                      "[self.realm addObject:messageAbstract];", "[self.realm commitWriteTransaction];"])
+        let placedThere = try XCTUnwrap(live.components(separatedBy: "realm:self.realm];").last?
+            .components(separatedBy: "[self.realm addObject:messageAbstract];").first)
+        XCTAssertEqual(placedThere.trimmingCharacters(in: .whitespacesAndNewlines), "", "nothing between the two")
+        // The write that places a row: its place, then the row.
+        let helper = try XCTUnwrap(methods["addPlacedMessage:inChat:"])
+        try Self.assertInOrder(helper, ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
+                                        "[OCTForumTopicPlaces placeRow:message inChat:chat realm:self.realm];",
+                                        "[self.realm addObject:message];", "[self.realm commitWriteTransaction];"])
+        // Each add of a row of a chat: the eight through that write, the live text in its own, the rows of a person
+        // (addMessageAbstractWithChat:...) as before.
+        XCTAssertEqual(Self.count(Self.placedAdd, in: source), Self.placedAdds.count)
+        XCTAssertEqual(Self.count("[OCTForumTopicPlaces placeRow:", in: source), 2)
+        XCTAssertEqual(Self.count("[self addObject:messageAbstract]", in: source), 1)
+        let person = try XCTUnwrap(methods["addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:tssent:"
+                                           + "tsrcvd:sentDateInterval:"])
+        XCTAssertTrue(person.contains("[self addObject:messageAbstract]"))
+        // No row of a message is made anywhere else in objcTox.
+        for file in try Self.files(in: "local_pod_repo/objcTox/Classes", ending: ".m") where !file.hasSuffix("OCTRealmManager.m") {
+            XCTAssertFalse(try Self.source(file).contains("[OCTMessageAbstract new]"), file)
+        }
+    }
+
+    /// Rule 34: a row's place is put once, as it is stored; no statement of the app or of objcTox sets it again.
+    func testNothingMovesARowToAnotherTopic() throws {
+        var found: [String] = []
+        let files = try Self.files(in: "local_pod_repo/objcTox/Classes", ending: ".m") + Self.files(in: "Antidote", ending: ".swift")
+        XCTAssertGreaterThan(files.count, 300)
+        for file in files {
+            let text = try Self.source(file)
+            var from = text.startIndex
+            while let one = text.range(of: "(\\.forumTopic\\s*=[^=]|setForumTopic:)", options: .regularExpression,
+                                       range: from..<text.endIndex) {
+                found.append(file)
+                from = one.upperBound
+            }
+        }
+        XCTAssertEqual(found, [Self.places], "only where a row is placed")
+    }
+
+    /// The times kept of the rows of a group with topics: a change of a row keeps them (a member's file is dated by its
+    /// offer after it is stored), a row deleted takes them, a history cleared takes those of its rows and a group gone
+    /// its label too, each in the write that does it.
+    func testTheTimesKeptFollowEveryChangeOfTheRows() throws {
+        let methods = Self.methods(of: try Self.source(Self.realmManager))
+        let update = try XCTUnwrap(methods["updateObject:withBlock:"])
+        try Self.assertInOrder(update, ["if (object.isInvalidated) {", "[self.realm beginWriteTransaction];",
+                                        "updateBlock(object);",
+                                        "[OCTForumTopicPlaces keepTimesOfRow:(OCTMessageAbstract *)object realm:self.realm];",
+                                        "[self.realm commitWriteTransaction];"])
+        XCTAssertTrue(update.contains("[object isKindOfClass:[OCTMessageAbstract class]]"), "of a row alone")
+        let removed = try XCTUnwrap(methods["removeMessagesWithSubmessages:"])
+        try Self.assertInOrder(removed, ["[OCTForumTopicPlaces removeTimesOfMessages:messages realm:self.realm];",
+                                         "[self.realm deleteObjects:messages];"])
+        let cleared = try XCTUnwrap(methods["removeAllMessagesInChat:removeChat:"])
+        try Self.assertInOrder(cleared, ["[self.realm beginWriteTransaction];", "[self removeMessagesWithSubmessages:messages];",
+                                         "[OCTForumTopicPlaces forgetRowsOfChat:chat removingLabel:removeChat realm:self.realm];",
+                                         "[self.realm deleteObject:chat];", "[self.realm commitWriteTransaction];"])
+    }
+
+    /// Task 48: the groups with topics are read as a profile opens, before a row of it is stored.
+    func testAProfileReadsItsGroupsWithTopicsAsItOpens() throws {
+        let methods = Self.methods(of: try Self.source(Self.realmManager))
+        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
+        try Self.assertInOrder(open, ["[OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:nil];",
+                                      "[strongSelf createSettingsStorage];",
+                                      "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",
+                                      "[self convertAllCallsToMessages];"])
+        // Read there alone, once for each profile opened.
+        var reads = 0
+        for file in try Self.files(in: "local_pod_repo/objcTox/Classes", ending: ".m") + Self.files(in: "Antidote", ending: ".swift") {
+            reads += Self.count("[OCTForumTopicPlaces readGroupsWithTopicsInRealm:", in: try Self.source(file))
+            reads += Self.count("OCTForumTopicPlaces.readGroupsWithTopics(in:", in: try Self.source(file))
+        }
+        XCTAssertEqual(reads, 1)
+    }
+
+    /// A profile restored from a backup places each row of a group as it writes it, in the write that writes it.
+    func testARestoredProfilePlacesEachRowAsItWritesIt() throws {
+        let restore = try Self.source("Antidote/ProfileBackupRestore.swift")
+        try Self.assertInOrder(restore, ["let made = ProfileBackupRestore.messageObject(of: row, chat: chat, kind: chatKind",
+                                         "OCTForumTopicPlaces.place(made, in: chat, realm: realm)",
+                                         "realm.add(made)"])
+        XCTAssertEqual(Self.count("OCTForumTopicPlaces.place(", in: restore), 1)
+        XCTAssertEqual(Self.count("realm.add(made)", in: restore), 2, "the chat, then each row")
+    }
+
+    /// The rules of the chat that place a caption and a reply are the app's: it gives them at launch, before a window
+    /// or a profile, as it gives the reader of a push preview.
+    func testTheAppGivesTheRulesOfItsChatAtLaunch() throws {
+        let app = try Self.source("Antidote/AppDelegate.swift")
+        let launch = try XCTUnwrap(app.components(separatedBy: "didFinishLaunchingWithOptions launchOptions:").dropFirst().first)
+        try Self.assertInOrder(launch, ["OCTPushPreview.previewTextSanitizer =", "ForumTopicPlacer.install()",
+                                        "pendingLaunchOptions = launchOptions"])
+        let placer = try Self.source("Antidote/ForumTopicPlaces.swift")
+        let install = try XCTUnwrap(placer.components(separatedBy: "static func install() {").dropFirst().first?
+            .components(separatedBy: "\n    }\n").first)
+        XCTAssertTrue(install.contains("OCTForumTopicPlaces.placer = shared"), install)
+    }
+
+    // MARK: - Sources
+
+    /// A file of the app's sources (khandaq-ios/...).
+    private static func source(_ path: String) throws -> String {
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private static var root: URL {
+        return URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// The files under `directory` (of khandaq-ios) whose names end with `ending`, by their paths from khandaq-ios.
+    private static func files(in directory: String, ending: String) throws -> [String] {
+        let base = root.appendingPathComponent(directory)
+        guard let walk = FileManager.default.enumerator(atPath: base.path) else {
+            throw NSError(domain: "ForumTopicWiringTests", code: 1, userInfo: [NSLocalizedDescriptionKey: directory])
+        }
+        var found: [String] = []
+        for case let path as String in walk where path.hasSuffix(ending) {
+            found.append(directory + "/" + path)
+        }
+        return found.sorted()
+    }
+
+    /// The methods of an Objective-C implementation by their selectors: the lines of each body, between the line "{"
+    /// under its signature and the line "}" that closes it.
+    private static func methods(of source: String) -> [String: String] {
+        let lines = source.components(separatedBy: "\n")
+        var found: [String: String] = [:]
+        var index = 0
+        while index < lines.count {
+            guard lines[index].hasPrefix("- (") || lines[index].hasPrefix("+ (") else {
+                index += 1
+                continue
+            }
+            var signature = lines[index]
+            var open = index + 1
+            while open < lines.count, lines[open] != "{", !signature.hasSuffix(";") {
+                signature += "\n" + lines[open]
+                open += 1
+            }
+            guard open < lines.count, lines[open] == "{", !signature.hasSuffix(";") else {
+                index = open
+                continue
+            }
+            var close = open + 1
+            while close < lines.count, lines[close] != "}" {
+                close += 1
+            }
+            found[selector(of: signature)] = lines[(open + 1)..<min(close, lines.count)].joined(separator: "\n")
+            index = close + 1
+        }
+        return found
+    }
+
+    /// The selector of an Objective-C signature: its pieces, each with its colon; the name alone without arguments.
+    private static func selector(of signature: String) -> String {
+        var pieces: [String] = []
+        var from = signature.startIndex
+        while let piece = signature.range(of: "[A-Za-z_][A-Za-z0-9_]*:\\s*\\(", options: .regularExpression,
+                                          range: from..<signature.endIndex) {
+            let name = signature[piece].prefix { $0 != ":" }
+            pieces.append(String(name) + ":")
+            from = piece.upperBound
+        }
+        if pieces.isEmpty, let close = signature.firstIndex(of: ")") {
+            return String(signature[signature.index(after: close)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return pieces.joined()
+    }
+
+    private static func count(_ needle: String, in text: String) -> Int {
+        return text.components(separatedBy: needle).count - 1
+    }
+
+    /// `parts` are in `text`, each once more after the one before it.
+    private static func assertInOrder(_ text: String, _ parts: [String], file: StaticString = #filePath,
+                                      line: UInt = #line) throws {
+        var from = text.startIndex
+        for part in parts {
+            let found = try XCTUnwrap(text.range(of: part, range: from..<text.endIndex), "\(part) after the one before",
+                                      file: file, line: line)
+            from = found.upperBound
+        }
+    }
+}

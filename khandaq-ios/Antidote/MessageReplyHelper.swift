@@ -75,6 +75,13 @@ enum MessageReplyHelper {
     }
 
     static func parse(_ rawText: String?) -> ParsedMessage {
+        return parseAfterBlock(rawText)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.11): a text as `parse` reads it once the block of its topic is
+    /// gone: the head of a reply, a legacy quote, else its readable body. A whole text is read here as every build before
+    /// topics reads it (tools/topics/topic_vectors.json, oldView).
+    static func parseAfterBlock(_ rawText: String?) -> ParsedMessage {
         var parsed = ParsedMessage()
         guard let rawText = rawText, !rawText.isEmpty else {
             return parsed

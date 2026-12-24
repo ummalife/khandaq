@@ -179,6 +179,20 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
 @property (nullable) NSString *earlierVersionsJSON;
 
 /**
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34; schema 58): where a row of a group stands, put once
+ * as it is stored (OCTForumTopicPlaces): the id of its topic, 16 small hex digits; nil for General, for a private message
+ * and for every row of another chat. Nothing sets it again: the id is the topic, and nothing moves between topics. A row
+ * stored before schema 58 stands in General, as it stood.
+ */
+@property (nullable) NSString *forumTopic;
+
+/**
+ * KHANDAQ (GRP-16, rule 9; schema 58): an event of a topic that this device took into the topics it holds. NO on every
+ * other row, and on every row stored before schema 58.
+ */
+@property BOOL forumTopicTaken;
+
+/**
  * Message has one of the following properties.
  */
 @property (nullable) OCTMessageText *messageText;

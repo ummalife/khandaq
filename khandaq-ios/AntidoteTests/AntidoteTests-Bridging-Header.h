@@ -1741,3 +1741,65 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // pre-image by a key of the reference (OCTNgcHistSig.h, Foundation only). objcTox is unchanged by these declarations.
 #import <objcTox/OCTGroupWholeMap.h>
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcHistSig.h"
+
+// 24.12.2026 (GRP-16, docs/DESIGN-group-topics.md 12.2 and 12.8): the rules of the topics of a group, where a row of a
+// group stands as it is stored and the times kept of the rows of a group with topics, from their own headers, which the
+// ForumTopic tests run; and the adds of a row of a group the declarations above leave out (ForumTopicStoreTests).
+// objcTox is unchanged by these declarations.
+#import <objcTox/OCTForumTopicRules.h>
+#import <objcTox/OCTForumTopicPlaces.h>
+#import <objcTox/OCTForumTopicDated.h>
+@interface OCTRealmManager (ForumTopics)
+- (nonnull OCTMessageAbstract *)addGroupMessageWithText:(nonnull NSString *)text
+                                                   type:(OCTToxMessageType)type
+                                                   chat:(nonnull OCTChat *)chat
+                                                 peerId:(uint32_t)peerId
+                                               peerName:(nullable NSString *)peerName
+                                              messageId:(OCTToxMessageId)messageId
+                                           authorKeyHex:(nullable NSString *)authorKeyHex;
+- (nonnull OCTMessageAbstract *)addGroupSyncedMessageWithText:(nonnull NSString *)text
+                                                         type:(OCTToxMessageType)type
+                                                         chat:(nonnull OCTChat *)chat
+                                                       peerId:(uint32_t)peerId
+                                                     peerName:(nullable NSString *)peerName
+                                              senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                                    messageId:(OCTToxMessageId)messageId
+                                                 dateInterval:(NSTimeInterval)dateInterval
+                                             relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex;
+- (nonnull OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(nonnull NSString *)fileName
+                                                         fileSize:(uint64_t)fileSize
+                                                         filePath:(nonnull NSString *)filePath
+                                                         fileType:(OCTMessageFileType)fileType
+                                                             chat:(nonnull OCTChat *)chat
+                                                           peerId:(uint32_t)peerId
+                                                         peerName:(nullable NSString *)peerName
+                                                  senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                                          fileUTI:(nullable NSString *)fileUTI
+                                               groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                                                     dateInterval:(NSTimeInterval)dateInterval
+                                                 relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex;
+- (nonnull OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(nonnull NSString *)fileName
+                                                         fileSize:(uint64_t)fileSize
+                                                         filePath:(nonnull NSString *)filePath
+                                                         fileType:(OCTMessageFileType)fileType
+                                                             chat:(nonnull OCTChat *)chat
+                                                           peerId:(uint32_t)peerId
+                                                         peerName:(nullable NSString *)peerName
+                                                  senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                                          fileUTI:(nullable NSString *)fileUTI
+                                               groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                                                     dateInterval:(NSTimeInterval)dateInterval
+                                                 relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex
+                                                        fileBlock:(nullable void (^)(OCTMessageFile *_Nonnull file))fileBlock
+    NS_SWIFT_NAME(addGroupSyncedMessage(withFileName:fileSize:filePath:fileType:chat:peerId:peerName:senderPubkeyHex:fileUTI:groupMsgIdHashHex:dateInterval:relayerPubkeyHex:fileBlock:));
+- (nonnull OCTMessageAbstract *)addGroupOwnRelayedMessageWithText:(nonnull NSString *)text
+                                                             type:(OCTToxMessageType)type
+                                                             chat:(nonnull OCTChat *)chat
+                                                  authorPubkeyHex:(nonnull NSString *)authorPubkeyHex
+                                                        messageId:(OCTToxMessageId)messageId
+                                                     dateInterval:(NSTimeInterval)dateInterval;
+- (nullable OCTMessageAbstract *)addGroupSystemMessageWithText:(nonnull NSString *)text inChat:(nonnull OCTChat *)chat;
+- (nonnull OCTMessageAbstract *)addAutoDeleteLineWithText:(nonnull NSString *)text
+                                                  payload:(nonnull NSString *)payload
+                                                   inChat:(nonnull OCTChat *)chat;
+@end

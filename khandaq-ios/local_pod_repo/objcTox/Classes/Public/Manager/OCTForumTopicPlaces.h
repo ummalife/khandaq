@@ -1,0 +1,117 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+#import <Foundation/Foundation.h>
+
+@class OCTChat;
+@class OCTMessageAbstract;
+@class RLMRealm;
+
+NS_ASSUME_NONNULL_BEGIN
+
+/**
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): where a message of a group stands, put on its row
+ * once, in the write that stores it (each add of a row of a group in OCTRealmManager, and a profile's backup restored),
+ * into OCTMessageAbstract.forumTopic: the id of its topic, nil for General and for a private message. Nothing moves a row
+ * after: an edit, a reaction and a deletion change the row they name and not its place, and a file, a caption or a
+ * quoted message that comes later leaves the rows stored before it where they are. The same rules as Android's
+ * ForumTopicPlaces.java:
+ * - a file: in the topic of its id (OCTForumTopicRules fileTopicOfId:inGroup:);
+ * - the caption of a photo or an album, the line of a forwarded file: where its file stands, as the row of the file keeps
+ *   it, the file as the chat draws them together, among the latest rows of the group (kOCTForumTopicLatestRows: they
+ *   come within 5 s of it). A file stored before the topics stands in General, whatever its id names, and so do its
+ *   caption and its line, with it. An event is the caption and the line of no file;
+ * - an event: in the topic that it names;
+ * - a reply: where the message that it quotes stands, when it is here, as the quote over the reply finds it; else as a
+ *   text;
+ * - a text: in the topic of its block, else in General.
+ *
+ * What a group without topics pays (task 48): a group this device knows to have topics carries a label among the
+ * profile's values (OCTNgcKeyValue kOCTForumTopicLabelPrefix and its chat id), put there by the first row of it that
+ * carries a topic of its own (a block, an event, the id of a file of a topic) and read as a profile opens. A row of any
+ * other group that carries none stands in General with nothing of the profile read: the message it quotes and the file
+ * of its caption are rows of its group, which stand in General.
+ *
+ * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed),
+ * never through the rows of the group: those of a group with topics are kept in the write of each row, the rows stored
+ * before its label once, as the label is put.
+ */
+
+/// What the chat draws, which the app knows. Called in the write that stores the row, on the queue of the realm manager:
+/// it reads nothing of the profile through objcTox, whose every read waits for that queue.
+@protocol OCTForumTopicPlacer <NSObject>
+
+/// The file among `latest` (the latest rows of the group of `text`, the latest first) whose caption or line `text` is, as
+/// the chat draws them together; nil for none.
+- (nullable OCTMessageAbstract *)fileOfText:(OCTMessageAbstract *)text
+                                amongLatest:(NSArray<OCTMessageAbstract *> *)latest NS_SWIFT_NAME(file(ofText:amongLatest:));
+
+/// The time in ms that the head of the reply `text` names; 0 for a text that is no reply or names no time.
+- (int64_t)quotedTimeMsOfText:(nullable NSString *)text NS_SWIFT_NAME(quotedTimeMs(ofText:));
+
+/// The message among `dated` (rows of the group dated near the time the head of `reply` names) that `reply` quotes, as
+/// the quote over the reply finds it; nil when it is not among them.
+- (nullable OCTMessageAbstract *)messageQuotedBy:(OCTMessageAbstract *)reply
+                                      amongDated:(NSArray<OCTMessageAbstract *> *)dated
+                                          inChat:(OCTChat *)chat NS_SWIFT_NAME(message(quotedBy:amongDated:in:));
+
+@end
+
+/// The latest rows of a group read for the file of a caption or of a line.
+FOUNDATION_EXPORT const NSUInteger kOCTForumTopicLatestRows;
+/// How far from the time a reply's head names a row may be dated and be the one quoted (the quote's slack, 5 s).
+FOUNDATION_EXPORT const int64_t kOCTForumTopicQuotedWithinMs;
+/// The label of a group with topics among the profile's values: "kqftg_" and the group's chat id in upper case.
+FOUNDATION_EXPORT NSString *const kOCTForumTopicLabelPrefix;
+
+@interface OCTForumTopicPlaces : NSObject
+
+/// The app's rules of the chat. nil (a test, a start before the app set it): a text stands by its own block or event.
+@property (class, nonatomic, strong, nullable) id<OCTForumTopicPlacer> placer;
+
+/// The reads of the profile the places made since `resetQueries`: what the place of a row costs.
+@property (class, nonatomic, readonly) NSUInteger queries;
++ (void)resetQueries;
+
+/// The label of the group of `chat`; nil for a chat that is no group or whose chat id is not known yet.
++ (nullable NSString *)labelKeyOfChat:(OCTChat *)chat NS_SWIFT_NAME(labelKey(of:));
+
+/// As a profile opens, before a row of it is stored: the groups with topics, by their labels alone.
++ (void)readGroupsWithTopicsInRealm:(RLMRealm *)realm NS_SWIFT_NAME(readGroupsWithTopics(in:));
+
+/// Whether this device knows the group of the chat `chatUniqueIdentifier` to have topics.
++ (BOOL)knowsTopicsOfChat:(nullable NSString *)chatUniqueIdentifier NS_SWIFT_NAME(knowsTopics(ofChat:));
+
+/// For tests: no group is known to have topics.
++ (void)forgetGroupsForTest;
+
+/// Puts on `row`, about to be added to `realm` in the write open now, where it stands, and keeps its times when its
+/// group has topics. Nothing for a row of a chat that is no group.
++ (void)placeRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat realm:(RLMRealm *)realm NS_SWIFT_NAME(place(_:in:realm:));
+
+/// The times of `row`, a row of a group with topics, kept as they stand now, in the write open now: the realm manager
+/// calls it as a row is changed (updateObject:withBlock:), as a member's file is dated by its offer after it is stored.
+/// Nothing for a row of any other chat.
++ (void)keepTimesOfRow:(OCTMessageAbstract *)row realm:(RLMRealm *)realm NS_SWIFT_NAME(keepTimes(of:realm:));
+
+/// The times kept of `messages` go with them, in the write open now.
++ (void)removeTimesOfMessages:(NSArray<OCTMessageAbstract *> *)messages
+                        realm:(RLMRealm *)realm NS_SWIFT_NAME(removeTimes(of:realm:));
+
+/// The history of `chat` gone, in the write open now: the times of its rows go, and its label when the chat goes too (a
+/// history cleared keeps it, rule 21).
++ (void)forgetRowsOfChat:(OCTChat *)chat
+           removingLabel:(BOOL)removingLabel
+                   realm:(RLMRealm *)realm NS_SWIFT_NAME(forgetRows(of:removingLabel:realm:));
+
+/// The rows of the chat `chatUniqueIdentifier` dated within `withinMs` of `timeMs` by any of their times, read by the
+/// index of their seconds, each once, the oldest first.
++ (NSArray<OCTMessageAbstract *> *)rowsOfChat:(NSString *)chatUniqueIdentifier
+                                  datedNearMs:(int64_t)timeMs
+                                     withinMs:(int64_t)withinMs
+                                        realm:(RLMRealm *)realm NS_SWIFT_NAME(rows(ofChat:datedNearMs:withinMs:realm:));
+
+@end
+
+NS_ASSUME_NONNULL_END

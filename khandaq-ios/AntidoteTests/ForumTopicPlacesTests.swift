@@ -1,0 +1,477 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// The tests of where a row of a group stands and of what is kept of it: the rules of the chat the app gives, and for
+/// each test a clean slate of the groups known to have topics and of the reads counted.
+class ForumTopicTestCase: XCTestCase {
+    var places: OCTForumTopicPlaces.Type!
+    private var placerBefore: OCTForumTopicPlacer?
+    private var beds: [ForumTopicBed] = []
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
+        placerBefore = places.placer
+        places.placer = ForumTopicPlacer.shared
+        places.forgetGroupsForTest()
+        places.resetQueries()
+    }
+
+    override func tearDown() {
+        places?.placer = placerBefore
+        places?.forgetGroupsForTest()
+        beds.forEach { try? FileManager.default.removeItem(at: $0.directory) }
+        beds = []
+        super.tearDown()
+    }
+
+    /// A profile of the test's own with the group, gone with the test.
+    func makeBed(_ name: String = "places") throws -> ForumTopicBed {
+        let bed = try ForumTopicBed(places: try XCTUnwrap(places), name: name)
+        beds.append(bed)
+        return bed
+    }
+}
+
+/// A profile of the test's own with the group `ForumTopicBed.group`, as the app's objcTox keeps one.
+final class ForumTopicBed {
+    static let group = "0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20"
+    static let otherGroup = "2102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20"
+    static let amina = String(repeating: "22", count: 32)
+    static let omar = String(repeating: "33", count: 32)
+    static let lessons = "91afa260d5159acd"
+    static let news = "5e36ec6f20716a9c"
+    static let qa = "1a8100766f942e6e"
+    /// A photo of a topic: the tag of a file alone, "KQT", with the id of QA.
+    static let photoOfQA = "4B5154011A8100766F942E6E4FF791C73C572F4EE05EBF1D3A884B8F6565851F"
+    /// A file of General.
+    static let photoOfGeneral = "9ED0FAD6075B862626E1A57EC1BF74FA75802373B09389EAE6061E596F8F4811"
+    /// An album of 3 in News, with its caption: the album tag, flags 05; the index and the count go between.
+    static let album = "4B51410140985C6A599A1F0B"
+    static let albumTail = "00055E36EC6F20716A9C1713165FA0A30D82"
+    /// A file forwarded into Lessons, whose line follows it.
+    static let forwarded = "4B5146018F9BA8D7DB87B395000191AFA260D5159ACD4642A9E299050F3E4431"
+    static let t: Int64 = 1_700_000_000_000
+    private static let peers = [amina: Int32(7), omar: Int32(8)]
+
+    let directory: URL
+    let realmManager: OCTRealmManager
+    let chat: OCTChat
+    let places: OCTForumTopicPlaces.Type
+
+    init(places: OCTForumTopicPlaces.Type, name: String) throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("forum-topic-\(name)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        realmManager = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        chat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: ForumTopicBed.group,
+                                                               groupName: "Lessons", privacyState: .private))
+        self.places = places
+    }
+
+    var realm: RLMRealm {
+        return realmManager.realm
+    }
+
+    /// The file of the profile.
+    var profileURL: URL {
+        return directory.appendingPathComponent("profile.realm")
+    }
+
+    /// Another group of the profile.
+    func otherChat() throws -> OCTChat {
+        return try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 4, chatIdHex: ForumTopicBed.otherGroup,
+                                                               groupName: "Hiking", privacyState: .private))
+    }
+
+    static func topic(_ topic: String, _ words: String) -> String {
+        return "[KQ|t|\(topic)]\n" + words
+    }
+
+    /// A reply to the words `quoted` of `author` dated `quotedMs`, as the clients write one.
+    static func reply(_ author: String, _ quotedMs: Int64, _ quoted: String, _ words: String) -> String {
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = 9_000
+        head.senderPubkeyTail = MessageReplyHelper.pubkeyTail(author)
+        head.sortTimestampMs = quotedMs
+        head.senderName = "Omar"
+        head.previewText = quoted
+        return MessageReplyHelper.encode(head, bodyText: words)
+    }
+
+    /// The id of item `index` of the album of 3 in News.
+    static func albumItem(_ index: Int) -> String {
+        return album + "0\(index)03" + albumTail
+    }
+
+    /// A text of the member `author`, live, sent and stored at `ms`.
+    func text(_ author: String, _ ms: Int64, _ words: String) throws -> OCTMessageAbstract {
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = words
+        messageText.groupSenderPubkey = author
+        messageText.groupPeerName = author == ForumTopicBed.amina ? "Amina" : "Omar"
+        let message = try row(author, ms)
+        message.messageText = messageText
+        return message
+    }
+
+    /// A file of the member `author` with the id `id`, sent and stored at `ms`.
+    func file(_ author: String, _ ms: Int64, _ id: String, _ name: String) throws -> OCTMessageAbstract {
+        let messageFile = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        messageFile.fileName = name
+        messageFile.fileSize = 120_000
+        messageFile.fileType = .ready
+        messageFile.groupMsgIdHashHex = id
+        messageFile.groupSenderPubkey = author
+        messageFile.groupPeerName = author == ForumTopicBed.amina ? "Amina" : "Omar"
+        let message = try row(author, ms)
+        message.messageFile = messageFile
+        return message
+    }
+
+    /// A line of this device in the group.
+    func line(_ ms: Int64, _ words: String) throws -> OCTMessageAbstract {
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = words
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.groupSystemMessage = true
+        message.dateInterval = Double(ms) / 1000
+        message.sortTimestamp = message.dateInterval
+        message.messageText = messageText
+        return message
+    }
+
+    private func row(_ author: String, _ ms: Int64) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.groupSenderPeerId = ForumTopicBed.peers[author] ?? 9
+        message.dateInterval = Double(ms) / 1000
+        message.sortTimestamp = message.dateInterval
+        message.tssent = message.dateInterval
+        return message
+    }
+
+    /// Stores `row` in `chat` (the group when nil) as each add of a row of a group does: its place first, then the
+    /// row, in one write.
+    @discardableResult
+    func store(_ row: OCTMessageAbstract, in chat: OCTChat? = nil) throws -> OCTMessageAbstract {
+        let chat = chat ?? self.chat
+        row.chatUniqueIdentifier = chat.uniqueIdentifier
+        let realm = self.realm
+        realm.beginWriteTransaction()
+        places.place(row, in: chat, realm: realm)
+        realm.add(row)
+        try realm.commitWriteTransaction()
+        return row
+    }
+
+    /// Stores `row` as this version found it: before the topics, in General (rule 34), whatever it carries.
+    @discardableResult
+    func storedBefore(_ row: OCTMessageAbstract) throws -> OCTMessageAbstract {
+        row.chatUniqueIdentifier = chat.uniqueIdentifier
+        row.forumTopic = nil
+        let realm = self.realm
+        realm.beginWriteTransaction()
+        realm.add(row)
+        try realm.commitWriteTransaction()
+        return row
+    }
+
+    /// The group known to have topics, as the label a row of a topic put says when the profile opens.
+    func knowTopics() throws {
+        let label = try XCTUnwrap(places.labelKey(of: chat), "the label of a group")
+        XCTAssertTrue(realmManager.setNgcValue(chat.uniqueIdentifier, forKey: label))
+        places.readGroupsWithTopics(in: realm)
+        XCTAssertTrue(places.knowsTopics(ofChat: chat.uniqueIdentifier))
+    }
+
+    /// The times kept of the rows of the profile, of `message` alone when given.
+    func dated(of message: OCTMessageAbstract? = nil) throws -> UInt {
+        let datedClass = try GroupTestBed.appClass("OCTForumTopicDated", as: AnyClass.self)
+        let predicate = message.map { NSPredicate(format: "messageUniqueIdentifier == %@", $0.uniqueIdentifier) }
+        return realmManager.objects(with: datedClass, predicate: predicate ?? NSPredicate(value: true)).count
+    }
+
+    /// The ids of the rows of the group dated within the quote's slack of `ms`, as a reply's head is read.
+    func near(_ ms: Int64, withinMs: Int64 = kOCTForumTopicQuotedWithinMs) -> [String] {
+        return ForumTopicBed.ids(places.rows(ofChat: chat.uniqueIdentifier, datedNearMs: ms, withinMs: withinMs, realm: realm))
+    }
+
+    /// The ids of `rows`, rows of the app's copy of objcTox, which this bundle's Swift does not take for its own: read
+    /// through the array they came in, never one by one.
+    static func ids(_ rows: [OCTMessageAbstract]) -> [String] {
+        return ((rows as NSArray).value(forKey: "uniqueIdentifier") as? [String]) ?? []
+    }
+}
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rules 33 and 34): where a row of a group stands as it is stored
+/// (OCTForumTopicPlaces with the app's ForumTopicPlacer), in a profile of the test's own: a file by its id; the caption
+/// of an album, of a photo and the line of a forwarded file where the row of their file stands, as the chat draws them
+/// together; an event in its topic; a reply where the message it quotes stands, when that message is here, of the author
+/// its head names; a text by its block. A private message and a line of this device stand in no topic, and a place is
+/// put once: a file that comes after its caption moves nothing. A group this device knows no topics of pays nothing for
+/// them (task 48). The ids are those of tools/topics/topic_vectors.json ("where"), the cases those of Android's
+/// ForumTopicPlacesTest.
+final class ForumTopicPlacesTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+    private let amina = ForumTopicBed.amina
+    private let omar = ForumTopicBed.omar
+    private let t = ForumTopicBed.t
+
+    func testAFileStandsInTheTopicOfItsId() throws {
+        let bed = try makeBed()
+        XCTAssertEqual(try bed.store(bed.file(amina, t, Bed.photoOfQA, "sea.jpg")).forumTopic, Bed.qa)
+        places.resetQueries()
+        XCTAssertEqual(try bed.store(bed.file(amina, t, Bed.albumItem(0), "1.jpg")).forumTopic, Bed.news)
+        XCTAssertNil(try bed.store(bed.file(amina, t, Bed.photoOfGeneral, "sea.jpg")).forumTopic)
+        let secret = try bed.file(amina, t, Bed.photoOfQA, "sea.jpg")
+        secret.groupPrivateMessage = true
+        XCTAssertNil(try bed.store(secret).forumTopic)
+        // A file is never a caption: nothing else is read for it.
+        XCTAssertEqual(places.queries, 0)
+    }
+
+    func testATextStandsByItsBlockAnEventInItsTopicAndAPrivateOneInNone() throws {
+        let bed = try makeBed()
+        let lessons = Bed.lessons
+        XCTAssertEqual(try bed.store(bed.text(amina, t, Bed.topic(lessons, "Hello"))).forumTopic, lessons)
+        XCTAssertNil(try bed.store(bed.text(amina, t + 10_000, "Hello")).forumTopic)
+        XCTAssertNil(try bed.store(bed.text(amina, t + 20_000, "[KQ|t|91AFA260D5159ACD]\nHello")).forumTopic)
+        let closed = "[KQ|tc|5e36ec6f20716a9c|close|1798106400||]\nTopic closed: \u{00AB}News\u{00BB}"
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 30_000, closed)).forumTopic, Bed.news)
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 40_000, Bed.topic(lessons, closed))).forumTopic, lessons)
+        let secret = try bed.text(amina, t + 50_000, Bed.topic(lessons, "Hello"))
+        secret.groupPrivateMessage = true
+        XCTAssertNil(try bed.store(secret).forumTopic)
+        XCTAssertNil(try bed.store(bed.line(t + 60_000, Bed.topic(lessons, "x"))).forumTopic)
+        // Storing takes no event: rule 9 takes one, a later part of the topics.
+        let rows = bed.realmManager.objects(with: try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self),
+                                            predicate: NSPredicate(value: true))
+        XCTAssertEqual(rows.value(forKey: "forumTopicTaken") as? [Bool], Array(repeating: false, count: 7))
+    }
+
+    func testTheCaptionOfAnAlbumStandsWhereTheAlbumStands() throws {
+        let bed = try makeBed()
+        for index in 0..<3 {
+            XCTAssertEqual(try bed.store(bed.file(amina, t + Int64(index) * 100, Bed.albumItem(index), "\(index).jpg")).forumTopic,
+                           Bed.news)
+        }
+        try bed.store(bed.text(omar, t + 400, Bed.topic(Bed.qa, "Nice")))
+        // The vectors' caption-of-an-album: its block says Lessons, its album News.
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 1_500, Bed.topic(Bed.lessons, "The sea at dawn"))).forumTopic,
+                       Bed.news)
+        // A text after the caption is a text.
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 1_600, Bed.topic(Bed.lessons, "And at noon"))).forumTopic,
+                       Bed.lessons)
+    }
+
+    func testATextLongAfterTheAlbumOrOfAnotherMemberIsNoCaption() throws {
+        let bed = try makeBed()
+        for index in 0..<3 {
+            try bed.store(bed.file(amina, t + Int64(index) * 100, Bed.albumItem(index), "\(index).jpg"))
+        }
+        XCTAssertEqual(try bed.store(bed.text(omar, t + 1_000, Bed.topic(Bed.lessons, "Nice"))).forumTopic, Bed.lessons)
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 200 + 5_001, Bed.topic(Bed.lessons, "Late"))).forumTopic,
+                       Bed.lessons)
+    }
+
+    func testTheCaptionOfAPhotoStandsWhereThePhotoStands() throws {
+        let bed = try makeBed()
+        try bed.store(bed.file(amina, t, Bed.photoOfQA, "sea.jpg"))
+        // As an older client writes it: no block.
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 2_000, "The sea at dawn")).forumTopic, Bed.qa)
+
+        let general = try makeBed("general")
+        try general.store(general.file(amina, t, Bed.photoOfGeneral, "sea.jpg"))
+        XCTAssertNil(try general.store(general.text(amina, t + 2_000, Bed.topic(Bed.lessons, "The sea at dawn"))).forumTopic)
+    }
+
+    func testATextAfterADocumentAfterAPhotoOfAnotherMemberOrAfterAnotherRowIsNoCaption() throws {
+        let document = try makeBed("document")
+        try document.store(document.file(amina, t, Bed.photoOfQA, "notes.pdf"))
+        XCTAssertNil(try document.store(document.text(amina, t + 1_000, "Read this")).forumTopic)
+
+        let others = try makeBed("others")
+        try others.store(others.file(omar, t, Bed.photoOfQA, "sea.jpg"))
+        XCTAssertNil(try others.store(others.text(amina, t + 1_000, "Nice")).forumTopic)
+
+        let between = try makeBed("between")
+        try between.store(between.file(amina, t, Bed.photoOfQA, "sea.jpg"))
+        try between.store(between.text(omar, t + 500, "Hi"))
+        XCTAssertNil(try between.store(between.text(amina, t + 1_000, "The sea at dawn")).forumTopic)
+    }
+
+    func testTheLineOfAForwardedFileStandsWhereTheFileStands() throws {
+        let bed = try makeBed()
+        XCTAssertEqual(try bed.store(bed.file(amina, t, Bed.forwarded, "sea.jpg")).forumTopic, Bed.lessons)
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 300, Bed.topic(Bed.news, "\u{21AA} Omar"))).forumTopic,
+                       Bed.lessons)
+
+        let older = try makeBed("older")
+        try older.store(older.file(amina, t, Bed.forwarded, "sea.jpg"))
+        XCTAssertEqual(try older.store(older.text(amina, t + 300, "\u{21AA} Omar")).forumTopic, Bed.lessons)
+    }
+
+    /// Rule 33, "where their file stands": a file of a topic stored before this version stands in General, whatever its
+    /// id names (rule 34), and so do its caption and its line that come after the change: with their file, as the chat
+    /// draws them, never in the topic of its id away from it. In a group with topics, so the latest rows are read.
+    func testTheCaptionAndTheLineOfAFileStoredBeforeTheTopicsStandWithItInGeneral() throws {
+        let photo = try makeBed("photo")
+        try photo.storedBefore(photo.file(amina, t, Bed.photoOfQA, "sea.jpg"))
+        try photo.knowTopics()
+        places.resetQueries()
+        XCTAssertNil(try photo.store(photo.text(amina, t + 2_000, "The sea at dawn")).forumTopic)
+        XCTAssertEqual(places.queries, 1, "its latest rows, once")
+
+        let forwarded = try makeBed("forwarded")
+        try forwarded.storedBefore(forwarded.file(amina, t, Bed.forwarded, "sea.jpg"))
+        try forwarded.knowTopics()
+        XCTAssertNil(try forwarded.store(forwarded.text(amina, t + 300, "\u{21AA} Omar")).forumTopic)
+
+        let album = try makeBed("album")
+        for index in 0..<3 {
+            try album.storedBefore(album.file(amina, t + Int64(index) * 100, Bed.albumItem(index), "\(index).jpg"))
+        }
+        try album.knowTopics()
+        XCTAssertNil(try album.store(album.text(amina, t + 1_500, Bed.topic(Bed.lessons, "The sea at dawn"))).forumTopic)
+        // A text after the caption is a text.
+        XCTAssertEqual(try album.store(album.text(amina, t + 1_600, Bed.topic(Bed.lessons, "And at noon"))).forumTopic,
+                       Bed.lessons)
+    }
+
+    func testACaptionThatComesBeforeItsFileStaysWhereItWasPut() throws {
+        let bed = try makeBed()
+        let caption = try bed.store(bed.text(amina, t + 2_000, "The sea at dawn"))
+        XCTAssertEqual(try bed.store(bed.file(amina, t, Bed.photoOfQA, "sea.jpg")).forumTopic, Bed.qa)
+        XCTAssertNil(caption.forumTopic)
+    }
+
+    func testAReplyStandsWhereTheMessageItQuotesStandsWhenThatMessageIsHere() throws {
+        let bed = try makeBed()
+        let quoted = try bed.store(bed.text(omar, t, Bed.topic(Bed.news, "Where do we meet?")))
+        XCTAssertEqual(quoted.forumTopic, Bed.news)
+        places.resetQueries()
+        // An older client writes no block: the reply goes with its message.
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic,
+                       Bed.news)
+        // A reply of a topic to a message of another one goes with its message too.
+        let ofQA = Bed.topic(Bed.qa, Bed.reply(omar, t, "Where do we meet?", "Here"))
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 70_000, ofQA)).forumTopic, Bed.news)
+        // Each reply reads the latest rows of its group once and the times near its message once.
+        XCTAssertEqual(places.queries, 4)
+    }
+
+    /// The message a reply quotes was stored before the group had a topic here: the label of the group, put by the
+    /// reply, keeps the times of the rows stored before it, and the reply finds it.
+    func testAReplyOfATopicToAMessageOfGeneralStandsInGeneral() throws {
+        let bed = try makeBed()
+        try bed.store(bed.text(omar, t, "Where do we meet?"))
+        let reply = Bed.topic(Bed.lessons, Bed.reply(omar, t, "Where do we meet?", "Here"))
+        XCTAssertNil(try bed.store(bed.text(amina, t + 60_000, reply)).forumTopic)
+        XCTAssertTrue(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier), "a block is a topic of its own")
+    }
+
+    func testAReplyWhoseMessageIsNotHereStandsAsAText() throws {
+        let bed = try makeBed()
+        let ofLessons = Bed.topic(Bed.lessons, Bed.reply(omar, t, "Where do we meet?", "Here"))
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, ofLessons)).forumTopic, Bed.lessons)
+        XCTAssertNil(try bed.store(bed.text(amina, t + 70_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic)
+    }
+
+    func testAMessageOfAnotherMemberPrivateOrOfAnotherGroupNearTheQuotedTimeIsNotIt() throws {
+        let bed = try makeBed()
+        try bed.store(bed.text(amina, t, Bed.topic(Bed.news, "Where do we meet?")))
+        let secret = try bed.text(omar, t, Bed.topic(Bed.news, "Where do we meet?"))
+        secret.groupPrivateMessage = true
+        try bed.store(secret)
+        let other = try bed.otherChat()
+        try bed.store(bed.text(omar, t, Bed.topic(Bed.news, "Where do we meet?")), in: other)
+        let ofQA = Bed.topic(Bed.qa, Bed.reply(omar, t, "Where do we meet?", "Here"))
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, ofQA)).forumTopic, Bed.qa)
+        XCTAssertNil(try bed.store(bed.text(amina, t + 70_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic)
+    }
+
+    /// The rows a reply's head can name are read by the seconds of their times, near the time it names, of its group
+    /// alone, each once, in the order of the chat: by when they were stored here and when they were sent.
+    func testTheRowsNearATimeAreThoseOfTheGroupDatedWithinItEachOnce() throws {
+        let bed = try makeBed()
+        try bed.knowTopics()
+        // Sent and stored: both within; long before, within; within, long after; at the ends; both within.
+        let times: [(sent: Int64, stored: Int64)] = [(t, t), (t - 60_000, t + 1_000), (t + 2_000, t + 90_000),
+                                                     (t - 5_001, t + 5_001), (t + 4_000, t - 4_000)]
+        var rows: [OCTMessageAbstract] = []
+        for at in times {
+            let row = try bed.text(omar, at.stored, "Where do we meet?")
+            row.tssent = Double(at.sent) / 1000
+            rows.append(try bed.store(row))
+        }
+        let other = try bed.otherChat()
+        try bed.store(bed.text(omar, t, Bed.topic(Bed.news, "Where do we meet?")), in: other)
+        XCTAssertEqual(bed.near(t), [rows[4], rows[0], rows[1], rows[2]].map { $0.uniqueIdentifier })
+        XCTAssertEqual(bed.near(t + 90_000, withinMs: 0), [rows[2].uniqueIdentifier])
+        XCTAssertEqual(bed.near(t + 30_000), [])
+    }
+
+    /// Task 48: a group this device knows no topics of pays nothing for them as its rows are stored. Its texts, its
+    /// replies and its captions stand in General with no row read and no time kept, as every row of the group does: the
+    /// message a reply quotes and the file of a caption too. The same rows of a group known to have topics stand there
+    /// as well, each read for. A row that carries a topic of its own is placed as before, puts the label of its group
+    /// and keeps the times of the rows before it once, and from then on the rows of the group are placed by the rows
+    /// they follow.
+    func testAGroupWithoutTopicsPaysNothingForThemAsItsRowsAreStored() throws {
+        let none = try makeBed("none")
+        try none.store(none.text(omar, t, "Where do we meet?"))
+        XCTAssertNil(try none.store(none.file(amina, t + 1_000, Bed.photoOfGeneral, "sea.jpg")).forumTopic)
+        XCTAssertNil(try none.store(none.text(amina, t + 2_000, "The sea at dawn")).forumTopic)
+        XCTAssertNil(try none.store(none.text(amina, t + 60_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic)
+        XCTAssertNil(try none.store(none.text(amina, t + 70_000, Bed.reply(omar, t - 600_000, "Gone", "Here"))).forumTopic)
+        XCTAssertEqual(places.queries, 0)
+        XCTAssertEqual(try none.dated(), 0, "no time kept")
+        XCTAssertFalse(places.knowsTopics(ofChat: none.chat.uniqueIdentifier))
+        XCTAssertEqual(places.labelKey(of: none.chat), "kqftg_" + Bed.group)
+        XCTAssertNil(none.realmManager.ngcValue(forKey: "kqftg_" + Bed.group))
+
+        let known = try makeBed("known")
+        try known.knowTopics()
+        places.resetQueries()
+        try known.store(known.text(omar, t, "Where do we meet?"))
+        try known.store(known.file(amina, t + 1_000, Bed.photoOfGeneral, "sea.jpg"))
+        XCTAssertNil(try known.store(known.text(amina, t + 2_000, "The sea at dawn")).forumTopic)
+        XCTAssertNil(try known.store(known.text(amina, t + 60_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic)
+        XCTAssertNil(try known.store(known.text(amina, t + 70_000, Bed.reply(omar, t - 600_000, "Gone", "Here"))).forumTopic)
+        // The latest rows for each of the four texts, the times near the message of each reply.
+        XCTAssertEqual(places.queries, 6)
+        XCTAssertEqual(try known.dated(), 5 * 2, "each row keeps when it was stored and when it was sent")
+
+        places.forgetGroupsForTest()
+        let first = try makeBed("first")
+        try first.store(first.text(amina, t - 1_000, "Salam"))
+        places.resetQueries()
+        XCTAssertEqual(try first.store(first.text(omar, t, Bed.topic(Bed.lessons, "Where do we meet?"))).forumTopic,
+                       Bed.lessons)
+        XCTAssertEqual(places.queries, 2, "the rows before it, once, and its latest rows")
+        XCTAssertTrue(places.knowsTopics(ofChat: first.chat.uniqueIdentifier))
+        XCTAssertEqual(first.realmManager.ngcValue(forKey: "kqftg_" + Bed.group), first.chat.uniqueIdentifier)
+        XCTAssertEqual(try first.dated(), 2 * 2, "the row before it and its own")
+        XCTAssertFalse(places.knowsTopics(ofChat: try first.otherChat().uniqueIdentifier))
+        XCTAssertEqual(try first.store(first.text(amina, t + 60_000, Bed.reply(omar, t, "Where do we meet?", "Here"))).forumTopic,
+                       Bed.lessons)
+    }
+
+    /// Without the app's rules (a start before the app gave them) a message stands by itself: a text by its block, an
+    /// event in its topic, a file by its id; a caption and a reply as texts.
+    func testWithoutTheRulesOfTheChatAMessageStandsByItself() throws {
+        places.placer = nil
+        let bed = try makeBed()
+        XCTAssertEqual(try bed.store(bed.file(amina, t, Bed.photoOfQA, "sea.jpg")).forumTopic, Bed.qa)
+        XCTAssertNil(try bed.store(bed.text(amina, t + 2_000, "The sea at dawn")).forumTopic)
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 3_000, Bed.topic(Bed.news, "Hello"))).forumTopic, Bed.news)
+        XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, Bed.topic(Bed.lessons,
+                                                                           Bed.reply(amina, t + 3_000, "Hello", "Hi")))).forumTopic,
+                       Bed.lessons)
+    }
+}

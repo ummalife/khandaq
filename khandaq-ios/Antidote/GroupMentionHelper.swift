@@ -23,8 +23,13 @@ enum GroupMentionHelper {
     }
 
     static func parse(_ rawText: String?) -> ParsedGroupText {
+        return withMentions(MessageReplyHelper.parse(rawText))
+    }
+
+    /// The mentions at the start of what the head of a reply leaves (MessageReplyHelper.parse). KHANDAQ (GRP-16): after
+    /// the block of a topic, which MessageReplyHelper.parse reads first.
+    static func withMentions(_ replyParsed: MessageReplyHelper.ParsedMessage) -> ParsedGroupText {
         var parsed = ParsedGroupText()
-        let replyParsed = MessageReplyHelper.parse(rawText)
         parsed.reply = replyParsed.reply
 
         var body = replyParsed.bodyText

@@ -985,6 +985,17 @@ size_t tox_get_savedata_size(const Tox *tox);
  */
 void tox_get_savedata(const Tox *tox, uint8_t *savedata);
 
+/**
+ * KHANDAQ (task 48, bounded reads; docs/NETWORK.md rule 63). Stores the save as
+ * tox_get_savedata does, sized and written under one lock of the instance: a state that grows
+ * between the size and the write is never written past the end of savedata.
+ *
+ * @param savedata Room for capacity bytes; NULL only with capacity 0.
+ * @return The size of the save, which is written only when it is at most capacity; otherwise
+ *   savedata is not touched.
+ */
+size_t tox_khandaq_get_savedata_bounded(const Tox *tox, uint8_t *savedata, size_t capacity);
+
 /** @} */
 
 
@@ -1499,6 +1510,16 @@ size_t tox_self_get_friend_list_size(const Tox *tox);
  *   list. If this parameter is NULL, this function has no effect.
  */
 void tox_self_get_friend_list(const Tox *tox, uint32_t *friend_list);
+
+/**
+ * KHANDAQ (task 48, bounded reads). The friend numbers as tox_self_get_friend_list writes them,
+ * counted and written under one lock of the instance.
+ *
+ * @param friend_list Room for capacity friend numbers; NULL only with capacity 0.
+ * @return How many friends there are; their numbers are written only when that is at most
+ *   capacity, otherwise friend_list is not touched.
+ */
+size_t tox_khandaq_self_get_friend_list_bounded(const Tox *tox, uint32_t *friend_list, size_t capacity);
 
 typedef enum Tox_Err_Friend_Get_Public_Key {
 
@@ -3092,6 +3113,16 @@ size_t tox_conference_get_chatlist_size(const Tox *tox);
 void tox_conference_get_chatlist(const Tox *tox, uint32_t *chatlist);
 
 /**
+ * KHANDAQ (task 48, bounded reads). The conference numbers as tox_conference_get_chatlist
+ * writes them, counted and written under one lock of the instance.
+ *
+ * @param chatlist Room for capacity conference numbers; NULL only with capacity 0.
+ * @return How many conferences there are; their numbers are written only when that is at most
+ *   capacity, otherwise chatlist is not touched.
+ */
+size_t tox_khandaq_conference_get_chatlist_bounded(const Tox *tox, uint32_t *chatlist, size_t capacity);
+
+/**
  * @brief Returns the type of conference (Tox_Conference_Type) that conference_number is.
  *
  * Return value is unspecified on failure.
@@ -4078,6 +4109,17 @@ uint32_t tox_group_offline_peer_count(const Tox *tox, uint32_t group_number, Tox
 void tox_group_get_peerlist(const Tox *tox, uint32_t group_number, uint32_t *peerlist, Tox_Err_Group_Peer_Query *error);
 
 /**
+ * KHANDAQ (task 48, bounded reads). The peer ids as tox_group_get_peerlist writes them, the members
+ * the group confirmed, counted and written under one lock of the instance.
+ *
+ * @param peerlist Room for capacity peer ids; NULL only with capacity 0.
+ * @return How many there are; their ids are written only when that is at most capacity, otherwise
+ *   peerlist is not touched. 0 when the group is not found, as the error says.
+ */
+uint32_t tox_khandaq_group_get_peerlist_bounded(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+        uint32_t capacity, Tox_Err_Group_Peer_Query *error);
+
+/**
  * Return the length of the peer's name. If the group number or ID is invalid, the
  * return value is unspecified.
  *
@@ -4388,6 +4430,16 @@ uint32_t tox_group_get_number_groups(const Tox *tox);
  * grouplist array has to be tox_group_get_number_groups() of uint32_t in size.
  */
 void tox_group_get_grouplist(const Tox *tox, uint32_t *grouplist);
+
+/**
+ * KHANDAQ (task 48, bounded reads). The group numbers as tox_group_get_grouplist writes them,
+ * counted and written under one lock of the instance.
+ *
+ * @param grouplist Room for capacity group numbers; NULL only with capacity 0.
+ * @return How many groups there are; their numbers are written only when that is at most capacity,
+ *   otherwise grouplist is not touched.
+ */
+uint32_t tox_khandaq_group_get_grouplist_bounded(const Tox *tox, uint32_t *grouplist, uint32_t capacity);
 
 uint32_t tox_group_by_chat_id(const Tox *tox, const uint8_t *chat_id, Tox_Err_Group_State_Queries *error);
 

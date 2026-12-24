@@ -6998,6 +6998,17 @@ size_t tox_get_savedata_size(const Tox *tox);
  */
 void tox_get_savedata(const Tox *tox, uint8_t *savedata);
 
+/**
+ * KHANDAQ (task 48, bounded reads; docs/NETWORK.md rule 63). Stores the save as
+ * tox_get_savedata does, sized and written under one lock of the instance: a state that grows
+ * between the size and the write is never written past the end of savedata.
+ *
+ * @param savedata Room for capacity bytes; NULL only with capacity 0.
+ * @return The size of the save, which is written only when it is at most capacity; otherwise
+ *   savedata is not touched.
+ */
+size_t tox_khandaq_get_savedata_bounded(const Tox *tox, uint8_t *savedata, size_t capacity);
+
 /** @} */
 
 
@@ -7512,6 +7523,16 @@ size_t tox_self_get_friend_list_size(const Tox *tox);
  *   list. If this parameter is NULL, this function has no effect.
  */
 void tox_self_get_friend_list(const Tox *tox, uint32_t *friend_list);
+
+/**
+ * KHANDAQ (task 48, bounded reads). The friend numbers as tox_self_get_friend_list writes them,
+ * counted and written under one lock of the instance.
+ *
+ * @param friend_list Room for capacity friend numbers; NULL only with capacity 0.
+ * @return How many friends there are; their numbers are written only when that is at most
+ *   capacity, otherwise friend_list is not touched.
+ */
+size_t tox_khandaq_self_get_friend_list_bounded(const Tox *tox, uint32_t *friend_list, size_t capacity);
 
 typedef enum Tox_Err_Friend_Get_Public_Key {
 
@@ -9105,6 +9126,16 @@ size_t tox_conference_get_chatlist_size(const Tox *tox);
 void tox_conference_get_chatlist(const Tox *tox, uint32_t *chatlist);
 
 /**
+ * KHANDAQ (task 48, bounded reads). The conference numbers as tox_conference_get_chatlist
+ * writes them, counted and written under one lock of the instance.
+ *
+ * @param chatlist Room for capacity conference numbers; NULL only with capacity 0.
+ * @return How many conferences there are; their numbers are written only when that is at most
+ *   capacity, otherwise chatlist is not touched.
+ */
+size_t tox_khandaq_conference_get_chatlist_bounded(const Tox *tox, uint32_t *chatlist, size_t capacity);
+
+/**
  * @brief Returns the type of conference (Tox_Conference_Type) that conference_number is.
  *
  * Return value is unspecified on failure.
@@ -10091,6 +10122,17 @@ uint32_t tox_group_offline_peer_count(const Tox *tox, uint32_t group_number, Tox
 void tox_group_get_peerlist(const Tox *tox, uint32_t group_number, uint32_t *peerlist, Tox_Err_Group_Peer_Query *error);
 
 /**
+ * KHANDAQ (task 48, bounded reads). The peer ids as tox_group_get_peerlist writes them, the members
+ * the group confirmed, counted and written under one lock of the instance.
+ *
+ * @param peerlist Room for capacity peer ids; NULL only with capacity 0.
+ * @return How many there are; their ids are written only when that is at most capacity, otherwise
+ *   peerlist is not touched. 0 when the group is not found, as the error says.
+ */
+uint32_t tox_khandaq_group_get_peerlist_bounded(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+        uint32_t capacity, Tox_Err_Group_Peer_Query *error);
+
+/**
  * Return the length of the peer's name. If the group number or ID is invalid, the
  * return value is unspecified.
  *
@@ -10401,6 +10443,16 @@ uint32_t tox_group_get_number_groups(const Tox *tox);
  * grouplist array has to be tox_group_get_number_groups() of uint32_t in size.
  */
 void tox_group_get_grouplist(const Tox *tox, uint32_t *grouplist);
+
+/**
+ * KHANDAQ (task 48, bounded reads). The group numbers as tox_group_get_grouplist writes them,
+ * counted and written under one lock of the instance.
+ *
+ * @param grouplist Room for capacity group numbers; NULL only with capacity 0.
+ * @return How many groups there are; their numbers are written only when that is at most capacity,
+ *   otherwise grouplist is not touched.
+ */
+uint32_t tox_khandaq_group_get_grouplist_bounded(const Tox *tox, uint32_t *grouplist, uint32_t capacity);
 
 uint32_t tox_group_by_chat_id(const Tox *tox, const uint8_t *chat_id, Tox_Err_Group_State_Queries *error);
 
@@ -60060,6 +60112,38 @@ void tox_get_savedata(const Tox *tox, uint8_t *savedata)
     tox_unlock(tox);
 }
 
+size_t tox_khandaq_get_savedata_bounded(const Tox *tox, uint8_t *savedata, size_t capacity)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (task 48, bounded reads): the size of tox_get_savedata_size and the write of
+    // tox_get_savedata under one lock; the lock is not recursive, so neither of them is called
+    // here.
+    tox_lock(tox);
+    const size_t size = 2 * sizeof(uint32_t)
+                        + messenger_size(tox->m)
+                        + conferences_size(tox->m->conferences_object)
+                        + end_size();
+
+    if (savedata != nullptr && size <= capacity) {
+        memset(savedata, 0, size);
+        uint8_t *data = savedata;
+        const uint32_t size32 = sizeof(uint32_t);
+
+        // write cookie
+        memset(data, 0, size32);
+        data += size32;
+        host_to_lendian_bytes32(data, STATE_COOKIE_GLOBAL);
+        data += size32;
+
+        data = messenger_save(tox->m, data);
+        data = conferences_save(tox->m->conferences_object, data);
+        end_save(data);
+    }
+
+    tox_unlock(tox);
+    return size;
+}
+
 non_null(5) nullable(1, 2, 4, 6)
 static int32_t resolve_bootstrap_node(Tox *tox, const char *host, uint16_t port, const uint8_t *public_key,
                                       IP_Port **root, Tox_Err_Bootstrap *error)
@@ -60608,6 +60692,21 @@ void tox_self_get_friend_list(const Tox *tox, uint32_t *friend_list)
         copy_friendlist(tox->m, friend_list, count_friendlist(tox->m));
         tox_unlock(tox);
     }
+}
+
+size_t tox_khandaq_self_get_friend_list_bounded(const Tox *tox, uint32_t *friend_list, size_t capacity)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (task 48, bounded reads): counted and written under one lock.
+    tox_lock(tox);
+    const uint32_t count = count_friendlist(tox->m);
+
+    if (friend_list != nullptr && count <= capacity) {
+        copy_friendlist(tox->m, friend_list, count);
+    }
+
+    tox_unlock(tox);
+    return count;
 }
 
 size_t tox_friend_get_name_size(const Tox *tox, uint32_t friend_number, Tox_Err_Friend_Query *error)
@@ -61697,6 +61796,21 @@ void tox_conference_get_chatlist(const Tox *tox, uint32_t *chatlist)
     tox_unlock(tox);
 }
 
+size_t tox_khandaq_conference_get_chatlist_bounded(const Tox *tox, uint32_t *chatlist, size_t capacity)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (task 48, bounded reads): counted and written under one lock.
+    tox_lock(tox);
+    const uint32_t count = count_chatlist(tox->m->conferences_object);
+
+    if (chatlist != nullptr && count <= capacity) {
+        copy_chatlist(tox->m->conferences_object, chatlist, count);
+    }
+
+    tox_unlock(tox);
+    return count;
+}
+
 Tox_Conference_Type tox_conference_get_type(const Tox *tox, uint32_t conference_number,
         Tox_Err_Conference_Get_Type *error)
 {
@@ -62566,6 +62680,33 @@ void tox_group_get_peerlist(const Tox *tox, uint32_t group_number, uint32_t *pee
     return;
 }
 
+uint32_t tox_khandaq_group_get_peerlist_bounded(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+        uint32_t capacity, Tox_Err_Group_Peer_Query *error)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (task 48, bounded reads): counted and written under one lock; get_group_peercount and
+    // copy_peerlist take the same members, those the group confirmed.
+    tox_lock(tox);
+    const GC_Chat *chat = gc_get_group(tox->m->group_handler, group_number);
+
+    if (chat == nullptr) {
+        SET_ERROR_PARAMETER(error, TOX_ERR_GROUP_PEER_QUERY_GROUP_NOT_FOUND);
+        tox_unlock(tox);
+        return 0;
+    }
+
+    const uint32_t count = get_group_peercount(chat);
+
+    if (peerlist != nullptr && count <= capacity) {
+        copy_peerlist(chat, peerlist);
+    }
+
+    tox_unlock(tox);
+
+    SET_ERROR_PARAMETER(error, TOX_ERR_GROUP_PEER_QUERY_OK);
+    return count;
+}
+
 size_t tox_group_peer_get_name_size(const Tox *tox, uint32_t group_number, uint32_t peer_id,
                                     Tox_Err_Group_Peer_Query *error)
 {
@@ -62951,6 +63092,21 @@ void tox_group_get_grouplist(const Tox *tox, uint32_t *grouplist)
     const uint32_t list_size = gc_count_groups(tox->m->group_handler);
     copy_grouplist(tox->m->group_handler, grouplist, list_size);
     tox_unlock(tox);
+}
+
+uint32_t tox_khandaq_group_get_grouplist_bounded(const Tox *tox, uint32_t *grouplist, uint32_t capacity)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (task 48, bounded reads): counted and written under one lock.
+    tox_lock(tox);
+    const uint32_t count = gc_count_groups(tox->m->group_handler);
+
+    if (grouplist != nullptr && count <= capacity) {
+        copy_grouplist(tox->m->group_handler, grouplist, count);
+    }
+
+    tox_unlock(tox);
+    return count;
 }
 
 uint32_t tox_group_by_chat_id(const Tox *tox, const uint8_t *chat_id, Tox_Err_Group_State_Queries *error)

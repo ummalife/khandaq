@@ -656,6 +656,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-dht-save.py
           python3 scripts/check-dht-save.py --self-test
+      # KHANDAQ (task 48, bounded reads): a list or the save of toxcore was read in two calls, its size and then its
+      # copy, each under toxcore's lock but not under one, and a list that grew in between was written past the buffer
+      # of its size. Every copy of toxcore (and the Android build) must carry the five calls of tox.h that count or size
+      # and write under one lock, only into room for all of it; each check must catch the mutant made for it.
+      - name: Every toxcore copy must count a list or size the save and write it under one lock
+        run: |
+          set -euo pipefail
+          python3 scripts/check-bounded-reads.py
+          python3 scripts/check-bounded-reads.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

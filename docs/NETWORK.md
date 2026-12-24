@@ -364,7 +364,10 @@ is sized at run time by what toxcore said.
     then fails, with a line in the log, as toxcore's own failure fails it. A save is never written empty (the export
     emptied its file), and its plaintext is wiped whole, all that was allocated for it, also when it got shorter. The
     conferences are asked for only on the tox thread, and are read so all the same: no array of the library is sized
-    at run time by what toxcore said.
+    at run time by what toxcore said. Every copy of toxcore carries the five calls as the Android script writes them:
+    the desktop's `tox.c` and `tox.h`, both of its amalgamations, and the iOS `tox.m` and `tox.h`, the same bytes as
+    the desktop's (`scripts/check-bounded-reads.py`). Only the Android library calls them so far: the desktop reads
+    each pair under `coreLoopLock`, which its `tox_iterate` runs under, so nothing changes between the two calls.
 
 ```c
 size_t tox_khandaq_get_savedata_bounded(const Tox *tox, uint8_t *savedata, size_t capacity);

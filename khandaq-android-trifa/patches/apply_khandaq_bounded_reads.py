@@ -17,9 +17,10 @@
 # - tox_khandaq_get_savedata_bounded() as tox_get_savedata().
 # Each counts and writes under one lock, writes only into room enough for all of it and leaves the buffer as it was
 # otherwise, and returns how much there is either way, so that the caller asks again with room for that. Nothing
-# changes on the wire or in the save, and the calls of upstream stay as they are. Only the Android JNI calls them: the
-# desktop reads each pair under the lock its tox_iterate runs under (coreLoopLock), and the copies of toxcore of the
-# desktop and iOS do not carry this.
+# changes on the wire or in the save, and the calls of upstream stay as they are. Only the Android JNI calls them so
+# far: the desktop reads each pair under the lock its tox_iterate runs under (coreLoopLock). Every copy of toxcore
+# carries them as this script writes them, the desktop's tox.c and tox.h, both of its amalgamations and the iOS tox.m
+# and tox.h (scripts/check-bounded-reads.py).
 #
 # Context-independent substring replace (robust to line drift), same convention as the other apply_khandaq_*.py
 # scripts. A target that is missing or not unique fails the build, so an .so cannot ship JNI that calls what its

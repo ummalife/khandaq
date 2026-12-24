@@ -112,6 +112,10 @@ jobs:
           quiet_sites=$(grep -c apply_khandaq_net_crypto_quiet.py /root/work/circle_scripts/deps.sh)
           echo "wired at $quiet_sites site(s)"
           [ "$quiet_sites" -eq 4 ]
+          echo "=== confirm the DHT key switch patch is wired into deps.sh (4 ABIs) ==="
+          dht_key_switch_sites=$(grep -c apply_khandaq_dht_key_switch.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $dht_key_switch_sites site(s)"
+          [ "$dht_key_switch_sites" -eq 4 ]
           echo "=== confirm the DHT save patch is wired into deps.sh (4 ABIs) ==="
           dht_save_sites=$(grep -c apply_khandaq_dht_save.py /root/work/circle_scripts/deps.sh)
           echo "wired at $dht_save_sites site(s)"
@@ -249,6 +253,12 @@ jobs:
               echo "net_crypto quiet connection present in $tree/toxcore/net_crypto.c"
             else
               echo "ERROR: net_crypto quiet connection MISSING in $tree/toxcore/net_crypto.c -- a request each second"
+              rc=1
+            fi
+            if grep -q 'KHANDAQ (DHT key switch)' "$tree/toxcore/DHT.c"; then
+              echo "DHT key switch present in $tree/toxcore/DHT.c"
+            else
+              echo "ERROR: DHT key switch MISSING in $tree/toxcore/DHT.c -- a node of the LAN back with a new key at the same address would be pinged every 2 s"
               rc=1
             fi
             if grep -q 'KHANDAQ (DHT save)' "$tree/toxcore/DHT.c"; then

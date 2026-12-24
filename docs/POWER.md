@@ -771,3 +771,44 @@ many passes on average:
 **What it does not show.** A phone's radio and battery (the datagrams are what a radio would send, the energy is not
 measured); a real network, a NAT; more than one friend (the saving is per friend); the economy pace's own wakes, which
 stay.
+
+### toxcore: a node back with a new key at the same address (PWR-01, DHT key switch, every client, 24.12.2026)
+
+**Why.** A DHT takes a new key at each start, so a node of the LAN started again on the same port comes back from the
+same address under a new key. When a packet comes from the address of an entry under a key no list holds,
+`client_or_ip_port_in_list` gives that entry the new key. It let go the address the entry was found by, where its
+comment says the other one, and `update_client` puts no address of the LAN in place of one that is not, an empty one
+included: the entry never had its address again. `ping_add`, which found no good address of that key in the close list,
+then queued a ping to it at each of its requests (a get nodes or a ping), sent at most every 2 s, for as long as they
+came.
+
+**What changed.** The entry keeps the address it was found by, with the time of the packet, and the address of the
+other family is let go, as in TokTok c-toxcore b66b8ded (PR #2938). The same text in the desktop's toxcore and both
+amalgamations, in iOS's `DHT.m` and in Android's (`patches/apply_khandaq_dht_key_switch.py`);
+`auto_tests/khandaq_dht_key_switch_test.c` runs it.
+
+**Seen before the change** (two windows of an Android 13 emulator and the nodes of a stand on the Mac, toxcore without
+the change, 24.12.2026). The phone came back from a reinstall with a new key at the same address, and each node then
+pinged it at its requests: 29.8 to 30.2 times a minute, one every 2 s, at 67 to 71 requests a minute of the phone to
+each node; 3.6 to 6.8 times at 7.8 to 11.4 requests, in a build of the phone that asks less often. Before that
+reinstall and after the next one, none, at 5 to 69 requests a minute: the entry the first switch left had no address,
+so the next key found no entry to take.
+
+**With the change** (one more window of the kind, 24.12.2026). Two nodes of the stand ran the desktop's toxcore with the
+change, one the same toxcore without it, both built alike from one source, and two the stand's own, without it. The
+threshold was written before the run: a node counts where the phone's new key came from the port its key before came
+from, for at least 60 s, at at least 20 requests a minute of the phone; a zombie at 10 pings a minute or more, none at 2
+or fewer, between them not decided. At the reinstall that brought the phone back with a new key, the node without the
+change and the stand's own pinged it 30.1 times a minute (172 pings in 342 s), the two with the change 1.2 and 2.1 times
+(7 and 12 pings), at 67 to 72 requests a minute of the phone to each node: none for the first, not decided for the
+second, 0.1 over the bound. At the next reinstall the two with the change pinged it 3.4 and 2.7 times a minute, not
+decided, and the old toxcore 0.2 times, as the zombie before had left its entry with no address, which the next key did
+not find. Read from the capture, not proven: each of those pings after the first came within 3 s of a packet of the
+phone from another of its ports, as the emulator's NAT showed the phone to the nodes at three ports; the change keeps
+each address an entry is found by, an answer from another port moves the entry there, and the next request from the
+first port costs a ping. Open: behind a carrier NAT whose mapping depends on the destination, a phone is seen by
+different nodes at different ports too, so this remainder may be there in the field.
+
+**What it does not show.** A phone and a real LAN; iOS, whose copy only the toxcore test runs (its DHT has the bytes of
+the desktop's, which the stand's nodes ran); Android's copy as the node that holds the other; the effect on the CPU,
+which these windows do not measure.

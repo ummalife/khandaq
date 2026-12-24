@@ -806,9 +806,23 @@ static bool client_or_ip_port_in_list(const Logger *log, const Mono_Time *mono_t
 
     LOGGER_DEBUG(log, "coipil[%u]: switching public_key (ipv%d)", index, ip_version);
 
-    /* kill the other address, if it was set */
-    const IPPTsPng empty_ipptspng = {{{{0}}}};
-    *assoc = empty_ipptspng;
+    /* KHANDAQ (DHT key switch): as TokTok c-toxcore b66b8ded (PR #2938). The entry keeps the address it was found by,
+     * with the time just set, and lets the address of the other family go. Before, it let go the address it was found
+     * by, and a node of the LAN back with a new key never had that address again: update_client puts no address of
+     * the LAN in place of one that is not, and an empty one is not. So each request of that node queued a ping to it,
+     * sent every 2 s. */
+    /* kill the other address, if it was set.
+     * We just updated `assoc` (which is either assoc4 or assoc6) with the new public_key.
+     * If there was an association for the other IP version, it's now invalid for this new identity.
+     */
+    if (ip_version == 4) {
+        const IPPTsPng empty_ipptspng = {{{{0}}}};
+        list[index].assoc6 = empty_ipptspng;
+    } else {
+        const IPPTsPng empty_ipptspng = {{{{0}}}};
+        list[index].assoc4 = empty_ipptspng;
+    }
+
     return true;
 }
 

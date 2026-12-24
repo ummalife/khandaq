@@ -1918,6 +1918,14 @@ extension ChatGroupController: UITableViewDelegate {
     /// A change of the log, as its notification gives it: noted now, put on the screen at the next frame with every
     /// other change that comes before it (KHANDAQ, inbox #118).
     func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>, heard rows: GroupLogRows? = nil) {
+        // KHANDAQ (GRP-16, task 48): a change with no row deleted, put in or changed leaves the log and its screen as
+        // they are: its frame read the log again, reloaded the table and drew each row again, which reads the log. A
+        // write of the profile that touched no row of the log, as each of the walk of the rows of a group stored before
+        // its label, tells the screen nothing today; none such may cost it a frame.
+        if case .update(_, let deletions, let insertions, let modifications) = change,
+           deletions.isEmpty, insertions.isEmpty, modifications.isEmpty {
+            return
+        }
         // KHANDAQ (task 48): the log as `change` left it: as its notification gave it (`rows`), read in it; read now
         // when none did, as for a change handed here alone.
         if let rows = rows {

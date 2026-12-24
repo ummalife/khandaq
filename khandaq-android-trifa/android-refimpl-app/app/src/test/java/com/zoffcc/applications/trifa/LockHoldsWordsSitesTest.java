@@ -66,10 +66,8 @@ public class LockHoldsWordsSitesTest
         UNDER_LOCK.put("GroupMemberActions.copyToClipboard", TOUCH);
         UNDER_LOCK.put("GroupPeerInfoActivity.copyKey", TOUCH);
         UNDER_LOCK.put("ProfileContentFragment.copyToClipboard", TOUCH);
-        // A busy step the person started, the verdict as a key is typed and its Add.
+        // A busy step the person started.
         UNDER_LOCK.put("AirStepKit.setBusy", TOUCH);
-        UNDER_LOCK.put("AirNewContactActivity.refreshVerdict", TOUCH);
-        UNDER_LOCK.put("AirNewContactActivity.followVerdict", TOUCH);
         // The speed of a voice note, at a tap on its pill.
         UNDER_LOCK.put("me/jagar/chatvoiceplayerlibrary/VoicePlayerView.onClick", TOUCH);
         UNDER_LOCK.put("me/jagar/chatvoiceplayerlibrary/vVoicePlayerView.onClick", TOUCH);
@@ -85,7 +83,9 @@ public class LockHoldsWordsSitesTest
     /** The lines said once (SpokenOnce), by the file that makes them: how many, and what they do under a lock. */
     private static final String[][] SPOKEN_ONCE = {
             {"AirBandView.java", "1", "the band, which comes with no lock only: AirBand.isLocked asks the gate"},
-            {"AirNewContactActivity.java", "2", "the answers to the key typed and to Send, on the page in front"},
+            {"AirNewContactActivity.java", "3", "the verdict of the ID as it is typed and the offer that waits, "
+                                                + "and the answers to the key typed and to Send, on the page in "
+                                                + "front (APP-13 a3)"},
             {"AirNoNetworkBand.java", "1", SPOKEN},
             {"AirUi.java", "1", "the lines of AirUi.sayOnLine: " + SPOKEN + "; on a lock's own page they speak (the "
                                 + "PIN's refusal)"},

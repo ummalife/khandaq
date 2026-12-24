@@ -68,6 +68,8 @@ public final class AirNewContactActivity extends AirScreenActivity
     private TextView clear;
     private AirIdRulerView ruler;
     private TextView verdictText;
+    /** KHANDAQ (APP-13 a3, docs/SPOKEN.md section 4): the verdict says a change of its kind, an offer that waits. */
+    private SpokenOnce verdictSpoken;
     private TextView verdictLink;
     private View verdictLinkLine;
     private TextView messageError;
@@ -291,6 +293,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         // The verdict with its glyph in its colour: the check for an ID that will do, the alert for one that will not.
         verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
         verdictText.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        verdictSpoken = new SpokenOnce(verdictText);
         verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_accent);
         verdictLink.setOnClickListener(v -> followVerdict());
         verdictLinkLine = AirScreenKit.leading(verdictLink);
@@ -763,7 +766,9 @@ public final class AirNewContactActivity extends AirScreenActivity
         }
         if (fromUser && previous != null && group(previous) != group(verdict) && group(verdict) != 0)
         {
-            verdictText.announceForAccessibility(words);
+            // KHANDAQ (APP-13 a3, docs/SPOKEN.md section 4): the line says its words once through its own live region,
+            // in place of an announcement; its other changes in that time, as more keys come, are held back.
+            verdictSpoken.say(verdictText.getText());
         }
     }
 
@@ -804,7 +809,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         verdictText.setCompoundDrawablesRelative(icon, null, null, null);
     }
 
-    /** The verdicts TalkBack announces when one turns into another: not every character typed. */
+    /** The verdicts the line says when one turns into another: not every character typed. */
     private static int group(final AirNewContactModel.Verdict verdict)
     {
         switch (verdict.kind)
@@ -875,7 +880,8 @@ public final class AirNewContactActivity extends AirScreenActivity
                 refreshVerdict(false);
                 if (said[0] != null)
                 {
-                    verdictText.announceForAccessibility(said[0]);
+                    // The line of the verdict shows when the offer goes, and says it once (APP-13 a3).
+                    verdictSpoken.say(verdictText.getText());
                 }
             }
             else if (said[0] != null)

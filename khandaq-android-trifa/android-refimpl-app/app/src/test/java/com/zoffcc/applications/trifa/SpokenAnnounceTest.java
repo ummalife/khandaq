@@ -60,8 +60,6 @@ public class SpokenAnnounceTest
         KEPT.put("PlayNextChain.announce", 1);
         // A live region would say more than the words.
         KEPT.put("AirStepKit.setBusy", 1);
-        KEPT.put("AirNewContactActivity.refreshVerdict", 1);
-        KEPT.put("AirNewContactActivity.followVerdict", 1);
         // The change of the pill goes out from an element around it (SpokenSpeedTest).
         KEPT.put("me/jagar/chatvoiceplayerlibrary/VoicePlayerView.onClick", 1);
         KEPT.put("me/jagar/chatvoiceplayerlibrary/vVoicePlayerView.onClick", 1);

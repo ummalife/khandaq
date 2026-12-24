@@ -53,6 +53,27 @@ public class SpokenWiringTest
                 "sendError.setVisibility(View.VISIBLE);sendErrorSpoken.say(error);return;"));
     }
 
+    /**
+     * APP-13 a3: the line of the verdict of New contact says a change of its kind as the ID is typed or pasted, and the
+     * offer to a member of a group that waits for them, in place of an announcement (SpokenPlacesDeviceTest).
+     */
+    @Test
+    public void the_verdict_of_new_contact_says_a_change_of_its_kind_and_an_offer_that_waits_by_its_line()
+    {
+        final String contact = source("AirNewContactActivity.java");
+        assertInOrder(contact, "verdictText=AirScreenKit.text(this,R.style.TextAppearance_KQ_Air_LabelRegular,"
+                               + "R.color.kq_ink_2);",
+                      "verdictSpoken=newSpokenOnce(verdictText);");
+        final String verdict = body(contact, "privatevoidrefreshVerdict(finalbooleanfromUser)");
+        assertInOrder(verdict, "verdictText.setText(AirUi.localDigits(this,words));",
+                      "if(fromUser&&previous!=null&&group(previous)!=group(verdict)&&group(verdict)!=0){"
+                      + "verdictSpoken.say(verdictText.getText());}}");
+        assertTrue("the offer that waits, as the line shows it", body(contact, "privatevoidfollowVerdict()").contains(
+                "keyVerdictHex=null;refreshVerdict(false);if(said[0]!=null){"
+                + "verdictSpoken.say(verdictText.getText());}"));
+        assertEquals("no announcement on the page", 0, count(contact, "announceForAccessibility"));
+    }
+
     @Test
     public void the_page_of_a_request_is_said_by_its_pane()
     {

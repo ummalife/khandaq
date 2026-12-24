@@ -77,7 +77,8 @@ import static org.junit.Assert.assertTrue;
  * the person's own double tap gives TalkBack's focus to the small picture, which a change from the other side does not;
  * and the card of a link, drawn anew at Add to contacts, gives the focus that stood on Add, TalkBack's or a keyboard's,
  * to Open chat in its place and says "Request sent" by its line after it (APP-13 a2), the focus on Show the whole ID
- * going to Hide the ID. No profile is made, so Tox never starts and a request never goes: UDP and the local network are
+ * going to Hide the ID; the line of the verdict of New contact says a change of its kind once, and not each key
+ * (APP-13 a3). No profile is made, so Tox never starts and a request never goes: UDP and the local network are
  * off before the app's first start, and the card's actions are the test's, which only write down what was asked. No
  * call is made and no camera opens: the call's own layout stands over the app's first screen.
  */
@@ -586,6 +587,35 @@ public class SpokenPlacesDeviceTest
         assertTrue("nothing else said: " + tapped, told(tapped, s -> true).isEmpty());
     }
 
+    @Test
+    public void the_verdict_of_new_contact_says_a_change_of_its_kind_once_by_its_line_and_not_each_key()
+    {
+        final AirNewContactActivity contact = openNewContact();
+        // The whole ID with the last character of its check typed wrong: a typo, then the whole ID again.
+        final char last = ADDRESS.charAt(ADDRESS.length() - 1);
+        final String typo = ADDRESS.substring(0, ADDRESS.length() - 1) + ((last == '0') ? '1' : '0');
+        final String[][] steps = {{typo, app.getString(R.string.air_nc_verdict_bad)},
+                                  {ADDRESS, app.getString(R.string.air_nc_verdict_ok)}};
+        for (final String[] step : steps)
+        {
+            final String words = step[1];
+            final List<Seen> typed = typed(contact, step[0]);
+            log("New contact: the verdict turns to '" + words + "'", typed);
+            final List<Seen> told = told(typed, s -> words.equals(s.words));
+            assertEquals("said once: " + typed, 1, told.size());
+            assertTrue("by the line of the verdict, a live region: " + typed, told.get(0).byLiveRegion());
+            assertTrue("seen as it is said: " + typed, told.get(0).visible);
+            assertEquals("nothing announced: " + typed, -1, first(typed, Seen::announcement));
+        }
+        // Short of a whole ID, a key after a key: what is left, the same kind each time, is not said.
+        for (final int length : new int[]{70, 69})
+        {
+            final List<Seen> typed = typed(contact, ADDRESS.substring(0, length));
+            log("New contact: " + length + " characters of the ID", typed);
+            assertTrue("nothing said: " + typed, told(typed, s -> true).isEmpty());
+        }
+    }
+
     // ---- the places ----
 
     /** The app's first screen, opened for the test: the runner finishes every screen as a test starts. */
@@ -631,6 +661,17 @@ public class SpokenPlacesDeviceTest
         assertNotNull("New contact open", contact.get());
         settle();
         return contact.get();
+    }
+
+    /** {@code hex} put in the ID field of New contact as a paste puts it (setId, the person's own), and what came. */
+    private static List<Seen> typed(final AirNewContactActivity contact, final String hex)
+    {
+        final AtomicReference<Throwable> failed = new AtomicReference<>();
+        final List<Seen> seen = during(() -> call(contact, AirNewContactActivity.class, "setId",
+                                                  new Class<?>[]{String.class, boolean.class},
+                                                  new Object[]{hex, true}, failed), () -> "", AFTER_MS);
+        assertNull("the ID in the field", failed.get());
+        return seen;
     }
 
     /**

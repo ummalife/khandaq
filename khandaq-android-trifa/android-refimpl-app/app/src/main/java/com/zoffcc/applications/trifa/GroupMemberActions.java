@@ -129,7 +129,8 @@ final class GroupMemberActions
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the menu of somebody approximate does not tell
         // that
         // they are away: it has what a member toxcore lists has, and an item chosen says the truth (notHereNow).
-        member.listed = AirPresence.offeredAsOnline(HelperGroup.group_peer_number_by_key(group_num, peer_pubkey) >= 0,
+        // KHANDAQ (task 48): listed among the peers toxcore lists, as on their page, never as a peer not confirmed yet.
+        member.listed = AirPresence.offeredAsOnline(HelperGroup.group_peer_number_listed(group_num, peer_pubkey) >= 0,
                                                     AirMemberPresence.approximate(group_id, peer_pubkey));
         member.contact = is_friend;
         member.id = copyable;
@@ -258,12 +259,14 @@ final class GroupMemberActions
      * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 4): an item that needs the member in the group finds them
      * again by their key when it is chosen; gone meanwhile, or away all along when their presence shows approximately
      * (PRS-02), nothing is done and the person is told so in these words. Null when the item can go on.
+     * KHANDAQ (task 48): found among the peers toxcore lists; a peer of their key it has not confirmed yet is not them
+     * in the group now.
      */
     @Nullable
     static String notHereNow(final Context context, final AirGroupMemberChoices.Choice choice, final String group_id,
                              final String peer_pubkey, final String display_name)
     {
-        if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(
+        if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_listed(
                 tox_group_by_groupid__wrapper(group_id), peer_pubkey) < 0)
         {
             return context.getString(R.string.air_group_member_not_here_format, NameRules.isolate(display_name));

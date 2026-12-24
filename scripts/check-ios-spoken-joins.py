@@ -84,12 +84,6 @@ EXCEPTIONS = {
         "code nothing runs: nothing calls detailSubtitle",
     ("ChatBaseTextCell.swift", 'value += ", " + sValue'):
         "code nothing runs: the one cell of this kind, AirEntryTextCell, says a value of its own",
-    ("GroupInfoController.swift", 'return [title, message].compactMap { $0 }.joined(separator: " ")'):
-        "the title and the message of a failure of a group's settings as its line shows them, glued by a space as "
-        "before (docs/SPOKEN.md, rule 5); VoiceOver hears them as two sentences (ErrorAlert.spoken)",
-    ("ProfileAccess.swift", 'return [title, message].compactMap { $0 }.joined(separator: " ")'):
-        "the title and the message of a profile that did not open as the note shows them, glued by a space as "
-        "before (docs/SPOKEN.md, rule 5); VoiceOver hears them as two sentences (ProfileOpenFailure.said)",
 }
 
 

@@ -127,10 +127,10 @@ final class SpokenPunctuationTests: XCTestCase {
         }
     }
 
-    /// A failure of a group's settings shows its title and its message glued by a space, as before, and VoiceOver hears
-    /// them as two sentences, with the full stop of the language (APP-12): the line under Who can write, said through
-    /// the lock's gate, and the note under a field of the settings. The group's submanager refuses with a code toxcore
-    /// has not, which gives the settings' own title and the words of a retry.
+    /// A failure of a group's settings shows its title and its message as one line of two sentences, and VoiceOver
+    /// hears them so, with the full stop of the language (APP-12, A-59): the line under Who can write, said through
+    /// the lock's gate, and the note under a field of the settings. The group's submanager refuses with a code
+    /// toxcore has not, which gives the settings' own title and the words of a retry.
     func testAFailureOfAGroupsSettingsIsHeardAsTwoSentencesWithTheFullStopOfTheLanguage() throws {
         XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
         var gate: [String] = []
@@ -173,8 +173,8 @@ final class SpokenPunctuationTests: XCTestCase {
             gate = []
             write.pick(1)
             let line = try XCTUnwrap(views(in: settings.view).compactMap { $0 as? UILabel }
-                                         .first { $0.text == title + " " + message },
-                                     "\(language): the line does not show the failure as before")
+                                         .first { $0.text == title + stop + message },
+                                     "\(language): the line does not show the failure as two sentences")
             XCTAssertEqual(line.accessibilityLabel, title + stop + message, language)
             XCTAssertEqual(gate, [title + stop + message], language)
 
@@ -185,18 +185,18 @@ final class SpokenPunctuationTests: XCTestCase {
             let save = try XCTUnwrap(view("air.group.field.save", in: editor.view) as? UIControl, language)
             note = []
             save.sendActions(for: .touchUpInside)
-            let words = try XCTUnwrap(failureNote(title + " " + message, in: editor.view),
-                                      "\(language): the note does not show the failure as before")
+            let words = try XCTUnwrap(failureNote(title + stop + message, in: editor.view),
+                                      "\(language): the note does not show the failure as two sentences")
             XCTAssertEqual(words.accessibilityLabel, title + stop + message, language)
             XCTAssertEqual(note.count, 1, "\(language): \(note)")
             XCTAssertTrue(note.first?.hasPrefix(title + stop + message) == true, "\(language): \(note)")
         }
     }
 
-    /// A profile that did not open for another reason shows the title and the message under the field glued by a space,
-    /// as before, and VoiceOver hears them as two sentences, with the full stop of the language: on the sign-in, on the
-    /// password and the preview of a profile moved in, and on the page of a password of a profile made or moved
-    /// (APP-12). Other words, as a wrong password, are heard as they show; an empty part leaves the other alone, and
+    /// A profile that did not open for another reason shows the title and the message under the field as one line of
+    /// two sentences, and VoiceOver hears them so, with the full stop of the language: on the sign-in, on the password
+    /// and the preview of a profile moved in, and on the page of a password of a profile made or moved (APP-12,
+    /// A-59). Other words, as a wrong password, are heard as they show; an empty part leaves the other alone, and
     /// after a part with a stop of its own comes a space.
     func testAProfileThatDidNotOpenIsHeardAsTwoSentencesWithTheFullStopOfTheLanguage() throws {
         for (language, stop) in Self.stops {
@@ -204,22 +204,22 @@ final class SpokenPunctuationTests: XCTestCase {
             let title = String(localized: "air_signin_failed_title")
             let message = String(localized: "error_try_again_support_message")
             let failure = ProfileOpenFailure.other(title: title, message: message, details: "test 1")
-            XCTAssertEqual(failure.text, title + " " + message, language)
+            XCTAssertEqual(failure.text, title + stop + message, language)
             XCTAssertEqual(failure.said, title + stop + message, language)
 
             let profile = AirSignInProfile(name: "Samir", needsPassword: true)
             let signIn = AirSignInController(profiles: [profile], selected: 0)
             signIn.loadViewIfNeeded()
             signIn.showFailure(failure)
-            let signInNote = try XCTUnwrap(failureNote(title + " " + message, in: signIn.view),
-                                           "\(language): the sign-in does not show the failure as before")
+            let signInNote = try XCTUnwrap(failureNote(title + stop + message, in: signIn.view),
+                                           "\(language): the sign-in does not show the failure as two sentences")
             XCTAssertEqual(signInNote.accessibilityLabel, title + stop + message, language)
 
             let file = AirImportPasswordController(fileName: "Samir.tox")
             file.loadViewIfNeeded()
             file.showFailure(failure)
-            let fileNote = try XCTUnwrap(failureNote(title + " " + message, in: file.view),
-                                         "\(language): moving a profile in does not show the failure as before")
+            let fileNote = try XCTUnwrap(failureNote(title + stop + message, in: file.view),
+                                         "\(language): moving a profile in does not show the failure as two sentences")
             XCTAssertEqual(fileNote.accessibilityLabel, title + stop + message, language)
             // A wrong password shows the page's own words, heard as they show.
             file.showFailure(.wrongPassword)
@@ -230,15 +230,15 @@ final class SpokenPunctuationTests: XCTestCase {
             let preview = AirImportPreviewController(preview: card, mainTitle: String(localized: "air_import_confirm"))
             preview.loadViewIfNeeded()
             preview.showFailure(failure)
-            let previewNote = try XCTUnwrap(failureNote(title + " " + message, in: preview.view),
-                                            "\(language): the preview does not show the failure as before")
+            let previewNote = try XCTUnwrap(failureNote(title + stop + message, in: preview.view),
+                                            "\(language): the preview does not show the failure as two sentences")
             XCTAssertEqual(previewNote.accessibilityLabel, title + stop + message, language)
 
             let page = AirPasswordChoiceController(step: 2, mainTitle: String(localized: "air_first_create"))
             page.loadViewIfNeeded()
             page.showFailure(failure.text, details: failure.details, said: failure.said)
-            let pageNote = try XCTUnwrap(failureNote(title + " " + message, in: page.view),
-                                         "\(language): the page does not show the failure as before")
+            let pageNote = try XCTUnwrap(failureNote(title + stop + message, in: page.view),
+                                         "\(language): the page does not show the failure as two sentences")
             XCTAssertEqual(pageNote.accessibilityLabel, title + stop + message, language)
             // Other words after it are heard as they show.
             let keychain = String(localized: "air_first_keychain_failed")
@@ -249,10 +249,48 @@ final class SpokenPunctuationTests: XCTestCase {
         XCTAssertEqual(ProfileOpenFailure.wrongPassword.said, ProfileOpenFailure.wrongPassword.text)
         XCTAssertEqual(ProfileOpenFailure.other(title: "The profile did not open", message: nil, details: "x").said,
                        "The profile did not open")
+        XCTAssertEqual(ProfileOpenFailure.other(title: "The profile did not open", message: nil, details: "x").text,
+                       "The profile did not open")
         XCTAssertEqual(AirFieldNote.sentences("Saved", "Details", join: .english), "Saved. Details")
         XCTAssertEqual(AirFieldNote.sentences("Saved!", "Details", join: .english), "Saved! Details")
         XCTAssertEqual(AirFieldNote.sentences("", "Details", join: .english), "Details")
         XCTAssertEqual(AirFieldNote.sentences("Saved", "", join: .english), "Saved")
+    }
+
+    /// A failure's title and its message show as one line of two sentences (ErrorAlert.line, A-59), as Android shows a
+    /// failure in one text: in every language of the app with the full stop its own line of two sentences shows
+    /// (air_signin_screen_title), written out where the test knows it; after a title with a stop of its own, a space,
+    /// and a title without a message alone.
+    func testAFailuresLineShowsItsTitleAndMessageAsTwoSentencesWithTheFullStopOfEachLanguage() throws {
+        for language in AppLanguage.supportedCodes {
+            speak(language)
+            // The language's own line of two sentences, filled plainly: String(localized:) would isolate the parts
+            // in a language written right to left.
+            let format = NSLocalizedString("air_signin_screen_title", tableName: nil, bundle: Bundle.main, value: "",
+                                           comment: "")
+            XCTAssertEqual(ErrorAlert.line("A", "B"), String(format: format, "A", "B"), language)
+        }
+        for (language, stop) in Self.stops + [("en", ". ")] {
+            speak(language)
+            XCTAssertEqual(ErrorAlert.line("A", "B"), "A" + stop + "B", language)
+        }
+        speak("en")
+        XCTAssertEqual(ErrorAlert.line("Saved", "Try again"), "Saved. Try again")
+        XCTAssertEqual(ErrorAlert.line("Saved!", "Try again"), "Saved! Try again")
+        XCTAssertEqual(ErrorAlert.line("Saved", nil), "Saved")
+        XCTAssertEqual(ErrorAlert.line("Saved", ""), "Saved")
+        let tooLong = NSError(domain: kOCTToxErrorDomain, code: OCTToxErrorGroupTopicSet.tooLong.rawValue,
+                              userInfo: nil)
+        let topic = try XCTUnwrap(errorAlert(for: .setGroupTopic, error: tooLong))
+        XCTAssertEqual(ErrorAlert.line(topic.title, topic.message), "Could not update group topic. Topic is too long.")
+        // A full-width stop of the title's own takes no space after it, as Japanese and Chinese write.
+        speak("ja")
+        let japanese = try XCTUnwrap(errorAlert(for: .setGroupTopic, error: tooLong))
+        XCTAssertEqual(japanese.title.last, "\u{3002}")
+        XCTAssertEqual(ErrorAlert.line(japanese.title, japanese.message), japanese.title + (japanese.message ?? ""))
+        XCTAssertEqual(ErrorAlert.line("\u{4FDD}\u{5B58}\u{FF01}", "B"), "\u{4FDD}\u{5B58}\u{FF01}B")
+        XCTAssertEqual(AirFieldNote.sentences("\u{4FDD}\u{5B58}\u{3002}", "B", join: .english),
+                       "\u{4FDD}\u{5B58}\u{3002}B")
     }
 
     // MARK: - Helpers

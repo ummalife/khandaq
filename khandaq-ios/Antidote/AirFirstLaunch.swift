@@ -724,9 +724,15 @@ final class AirFieldNote: UIView {
     }
 
     /// Two sentences as a screen reader hears them: `first`, the full stop of the language, `second`; after a `first`
-    /// that ends with a stop of its own, a space (SpokenJoin, APP-12; docs/SPOKEN.md, rule 1). An empty one leaves the
-    /// other alone.
+    /// that ends with a stop of its own, a space, and nothing after a full-width one, as Japanese and Chinese write
+    /// (SpokenJoin, APP-12; docs/SPOKEN.md, rule 1). An empty one leaves the other alone.
     static func sentences(_ first: String, _ second: String, join: SpokenJoin) -> String {
+        return sentences(first, second, stop: join.sentences)
+    }
+
+    /// Two sentences with `stop` between them, by the same rules: also as a line shows them, with the full stop of
+    /// a format of its own (ErrorAlert.line; docs/SPOKEN.md, rule 4).
+    static func sentences(_ first: String, _ second: String, stop: String) -> String {
         guard let last = first.last else {
             return second
         }
@@ -734,7 +740,10 @@ final class AirFieldNote: UIView {
             return first
         }
         let stops = ".!?\u{2026}\u{3002}\u{FF01}\u{FF1F}\u{061F}\u{06D4}\u{0964}\u{1362}"
-        return first + (stops.contains(last) ? " " : join.sentences) + second
+        guard stops.contains(last) else {
+            return first + stop + second
+        }
+        return first + ("\u{3002}\u{FF01}\u{FF1F}".contains(last) ? "" : " ") + second
     }
 
     /// When the note says what it shows: never (a hint, a clearing), as it comes (a refusal), or each time (an error).

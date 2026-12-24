@@ -248,7 +248,8 @@ enum ProfileOpenFailure: Equatable {
         }
     }
 
-    /// The words under the field: what happened, then what to do.
+    /// The words under the field: what happened, then what to do; the title and the message of another failure as
+    /// one line of two sentences, with the full stop of the language (ErrorAlert.line, A-59).
     var text: String {
         switch self {
             case .wrongPassword:
@@ -258,12 +259,13 @@ enum ProfileOpenFailure: Equatable {
             case .noAccess:
                 return String(localized: "air_signin_no_access")
             case .other(let title, let message, _):
-                return [title, message].compactMap { $0 }.joined(separator: " ")
+                return ErrorAlert.line(title, message)
         }
     }
 
-    /// What a screen reader hears of the words under the field: the words as they show, but the title and the message
-    /// of another failure as two sentences, with the full stop of the language (APP-12, docs/SPOKEN.md).
+    /// What a screen reader hears of the words under the field: the words as they show; the title and the message of
+    /// another failure as two sentences with the full stop the language says them with (APP-12, docs/SPOKEN.md),
+    /// where the field shows them with the full stop of a format of its own (rule 4).
     var said: String {
         if case .other(let title, let message, _) = self {
             return AirFieldNote.sentences(title, message ?? "", join: SpokenJoin.current)

@@ -1082,9 +1082,10 @@ final class AirGroupFieldController: AirScrollController {
 
 /// KHANDAQ (APP-12, docs/SPOKEN.md): a failure of the group's settings, under its section and under a field.
 private extension ErrorAlert {
-    /// Its title and its message as the line shows them, glued by a space as before (docs/SPOKEN.md, rule 5).
+    /// Its title and its message as the line shows them: one line of two sentences, with the full stop of the
+    /// language (ErrorAlert.line, A-59).
     var shown: String {
-        return [title, message].compactMap { $0 }.joined(separator: " ")
+        return ErrorAlert.line(title, message)
     }
 
     /// Its title and its message as VoiceOver hears them: two sentences, with the full stop of the language.

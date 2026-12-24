@@ -463,7 +463,9 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
     - a file: in the topic of its id (12.4), else in General;
     - the caption of a photo or an album, and the line of a forwarded file: where their file stands. They are the texts
       that the chat draws under a picture and over a file (tools/replies, tools/forwards), and for the rows of the
-      history by DESIGN-ngc-signed-history-sync.md section 13 rule 6;
+      history by DESIGN-ngc-signed-history-sync.md section 13 rule 6. The rows are in the order this device stored
+      them, as they came (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, rule 5), not by the times they say: a text that came
+      before a photo or a video alone is no caption of it;
     - an event: in the topic that it names, taken or not;
     - a reply: where the message that it quotes stands, when that message is here; else as a text. That message is the
       one that its head finds among the rows stored before it, a picture by the words of its caption; when it is a
@@ -549,7 +551,7 @@ The phones' tests compare the words and the mentions; the desktop's the words on
 | `merge`, `writeAt`, `digest`, `limits` | what is held after two orders, equal times included; the `at` that a writer sets; the count and the digest; past 100 | 16 to 20, 25 |
 | `join`, `ask`, `answer`, `rate` | how the list travels | 29 to 31 |
 | `where` | where each kind of message stands, and whether its topic is held | 33, 34 |
-| `placed` | where each row of a group stands as the rows are stored: the caption and the line of the history through one member, two, kept without one, and proved; a reply to a row nobody confirmed, to a private one, to one beside another of its author, to a picture by the words of its caption, and over the same words of another member; the caption, the line and a reply that come after the update to a row stored before it | 33, 34 |
+| `placed` | where each row of a group stands as the rows are stored: the caption and the line of the history through one member, two, kept without one, and proved; a reply to a row nobody confirmed, to a private one, to one beside another of its author, to a picture by the words of its caption, and over the same words of another member; the caption, the line and a reply that come after the update to a row stored before it; words that came before a photo dated before them | 33, 34 |
 | `rows` | the rows of the list and their order | 35 |
 | `oldView` | what an older client shows | 12.11 |
 | `push` | `tid`, `tt`, the cut over 900 bytes and the receiver's title | 37 to 40 |

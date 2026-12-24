@@ -10,16 +10,16 @@ import XCTest
  every case of tools/groups/group_moderation_vectors.json that is an app's, read where the repository keeps it, never
  from a copy: the constants, the packets byte by byte and what is read from them, the entries taken and held, the time a
  writer sets, the digest, the limits, what a purge, a ban and a deletion keep out, the joins, the asks, the answers and
- their rates, a banned peer that joins, our own device removed or banned, the sheet, the member menu, the ban list and
- the founder's items. The founder's questions to its admins and its answers to why 07 are the founder's alone (rules 47
- and 53): the app checks only the bytes of the why 07 that it sends and of the why 08 that it reads. As Android's
- GroupModerationVectorsTest.
+ their rates, a banned peer that joins, our own device removed or banned, the sheet, the member menu, the ban list, its
+ order and the founder's items. The founder's questions to its admins and its answers to why 07 are the founder's alone
+ (rules 47 and 53): the app checks only the bytes of the why 07 that it sends and of the why 08 that it reads. As
+ Android's GroupModerationVectorsTest.
  */
 final class GroupModerationVectorTests: XCTestCase {
     /// The families the app runs, and the founder's. A family of neither fails the test, so that none is skipped.
     private static let run: Set<String> = ["constants", "packets", "reads", "take", "merge", "writeAt", "digest", "limits",
                                            "purge", "history", "join", "ask", "answer", "rate", "banJoin", "self",
-                                           "sheet", "menu", "banList", "word"]
+                                           "sheet", "menu", "banList", "bans", "word"]
     private static let founders: Set<String> = ["questions", "roleAsk"]
     /// "unknown" (toxcore does not know the role yet) and "left" (no group) are none of the four.
     private static let roles: [String: OCTToxGroupRole] = ["founder": .founder, "moderator": .moderator, "user": .user,
@@ -551,6 +551,15 @@ final class GroupModerationVectorTests: XCTestCase {
             let id = try XCTUnwrap(c["id"] as? String)
             XCTAssertEqual(OCTGroupModeration.banListRow(ourRole: role(c["ourRole"]), banned: int(c["banned"])),
                            c["expect"] is NSNumber ? int(c["expect"]) : 0, id)
+        }
+    }
+
+    func testTheBanListShowsTheNewestBanFirstAndOfOneSecondTheSmallerKeyFirst() throws {
+        let cases = try part("bans")
+        XCTAssertGreaterThanOrEqual(cases.count, 2)
+        for c in cases {
+            let id = try XCTUnwrap(c["id"] as? String)
+            XCTAssertEqual(try store(c["held"]).bans.map { $0.keyHex }, try strings(c["expect"]), id)
         }
     }
 

@@ -34,6 +34,18 @@ final class MessageSplitter
      */
     static final long PART_GAP_MS = 1000L;
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md section 2): one message holds at most this many UTF-16 code units of words,
+     * as String.length() counts them; the head of a text (a reply's header, a forward's header lines) is not counted
+     * and stays in the first message.
+     */
+    static final int TEXT_LIMIT_CHARS = 4096;
+
+    private static final int[] TEXT_STOPS = {0x0021, 0x002E, 0x003F, 0x061F, 0x06D4, 0x0964, 0x0965, 0x2026};
+    private static final int[] TEXT_FULL_STOPS = {0x3002, 0xFF01, 0xFF1F, 0xFF61};
+    private static final int[] TEXT_CLOSERS = {0x0022, 0x0027, 0x0029, 0x005D, 0x007D, 0x00BB, 0x2019, 0x201D, 0x3009,
+                                               0x300B, 0x300D, 0x300F, 0x3011, 0xFF09, 0xFF3D, 0xFF5D};
+
     private MessageSplitter()
     {
     }
@@ -163,6 +175,312 @@ final class MessageSplitter
             }
         }
         return ranges;
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 2.1): where each message of text lies, as {start, end}: none for an empty
+     * text, one while its words hold at most limitChars UTF-16 code units, else each cut at the last paragraph, else
+     * right after the last sentence, else at the last space in the second half of its room, else between the last two
+     * whole characters that fit. The first headChars chars stay in the first message and are not counted. White space
+     * at a cut goes, and no message opens with a code point that belongs to the one before it.
+     * tools/long-texts/build_long_text_vectors.py is the same rule; LongTextVectorsTest holds the two together.
+     */
+    static List<int[]> textRanges(final String text, final int headChars, final int limitChars)
+    {
+        if (limitChars < 2)
+        {
+            throw new IllegalArgumentException("limitChars " + limitChars + " cannot hold a surrogate pair");
+        }
+        final List<int[]> ranges = new ArrayList<>();
+        if (text == null || text.isEmpty())
+        {
+            return ranges;
+        }
+        final int length = text.length();
+        final BreakIterator[] clusters = new BreakIterator[1];
+        int start = 0;
+        int counted = Math.max(0, Math.min(headChars, length));
+        while (true)
+        {
+            if (length - counted <= limitChars)
+            {
+                ranges.add(new int[]{start, length});
+                return ranges;
+            }
+            final int[] cut = bestTextCut(text, counted, limitChars, clusters);
+            ranges.add(new int[]{start, cut[0]});
+            if (cut[1] >= length)
+            {
+                return ranges;
+            }
+            start = cut[1];
+            counted = cut[1];
+        }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the rows a text to a person is written as, in order. Each message of
+     * textRanges is one row when it fits one Tox message (maxBytes of UTF-8) or when {@code whole} lets it go whole in
+     * chunks; any other goes in parts of up to maxBytes (ranges), the head in the first part of the first message.
+     */
+    static List<int[]> rowRanges(final String text, final int headChars, final int maxBytes, final Whole whole)
+    {
+        final List<int[]> rows = new ArrayList<>();
+        final List<int[]> messages = textRanges(text, headChars, TEXT_LIMIT_CHARS);
+        for (int i = 0; i < messages.size(); i++)
+        {
+            final int start = messages.get(i)[0];
+            final int end = messages.get(i)[1];
+            final String message = text.substring(start, end);
+            if (AirUtf8Limit.utf8Length(text, start, end) <= maxBytes || whole.goesWhole(message))
+            {
+                rows.add(new int[]{start, end});
+                continue;
+            }
+            for (final int[] part : ranges(message, (i == 0) ? headChars : 0, maxBytes))
+            {
+                rows.add(new int[]{start + part[0], start + part[1]});
+            }
+        }
+        return rows;
+    }
+
+    /** KHANDAQ (task 50): whether a message longer than one Tox message may go whole, in chunks (rowRanges). */
+    interface Whole
+    {
+        boolean goesWhole(String message);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 2.1, rule 1): how many chars open text before the words the person wrote:
+     * the header of a reply, else the header lines of a forward; 0 for none.
+     */
+    static int headChars(final String text)
+    {
+        if (text == null || text.isEmpty())
+        {
+            return 0;
+        }
+        final String body = MessageReplyHelper.parse(text).bodyText;
+        if (body != null && body.length() < text.length() && text.endsWith(body))
+        {
+            return text.length() - body.length();
+        }
+        return forwardHeadChars(text);
+    }
+
+    /** KHANDAQ (task 50): how many chars the header lines of a forward take at the start of text; 0 for none. */
+    static int forwardHeadChars(final String text)
+    {
+        final AirForward forward = AirForward.of(text);
+        return (forward == null) ? 0 : text.length() - forward.words.length();
+    }
+
+    /**
+     * The end of the message whose counted part starts at a, and where the next one starts: the last line break,
+     * then the last end of a sentence, then the last space in (a + limit / 2, a + limit], else the last place between
+     * two whole characters in (a, a + limit].
+     */
+    private static int[] bestTextCut(final String text, final int a, final int limit, final BreakIterator[] clusters)
+    {
+        final int end = a + limit;
+        final int floor = a + limit / 2;
+        for (int i = end; i > floor; i--)
+        {
+            if (isTextLineBreak(text.charAt(i)))
+            {
+                final int[] cut = atWhiteSpace(text, a, i);
+                if (cut != null)
+                {
+                    return cut;
+                }
+            }
+        }
+        for (int p = end; p > floor; p--)
+        {
+            final int[] cut = afterSentence(text, a, p);
+            if (cut != null)
+            {
+                return cut;
+            }
+        }
+        for (int i = end; i > floor; i--)
+        {
+            if (isTextSpace(text.charAt(i)))
+            {
+                final int[] cut = atWhiteSpace(text, a, i);
+                if (cut != null)
+                {
+                    return cut;
+                }
+            }
+        }
+        if (clusters[0] == null)
+        {
+            clusters[0] = BreakIterator.getCharacterInstance(Locale.ROOT);
+            clusters[0].setText(text);
+        }
+        for (int p = end; p > a; p--)
+        {
+            if (!holdsTogetherAt(text, p) && clusters[0].isBoundary(p))
+            {
+                return new int[]{p, p};
+            }
+        }
+        // One cluster longer than a message: between two code points.
+        for (int p = end; p > a; p--)
+        {
+            if (!insideSurrogatePair(text, p))
+            {
+                return new int[]{p, p};
+            }
+        }
+        return new int[]{end, end};
+    }
+
+    /** A cut at the white space at i: the message ends before its run, the next one starts after it. */
+    private static int[] atWhiteSpace(final String text, final int a, final int i)
+    {
+        int end = i;
+        while (end > a && isTextWhiteSpace(text.charAt(end - 1)))
+        {
+            end--;
+        }
+        final int next = skipTextWhiteSpace(text, i);
+        return (end > a && startsWell(text, next)) ? new int[]{end, next} : null;
+    }
+
+    /**
+     * A cut right after a sentence that ends at p: a run of stops and closers that holds a stop, before white space
+     * unless a full stop is in it. The run is looked for within the message, from a.
+     */
+    private static int[] afterSentence(final String text, final int a, final int p)
+    {
+        if (!isSentenceMark(text.charAt(p - 1)) || isSentenceMark(text.charAt(p)))
+        {
+            return null;
+        }
+        boolean stop = false;
+        boolean full = false;
+        int j = p;
+        while (j > a && isSentenceMark(text.charAt(j - 1)))
+        {
+            j--;
+            final char c = text.charAt(j);
+            stop = stop || isAny(c, TEXT_STOPS) || isAny(c, TEXT_FULL_STOPS);
+            full = full || isAny(c, TEXT_FULL_STOPS);
+        }
+        if (!stop || (!full && !isTextWhiteSpace(text.charAt(p))))
+        {
+            return null;
+        }
+        final int next = skipTextWhiteSpace(text, p);
+        return startsWell(text, next) ? new int[]{p, next} : null;
+    }
+
+    /** Whether a message may start at i: never with a code point that belongs to the one before it. */
+    private static boolean startsWell(final String text, final int i)
+    {
+        if (i >= text.length())
+        {
+            return true;
+        }
+        final int codePoint = text.codePointAt(i);
+        return codePoint != ZERO_WIDTH_JOINER && !extendsCluster(codePoint);
+    }
+
+    /**
+     * Whether the code points on both sides of i stay in one message: a surrogate pair, CR LF, ZWJ with what is on
+     * both sides of it, a mark, a skin tone or a tag with the code point before it, and the two regional indicators
+     * of a flag, counted in pairs from the start of their run.
+     */
+    private static boolean holdsTogetherAt(final String text, final int i)
+    {
+        if (i <= 0 || i >= text.length())
+        {
+            return false;
+        }
+        if (insideSurrogatePair(text, i))
+        {
+            return true;
+        }
+        final int before = text.codePointBefore(i);
+        final int after = text.codePointAt(i);
+        if (before == '\r' && after == '\n')
+        {
+            return true;
+        }
+        if (before == ZERO_WIDTH_JOINER || after == ZERO_WIDTH_JOINER || extendsCluster(after))
+        {
+            return true;
+        }
+        if (isRegionalIndicator(before) && isRegionalIndicator(after))
+        {
+            int count = 0;
+            int j = i;
+            while (j > 0)
+            {
+                final int codePoint = text.codePointBefore(j);
+                if (!isRegionalIndicator(codePoint))
+                {
+                    break;
+                }
+                count++;
+                j -= Character.charCount(codePoint);
+            }
+            return count % 2 == 1;
+        }
+        return false;
+    }
+
+    private static boolean insideSurrogatePair(final String text, final int i)
+    {
+        return i > 0 && i < text.length() && Character.isHighSurrogate(text.charAt(i - 1))
+               && Character.isLowSurrogate(text.charAt(i));
+    }
+
+    /** A paragraph's end: LF, CR, U+2028, U+2029. */
+    private static boolean isTextLineBreak(final char c)
+    {
+        return c == 0x000A || c == 0x000D || c == 0x2028 || c == 0x2029;
+    }
+
+    /** A space a cut may take: U+0020, a tab, U+3000; a no-break space is none. */
+    private static boolean isTextSpace(final char c)
+    {
+        return c == 0x0020 || c == 0x0009 || c == 0x3000;
+    }
+
+    private static boolean isTextWhiteSpace(final char c)
+    {
+        return isTextLineBreak(c) || isTextSpace(c);
+    }
+
+    private static int skipTextWhiteSpace(final String text, final int from)
+    {
+        int i = from;
+        while (i < text.length() && isTextWhiteSpace(text.charAt(i)))
+        {
+            i++;
+        }
+        return i;
+    }
+
+    private static boolean isSentenceMark(final char c)
+    {
+        return isAny(c, TEXT_STOPS) || isAny(c, TEXT_FULL_STOPS) || isAny(c, TEXT_CLOSERS);
+    }
+
+    private static boolean isAny(final char c, final int[] set)
+    {
+        for (final int member : set)
+        {
+            if (c == member)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

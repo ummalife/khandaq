@@ -2811,6 +2811,10 @@
   },
   "{1} changed the group photo": "{1} نے گروپ کی تصویر بدل دی",
   "{1} changed their name": "{1} نے اپنا نام بدل دیا",
+  "{1} characters left": {
+   "one": "{1} حرف باقی",
+   "other": "{1} حروف باقی"
+  },
   "{1} characters left.": {
    "one": "{1} حرف باقی ہے۔",
    "other": "{1} حروف باقی ہیں۔"
@@ -2818,6 +2822,10 @@
   "{1} characters missing": {
    "one": "{1} حرف کم ہے",
    "other": "{1} حروف کم ہیں"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "حد سے {1} حرف زیادہ: محفوظ کرنے کے لیے بہت لمبا",
+   "other": "حد سے {1} حروف زیادہ: محفوظ کرنے کے لیے بہت لمبا"
   },
   "{1} chats": {
    "one": "{1} چیٹ",

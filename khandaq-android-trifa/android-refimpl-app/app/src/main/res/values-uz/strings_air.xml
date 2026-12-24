@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt qoldi</item>
         <item quantity="other">%1$d bayt qoldi</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d ta belgi qoldi</item>
+        <item quantity="other">%1$d ta belgi qoldi</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d ta xabar bo‘lib jo‘naydi</item>
         <item quantity="other">%1$d ta xabar bo‘lib jo‘naydi</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">chegaradan %1$d bayt ortiq: saqlash uchun juda uzun</item>
         <item quantity="other">chegaradan %1$d bayt ortiq: saqlash uchun juda uzun</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">chegaradan %1$d ta belgi ortiq: saqlash uchun juda uzun</item>
+        <item quantity="other">chegaradan %1$d ta belgi ortiq: saqlash uchun juda uzun</item>
     </plurals>
     <string name="air_compose_send">Yuborish</string>
     <string name="air_compose_attach">Fayl biriktirish</string>

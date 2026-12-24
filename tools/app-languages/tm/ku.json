@@ -2815,6 +2815,10 @@
   },
   "{1} changed the group photo": "{1} wêneyê komê guherand",
   "{1} changed their name": "{1} navê xwe guherand",
+  "{1} characters left": {
+   "one": "{1} tîp ma",
+   "other": "{1} tîp man"
+  },
   "{1} characters left.": {
    "one": "{1} tîp ma.",
    "other": "{1} tîp man."
@@ -2822,6 +2826,10 @@
   "{1} characters missing": {
    "one": "{1} tîp kêm e",
    "other": "{1} tîp kêm in"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "{1} tîp ji sînor zêdetir e: ji bo tomarkirinê pir dirêj e",
+   "other": "{1} tîp ji sînor zêdetir in: ji bo tomarkirinê pir dirêj e"
   },
   "{1} chats": {
    "one": "{1} sohbet",

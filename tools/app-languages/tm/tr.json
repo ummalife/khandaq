@@ -2814,6 +2814,10 @@
   },
   "{1} changed the group photo": "{1} grup fotoğrafını değiştirdi",
   "{1} changed their name": "{1} adını değiştirdi",
+  "{1} characters left": {
+   "one": "{1} karakter kaldı",
+   "other": "{1} karakter kaldı"
+  },
   "{1} characters left.": {
    "one": "{1} karakter kaldı.",
    "other": "{1} karakter kaldı."
@@ -2821,6 +2825,10 @@
   "{1} characters missing": {
    "one": "{1} karakter eksik",
    "other": "{1} karakter eksik"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "Sınır {1} karakter aşıldı: kaydetmek için çok uzun",
+   "other": "Sınır {1} karakter aşıldı: kaydetmek için çok uzun"
   },
   "{1} chats": {
    "one": "{1} sohbet",

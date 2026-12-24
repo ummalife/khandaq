@@ -2821,6 +2821,10 @@
   },
   "{1} changed the group photo": "{1} toparyň suratyny üýtgetdi",
   "{1} changed their name": "{1} adyny üýtgetdi",
+  "{1} characters left": {
+   "one": "{1} nyşan galdy",
+   "other": "{1} nyşan galdy"
+  },
   "{1} characters left.": {
    "one": "{1} nyşan galdy.",
    "other": "{1} nyşan galdy."
@@ -2828,6 +2832,10 @@
   "{1} characters missing": {
    "one": "{1} nyşan ýetmeýär",
    "other": "{1} nyşan ýetmeýär"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "Çäkden {1} nyşan artyk: ýatda saklamak üçin gaty uzyn",
+   "other": "Çäkden {1} nyşan artyk: ýatda saklamak üçin gaty uzyn"
   },
   "{1} chats": {
    "one": "{1} söhbetdeşlik",

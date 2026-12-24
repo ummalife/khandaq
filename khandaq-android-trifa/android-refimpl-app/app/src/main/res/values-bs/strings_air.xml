@@ -152,6 +152,11 @@
         <item quantity="few">još %1$d bajta</item>
         <item quantity="other">još %1$d bajtova</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">još %1$d znak</item>
+        <item quantity="few">još %1$d znaka</item>
+        <item quantity="other">još %1$d znakova</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Otići će kao %1$d poruka</item>
         <item quantity="few">Otići će kao %1$d poruke</item>
@@ -161,6 +166,11 @@
         <item quantity="one">%1$d bajt preko ograničenja: predugo za čuvanje</item>
         <item quantity="few">%1$d bajta preko ograničenja: predugo za čuvanje</item>
         <item quantity="other">%1$d bajtova preko ograničenja: predugo za čuvanje</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d znak preko ograničenja: predugo za čuvanje</item>
+        <item quantity="few">%1$d znaka preko ograničenja: predugo za čuvanje</item>
+        <item quantity="other">%1$d znakova preko ograničenja: predugo za čuvanje</item>
     </plurals>
     <string name="air_compose_send">Pošalji</string>
     <string name="air_compose_attach">Priloži datoteku</string>

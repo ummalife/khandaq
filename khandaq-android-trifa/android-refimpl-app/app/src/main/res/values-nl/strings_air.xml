@@ -145,6 +145,10 @@
         <item quantity="one">nog %1$d byte over</item>
         <item quantity="other">nog %1$d bytes over</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">nog %1$d teken over</item>
+        <item quantity="other">nog %1$d tekens over</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Wordt verstuurd als %1$d bericht</item>
         <item quantity="other">Wordt verstuurd als %1$d berichten</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">%1$d byte boven de limiet: te lang om op te slaan</item>
         <item quantity="other">%1$d bytes boven de limiet: te lang om op te slaan</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d teken boven de limiet: te lang om op te slaan</item>
+        <item quantity="other">%1$d tekens boven de limiet: te lang om op te slaan</item>
     </plurals>
     <string name="air_compose_send">Versturen</string>
     <string name="air_compose_attach">Bestand bijvoegen</string>

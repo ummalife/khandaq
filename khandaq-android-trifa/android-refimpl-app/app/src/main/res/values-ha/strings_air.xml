@@ -145,6 +145,10 @@
         <item quantity="one">sauran baiti %1$d</item>
         <item quantity="other">sauran baiti %1$d</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">sauran harafi %1$d</item>
+        <item quantity="other">sauran haruffa %1$d</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Zai tafi a matsayin saƙo %1$d</item>
         <item quantity="other">Zai tafi a matsayin saƙonni %1$d</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">baiti %1$d ya wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
         <item quantity="other">baiti %1$d sun wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">harafi %1$d ya wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
+        <item quantity="other">haruffa %1$d sun wuce iyaka: ya yi tsayi da yawa don ajiyewa</item>
     </plurals>
     <string name="air_compose_send">Aika</string>
     <string name="air_compose_attach">Haɗa fayil</string>

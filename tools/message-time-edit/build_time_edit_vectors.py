@@ -19,6 +19,8 @@ a group's history is (s12 to s16).
 Version 6 (section 2.5): a text of a group that waited on its author's device says when it was written in a packet of
 its own, `02 69`; "written" cases hold the packet, the packets a reader drops, whether a text of ours sends it and
 what a text is dated by once it came (and s17 to s21 of "shown").
+Version 9 (task 50, MSG-44, docs/LONG-TEXTS.md 6.1): a text that went whole in chunks (the packets 182) is one message
+with one hash, edited as any other text of ours that reached them (e11).
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -86,7 +88,7 @@ def edit(facts):
     chat = facts["chat"]
     ours = chat == "saved" or facts.get("ours", False)
     # A location, a call line and a private message of a group are never edited; nor is a text whose words cannot be
-    # told from the markup before them, nor one that went in pieces under one id.
+    # told from the markup before them.
     if not ours or facts["kind"] in ("location", "call") or facts.get("groupPrivate", False):
         return no
     if not facts.get("wordsApart", True):
@@ -100,8 +102,7 @@ def edit(facts):
     if state == "queued":
         # Nobody has seen it: its words change before it leaves, at any age.
         return {"editable": True, "how": "inPlace"}
-    if facts.get("chunked", False):
-        return no
+    # Version 9: a text that went in chunks is edited as any other (docs/LONG-TEXTS.md 6.1, rule 3).
     reached = state in ("delivered", "read") if chat == "person" else state == "sent"
     if not reached or facts["ageMs"] >= WINDOW_MS:
         return no
@@ -171,8 +172,8 @@ def edit_cases():
                ageMs=hour)
     yield case("e10 a location of ours", False, None, chat="person", ours=True, kind="location", state="delivered",
                ageMs=hour)
-    yield case("e11 a long text of ours that went in pieces under one id", False, None, chat="person", ours=True,
-               kind="text", state="delivered", chunked=True, ageMs=hour)
+    yield case("e11 a long text of ours that went whole in chunks, edited as any other (version 9)", True, "packet",
+               chat="person", ours=True, kind="text", state="delivered", chunked=True, ageMs=hour)
     yield case("e12 a text whose words cannot be told from the markup before them", False, None, chat="person",
                ours=True, kind="text", state="delivered", wordsApart=False, ageMs=hour)
     yield case("e13 a text of ours in a group, with its message id", True, "packet", chat="group", ours=True,

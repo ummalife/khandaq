@@ -2838,11 +2838,17 @@
   },
   "{1} changed the group photo": "{1} mengganti foto grup",
   "{1} changed their name": "{1} mengganti namanya",
+  "{1} characters left": {
+   "other": "sisa {1} karakter"
+  },
   "{1} characters left.": {
    "other": "Sisa {1} karakter."
   },
   "{1} characters missing": {
    "other": "kurang {1} karakter"
+  },
+  "{1} characters over the limit: too long to save": {
+   "other": "{1} karakter melebihi batas: terlalu panjang untuk disimpan"
   },
   "{1} chats": {
    "other": "{1} chat"

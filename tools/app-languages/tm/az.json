@@ -2821,6 +2821,10 @@
   },
   "{1} changed the group photo": "{1} qrupun fotosunu dəyişdi",
   "{1} changed their name": "{1} adını dəyişdi",
+  "{1} characters left": {
+   "one": "{1} simvol qalıb",
+   "other": "{1} simvol qalıb"
+  },
   "{1} characters left.": {
    "one": "{1} simvol qalıb.",
    "other": "{1} simvol qalıb."
@@ -2828,6 +2832,10 @@
   "{1} characters missing": {
    "one": "{1} simvol çatmır",
    "other": "{1} simvol çatmır"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "Limitdən {1} simvol artıq: yadda saxlamaq üçün çox uzundur",
+   "other": "Limitdən {1} simvol artıq: yadda saxlamaq üçün çox uzundur"
   },
   "{1} chats": {
    "one": "{1} çat",

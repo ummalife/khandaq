@@ -2810,6 +2810,10 @@
   },
   "{1} changed the group photo": "{1} گروپ جي تصوير بدلائي",
   "{1} changed their name": "{1} پنهنجو نالو بدلايو",
+  "{1} characters left": {
+   "one": "{1} اکر باقي",
+   "other": "{1} اکر باقي"
+  },
   "{1} characters left.": {
    "one": "{1} اکر باقي.",
    "other": "{1} اکر باقي."
@@ -2817,6 +2821,10 @@
   "{1} characters missing": {
    "one": "{1} اکر گھٽ",
    "other": "{1} اکر گھٽ"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "حد کان {1} اکر وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو",
+   "other": "حد کان {1} اکر وڌيڪ: محفوظ ڪرڻ لاءِ تمام ڊگھو"
   },
   "{1} chats": {
    "one": "{1} چيٽ",

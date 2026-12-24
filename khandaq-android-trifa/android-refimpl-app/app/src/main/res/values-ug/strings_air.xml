@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بايت قالدى</item>
         <item quantity="other">%1$d بايت قالدى</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d ھەرپ قالدى</item>
+        <item quantity="other">%1$d ھەرپ قالدى</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d ئۇچۇر بولۇپ يوللىنىدۇ</item>
         <item quantity="other">%1$d ئۇچۇر بولۇپ يوللىنىدۇ</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">چەكتىن %1$d بايت ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
         <item quantity="other">چەكتىن %1$d بايت ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">چەكتىن %1$d ھەرپ ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
+        <item quantity="other">چەكتىن %1$d ھەرپ ئېشىپ كەتتى: ساقلاشقا بەك ئۇزۇن</item>
     </plurals>
     <string name="air_compose_send">يوللاش</string>
     <string name="air_compose_attach">ھۆججەت قوشۇش</string>

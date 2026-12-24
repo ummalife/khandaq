@@ -136,10 +136,11 @@ public class TransitEditInFieldTest
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "private void cancelTrayItem("))
                                .contains("for(finalMessagegone:removed){ChatReplyPreviewController.messageGone(false,"
                                          + "gone.id);}"));
-        // In transit it changes where it waits, by the limit of a new message.
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): in transit it changes where it waits, by the limit of an edit
+        // as by the packet: 4096 characters of words, counted as the counter of a new text counts them.
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "private void updateCounter("))
-                               .contains("ChatReplyPreviewController.isEditInTransit()?AirConversationModel."
-                                         + "COMPOSE_LIMIT_BYTES:HelperMessageEdit.MAX_EDIT_TEXT_BYTES"));
+                               .contains("finalAirConversationModel.TextCountersaid=AirConversationModel.textCounter("
+                                         + "body,0,true);"));
     }
 
     @Test

@@ -145,6 +145,10 @@
         <item quantity="one">Mbetet %1$d bajt</item>
         <item quantity="other">Mbeten %1$d bajtë</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">Mbetet %1$d karakter</item>
+        <item quantity="other">Mbeten %1$d karaktere</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Do të niset si %1$d mesazh</item>
         <item quantity="other">Do të niset si %1$d mesazhe</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">%1$d bajt mbi kufi: shumë i gjatë për t’u ruajtur</item>
         <item quantity="other">%1$d bajtë mbi kufi: shumë i gjatë për t’u ruajtur</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d karakter mbi kufi: shumë i gjatë për t’u ruajtur</item>
+        <item quantity="other">%1$d karaktere mbi kufi: shumë i gjatë për t’u ruajtur</item>
     </plurals>
     <string name="air_compose_send">Dërgo</string>
     <string name="air_compose_attach">Bashkëngjit një skedar</string>

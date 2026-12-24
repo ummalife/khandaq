@@ -70,7 +70,6 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1535,52 +1534,46 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * The room left in the message once only a tenth of it remains. A long text to someone online whose
-     * app puts pieces back together goes whole, so it has no limit; a correction holds less than a message.
+     * The room left in the message once only a tenth of it remains; a correction holds less than a message.
      * KHANDAQ (QA live, F13): past the limit a new text goes as several messages (MessageSplitter), so the
      * counter says how many; it said the end would be cut. A correction is still refused past its limit.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md section 3): a new text, in Saved Messages too, counts its characters
+     * against the 4096 of one message, whoever it goes to; the reply header is not counted. The edit of a note has
+     * no limit and no counter.
      */
     private void updateCounter()
     {
         final Snapshot s = shown;
         String text = null;
         boolean over = false;
-        if (!saved && s != null && s.exists)
+        final boolean edit = ChatReplyPreviewController.isEditActive();
+        if (s != null && s.exists && !(saved && edit))
         {
             final String body = HelperGeneric.normalize_chat_input_text(String.valueOf(field.getText()));
-            if (!body.isEmpty())
+            if (!body.isEmpty() && edit)
             {
-                final boolean edit = ChatReplyPreviewController.isEditActive();
-                Integer remaining = null;
-                int parts = 1;
-                if (edit)
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 3 and 6.1): a correction counts the characters of its words, the
+                // reply header it keeps not counted, against 4096, whether it goes as the packet or changes a text still
+                // in transit where it waits (HelperMessageEdit.isDirectEditTooLong); past them Save does nothing.
+                final AirConversationModel.TextCounter said = AirConversationModel.textCounter(body, 0, true);
+                if (said != null)
                 {
-                    // KHANDAQ (owner, 28.11): the reply header a correction keeps travels with it and counts.
-                    // KHANDAQ (redesign v2, registry C03 editPending): a text still in transit changes where it waits,
-                    // by the limit of a new message (HelperMessageEdit.saveDirectEdit, IN_PLACE).
-                    remaining = AirConversationModel.composeRemaining(
-                            utf8Length(ChatReplyPreviewController.editedText(body)),
-                            ChatReplyPreviewController.isEditInTransit() ? AirConversationModel.COMPOSE_LIMIT_BYTES
-                                                                         : HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
+                    over = said.shows == AirConversationModel.TextCounter.Shows.OVER;
+                    text = over ? quantity(R.plurals.air_compose_chars_over_edit, said.n)
+                                : quantity(R.plurals.air_compose_chars_left, said.n);
                 }
-                else if (!s.canChunk)
+            }
+            else if (!body.isEmpty())
+            {
+                // The reply header travels in the first message and is not counted.
+                final String outgoing = MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(), body);
+                final AirConversationModel.TextCounter said = AirConversationModel.textCounter(
+                        outgoing, outgoing.length() - body.length(), false);
+                if (said != null)
                 {
-                    // The reply header travels in the same message, the first one.
-                    final String outgoing = MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(), body);
-                    remaining = AirConversationModel.composeRemaining(utf8Length(outgoing));
-                    if (remaining != null && remaining < 0)
-                    {
-                        parts = MessageSplitter.ranges(outgoing, outgoing.length() - body.length(),
-                                                       AirConversationModel.COMPOSE_LIMIT_BYTES).size();
-                    }
-                }
-                if (remaining != null)
-                {
-                    final int left = remaining;
-                    over = edit && left < 0;
-                    text = left >= 0 ? quantity(R.plurals.air_compose_bytes_left, left)
-                                     : edit ? quantity(R.plurals.air_compose_bytes_over_edit, -left)
-                                            : quantity(R.plurals.air_compose_parts, parts);
+                    text = (said.shows == AirConversationModel.TextCounter.Shows.LEFT)
+                           ? quantity(R.plurals.air_compose_chars_left, said.n)
+                           : quantity(R.plurals.air_compose_parts, said.n);
                 }
             }
         }
@@ -3527,11 +3520,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private String quantity(final int plural, final int count)
     {
         return activity.getResources().getQuantityString(plural, count, count);
-    }
-
-    private static int utf8Length(final String text)
-    {
-        return text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
     }
 
     /** Sets a text only when it differs, so an unchanged read neither lays out nor speaks. */

@@ -138,11 +138,17 @@
     <plurals name="air_compose_bytes_left">
         <item quantity="other">sisa %1$d byte</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="other">sisa %1$d karakter</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="other">Akan terkirim sebagai %1$d pesan</item>
     </plurals>
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="other">%1$d byte melebihi batas: terlalu panjang untuk disimpan</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="other">%1$d karakter melebihi batas: terlalu panjang untuk disimpan</item>
     </plurals>
     <string name="air_compose_send">Kirim</string>
     <string name="air_compose_attach">Lampirkan file</string>

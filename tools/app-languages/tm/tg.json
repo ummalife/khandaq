@@ -2790,11 +2790,17 @@
   },
   "{1} changed the group photo": "{1} акси гурӯҳро иваз кард",
   "{1} changed their name": "{1} номашро иваз кард",
+  "{1} characters left": {
+   "other": "{1} аломат боқӣ монд"
+  },
   "{1} characters left.": {
    "other": "{1} аломат боқӣ монд."
   },
   "{1} characters missing": {
    "other": "{1} аломат намерасад"
+  },
+  "{1} characters over the limit: too long to save": {
+   "other": "{1} аломат аз ҳад зиёд: барои захира аз ҳад дароз"
   },
   "{1} chats": {
    "other": "{1} чат"

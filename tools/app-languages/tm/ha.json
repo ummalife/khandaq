@@ -2817,6 +2817,10 @@
   },
   "{1} changed the group photo": "{1} ya canza hoton rukunin",
   "{1} changed their name": "{1} ya canza suna",
+  "{1} characters left": {
+   "one": "sauran harafi {1}",
+   "other": "sauran haruffa {1}"
+  },
   "{1} characters left.": {
    "one": "Saura harafi {1}.",
    "other": "Saura haruffa {1}."
@@ -2824,6 +2828,10 @@
   "{1} characters missing": {
    "one": "saura harafi {1}",
    "other": "saura haruffa {1}"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "harafi {1} ya wuce iyaka: ya yi tsayi da yawa don ajiyewa",
+   "other": "haruffa {1} sun wuce iyaka: ya yi tsayi da yawa don ajiyewa"
   },
   "{1} chats": {
    "one": "hira {1}",

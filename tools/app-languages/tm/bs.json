@@ -2859,6 +2859,11 @@
   },
   "{1} changed the group photo": "{1} mijenja fotografiju grupe",
   "{1} changed their name": "{1} ima novo ime",
+  "{1} characters left": {
+   "few": "još {1} znaka",
+   "one": "još {1} znak",
+   "other": "još {1} znakova"
+  },
   "{1} characters left.": {
    "few": "Preostala su {1} znaka.",
    "one": "Preostao je {1} znak.",
@@ -2868,6 +2873,11 @@
    "few": "nedostaju {1} znaka",
    "one": "nedostaje {1} znak",
    "other": "nedostaje {1} znakova"
+  },
+  "{1} characters over the limit: too long to save": {
+   "few": "{1} znaka preko ograničenja: predugo za čuvanje",
+   "one": "{1} znak preko ograničenja: predugo za čuvanje",
+   "other": "{1} znakova preko ograničenja: predugo za čuvanje"
   },
   "{1} chats": {
    "few": "{1} chata",

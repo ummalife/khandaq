@@ -2827,6 +2827,10 @@
   },
   "{1} changed the group photo": "{1} ndryshoi foton e grupit",
   "{1} changed their name": "{1} ndryshoi emrin",
+  "{1} characters left": {
+   "one": "Mbetet {1} karakter",
+   "other": "Mbeten {1} karaktere"
+  },
   "{1} characters left.": {
    "one": "Mbetet {1} karakter.",
    "other": "Mbeten {1} karaktere."
@@ -2834,6 +2838,10 @@
   "{1} characters missing": {
    "one": "mungon {1} karakter",
    "other": "mungojnë {1} karaktere"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "{1} karakter mbi kufi: shumë i gjatë për t’u ruajtur",
+   "other": "{1} karaktere mbi kufi: shumë i gjatë për t’u ruajtur"
   },
   "{1} chats": {
    "one": "{1} bisedë",

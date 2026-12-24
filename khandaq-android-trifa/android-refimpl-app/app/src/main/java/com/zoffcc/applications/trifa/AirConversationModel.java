@@ -594,6 +594,55 @@ final class AirConversationModel
         return (double) left < (double) limitBytes * 0.1 ? Integer.valueOf(left) : null;
     }
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md section 3): what the counter under the field says of text, whose first
+     * headChars chars are its head and are not counted: nothing (null) while more than a tenth of a message is left,
+     * then the characters left (UTF-16 code units, MessageSplitter.TEXT_LIMIT_CHARS), and past the limit the messages
+     * a new text goes as, or by how much an edit is over.
+     */
+    static TextCounter textCounter(final String text, final int headChars, final boolean edit)
+    {
+        final int words = text.length() - Math.max(0, Math.min(headChars, text.length()));
+        final Integer left = composeRemaining(words, MessageSplitter.TEXT_LIMIT_CHARS);
+        if (left == null)
+        {
+            return null;
+        }
+        if (left >= 0)
+        {
+            return new TextCounter(TextCounter.Shows.LEFT, left);
+        }
+        if (edit)
+        {
+            return new TextCounter(TextCounter.Shows.OVER, -left);
+        }
+        return new TextCounter(TextCounter.Shows.MESSAGES,
+                               MessageSplitter.textRanges(text, headChars, MessageSplitter.TEXT_LIMIT_CHARS).size());
+    }
+
+    /** KHANDAQ (task 50): what the counter shows (textCounter), and its number. */
+    static final class TextCounter
+    {
+        enum Shows
+        {
+            /** "N characters left". */
+            LEFT,
+            /** A new text past the limit: "Goes as N messages". */
+            MESSAGES,
+            /** An edit past the limit: "N characters over the limit", and Save does nothing. */
+            OVER
+        }
+
+        final Shows shows;
+        final int n;
+
+        TextCounter(final Shows shows, final int n)
+        {
+            this.shows = shows;
+            this.n = n;
+        }
+    }
+
     // ---- the tray ----
 
     /**

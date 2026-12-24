@@ -2789,11 +2789,17 @@
   },
   "{1} changed the group photo": "{1} menukar foto kumpulan",
   "{1} changed their name": "{1} menukar namanya",
+  "{1} characters left": {
+   "other": "{1} aksara lagi"
+  },
   "{1} characters left.": {
    "other": "{1} aksara lagi."
   },
   "{1} characters missing": {
    "other": "kurang {1} aksara"
+  },
+  "{1} characters over the limit: too long to save": {
+   "other": "{1} aksara melebihi had: terlalu panjang untuk disimpan"
   },
   "{1} chats": {
    "other": "{1} sembang"

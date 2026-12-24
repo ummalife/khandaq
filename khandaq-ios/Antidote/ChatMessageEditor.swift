@@ -46,7 +46,8 @@ enum ChatMessageEditRules {
         var kind: Kind = .text
         var state: State
         var groupPrivate = false
-        /// A long text that went in pieces under one id; iOS sends every piece as a message of its own.
+        /// A long text that went whole in chunks (the packets 182); since version 9 of the rule (task 50) it is edited
+        /// as any other.
         var chunked = false
         /// Whether this client tells the words from the markup before them; iOS keeps markup it cannot read as markup.
         var wordsApart = true
@@ -72,7 +73,9 @@ enum ChatMessageEditRules {
             case .queued:
                 return .inPlace
             case .delivered, .read, .sent:
-                return !facts.chunked && facts.age < window ? .packet : nil
+                // KHANDAQ (task 50, docs/MESSAGE-TIME-AND-EDITS.md version 9): a text that went whole in chunks is one
+                // message with one hash, edited as any other.
+                return facts.age < window ? .packet : nil
             case .left, .failed, .saved:
                 return nil
         }

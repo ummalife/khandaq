@@ -159,6 +159,12 @@
         <item quantity="many">залишилося %1$d байтів</item>
         <item quantity="other">залишилося %1$d байта</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">залишився %1$d символ</item>
+        <item quantity="few">залишилося %1$d символи</item>
+        <item quantity="many">залишилося %1$d символів</item>
+        <item quantity="other">залишилося %1$d символу</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Вирушить як %1$d повідомлення</item>
         <item quantity="few">Вирушить як %1$d повідомлення</item>
@@ -170,6 +176,12 @@
         <item quantity="few">на %1$d байти більше за ліміт: задовге для збереження</item>
         <item quantity="many">на %1$d байтів більше за ліміт: задовге для збереження</item>
         <item quantity="other">на %1$d байта більше за ліміт: задовге для збереження</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">на %1$d символ більше за ліміт: задовге для збереження</item>
+        <item quantity="few">на %1$d символи більше за ліміт: задовге для збереження</item>
+        <item quantity="many">на %1$d символів більше за ліміт: задовге для збереження</item>
+        <item quantity="other">на %1$d символу більше за ліміт: задовге для збереження</item>
     </plurals>
     <string name="air_compose_send">Надіслати</string>
     <string name="air_compose_attach">Прикріпити файл</string>

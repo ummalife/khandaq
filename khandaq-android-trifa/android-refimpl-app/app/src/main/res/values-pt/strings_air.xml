@@ -152,6 +152,11 @@
         <item quantity="many">restam %1$d bytes</item>
         <item quantity="other">restam %1$d bytes</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">resta %1$d caractere</item>
+        <item quantity="many">restam %1$d caracteres</item>
+        <item quantity="other">restam %1$d caracteres</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Será enviada em %1$d mensagem</item>
         <item quantity="many">Será enviada em %1$d mensagens</item>
@@ -161,6 +166,11 @@
         <item quantity="one">%1$d byte acima do limite: longa demais para salvar</item>
         <item quantity="many">%1$d bytes acima do limite: longa demais para salvar</item>
         <item quantity="other">%1$d bytes acima do limite: longa demais para salvar</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d caractere acima do limite: longa demais para salvar</item>
+        <item quantity="many">%1$d caracteres acima do limite: longa demais para salvar</item>
+        <item quantity="other">%1$d caracteres acima do limite: longa demais para salvar</item>
     </plurals>
     <string name="air_compose_send">Enviar</string>
     <string name="air_compose_attach">Anexar um arquivo</string>

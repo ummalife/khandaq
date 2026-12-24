@@ -2810,6 +2810,10 @@
   },
   "{1} changed the group photo": "{1} የቡድኑን ፎቶ ቀይረዋል",
   "{1} changed their name": "{1} ስማቸውን ቀይረዋል",
+  "{1} characters left": {
+   "one": "{1} ቁምፊ ቀርቷል",
+   "other": "{1} ቁምፊዎች ቀርተዋል"
+  },
   "{1} characters left.": {
    "one": "{1} ቁምፊ ቀርቷል።",
    "other": "{1} ቁምፊዎች ቀርተዋል።"
@@ -2817,6 +2821,10 @@
   "{1} characters missing": {
    "one": "{1} ቁምፊ ይጎድላል",
    "other": "{1} ቁምፊዎች ይጎድላሉ"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "ከገደቡ በ{1} ቁምፊ በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው",
+   "other": "ከገደቡ በ{1} ቁምፊዎች በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው"
   },
   "{1} chats": {
    "one": "{1} ውይይት",

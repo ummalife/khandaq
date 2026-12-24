@@ -2823,6 +2823,10 @@
   },
   "{1} changed the group photo": "{1} guruh rasmini o‘zgartirdi",
   "{1} changed their name": "{1} ismini o‘zgartirdi",
+  "{1} characters left": {
+   "one": "{1} ta belgi qoldi",
+   "other": "{1} ta belgi qoldi"
+  },
   "{1} characters left.": {
    "one": "{1} ta belgi qoldi.",
    "other": "{1} ta belgi qoldi."
@@ -2830,6 +2834,10 @@
   "{1} characters missing": {
    "one": "{1} ta belgi yetishmaydi",
    "other": "{1} ta belgi yetishmaydi"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "chegaradan {1} ta belgi ortiq: saqlash uchun juda uzun",
+   "other": "chegaradan {1} ta belgi ortiq: saqlash uchun juda uzun"
   },
   "{1} chats": {
    "one": "{1} ta chat",

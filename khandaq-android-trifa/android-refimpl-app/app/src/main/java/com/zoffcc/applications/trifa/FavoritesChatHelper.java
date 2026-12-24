@@ -266,6 +266,9 @@ final class FavoritesChatHelper
     /**
      * As above; {@code captionId}, an album caption's tag (MediaAlbum) or the tag of the line of a forwarded file
      * (ForwardLine), is kept as the note's msgV3 id.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): a note holds up to 4096 characters, as a message does; a longer
+     * text is kept as several notes, in order, a second apart, the head (a reply's header, a forward's header lines)
+     * in the first. Returns the row of the last note, or -1 when one could not be written (the rest are not).
      */
     static long sendTextMessage(final String rawText, final boolean updateMessageView, final String captionId)
     {
@@ -283,7 +286,29 @@ final class FavoritesChatHelper
             return -1L;
         }
 
-        final long now = System.currentTimeMillis();
+        final List<int[]> notes = MessageSplitter.textRanges(msg, MessageSplitter.headChars(msg),
+                                                             MessageSplitter.TEXT_LIMIT_CHARS);
+        // As the texts to a person: after the note kept before, so a text forwarded right after sorts after them all.
+        final long first = DirectTextStamps.OUTGOING.firstSentTimestamp(CHAT_ID, notes.size(), System.currentTimeMillis());
+        long rowId = -1L;
+        for (int i = 0; i < notes.size(); i++)
+        {
+            rowId = writeNote(msg.substring(notes.get(i)[0], notes.get(i)[1]),
+                              MessageSplitter.partSentTimestamp(first, i), updateMessageView,
+                              (notes.size() == 1) ? captionId : null);
+            if (rowId <= 0)
+            {
+                break;
+            }
+        }
+        refreshChatList();
+        return rowId;
+    }
+
+    /** One note of Saved Messages, kept at {@code now}; its row, or -1. */
+    private static long writeNote(final String msg, final long now, final boolean updateMessageView,
+                                  final String captionId)
+    {
         final Message m = new Message();
         m.tox_friendpubkey = CHAT_ID;
         m.direction = 1;
@@ -306,9 +331,7 @@ final class FavoritesChatHelper
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
 
-        final long rowId = insert_into_message_db(m, updateMessageView);
-        refreshChatList();
-        return rowId;
+        return insert_into_message_db(m, updateMessageView);
     }
 
     /** Local-only file/voice note — no Tox file transfer. */

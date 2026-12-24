@@ -152,6 +152,11 @@
         <item quantity="many">%1$d octets restants</item>
         <item quantity="other">%1$d octets restants</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d caractère restant</item>
+        <item quantity="many">%1$d caractères restants</item>
+        <item quantity="other">%1$d caractères restants</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Partira en %1$d message</item>
         <item quantity="many">Partira en %1$d messages</item>
@@ -161,6 +166,11 @@
         <item quantity="one">%1$d octet de trop : trop long pour être enregistré</item>
         <item quantity="many">%1$d octets de trop : trop long pour être enregistré</item>
         <item quantity="other">%1$d octets de trop : trop long pour être enregistré</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d caractère de trop : trop long pour être enregistré</item>
+        <item quantity="many">%1$d caractères de trop : trop long pour être enregistré</item>
+        <item quantity="other">%1$d caractères de trop : trop long pour être enregistré</item>
     </plurals>
     <string name="air_compose_send">Envoyer</string>
     <string name="air_compose_attach">Joindre un fichier</string>

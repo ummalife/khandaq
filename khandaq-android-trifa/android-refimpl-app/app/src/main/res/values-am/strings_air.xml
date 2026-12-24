@@ -145,6 +145,10 @@
         <item quantity="one">%1$d ባይት ቀርቷል</item>
         <item quantity="other">%1$d ባይት ቀርቷል</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d ቁምፊ ቀርቷል</item>
+        <item quantity="other">%1$d ቁምፊዎች ቀርተዋል</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">እንደ %1$d መልእክት ይላካል</item>
         <item quantity="other">እንደ %1$d መልእክቶች ይላካል</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">ከገደቡ በ%1$d ባይት በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው</item>
         <item quantity="other">ከገደቡ በ%1$d ባይት በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">ከገደቡ በ%1$d ቁምፊ በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው</item>
+        <item quantity="other">ከገደቡ በ%1$d ቁምፊዎች በልጧል፦ ለማስቀመጥ በጣም ረጅም ነው</item>
     </plurals>
     <string name="air_compose_send">ላክ</string>
     <string name="air_compose_attach">ፋይል አያይዝ</string>

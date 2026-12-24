@@ -216,7 +216,10 @@ struct EditFacts
     Kind kind = Kind::Text;
     State state = State::Reached;
     bool groupPrivate = false;
-    /** A long text that went in pieces under one id. */
+    /**
+     * A long text that went whole in chunks; since version 9 of the rule (task 50) it is edited
+     * as any other.
+     */
     bool chunked = false;
     /** Its words can be told from the markup before them. */
     bool wordsApart = true;

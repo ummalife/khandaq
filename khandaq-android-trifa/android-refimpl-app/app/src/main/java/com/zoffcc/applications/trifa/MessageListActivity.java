@@ -2361,8 +2361,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 return;
             }
             // KHANDAQ (owner, 28.11): a reply is corrected too. The words change, the reply header before them stays
-            // byte for byte, and the limit counts the whole text that travels. A note whose markup cannot be kept
-            // takes the words as its whole text, as before.
+            // byte for byte; the limit counts the words, 4096 characters, the header not counted (task 50,
+            // docs/LONG-TEXTS.md 6.1). A note whose markup cannot be kept takes the words as its whole text, as before.
             final com.zoffcc.applications.sorm.Message edited = ChatReplyPreviewController.peekEditDirect();
             final String newText = HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody);
             if ((edited != null) && (newText != null)
@@ -2382,7 +2382,13 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             HelperMessageEdit.saveDirectEditLater(this, friend_pubkey, edited, newText, outcome -> {
                 if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
                 {
-                    AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
+                    // KHANDAQ (task 50): by how many characters, as the counter under the field says it; the 1300
+                    // bytes the old notice named are a limit of a group's edit now.
+                    final AirConversationModel.TextCounter said = AirConversationModel.textCounter(newBody, 0, true);
+                    AirComposerNotice.say((said != null) && (said.shows == AirConversationModel.TextCounter.Shows.OVER)
+                                          ? getResources().getQuantityString(R.plurals.air_compose_chars_over_edit,
+                                                                             said.n, said.n)
+                                          : getString(R.string.chat_edit_too_long), false);
                     return; // edit mode stays active so the user can shorten the text
                 }
                 final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
@@ -2460,8 +2466,11 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         }
         // KHANDAQ (QA live, F13): a reply's header opens the text. When the text goes as several messages,
         // the header stays in the first one.
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 2.1): so do the header lines of a forward; neither counts towards the
+        // 4096 characters of a message.
         final int replyHeadChars = (body != null) && (fullText.length() > body.length()) && fullText.endsWith(body)
                                    ? fullText.length() - body.length() : 0;
+        final int headChars = (replyHeadChars > 0) ? replyHeadChars : MessageSplitter.forwardHeadChars(fullText);
         final boolean showInList = (composer != null) || is_chat_on_screen(friend_pubkey);
         // The jobs on DirectTextParts.SENDER keep neither the chat nor its field: the field's text came back
         // through give_back_unsent_text, which finds the chat on screen again.
@@ -2498,7 +2507,11 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         {
             // KHANDAQ (QA live, F13): a text longer than one message waits as several, one row each, as it
             // will go. It was cut to one message here, and its end was lost.
-            final List<int[]> parts = MessageSplitter.ranges(fullText, replyHeadChars, TOX_MSGV3_MAX_MESSAGE_LENGTH);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): each message of up to 4096 characters waits whole for a friend
+            // remembered as putting chunks together, else in parts of one Tox message each.
+            final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
+                                                                DirectTextRoute.friend(friend_pubkey, -1L, false,
+                                                                                       0L)::goesWhole);
             if (parts.isEmpty())
             {
                 return;
@@ -2551,10 +2564,13 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 (MainActivity.tox_friend_get_connection_status(chunkFriendNum)
                         != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value);
         // KHANDAQ (0.2.56): a text over what chunks carry (MessageChunker.canCarry) goes in parts too.
-        final List<int[]> parts = (MessageChunker.shouldChunk(fullText) && friendOnline
-                                   && MessageChunker.canReassemble(chunkFriendNum) && MessageChunker.canCarry(fullText))
-                ? java.util.Collections.singletonList(new int[]{0, fullText.length()})
-                : MessageSplitter.ranges(fullText, replyHeadChars, TOX_MSGV3_MAX_MESSAGE_LENGTH);
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text goes as messages of up to 4096 characters, each one row:
+        // whole in chunks to that friend, whole and waiting for their keepalive while they are away or for 10 s from
+        // their link when they are remembered as putting chunks together, else in parts of one Tox message each.
+        final DirectTextRoute.Friend route = DirectTextRoute.friend(friend_pubkey, chunkFriendNum, friendOnline,
+                                                                    System.currentTimeMillis());
+        final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
+                                                            route::goesWhole);
         if (parts.isEmpty())
         {
             return;
@@ -2598,6 +2614,22 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                     if (fromField)
                     {
                         give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, held));
+                    }
+                }
+                return;
+            }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): while a whole text to the person waits for their keepalive, this
+            // one or one written before, the text waits with it and goes after it, so they have them in their order.
+            final int waits = DirectTextRoute.writeIfWholeWaits(friend_pubkey, fullText, parts, first_sent_timestamp,
+                                                                showInList, partCaptionId);
+            if (waits != DirectTextRoute.GOES_NOW)
+            {
+                if (waits >= 0)
+                {
+                    AirComposerNotice.say(app.getString(R.string.dm_send_failed_not_ready), true);
+                    if (fromField)
+                    {
+                        give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, waits));
                     }
                 }
                 return;

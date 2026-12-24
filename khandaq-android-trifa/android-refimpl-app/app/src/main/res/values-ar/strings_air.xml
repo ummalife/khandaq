@@ -179,6 +179,14 @@
         <item quantity="many">المتبقي: %1$d بايت</item>
         <item quantity="other">المتبقي: %1$d بايت</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="zero">المتبقي: %1$d حرف</item>
+        <item quantity="one">المتبقي: %1$d حرف</item>
+        <item quantity="two">المتبقي: %1$d حرف</item>
+        <item quantity="few">المتبقي: %1$d أحرف</item>
+        <item quantity="many">المتبقي: %1$d حرفًا</item>
+        <item quantity="other">المتبقي: %1$d حرف</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="zero">ستُرسل مقسّمة إلى %1$d رسالة</item>
         <item quantity="one">ستُرسل مقسّمة إلى %1$d رسالة</item>
@@ -194,6 +202,14 @@
         <item quantity="few">أكثر من الحد بـ %1$d بايت: لن يُحفظ هكذا</item>
         <item quantity="many">أكثر من الحد بـ %1$d بايت: لن يُحفظ هكذا</item>
         <item quantity="other">أكثر من الحد بـ %1$d بايت: لن يُحفظ هكذا</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="zero">أكثر من الحد بـ %1$d حرف: لن يُحفظ هكذا</item>
+        <item quantity="one">أكثر من الحد بـ %1$d حرف: لن يُحفظ هكذا</item>
+        <item quantity="two">أكثر من الحد بـ %1$d حرف: لن يُحفظ هكذا</item>
+        <item quantity="few">أكثر من الحد بـ %1$d أحرف: لن يُحفظ هكذا</item>
+        <item quantity="many">أكثر من الحد بـ %1$d حرفًا: لن يُحفظ هكذا</item>
+        <item quantity="other">أكثر من الحد بـ %1$d حرف: لن يُحفظ هكذا</item>
     </plurals>
     <string name="air_compose_send">إرسال</string>
     <string name="air_compose_attach">إرفاق ملف</string>

@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt ma</item>
         <item quantity="other">%1$d bayt man</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d tîp ma</item>
+        <item quantity="other">%1$d tîp man</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Wek %1$d peyam diçe</item>
         <item quantity="other">Wek %1$d peyaman diçe</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">%1$d bayt ji sînor zêdetir e: ji bo tomarkirinê pir dirêj e</item>
         <item quantity="other">%1$d bayt ji sînor zêdetir in: ji bo tomarkirinê pir dirêj e</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d tîp ji sînor zêdetir e: ji bo tomarkirinê pir dirêj e</item>
+        <item quantity="other">%1$d tîp ji sînor zêdetir in: ji bo tomarkirinê pir dirêj e</item>
     </plurals>
     <string name="air_compose_send">Bişînin</string>
     <string name="air_compose_attach">Pelekî lê zêde bikin</string>

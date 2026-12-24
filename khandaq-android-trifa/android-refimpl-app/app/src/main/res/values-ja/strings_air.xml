@@ -138,11 +138,17 @@
     <plurals name="air_compose_bytes_left">
         <item quantity="other">残り%1$dバイト</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="other">残り%1$d文字</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="other">%1$d件のメッセージに分けて送信されます</item>
     </plurals>
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="other">上限を%1$dバイト超えているため、保存できません</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="other">上限を%1$d文字超えているため、保存できません</item>
     </plurals>
     <string name="air_compose_send">送信</string>
     <string name="air_compose_attach">ファイルを添付</string>

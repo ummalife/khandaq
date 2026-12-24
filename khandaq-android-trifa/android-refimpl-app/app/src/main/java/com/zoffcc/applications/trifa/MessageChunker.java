@@ -2,10 +2,14 @@ package com.zoffcc.applications.trifa;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -136,21 +140,11 @@ public final class MessageChunker
                 NetworkDiagnosticsLog.log("chunk_send_too_big", "bytes=" + payload.length + " max=" + MAX_MESSAGE_BYTES);
                 return false;
             }
-            final byte[] msgId = Arrays.copyOf(msgV3hash, MSG_ID_BYTES);
-            final int chunkPayload = ConnectionQualityMonitor.get().getAdaptiveChunkPayloadBytes();
-            final int total = (payload.length + chunkPayload - 1) / chunkPayload;
-
-            for (int seq = 0; seq < total; seq++)
+            final List<byte[]> packets = chunkPackets(msgV3hash, payload,
+                                                      ConnectionQualityMonitor.get().getAdaptiveChunkPayloadBytes());
+            for (int seq = 0; seq < packets.size(); seq++)
             {
-                final int offset = seq * chunkPayload;
-                final int len = Math.min(chunkPayload, payload.length - offset);
-                final byte[] packet = new byte[HEADER_BYTES + len];
-                packet[0] = (byte) PKT_CHUNK;
-                System.arraycopy(msgId, 0, packet, 1, MSG_ID_BYTES);
-                putU16(packet, 9, seq);
-                putU16(packet, 11, total);
-                System.arraycopy(payload, offset, packet, HEADER_BYTES, len);
-
+                final byte[] packet = packets.get(seq);
                 final int res = sendChunkWithRetry(friendNumber, packet);
                 if (!HelperFriend.is_friend_lossless_packet_send_ok(res))
                 {
@@ -158,7 +152,7 @@ public final class MessageChunker
                     return false;
                 }
             }
-            NetworkDiagnosticsLog.log("chunk_send_ok", "chunks=" + total + " bytes=" + payload.length);
+            NetworkDiagnosticsLog.log("chunk_send_ok", "chunks=" + packets.size() + " bytes=" + payload.length);
             return true;
         }
         catch (Exception e)
@@ -166,6 +160,29 @@ public final class MessageChunker
             NetworkDiagnosticsLog.log("chunk_send_error", e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3): the packets 182 of a payload (encodeTextPayload), in order, each
+     * [182][message id: the first 8 bytes of the hash][index u16][count u16][up to chunkPayload bytes].
+     */
+    static List<byte[]> chunkPackets(final byte[] msgV3hash, final byte[] payload, final int chunkPayload)
+    {
+        final int total = (payload.length + chunkPayload - 1) / chunkPayload;
+        final List<byte[]> packets = new ArrayList<>(total);
+        for (int seq = 0; seq < total; seq++)
+        {
+            final int offset = seq * chunkPayload;
+            final int len = Math.min(chunkPayload, payload.length - offset);
+            final byte[] packet = new byte[HEADER_BYTES + len];
+            packet[0] = (byte) PKT_CHUNK;
+            System.arraycopy(msgV3hash, 0, packet, 1, MSG_ID_BYTES);
+            putU16(packet, 9, seq);
+            putU16(packet, 11, total);
+            System.arraycopy(payload, offset, packet, HEADER_BYTES, len);
+            packets.add(packet);
+        }
+        return packets;
     }
 
     /** @return the last tox_friend_send_lossless_packet result (positive once the chunk is sent) */
@@ -220,7 +237,41 @@ public final class MessageChunker
                && chunkLen >= 1 && chunkLen <= CHUNK_PAYLOAD_MAX;
     }
 
+    /**
+     * KHANDAQ (task 50): where a receiver's acknowledgements and the texts it put together go: toxcore and the
+     * database, or a test's (LongTextVectorsTest).
+     */
+    interface Receiver
+    {
+        void ack(long friendNumber, byte[] packet);
+
+        void take(long friendNumber, ChunkedText text);
+    }
+
+    private static final Receiver TOXCORE = new Receiver()
+    {
+        @Override
+        public void ack(final long friendNumber, final byte[] packet)
+        {
+            tox_friend_send_lossless_packet(friendNumber, packet, packet.length);
+        }
+
+        @Override
+        public void take(final long friendNumber, final ChunkedText text)
+        {
+            // KHANDAQ: a msgV1 text with its msgV3 hash, as a msgV3 message arrives. It went in as msgV2
+            // with no raw bytes, which threw inside receive_incoming_message and lost every reassembled text.
+            HelperGeneric.receive_incoming_message(0, 0, friendNumber, text.text, null, 0, null,
+                                                   text.msgV3hash, text.timestampSeconds);
+        }
+    };
+
     static void handleIncoming(final long friendNumber, final byte[] data, final int length)
+    {
+        handleIncoming(friendNumber, data, length, TOXCORE);
+    }
+
+    static void handleIncoming(final long friendNumber, final byte[] data, final int length, final Receiver receiver)
     {
         if (data == null || length < HEADER_BYTES)
         {
@@ -304,17 +355,14 @@ public final class MessageChunker
             }
         }
 
-        sendAck(friendNumber, msgId, seq);
+        sendAck(friendNumber, msgId, seq, receiver);
 
         if (complete != null)
         {
             try
             {
                 final ChunkedText text = decodeTextPayload(msgId, complete.join());
-                // KHANDAQ: a msgV1 text with its msgV3 hash, as a msgV3 message arrives. It went in as msgV2
-                // with no raw bytes, which threw inside receive_incoming_message and lost every reassembled text.
-                HelperGeneric.receive_incoming_message(0, 0, friendNumber, text.text, null, 0, null,
-                                                       text.msgV3hash, text.timestampSeconds);
+                receiver.take(friendNumber, text);
                 NetworkDiagnosticsLog.log("chunk_recv_ok", "chunks=" + total);
             }
             catch (Exception e)
@@ -334,6 +382,10 @@ public final class MessageChunker
         return payload;
     }
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.3, rule 5): text that is not UTF-8 throws, so the text is dropped, as
+     * every client drops it; it was read with replacement characters.
+     */
     static ChunkedText decodeTextPayload(final byte[] msgId, final byte[] payload) throws Exception
     {
         if (payload.length >= TEXT_PAYLOAD_PREFIX_BYTES
@@ -342,15 +394,25 @@ public final class MessageChunker
             final long timestampSeconds =
                     ByteBuffer.wrap(payload, TOX_HASH_LENGTH, 4).order(ByteOrder.BIG_ENDIAN).getInt() & 0xFFFFFFFFL;
             return new ChunkedText(Arrays.copyOf(payload, TOX_HASH_LENGTH), timestampSeconds,
-                                   new String(payload, TEXT_PAYLOAD_PREFIX_BYTES,
-                                              payload.length - TEXT_PAYLOAD_PREFIX_BYTES, StandardCharsets.UTF_8));
+                                   strictUtf8(payload, TEXT_PAYLOAD_PREFIX_BYTES,
+                                              payload.length - TEXT_PAYLOAD_PREFIX_BYTES));
         }
         // An earlier sender's bare text. It still gets a hash, derived from what arrived, so that it lands as
         // a msgV3 text too: a hashless msgV1 text would mark this friend as not speaking msgV3.
         final MessageDigest md = MessageDigest.getInstance("SHA-256");
         md.update(msgId);
         md.update(payload);
-        return new ChunkedText(md.digest(), 0L, new String(payload, StandardCharsets.UTF_8));
+        return new ChunkedText(md.digest(), 0L, strictUtf8(payload, 0, payload.length));
+    }
+
+    /** The text of bytes [offset, offset + length) as UTF-8; CharacterCodingException for any other bytes. */
+    static String strictUtf8(final byte[] bytes, final int offset, final int length) throws CharacterCodingException
+    {
+        return StandardCharsets.UTF_8.newDecoder()
+                                     .onMalformedInput(CodingErrorAction.REPORT)
+                                     .onUnmappableCharacter(CodingErrorAction.REPORT)
+                                     .decode(ByteBuffer.wrap(bytes, offset, length))
+                                     .toString();
     }
 
     static final class ChunkedText
@@ -462,14 +524,24 @@ public final class MessageChunker
         return true;
     }
 
-    private static void sendAck(final long friendNumber, final byte[] msgId, final int seq)
+    private static void sendAck(final long friendNumber, final byte[] msgId, final int seq, final Receiver receiver)
     {
         final byte[] packet = new byte[HEADER_BYTES];
         packet[0] = (byte) PKT_CHUNK_ACK;
         System.arraycopy(msgId, 0, packet, 1, 8);
         putU16(packet, 9, seq);
         putU16(packet, 11, seq);
-        tox_friend_send_lossless_packet(friendNumber, packet, packet.length);
+        receiver.ack(friendNumber, packet);
+    }
+
+    /** KHANDAQ (task 50): forgets every text being put together; a test starts from none. */
+    static void forgetAssemblies()
+    {
+        synchronized (assemblies)
+        {
+            assemblies.clear();
+            assembliesBytes = 0L;
+        }
     }
 
     private static void putU16(final byte[] buf, final int offset, final int value)

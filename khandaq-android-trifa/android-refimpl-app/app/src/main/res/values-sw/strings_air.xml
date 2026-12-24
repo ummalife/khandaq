@@ -145,6 +145,10 @@
         <item quantity="one">baiti %1$d imebaki</item>
         <item quantity="other">baiti %1$d zimebaki</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">herufi %1$d imebaki</item>
+        <item quantity="other">herufi %1$d zimebaki</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Itatumwa kama ujumbe %1$d</item>
         <item quantity="other">Itatumwa kama jumbe %1$d</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">baiti %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
         <item quantity="other">baiti %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">herufi %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
+        <item quantity="other">herufi %1$d zaidi ya kikomo: ni mrefu mno kuhifadhiwa</item>
     </plurals>
     <string name="air_compose_send">Tuma</string>
     <string name="air_compose_attach">Ambatisha faili</string>

@@ -1,0 +1,1732 @@
+{
+ "rule": "docs/LONG-TEXTS.md",
+ "parity": "MSG-44",
+ "limit": 4096,
+ "counterLeft": 409,
+ "lineBreaks": [
+  "000A",
+  "000D",
+  "2028",
+  "2029"
+ ],
+ "spaces": [
+  "0009",
+  "0020",
+  "3000"
+ ],
+ "stops": [
+  "0021",
+  "002E",
+  "003F",
+  "061F",
+  "06D4",
+  "0964",
+  "0965",
+  "2026"
+ ],
+ "fullStops": [
+  "3002",
+  "FF01",
+  "FF1F",
+  "FF61"
+ ],
+ "closers": [
+  "0022",
+  "0027",
+  "0029",
+  "005D",
+  "007D",
+  "00BB",
+  "2019",
+  "201D",
+  "3009",
+  "300B",
+  "300D",
+  "300F",
+  "3011",
+  "FF09",
+  "FF3D",
+  "FF5D"
+ ],
+ "person": {
+  "messageBytes": 1334,
+  "graceMs": 10000,
+  "keepaliveMs": 30000,
+  "chunkSend": 1024,
+  "chunkPayloadMax": 1360,
+  "chunkCountMax": 4096,
+  "chunkedBytesMax": 1048576,
+  "assembliesPerFriend": 4,
+  "assembliesAll": 24,
+  "assemblyBytesAll": 8388608,
+  "assemblyIdleMs": 120000
+ },
+ "edit": {
+  "v1Bytes": 1300,
+  "v2Slice": 1331,
+  "v2CountMax": 16,
+  "assembliesPerFriend": 2,
+  "assembliesAll": 16,
+  "assemblyIdleMs": 60000
+ },
+ "cases": {
+  "cuts": [
+   {
+    "name": "c01",
+    "why": "a text that fits is one message",
+    "limit": 20,
+    "text": "Peace be upon you",
+    "ranges": [
+     [
+      0,
+      17
+     ]
+    ]
+   },
+   {
+    "name": "c02",
+    "why": "an empty text is no message",
+    "limit": 20,
+    "text": "",
+    "ranges": []
+   },
+   {
+    "name": "c03",
+    "why": "a text of the limit exactly is one message",
+    "limit": 20,
+    "text": "abcdefghijklmnopqrst",
+    "ranges": [
+     [
+      0,
+      20
+     ]
+    ]
+   },
+   {
+    "name": "c04",
+    "why": "nothing to cut at: the limit itself",
+    "limit": 20,
+    "text": "abcdefghijklmnopqrstu",
+    "ranges": [
+     [
+      0,
+      20
+     ],
+     [
+      20,
+      21
+     ]
+    ]
+   },
+   {
+    "name": "c05",
+    "why": "a paragraph before a later space wins",
+    "limit": 20,
+    "text": "Line one is here\nand two more words",
+    "ranges": [
+     [
+      0,
+      16
+     ],
+     [
+      17,
+      35
+     ]
+    ]
+   },
+   {
+    "name": "c06",
+    "why": "a paragraph within the first half is not taken: the last space is",
+    "limit": 20,
+    "text": "Short\nthen a long line goes on",
+    "ranges": [
+     [
+      0,
+      17
+     ],
+     [
+      18,
+      30
+     ]
+    ]
+   },
+   {
+    "name": "c07",
+    "why": "a sentence before a later space wins",
+    "limit": 20,
+    "text": "It is done. Now we go on and on",
+    "ranges": [
+     [
+      0,
+      11
+     ],
+     [
+      12,
+      31
+     ]
+    ]
+   },
+   {
+    "name": "c08",
+    "why": "a sentence that ends at half the limit is not taken: the last space is",
+    "limit": 20,
+    "text": "Now I see. Then we go on and on",
+    "ranges": [
+     [
+      0,
+      18
+     ],
+     [
+      19,
+      31
+     ]
+    ]
+   },
+   {
+    "name": "c09",
+    "why": "the closing quote stays with its sentence",
+    "limit": 20,
+    "text": "He said \"Stop!\" and left at once",
+    "ranges": [
+     [
+      0,
+      15
+     ],
+     [
+      16,
+      32
+     ]
+    ]
+   },
+   {
+    "name": "c10",
+    "why": "a full stop of Chinese needs no space after it",
+    "limit": 12,
+    "text": "我们到了。现在开始吧。好的",
+    "ranges": [
+     [
+      0,
+      11
+     ],
+     [
+      11,
+      13
+     ]
+    ]
+   },
+   {
+    "name": "c11",
+    "why": "a full stop inside a number ends no sentence",
+    "limit": 20,
+    "text": "We say pi is 3.14 more or less",
+    "ranges": [
+     [
+      0,
+      17
+     ],
+     [
+      18,
+      30
+     ]
+    ]
+   },
+   {
+    "name": "c12",
+    "why": "the run of spaces at a cut goes",
+    "limit": 20,
+    "text": "One two three    four five six",
+    "ranges": [
+     [
+      0,
+      13
+     ],
+     [
+      17,
+      30
+     ]
+    ]
+   },
+   {
+    "name": "c13",
+    "why": "CR LF goes whole at a paragraph",
+    "limit": 20,
+    "text": "First line here\r\nsecond line is longer",
+    "ranges": [
+     [
+      0,
+      15
+     ],
+     [
+      17,
+      31
+     ],
+     [
+      32,
+      38
+     ]
+    ]
+   },
+   {
+    "name": "c14",
+    "why": "U+2028 ends a paragraph",
+    "limit": 20,
+    "text": "First part ends\u2028and the second goes on",
+    "ranges": [
+     [
+      0,
+      15
+     ],
+     [
+      16,
+      35
+     ],
+     [
+      36,
+      38
+     ]
+    ]
+   },
+   {
+    "name": "c15",
+    "why": "U+3000 is a space",
+    "limit": 12,
+    "text": "東京は晴れ\u3000大阪は雨\u3000名古屋は曇り",
+    "ranges": [
+     [
+      0,
+      10
+     ],
+     [
+      11,
+      17
+     ]
+    ]
+   },
+   {
+    "name": "c16",
+    "why": "a no-break space is no space: nothing to cut at but the limit",
+    "limit": 20,
+    "text": "Total: 100\u00a0000\u00a0000\u00a0000 units",
+    "ranges": [
+     [
+      0,
+      20
+     ],
+     [
+      20,
+      28
+     ]
+    ]
+   },
+   {
+    "name": "c17",
+    "why": "a space a mark follows is no cut: the mark would open the next message",
+    "limit": 20,
+    "text": "Marks: aaaa bbbbb \u0301cccccccccc",
+    "ranges": [
+     [
+      0,
+      11
+     ],
+     [
+      12,
+      29
+     ]
+    ]
+   },
+   {
+    "name": "c18",
+    "why": "a family joined by ZWJ stays whole",
+    "limit": 10,
+    "text": "abcdefg👨\u200d👩\u200d👧hij",
+    "ranges": [
+     [
+      0,
+      7
+     ],
+     [
+      7,
+      17
+     ],
+     [
+      17,
+      18
+     ]
+    ]
+   },
+   {
+    "name": "c19",
+    "why": "the two regional indicators of a flag stay together, counted in pairs",
+    "limit": 9,
+    "text": "ab\ud83c\uddf7\ud83c\uddfa\ud83c\uddfa\ud83c\uddf8\ud83c\udde9\ud83c\uddea",
+    "ranges": [
+     [
+      0,
+      6
+     ],
+     [
+      6,
+      14
+     ]
+    ]
+   },
+   {
+    "name": "c20",
+    "why": "a skin tone stays with its hand",
+    "limit": 6,
+    "text": "abcd👍\ud83c\udffdef",
+    "ranges": [
+     [
+      0,
+      4
+     ],
+     [
+      4,
+      10
+     ]
+    ]
+   },
+   {
+    "name": "c21",
+    "why": "a combining accent stays with its letter",
+    "limit": 4,
+    "text": "Cafe\u0301s ok",
+    "ranges": [
+     [
+      0,
+      3
+     ],
+     [
+      3,
+      6
+     ],
+     [
+      7,
+      9
+     ]
+    ]
+   },
+   {
+    "name": "c22",
+    "why": "a surrogate pair is never split",
+    "limit": 5,
+    "text": "😀😀😀😀",
+    "ranges": [
+     [
+      0,
+      4
+     ],
+     [
+      4,
+      8
+     ]
+    ]
+   },
+   {
+    "name": "c23",
+    "why": "one cluster longer than a message is cut between code points",
+    "limit": 6,
+    "text": "x\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301 y",
+    "ranges": [
+     [
+      0,
+      6
+     ],
+     [
+      6,
+      11
+     ]
+    ]
+   },
+   {
+    "name": "c24",
+    "why": "one cluster of pairs longer than a message is cut between code points, never inside a pair",
+    "limit": 5,
+    "text": "👍\ud83c\udffd\ud83c\udffd\ud83c\udffd\ud83c\udffd\ud83c\udffd",
+    "ranges": [
+     [
+      0,
+      4
+     ],
+     [
+      4,
+      8
+     ],
+     [
+      8,
+      12
+     ]
+    ]
+   },
+   {
+    "name": "c25",
+    "why": "the head is not counted",
+    "limit": 10,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "text": "0123456789",
+    "ranges": [
+     [
+      0,
+      73
+     ]
+    ]
+   },
+   {
+    "name": "c26",
+    "why": "the head stays in the first message and the words are cut after it",
+    "limit": 10,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "text": "0123456789ab",
+    "ranges": [
+     [
+      0,
+      73
+     ],
+     [
+      73,
+      75
+     ]
+    ]
+   },
+   {
+    "name": "c27",
+    "why": "white space that is all that is left makes no message",
+    "limit": 10,
+    "text": "abcdefgh     ",
+    "ranges": [
+     [
+      0,
+      8
+     ]
+    ]
+   },
+   {
+    "name": "c28",
+    "why": "a paragraph wins over a sentence and a space after it",
+    "limit": 30,
+    "text": "aaaa bbbb cccc dddd\neee. fff ggg hhh iii jjj",
+    "ranges": [
+     [
+      0,
+      19
+     ],
+     [
+      20,
+      44
+     ]
+    ]
+   },
+   {
+    "name": "c29",
+    "why": "U+2026 ends a sentence",
+    "limit": 20,
+    "text": "Wait for it\u2026 then it comes",
+    "ranges": [
+     [
+      0,
+      12
+     ],
+     [
+      13,
+      26
+     ]
+    ]
+   },
+   {
+    "name": "c30",
+    "why": "the Arabic question mark ends a sentence",
+    "limit": 20,
+    "text": "هل أنت هنا؟ نعم أنا هنا الآن",
+    "ranges": [
+     [
+      0,
+      11
+     ],
+     [
+      12,
+      28
+     ]
+    ]
+   },
+   {
+    "name": "c31",
+    "why": "a full question mark and the bracket that closes it need no space",
+    "limit": 10,
+    "text": "彼は「本当？」と聞いた。それで",
+    "ranges": [
+     [
+      0,
+      7
+     ],
+     [
+      7,
+      15
+     ]
+    ]
+   },
+   {
+    "name": "c32",
+    "why": "a closing quote with no stop before it ends no sentence",
+    "limit": 20,
+    "text": "He said \"fine\" and we went home",
+    "ranges": [
+     [
+      0,
+      18
+     ],
+     [
+      19,
+      31
+     ]
+    ]
+   },
+   {
+    "name": "b01",
+    "why": "words: the last space within the limit",
+    "limit": 4096,
+    "pieces": [
+     [
+      "word ",
+      999
+     ],
+     [
+      "end",
+      1
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4094
+     ],
+     [
+      4095,
+      4998
+     ]
+    ]
+   },
+   {
+    "name": "b02",
+    "why": "paragraphs: the last paragraph within the limit, its empty line gone",
+    "limit": 4096,
+    "pieces": [
+     [
+      "Абзац текста идет здесь.\n\n",
+      199
+     ],
+     [
+      "Конец.",
+      1
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4080
+     ],
+     [
+      4082,
+      5180
+     ]
+    ]
+   },
+   {
+    "name": "b03",
+    "why": "emoji alone: cut at the limit between two of them",
+    "limit": 4096,
+    "pieces": [
+     [
+      "😀",
+      2100
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4096
+     ],
+     [
+      4096,
+      4200
+     ]
+    ]
+   },
+   {
+    "name": "b04",
+    "why": "emoji alone: a pair across the limit goes to the next message",
+    "limit": 4096,
+    "pieces": [
+     [
+      "a",
+      1
+     ],
+     [
+      "😀",
+      2100
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4095
+     ],
+     [
+      4095,
+      4201
+     ]
+    ]
+   },
+   {
+    "name": "b05",
+    "why": "Chinese sentences: the last full stop within the limit",
+    "limit": 4096,
+    "pieces": [
+     [
+      "一二三四五六七八九。",
+      500
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4090
+     ],
+     [
+      4090,
+      5000
+     ]
+    ]
+   },
+   {
+    "name": "b06",
+    "why": "the limit after the head is one message",
+    "limit": 4096,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "x",
+      4096
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4159
+     ]
+    ]
+   },
+   {
+    "name": "b07",
+    "why": "one more after the head is two",
+    "limit": 4096,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "x",
+      4097
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4159
+     ],
+     [
+      4159,
+      4160
+     ]
+    ]
+   },
+   {
+    "name": "b08",
+    "why": "a long text is several messages, each cut at its last space",
+    "limit": 4096,
+    "pieces": [
+     [
+      "Слово ",
+      1999
+     ],
+     [
+      "конец",
+      1
+     ]
+    ],
+    "ranges": [
+     [
+      0,
+      4091
+     ],
+     [
+      4092,
+      8183
+     ],
+     [
+      8184,
+      11999
+     ]
+    ]
+   }
+  ],
+  "counter": [
+   {
+    "name": "n01",
+    "why": "plenty of room: no counter",
+    "edit": false,
+    "pieces": [
+     [
+      "x",
+      3686
+     ]
+    ],
+    "shows": null
+   },
+   {
+    "name": "n02",
+    "why": "a tenth of the limit left",
+    "edit": false,
+    "pieces": [
+     [
+      "x",
+      3687
+     ]
+    ],
+    "shows": "left",
+    "n": 409
+   },
+   {
+    "name": "n03",
+    "why": "the limit exactly",
+    "edit": false,
+    "pieces": [
+     [
+      "x",
+      4096
+     ]
+    ],
+    "shows": "left",
+    "n": 0
+   },
+   {
+    "name": "n04",
+    "why": "past the limit a new text says how many messages it goes as",
+    "edit": false,
+    "pieces": [
+     [
+      "x",
+      4097
+     ]
+    ],
+    "shows": "messages",
+    "n": 2
+   },
+   {
+    "name": "n05",
+    "why": "three messages",
+    "edit": false,
+    "pieces": [
+     [
+      "Слово ",
+      1999
+     ],
+     [
+      "конец",
+      1
+     ]
+    ],
+    "shows": "messages",
+    "n": 3
+   },
+   {
+    "name": "n06",
+    "why": "past the limit an edit says by how much",
+    "edit": true,
+    "pieces": [
+     [
+      "x",
+      4097
+     ]
+    ],
+    "shows": "over",
+    "n": 1
+   },
+   {
+    "name": "n07",
+    "why": "an edit of the limit exactly",
+    "edit": true,
+    "pieces": [
+     [
+      "x",
+      4096
+     ]
+    ],
+    "shows": "left",
+    "n": 0
+   },
+   {
+    "name": "n08",
+    "why": "an edit with plenty of room",
+    "edit": true,
+    "pieces": [
+     [
+      "x",
+      3686
+     ]
+    ],
+    "shows": null
+   },
+   {
+    "name": "n09",
+    "why": "the head is not counted",
+    "edit": false,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "x",
+      3686
+     ]
+    ],
+    "shows": null
+   },
+   {
+    "name": "n10",
+    "why": "the head is not counted past the limit either",
+    "edit": false,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "x",
+      4097
+     ]
+    ],
+    "shows": "messages",
+    "n": 2
+   },
+   {
+    "name": "n11",
+    "why": "an edit with a head",
+    "edit": true,
+    "head": "[KQ|12|A1B2C3D4|1798106400000|Friend]\nSee you at five\n[KQ/end]\n",
+    "pieces": [
+     [
+      "x",
+      4100
+     ]
+    ],
+    "shows": "over",
+    "n": 4
+   },
+   {
+    "name": "n12",
+    "why": "an emoji counts as the two units of its pair",
+    "edit": false,
+    "pieces": [
+     [
+      "😀",
+      1844
+     ]
+    ],
+    "shows": "left",
+    "n": 408
+   },
+   {
+    "name": "n13",
+    "why": "emoji past the limit",
+    "edit": false,
+    "pieces": [
+     [
+      "😀",
+      2100
+     ]
+    ],
+    "shows": "messages",
+    "n": 2
+   },
+   {
+    "name": "n14",
+    "why": "an empty field",
+    "edit": false,
+    "text": "",
+    "shows": null
+   }
+  ],
+  "goes": [
+   {
+    "name": "g01",
+    "bytes": 1334,
+    "online": true,
+    "onlineMs": 60000,
+    "live": true,
+    "remembered": true,
+    "goes": "one"
+   },
+   {
+    "name": "g02",
+    "bytes": 1334,
+    "online": false,
+    "onlineMs": 0,
+    "live": null,
+    "remembered": null,
+    "goes": "one"
+   },
+   {
+    "name": "g03",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 60000,
+    "live": true,
+    "remembered": true,
+    "goes": "chunks"
+   },
+   {
+    "name": "g04",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 3000,
+    "live": null,
+    "remembered": true,
+    "goes": "waits"
+   },
+   {
+    "name": "g05",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 9999,
+    "live": null,
+    "remembered": true,
+    "goes": "waits"
+   },
+   {
+    "name": "g06",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 10000,
+    "live": null,
+    "remembered": true,
+    "goes": "parts"
+   },
+   {
+    "name": "g07",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 3000,
+    "live": null,
+    "remembered": null,
+    "goes": "parts"
+   },
+   {
+    "name": "g08",
+    "bytes": 1335,
+    "online": true,
+    "onlineMs": 3000,
+    "live": false,
+    "remembered": false,
+    "goes": "parts"
+   },
+   {
+    "name": "g09",
+    "bytes": 1335,
+    "online": false,
+    "onlineMs": 0,
+    "live": null,
+    "remembered": true,
+    "goes": "waits"
+   },
+   {
+    "name": "g10",
+    "bytes": 1335,
+    "online": false,
+    "onlineMs": 0,
+    "live": null,
+    "remembered": false,
+    "goes": "parts"
+   },
+   {
+    "name": "g11",
+    "bytes": 1335,
+    "online": false,
+    "onlineMs": 0,
+    "live": null,
+    "remembered": null,
+    "goes": "parts"
+   },
+   {
+    "name": "g12",
+    "bytes": 12288,
+    "online": true,
+    "onlineMs": 60000,
+    "live": true,
+    "remembered": true,
+    "goes": "chunks"
+   }
+  ],
+  "keepalive": [
+   {
+    "name": "k01",
+    "hex": "B901",
+    "reassembles": true
+   },
+   {
+    "name": "k02",
+    "hex": "B900",
+    "reassembles": false
+   },
+   {
+    "name": "k03",
+    "hex": "B9",
+    "reassembles": false
+   },
+   {
+    "name": "k04",
+    "hex": "B90103",
+    "reassembles": true
+   },
+   {
+    "name": "k05",
+    "hex": "B902",
+    "reassembles": false
+   },
+   {
+    "name": "k06",
+    "hex": "B9FF",
+    "reassembles": true
+   }
+  ],
+  "chunkWrites": [
+   {
+    "name": "w01",
+    "hash": "6D6DBC636385612DD32C63750497C83BBEC56A78AE8869BE94197D777AF6B28D",
+    "sent": 1798106400,
+    "text": "Hello, long text",
+    "chunk": 16,
+    "packets": [
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D",
+     "B66D6DBC636385612D000200046B2CED2048656C6C6F2C206C6F6E6720",
+     "B66D6DBC636385612D0003000474657874"
+    ]
+   },
+   {
+    "name": "w02",
+    "hash": "544F3168A7EBD5536E8C74AFEE0C561B127F8C3C44EBB823E3ACA15C1B510D65",
+    "sent": 1798106400,
+    "text": "Привет, мир",
+    "chunk": 9,
+    "packets": [
+     "B6544F3168A7EBD55300000007544F3168A7EBD5536E",
+     "B6544F3168A7EBD553000100078C74AFEE0C561B127F",
+     "B6544F3168A7EBD553000200078C3C44EBB823E3ACA1",
+     "B6544F3168A7EBD553000300075C1B510D656B2CED20",
+     "B6544F3168A7EBD55300040007D09FD180D0B8D0B2D0",
+     "B6544F3168A7EBD55300050007B5D1822C20D0BCD0B8",
+     "B6544F3168A7EBD55300060007D180"
+    ]
+   }
+  ],
+  "chunkReads": [
+   {
+    "name": "r01",
+    "why": "in order",
+    "packets": [
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D",
+     "B66D6DBC636385612D000200046B2CED2048656C6C6F2C206C6F6E6720",
+     "B66D6DBC636385612D0003000474657874"
+    ],
+    "texts": [
+     {
+      "hash": "6D6DBC636385612DD32C63750497C83BBEC56A78AE8869BE94197D777AF6B28D",
+      "sent": 1798106400,
+      "text": "Hello, long text"
+     }
+    ]
+   },
+   {
+    "name": "r02",
+    "why": "out of order, one twice",
+    "packets": [
+     "B66D6DBC636385612D000200046B2CED2048656C6C6F2C206C6F6E6720",
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B66D6DBC636385612D0003000474657874",
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D"
+    ],
+    "texts": [
+     {
+      "hash": "6D6DBC636385612DD32C63750497C83BBEC56A78AE8869BE94197D777AF6B28D",
+      "sent": 1798106400,
+      "text": "Hello, long text"
+     }
+    ]
+   },
+   {
+    "name": "r03",
+    "why": "UTF-8 cut across chunks",
+    "packets": [
+     "B6544F3168A7EBD55300060007D180",
+     "B6544F3168A7EBD55300050007B5D1822C20D0BCD0B8",
+     "B6544F3168A7EBD55300040007D09FD180D0B8D0B2D0",
+     "B6544F3168A7EBD553000300075C1B510D656B2CED20",
+     "B6544F3168A7EBD553000200078C3C44EBB823E3ACA1",
+     "B6544F3168A7EBD553000100078C74AFEE0C561B127F",
+     "B6544F3168A7EBD55300000007544F3168A7EBD5536E"
+    ],
+    "texts": [
+     {
+      "hash": "544F3168A7EBD5536E8C74AFEE0C561B127F8C3C44EBB823E3ACA15C1B510D65",
+      "sent": 1798106400,
+      "text": "Привет, мир"
+     }
+    ]
+   },
+   {
+    "name": "r04",
+    "why": "an earlier sender's bare text: a hash of what came, no time",
+    "packets": [
+     "B6B7EE7B3087C0C62C0000000153616C616D2066726F6D20616E206F6C64206275696C64"
+    ],
+    "texts": [
+     {
+      "hash": "249F5EBE61DFC9475C63E192A86AF6722A100A2B8BE92352F68F81581E2F7C9F",
+      "sent": 0,
+      "text": "Salam from an old build"
+     }
+    ]
+   },
+   {
+    "name": "r05",
+    "why": "a payload that opens with its id but is shorter than the prefix is a bare text",
+    "packets": [
+     "B64B68616E64617121000000014B68616E64617121206F6B"
+    ],
+    "texts": [
+     {
+      "hash": "394F8013173A6A9F5B75F52D44C561B20DE6BF785CFC7CB6505CFD5AB1B82F90",
+      "sent": 0,
+      "text": "Khandaq! ok"
+     }
+    ]
+   },
+   {
+    "name": "r06",
+    "why": "two texts at once, their chunks between each other",
+    "packets": [
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B6544F3168A7EBD55300000007544F3168A7EBD5536E",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D",
+     "B6544F3168A7EBD553000100078C74AFEE0C561B127F",
+     "B66D6DBC636385612D000200046B2CED2048656C6C6F2C206C6F6E6720",
+     "B6544F3168A7EBD553000200078C3C44EBB823E3ACA1",
+     "B66D6DBC636385612D0003000474657874",
+     "B6544F3168A7EBD553000300075C1B510D656B2CED20",
+     "B6544F3168A7EBD55300040007D09FD180D0B8D0B2D0",
+     "B6544F3168A7EBD55300050007B5D1822C20D0BCD0B8",
+     "B6544F3168A7EBD55300060007D180"
+    ],
+    "texts": [
+     {
+      "hash": "6D6DBC636385612DD32C63750497C83BBEC56A78AE8869BE94197D777AF6B28D",
+      "sent": 1798106400,
+      "text": "Hello, long text"
+     },
+     {
+      "hash": "544F3168A7EBD5536E8C74AFEE0C561B127F8C3C44EBB823E3ACA15C1B510D65",
+      "sent": 1798106400,
+      "text": "Привет, мир"
+     }
+    ]
+   }
+  ],
+  "chunkDrops": [
+   {
+    "name": "d01",
+    "why": "shorter than the header",
+    "packets": [
+     "B66D6DBC636385612D000000"
+    ]
+   },
+   {
+    "name": "d02",
+    "why": "no payload",
+    "packets": [
+     "B66D6DBC636385612D00000004"
+    ]
+   },
+   {
+    "name": "d03",
+    "why": "a count of none",
+    "packets": [
+     "B66D6DBC636385612D0000000078"
+    ]
+   },
+   {
+    "name": "d04",
+    "why": "an index past the count",
+    "packets": [
+     "B66D6DBC636385612D0001000178"
+    ]
+   },
+   {
+    "name": "d05",
+    "why": "more chunks than any text needs",
+    "packets": [
+     "B66D6DBC636385612D0000100178"
+    ]
+   },
+   {
+    "name": "d06",
+    "why": "a chunk longer than a packet carries",
+    "packets": [
+     "B66D6DBC636385612D000000017878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+    ]
+   },
+   {
+    "name": "d07",
+    "why": "words that are not UTF-8",
+    "packets": [
+     "B61B5D41C6D855D981000000011B5D41C6D855D9811075AAF2A2E306999A9366F4D2F2E1C6CBD6B977D84378B76B2CED20C328"
+    ]
+   },
+   {
+    "name": "d08",
+    "why": "a chunk whose count differs from the first one's is dropped, and the text never completes",
+    "packets": [
+     "B66D6DBC636385612D000000046D6DBC636385612DD32C63750497C83B",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D",
+     "B66D6DBC636385612D000200056B2CED2048656C6C6F2C206C6F6E6720",
+     "B66D6DBC636385612D00010004BEC56A78AE8869BE94197D777AF6B28D"
+    ]
+   },
+   {
+    "name": "d09",
+    "why": "an acknowledgement is read by nobody",
+    "packets": [
+     "B76D6DBC636385612D00000000"
+    ]
+   }
+  ],
+  "editWrites": [
+   {
+    "name": "e01",
+    "why": "up to 1300 bytes: version 1",
+    "hash": "27A7384B6306F5D4B618E694B91B1D42F1AA5CDA9A74584F804337AEC98F5850",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "Fixed words",
+      1
+     ]
+    ],
+    "version": 1,
+    "packets": 1,
+    "slices": [
+     {
+      "head": "BA4B510127A7384B6306F5D4B618E694B91B1D42F1AA5CDA9A74584F804337AEC98F58506B2CFB30",
+      "from": 0,
+      "bytes": 11
+     }
+    ]
+   },
+   {
+    "name": "e02",
+    "why": "1300 bytes exactly: version 1",
+    "hash": "CA6CED88304ADAE4E034C1971C9BCDDF4798C0BB4B8D35B702ED83E1D11174EA",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "x",
+      1300
+     ]
+    ],
+    "version": 1,
+    "packets": 1,
+    "slices": [
+     {
+      "head": "BA4B5101CA6CED88304ADAE4E034C1971C9BCDDF4798C0BB4B8D35B702ED83E1D11174EA6B2CFB30",
+      "from": 0,
+      "bytes": 1300
+     }
+    ]
+   },
+   {
+    "name": "e03",
+    "why": "1301 bytes: version 2 in one packet",
+    "hash": "074A86B0B426B8DFAC153BC181E6A415067D692477D43D2CF6D458210C8E1619",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "x",
+      1301
+     ]
+    ],
+    "version": 2,
+    "packets": 1,
+    "slices": [
+     {
+      "head": "BA4B5102074A86B0B426B8DFAC153BC181E6A415067D692477D43D2CF6D458210C8E16196B2CFB300001",
+      "from": 0,
+      "bytes": 1301
+     }
+    ]
+   },
+   {
+    "name": "e04",
+    "why": "1332 bytes: version 2 in two packets",
+    "hash": "DCBDE2436B5739B73F936AEB8C148F1F845AD4AC4B32F1124D6D55FB216DAA58",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "x",
+      1332
+     ]
+    ],
+    "version": 2,
+    "packets": 2,
+    "slices": [
+     {
+      "head": "BA4B5102DCBDE2436B5739B73F936AEB8C148F1F845AD4AC4B32F1124D6D55FB216DAA586B2CFB300002",
+      "from": 0,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B5102DCBDE2436B5739B73F936AEB8C148F1F845AD4AC4B32F1124D6D55FB216DAA586B2CFB300102",
+      "from": 1331,
+      "bytes": 1
+     }
+    ]
+   },
+   {
+    "name": "e05",
+    "why": "4096 characters of three bytes each, cut inside a character",
+    "hash": "0A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "一",
+      4096
+     ]
+    ],
+    "version": 2,
+    "packets": 10,
+    "slices": [
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30000A",
+      "from": 0,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30010A",
+      "from": 1331,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30020A",
+      "from": 2662,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30030A",
+      "from": 3993,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30040A",
+      "from": 5324,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30050A",
+      "from": 6655,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30060A",
+      "from": 7986,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30070A",
+      "from": 9317,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30080A",
+      "from": 10648,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51020A0DB8A17EFC7078F00F1A8FC5FF4C9A9467CA5F7A9FD094365779CA1B161FEA6B2CFB30090A",
+      "from": 11979,
+      "bytes": 309
+     }
+    ]
+   },
+   {
+    "name": "e06",
+    "why": "16 packets is the most",
+    "hash": "5918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D48",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "x",
+      21296
+     ]
+    ],
+    "version": 2,
+    "packets": 16,
+    "slices": [
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300010",
+      "from": 0,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300110",
+      "from": 1331,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300210",
+      "from": 2662,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300310",
+      "from": 3993,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300410",
+      "from": 5324,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300510",
+      "from": 6655,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300610",
+      "from": 7986,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300710",
+      "from": 9317,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300810",
+      "from": 10648,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300910",
+      "from": 11979,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300A10",
+      "from": 13310,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300B10",
+      "from": 14641,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300C10",
+      "from": 15972,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300D10",
+      "from": 17303,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300E10",
+      "from": 18634,
+      "bytes": 1331
+     },
+     {
+      "head": "BA4B51025918A3F872697C3712E5AC19AB3EF570C01525FD073BD86BE6A61388A8732D486B2CFB300F10",
+      "from": 19965,
+      "bytes": 1331
+     }
+    ]
+   },
+   {
+    "name": "e07",
+    "why": "past 16 packets: no edit",
+    "hash": "5E499750B4308CCDD4FDAB6F05C3AB4E3F37B2240D54B27543621BB82A22DBB7",
+    "editTime": 1798110000,
+    "pieces": [
+     [
+      "x",
+      21297
+     ]
+    ],
+    "version": null,
+    "packets": 0,
+    "slices": []
+   }
+  ],
+  "editReads": [
+   {
+    "name": "v01",
+    "why": "version 1",
+    "packets": [
+     "BA4B51014E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB306E657720776F726473"
+    ],
+    "edits": [
+     {
+      "version": 1,
+      "hash": "4E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D",
+      "editTime": 1798110000,
+      "text": "new words"
+     }
+    ]
+   },
+   {
+    "name": "v02",
+    "why": "version 2 in any order, one packet twice, slices of any length",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3002036566",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3000036162",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3002037A7A",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3001036364"
+    ],
+    "edits": [
+     {
+      "version": 2,
+      "hash": "4E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D",
+      "editTime": 1798110000,
+      "text": "abcdef"
+     }
+    ]
+   },
+   {
+    "name": "v03",
+    "why": "a character cut between two slices",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300002D0",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300102B6"
+    ],
+    "edits": [
+     {
+      "version": 2,
+      "hash": "4E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D",
+      "editTime": 1798110000,
+      "text": "ж"
+     }
+    ]
+   },
+   {
+    "name": "v04",
+    "why": "two edits of one message at two times are two assemblies",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3000026F6E6520",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB6C000274776F20",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB6C0102646F6E65",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300102646F6E65"
+    ],
+    "edits": [
+     {
+      "version": 2,
+      "hash": "4E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D",
+      "editTime": 1798110060,
+      "text": "two done"
+     },
+     {
+      "version": 2,
+      "hash": "4E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D",
+      "editTime": 1798110000,
+      "text": "one done"
+     }
+    ]
+   },
+   {
+    "name": "v05",
+    "why": "no count",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30000078"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v06",
+    "why": "more than 16 packets, all of them sent",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30001178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30011178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30021178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30031178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30041178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30051178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30061178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30071178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30081178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30091178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300A1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300B1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300C1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300D1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300E1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300F1178",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30101178"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v07",
+    "why": "an index past the count",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30010178"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v08",
+    "why": "an empty slice",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300001"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v09",
+    "why": "a count that differs from the first packet's is dropped",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3000026162",
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB3001036364"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v10",
+    "why": "words that are not UTF-8",
+    "packets": [
+     "BA4B51024E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB300001C328"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v11",
+    "why": "version 3 is not read",
+    "packets": [
+     "BA4B51034E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB30000178"
+    ],
+    "edits": []
+   },
+   {
+    "name": "v12",
+    "why": "version 1 over 1300 bytes is not read",
+    "packets": [
+     "BA4B51014E0E8F760A3E9FC0675BB300813D79C545C5EF5338EC726D5F6650B01E31970D6B2CFB307878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+    ],
+    "edits": []
+   }
+  ]
+ }
+}

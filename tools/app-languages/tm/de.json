@@ -2864,6 +2864,10 @@
   },
   "{1} changed the group photo": "{1} hat das Gruppenfoto geändert",
   "{1} changed their name": "{1} hat den Namen geändert",
+  "{1} characters left": {
+   "one": "noch {1} Zeichen",
+   "other": "noch {1} Zeichen"
+  },
   "{1} characters left.": {
    "one": "Noch {1} Zeichen.",
    "other": "Noch {1} Zeichen."
@@ -2871,6 +2875,10 @@
   "{1} characters missing": {
    "one": "es fehlt {1} Zeichen",
    "other": "es fehlen {1} Zeichen"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "{1} Zeichen über dem Limit: zu lang zum Speichern",
+   "other": "{1} Zeichen über dem Limit: zu lang zum Speichern"
   },
   "{1} chats": {
    "one": "{1} Chat",

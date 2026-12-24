@@ -2873,6 +2873,11 @@
   },
   "{1} changed the group photo": "{1} a changé la photo du groupe",
   "{1} changed their name": "{1} a changé de nom",
+  "{1} characters left": {
+   "many": "{1} caractères restants",
+   "one": "{1} caractère restant",
+   "other": "{1} caractères restants"
+  },
   "{1} characters left.": {
    "many": "{1} caractères restants.",
    "one": "{1} caractère restant.",
@@ -2882,6 +2887,11 @@
    "many": "{1} caractères manquants",
    "one": "{1} caractère manquant",
    "other": "{1} caractères manquants"
+  },
+  "{1} characters over the limit: too long to save": {
+   "many": "{1} caractères de trop : trop long pour être enregistré",
+   "one": "{1} caractère de trop : trop long pour être enregistré",
+   "other": "{1} caractères de trop : trop long pour être enregistré"
   },
   "{1} chats": {
    "many": "{1} discussions",

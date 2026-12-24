@@ -122,7 +122,9 @@ EditWay editWay(const EditFacts& facts)
     case EditFacts::State::Queued:
         return EditWay::InPlace;
     case EditFacts::State::Reached:
-        return !facts.chunked && facts.ageMs < editWindowMs ? EditWay::Packet : EditWay::None;
+        // KHANDAQ (task 50, MESSAGE-TIME-AND-EDITS.md version 9): a text that went whole in chunks
+        // is one message with one hash, edited as any other.
+        return facts.ageMs < editWindowMs ? EditWay::Packet : EditWay::None;
     case EditFacts::State::Left:
     case EditFacts::State::Failed:
         break;

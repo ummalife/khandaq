@@ -2818,6 +2818,10 @@
   },
   "{1} changed the group photo": "{1} د ګروپ انځور بدل کړ",
   "{1} changed their name": "{1} خپل نوم بدل کړ",
+  "{1} characters left": {
+   "one": "{1} توری پاتې دی",
+   "other": "{1} توري پاتې دي"
+  },
   "{1} characters left.": {
    "one": "{1} توری پاتې دی.",
    "other": "{1} توري پاتې دي."
@@ -2825,6 +2829,10 @@
   "{1} characters missing": {
    "one": "{1} توری کم دی",
    "other": "{1} توري کم دي"
+  },
+  "{1} characters over the limit: too long to save": {
+   "one": "{1} توری له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی",
+   "other": "{1} توري له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی"
   },
   "{1} chats": {
    "one": "{1} چټ",

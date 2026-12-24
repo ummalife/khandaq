@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt kaldı</item>
         <item quantity="other">%1$d bayt kaldı</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d karakter kaldı</item>
+        <item quantity="other">%1$d karakter kaldı</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d mesaj olarak gönderilecek</item>
         <item quantity="other">%1$d mesaj olarak gönderilecek</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">Sınır %1$d bayt aşıldı: kaydetmek için çok uzun</item>
         <item quantity="other">Sınır %1$d bayt aşıldı: kaydetmek için çok uzun</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">Sınır %1$d karakter aşıldı: kaydetmek için çok uzun</item>
+        <item quantity="other">Sınır %1$d karakter aşıldı: kaydetmek için çok uzun</item>
     </plurals>
     <string name="air_compose_send">Gönder</string>
     <string name="air_compose_attach">Dosya ekle</string>

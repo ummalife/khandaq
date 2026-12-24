@@ -6665,7 +6665,12 @@ public class MainActivity extends KqActivity
             }
             else if (data[0] == (byte) ConnectionHealthMonitor.PKT_CONN_KEEPALIVE)
             {
-                ConnectionHealthMonitor.onKeepaliveReceived(friend_number, data, (int) length);
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): what it says is remembered by their key, and a whole text
+                // that waits for it goes now.
+                if (ConnectionHealthMonitor.onKeepaliveReceived(friend_number, data, (int) length))
+                {
+                    DirectTextRoute.keepaliveAnswered(friend_number);
+                }
             }
             else if (data[0] == (byte) HelperMessageEdit.PKT_MSG_EDIT)
             {

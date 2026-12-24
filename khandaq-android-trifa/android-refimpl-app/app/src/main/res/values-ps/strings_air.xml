@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بایټ پاتې دی</item>
         <item quantity="other">%1$d بایټ پاتې دي</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d توری پاتې دی</item>
+        <item quantity="other">%1$d توري پاتې دي</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">د %1$d پیغام په توګه ځي</item>
         <item quantity="other">د %1$d پیغامونو په توګه ځي</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">%1$d بایټ له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی</item>
         <item quantity="other">%1$d بایټ له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d توری له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی</item>
+        <item quantity="other">%1$d توري له حد څخه زیات: د خوندي کولو لپاره ډېر اوږد دی</item>
     </plurals>
     <string name="air_compose_send">لېږل</string>
     <string name="air_compose_attach">فایل ضمیمه کړئ</string>

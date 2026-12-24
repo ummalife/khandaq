@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بائٹ باقی</item>
         <item quantity="other">%1$d بائٹس باقی</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d حرف باقی</item>
+        <item quantity="other">%1$d حروف باقی</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d پیغام کے طور پر جائے گا</item>
         <item quantity="other">%1$d پیغامات کے طور پر جائے گا</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">حد سے %1$d بائٹ زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
         <item quantity="other">حد سے %1$d بائٹس زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">حد سے %1$d حرف زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
+        <item quantity="other">حد سے %1$d حروف زیادہ: محفوظ کرنے کے لیے بہت لمبا</item>
     </plurals>
     <string name="air_compose_send">بھیجیں</string>
     <string name="air_compose_attach">فائل منسلک کریں</string>

@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt ayaa haray</item>
         <item quantity="other">%1$d bayt ayaa haray</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d xaraf ayaa haray</item>
+        <item quantity="other">%1$d xaraf ayaa haray</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Waxay u bixi doontaa %1$d fariin</item>
         <item quantity="other">Waxay u bixi doontaa %1$d fariimood</item>
@@ -152,6 +156,10 @@
     <plurals name="air_compose_bytes_over_edit">
         <item quantity="one">%1$d bayt ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo</item>
         <item quantity="other">%1$d bayt ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo</item>
+    </plurals>
+    <plurals name="air_compose_chars_over_edit">
+        <item quantity="one">%1$d xaraf ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo</item>
+        <item quantity="other">%1$d xaraf ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo</item>
     </plurals>
     <string name="air_compose_send">Dir</string>
     <string name="air_compose_attach">Ku lifaaq fayl</string>

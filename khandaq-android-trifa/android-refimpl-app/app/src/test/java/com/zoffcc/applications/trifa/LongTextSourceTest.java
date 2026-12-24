@@ -70,7 +70,21 @@ public class LongTextSourceTest
         final int split = resend.indexOf("split_waiting_texts_that_cannot_go_whole(unsent)");
         assertTrue(split > 0 && resend.indexOf("send_waiting_row(") > split);
         // A text over what chunks carry goes in parts when it is new too.
-        assertTrue(read("MessageListActivity.java").contains("&& MessageChunker.canCarry(fullText))"));
+        // KHANDAQ (task 50): each message of up to 4096 characters (MessageSplitter.rowRanges) is asked on its own, by
+        // the rule of docs/LONG-TEXTS.md 4.1 (DirectTextRoute), which asks MessageChunker.canCarry.
+        final String activity = flat(read("MessageListActivity.java"));
+        assertTrue(activity.contains("TOX_MSGV3_MAX_MESSAGE_LENGTH, route::goesWhole);"));
+        assertTrue(activity.contains("TOX_MSGV3_MAX_MESSAGE_LENGTH, DirectTextRoute.friend(friend_pubkey, -1L, false,"
+                                     + " 0L)::goesWhole);"));
+        assertTrue(flat(read("DirectTextRoute.java")).contains("&& MessageChunker.canCarry(message));"));
+        assertEquals(2, count(activity, "MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,"));
+        assertFalse(activity.contains("MessageSplitter.ranges(fullText"));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): a note of more than 4096 characters is kept as several.
+        assertTrue(flat(method(read("FavoritesChatHelper.java"),
+                               "static long sendTextMessage(final String rawText, final boolean updateMessageView,"
+                               + " final String captionId)"))
+                           .contains("MessageSplitter.textRanges(msg, MessageSplitter.headChars(msg),"
+                                     + " MessageSplitter.TEXT_LIMIT_CHARS);"));
     }
 
     @Test
@@ -164,6 +178,21 @@ public class LongTextSourceTest
                 bare("sent_timestampBetween(sent_timestamp - PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev,"
                      + " sent_timestamp + PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_after). directionEq(1)."
                      + " orderBySent_timestampAsc(). limit(1)")));
+    }
+
+    @Test
+    public void a_direct_edit_past_its_limit_says_by_how_many_characters() throws Exception
+    {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): Save past the 4096 characters of an edit to a person says what the
+        // counter under the field says, not the 1300 bytes of an edit in a group.
+        final String signature = "public void send_text_message(final String friend_pubkey, final String message, "
+                                 + "final boolean rawStandalone)";
+        final String send = bare(method(read("MessageListActivity.java"), signature));
+        final int tooLong = send.indexOf("if(outcome==HelperMessageEdit.SaveOutcome.TOO_LONG){");
+        assertTrue(tooLong > 0);
+        final String said = send.substring(tooLong, send.indexOf("return;", tooLong));
+        assertTrue(said.contains("AirConversationModel.textCounter(newBody,0,true);"));
+        assertTrue(said.contains("R.plurals.air_compose_chars_over_edit"));
     }
 
     /** The source with each run of white space as one space, so a check does not hang on line breaks. */

@@ -758,6 +758,91 @@ static void case_a_question_toxcore_refuses_is_asked_again_in_3_s(void)
 
 /* --- a link and the role moderator (rule 48) --- */
 
+static void case_a_contact_online_twice_keeps_its_pace(void)
+{
+    admin(A1);
+    start();
+    clock_ms(0);
+    join(0x0A, MOD_ROLE_USER);
+    clock_ms(1000);
+    join(0x0B, MOD_ROLE_USER);
+    clock_ms(10000);
+    online(A1);
+    at_ms(10000);
+    clock_ms(11000);
+    online(A1);
+    at_ms(11000);
+    check(sent_to(A1) == 1, "%zu questions within 3 s: a second online started the questions again", sent_to(A1));
+    at_ms(13000);
+    check(sent_to(A1) == 2, "no second question 3 s after the first");
+}
+
+static void case_a_second_answer_to_a_question_is_dropped(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    at_ms(0);
+    no_from(A1, 0x0A);
+    yes_from(A1, 0x0A);
+    at_ms(100);
+    check(links_held(&links) == 0 && w.set_count == 0, "a yes after the no to the same question was taken");
+    check(logged("no question waits for"), "the second answer was not dropped");
+}
+
+/* The room of the questions, past LINKS_ASKED: filled here as LINKS_ASKED questions of another admin would fill
+ * it, the questions of 10 keys still waiting and the oldest of them. */
+static void fill_asked(bool all_wait)
+{
+    for (size_t i = 0; i < LINKS_ASKED; i++) {
+        Links_Asked *q = &links.asked[i];
+        memset(q, 0, sizeof *q);
+        memcpy(q->admin, key_of(A2), KEY_SIZE);
+        q->key[0] = 0x77;
+        q->key[1] = (uint8_t)(i >> 8);
+        q->key[2] = (uint8_t)i;
+        q->answer = all_wait || i < 10 ? LINKS_WAITS : LINKS_NO;
+        q->seq = i + 1;
+    }
+    links.asked_count = LINKS_ASKED;
+    links.asked_seq = LINKS_ASKED;
+}
+
+static void case_past_its_room_a_question_takes_the_place_of_the_oldest_answer_kept(void)
+{
+    admin(A1);
+    admin(A2);
+    start();
+    fill_asked(false);
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    at_ms(0);
+    check(sent_to(A1) == 1 && asked(A1, 0, 0x0A), "the question was not asked");
+    const Links_Asked *q = &links.asked[10];
+    check(memcmp(q->admin, key_of(A1), KEY_SIZE) == 0 && memcmp(q->key, key_of(0x0A), KEY_SIZE) == 0 &&
+              q->answer == LINKS_WAITS,
+          "the question did not take the place of the oldest answer kept");
+    bool kept = links.asked_count == LINKS_ASKED;
+    for (size_t i = 0; i < LINKS_ASKED; i++) {
+        kept = kept && (i == 10 || memcmp(links.asked[i].admin, key_of(A2), KEY_SIZE) == 0);
+    }
+    check(kept, "a question that waits, or a newer answer, went");
+}
+
+static void case_while_every_question_waits_no_more_go(void)
+{
+    admin(A1);
+    admin(A2);
+    start();
+    fill_asked(true);
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    at_ms(0);
+    check(sent_to(A1) == 0, "a question went in place of one that waits");
+    check(logged("questions wait for an answer already"), "the question not asked was not logged");
+}
+
 static void case_a_yes_links_and_makes_a_member_a_moderator_at_once(void)
 {
     admin(A1);
@@ -1054,6 +1139,125 @@ static void case_a_linked_key_on_the_muted_list_is_made_a_moderator_once_and_com
           "the role swung once the link was gone");
 }
 
+static void case_a_yes_about_an_older_key_moves_the_link_once_the_key_linked_is_gone(void)
+{
+    file_line(A1, 0x0E, LINKS_GAVE);
+    admin(A1);
+    start();
+    clock_ms(0);
+    join(0x0A, MOD_ROLE_USER);
+    clock_ms(5000);
+    join(0x0E, MOD_ROLE_MODERATOR);
+    leave(0x0E);
+    clock_ms(10000);
+    online(A1);
+    at_ms(10000);
+    check(asked(A1, 0, 0x0A), "the older key was not asked about");
+    yes_from(A1, 0x0A);
+    at_ms(10100);
+    check(file_is_line(A1, 0x0A, LINKS_GAVE) && sets_of(0x0A, MOD_ROLE_MODERATOR) == 1,
+          "the link stayed with a key that toxcore no longer lists");
+}
+
+static void case_a_link_moved_to_a_moderator_gave_it_no_role(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A1);
+    start();
+    clock_ms(0);
+    join(0x0A, MOD_ROLE_MODERATOR);
+    clock_ms(5000);
+    join(0x0E, MOD_ROLE_MODERATOR); /* a moderator by a command */
+    clock_ms(10000);
+    online(A1);
+    at_ms(10000);
+    check(asked(A1, 0, 0x0E), "the new key was not asked about");
+    yes_from(A1, 0x0E);
+    at_ms(10100);
+    check(file_is_line(A1, 0x0E, LINKS_DID_NOT) && w.set_count == 0,
+          "the line of the new key says that the link gave its role");
+}
+
+static void case_a_moderator_that_commands_set_before_the_tick_stays_when_its_admin_was_taken_off(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    start();
+    World_Peer *p = join(0x0A, MOD_ROLE_MODERATOR);
+    /* /unmod, then /mod, run before the tick that looks at the join. */
+    p->role = MOD_ROLE_USER;
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
+    p->role = MOD_ROLE_MODERATOR;
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_MODERATOR);
+    at_ms(0);
+    check(w.set_count == 0 && role_of(0x0A) == MOD_ROLE_MODERATOR,
+          "the moderator that the commands made was made member");
+    check(links_held(&links) == 0 && file_is(""), "the line did not go");
+}
+
+static void case_an_admin_taken_off_keeps_the_line_while_its_key_cannot_be_made_member(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    start();
+    w.set_fails = true;
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(0);
+    check(links_held(&links) == 1 && file_is_line(A1, 0x0A, LINKS_GAVE) && logged("could not make"),
+          "the line went although its key could not be made member");
+    w.set_fails = false;
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(1000);
+    check(sets_of(0x0A, MOD_ROLE_USER) == 1 && links_held(&links) == 0 && file_is(""),
+          "not made member at the next join");
+}
+
+static void case_an_admin_taken_off_keeps_no_key_for_another_taken_off(void)
+{
+    char text[2 * (LINKS_LINE_LEN + 2)];
+    line_of(A1, 0x0A, LINKS_GAVE, text, sizeof text);
+    line_of(A2, 0x0A, LINKS_GAVE, text + strlen(text), sizeof text - strlen(text));
+    file_text(text);
+    start();
+    w.set_fails = true;
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(0);
+    check(links_held(&links) == 2 && file_is(text), "a line went as if another admin taken off kept the key");
+    w.set_fails = false;
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(1000);
+    check(sets_of(0x0A, MOD_ROLE_USER) == 1 && w.set_count == 1 && links_held(&links) == 0,
+          "not made member once, with both lines gone");
+}
+
+static void case_a_key_due_twice_before_a_tick_is_looked_at_once(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A1);
+    start();
+    w.set_fails = true;
+    join(0x0A, MOD_ROLE_USER);
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(0);
+    check(lines_with("could not make") == 1, "%zu tries for one tick", lines_with("could not make"));
+}
+
+static void case_a_moderator_that_the_founder_makes_of_an_admins_key_says_nothing(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A1);
+    start();
+    World_Peer *p = join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(0);
+    p->role = MOD_ROLE_USER;
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_USER);
+    p->role = MOD_ROLE_MODERATOR;
+    links_role_set(&links, key_of(0x0A), MOD_ROLE_MODERATOR);
+    check(lines_with("again at its next join") == 1, "%zu lines for an /unmod and a /mod",
+          lines_with("again at its next join"));
+}
+
 /* --- our own answer (section 5 of member proof) --- */
 
 static void case_a_question_about_our_own_key_gets_a_yes(void)
@@ -1287,6 +1491,28 @@ static void case_the_line_of_the_hour(void)
           "the counts did not start again");
 }
 
+static void case_the_line_of_the_hour_counts_members_made_and_questions_not_answered(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A2);
+    start();
+    join(0x0A, MOD_ROLE_MODERATOR);
+    at_ms(0);
+    online(A2);
+    for (int i = 0; i < 31; i++) {
+        clock_ms(i);
+        proof_from(A2, MOD_WHY_QUESTION, CHAT, SELF);
+    }
+    w.send_fails = true;
+    clock_ms(60000);
+    proof_from(A2, MOD_WHY_QUESTION, CHAT, SELF);
+    links_hour(&links);
+    check(logged("links, last hour: questions 0, yes 0, no 0, without an answer 0 (asked again at the next "
+                 "connection), made moderator 0, made member 1, answers 30, not answered 2, answers dropped 0; "
+                 "links 0"),
+          "the line of the hour does not count the member made, or both questions not answered");
+}
+
 static void case_lines_of_what_is_dropped_are_at_most_20_an_hour(void)
 {
     admin(A1);
@@ -1317,9 +1543,14 @@ static const Case CASES[] = {
     {"a-join-after-the-queue-is-asked-at-its-join", case_a_join_after_the_queue_is_asked_at_its_join},
     {"only-an-admin-online-is-asked", case_only_an_admin_online_is_asked},
     {"each-admin-has-its-own-queue-and-pace", case_each_admin_has_its_own_queue_and_pace},
+    {"a-contact-online-twice-keeps-its-pace", case_a_contact_online_twice_keeps_its_pace},
     {"an-answer-counts-only-from-the-contact-asked-while-it-waits",
      case_an_answer_counts_only_from_the_contact_asked_while_it_waits},
     {"a-question-toxcore-refuses-is-asked-again-in-3-s", case_a_question_toxcore_refuses_is_asked_again_in_3_s},
+    {"a-second-answer-to-a-question-is-dropped", case_a_second_answer_to_a_question_is_dropped},
+    {"past-its-room-a-question-takes-the-place-of-the-oldest-answer-kept",
+     case_past_its_room_a_question_takes_the_place_of_the_oldest_answer_kept},
+    {"while-every-question-waits-no-more-go", case_while_every_question_waits_no_more_go},
     {"a-yes-links-and-makes-a-member-a-moderator-at-once", case_a_yes_links_and_makes_a_member_a_moderator_at_once},
     {"an-observer-linked-is-made-a-moderator", case_an_observer_linked_is_made_a_moderator},
     {"a-moderator-linked-keeps-its-role-and-the-line-says-other",
@@ -1345,6 +1576,18 @@ static const Case CASES[] = {
      case_a_key_of_an_admin_made_member_by_the_founder_is_a_moderator_again_at_its_next_join},
     {"a-linked-key-on-the-muted-list-is-made-a-moderator-once-and-comes-off-it",
      case_a_linked_key_on_the_muted_list_is_made_a_moderator_once_and_comes_off_it},
+    {"a-yes-about-an-older-key-moves-the-link-once-the-key-linked-is-gone",
+     case_a_yes_about_an_older_key_moves_the_link_once_the_key_linked_is_gone},
+    {"a-link-moved-to-a-moderator-gave-it-no-role", case_a_link_moved_to_a_moderator_gave_it_no_role},
+    {"a-moderator-that-commands-set-before-the-tick-stays-when-its-admin-was-taken-off",
+     case_a_moderator_that_commands_set_before_the_tick_stays_when_its_admin_was_taken_off},
+    {"an-admin-taken-off-keeps-the-line-while-its-key-cannot-be-made-member",
+     case_an_admin_taken_off_keeps_the_line_while_its_key_cannot_be_made_member},
+    {"an-admin-taken-off-keeps-no-key-for-another-taken-off",
+     case_an_admin_taken_off_keeps_no_key_for_another_taken_off},
+    {"a-key-due-twice-before-a-tick-is-looked-at-once", case_a_key_due_twice_before_a_tick_is_looked_at_once},
+    {"a-moderator-that-the-founder-makes-of-an-admins-key-says-nothing",
+     case_a_moderator_that_the_founder_makes_of_an_admins_key_says_nothing},
     {"a-question-about-our-own-key-gets-a-yes", case_a_question_about_our_own_key_gets_a_yes},
     {"any-other-question-gets-a-no", case_any_other_question_gets_a_no},
     {"at-most-30-answers-to-a-contact-in-60-s", case_at_most_30_answers_to_a_contact_in_60_s},
@@ -1357,6 +1600,8 @@ static const Case CASES[] = {
     {"a-file-that-cannot-be-read-is-never-written", case_a_file_that_cannot_be_read_is_never_written},
     {"a-write-that-fails-keeps-the-link-in-memory", case_a_write_that_fails_keeps_the_link_in_memory},
     {"the-line-of-the-hour", case_the_line_of_the_hour},
+    {"the-line-of-the-hour-counts-members-made-and-questions-not-answered",
+     case_the_line_of_the_hour_counts_members_made_and_questions_not_answered},
     {"lines-of-what-is-dropped-are-at-most-20-an-hour", case_lines_of_what_is_dropped_are_at_most_20_an_hour},
 };
 

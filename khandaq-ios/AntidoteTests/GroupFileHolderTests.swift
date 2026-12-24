@@ -310,6 +310,91 @@ final class GroupFileHolderTests: XCTestCase {
         XCTAssertFalse(serve.holds(file: ownFile(), groupNumber: Self.group, nowMs: nowMs))
     }
 
+    // MARK: - The transfer sends it (OCTNgcGroupFileTransfer)
+
+    /// Another member's file goes to the member that asked it alone as its author sent it: the BEGIN of v1 with the
+    /// time its author signed, the name its signature covers and its tail, then its chunks, and nothing else, never a
+    /// 02 52 nor a packet to the group. Chunks asked go lowest first without a BEGIN; one past the file is none of it.
+    func testAnotherMembersFileGoesToTheMemberThatAskedItAloneAsItsAuthorSentIt() throws {
+        let bed = try GroupFileTransferBed(name: "GroupFileHolderTests")
+        defer {
+            bed.remove()
+        }
+        let file = GroupFileTransferBed.File()
+        let path = bed.directory.appendingPathComponent("held.pdf")
+        try file.data.write(to: path)
+        let tail = GroupFileVectors.photoTail
+        let packets = file.packets(tail: tail)
+        let size = UInt64(file.data.count)
+        XCTAssertEqual(OCTNgcGroupFileTransfer.chunks(ofFileSize: size), 3)
+
+        bed.transfer.serveTheirFile(atPath: path.path, groupNumber: 0, peerId: Self.asker, msgIdHex: file.idHex,
+                                    fileSize: size, signedName: file.name, created: file.created, tail: tail,
+                                    chunks: nil)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) {
+            !bed.transfer.servesTheirFile(withMsgIdHex: file.idHex, groupNumber: 0, toPeerId: Self.asker)
+        })
+        XCTAssertEqual(bed.record.alone.map { $0.peer }, Array(repeating: Self.asker, count: 4))
+        XCTAssertEqual(bed.record.alone.map { $0.packet }, packets)
+        XCTAssertTrue(bed.record.toGroup.isEmpty)
+
+        bed.transfer.serveTheirFile(atPath: path.path, groupNumber: 0, peerId: Self.asker, msgIdHex: file.idHex,
+                                    fileSize: size, signedName: file.name, created: file.created, tail: tail,
+                                    chunks: IndexSet([2, 0, 5]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { bed.record.alone.count >= 6 })
+        XCTAssertFalse(GroupFileTransferBed.within(seconds: 0.3) { bed.record.alone.count > 6 })
+        XCTAssertEqual(bed.record.alone.suffix(2).map { $0.packet }, [packets[1], packets[3]])
+
+        // A name of more than 255 bytes is cut, as its author's BEGIN cuts it.
+        let long = Data(GroupFileVectors.longName.utf8) + Data("-and-more".utf8)
+        bed.transfer.serveTheirFile(atPath: path.path, groupNumber: 0, peerId: Self.otherAsker, msgIdHex: file.idHex,
+                                    fileSize: size, signedName: long, created: file.created, tail: tail, chunks: nil)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { bed.record.alone.count >= 10 })
+        let begin = try XCTUnwrap(bed.record.alone.first { $0.peer == Self.otherAsker }?.packet)
+        XCTAssertEqual(begin.subdata(in: 44 ..< 299), long.prefix(255))
+        XCTAssertEqual(begin.subdata(in: 299 ..< begin.count), packets[0].subdata(in: 299 ..< packets[0].count))
+    }
+
+    /// What a holder sends comes whole to the member that asked it: its 02 54 for the whole file is read as such, the
+    /// BEGIN as its author's, the chunks after it, and the file is its author's, with the hash its author signed.
+    func testTheFileAHolderSendsComesWholeToTheMemberThatAskedIt() throws {
+        let holder = try GroupFileTransferBed(name: "GroupFileHolderTests")
+        let asker = try GroupFileTransferBed(name: "GroupFileHolderTests")
+        defer {
+            holder.remove()
+            asker.remove()
+        }
+        let file = GroupFileTransferBed.File()
+        let author = String(repeating: "AB", count: 32)
+        let holderKey = String(repeating: "CD", count: 32)
+        asker.record.members = [author: 9, holderKey: 13]
+        asker.record.sourced = file.sourced(author: author)
+        asker.transfer.sources.recordCame(inGroupNumber: 0, fileIdHex: file.idHex, authorKeyHex: author,
+                                          senderKeyHex: holderKey, holds: true, madeOrNamed: true,
+                                          nowMs: OCTGroupFileSourcesNowMs())
+        asker.fetch(file, author: author)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { !asker.record.alone.isEmpty })
+        let request = try XCTUnwrap(asker.record.alone.first)
+        XCTAssertEqual(request.peer, 13)
+        let chunks = OCTNgcGroupFileTransfer.chunks(ofFileSize: UInt64(file.data.count))
+        XCTAssertEqual(OCTGroupFileHolderRequest.read(request.packet, totalChunks: chunks).map { Array($0) }, [])
+
+        let path = holder.directory.appendingPathComponent("held.pdf")
+        try file.data.write(to: path)
+        holder.transfer.serveTheirFile(atPath: path.path, groupNumber: 0, peerId: 21, msgIdHex: file.idHex,
+                                       fileSize: UInt64(file.data.count), signedName: file.name,
+                                       created: file.created, tail: file.tail, chunks: nil)
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { holder.record.alone.count >= 4 })
+        asker.feed(holder.record.alone.map { $0.packet }, peerId: 13, key: holderKey)
+
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 5) { !asker.record.arrived.isEmpty })
+        let arrived = try XCTUnwrap(asker.record.arrived.first)
+        XCTAssertEqual(arrived.sender.uppercased(), author)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: arrived.path)), file.data)
+        XCTAssertEqual(asker.transfer.sources.bytesFrom(inGroupNumber: 0, fileIdHex: file.idHex), holderKey)
+        XCTAssertTrue(asker.record.toGroup.isEmpty)
+    }
+
     // MARK: - Helpers
 
     /// What a test reads and sends: one file, the members of two peers.

@@ -307,7 +307,8 @@ public class GroupModerationSheetTest
         GroupModerationSheet.proceed(context, two, ban, "Amina", banSteps);
         idle();
         assertEquals(Arrays.asList("group entries 2 change", "removed 2"), tox.events);
-        assertEquals(Arrays.asList("own [" + ours.id + "]", "say Amina is banned", "done"), banSteps.done);
+        assertEquals(Arrays.asList("own [" + ours.id + "]", "say " + NameRules.isolate("Amina") + " is banned", "done"),
+                     banSteps.done);
 
         // With Ban on, no Make observer: the ban removes them. Report still opens, before the toast.
         tox.peer(2, USER, GroupPhotoRules.ROLE_USER);
@@ -318,7 +319,8 @@ public class GroupModerationSheetTest
         final Steps everySteps = new Steps();
         GroupModerationSheet.proceed(context, offer(1, text(USER2, "00000024")), every, "Yusuf", everySteps);
         idle();
-        assertEquals(Arrays.asList("report", "say Yusuf is banned", "done"), everySteps.done);
+        assertEquals(Arrays.asList("report", "say " + NameRules.isolate("Yusuf") + " is banned", "done"),
+                     everySteps.done);
 
         // A box the sheet does not offer does nothing, and nothing else is said.
         final GroupModerationSheet.Offer several = offer(2, text(USER, "00000027"), text(USER2, "00000028"));
@@ -385,11 +387,12 @@ public class GroupModerationSheetTest
         assertEquals(Collections.singletonList(GroupModeration.Result.DONE), told);
         assertEquals(Collections.singletonList(true), onMain);
 
-        // The toasts of Ban and Unban, and of one that could not be made (rules 43 and 44).
-        assertEquals("Yusuf is banned", GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, true,
-                                                                      "Yusuf"));
-        assertEquals("Yusuf is no longer banned", GroupModerationSheet.banWords(
-                context, GroupModeration.Result.DONE, false, "Yusuf"));
+        // The toasts of Ban and Unban, the name isolated (docs/NAMES.md 6.2), and of one that could not be made
+        // (rules 43 and 44).
+        assertEquals(NameRules.isolate("Yusuf") + " is banned",
+                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, true, "Yusuf"));
+        assertEquals(NameRules.isolate("Yusuf") + " is no longer banned",
+                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, false, "Yusuf"));
         assertEquals("Not done. Try again.", GroupModerationSheet.banWords(
                 context, GroupModeration.Result.NOT_ALLOWED, false, "Yusuf"));
         assertEquals("Group is not connected yet. Reconnecting: try again in a moment.",
@@ -406,6 +409,7 @@ public class GroupModerationSheetTest
         assertEquals("A1B2C3D4", AirGroupBansActivity.shownName(null, PHOTO));
     }
 
+    /** Done is today's toast of a change of role, as it words the name today. */
     @Test
     public void the_founders_answers_are_told_in_the_words_of_rule_52()
     {

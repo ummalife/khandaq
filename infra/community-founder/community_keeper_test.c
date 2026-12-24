@@ -1309,6 +1309,45 @@ static void case_the_hour_counts_asks_drops_and_what_is_not_taken(void)
           "the line of the hour does not count the ask, the packet dropped and the entry not taken");
 }
 
+/* --- a join again while what the join before set still waits (rules 24 and 28) --- */
+
+static void case_a_join_again_moves_the_state_to_its_own_time(void)
+{
+    held_one();
+    start();
+    const World_Peer *u1 = add_peer(0x21, MOD_ROLE_USER);
+    keeper_peer_joined(&keeper, u1->id);
+    at_ms(1000);
+    keeper_peer_joined(&keeper, u1->id);
+    at_ms(5999);
+    check(sent_to(u1->id) == 0, "the state went before 5 s after the join again");
+    at_ms(6000);
+    check(sent_to(u1->id) == 1, "no state 5 s after the join again");
+    at_ms(20000);
+    check(sent_to(u1->id) == 1, "%zu states to a peer that joined again while its state waited, not 1",
+          sent_to(u1->id));
+}
+
+static void case_a_banned_peer_that_joins_again_is_removed_3_s_after_it(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    const World_Peer *b = add_peer(0x41, MOD_ROLE_USER);
+    const uint32_t id = b->id;
+    keeper_peer_joined(&keeper, id);
+    at_ms(1000);
+    keeper_peer_joined(&keeper, id);
+    check(sent_to(id) == 2 && is_entries(nth_to(id, 1), 0, &ban, 1), "the ban did not go at once at the join again");
+    at_ms(3999);
+    check(w.kick_count == 0, "removed before 3 s after the join again");
+    at_ms(4000);
+    check(w.kick_count == 1 && w.kicks[0] == id, "not removed 3 s after the join again");
+    check(sent_to(id) == 3 && is_entries(nth_to(id, 2), 0, &ban, 1), "the ban did not go again before the removal");
+    at_ms(20000);
+    check(w.kick_count == 1 && sent_to(id) == 3, "a removal or a packet more for the join before");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -1360,6 +1399,9 @@ static const Case CASES[] = {
     {"the-role-kept-from-a-packet", case_the_role_kept_from_a_packet},
     {"the-role-kept-from-a-change", case_the_role_kept_from_a_change},
     {"the-hour-counts-asks-drops-and-what-is-not-taken", case_the_hour_counts_asks_drops_and_what_is_not_taken},
+    {"a-join-again-moves-the-state-to-its-own-time", case_a_join_again_moves_the_state_to_its_own_time},
+    {"a-banned-peer-that-joins-again-is-removed-3-s-after-it",
+     case_a_banned_peer_that_joins_again_is_removed_3_s_after_it},
 };
 
 int main(void)

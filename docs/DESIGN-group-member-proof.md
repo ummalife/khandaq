@@ -126,6 +126,10 @@ second offer within 60 seconds).
 - The answer goes at once over the same connection, with the subject of the question; one toxcore
   refuses is not tried again (the asker asks at the next connection).
 - At most 30 answers to one contact in any 60 seconds; a question past that is dropped.
+- The founder of Khandaq Community (GROUP-MODERATION.md section 10) answers so for its one group,
+  with two differences: of the 30 it counts only the answers that went out, and while toxcore does
+  not give it its group yet it answers nothing, as a no then could deny its own key. A client counts
+  each question it answers, whether its answer went or not.
 
 ## 6. What a link shows, and what a claim does not
 

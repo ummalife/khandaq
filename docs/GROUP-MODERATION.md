@@ -443,23 +443,42 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     (DESIGN-group-member-proof.md section 2), which every shipped client answers (Q9).
     - The founder asks the admin's device the question of packet 162 why `03` about a member's key.
     - The device says yes only when it holds the group with that key, now or before (section 5 there).
-    - A yes is the link.
+    - A yes is the link. A yes or a no counts only from the admin asked, while its question waits; any other
+      answer is dropped.
 47. **Whom it asks.** For each admin who is online as its contact, the founder asks about each key of a member
     that toxcore lists:
     - the newest join first (of two at the same second, the smaller key first), and each key once. A no is kept in
-      memory until the founder restarts: a key never changes hands;
+      memory until the founder restarts: a key never changes hands. Of the 4096 questions and answers that it keeps
+      at most, the oldest answer makes room first, and while all of them wait for their answer, no question goes;
+    - a question with no answer goes with the admin's connection and is asked again at their next one; a question
+      that toxcore does not send goes again 3 s later;
     - a member who joins goes to the front of every admin's queue;
     - at most one question per admin every **3 s**, under the 30 answers a minute that a client gives a contact;
     - neither its own key nor a key that is linked already is asked about.
 48. **A link made** is kept in the founder's state, in `admin-keys.txt`: one line per admin, with the key of
-    their Tox ID and their key in the group. The founder gives that key the role moderator (`tox_group_mod_set_role`)
-    whenever toxcore lists it as a member or an observer: at once, and at each join of it.
+    their Tox ID, their key in the group, and whether the link made that key a moderator (`link`) or not (`other`).
+    The founder gives that key the role moderator (`tox_group_mod_set_role`) whenever toxcore lists it as a member
+    or an observer: at once, and at each join of it. It takes the key off `muted.txt` as `/mod` does, so that its
+    own pass over `muted.txt` never makes it an observer again. A key that is a moderator already keeps its role,
+    and its line says `other`; a role that the founder sets by a command, or by its pass over `muted.txt`, makes the
+    line say `other` too.
+    - `/unmod`, `/mute` and `/unmute` of the key of an admin on the list hold until its next join, when this rule
+      makes it a moderator again: only taking that admin off the list ends that. The reply goes in text to the admin
+      who gave the command alone, as every reply to a command does, and says whose key it is by the admin's tag and
+      the name that their contact gives itself; the log says the same with tags only.
+    - `admin-keys.txt` is read at the start, and written whole and then renamed into place at each change. A file
+      that is there and cannot be read is never written, and its links are kept in memory. A line each hour counts
+      the questions, the answers and the roles that the links set.
 49. **A new key of an admin.**
     - An admin who joins again as a new member has a new key. Rule 47 links it, and the link moves to it.
+    - A yes about a key that joined before the key linked now, while toxcore lists that one, leaves the link where
+      it is: it is an older key of the same admin.
     - The old key stays in toxcore's list of moderators, as toxcore removes a moderator only while they are in the
       group.
-    - When an admin is taken off the list of admins, the founder makes their linked key a member while toxcore
-      lists it, and forgets the link.
+    - When an admin is taken off the list of admins, their line stays until the next join of their key. Then the
+      founder makes the key a member only when the line says `link`, toxcore gives it as a moderator, and no line
+      of an admin on the list links it, and the line goes; when toxcore refuses, the line stays for the next join. A
+      line that says `other` goes with no change of role, at the start or at that join.
 
 ### 10.2 An admin names moderators from the app
 

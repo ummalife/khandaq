@@ -196,7 +196,7 @@ final class GroupFileRecordClientTests: XCTestCase {
 
     /// The row of a record its author signed keeps the record's tail, and is drawn with it when this run keeps no tail
     /// of its file, as after the app starts again, after a change of space or past the 512 tails a run keeps: its kind,
-    /// its sides, its length and its poster. The tail it gave is then this run's.
+    /// its sides, its length and its poster. Drawing it keeps no tail for the run.
     func testTheRowOfASignedRecordIsDrawnWithItsTailWhenThisRunKeepsNone() throws {
         let world = try start()
         try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
@@ -220,7 +220,7 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(tail.height, 1080)
         XCTAssertEqual(tail.durationMs, 15_000)
         XCTAssertEqual(tail.poster, poster)
-        XCTAssertNotNil(tails.theirs(fileId: file.idHex), "the tail the row gave is not this run's")
+        XCTAssertNil(tails.theirs(fileId: file.idHex), "drawing the row kept its tail for the run")
     }
 
     /// The row of a signed record that withheld its tail keeps none and is drawn without one, until a BEGIN of its file

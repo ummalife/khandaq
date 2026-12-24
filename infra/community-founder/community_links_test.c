@@ -434,16 +434,17 @@ static size_t sets_of(uint8_t seed, int role)
     return n;
 }
 
-/* A line of admin-keys.txt. */
-static void line_of(uint8_t admin_seed, uint8_t member, const char *word, char *out)
+/* A line of admin-keys.txt at out, which has room for cap bytes: the two keys and more. */
+static void line_of(uint8_t admin_seed, uint8_t member, const char *word, char *out, size_t cap)
 {
+    const size_t keys = 2 * KEY_HEX_LEN + 1;
     uint8_t key[KEY_SIZE];
     memset(key, admin_seed, KEY_SIZE);
     bin_to_hex(key, KEY_SIZE, out);
     out[KEY_HEX_LEN] = ' ';
     memset(key, member, KEY_SIZE);
     bin_to_hex(key, KEY_SIZE, out + KEY_HEX_LEN + 1);
-    snprintf(out + 2 * KEY_HEX_LEN + 1, 16, " %s\n", word);
+    snprintf(out + keys, cap - keys, " %s\n", word);
 }
 
 static void file_text(const char *text)
@@ -458,7 +459,7 @@ static void file_text(const char *text)
 static void file_line(uint8_t admin_seed, uint8_t member, const char *word)
 {
     char line[LINKS_LINE_LEN + 2];
-    line_of(admin_seed, member, word, line);
+    line_of(admin_seed, member, word, line, sizeof line);
     file_text(line);
 }
 
@@ -470,7 +471,7 @@ static bool file_is(const char *text)
 static bool file_is_line(uint8_t admin_seed, uint8_t member, const char *word)
 {
     char line[LINKS_LINE_LEN + 2];
-    line_of(admin_seed, member, word, line);
+    line_of(admin_seed, member, word, line, sizeof line);
     return file_is(line);
 }
 
@@ -929,8 +930,8 @@ static void case_an_admin_paired_again_keeps_the_link(void)
 static void case_a_key_another_admin_links_is_not_made_member(void)
 {
     char text[2 * (LINKS_LINE_LEN + 2)];
-    line_of(A1, 0x0A, LINKS_GAVE, text);
-    line_of(A2, 0x0A, LINKS_DID_NOT, text + strlen(text));
+    line_of(A1, 0x0A, LINKS_GAVE, text, sizeof text);
+    line_of(A2, 0x0A, LINKS_DID_NOT, text + strlen(text), sizeof text - strlen(text));
     file_text(text);
     admin(A2);
     start();
@@ -1045,8 +1046,8 @@ static void case_the_file_has_a_line_per_admin(void)
     yes_from(A2, 0x0A);
     at_ms(10300);
     char text[3 * (LINKS_LINE_LEN + 2)];
-    line_of(A1, 0x0B, LINKS_GAVE, text);
-    line_of(A2, 0x0A, LINKS_GAVE, text + strlen(text));
+    line_of(A1, 0x0B, LINKS_GAVE, text, sizeof text);
+    line_of(A2, 0x0A, LINKS_GAVE, text + strlen(text), sizeof text - strlen(text));
     check(file_is(text), "admin-keys.txt is not a line per admin, in the order of the links");
     clock_ms(11000);
     join(0x0E, MOD_ROLE_USER);
@@ -1054,8 +1055,8 @@ static void case_the_file_has_a_line_per_admin(void)
     check(asked(A1, 1, 0x0E), "the new key was not asked about");
     yes_from(A1, 0x0E);
     at_ms(13100);
-    line_of(A1, 0x0E, LINKS_GAVE, text);
-    line_of(A2, 0x0A, LINKS_GAVE, text + strlen(text));
+    line_of(A1, 0x0E, LINKS_GAVE, text, sizeof text);
+    line_of(A2, 0x0A, LINKS_GAVE, text + strlen(text), sizeof text - strlen(text));
     check(file_is(text), "the line of the admin was not replaced in its place");
 }
 
@@ -1063,14 +1064,14 @@ static void case_lines_that_are_not_links_are_ignored(void)
 {
     char text[8 * (LINKS_LINE_LEN + 2)];
     size_t off = 0;
-    line_of(A1, 0x0A, LINKS_GAVE, text);
+    line_of(A1, 0x0A, LINKS_GAVE, text, sizeof text);
     off = strlen(text);
     off += (size_t)snprintf(text + off, sizeof text - off, "# a note\n\nnot a link\n");
-    line_of(A2, 0x0B, "LINK", text + off);
+    line_of(A2, 0x0B, "LINK", text + off, sizeof text - off);
     off = strlen(text);
-    line_of(A2, 0x0C, "linked", text + off);
+    line_of(A2, 0x0C, "linked", text + off, sizeof text - off);
     off = strlen(text);
-    line_of(A1, 0x0D, LINKS_DID_NOT, text + off);
+    line_of(A1, 0x0D, LINKS_DID_NOT, text + off, sizeof text - off);
     off = strlen(text);
     text[off - 1] = '\r';
     text[off++] = '\n';
@@ -1221,6 +1222,8 @@ static const Case CASES[] = {
 
 int main(void)
 {
+    /* A line at a time, so that a case that stops the test leaves the lines before it. */
+    setvbuf(stdout, NULL, _IOLBF, 0);
     if (sodium_init() < 0) {
         fprintf(stderr, "libsodium did not start\n");
         return 2;

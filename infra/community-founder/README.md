@@ -27,6 +27,16 @@ It never writes a message in the group.
   as a manager's device does and keeps them in `moderation.txt`; it tells a member who joins what
   it holds, answers a member who asks for them, asks the managers at a join of its own, and removes
   a banned member who joins (`community_keeper.h`, section 10.3 of the contract).
+- **Admins are moderators in the group by themselves.** Over the connection of the 1:1 chat, the
+  bot asks each paired admin's client whether a member's key in the group is theirs: a question of
+  member proof (`docs/DESIGN-group-member-proof.md`) every 3 s, the newest join first. A yes links
+  the admin to that key in `admin-keys.txt`, and the bot makes the key a moderator, at once and
+  whenever it joins, and takes it off `muted.txt` as `/mod` does; a yes about a newer key moves the
+  link to it, and the older key keeps its role. A question still waiting when the admin goes offline
+  is asked again at the next connection; a no is kept until the bot restarts. An admin taken off
+  `admins.txt` leaves their key the role it has, except a moderator that the link gave, which
+  becomes a user when the key is next in the group. The bot answers the same question about its own
+  key, at most 30 times a minute to a contact (`community_links.h`, section 10.1 of the contract).
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in
@@ -117,6 +127,7 @@ every client has the chat id compiled in: a new state founds a different group t
 | `limit.txt`, `topic.txt` | the peer limit and the topic the bot keeps in force |
 | `muted.txt` | group keys of muted members |
 | `moderation.txt` | the group's entries of moderation, one entry of 74 bytes in hex a line, in ascending order |
+| `admin-keys.txt` | an admin's key in the group, a line per admin: the admin's public key, their key in the group, and `link` when the link made that key a moderator (`other` when it did not) |
 
 The bot refuses to start (exit 3) rather than guess when the state does not add up: `group.txt`
 names a group the savedata does not hold, the savedata cannot be read, the identity is not that
@@ -126,7 +137,9 @@ again after exit 3: starting again could only make things worse. Editing
 new admin without the code, add their public key to `admins.txt` and restart. Deleting
 `admin-code.txt` makes a new code at the next start. A `moderation.txt` that is there and cannot be
 read leaves the bot taking and writing no entry until a start that reads it; a line that is not an
-entry is ignored.
+entry is ignored. An `admin-keys.txt` that is there and cannot be read is not written until a start
+that reads it: the links made meanwhile are kept in memory only, and a line that is not a link is
+ignored.
 
 ## Running it
 
@@ -186,4 +199,7 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
   requests an hour. 768 MB of memory covers a full group at the highest limit.
 - A mute follows the member's group key. A member who leaves the group for good and joins again
   gets a new key, and with it no mute; mute them again.
+- The key of an admin on `admins.txt` is a moderator again at its next join, whatever `/unmod`,
+  `/mute` or `/unmute` made it meanwhile: the reply to such a command says whose key it is, and only
+  taking that admin off `admins.txt` ends it.
 - Replies to an admin who went offline before the answer arrived are lost; send the command again.

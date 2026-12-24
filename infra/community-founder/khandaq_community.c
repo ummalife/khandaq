@@ -11,6 +11,11 @@
  * moderation.txt, tells a peer that joins what it holds, asks the managers at a join of its own,
  * answers an ask, and removes a banned peer that joins.
  *
+ * And it links its paired admins to their keys in the group (docs/GROUP-MODERATION.md section 10.1,
+ * community_links.h): it asks each admin's client, over the connection of the 1:1 chat, which key in the
+ * group is theirs by the question of member proof, makes that key a moderator, and keeps the link in
+ * admin-keys.txt; it answers the same question about its own key.
+ *
  * It links the toxcore the iOS client ships (see build.sh), so NGC behaves exactly as it does
  * between the clients, with two changes for the founder: its group is connected as soon as it is
  * restored (toxcore-founder-connected.patch), rather than silent until a member it invited syncs;
@@ -34,6 +39,7 @@
  *   limit.txt, topic.txt   peer limit and topic, as /limit and /topic last set them
  *   muted.txt              group keys of muted members, re-muted after restarts and rejoins
  *   moderation.txt         the group's entries of moderation, one entry of 74 bytes in hex a line
+ *   admin-keys.txt         an admin's key in the group, one line per admin
  */
 
 #define _GNU_SOURCE
@@ -57,6 +63,7 @@
 
 #include "community_common.h"
 #include "community_keeper.h"
+#include "community_links.h"
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -815,6 +822,8 @@ static uint64_t g_mute_fail_logged_ms;
 static unsigned g_joins, g_exits, g_requests_dropped, g_drops_logged;
 /* The group's entries of moderation (community_keeper.h); about 400 KB, so not on the stack. */
 static Keeper g_keeper;
+/* The admins' keys in the group (community_links.h); about 700 KB, so not on the stack. */
+static Links g_links;
 
 enum {
     SETTING_PRIVACY = 1u << 0,
@@ -1243,6 +1252,7 @@ static void enforce_mutes(uint64_t now)
         Tox_Err_Group_Mod_Set_Role err;
         if (tox_group_mod_set_role(g_tox, g_group, members[i].peer_id, TOX_GROUP_ROLE_OBSERVER, &err)) {
             keeper_role_changed(&g_keeper, members[i].peer_id, MOD_ROLE_OBSERVER);
+            links_role_set(&g_links, members[i].key, MOD_ROLE_OBSERVER);
             log_line("re-muted %s", tag);
         } else {
             failed++;
@@ -1588,15 +1598,144 @@ static const Keeper_Ops g_keeper_ops = {
     .log = founder_log,
 };
 
+/* ---------------------------------------------------------------------------------------------- */
+/* the links' calls (Links_Ops), about the founder's group and its admins                          */
+/* ---------------------------------------------------------------------------------------------- */
+
+static bool founder_chat_id(void *ctx, uint8_t chat_id[KEY_SIZE])
+{
+    memcpy(chat_id, g_chat_id, KEY_SIZE);
+    return true;
+}
+
+/* The keys toxcore lists now, the bot left out: the links never ask about their own key anyway. */
+static size_t founder_members(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap)
+{
+    size_t count = 0;
+    Member *members = collect_members(&count, false);
+    size_t n = 0;
+    for (size_t i = 0; i < count && n < cap; i++) {
+        memcpy(keys[n++], members[i].key, KEY_SIZE);
+    }
+    free(members);
+    return n;
+}
+
+/* Only from links_tick, in the main loop. A role that a link sets is the link's: unlike set_role() below, this
+ * does not tell the links. toxcore tells no one of a change it makes itself, so the keeper is told here. */
+static bool founder_link_role(void *ctx, uint32_t peer_id, int role)
+{
+    Tox_Err_Group_Mod_Set_Role err;
+    if (!tox_group_mod_set_role(g_tox, g_group, peer_id, (Tox_Group_Role)role, &err)) {
+        log_line("role of a linked key not set: %s", set_role_error(err));
+        return false;
+    }
+    keeper_role_changed(&g_keeper, peer_id, role);
+    g_dirty = true; /* the moderator list is part of the savedata */
+    return true;
+}
+
+static bool founder_is_admin(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    return admins_contains(key);
+}
+
+/* As /mod does: a moderator on muted.txt would be made an observer whenever it is a member again. */
+static void founder_unmute(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    muted_remove(key);
+}
+
+/* Packet 162 to an admin, lossless, over the connection of the 1:1 chat; false while they are offline. */
+static bool founder_send_contact(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len)
+{
+    Tox_Err_Friend_By_Public_Key berr;
+    const uint32_t fn = tox_friend_by_public_key(g_tox, key, &berr);
+    if (berr != TOX_ERR_FRIEND_BY_PUBLIC_KEY_OK) {
+        return false;
+    }
+    Tox_Err_Friend_Custom_Packet err;
+    return tox_friend_send_lossless_packet(g_tox, fn, data, len, &err);
+}
+
+static int founder_read_links(void *ctx, const char *file, uint8_t **data, size_t *len)
+{
+    char path[PATH_MAX];
+    state_path(file, path);
+    const Read_Result r = read_file(path, data, len, LINKS_FILE_MAX);
+    if (r == READ_OK) {
+        return LINKS_READ_OK;
+    }
+    if (r == READ_MISSING) {
+        return LINKS_READ_MISSING;
+    }
+    log_line("cannot read %s: %s", file, strerror(errno));
+    return LINKS_READ_ERROR;
+}
+
+static const Links_Ops g_links_ops = {
+    .ctx = NULL,
+    .chat_id = founder_chat_id,
+    .self_key = founder_self_key,
+    .peer = founder_peer,
+    .find = founder_find,
+    .members = founder_members,
+    .set_role = founder_link_role,
+    .is_admin = founder_is_admin,
+    .unmute = founder_unmute,
+    .send_contact = founder_send_contact,
+    .mono_ms = founder_mono_ms,
+    .read = founder_read_links,
+    .write = founder_write,
+    .log = founder_log,
+};
+
 static bool set_role(const Member *target, Tox_Group_Role role, Tox_Err_Group_Mod_Set_Role *err)
 {
     if (!tox_group_mod_set_role(g_tox, g_group, target->peer_id, role, err)) {
         return false;
     }
-    /* toxcore tells no one of a change it makes itself: the keeper is told here (rules 1 and 24). */
+    /* toxcore tells no one of a change it makes itself: the keeper is told here (rules 1 and 24), and the
+     * links, for which a role that the founder sets is the founder's (rule 49). */
     keeper_role_changed(&g_keeper, target->peer_id, (int)role);
+    links_role_set(&g_links, target->key, (int)role);
     g_dirty = true; /* the moderator list is part of the savedata */
     return true;
+}
+
+/* The name an admin's contact gives itself, made fit for one line; "-" when toxcore has none. */
+static void admin_name(const uint8_t admin[KEY_SIZE], char out[MEMBER_NICK_MAX + 1])
+{
+    Tox_Err_Friend_By_Public_Key berr;
+    const uint32_t fn = tox_friend_by_public_key(g_tox, admin, &berr);
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    Tox_Err_Friend_Query qerr = TOX_ERR_FRIEND_QUERY_FRIEND_NOT_FOUND;
+    const size_t len = berr == TOX_ERR_FRIEND_BY_PUBLIC_KEY_OK ? tox_friend_get_name_size(g_tox, fn, &qerr) : 0;
+    if (qerr == TOX_ERR_FRIEND_QUERY_OK && len <= sizeof name && tox_friend_get_name(g_tox, fn, name, &qerr)) {
+        member_nick_clean(name, len, out);
+    } else {
+        member_nick_clean(NULL, 0, out);
+    }
+}
+
+/* Rule 48 makes the key of an admin on admins.txt a moderator again at its next join, whatever a command set:
+ * the reply to /unmod, /mute and /unmute of such a key says whose it is and how to end that; "" for any other
+ * key. */
+static const char *linked_admin_note(const uint8_t key[KEY_SIZE], char *out, size_t cap)
+{
+    uint8_t admin[KEY_SIZE];
+    if (!links_admin_of(&g_links, key, admin)) {
+        return "";
+    }
+    char tag[KEY_TAG_LEN + 1];
+    char name[MEMBER_NICK_MAX + 1];
+    key_tag(admin, tag);
+    admin_name(admin, name);
+    snprintf(out, cap,
+             ". It is the group key of admin %s (%s): it becomes a moderator again when it next joins, and only "
+             "taking that admin off %s ends that",
+             tag, name, ADMINS_FILE);
+    return out;
 }
 
 static void cmd_member(uint32_t fn, const char *admin, Member_Action action, const char *name, const char *arg)
@@ -1636,6 +1775,7 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
 
     Tox_Err_Group_Mod_Set_Role err = TOX_ERR_GROUP_MOD_SET_ROLE_OK;
     bool ok = true;
+    char note[256];
     switch (action) {
         case ACT_MOD:
             if (target.role == TOX_GROUP_ROLE_MODERATOR) {
@@ -1655,7 +1795,7 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
             }
             ok = set_role(&target, TOX_GROUP_ROLE_USER, &err);
             if (ok) {
-                send_replyf(fn, "%s is now a user", tag);
+                send_replyf(fn, "%s is now a user%s", tag, linked_admin_note(target.key, note, sizeof note));
             }
             break;
         case ACT_MUTE:
@@ -1668,7 +1808,8 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
             if (ok) {
                 pending_unmute_cancel(target.key);
                 muted_add(target.key);
-                send_replyf(fn, "%s is muted: they can read but not write", tag);
+                send_replyf(fn, "%s is muted: they can read but not write%s", tag,
+                            linked_admin_note(target.key, note, sizeof note));
             }
             break;
         case ACT_UNMUTE:
@@ -1684,7 +1825,8 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
             ok = set_role(&target, TOX_GROUP_ROLE_USER, &err);
             if (ok) {
                 muted_remove(target.key);
-                send_replyf(fn, "%s is unmuted: they can write again", tag);
+                send_replyf(fn, "%s is unmuted: they can write again%s", tag,
+                            linked_admin_note(target.key, note, sizeof note));
             }
             break;
         case ACT_KICK: {
@@ -1998,6 +2140,17 @@ static void on_friend_connection(Tox *tox, uint32_t fn, Tox_Connection status, v
         char tag[KEY_TAG_LEN + 1];
         key_tag(pk, tag);
         log_line("admin %s %s", tag, online ? "online" : "offline");
+        links_contact_online(&g_links, pk, online); /* asked from now; or its questions asked again next time */
+    }
+}
+
+/* Packet 162 of member proof from an admin's client (community_links.h): an answer to our question, or a
+ * question about our own key. Every other lossless packet is of no use to the bot. */
+static void on_friend_lossless_packet(Tox *tox, uint32_t fn, const uint8_t *data, size_t len, void *ud)
+{
+    uint8_t pk[KEY_SIZE];
+    if (tox_friend_get_public_key(tox, fn, pk, NULL)) {
+        links_packet(&g_links, pk, data, len);
     }
 }
 
@@ -2039,6 +2192,7 @@ static void on_group_peer_join(Tox *tox, uint32_t gn, uint32_t peer_id, void *ud
     }
     g_joins++;
     keeper_peer_joined(&g_keeper, peer_id);
+    links_peer_joined(&g_links, peer_id);
     const uint64_t due = mono_ms() + MUTE_AFTER_JOIN_MS;
     if (g_muted_count > 0 && due < g_next_mute_check_ms) {
         g_next_mute_check_ms = due;
@@ -2358,6 +2512,8 @@ int main(int argc, char **argv)
     muted_load();
     keeper_init(&g_keeper, &g_keeper_ops);
     keeper_load(&g_keeper);
+    links_init(&g_links, &g_links_ops);
+    links_load(&g_links);
     prune_friends();
 
     strcat(address_hex, "\n");
@@ -2366,15 +2522,16 @@ int main(int argc, char **argv)
     }
     char self_tag[KEY_TAG_LEN + 1];
     key_tag(address, self_tag);
-    log_line("bot %s (Tox ID in %s), %zu admin(s), pairing by code %s, %zu muted, %zu entries of moderation, "
-             "peer limit %u, topic %zu bytes",
-             self_tag, TOXID_FILE, g_admin_count, g_code_ok ? "on" : "off", g_muted_count, keeper_held(&g_keeper),
-             (unsigned)g_peer_limit, g_topic_len);
+    log_line("bot %s (Tox ID in %s), %zu admin(s), %zu link(s) to their keys, pairing by code %s, %zu muted, "
+             "%zu entries of moderation, peer limit %u, topic %zu bytes",
+             self_tag, TOXID_FILE, g_admin_count, links_held(&g_links), g_code_ok ? "on" : "off", g_muted_count,
+             keeper_held(&g_keeper), (unsigned)g_peer_limit, g_topic_len);
 
     tox_callback_self_connection_status(g_tox, on_self_connection);
     tox_callback_friend_request(g_tox, on_friend_request);
     tox_callback_friend_connection_status(g_tox, on_friend_connection);
     tox_callback_friend_message(g_tox, on_friend_message);
+    tox_callback_friend_lossless_packet(g_tox, on_friend_lossless_packet);
     tox_callback_file_recv(g_tox, on_file_recv);
     tox_callback_group_peer_join(g_tox, on_group_peer_join);
     tox_callback_group_peer_exit(g_tox, on_group_peer_exit);
@@ -2398,6 +2555,7 @@ int main(int argc, char **argv)
         run_forgets();
         run_commands();
         keeper_tick(&g_keeper);
+        links_tick(&g_links);
         const uint64_t now = mono_ms();
 
         if (g_self_conn == TOX_CONNECTION_NONE && now - last_bootstrap >= REBOOTSTRAP_MS) {
@@ -2426,6 +2584,7 @@ int main(int argc, char **argv)
                      g_requests_dropped);
             g_joins = g_exits = g_requests_dropped = g_drops_logged = 0;
             keeper_hour(&g_keeper);
+            links_hour(&g_links);
             next_traffic_log = now + TRAFFIC_LOG_MS;
         }
         if (now >= g_save_retry_at_ms &&

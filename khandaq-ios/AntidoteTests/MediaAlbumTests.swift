@@ -1178,6 +1178,54 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(caption.superview).isHidden)
     }
 
+    /// KHANDAQ (APP-13 i5, accessibility A-12, docs/SPOKEN.md section 5): VoiceOver's scroll of three fingers says the
+    /// place of the album the counter shows, "2 of 2", where it would say "Page 3 of 3" by its own words; the counter
+    /// follows the page first. A page out of an album and the strip of thumbnails keep VoiceOver's own words. Asked as
+    /// VoiceOver asks it, of the delegate of the pages.
+    func testVoiceOversScrollOfTheViewerSaysThePlaceTheCounterShows() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let items = [GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 1, count: 2, caption: "Trip")),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 2, count: 2, caption: "Trip"))]
+        let gallery = MediaGalleryViewController(items: items, startIndex: 1)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = gallery
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let shown = expectation(description: "the gallery showed its item")
+        DispatchQueue.main.async { shown.fulfill() }
+        wait(for: [shown], timeout: 5)
+        window.layoutIfNeeded()
+
+        func collections(in view: UIView) -> [UICollectionView] {
+            return (view as? UICollectionView).map { [$0] } ?? view.subviews.flatMap { collections(in: $0) }
+        }
+        let all = collections(in: gallery.view)
+        let pages = try XCTUnwrap(all.first { $0.isPagingEnabled }, "the viewer has no pages")
+        let thumbs = try XCTUnwrap(all.first { !$0.isPagingEnabled }, "the viewer has no thumbnails")
+        let status = try XCTUnwrap(pages.delegate as? UIScrollViewAccessibilityDelegate,
+                                   "VoiceOver finds no words for its scroll")
+        let counter = try XCTUnwrap(label("media.gallery.album.counter", in: gallery.view))
+        XCTAssertEqual(counter.text, String(localized: "media_album_counter_format", 1, 2))
+
+        pages.contentOffset = CGPoint(x: pages.bounds.width * 2, y: 0)
+        let place = String(localized: "media_album_counter_format", 2, 2)
+        XCTAssertEqual(status.accessibilityScrollStatus?(for: pages), place,
+                       "VoiceOver's scroll does not say the album's place")
+        XCTAssertEqual(counter.text, place, "the counter stayed behind")
+        XCTAssertFalse(counter.isHidden)
+
+        pages.contentOffset = .zero
+        XCTAssertNil(status.accessibilityScrollStatus?(for: pages), "a page out of an album lost VoiceOver's own words")
+        XCTAssertTrue(counter.isHidden, "the counter of the album stays over a page out of it")
+        XCTAssertNil(status.accessibilityScrollStatus?(for: thumbs), "the thumbnails lost VoiceOver's own words")
+    }
+
     /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): under the sender, the day as the log marks it and the
     /// time as the bubble writes it, apart by the app's dot, in the digits of the language; the viewer is drawn in the
     /// dark side of the theme, its second line in media-ink-2.
@@ -1827,6 +1875,74 @@ final class MediaAlbumPreviewTests: XCTestCase {
         XCTAssertTrue(send.isEnabled)
     }
 
+    /// KHANDAQ (APP-13 i5, accessibility A-13, docs/SPOKEN.md section 5, as Android's refreshCaptionLimit): a caption
+    /// too long for the album is said by the line over Send, once as the line comes and after what VoiceOver says (the
+    /// key typed), not again at the keys that leave it; a caption that fits again and goes over again is said again,
+    /// and so is one that Group makes an album's again. Through SpokenGate, no lock up.
+    func testACaptionTooLongForTheAlbumIsSaidOnceAsItsLineComes() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["a", "b"])
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        field.text = String(repeating: "a", count: 1334)
+        preview.textViewDidChange(field)
+        XCTAssertTrue(ear.said.isEmpty, "a caption that fits was said: \(ear.said)")
+
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words], "the line that came was not said, or not once")
+        XCTAssertEqual(ear.queued, [true], "the words did not wait for what VoiceOver says")
+        field.text = String(repeating: "a", count: 1336)
+        preview.textViewDidChange(field)
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said.count, 1, "the keys that left the line as it was said it again")
+
+        field.text = "Trip"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said.count, 1, "a caption that fits again was said")
+        field.text = String(repeating: "a", count: 1400)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words, words], "the line that came again was not said")
+
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertEqual(ear.said.count, 2, "the caption out of an album was said")
+        preview.groupSwitch.isOn = true
+        preview.refreshAlbumControls()
+        XCTAssertEqual(ear.said, [words, words, words], "the caption an album's again was not said")
+        XCTAssertEqual(ear.queued, [true, true, true])
+    }
+
+    /// KHANDAQ (APP-13 i5, accessibility A-13): while the caption is too long for the album the field reads the words
+    /// of the line as its hint, as Android's field reads them as its error, its name kept; none once it fits, or the
+    /// items go one by one.
+    func testTheCaptionFieldReadsTheWordsOfItsLineWhileTheyStay() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["a", "b"])
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        XCTAssertNil(field.accessibilityHint)
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertEqual(field.accessibilityHint, words, "the field does not read the words of its line")
+        XCTAssertEqual(field.accessibilityLabel, String(localized: "media_send_caption_hint"),
+                       "the field lost its name")
+        XCTAssertEqual(preview.albumSummary, words, "the line does not show the words the field reads")
+
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertNil(field.accessibilityHint, "a caption that goes in parts still reads the words")
+        preview.groupSwitch.isOn = true
+        preview.refreshAlbumControls()
+        XCTAssertEqual(field.accessibilityHint, words)
+        field.text = "Trip"
+        preview.textViewDidChange(field)
+        XCTAssertNil(field.accessibilityHint, "a caption that fits still reads the words")
+    }
+
     /// Each key typed in the caption had every photo encoded again until the first count was done.
     func testTheSizeOfEachItemIsCountedOnceWhileTheCaptionIsTyped() throws {
         let preview = MediaSendPreviewController(items: (0..<3).map { .image(photo(), fileName: "\($0).jpg") },
@@ -1901,6 +2017,34 @@ final class MediaAlbumPreviewTests: XCTestCase {
             return button
         }
         return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}
+
+/// What SpokenGate tells VoiceOver while a test of the preview listens (APP-13 i5): the words of each announcement and
+/// whether they wait for what VoiceOver says; `stop` gives the gate back what it told before.
+private final class AlbumGateEar {
+    private(set) var said: [String] = []
+    private(set) var queued: [Bool] = []
+    private let before = SpokenGate.post
+
+    init() {
+        SpokenGate.post = { [weak self] notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            if let words = argument as? NSAttributedString {
+                self?.said.append(words.string)
+                self?.queued.append(words.isEqual(to: TheirVideosAskedFor.queued(words.string)))
+            }
+            else {
+                self?.said.append(argument as? String ?? "")
+                self?.queued.append(false)
+            }
+        }
+    }
+
+    func stop() {
+        SpokenGate.post = before
     }
 }
 

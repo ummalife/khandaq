@@ -194,6 +194,9 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     /// Over the caption: what goes ("Album: 5 photos, 12.4 MB"), or why Send is off, and the "Group" switch.
     private let albumBar = UIView()
     private let summaryLabel = UILabel()
+    /// Whether the line over Send says that the caption is too long for the album (APP-13 i5): its words are said as
+    /// the line comes, not at the keys that leave it as it is.
+    fileprivate var captionTooLongShows = false
     private let groupLabel = UILabel()
     let groupSwitch = UISwitch()
     private var albumBarHeight: Constraint?
@@ -863,14 +866,29 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
     }
 
     /// Shows what the caption changes: the line over Send, and whether Send is on.
+    ///
+    /// KHANDAQ (APP-13 i5, accessibility A-13, docs/SPOKEN.md section 5, as Android's refreshCaptionLimit): a caption
+    /// too long for the album is said by the line that shows it, once as the line comes, after what VoiceOver says
+    /// (the key typed), not again at the next keys while it stays; under a lock it waits, as what a screen says by
+    /// itself (SpokenGate). The field reads the words as its hint while they stay, as Android's field its error.
     private func refreshAlbumSummary() {
         guard offersAlbum, isViewLoaded else {
             return
         }
+        let tooLong = !captionFits
+        let comes = tooLong && !captionTooLongShows
+        captionTooLongShows = tooLong
         summaryLabel.text = albumSummary
         summaryLabel.textColor = captionFits ? KQColor.mediaInk2 : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         sendButton.isEnabled = sendAllowed
         sendButton.alpha = sendAllowed ? 1 : 0.4
+        let words = String(localized: "media_album_caption_too_long")
+        captionField.accessibilityHint = tooLong ? words : nil
+        if comes {
+            SpokenGate.say(words, from: summaryLabel, queued: true, still: { [weak self] in
+                self?.captionTooLongShows == true
+            })
+        }
     }
 
     @objc private func groupSwitched() {

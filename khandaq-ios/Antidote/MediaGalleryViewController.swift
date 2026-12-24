@@ -705,12 +705,7 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         guard scrollView == collectionView else { return }
-        let page = Int(round(scrollView.contentOffset.x / max(1, scrollView.bounds.width)))
-        if page != currentIndex, items.indices.contains(page) {
-            currentIndex = page
-            updateOverlayForCurrentItem()
-            syncThumbStrip()
-        }
+        followPage()
         // Pause any video that scrolled off-screen.
         for case let cell as MediaPageCell in collectionView.visibleCells where cell.isVideoCell {
             if collectionView.indexPath(for: cell)?.item != currentIndex { cell.pauseVideo() }
@@ -719,10 +714,41 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
         syncInlinePlayer()
     }
 
-    /// KHANDAQ (inbox #83): the pages turned by a tap on a thumbnail.
+    /// KHANDAQ (inbox #83): the pages turned by a tap on a thumbnail, and by VoiceOver's scroll (APP-13 i5).
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         guard scrollView == collectionView else { return }
+        followPage()
         syncInlinePlayer()
+    }
+
+    /// The page the pager stands on, by its offset: the sender, the date, the counter of an album and the thumbnails
+    /// follow it.
+    fileprivate func followPage() {
+        let page = Int(round(collectionView.contentOffset.x / max(1, collectionView.bounds.width)))
+        if page != currentIndex, items.indices.contains(page) {
+            currentIndex = page
+            updateOverlayForCurrentItem()
+            syncThumbStrip()
+        }
+    }
+}
+
+/**
+ KHANDAQ (APP-13 i5, accessibility A-12, docs/SPOKEN.md section 5): VoiceOver turns the pages with three fingers and
+ then says where it stands, "Page 2 of 5" in its own words. On a page of an album it says the place the counter shows,
+ "2 of 5", as Android's line of the page says it; the page's sender, date and counter follow the page first, so what
+ shows is what is said. Out of an album VoiceOver's own words stay, and so does the strip of thumbnails'.
+ */
+extension MediaGalleryViewController: UIScrollViewAccessibilityDelegate {
+    func accessibilityScrollStatus(for scrollView: UIScrollView) -> String? {
+        guard scrollView == collectionView else {
+            return nil
+        }
+        followPage()
+        guard items.indices.contains(currentIndex), let album = items[currentIndex].album, album.count > 1 else {
+            return nil
+        }
+        return albumCounterLabel.text
     }
 }
 

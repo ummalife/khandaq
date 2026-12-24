@@ -215,6 +215,36 @@ final class ChatGalleryScreenTests: XCTestCase {
         XCTAssertEqual(date.text, MediaGalleryViewController.when(middle.date), "the viewer did not open on the photo tapped")
     }
 
+    /// KHANDAQ (APP-13 i5, accessibility A-12, docs/SPOKEN.md section 5): the viewer of the gallery turned by
+    /// VoiceOver's scroll of three fingers shows the page VoiceOver says it turned to, its sender and date, before
+    /// VoiceOver asks what to say; out of an album VoiceOver's own words ("Page 3 of 3") stay. Asked as VoiceOver asks
+    /// it, of the delegate of the pages.
+    func testTheViewerTurnedByVoiceOverShowsThePageItSays() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let day: TimeInterval = 86_400
+        try add(to: realm, [
+            try file(in: chat, from: amina, name: "old.png", path: try picture("old.png"), at: start - 2 * day),
+            try file(in: chat, from: amina, name: "middle.png", path: try picture("middle.png"), at: start - day),
+            try file(in: chat, from: nil, name: "new.png", path: try picture("new.png"), at: start),
+        ])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        let middle = try XCTUnwrap(gallery.entries.first { $0.name == "middle.png" })
+        let old = try XCTUnwrap(gallery.entries.first { $0.name == "old.png" })
+        gallery.act(on: middle)
+        spin(1)
+        let viewer = try XCTUnwrap(gallery.viewer, "the viewer did not open")
+        let pages = try XCTUnwrap(pager(in: viewer.view))
+        pages.layoutIfNeeded()
+        let status = try XCTUnwrap(pages.delegate as? UIScrollViewAccessibilityDelegate,
+                                   "VoiceOver finds no words for its scroll")
+        let date = try XCTUnwrap(find("media.gallery.date", in: viewer.view) as? UILabel)
+        XCTAssertEqual(date.text, MediaGalleryViewController.when(middle.date))
+
+        pages.contentOffset = CGPoint(x: pages.bounds.width * 2, y: 0)
+        XCTAssertNil(status.accessibilityScrollStatus?(for: pages), "a page out of an album lost VoiceOver's own words")
+        XCTAssertEqual(date.text, MediaGalleryViewController.when(old.date), "the viewer shows a page VoiceOver left")
+    }
+
     // MARK: - An item that is not here
 
     /// Section 6, item 5 (version 2; tester 19.12.2026, "it takes me to the chat"): a tap on a photo of the person's that

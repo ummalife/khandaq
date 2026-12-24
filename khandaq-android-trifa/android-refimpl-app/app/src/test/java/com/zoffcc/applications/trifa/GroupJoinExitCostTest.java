@@ -492,7 +492,8 @@ public class GroupJoinExitCostTest
         /**
          * Peers toxcore has but does not list yet, not confirmed (their handshake done, their info not come): found by
          * key (tox_group_peer_by_public_key), with no name and the role toxcore gives every peer it adds (GR_USER),
-         * and left out of tox_group_get_peerlist and tox_group_peer_count.
+         * with their link over TCP while toxcore tries to reach them (tox_group_peer_get_connection_status), and left
+         * out of tox_group_get_peerlist and tox_group_peer_count.
          */
         private static final Map<Long, String> UNCONFIRMED = new ConcurrentHashMap<>();
         /**
@@ -799,7 +800,12 @@ public class GroupJoinExitCostTest
         protected static int tox_group_peer_get_connection_status(final long group_number, final long peer_id)
         {
             count("tox_group_peer_get_connection_status");
-            return (group_number == group && LISTED.containsKey(peer_id)) ? 2 : 0;
+            if (group_number != group)
+            {
+                return 0;
+            }
+            // toxcore (gc_get_peer_connection_status) gives the link of every peer it has, confirmed or not.
+            return LISTED.containsKey(peer_id) ? 2 : UNCONFIRMED.containsKey(peer_id) ? 1 : 0;
         }
 
         @Implementation

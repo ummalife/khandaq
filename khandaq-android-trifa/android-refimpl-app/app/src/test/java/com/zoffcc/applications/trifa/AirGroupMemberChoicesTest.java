@@ -284,7 +284,8 @@ public class AirGroupMemberChoicesTest
     /**
      * KHANDAQ (MEMBERS.md v2, the walk of 15.12.2026): an automated test client who is not a contact has no row in the
      * dossier, so their page found none to read and said "member, offline" of one who had just written in the group.
-     * While toxcore lists them, the page reads their link from toxcore, as the row of a member is read.
+     * While toxcore lists them, the page reads their link from toxcore, as the row of a member is read: among the peers
+     * toxcore lists, not by key alone, which finds one it has not confirmed too (GroupMemberPageLinkTest).
      */
     @Test
     public void a_test_clients_page_says_what_toxcore_says_of_their_link() throws Exception
@@ -297,7 +298,8 @@ public class AirGroupMemberChoicesTest
         final int bot = read.indexOf("HelperGroup.is_automated_test_name(known)");
         assertTrue(bot >= 0);
         final String branch = read.substring(bot, read.indexOf("member = new AirGroupModel.Member(", bot));
-        assertTrue(branch.contains("MainActivity.tox_group_peer_by_public_key(groupNum, peerKey)"));
+        assertTrue(branch.contains("HelperGroup.group_peer_number_listed(groupNum, peerKey)"));
+        assertFalse(branch.contains("tox_group_peer_by_public_key("));
         assertTrue(branch.contains("GroupContactExchange.contactOfMember(groupId, peerKey) == null"));
         assertTrue(branch.contains("link = MainActivity.tox_group_peer_get_connection_status(groupNum, peerId);"));
         assertTrue(branch.contains("online = link != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;"));

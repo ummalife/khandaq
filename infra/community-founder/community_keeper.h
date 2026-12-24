@@ -473,11 +473,16 @@ static inline bool keeper_packet(Keeper *k, uint32_t peer_id, const uint8_t *dat
 /* a peer that joins (rules 24 and 28)                                                             */
 /* ---------------------------------------------------------------------------------------------- */
 
-/* Something to do for a key at a time; one of a kind for a key waits at once. */
+/* Something to do for a key at a time; one of a kind for a key waits at once. A join again moves the state to
+ * its own time (rule 24 counts from a join), and leaves a removal at the time of the join before: a peer that
+ * joins again and again is still removed (rule 28). */
 static inline void keeper_due(Keeper *k, Keeper_Due_Kind kind, const uint8_t key[KEY_SIZE], uint64_t at_ms)
 {
     for (size_t i = 0; i < k->due_count; i++) {
         if (k->due[i].kind == kind && memcmp(k->due[i].key, key, KEY_SIZE) == 0) {
+            if (kind == KEEPER_DUE_STATE) {
+                k->due[i].at_ms = at_ms;
+            }
             return;
         }
     }

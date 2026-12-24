@@ -281,6 +281,8 @@ jobs:
         run: python3 -I tools/groups/build_group_photo_vectors.py --check
       - name: Hidden member list vectors match their reference (docs/GROUP-HIDDEN-LIST.md)
         run: python3 -I tools/groups/build_hidden_list_vectors.py --check
+      - name: Group moderation vectors match their reference (docs/GROUP-MODERATION.md)
+        run: python3 -I tools/groups/build_group_moderation_vectors.py --check
       - name: Unread line vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/absence/build_absence_vectors.py --check
       - name: Chat list badge vectors match their reference and name tests that exist (docs/DESIGN-chatlist-badges.md)

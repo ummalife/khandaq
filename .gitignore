@@ -252,6 +252,10 @@ docs/**
 # and the long edit, the same on every client, with tools/long-texts/ (the reference and the vectors); it travels with
 # the code, like the other contracts.
 !docs/LONG-TEXTS.md
+# KHANDAQ (GRP-33, task 51, 24.12.2026): the moderation of a group, packets 02 6F and 02 70 and packet 162 why 06 to
+# 08, the same on every client and on the founder of Khandaq Community, with tools/groups/ (the reference and the
+# vectors); it travels with the code, like the other contracts.
+!docs/GROUP-MODERATION.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

@@ -168,7 +168,11 @@ answer, preview, voice note, voice part, end, and the founder's setting. `0x68` 
 auto-delete timer (docs/AUTO-DELETE.md, section 4). `0x69` is the time a text of the group that waited on its author's
 device was written (docs/MESSAGE-TIME-AND-EDITS.md, section 2.5). `0x6A`, `0x6B` and `0x6C` are the photo of a group
 (docs/GROUP-PHOTO.md, section 4): its state, the ask for its JPEG, and the JPEG. `0x6D` is whether a group's member
-list is hidden from its ordinary members (docs/GROUP-HIDDEN-LIST.md, section 3).
+list is hidden from its ordinary members (docs/GROUP-HIDDEN-LIST.md, section 3). `0x6E` is held for the whole words
+of a long text in a group, which version 2 of docs/LONG-TEXTS.md brings (docs/PARITY.md MSG-44). `0x6F` and `0x70`
+are the moderation of a group (docs/GROUP-MODERATION.md, section 4): its entries, and a manager's state and a
+member's ask. `0x71` is held for the topics of a group (docs/DESIGN-group-topics.md), under both versions until that
+document names one, as `0x72` is taken under version 1.
 
 That makes the rollout safe in both directions:
 

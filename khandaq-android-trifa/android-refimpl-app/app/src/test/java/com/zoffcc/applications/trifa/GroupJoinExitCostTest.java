@@ -484,6 +484,8 @@ public class GroupJoinExitCostTest
         static volatile long group = -1L;
         /** TOX_GROUP_PRIVACY_STATE: 1 a private group (invite only), 0 a public one. */
         static volatile int PRIVACY = 1;
+        /** Our own role in the group (Tox_Group_Role): 0 founder, 1 moderator, 2 user, 3 observer. */
+        static volatile int SELF_ROLE = 2;
         /** The thread whose calls are counted: the callbacks' own work, not what they hand to threads of their own. */
         static volatile Thread COUNTED = null;
         private static volatile byte[] chatId = new byte[32];
@@ -507,6 +509,7 @@ public class GroupJoinExitCostTest
         {
             group = groupNumber;
             PRIVACY = 1;
+            SELF_ROLE = 2;
             chatId = id.clone();
             LISTED.clear();
             NAMES.clear();
@@ -610,7 +613,7 @@ public class GroupJoinExitCostTest
         protected static int tox_group_self_get_role(final long group_number)
         {
             count("tox_group_self_get_role");
-            return group_number == group ? 2 : -1;
+            return group_number == group ? SELF_ROLE : -1;
         }
 
         @Implementation
@@ -718,6 +721,7 @@ public class GroupJoinExitCostTest
             return PRIVACY;
         }
 
+        /** A removal toxcore makes of any peer it has (gc_kick_peer asks nothing of its confirmation). */
         @Implementation
         protected static int tox_group_mod_kick_peer(final long group_number, final long peer_id)
         {
@@ -725,11 +729,15 @@ public class GroupJoinExitCostTest
             return 1;
         }
 
+        /**
+         * A change of role toxcore refuses a peer it has not confirmed, as one it does not have: gc_set_peer_role gives
+         * -2, PEER_NOT_FOUND, which the bridge returns negative.
+         */
         @Implementation
         protected static int tox_group_mod_set_role(final long group_number, final long peer_id, final int a_Tox_Group_Role)
         {
             count("tox_group_mod_set_role");
-            return 1;
+            return UNCONFIRMED.containsKey(peer_id) ? -2 : 1;
         }
 
         @Implementation

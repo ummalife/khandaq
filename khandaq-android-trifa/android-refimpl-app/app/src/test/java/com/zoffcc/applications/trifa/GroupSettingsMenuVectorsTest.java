@@ -285,11 +285,12 @@ public class GroupSettingsMenuVectorsTest
         final String actions = source("GroupMemberActions.java");
         assertTrue(actions.contains("final java.util.List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(member);"));
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): a member approximate is offered as one listed.
+        // KHANDAQ (task 48): listed among the peers toxcore lists, as the page reads it (GroupMemberListedTest).
         assertTrue(actions.replaceAll("\\s+", "").contains(
-                "member.listed=AirPresence.offeredAsOnline(HelperGroup.group_peer_number_by_key(group_num,peer_pubkey)"
+                "member.listed=AirPresence.offeredAsOnline(HelperGroup.group_peer_number_listed(group_num,peer_pubkey)"
                 + ">=0,AirMemberPresence.approximate(group_id,peer_pubkey));"));
         assertTrue(actions.contains("if (choices.isEmpty())"));
-        final int gone = actions.indexOf("if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(");
+        final int gone = actions.indexOf("if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_listed(");
         assertTrue(gone > 0 && actions.indexOf("R.string.air_group_member_not_here_format", gone) > gone);
         // The member's own page offers what the sheet offers but Key and link, read as the sheet reads it (rule 5).
         final String page = source("GroupPeerInfoActivity.java");

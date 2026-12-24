@@ -5088,6 +5088,306 @@ final class PersonAlbumPickTests: XCTestCase {
     }
 }
 
+/**
+ KHANDAQ (task 48 A): the albums of a group's feed and the lines of its forwarded files are read again only when a
+ change may have changed them. A reading is a query of the whole feed, and it ran for every text that came in. A text
+ that comes more than 5 s after the newest file of an album or with a line reads them no more, and stands on its own
+ row; a file that comes, a text within 5 s after such a file, a row removed and a row changed below those that came
+ read them again, and the album or the line shows it, as before.
+ */
+final class GroupAlbumGateTests: XCTestCase, GroupScreenTesting {
+    /// Whole seconds, so that 5.0 s after an item is 5000 ms after it; the rows of the tests are read.
+    fileprivate let lastRead = Date().timeIntervalSince1970.rounded()
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testATextLongAfterTheNewestFileReadsNoAlbums() throws {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 600
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: amina, at: start + TimeInterval(index), in: chat, realmManager, id: id)
+        }
+        _ = try storeWords("The garden", of: amina, at: start + 4, in: chat, realmManager)
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        let readings = screen.albumReadings
+        let logReadings = screen.logReadings
+
+        var texts: [OCTMessageAbstract] = []
+        for index in 0 ..< 3 {
+            texts.append(try storeWords("Salam \(index)", of: bilal, at: start + 60 + TimeInterval(index), in: chat,
+                                        realmManager, peer: 8))
+            settle(for: 0.3)
+        }
+        XCTAssertGreaterThan(screen.logReadings, logReadings, "the texts did not go on the feed")
+        XCTAssertEqual(screen.albumReadings, readings, "a text long after the newest file read the albums")
+        XCTAssertEqual(screen.albumLog.album(containing: items[0])?.captionText, "The garden")
+        for text in texts {
+            XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try row(of: text, in: screen).storage),
+                           "\(text.messageText?.text ?? "") has no row of its own")
+        }
+    }
+
+    func testATextWithinFiveSecondsAfterTheFilesOfAnAlbumIsItsCaption() throws {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 600
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: amina, at: start + TimeInterval(index), in: chat, realmManager, id: id)
+        }
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        XCTAssertNil(screen.albumLog.album(containing: items[0])?.caption)
+        let readings = screen.albumReadings
+
+        // 5.0 s after the last item: the last moment a caption is one.
+        let caption = try storeWords("At the lake", of: amina, at: start + 1 + 5, in: chat, realmManager)
+        settle(for: 0.4)
+        XCTAssertGreaterThan(screen.albumReadings, readings, "a text within 5 s after the files read no albums")
+        XCTAssertEqual(screen.albumLog.album(containing: items[0])?.caption?.uniqueIdentifier, caption.uniqueIdentifier,
+                       "the text is not the album's caption")
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try row(of: caption, in: screen).storage),
+                      "the caption has a row of its own")
+    }
+
+    func testATextWithinFiveSecondsAfterAForwardedFileIsItsLine() throws {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 600
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let photo = try storePicture(of: amina, at: start, in: chat, realmManager, id: fileTag)
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        let readings = screen.albumReadings
+
+        let line = try storeWords("\u{21AA} Forwarded from Bilal\nThe sea", of: amina, at: start + 0.4, in: chat,
+                                  realmManager)
+        settle(for: 0.4)
+        XCTAssertGreaterThan(screen.albumReadings, readings, "a text within 5 s after a forwarded file read no lines")
+        XCTAssertEqual(screen.lineLog.line(of: photo)?.uniqueIdentifier, line.uniqueIdentifier, "the text is no line")
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try row(of: line, in: screen).storage),
+                      "the line has a row of its own")
+    }
+
+    func testAnItemThatComesJoinsItsAlbumAndOneRemovedLeavesIt() throws {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 600
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        let first = try storePicture(of: amina, at: start, in: chat, realmManager, id: plan.itemIds[0])
+        let second = try storePicture(of: amina, at: start + 1, in: chat, realmManager, id: plan.itemIds[1])
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        XCTAssertEqual(screen.albumLog.album(containing: first)?.itemsHere.count, 2)
+
+        var readings = screen.albumReadings
+        _ = try storePicture(of: amina, at: start + 2, in: chat, realmManager, id: plan.itemIds[2])
+        settle(for: 0.4)
+        XCTAssertGreaterThan(screen.albumReadings, readings, "an item that came read no albums")
+        XCTAssertEqual(screen.albumLog.album(containing: first)?.itemsHere.count, 3,
+                       "the item that came is not in its album")
+
+        readings = screen.albumReadings
+        realmManager.delete(second)
+        settle(for: 0.4)
+        XCTAssertGreaterThan(screen.albumReadings, readings, "a removal read no albums")
+        XCTAssertEqual(screen.albumLog.album(containing: first)?.itemsHere.count, 2, "the item removed is in its album")
+    }
+
+    func testAnItemWhoseTagIsWrittenAfterItsRowJoinsItsAlbum() throws {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 600
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        let first = try storePicture(of: amina, at: start, in: chat, realmManager, id: plan.itemIds[0])
+        _ = try storePicture(of: amina, at: start + 1, in: chat, realmManager, id: plan.itemIds[1])
+        let third = try storePicture(of: amina, at: start + 2, in: chat, realmManager)
+        _ = try storeWords("Salam", of: bilal, at: start + 60, in: chat, realmManager, peer: 8)
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.6)
+        XCTAssertEqual(screen.albumLog.album(containing: first)?.itemsHere.count, 2)
+
+        // A change of a row below the newest: no row came, and the feed reads its albums again.
+        try inOneWrite(realmManager) {
+            third.messageFile?.groupMsgIdHashHex = plan.itemIds[2]
+        }
+        settle(for: 0.4)
+        XCTAssertEqual(screen.albumLog.album(containing: first)?.itemsHere.count, 3, "the item is not in its album")
+    }
+}
+
+/**
+ KHANDAQ (task 48 A): the albums of a person's chat and the lines of its forwarded files are read again only when a
+ change may have changed them: a text of the person with no tag reads them no more, and goes on the log; a text with the
+ tag of the caption of an album is its caption, and an item that comes joins its album, as before.
+ */
+final class PersonAlbumGateTests: XCTestCase {
+    private var directories: [URL] = []
+    private var screen: ChatPrivateController?
+    private var kept: [AnyObject] = []
+
+    override func tearDown() {
+        screen = nil
+        kept = []
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        super.tearDown()
+    }
+
+    func testATextOfThePersonWithNoTagReadsNoAlbums() throws {
+        let (screen, rows) = try conversation(itemsHere: 3, captioned: true)
+        settle()
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let shown = table.numberOfRows(inSection: 0)
+        let readings = screen.albumReadings
+
+        try rows.add(at: rows.start + 60, text: "Salam")
+        settle()
+        XCTAssertEqual(screen.albumReadings, readings, "a text with no tag read the albums")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), shown + 1, "the text is not on the log")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.messageText?.text, "Salam")
+        XCTAssertEqual(try album(of: screen)?.captionText, "The garden")
+    }
+
+    func testATextWithTheTagOfTheCaptionOfAnAlbumIsItsCaption() throws {
+        let (screen, rows) = try conversation(itemsHere: 3, captioned: false)
+        settle()
+        XCTAssertNil(try album(of: screen)?.captionText)
+        let readings = screen.albumReadings
+
+        try rows.add(at: rows.start + 4, text: "The garden", tag: rows.plan.captionId)
+        settle()
+        XCTAssertGreaterThan(screen.albumReadings, readings, "the caption of an album read no albums")
+        XCTAssertEqual(try album(of: screen)?.captionText, "The garden", "the text is not the album's caption")
+    }
+
+    func testAnItemThatComesJoinsItsAlbum() throws {
+        let (screen, rows) = try conversation(itemsHere: 2, captioned: false)
+        settle()
+        XCTAssertEqual(try album(of: screen)?.itemsHere.count, 2)
+
+        try rows.addItem(2)
+        settle()
+        XCTAssertEqual(try album(of: screen)?.itemsHere.count, 3, "the item that came is not in its album")
+    }
+
+    // MARK: - Helpers
+
+    /// The rows of a chat with Amina, written as they come: an album of three photos of hers and what comes after.
+    private struct Rows {
+        let realmManager: OCTRealmManager
+        let chat: OCTChat
+        let friend: OCTFriend
+        let plan: MediaAlbum.Plan
+        let start: TimeInterval
+
+        func add(at date: TimeInterval, file: OCTMessageFile? = nil, text words: String? = nil,
+                 tag: String? = nil) throws {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            message.dateInterval = date
+            message.sortTimestamp = date
+            message.messageFile = file
+            if let words = words {
+                let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+                text.text = words
+                text.msgv3HashHex = tag
+                message.messageText = text
+            }
+            realmManager.add(message)
+        }
+
+        /// The item `index` of the album, here.
+        func addItem(_ index: Int) throws {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.fileIdHex = plan.itemIds[index]
+            try add(at: start + TimeInterval(index), file: file)
+        }
+    }
+
+    /// The chat's screen, loaded, over `itemsHere` items of the album, with its caption when `captioned`.
+    private func conversation(itemsHere: Int, captioned: Bool) throws -> (ChatPrivateController, Rows) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-album-gate-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let rows = Rows(realmManager: realmManager, chat: chat, friend: friend,
+                        plan: try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true)),
+                        start: Date().timeIntervalSince1970.rounded() - 600)
+        for index in 0 ..< itemsHere {
+            try rows.addItem(index)
+        }
+        if captioned {
+            try rows.add(at: rows.start + 4, text: "The garden", tag: rows.plan.captionId)
+        }
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return (screen, rows)
+    }
+
+    /// The album of the chat as its entry takes it.
+    private func album(of screen: ChatPrivateController) throws -> MediaAlbumLog.Album? {
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        guard let row = (0 ..< table.numberOfRows(inSection: 0)).first(where: {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }) else {
+            return nil
+        }
+        guard case .album(let taken)? = screen.picked([screen.messageEntry(atDisplayIndex: row)]).first else {
+            return nil
+        }
+        return taken
+    }
+
+    private func settle() {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: 30)
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+}
+
 // MARK: - Whose caption a text is
 
 /// A group where nobody confirmed the authors of the entries in `unconfirmed`, of those the history brought.

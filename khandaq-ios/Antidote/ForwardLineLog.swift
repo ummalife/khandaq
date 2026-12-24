@@ -10,7 +10,7 @@ import Foundation
 /// and its words are the caption of a photo or a video. An album draws its own: its caption is its line
 /// (MediaAlbumLog). Main queue.
 final class ForwardLineLog {
-    static let empty = ForwardLineLog(lines: [:], files: [:])
+    static let empty = ForwardLineLog(lines: [:], files: [:], newestFileDate: nil)
 
     /// The line of each file, by the unique identifier of the file.
     private let lineOfFile: [String: OCTMessageAbstract]
@@ -18,10 +18,15 @@ final class ForwardLineLog {
     private let fileOfLine: [String: OCTMessageAbstract]
     /// What the lines are made of, to tell a change of them from a change of what their rows show.
     let signature: String
+    /// KHANDAQ (task 48 A): when the newest file the reading took that a line may follow came (its dateInterval); nil
+    /// for none. A text that comes more than ForwardLine.lineMs after it is no line, where lines go by time
+    /// (AlbumLogGate).
+    let newestFileDate: TimeInterval?
 
-    private init(lines: [String: OCTMessageAbstract], files: [String: OCTMessageAbstract]) {
+    private init(lines: [String: OCTMessageAbstract], files: [String: OCTMessageAbstract], newestFileDate: TimeInterval?) {
         lineOfFile = lines
         fileOfLine = files
+        self.newestFileDate = newestFileDate
         signature = lines.keys.sorted().map { file in
             let line = lines[file]
             let text = line.flatMap { $0.isInvalidated ? nil : $0.messageText?.text } ?? ""
@@ -93,6 +98,7 @@ final class ForwardLineLog {
         guard !picked.isEmpty else {
             return .empty
         }
+        let newestFileDate = windows.map { $0.from }.max()
         let texts: Results<OCTMessageAbstract>
         if timed {
             // A group's line has no tag: the texts within 5 s after a forwarded file are what may be one.
@@ -132,7 +138,7 @@ final class ForwardLineLog {
             lineOfFile[fileId] = ordered[line]
             fileOfLine[lineId] = ordered[index]
         }
-        return ForwardLineLog(lines: lineOfFile, files: fileOfLine)
+        return ForwardLineLog(lines: lineOfFile, files: fileOfLine, newestFileDate: newestFileDate)
     }
 
     /// The id `message` travels with: a file's to a person or in a group, a person's text's msgV3 id; nil for none.

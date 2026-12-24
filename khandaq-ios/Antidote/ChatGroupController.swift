@@ -51,6 +51,10 @@ class ChatGroupController: PortraitChatController {
     var lineLog = ForwardLineLog.empty
     var albumQuietTimer: Timer?
     var albumRowsSeen: Set<String>?
+    /// KHANDAQ (task 48 A): whether the changes of the feed heard since its albums and lines were last read may have
+    /// changed them (refreshAlbumLogIfChanged), and how many times they were read (refreshAlbumLog).
+    var albumGate = AlbumLogGate()
+    var albumReadings = 0
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
     lazy var deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
     fileprivate var messagesToken: RLMNotificationToken?
@@ -1832,6 +1836,8 @@ extension ChatGroupController: UITableViewDelegate {
     /// A change of the log, as its notification gives it: noted now, put on the screen at the next frame with every
     /// other change that comes before it (KHANDAQ, inbox #118).
     func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>) {
+        // KHANDAQ (task 48 A): what it may do to the albums and lines of the feed, no row read.
+        albumGate.note(change)
         // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.
         if case .update(_, let deletions, _, _) = change, !deletions.isEmpty {
             logChangesTookADeletion = true
@@ -1871,7 +1877,7 @@ extension ChatGroupController: UITableViewDelegate {
             logChangesTookADeletion = false
             refreshPinnedBanner()
         }
-        refreshAlbumLog()
+        refreshAlbumLogIfChanged()
         if readAgain {
             tableView?.reloadData()
             logReadings += 1

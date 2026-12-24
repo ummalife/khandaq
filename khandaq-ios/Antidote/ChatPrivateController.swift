@@ -121,6 +121,10 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the lines of the forwarded files of the log.
     fileprivate var lineLog = ForwardLineLog.empty
     fileprivate var albumQuietTimer: Timer?
+    /// KHANDAQ (task 48 A): whether the changes of the log heard since its albums and lines were last read may have
+    /// changed them (albumsMayHaveChanged), and how many times they were read (refreshAlbumLog).
+    fileprivate var albumGate = AlbumLogGate()
+    private(set) var albumReadings = 0
     fileprivate var voicePlayerObserver: NSObjectProtocol?
     /// KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles of this log play one after another.
     fileprivate var playNext: PlayNextChain?
@@ -1275,6 +1279,8 @@ extension ChatPrivateController {
     /// changed and the table is loaded again.
     @discardableResult
     fileprivate func refreshAlbumLog() -> Bool {
+        albumReadings += 1
+        albumGate.read(newest: messages.object(at: 0)?.uniqueIdentifier)
         let fresh = MediaAlbumLog.build(messages: messages, isGroup: false, nowMs: MediaAlbumMotion.shared.now(),
                                         withheld: { _ in false })
         // KHANDAQ (15.12.2026, inbox #171): and the lines of the forwarded files, read with them.
@@ -1296,6 +1302,26 @@ extension ChatPrivateController {
             }
         }
         return changed
+    }
+
+    /// KHANDAQ (task 48 A): whether the changes of the log heard since its albums and lines were last read may have
+    /// changed them (AlbumLogGate): a file that came may be an album's item or have a line; a text with the tag of an
+    /// album or of a line its caption or that line; in Saved Messages, whose lines go by time, a text within 5 s after
+    /// the newest file a line may follow too. Any other text changes neither.
+    fileprivate func albumsMayHaveChanged() -> Bool {
+        let tags = [MediaAlbum.tagPrefixHex, ForwardLine.tagPrefixHex]
+        let newestLineFile = chat.isSavedMessages ? lineLog.newestFileDate : nil
+        let window = TimeInterval(ForwardLine.lineMs) / 1000
+        return albumGate.needsReading(messages) { row in
+            if row.messageFile != nil {
+                return true
+            }
+            let id = row.messageText?.msgv3HashHex ?? ""
+            if tags.contains(where: { id.range(of: $0, options: [.anchored, .caseInsensitive]) != nil }) {
+                return true
+            }
+            return newestLineFile.map { row.dateInterval <= $0 + window } ?? false
+        }
     }
 
     /// The rows of albums that came or changed in this change of the log moved now.
@@ -3326,7 +3352,10 @@ private extension ChatPrivateController {
                     }
                     // KHANDAQ (media albums): an album whose rows came, went or changed is drawn again.
                     self.noteAlbumMotion(insertions: insertions, modifications: modifications)
-                    let albumsChanged = self.refreshAlbumLog()
+                    // KHANDAQ (task 48 A): its albums and lines are read again only when the change may have changed
+                    // them, no longer for every text that came.
+                    self.albumGate.note(change)
+                    let albumsChanged = self.albumsMayHaveChanged() && self.refreshAlbumLog()
                     // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
                     self.deletedReplyTargets.reset()
                     // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.

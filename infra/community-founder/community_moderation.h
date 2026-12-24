@@ -443,49 +443,82 @@ static inline Mod_Read mod_read_proof(const uint8_t *data, size_t len, Mod_Proof
 /* member proof: packet 162 why 03 to 05 (DESIGN-group-member-proof.md sections 2 and 5)           */
 /* ---------------------------------------------------------------------------------------------- */
 
-/* Not here yet: each call does nothing that its section asks, and names it. */
-
-/* Section 2: the subject of a question. */
+/* The subject of a question: SHA-256 over the label, the chat id of the group and the member's key in
+ * it, so that a contact who is not that member learns nothing of the group. */
 static inline void mod_subject(const uint8_t chat_id[KEY_SIZE], const uint8_t key[KEY_SIZE],
                                uint8_t out[MOD_SUBJECT_SIZE])
 {
-    memset(out, 0, MOD_SUBJECT_SIZE);
+    crypto_hash_sha256_state hash;
+    crypto_hash_sha256_init(&hash);
+    crypto_hash_sha256_update(&hash, (const unsigned char *)MOD_SUBJECT_LABEL, sizeof MOD_SUBJECT_LABEL - 1);
+    crypto_hash_sha256_update(&hash, chat_id, KEY_SIZE);
+    crypto_hash_sha256_update(&hash, key, KEY_SIZE);
+    crypto_hash_sha256_final(&hash, out);
 }
 
-/* Section 2: the question (why 03), a yes (04) or a no (05) about a subject. */
+/* The question (why 03), a yes (04) or a no (05) about a subject. */
 static inline void mod_member_proof_packet(uint8_t out[MOD_MEMBER_PROOF_SIZE], uint8_t why_byte,
                                            const uint8_t subject[MOD_SUBJECT_SIZE])
 {
-    memset(out, 0, MOD_MEMBER_PROOF_SIZE);
+    mod_put_proof_head(out, why_byte);
+    memcpy(out + 5, subject, MOD_SUBJECT_SIZE);
 }
 
-/* Section 2, "Receiving": reads any bytes, as nothing is checked yet. */
+/* Section 2, "Receiving": the why and the subject of a packet 162 of why 03, 04 or 05 and 37 bytes;
+ * false for any other bytes, which a reader of member proof drops. */
 static inline bool mod_read_member_proof(const uint8_t *data, size_t len, uint8_t *why_byte,
                                          uint8_t subject[MOD_SUBJECT_SIZE])
 {
-    *why_byte = 0;
-    memset(subject, 0, MOD_SUBJECT_SIZE);
+    static const uint8_t prefix[] = {MOD_PROOF_PREFIX_BYTES};
+    if (len != MOD_MEMBER_PROOF_SIZE || memcmp(data, prefix, MOD_PROOF_PREFIX_SIZE) != 0) {
+        return false;
+    }
+    const uint8_t why = data[MOD_PROOF_PREFIX_SIZE];
+    if (why != MOD_WHY_QUESTION && why != MOD_WHY_YES && why != MOD_WHY_NO) {
+        return false;
+    }
+    *why_byte = why;
+    memcpy(subject, data + 5, MOD_SUBJECT_SIZE);
     return true;
 }
 
-/* Section 5: our answer to a question. */
+/* Section 5: yes when the subject is that of a group we hold and a key of ours in it, now or before.
+ * The groups and the keys come as count pairs; the founder holds one group, with its one key there. */
 static inline bool mod_member_proof_yes(const uint8_t subject[MOD_SUBJECT_SIZE], const uint8_t (*chat_ids)[KEY_SIZE],
                                         const uint8_t (*keys)[KEY_SIZE], size_t count)
 {
+    for (size_t i = 0; i < count; i++) {
+        uint8_t ours[MOD_SUBJECT_SIZE];
+        mod_subject(chat_ids[i], keys[i], ours);
+        if (memcmp(ours, subject, MOD_SUBJECT_SIZE) == 0) {
+            return true;
+        }
+    }
     return false;
 }
 
-/* Section 5: at most MOD_PROOF_ANSWER_LIMIT answers to one contact in any MOD_PROOF_ANSWER_WINDOW_MS. */
+/* Section 5: at most MOD_PROOF_ANSWER_LIMIT answers to one contact in any MOD_PROOF_ANSWER_WINDOW_MS.
+ * The times of its last answers, the oldest at `oldest`. */
 typedef struct {
     uint64_t at_ms[MOD_PROOF_ANSWER_LIMIT];
     size_t count;
     size_t oldest;
 } Mod_Proof_Answers;
 
-/* Section 5: whether a question of the contact at now_ms is answered. */
+/* Whether a question of the contact at now_ms is answered; an answer given is counted. */
 static inline bool mod_proof_answer_take(Mod_Proof_Answers *a, uint64_t now_ms)
 {
-    return false;
+    if (a->count < MOD_PROOF_ANSWER_LIMIT) {
+        a->at_ms[(a->oldest + a->count) % MOD_PROOF_ANSWER_LIMIT] = now_ms;
+        a->count++;
+        return true;
+    }
+    if (now_ms - a->at_ms[a->oldest] < MOD_PROOF_ANSWER_WINDOW_MS) {
+        return false;
+    }
+    a->at_ms[a->oldest] = now_ms;
+    a->oldest = (a->oldest + 1) % MOD_PROOF_ANSWER_LIMIT;
+    return true;
 }
 
 /* ---------------------------------------------------------------------------------------------- */

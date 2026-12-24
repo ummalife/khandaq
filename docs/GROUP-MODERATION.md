@@ -484,7 +484,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 
 50. **The founder's word** (packet 162 why `06`, section 10.4) goes to each admin at each of their connections,
     and when one is added or taken off. It says that this is the founder of the group, and that they are, or are no
-    longer, its admin.
+    longer, its admin. A word that toxcore does not send goes again 3 s later, while the admin is online. The
+    founder of Khandaq Community takes an admin off only at its start, when it removes their contact too, so it
+    never says `00`: the app drops the items when that contact goes offline (rule 51).
 51. **The app checks the word** by member proof (Q10).
     - On the word of a contact F about a group G that the app is a member of, it asks F the question of why `03`
       about the key of G's founder: the peer that toxcore gives as founder, while it is online.
@@ -520,6 +522,12 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     group and a role of `01` or `02`; only for a member that toxcore lists; only as rule 3 of GROUP-SETTINGS.md
     section 7 lets the founder: never on itself, and never giving the role founder. Then a role that is theirs
     already is `03`, and a change that toxcore refuses `04`.
+    - The founder sets the role from its main loop, never inside toxcore, as one that it sets by a command: a key
+      made a moderator or a member comes off `muted.txt`, as `/mod` and `/unmute` take it off, and a line of rule
+      48 of that key says `other`.
+    - Make member of a key that rule 48 links to an admin on the list is done (`00`), as `/unmod` is: rule 48
+      makes it a moderator again at its next join, which the answer cannot say. The log says who asked, then whose
+      key it is and that it is a moderator again at its next join, with tags only.
 
 ### 10.3 The founder keeps the entries
 

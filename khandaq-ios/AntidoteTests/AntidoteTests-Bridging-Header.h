@@ -1010,6 +1010,8 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(nullable OCTTox *)tox friendMessageDeleteWithMsgv3Hash:(nonnull NSString *)msgv3HashHex friendNumber:(OCTToxFriendNumber)friendNumber;
 // KHANDAQ (task 50): what a friend's keepalive said, as toxcore's wrapper hands it on (LongTextReceiveTests).
 - (void)tox:(nullable OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber;
+// KHANDAQ (task 50): a friend's link up for 10 s with no keepalive, as the loop of toxcore tells it (LongTextSendTests).
+- (void)tox:(nullable OCTTox *)tox friendKeepaliveGraceOverWithFriendNumber:(OCTToxFriendNumber)friendNumber;
 @end
 
 // KHANDAQ (task 18 R1): objcTox's check of a contact's push address, declared here so the tests can read which

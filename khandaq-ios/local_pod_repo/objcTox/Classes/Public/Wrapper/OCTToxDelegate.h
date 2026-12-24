@@ -94,6 +94,12 @@
 - (void)tox:(OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): the friend's link has been up for kOCTFriendKeepaliveGraceMs with no
+ * keepalive (185) on it: a whole text of ours that waited for one goes in parts now. Told once a link.
+ */
+- (void)tox:(OCTTox *)tox friendKeepaliveGraceOverWithFriendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (#193): the friend retracted one of their own 1:1 FILE / media / voice messages
  * (delete-for-both, "KQ" packet 187, anchor_type 2). Addressed by the symmetric tox file_id (hex).
  */

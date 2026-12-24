@@ -682,6 +682,16 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
             [longTexts.keepalive sentToFriendNumber:friendNumber.unsignedIntValue atMs:nowMs];
         }
     }
+    // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a link up for 10 s with no keepalive of the friend lets a whole text that
+    // waited for one go in parts.
+    for (NSNumber *friendNumber in tick.graceOver) {
+        const OCTToxFriendNumber number = friendNumber.unsignedIntValue;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([self.delegate respondsToSelector:@selector(tox:friendKeepaliveGraceOverWithFriendNumber:)]) {
+                [self.delegate tox:self friendKeepaliveGraceOverWithFriendNumber:number];
+            }
+        });
+    }
 }
 
 - (void)resetOfflineRebootstrapTimer

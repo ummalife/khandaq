@@ -64,6 +64,9 @@ Checked in this order; the first check that fails drops the packet, silently:
 3. a question is answered as §5 says; a yes or a no counts only as the answer to a question we asked
    that very contact and still wait for (§4); any other answer changes nothing.
 
+Why `06` to `08` (a group's founder telling its admins that it is, a role asked of it, and its answer) are
+docs/GROUP-MODERATION.md section 10.4. A client that does not read that contract drops them by rule 2.
+
 ## 3. Claims
 
 What the exchange does now, event by event. "C" is the key in the first 32 bytes of the ID of the

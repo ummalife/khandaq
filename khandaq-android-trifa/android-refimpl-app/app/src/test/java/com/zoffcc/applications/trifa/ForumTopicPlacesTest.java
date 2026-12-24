@@ -29,9 +29,11 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): where a row of a group stands as it is stored
  * (ForumTopicPlaces), over rows of a group kept here: a file by its id; the caption of an album, of a photo and the
  * line of a forwarded file where their file stands, as the chat draws them together; an event in its topic; a reply
- * where the message it quotes stands, when that message is here, of the author its head names; a text by its block. A
- * private message and a line of this device stand in no topic, and a place is put once: a file that comes after its
- * caption moves nothing. The ids are those of tools/topics/topic_vectors.json ("where").
+ * where the message it quotes stands, when that message is here, as the quote over the reply finds it among the rows
+ * of the while of its head (a picture by the words of its caption), and as a text when that message is private or of
+ * an author nobody confirmed; a text by its block. A private message and a line of this device stand in no topic, and
+ * a place is put once: a file that comes after its caption moves nothing. The ids are those of
+ * tools/topics/topic_vectors.json ("where"); its family "placed" is ForumTopicPlacedVectorsTest.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -46,17 +48,21 @@ public class ForumTopicPlacesTest
     private static final String QA = "1a8100766f942e6e";
     /** A photo of a topic: the tag of a file alone, "KQT", with the id of QA. */
     private static final String PHOTO_OF_QA = "4B5154011A8100766F942E6E4FF791C73C572F4EE05EBF1D3A884B8F6565851F";
+    /** A photo of News, as the vectors' reply to a photo has it. */
+    private static final String PHOTO_OF_NEWS = "4B5154015E36EC6F20716A9C682272DB95C8555BA72DCCC732A5F6523CDB664C";
     /** A file of General. */
     private static final String PHOTO_OF_GENERAL = "9ED0FAD6075B862626E1A57EC1BF74FA75802373B09389EAE6061E596F8F4811";
     /** An album of 3 in News, with its caption: the album tag, flags 05. */
     private static final String ALBUM = "4B51410140985C6A599A1F0B";
     private static final String ALBUM_TAIL = "00055E36EC6F20716A9C1713165FA0A30D82";
+    /** The same album with no caption: flags 04. */
+    private static final String ALBUM_TAIL_NO_CAPTION = "00045E36EC6F20716A9C1713165FA0A30D82";
     /** A file forwarded into Lessons, whose line follows it. */
     private static final String FORWARDED = "4B5146018F9BA8D7DB87B395000191AFA260D5159ACD4642A9E299050F3E4431";
     private static final long T = 1_700_000_000_000L;
 
-    /** The rows of the group as the database keeps them. */
-    private static final class Kept implements ForumTopicPlaces.Rows
+    /** The rows of the group as the database keeps them; ForumTopicPlacedVectorsTest stores the vectors' rows so. */
+    static final class Kept implements ForumTopicPlaces.Rows
     {
         final List<GroupMessage> rows = new ArrayList<>();
         int latest;
@@ -367,7 +373,7 @@ public class ForumTopicPlacesTest
     }
 
     @Test
-    public void a_message_of_another_member_private_or_of_another_group_near_the_quoted_time_is_not_it()
+    public void a_private_message_of_the_quoted_author_or_one_of_another_group_is_not_it()
     {
         final Kept kept = new Kept();
         kept.store(text(AMINA, T, in(NEWS, "Where do we meet?")));
@@ -377,9 +383,75 @@ public class ForumTopicPlacesTest
         final GroupMessage elsewhere = text(OMAR, T, in(NEWS, "Where do we meet?"));
         elsewhere.group_identifier = OTHER_GROUP;
         kept.store(elsewhere);
+        // The private words of the author the head names come before the same words of another member (tools/replies,
+        // target) and are quoted to nobody: the reply stands as a text. Another group's rows are not looked among.
         assertEquals(QA, kept.store(text(AMINA, T + 60_000L, in(QA, reply(OMAR, T, "Where do we meet?", "Here"))))
                 .forum_topic);
         assertNull(kept.store(text(AMINA, T + 70_000L, reply(OMAR, T, "Where do we meet?", "Here"))).forum_topic);
+    }
+
+    @Test
+    public void a_reply_quotes_a_message_of_the_while_of_its_head_alone()
+    {
+        final Kept kept = new Kept();
+        kept.store(text(OMAR, T + 1_000L, in(NEWS, "Anyone?")));
+        // The quoted words 7 s after the time the head names: read with the captions of the while, never quoted.
+        kept.store(text(AMINA, T + 7_000L, in(QA, "Where do we meet?")));
+        assertEquals(NEWS, kept.store(text(AMINA, T + 60_000L, in(LESSONS, reply(OMAR, T, "Where do we meet?",
+                                                                                   "Here")))).forum_topic);
+    }
+
+    @Test
+    public void a_photo_says_the_words_of_its_caption_that_comes_after_the_while_of_the_head()
+    {
+        final Kept kept = new Kept();
+        kept.store(text(OMAR, T - 1_000L, in(QA, "Anyone?")));
+        kept.store(file(OMAR, T + 3_000L, PHOTO_OF_NEWS, "sea.jpg"));
+        // Its caption 3 s after it, 6 s after the time the head names.
+        assertEquals(NEWS, kept.store(text(OMAR, T + 6_000L, "The sea at dawn")).forum_topic);
+        assertEquals(NEWS, kept.store(text(AMINA, T + 60_000L, in(LESSONS, reply(OMAR, T, "The sea at dawn",
+                                                                                   "Lovely")))).forum_topic);
+    }
+
+    @Test
+    public void words_stored_before_a_photo_are_no_caption_of_it_and_a_reply_to_them_quotes_the_words()
+    {
+        final Kept kept = new Kept();
+        assertEquals(LESSONS, kept.store(text(OMAR, T + 500L, in(LESSONS, "The sea at dawn"))).forum_topic);
+        // The photo came after the words, dated before them: the rows are in the order they were stored
+        // (docs/DESIGN-group-topics.md 12.8 rule 33), so the words are no caption of it, and stay where they stood.
+        assertEquals(NEWS, kept.store(file(OMAR, T, PHOTO_OF_NEWS, "sea.jpg")).forum_topic);
+        assertEquals(LESSONS, kept.store(text(AMINA, T + 60_000L, in(QA, reply(OMAR, T, "The sea at dawn",
+                                                                                "Lovely")))).forum_topic);
+    }
+
+    @Test
+    public void an_item_of_an_album_says_the_words_of_the_caption_of_its_album()
+    {
+        final Kept kept = new Kept();
+        kept.store(text(AMINA, T - 100L, in(QA, "The sea at dawn")));
+        for (int index = 0; index < 3; index++)
+        {
+            kept.store(file(AMINA, T + index * 100L, ALBUM + "0" + index + "03" + ALBUM_TAIL, index + ".jpg"));
+        }
+        assertEquals(NEWS, kept.store(text(AMINA, T + 1_500L, in(LESSONS, "The sea at dawn"))).forum_topic);
+        assertEquals(NEWS, kept.store(text(OMAR, T + 60_000L, in(LESSONS, reply(AMINA, T, "The sea at dawn",
+                                                                                  "Lovely")))).forum_topic);
+    }
+
+    @Test
+    public void an_item_of_an_album_without_a_caption_says_no_words()
+    {
+        final Kept kept = new Kept();
+        for (int index = 0; index < 3; index++)
+        {
+            kept.store(file(AMINA, T + index * 100L, ALBUM + "0" + index + "03" + ALBUM_TAIL_NO_CAPTION,
+                            index + ".jpg"));
+        }
+        // The album says it has no caption: the words after it are a text, and its last item does not say them.
+        assertEquals(QA, kept.store(text(AMINA, T + 300L, in(QA, "The sea at dawn"))).forum_topic);
+        assertEquals(QA, kept.store(text(OMAR, T + 60_000L, in(LESSONS, reply(AMINA, T + 200L, "The sea at dawn",
+                                                                                "Lovely")))).forum_topic);
     }
 
     @Test

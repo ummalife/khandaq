@@ -153,12 +153,6 @@ final class GroupModerationRules
 
     private static final byte[] ZERO_KEY = new byte[KEY_SIZE];
 
-    /** The red step of the series: the code of this rule comes in the next commit. */
-    private static UnsupportedOperationException notYet(final int rule)
-    {
-        return new UnsupportedOperationException("docs/GROUP-MODERATION.md rule " + rule + " is not here yet");
-    }
-
     private GroupModerationRules()
     {
     }
@@ -336,7 +330,40 @@ final class GroupModerationRules
     /** The 74 bytes at {@code offset}: an entry, or why it is passed over (rules 18 and 20). */
     static EntryRead readEntry(final byte[] data, final int offset)
     {
-        throw notYet(20);
+        final byte[] raw = Arrays.copyOfRange(data, offset, offset + ENTRY_SIZE);
+        final Entry e = new Entry(raw);
+        final int kind = e.kind();
+        if (kind < KIND_BAN || kind > KIND_DELETION)
+        {
+            return new EntryRead(null, KIND);
+        }
+        if (Arrays.equals(e.key(), ZERO_KEY))
+        {
+            return new EntryRead(null, KEY);
+        }
+        if (e.at() == 0L)
+        {
+            return new EntryRead(null, TIME);
+        }
+        final byte[] anchor = e.anchor();
+        final boolean good;
+        if (kind != KIND_DELETION)
+        {
+            good = e.anchorKind() == ANCHOR_NONE && Arrays.equals(anchor, ZERO_KEY);
+        }
+        else if (e.anchorKind() == ANCHOR_TEXT)
+        {
+            good = !zeroFrom(Arrays.copyOf(anchor, 4), 0) && zeroFrom(anchor, 4);
+        }
+        else if (e.anchorKind() == ANCHOR_FILE)
+        {
+            good = !Arrays.equals(anchor, ZERO_KEY);
+        }
+        else
+        {
+            good = false;
+        }
+        return good ? new EntryRead(e, null) : new EntryRead(null, ANCHOR);
     }
 
     private static boolean zeroFrom(final byte[] bytes, final int from)
@@ -379,7 +406,18 @@ final class GroupModerationRules
     /** {@code 02 6F}: the flags and up to 18 entries (rule 17). */
     static byte[] entriesPacket(final int flags, final List<Entry> entries)
     {
-        throw notYet(17);
+        if (entries.size() > ENTRIES_PER_PACKET)
+        {
+            throw new IllegalArgumentException("at most " + ENTRIES_PER_PACKET + " entries in a packet");
+        }
+        final ByteBuffer b = ByteBuffer.allocate(ENTRIES_HEAD + ENTRY_SIZE * entries.size());
+        b.put(GroupPhotoRules.MAGIC).put((byte) VERSION).put((byte) PKT_ENTRIES);
+        b.put((byte) flags).put((byte) entries.size());
+        for (final Entry e : entries)
+        {
+            b.put(e.raw);
+        }
+        return b.array();
     }
 
     /** What a receiver reads from a {@code 02 6F}: its bits and its entries, or why it drops it (rule 20). */
@@ -408,7 +446,30 @@ final class GroupModerationRules
 
     static EntriesRead readEntries(final byte[] data)
     {
-        throw notYet(20);
+        if (!isPacket(data, PKT_ENTRIES))
+        {
+            return dropEntries(NOT_THIS_PACKET);
+        }
+        if (data.length < ENTRIES_HEAD)
+        {
+            return dropEntries(LENGTH);
+        }
+        final int flags = data[8] & 0xFF;
+        final int count = data[9] & 0xFF;
+        if (count > ENTRIES_PER_PACKET)
+        {
+            return dropEntries(COUNT);
+        }
+        if (data.length != ENTRIES_HEAD + ENTRY_SIZE * count)
+        {
+            return dropEntries(LENGTH);
+        }
+        final List<EntryRead> entries = new ArrayList<>(count);
+        for (int i = 0; i < count; i++)
+        {
+            entries.add(readEntry(data, ENTRIES_HEAD + ENTRY_SIZE * i));
+        }
+        return new EntriesRead((flags & FLAG_CHANGE) != 0, (flags & FLAG_LAST) != 0, entries, null);
     }
 
     private static EntriesRead dropEntries(final String reason)
@@ -419,7 +480,10 @@ final class GroupModerationRules
     /** {@code 02 70}: a manager's state or a joiner's ask, its count and its digest (rule 21). */
     static byte[] statePacket(final int kind, final int count, final byte[] digest)
     {
-        throw notYet(21);
+        final ByteBuffer b = ByteBuffer.allocate(STATE_SIZE);
+        b.put(GroupPhotoRules.MAGIC).put((byte) VERSION).put((byte) PKT_STATE);
+        b.put((byte) kind).putShort((short) count).put(digest, 0, KEY_SIZE);
+        return b.array();
     }
 
     /** What a receiver reads from a {@code 02 70}, or why it drops it (rule 20). The count is not checked. */
@@ -448,7 +512,21 @@ final class GroupModerationRules
 
     static StateRead readState(final byte[] data)
     {
-        throw notYet(20);
+        if (!isPacket(data, PKT_STATE))
+        {
+            return new StateRead(0, 0, null, NOT_THIS_PACKET);
+        }
+        if (data.length != STATE_SIZE)
+        {
+            return new StateRead(0, 0, null, LENGTH);
+        }
+        final int kind = data[8] & 0xFF;
+        if (kind != STATE_KIND_STATE && kind != STATE_KIND_ASK)
+        {
+            return new StateRead(0, 0, null, KIND);
+        }
+        final int count = ((data[9] & 0xFF) << 8) | (data[10] & 0xFF);
+        return new StateRead(kind, count, Arrays.copyOfRange(data, 11, STATE_SIZE), null);
     }
 
     // ---- packet 162 of the founder (section 10.4) ----
@@ -473,17 +551,24 @@ final class GroupModerationRules
 
     static byte[] wordPacket(final byte[] chatId, final int admin)
     {
-        throw notYet(57);
+        final ByteBuffer b = ByteBuffer.allocate(WORD_SIZE);
+        b.put(PROOF_PREFIX).put((byte) WHY_WORD).put(chatId, 0, KEY_SIZE).put((byte) admin);
+        return b.array();
     }
 
     static byte[] roleAskPacket(final byte[] chatId, final byte[] member, final int role, final long nonce)
     {
-        throw notYet(57);
+        final ByteBuffer b = ByteBuffer.allocate(ROLE_ASK_SIZE);
+        b.put(PROOF_PREFIX).put((byte) WHY_ROLE_ASK).put(chatId, 0, KEY_SIZE).put(member, 0, KEY_SIZE);
+        b.put((byte) role).putInt((int) nonce);
+        return b.array();
     }
 
     static byte[] resultPacket(final long nonce, final int result)
     {
-        throw notYet(57);
+        final ByteBuffer b = ByteBuffer.allocate(RESULT_SIZE);
+        b.put(PROOF_PREFIX).put((byte) WHY_RESULT).putInt((int) nonce).put((byte) result);
+        return b.array();
     }
 
     /** What a receiver reads from a why 06, 07 or 08, or why it drops it (rule 58). */
@@ -530,7 +615,40 @@ final class GroupModerationRules
 
     static ProofRead readProof(final byte[] data)
     {
-        throw notYet(58);
+        if (!isFounderPacket(data))
+        {
+            return dropProof(NOT_THIS_PACKET);
+        }
+        final int why = data[PROOF_PREFIX.length] & 0xFF;
+        final int size = why == WHY_WORD ? WORD_SIZE : why == WHY_ROLE_ASK ? ROLE_ASK_SIZE : RESULT_SIZE;
+        if (data.length != size)
+        {
+            return dropProof(LENGTH);
+        }
+        final ByteBuffer b = ByteBuffer.wrap(data, PROOF_PREFIX.length + 1, data.length - PROOF_PREFIX.length - 1);
+        if (why == WHY_WORD)
+        {
+            final byte[] chatId = new byte[KEY_SIZE];
+            b.get(chatId);
+            final int admin = b.get() & 0xFF;
+            if (admin > 1)
+            {
+                return dropProof(ADMIN);
+            }
+            return new ProofRead(why, chatId, admin, null, 0, 0L, 0, null);
+        }
+        if (why == WHY_ROLE_ASK)
+        {
+            final byte[] chatId = new byte[KEY_SIZE];
+            final byte[] member = new byte[KEY_SIZE];
+            b.get(chatId).get(member);
+            final int role = b.get() & 0xFF;
+            final long nonce = b.getInt() & 0xFFFFFFFFL;
+            return new ProofRead(why, chatId, 0, member, role, nonce, 0, null);
+        }
+        final long nonce = b.getInt() & 0xFFFFFFFFL;
+        final int value = b.get() & 0xFF;
+        return new ProofRead(why, null, 0, null, 0, nonce, value, null);
     }
 
     private static ProofRead dropProof(final String reason)
@@ -586,13 +704,45 @@ final class GroupModerationRules
         /** An entry that passed every other check of rule 14: newer, the same, older, or past the limit. */
         Offer offer(final Entry e)
         {
-            throw notYet(16);
+            final boolean deletion = e.kind() == KIND_DELETION;
+            final Map<String, Entry> pool = deletion ? deletions : registers;
+            final int limit = deletion ? deletionsLimit : registersLimit;
+            final String slot = slotOf(e);
+            final Entry held = pool.get(slot);
+            if (held != null)
+            {
+                if (newer(e, held))
+                {
+                    pool.put(slot, e);
+                    return new Offer(TAKEN, null);
+                }
+                return new Offer(e.equals(held) ? SAME : OLDER, null);
+            }
+            pool.put(slot, e);
+            if (pool.size() <= limit)
+            {
+                return new Offer(TAKEN, null);
+            }
+            Entry gone = null;
+            for (final Entry one : pool.values())
+            {
+                if (gone == null || goesBefore(one, gone))
+                {
+                    gone = one;
+                }
+            }
+            pool.remove(slotOf(gone));
+            return gone.equals(e) ? new Offer(LIMIT, null) : new Offer(TAKEN, gone);
         }
 
         /** Every entry held, in ascending order of its bytes (rules 19 and 27). */
         List<Entry> entries()
         {
-            throw notYet(19);
+            final List<Entry> all = new ArrayList<>(registers.size() + deletions.size());
+            all.addAll(registers.values());
+            all.addAll(deletions.values());
+            Collections.sort(all);
+            return all;
         }
 
         int count()
@@ -697,25 +847,58 @@ final class GroupModerationRules
     /** Rule 12: the greater {@code at}, unsigned; at an equal {@code at} in a register, the ban. */
     static boolean newer(final Entry e, final Entry held)
     {
-        throw notYet(12);
+        final int byAt = Long.compareUnsigned(e.at(), held.at());
+        if (byAt != 0)
+        {
+            return byAt > 0;
+        }
+        return e.kind() == KIND_BAN && held.kind() == KIND_UNBAN;
     }
 
     /** Rule 16: the smaller {@code at} goes first; of two at the same {@code at}, the one whose bytes are greater. */
     static boolean goesBefore(final Entry a, final Entry b)
     {
-        throw notYet(16);
+        final int byAt = Long.compareUnsigned(a.at(), b.at());
+        if (byAt != 0)
+        {
+            return byAt < 0;
+        }
+        return a.compareTo(b) > 0;
     }
 
     /** Rule 19: SHA-256 over the 15 bytes of the label, then every entry in ascending order of its bytes. */
     static byte[] digest(final Collection<Entry> entries)
     {
-        throw notYet(19);
+        final List<Entry> sorted = new ArrayList<>(entries);
+        Collections.sort(sorted);
+        try
+        {
+            final MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            sha.update(DIGEST_LABEL.getBytes(StandardCharsets.US_ASCII));
+            for (final Entry e : sorted)
+            {
+                sha.update(e.raw);
+            }
+            return sha.digest();
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Rule 1, by roles: the founder anyone but the founder, a moderator a member or an observer. */
     static boolean mayModerate(final int actor, final int target)
     {
-        throw notYet(1);
+        if (actor == GroupPhotoRules.ROLE_FOUNDER)
+        {
+            return target != GroupPhotoRules.ROLE_FOUNDER;
+        }
+        if (actor == GroupPhotoRules.ROLE_MODERATOR)
+        {
+            return target == GroupPhotoRules.ROLE_USER || target == GroupPhotoRules.ROLE_OBSERVER;
+        }
+        return false;
     }
 
     /** What an entry from a sender comes to (rule 14), and the entry it took or that went for it. */
@@ -752,7 +935,34 @@ final class GroupModerationRules
     static Taken take(final int senderRole, @Nullable final String senderKey, final int targetRole, final byte[] data,
                       final int offset, final long nowSeconds, final Store store)
     {
-        throw notYet(14);
+        if (!GroupPhotoRules.isManager(senderRole))
+        {
+            return new Taken(DROPPED, ROLE, null, null);
+        }
+        final EntryRead read = readEntry(data, offset);
+        if (read.entry == null)
+        {
+            return new Taken(PASSED_OVER, read.reason, null, null);
+        }
+        final Entry e = read.entry;
+        if (Long.compareUnsigned(e.at(), nowSeconds + CLOCK_SLACK_SECONDS) > 0)
+        {
+            return new Taken(DROPPED, FUTURE, e, null);
+        }
+        if (senderKey != null && e.keyHex().equals(upper(senderKey)))
+        {
+            return new Taken(DROPPED, SELF, e, null);
+        }
+        if (targetRole == GroupPhotoRules.ROLE_FOUNDER)
+        {
+            return new Taken(DROPPED, FOUNDER, e, null);
+        }
+        if (senderRole == GroupPhotoRules.ROLE_MODERATOR && targetRole == GroupPhotoRules.ROLE_MODERATOR)
+        {
+            return new Taken(DROPPED, MODERATOR, e, null);
+        }
+        final Offer offer = store.offer(e);
+        return new Taken(offer.outcome, null, e, offer.gone);
     }
 
     /**
@@ -761,7 +971,12 @@ final class GroupModerationRules
      */
     static long writeAt(final int kind, final long heldAt, final long nowSeconds)
     {
-        throw notYet(13);
+        if (kind == KIND_DELETION || heldAt == 0L)
+        {
+            return nowSeconds;
+        }
+        final long after = heldAt + 1L;
+        return Long.compareUnsigned(after, nowSeconds) > 0 ? after : nowSeconds;
     }
 
     // ---- what a device does with the entries (sections 6 and 7) ----
@@ -774,7 +989,11 @@ final class GroupModerationRules
     static boolean purgeTakes(final String purgeKey, final long at, final boolean moment, final String author,
                               final long timeSeconds)
     {
-        throw notYet(31);
+        if (!upper(purgeKey).equals(upper(author)))
+        {
+            return false;
+        }
+        return moment || Long.compareUnsigned(timeSeconds, at) <= 0;
     }
 
     /** Whether a message is stored (live or by history) or a row held is served, and the entry that keeps it out. */
@@ -801,7 +1020,28 @@ final class GroupModerationRules
     static Admit admits(final Store store, final String author, final int anchorKind, @Nullable final byte[] anchor,
                         final String way, final String what, final long timeSeconds, final long nowSeconds)
     {
-        throw notYet(36);
+        if (WHAT_DELETE.equals(what))
+        {
+            return ADMITTED;
+        }
+        if (anchor != null && store.deletion(author, anchorKind, anchor) != null)
+        {
+            return new Admit(false, BY_DELETION);
+        }
+        final boolean live = WAY_LIVE.equals(way);
+        final long time = live ? nowSeconds : timeSeconds;
+        final Entry purge = store.purge(author);
+        if (purge != null && Long.compareUnsigned(purge.at(), time) >= 0)
+        {
+            return new Admit(false, BY_PURGE);
+        }
+        final Entry register = store.register(author);
+        if (register != null && register.kind() == KIND_BAN && (live
+                                                                || Long.compareUnsigned(register.at(), time) < 0))
+        {
+            return new Admit(false, BY_BAN);
+        }
+        return ADMITTED;
     }
 
     // ---- how the entries travel (section 5) ----
@@ -809,7 +1049,8 @@ final class GroupModerationRules
     /** Rule 24: a manager that holds an entry sends the state to a peer that joins and is not an observer. */
     static boolean sendsState(final int ourRole, final int held, final int peerRole)
     {
-        throw notYet(24);
+        return GroupPhotoRules.isManager(ourRole) && held > 0 && peerRole != GroupPhotoRules.ROLE_OBSERVER
+               && peerRole != ROLE_NONE;
     }
 
     /** When the state goes to a peer that joins (rule 24), in ms, for a random draw of 0 to 6,000 ms. */
@@ -833,13 +1074,27 @@ final class GroupModerationRules
         /** Our own join: three asks again, nothing waits. */
         void joined()
         {
-            throw notYet(25);
+            queue.clear();
+            left = ASKS_PER_JOIN;
+            waiting = null;
         }
 
         /** A state from a peer of a role; a manager's is kept to be asked in its turn, its earlier one replaced. */
         void stateCame(final String peer, final int role, final String theirs)
         {
-            throw notYet(25);
+            if (!GroupPhotoRules.isManager(role))
+            {
+                return;
+            }
+            final Iterator<String[]> it = queue.iterator();
+            while (it.hasNext())
+            {
+                if (it.next()[0].equals(peer))
+                {
+                    it.remove();
+                }
+            }
+            queue.addLast(new String[]{peer, theirs});
         }
 
         /**
@@ -849,13 +1104,31 @@ final class GroupModerationRules
         @Nullable
         String next(final String current)
         {
-            throw notYet(25);
+            if (waiting != null || left == 0)
+            {
+                return null;
+            }
+            while (!queue.isEmpty())
+            {
+                final String[] state = queue.pollFirst();
+                if (state[1].equals(current))
+                {
+                    continue;
+                }
+                waiting = state[0];
+                left--;
+                return waiting;
+            }
+            return null;
         }
 
         /** The answer of the peer asked ended with its last packet, or its 10 s ran out. */
         void ended(final String peer)
         {
-            throw notYet(25);
+            if (peer.equals(waiting))
+            {
+                waiting = null;
+            }
         }
 
         @Nullable
@@ -868,7 +1141,18 @@ final class GroupModerationRules
     /** Rule 27: every entry held, in ascending order of its bytes, 18 to a packet, the last with bit 1. */
     static List<byte[]> answerPackets(final Collection<Entry> held)
     {
-        throw notYet(27);
+        final List<Entry> sorted = new ArrayList<>(held);
+        Collections.sort(sorted);
+        final List<byte[]> out = new ArrayList<>();
+        int start = 0;
+        do
+        {
+            final int end = Math.min(sorted.size(), start + ENTRIES_PER_PACKET);
+            out.add(entriesPacket(end == sorted.size() ? FLAG_LAST : 0, sorted.subList(start, end)));
+            start = end;
+        }
+        while (start < sorted.size());
+        return out;
     }
 
     /**
@@ -888,7 +1172,28 @@ final class GroupModerationRules
 
         boolean answer(final int ourRole, final String peer, final long nowMs, final boolean same)
         {
-            throw notYet(27);
+            if (!GroupPhotoRules.isManager(ourRole) || same)
+            {
+                return false;
+            }
+            final long span = ANSWER_PEER_SECONDS * 1000L;
+            while (!answered.isEmpty() && nowMs - (long) answered.peekFirst()[1] >= span)
+            {
+                answered.pollFirst();
+            }
+            if (answered.size() >= limit)
+            {
+                return false;
+            }
+            for (final Object[] one : answered)
+            {
+                if (one[0].equals(peer))
+                {
+                    return false;
+                }
+            }
+            answered.addLast(new Object[]{peer, nowMs});
+            return true;
         }
     }
 
@@ -916,7 +1221,16 @@ final class GroupModerationRules
     @Nullable
     static BanJoin banJoin(final int ourRole, final boolean banned, final int peerRole)
     {
-        throw notYet(28);
+        if (!GroupPhotoRules.isManager(ourRole) || !banned
+            || (peerRole != GroupPhotoRules.ROLE_USER && peerRole != GroupPhotoRules.ROLE_OBSERVER))
+        {
+            return null;
+        }
+        if (ourRole == GroupPhotoRules.ROLE_FOUNDER)
+        {
+            return new BanJoin(FOUNDER_REMOVE_SECONDS, 0L);
+        }
+        return new BanJoin(REMOVE_DELAY_SECONDS, REMOVE_JITTER_SECONDS);
     }
 
     // ---- our own device (section 8) ----
@@ -951,13 +1265,32 @@ final class GroupModerationRules
     static SelfOutcome self(final boolean ourKey, final boolean kick, final int senderRole, final int ourRole,
                             final boolean deleted)
     {
-        throw notYet(39);
+        if (!ourKey)
+        {
+            return NOTHING;
+        }
+        final String line;
+        if (kick)
+        {
+            line = LINE_REMOVED;
+        }
+        else
+        {
+            if (!GroupPhotoRules.isManager(senderRole) || ourRole == GroupPhotoRules.ROLE_FOUNDER
+                || (senderRole == GroupPhotoRules.ROLE_MODERATOR && ourRole == GroupPhotoRules.ROLE_MODERATOR))
+            {
+                return NOTHING;
+            }
+            line = LINE_BANNED;
+        }
+        final String join = refusesJoin(deleted ? null : line) ? JOIN_REFUSED : JOIN_ALLOWED;
+        return new SelfOutcome(true, line, join, Boolean.FALSE);
     }
 
     /** Rule 40: joining a group again is refused while it is kept with the line of a ban. */
     static boolean refusesJoin(@Nullable final String line)
     {
-        throw notYet(40);
+        return LINE_BANNED.equals(line);
     }
 
     // ---- the screens (sections 2 and 9) ----
@@ -1015,7 +1348,58 @@ final class GroupModerationRules
     @Nullable
     static Sheet sheet(final boolean connected, final int ourRole, final List<SheetMessage> messages)
     {
-        throw notYet(6);
+        if (!GroupPhotoRules.isManager(ourRole) || !connected || messages.isEmpty())
+        {
+            return null;
+        }
+        final List<SheetMessage> members = new ArrayList<>();
+        for (final SheetMessage m : messages)
+        {
+            if (m.isPrivate || !m.named)
+            {
+                return null;
+            }
+            if (m.author == null)
+            {
+                continue;
+            }
+            if (!mayModerate(ourRole, m.role))
+            {
+                return null;
+            }
+            members.add(m);
+        }
+        if (members.isEmpty())
+        {
+            return null;
+        }
+        final List<String> authors = new ArrayList<>();
+        for (final SheetMessage m : members)
+        {
+            final String k = upper(m.author);
+            if (!authors.contains(k))
+            {
+                authors.add(k);
+            }
+        }
+        final boolean one = messages.size() == 1;
+        final List<String> boxes = new ArrayList<>();
+        if (authors.size() == 1)
+        {
+            if (one)
+            {
+                boxes.add(BOX_REPORT);
+            }
+            boxes.add(BOX_DELETE_ALL);
+            boxes.add(BOX_BAN);
+            final SheetMessage first = members.get(0);
+            if (one && first.listed && first.role == GroupPhotoRules.ROLE_USER)
+            {
+                boxes.add(BOX_MAKE_OBSERVER);
+            }
+        }
+        return new Sheet(!one, boxes, members.size(), messages.size() - members.size(),
+                         authors.size() == 1 ? authors : Collections.emptyList());
     }
 
     /** Rule 43: Ban, or Unban for a key banned here; null for neither. */
@@ -1023,13 +1407,21 @@ final class GroupModerationRules
     static String menu(final boolean self, final boolean banned, final boolean connected, final boolean keyKnown,
                        final int ourRole, final int targetRole)
     {
-        throw notYet(43);
+        if (self || !GroupPhotoRules.isManager(ourRole) || !connected || !keyKnown)
+        {
+            return null;
+        }
+        if (!mayModerate(ourRole, targetRole))
+        {
+            return null;
+        }
+        return banned ? ITEM_UNBAN : ITEM_BAN;
     }
 
     /** Rules 44 and 45: how many keys the row Banned shows, for a manager while one is banned here; 0: no row. */
     static int banListRow(final int ourRole, final int banned)
     {
-        throw notYet(44);
+        return GroupPhotoRules.isManager(ourRole) && banned > 0 ? banned : 0;
     }
 
     /**
@@ -1040,6 +1432,14 @@ final class GroupModerationRules
     static String founderItem(final boolean admin, final boolean checked, final int ourRole, final boolean self,
                               final boolean listed, final int targetRole)
     {
-        throw notYet(52);
+        if (!admin || !checked || ourRole != GroupPhotoRules.ROLE_MODERATOR)
+        {
+            return null;
+        }
+        if (self || !listed || targetRole == GroupPhotoRules.ROLE_FOUNDER || targetRole == ROLE_NONE)
+        {
+            return null;
+        }
+        return targetRole == GroupPhotoRules.ROLE_MODERATOR ? ITEM_MAKE_MEMBER : ITEM_MAKE_MODERATOR;
     }
 }

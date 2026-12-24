@@ -10,7 +10,7 @@ import XCTest
 /// (GroupMentionHelper.parse, MessageReplyHelper.parse, which the head over a quote reads its time from), what is copied,
 /// quoted and forwarded and what the list of chats shows (MessageReplyHelper.plainBody), the notification and the b and
 /// the m of a push preview (GroupMentionHelper.notificationPreviewText, OCTPushPreview.mentionedMemberKeys), the search
-/// in a chat (MessageSearchHighlighter.shownWords) and in all chats (ChatListController.messageRows), a large emoji
+/// in a chat (MessageSearchHighlighter.shownWords) and in all chats (GlobalChatSearch.messageRows), a large emoji
 /// (AirLargeEmoji), and an edit, which keeps the block as the markup before the words. The texts are the vectors
 /// "blocks" of tools/topics/topic_vectors.json whose block reads; the block itself is never shown.
 final class ForumTopicReadersTests: XCTestCase {
@@ -160,12 +160,12 @@ final class ForumTopicReadersTests: XCTestCase {
                                          peerId: 7, peerName: "Amina", messageId: 11)
         let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
         func found(_ query: String) -> [String] {
-            let messages = realmManager.objects(with: messageClass, predicate: ChatListController.messagesPredicate(query))
-            return (ChatListController.messageRows(of: messages, query: query) ?? []).map { $0.snippet }
+            let messages = realmManager.objects(with: messageClass, predicate: GlobalChatSearch.messagesPredicate(query))
+            return (GlobalChatSearch.messageRows(of: messages, query: query) ?? []).map { $0.snippet }
         }
         // The store finds the text by its block too; the rows the search shows are those its words say.
         XCTAssertEqual(realmManager.objects(with: messageClass,
-                                            predicate: ChatListController.messagesPredicate("91afa260d5159acd")).count, 1)
+                                            predicate: GlobalChatSearch.messagesPredicate("91afa260d5159acd")).count, 1)
         XCTAssertEqual(found("Hello"), ["Hello"])
         XCTAssertEqual(found("91afa260d5159acd"), [])
         XCTAssertEqual(found("KQ|t"), [])

@@ -249,8 +249,8 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         XCTAssertNil(try bed.store(secret).forumTopic)
         XCTAssertNil(try bed.store(bed.line(t + 60_000, Bed.topic(lessons, "x"))).forumTopic)
         // Storing takes no event: rule 9 takes one, a later part of the topics.
-        let rows = bed.realmManager.objects(with: try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self),
-                                            predicate: NSPredicate(value: true))
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let rows = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: NSPredicate(value: true)))
         XCTAssertEqual(rows.value(forKey: "forumTopicTaken") as? [Bool], Array(repeating: false, count: 7))
     }
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build the Khandaq Community founder (khandaq-community), its probe (community-probe), the local
 # admin test client (community-admin-test), the unit test of the shared helpers (community-unit-test),
-# the test of the moderation rules against tools/groups/group_moderation_vectors.json
-# (community-moderation-test) and the test of the founder keeping the entries (community-keeper-test),
-# then run the three tests.
+# the test of the moderation rules against tools/groups/group_moderation_vectors.json and
+# tools/group-contacts/member_proof_vectors.json (community-moderation-test) and the test of the
+# founder keeping the entries (community-keeper-test), then run the three tests.
 #
 # All of them link the toxcore the iOS client ships, taken from khandaq-ios/local_pod_repo/toxcore,
 # for the reason infra/demo-contact/build.sh gives: NGC moderation, the topic lock and msgV3 must
@@ -134,6 +134,7 @@ link_tool community-moderation-test community_moderation_test.c
 link_tool community-keeper-test community_keeper_test.c
 
 "$OUT/community-unit-test"
-"$OUT/community-moderation-test" "$ROOT/tools/groups/group_moderation_vectors.json"
+"$OUT/community-moderation-test" "$ROOT/tools/groups/group_moderation_vectors.json" \
+  "$ROOT/tools/group-contacts/member_proof_vectors.json"
 "$OUT/community-keeper-test"
 echo "built $OUT/khandaq-community, $OUT/community-probe and $OUT/community-admin-test"

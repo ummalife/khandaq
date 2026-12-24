@@ -1,16 +1,20 @@
 /*
- * The rules of community_moderation.h against tools/groups/group_moderation_vectors.json, every family
- * of it that is the founder's; build.sh runs it with the file where the repository keeps it.
+ * The rules of community_moderation.h against tools/groups/group_moderation_vectors.json and
+ * tools/group-contacts/member_proof_vectors.json, every family of them that is the founder's; build.sh
+ * runs it with the files where the repository keeps them.
  *
- *     community-moderation-test <group_moderation_vectors.json>
+ *     community-moderation-test <group_moderation_vectors.json> <member_proof_vectors.json>
  *
- * A family of the file that is neither run here nor named as the apps' fails the run, so that none is
- * skipped by accident. The apps' families (what a purge takes from the messages, history, our own
- * device removed, the sheet, the member menu, the row Banned and the founder's items) are about
- * messages and screens, which the founder does not have. The family "own" is the founder's cases that
- * the file leaves out.
+ * A family of a file that is neither run here nor named as the apps' or the clients' fails the run, so
+ * that none is skipped by accident. The apps' families of the first file (what a purge takes from the
+ * messages, history, our own device removed, the sheet, the member menu, the row Banned and the
+ * founder's items) are about messages and screens, which the founder does not have. The clients'
+ * families of the second (claims and their cards, the answers to a claim, the asking of a claim, the
+ * quiet day, the offers again, what is shown, and the invitation of its section 13) are about claims,
+ * which the founder does not make: it asks its admins (rule 47) and answers about its own key. The
+ * family "own" is the founder's cases that the first file leaves out.
  *
- * The file is read by the small strict JSON reader below: no library for it.
+ * The files are read by the small strict JSON reader below: no library for it.
  */
 
 #include <stdarg.h>
@@ -1512,12 +1516,204 @@ static void run_own(void)
     family_end();
 }
 
-/* ---------------------------------------------------------------------------------------------- */
+/* ---- the families of member_proof_vectors.json (DESIGN-group-member-proof.md) ---- */
+
+static void case_begin_named(const J *c)
+{
+    g_case = j_str(j_get(c, "name"));
+    g_case_failed = false;
+}
+
+/* Section 2: the subject of a question. */
+static void run_hashes(const J *cases)
+{
+    family_begin("hashes");
+    for (size_t i = 0; i < j_len(cases); i++) {
+        const J *c = j_at(cases, i);
+        case_begin_named(c);
+        uint8_t chat[KEY_SIZE];
+        uint8_t key[KEY_SIZE];
+        EXPECT(hex_exact(j_str(j_get(c, "chatId")), chat, sizeof chat) &&
+                   hex_exact(j_str(j_get(c, "memberKey")), key, sizeof key),
+               "chat id and key");
+        uint8_t subject[MOD_SUBJECT_SIZE];
+        mod_subject(chat, key, subject);
+        EXPECT(hex_equals(subject, sizeof subject, j_str(j_get(c, "subject"))), "section 2: the subject");
+        case_end();
+    }
+    family_end();
+}
+
+/* Section 2: why 03, 04 and 05 built and read back; the bytes a reader of member proof drops, and the why 01 of
+ * the older contract, which its own reader keeps and this one drops. */
+static void run_proof_packets(const J *packets)
+{
+    family_begin("proofPackets");
+    const J *valid = j_get(packets, "valid");
+    for (size_t i = 0; i < j_len(valid); i++) {
+        const J *c = j_at(valid, i);
+        case_begin_named(c);
+        uint8_t subject[MOD_SUBJECT_SIZE];
+        EXPECT(hex_exact(j_str(j_get(c, "subject")), subject, sizeof subject), "subject");
+        const uint8_t why = (uint8_t)j_u64_or(j_get(c, "why"), 0);
+        uint8_t out[MOD_MEMBER_PROOF_SIZE];
+        mod_member_proof_packet(out, why, subject);
+        EXPECT(hex_equals(out, sizeof out, j_str(j_get(c, "hex"))), "section 2: the bytes of why %02X", why);
+        uint8_t bytes[MOD_MEMBER_PROOF_SIZE + 64];
+        const long n = hex_any(j_str(j_get(c, "hex")), bytes, sizeof bytes);
+        uint8_t seen_why = 0;
+        uint8_t seen[MOD_SUBJECT_SIZE];
+        EXPECT(n >= 0 && mod_read_member_proof(bytes, (size_t)n, &seen_why, seen), "section 2: dropped");
+        EXPECT(!g_case_failed && seen_why == why && memcmp(seen, subject, sizeof seen) == 0,
+               "section 2: read back as why %02X", seen_why);
+        case_end();
+    }
+    static const char *const dropped[] = {"invalid", "kept"};
+    for (size_t d = 0; d < sizeof dropped / sizeof dropped[0]; d++) {
+        const J *list = j_get(packets, dropped[d]);
+        for (size_t i = 0; i < j_len(list); i++) {
+            const J *c = j_at(list, i);
+            case_begin_named(c);
+            uint8_t bytes[2 * MOD_MEMBER_PROOF_SIZE + 64];
+            const long n = hex_any(j_str(j_get(c, "hex")), bytes, sizeof bytes);
+            uint8_t seen_why = 0;
+            uint8_t seen[MOD_SUBJECT_SIZE];
+            EXPECT(n >= 0, "hex");
+            EXPECT(n >= 0 && !mod_read_member_proof(bytes, (size_t)n, &seen_why, seen),
+                   "section 2: read as why %02X, not dropped", seen_why);
+            case_end();
+        }
+    }
+    family_end();
+}
+
+/* Section 5: what we answer, from the groups toxcore holds for us and our keys in them, now or before. */
+static void run_answers(const J *cases)
+{
+    family_begin("answers");
+    for (size_t i = 0; i < j_len(cases); i++) {
+        const J *c = j_at(cases, i);
+        case_begin_named(c);
+        const J *groups = j_get(c, "groups");
+        size_t room = 0;
+        for (size_t g = 0; g < j_len(groups); g++) {
+            room += 1 + j_len(j_get(j_at(groups, g), "formerKeys"));
+        }
+        uint8_t (*chats)[KEY_SIZE] = j_alloc((room + 1) * KEY_SIZE);
+        uint8_t (*keys)[KEY_SIZE] = j_alloc((room + 1) * KEY_SIZE);
+        size_t pairs = 0;
+        for (size_t g = 0; g < j_len(groups); g++) {
+            const J *group = j_at(groups, g);
+            const J *former = j_get(group, "formerKeys");
+            for (size_t k = 0; k <= j_len(former); k++) {
+                const char *hex = k == 0 ? j_str(j_get(group, "selfKey")) : j_str(j_at(former, k - 1));
+                EXPECT(hex_exact(j_str(j_get(group, "chatId")), chats[pairs], KEY_SIZE) &&
+                           hex_exact(hex, keys[pairs], KEY_SIZE),
+                       "group %zu, key %zu", g, k);
+                pairs++;
+            }
+        }
+        uint8_t chat[KEY_SIZE];
+        uint8_t key[KEY_SIZE];
+        uint8_t subject[MOD_SUBJECT_SIZE];
+        uint8_t ours[MOD_SUBJECT_SIZE];
+        EXPECT(hex_exact(j_str(j_get(c, "chatId")), chat, sizeof chat) &&
+                   hex_exact(j_str(j_get(c, "memberKey")), key, sizeof key) &&
+                   hex_exact(j_str(j_get(c, "subject")), subject, sizeof subject),
+               "chat id, key and subject");
+        mod_subject(chat, key, ours);
+        EXPECT(memcmp(ours, subject, sizeof ours) == 0, "section 2: the subject of the question");
+        const bool yes = mod_member_proof_yes(subject, (const uint8_t (*)[KEY_SIZE])chats,
+                                              (const uint8_t (*)[KEY_SIZE])keys, pairs);
+        EXPECT(j_is(j_get(c, "expect"), yes ? "yes" : "no"), "section 5: answered %s", yes ? "yes" : "no");
+        free(keys);
+        free(chats);
+        case_end();
+    }
+    family_end();
+}
+
+/* Section 5: at most 30 answers to one contact in any 60 s. */
+static void run_answering(const J *cases)
+{
+    family_begin("answering");
+    for (size_t i = 0; i < j_len(cases); i++) {
+        const J *c = j_at(cases, i);
+        case_begin_named(c);
+        const J *times = j_get(c, "times");
+        const J *expect = j_get(c, "expect");
+        EXPECT(j_len(times) > 0 && j_len(times) == j_len(expect), "%zu times, %zu answers", j_len(times),
+               j_len(expect));
+        Mod_Proof_Answers answers;
+        memset(&answers, 0, sizeof answers);
+        for (size_t k = 0; k < j_len(times) && k < j_len(expect) && !g_case_failed; k++) {
+            uint64_t at = 0;
+            EXPECT(j_u64(j_at(times, k), &at), "time %zu", k);
+            const bool answered = mod_proof_answer_take(&answers, at);
+            EXPECT(answered == j_true(j_at(expect, k)), "section 5: question %zu at %" PRIu64 " ms %s", k, at,
+                   answered ? "answered" : "not answered");
+        }
+        case_end();
+    }
+    family_end();
+}
 
 typedef struct {
     const char *name;
     void (*run)(const J *);
 } Family;
+
+static const Family PROOF_FAMILIES[] = {
+    {"hashes", run_hashes},
+    {"packets", run_proof_packets},
+    {"answers", run_answers},
+    {"answering", run_answering},
+};
+
+/* The clients' families: about claims, which the founder does not make. */
+static const char *const PROOF_CLIENTS[] = {"claims", "answered", "asking", "arrival", "reoffers", "shown", "grp23"};
+
+/* Every family of the second file is run here or is the clients', every family run here is in it, and its numbers
+ * are those of community_moderation.h; quietMs, the quiet day after a claim denied, is the clients'. */
+static void run_proof_file(const J *root)
+{
+    family_begin("proofFile");
+    g_case = "the file";
+    g_case_failed = false;
+    EXPECT(j_is(j_get(root, "rule"), "docs/DESIGN-group-member-proof.md"), "rule");
+    static const char *const numbers[] = {"rule", "prefixHex", "packetSize", "quietMs", "answerWindowMs",
+                                          "answerLimit"};
+    for (size_t i = 0; i < j_len(root); i++) {
+        const char *name = root->keys[i];
+        bool known = false;
+        for (size_t k = 0; k < sizeof numbers / sizeof numbers[0] && !known; k++) {
+            known = strcmp(numbers[k], name) == 0;
+        }
+        for (size_t k = 0; k < sizeof PROOF_FAMILIES / sizeof PROOF_FAMILIES[0] && !known; k++) {
+            known = strcmp(PROOF_FAMILIES[k].name, name) == 0;
+        }
+        for (size_t k = 0; k < sizeof PROOF_CLIENTS / sizeof PROOF_CLIENTS[0] && !known; k++) {
+            known = strcmp(PROOF_CLIENTS[k], name) == 0;
+        }
+        EXPECT(known, "%s is neither run here nor the clients'", name);
+    }
+    for (size_t k = 0; k < sizeof PROOF_FAMILIES / sizeof PROOF_FAMILIES[0]; k++) {
+        const J *family = j_get(root, PROOF_FAMILIES[k].name);
+        const bool packets = strcmp(PROOF_FAMILIES[k].name, "packets") == 0;
+        EXPECT(family && family->type == (packets ? J_OBJECT : J_ARRAY) && j_len(family) > 0,
+               "%s is not in the file as it should be", PROOF_FAMILIES[k].name);
+    }
+    EXPECT(hex_equals((const uint8_t *)MOD_SUBJECT_LABEL, sizeof MOD_SUBJECT_LABEL - 1,
+                      j_str(j_get(root, "prefixHex"))),
+           "prefixHex");
+    EXPECT(j_u64_or(j_get(root, "packetSize"), 0) == MOD_MEMBER_PROOF_SIZE, "packetSize");
+    EXPECT(j_u64_or(j_get(root, "answerWindowMs"), 0) == MOD_PROOF_ANSWER_WINDOW_MS, "answerWindowMs");
+    EXPECT(j_u64_or(j_get(root, "answerLimit"), 0) == MOD_PROOF_ANSWER_LIMIT, "answerLimit");
+    case_end();
+    family_end();
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 
 static const Family FAMILIES[] = {
     {"constants", run_constants}, {"packets", run_packets}, {"reads", run_reads},
@@ -1585,32 +1781,46 @@ static char *read_file(const char *path, size_t *len)
     return text;
 }
 
+/* A file of JSON whose root is an object, or false with a line saying why. */
+static bool read_json(const char *path, J *root)
+{
+    size_t len = 0;
+    char *text = read_file(path, &len);
+    if (!text) {
+        fprintf(stderr, "cannot read %s\n", path);
+        return false;
+    }
+    const bool parsed = j_parse(text, len, root);
+    free(text);
+    if (!parsed || root->type != J_OBJECT) {
+        fprintf(stderr, "%s is not a JSON object\n", path);
+        j_free(root);
+        return false;
+    }
+    return true;
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fprintf(stderr, "usage: %s <group_moderation_vectors.json>\n", argv[0]);
+    if (argc != 3) {
+        fprintf(stderr, "usage: %s <group_moderation_vectors.json> <member_proof_vectors.json>\n", argv[0]);
         return 2;
     }
     if (sodium_init() < 0) {
         fprintf(stderr, "sodium_init failed\n");
         return 2;
     }
-    size_t len = 0;
-    char *text = read_file(argv[1], &len);
-    if (!text) {
-        fprintf(stderr, "cannot read %s\n", argv[1]);
-        return 2;
-    }
     J root;
-    const bool parsed = j_parse(text, len, &root);
-    free(text);
-    if (!parsed || root.type != J_OBJECT) {
-        fprintf(stderr, "%s is not a JSON object\n", argv[1]);
-        j_free(&root);
+    if (!read_json(argv[1], &root)) {
         return 2;
     }
     if (!j_u64(j_get(j_get(&root, "constants"), "now"), &g_now) || g_now < 1000) {
         fprintf(stderr, "%s has no constants.now\n", argv[1]);
+        j_free(&root);
+        return 2;
+    }
+    J proof;
+    if (!read_json(argv[2], &proof)) {
         j_free(&root);
         return 2;
     }
@@ -1622,9 +1832,19 @@ int main(int argc, char **argv)
         }
     }
     run_own();
-    /* With "families" and "own". */
+    run_proof_file(&proof);
+    for (size_t k = 0; k < sizeof PROOF_FAMILIES / sizeof PROOF_FAMILIES[0]; k++) {
+        const J *family = j_get(&proof, PROOF_FAMILIES[k].name);
+        if (family) {
+            PROOF_FAMILIES[k].run(family);
+        }
+    }
+    /* With "families", "own" and "proofFile". */
+    const size_t families =
+        sizeof FAMILIES / sizeof FAMILIES[0] + sizeof PROOF_FAMILIES / sizeof PROOF_FAMILIES[0] + 3;
     printf("community-moderation-test: %d cases, %d failed, in %d families of %zu\n", g_total_cases, g_total_failed,
-           g_failed_families, sizeof FAMILIES / sizeof FAMILIES[0] + 2);
+           g_failed_families, families);
+    j_free(&proof);
     j_free(&root);
     return g_total_failed ? 1 : 0;
 }

@@ -42,6 +42,8 @@ public class SpokenFocusSitesTest
             "(?m)^ {4}(?:@\\w+\\s+)?(?:(?:public|private|protected|static|final)\\s+)+[\\w<>\\[\\].,? ]+?\\s+(\\w+)"
             + "\\s*=(?!=)[^;\\n]*$");
     private static final String ROW = "section 5: ";
+    /** The row of the overlay of a video message (APP-13 a6). */
+    private static final String CIRCLE = "A video message records: its overlay comes over the conversation";
     // The reasons of section 4 for a place with no row of section 5, as its list names them.
     private static final String STEP = "The step of a page";
     private static final String PANEL = "A panel the person opened";
@@ -51,7 +53,6 @@ public class SpokenFocusSitesTest
     private static final String ASKED = "The field the person asked for";
     private static final String REFUSED = "A field refused";
     private static final String KEYS = "Next and Done of the keyboard";
-    private static final String NOT_YET = "Not yet as this section says";
     /**
      * Every place kept: its file (its path under the package of the app, else under src/main/java) and method, how
      * many the method has, and the row of section 5 it says or its reason.
@@ -77,7 +78,6 @@ public class SpokenFocusSitesTest
             {"AirNewContactActivity.watchFriend", "1", ROW + "New contact: \"Request on its way\""},
             {"AirNewGroupActivity.onCreate", "1", OPENS},
             {"AirOwnNodeActivity.save", "1", REFUSED},
-            {"AirQrFullScreen.brightness", "1", NOT_YET},
             {"AirQueryField.bind", "1", ASKED},
             {"AirReactionBar.pill", "1", PANEL},
             {"AirReactionList.make", "1", PANEL},
@@ -102,8 +102,9 @@ public class SpokenFocusSitesTest
             {"ChatVoiceRecordingUiHelper.uncover", "3", ROW + "A voice note records: its bar comes over the row"},
             {"ChatVoiceRecordingUiHelper.updatePauseButton", "2", ROW + "The recording locks: the slide up, Lock"},
             {"CheckPasswordActivity.titleWindow", "1", STEP},
-            {"CircleOverlay.setLocked", "1", NOT_YET},
-            {"CircleOverlay.showPreview", "1", NOT_YET},
+            {"CircleOverlay.dismiss", "1", ROW + CIRCLE},
+            {"CircleOverlay.setLocked", "1", ROW + CIRCLE},
+            {"CircleOverlay.showPreview", "1", ROW + CIRCLE},
             {"GlobalSearchActivity.onCreate", "1", OPENS},
             {"GroupInfoActivity.closeField", "1", BACK},
             {"GroupMessageListActivity.enterGroupSearchMode", "1", ASKED},

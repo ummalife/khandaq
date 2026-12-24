@@ -13,7 +13,6 @@ import android.view.Gravity;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -87,6 +86,12 @@ final class CircleOverlay extends FrameLayout
     @Nullable
     private ExoPlayer player;
     private long shownSecond = -1L;
+    /**
+     * The conversation's button the overlay comes over, the camera's (R.id.ml_button_recaudio), which started the
+     * circle: its focus goes to Stop as the circle locks, and a focus in the overlay comes back to it as it goes.
+     */
+    @Nullable
+    private View covered;
 
     /** Shows it over {@code activity}'s content, held or locked. */
     static CircleOverlay show(final Activity activity, final Actions actions, final boolean locked)
@@ -96,6 +101,7 @@ final class CircleOverlay extends FrameLayout
         overlay.setId(R.id.circle_overlay);
         content.addView(overlay, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         overlay.placeRow(activity, content);
+        overlay.covered = activity.findViewById(R.id.ml_button_recaudio);
         if (locked)
         {
             overlay.setLocked();
@@ -282,12 +288,18 @@ final class CircleOverlay extends FrameLayout
         show(true, true, false, false);
     }
 
+    /**
+     * KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md sections 4 and 5): locked, at a slide up or at once at a tap
+     * of TalkBack or Enter, the focus the camera button held, TalkBack's or a keyboard's, goes to Stop, which ends the
+     * recording at that place of the row, and TalkBack says it as it says any control it comes to; a focus that stood
+     * elsewhere stays. Stop sent an event of a focus, with TalkBack on, wherever the focus stood, and no view took it.
+     */
     void setLocked()
     {
         show(true, false, true, false);
-        if (AirStepKit.exploringByTouch(getContext()))
+        if (covered != null)
         {
-            stop.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+            AirFocusKeep.pass(covered, stop);
         }
     }
 
@@ -343,9 +355,13 @@ final class CircleOverlay extends FrameLayout
      * The preview: the circle plays with sound, looping, with Delete and Send. Nothing goes until Send. KHANDAQ (task
      * 47, docs/VIDEO-MESSAGES.md section 1): a tap on the circle pauses it where it stands and the next plays it on from
      * there; to the screen reader the circle is a button that says what it does, Pause or Play.
+     * KHANDAQ (accessibility, APP-13 a6): Send takes Stop's place, and TalkBack's focus on Stop with it, before Stop
+     * goes (AirFocusKeep.handOver); Send sent an event of a focus, with TalkBack on, wherever the focus stood, and no
+     * view took it.
      */
     void showPreview(final File file)
     {
+        AirFocusKeep.handOver(stop, send);
         show(false, false, false, true);
         live.setVisibility(GONE);
         final TextureView view = new TextureView(getContext());
@@ -372,10 +388,6 @@ final class CircleOverlay extends FrameLayout
             }
         });
         sayPreview();
-        if (AirStepKit.exploringByTouch(getContext()))
-        {
-            send.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
-        }
     }
 
     /** The preview pauses where it stands, or plays on from there. */
@@ -413,12 +425,21 @@ final class CircleOverlay extends FrameLayout
         round.setContentDescription(getContext().getString(previewWords(previewPlays())));
     }
 
+    /**
+     * The overlay goes. KHANDAQ (accessibility, APP-13 a6): a focus in it, TalkBack's or a keyboard's, comes back to
+     * the camera button before it goes (AirFocusKeep.pass), as a bar over the row of the field gives back the focus
+     * it took.
+     */
     void dismiss()
     {
         if (player != null)
         {
             player.release();
             player = null;
+        }
+        if (covered != null)
+        {
+            AirFocusKeep.pass(this, covered);
         }
         final ViewGroup parent = (ViewGroup) getParent();
         if (parent != null)

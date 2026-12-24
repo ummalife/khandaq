@@ -17,7 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityEvent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -354,7 +353,19 @@ final class AirQrFullScreen
                 info.setChecked(host.isSelected());
             }
         });
-        button.setOnClickListener(v -> {
+        button.setOnClickListener(brightnessTap(dialog));
+        return button;
+    }
+
+    /**
+     * A tap of Brightness: full brightness on the dialog's window, or the system's own again, and the button selected
+     * while it is full. KHANDAQ (accessibility, APP-13 a6; docs/SPOKEN.md section 4): no event of its own goes to a
+     * screen reader; the system's event of the click, which comes after it, finds the switch turned, on or off. The
+     * tap sent a second event of a click besides it.
+     */
+    static View.OnClickListener brightnessTap(final Dialog dialog)
+    {
+        return v -> {
             final Window window = dialog.getWindow();
             if (window == null)
             {
@@ -363,9 +374,7 @@ final class AirQrFullScreen
             final boolean full = !v.isSelected();
             setBrightness(window, full);
             v.setSelected(full);
-            v.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
-        });
-        return button;
+        };
     }
 
     /**

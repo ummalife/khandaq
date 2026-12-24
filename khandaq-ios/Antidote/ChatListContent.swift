@@ -158,6 +158,20 @@ enum ChatListContent {
         return message.messageText?.groupSenderPubkey != nil || message.messageFile?.groupSenderPubkey != nil
     }
 
+    /// KHANDAQ (task 48, C4): countsAsUnread as a query reads it at `now`, all of it but the hide of a member, whose
+    /// rows AirHiddenMembers.judgedPredicate names for countsAsUnread to judge: not ours (OCTMessageAbstract
+    /// isOutgoing), not a line of the group, not past its end, not a synced row nobody can be named for. The two say
+    /// the same.
+    static func countsAsUnreadPredicate(now: Date) -> NSPredicate {
+        let theirs = NSPredicate(format: "groupSystemMessage == NO"
+                                 + " AND (groupHistorySync == YES OR groupSenderPeerId > 0"
+                                 + " OR senderUniqueIdentifier != nil)"
+                                 + " AND NOT (groupHistorySync == YES AND groupSenderPeerId == 0"
+                                 + " AND (messageText == nil OR messageText.groupSenderPubkey == nil)"
+                                 + " AND (messageFile == nil OR messageFile.groupSenderPubkey == nil))")
+        return AutoDeleteSweeper.shown(theirs, now: now)
+    }
+
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
     /// its last one, unless that is of a member hidden here, then the newest of the others.
     static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
@@ -192,6 +206,9 @@ enum ChatListContent {
     }
 
     /// KHANDAQ (GRP-09): whether `chat` holds a message after its read date that counts as unread (countsAsUnread).
+    /// KHANDAQ (task 48, C4): a query answers it (countsAsUnreadPredicate); of the rows, only those a hide may judge
+    /// are read, and only while none of them counts. It read every row until one counted, all of them in a chat whose
+    /// rows after the read date were a hidden member's or ours.
     static func holdsUnread(_ chat: OCTChat, submanagerObjects: OCTSubmanagerObjects) -> Bool {
         let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",
                                     chat.uniqueIdentifier,
@@ -199,12 +216,19 @@ enum ChatListContent {
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return false
         }
-        for index in 0..<results.count {
-            if let message = results.object(at: index) as? OCTMessageAbstract, countsAsUnread(message) {
-                return true
-            }
+        let counting = Results<OCTMessageAbstract>(results: results).objects(with: countsAsUnreadPredicate(now: Date()))
+        guard let judged = AirHiddenMembers.judgedPredicate(after: chat.lastReadDateInterval) else {
+            return counting.count > 0
         }
-        return false
+        if counting.objects(with: NSCompoundPredicate(notPredicateWithSubpredicate: judged)).count > 0 {
+            return true
+        }
+        var holds = false
+        read(counting.objects(with: judged)) { message in
+            holds = countsAsUnread(message)
+            return !holds
+        }
+        return holds
     }
 
     static func unreadCount(for chat: OCTChat,
@@ -230,18 +254,156 @@ enum ChatListContent {
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return 0
         }
-        var unread = [OCTMessageAbstract]()
-        for index in 0..<results.count {
-            guard let message = results.object(at: index) as? OCTMessageAbstract else {
-                continue
-            }
-            unread.append(message)
-        }
         // KHANDAQ (#41): only genuine incoming messages count: skip outgoing messages and "X joined"
         // system notices (isOutgoing() returns NO for system messages, so guard explicitly).
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album with its caption counts once.
-        return MediaAlbumLog.unreadCount(of: unread, isGroup: chat.isGroup, countsAsUnread: countsAsUnread) {
+        return unreadCount(of: Results<OCTMessageAbstract>(results: results), isGroup: chat.isGroup,
+                           lastRead: chat.lastReadDateInterval, now: Date()) {
             AirGroupTranscript.withholdsAuthor(of: $0, in: chat, groups: submanagerGroups)
+        }
+    }
+
+    /// KHANDAQ (task 48, C4): how many of `unread`, the rows of one chat after its read date `lastRead`, count, as
+    /// MediaAlbumLog.unreadCount counts them: those countsAsUnread counts, an album with its caption once and a
+    /// forwarded file with its line once. A query counts them (countsAsUnreadPredicate); read into objects are only
+    /// the rows that may change that number: those a hide may judge (AirHiddenMembers.judgedPredicate) and those an
+    /// album or a line may join (rowsThatMayJoin). The count read every row into an object on each build of the list,
+    /// with what countsAsUnread reads of it: on a computer 39 000 unread texts held some 21 MB until the build was
+    /// over.
+    static func unreadCount(of unread: Results<OCTMessageAbstract>, isGroup: Bool, lastRead: TimeInterval, now: Date,
+                            withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        let counting = unread.objects(with: countsAsUnreadPredicate(now: now))
+        var count = counting.count
+        if count > 0, let judged = AirHiddenMembers.judgedPredicate(after: lastRead) {
+            read(counting.objects(with: judged)) { message in
+                if !countsAsUnread(message) {
+                    count -= 1
+                }
+                return true
+            }
+        }
+        guard count > 0 else {
+            return 0
+        }
+        let joining = rowsThatMayJoin(counting, isGroup: isGroup)
+        guard !joining.isEmpty else {
+            return count
+        }
+        let counted = joining.filter { !$0.isInvalidated && countsAsUnread($0) }.count
+        let joined = MediaAlbumLog.unreadCount(of: joining, isGroup: isGroup, countsAsUnread: countsAsUnread,
+                                               withheld: withheld)
+        return count - counted + joined
+    }
+
+    /// A stretch of dates or of places in the log, its ends included.
+    private typealias Span = (from: TimeInterval, to: TimeInterval)
+
+    /// The seconds after a file within which a group's caption (MediaAlbum.captionWindowMs) or line
+    /// (ForwardLine.lineMs) may be dated, and how much wider the stretches that look for them are than the
+    /// milliseconds the two read the rows in.
+    private static let joinSeconds = TimeInterval(max(MediaAlbum.captionWindowMs, ForwardLine.lineMs)) / 1000
+    private static let joinMargin: TimeInterval = 0.01
+
+    /// KHANDAQ (task 48, C4): the rows of `counting` an album or the line of a forwarded file may join, in the order
+    /// of the query, as MediaAlbumLog.unreadCount sorted all of them; none when none may. Of the others none changes
+    /// the number: each counts one. A file joins by the tag that is its id: an album's, a forward's, a circle's. To a
+    /// person a caption and a line join by theirs. In a group they go by time: a caption is a text within 5 s after
+    /// the last item of its album, a line the next row of the file's author when it is dated within 5 s after the
+    /// file (ForwardLine.linesOf). So the rows within 5 s after each such file, and, for a file a line may follow,
+    /// every row that sorts between it and the last of those, which may stand between the file and its line.
+    static func rowsThatMayJoin(_ counting: Results<OCTMessageAbstract>, isGroup: Bool) -> [OCTMessageAbstract] {
+        func tagged(_ key: String, by prefixes: [String]) -> NSPredicate {
+            return NSCompoundPredicate(orPredicateWithSubpredicates: prefixes.map {
+                NSPredicate(format: "%K BEGINSWITH[c] %@", key, $0)
+            })
+        }
+        let taggedFiles = tagged(isGroup ? "messageFile.groupMsgIdHashHex" : "messageFile.fileIdHex",
+                                 by: [MediaAlbum.tagPrefixHex, ForwardLine.tagPrefixHex, VideoMessage.tagPrefixHex])
+        guard isGroup else {
+            let taggedTexts = tagged("messageText.msgv3HashHex",
+                                     by: [MediaAlbum.tagPrefixHex, ForwardLine.tagPrefixHex])
+            return allOf(counting.objects(with: NSCompoundPredicate(orPredicateWithSubpredicates: [taggedFiles,
+                                                                                                    taggedTexts])))
+        }
+        let files = allOf(counting.objects(with: taggedFiles))
+        guard !files.isEmpty else {
+            return []
+        }
+        let noFile = NSPredicate(format: "messageFile == nil")
+        func after(_ file: OCTMessageAbstract) -> Span {
+            return (file.dateInterval - joinMargin, file.dateInterval + joinSeconds + joinMargin)
+        }
+        let windows = merged(files.map(after))
+        let near = NSCompoundPredicate(andPredicateWithSubpredicates: [noFile, within(windows, key: "dateInterval")])
+        let first = NSCompoundPredicate(orPredicateWithSubpredicates: [taggedFiles, near])
+        let rows = allOf(counting.objects(with: first))
+        var spans: [Span] = []
+        for file in files where ForwardLine.saysALineFollows(ForwardLineLog.idOf(file, isGroup: true)) {
+            let window = after(file)
+            let last = rows.filter { row in
+                row.messageFile == nil && row.dateInterval >= window.from && row.dateInterval <= window.to
+            }.map { $0.sortTimestamp }.max()
+            if let last = last, last >= file.sortTimestamp {
+                spans.append((file.sortTimestamp, last))
+            }
+        }
+        guard !spans.isEmpty else {
+            return rows
+        }
+        let between = NSCompoundPredicate(andPredicateWithSubpredicates: [noFile,
+                                                                          within(merged(spans), key: "sortTimestamp")])
+        let beyond = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            between, NSCompoundPredicate(notPredicateWithSubpredicate: within(windows, key: "dateInterval")),
+        ])
+        guard counting.objects(with: beyond).count > 0 else {
+            return rows
+        }
+        return allOf(counting.objects(with: NSCompoundPredicate(orPredicateWithSubpredicates: [first, between])))
+    }
+
+    /// The rows of `results`; a query that finds none is counted, not read, which would set up its notifier.
+    private static func allOf(_ results: Results<OCTMessageAbstract>) -> [OCTMessageAbstract] {
+        return results.count > 0 ? results.allObjects() : []
+    }
+
+    /// `spans`, those that meet joined into one.
+    private static func merged(_ spans: [Span]) -> [Span] {
+        var joined: [Span] = []
+        for span in spans.sorted(by: { $0.from < $1.from }) {
+            if let last = joined.last, span.from <= last.to {
+                joined[joined.count - 1].to = max(last.to, span.to)
+            }
+            else {
+                joined.append(span)
+            }
+        }
+        return joined
+    }
+
+    /// The rows whose `key` is within any of `spans`; the ends as NSNumbers, which hold a date to the microsecond (a
+    /// %f is a float).
+    private static func within(_ spans: [Span], key: String) -> NSPredicate {
+        return NSCompoundPredicate(orPredicateWithSubpredicates: spans.map { span in
+            NSPredicate(format: "%K >= %@ AND %K <= %@", key, NSNumber(value: span.from), key, NSNumber(value: span.to))
+        })
+    }
+
+    /// Reads `rows` one by one while `each` says to go on, a thousand to an autorelease pool, so that what they read
+    /// goes as it is read.
+    private static func read(_ rows: Results<OCTMessageAbstract>, while each: (OCTMessageAbstract) -> Bool) {
+        let total = rows.count
+        var index = 0
+        var goesOn = true
+        while goesOn, index < total {
+            autoreleasepool {
+                let end = min(index + 1000, total)
+                while goesOn, index < end {
+                    if let message = rows.object(at: index) {
+                        goesOn = each(message)
+                    }
+                    index += 1
+                }
+            }
         }
     }
 

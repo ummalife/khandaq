@@ -7,7 +7,8 @@
  * A family of the file that is neither run here nor named as the apps' fails the run, so that none is
  * skipped by accident. The apps' families (what a purge takes from the messages, history, our own
  * device removed, the sheet, the member menu, the row Banned and the founder's items) are about
- * messages and screens, which the founder does not have.
+ * messages and screens, which the founder does not have. The family "own" is the founder's cases that
+ * the file leaves out.
  *
  * The file is read by the small strict JSON reader below: no library for it.
  */
@@ -1465,6 +1466,52 @@ static void run_role_ask(const J *cases)
     family_end();
 }
 
+/* The founder's own cases, which the file leaves out: an entry that fails two checks of rule 20 is passed
+ * over for the first of them, alone, in a 02 6F, and by rule 14, whose reason is the one the founder logs. */
+static void run_own(void)
+{
+    family_begin("own");
+    static const struct {
+        const char *id;
+        uint8_t kind;
+        uint8_t key_byte;
+        uint64_t at;
+        uint8_t anchor_kind;
+        const char *reason;
+    } cases[] = {
+        {"kind-0-and-no-key", 0, 0x00, 1, MOD_ANCHOR_NONE, "kind"},
+        {"no-key-and-at-0", MOD_BAN, 0x00, 0, MOD_ANCHOR_NONE, "key"},
+        {"at-0-and-an-anchor", MOD_BAN, 0x55, 0, MOD_ANCHOR_TEXT, "time"},
+    };
+    uint8_t sender[KEY_SIZE];
+    memset(sender, 0x77, sizeof sender);
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        g_case = cases[i].id;
+        g_case_failed = false;
+        uint8_t key[KEY_SIZE];
+        memset(key, cases[i].key_byte, sizeof key);
+        Mod_Entry e;
+        mod_entry_make(&e, cases[i].kind, key, cases[i].at, cases[i].anchor_kind, NULL);
+        const Mod_Read alone = mod_read_entry(e.raw);
+        EXPECT(strcmp(mod_read_name(alone), cases[i].reason) == 0, "passed over for %s", mod_read_name(alone));
+        uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+        const size_t n = mod_entries_packet(packet, MOD_FLAG_CHANGE | MOD_FLAG_LAST, &e, 1);
+        Mod_Entries_Read seen;
+        const bool in_packet = mod_read_entries(packet, n, &seen) == MOD_READ_OK && seen.count == 1;
+        EXPECT(in_packet && strcmp(mod_read_name(seen.passed[0]), cases[i].reason) == 0,
+               "in a 02 6F passed over for %s", in_packet ? mod_read_name(seen.passed[0]) : "?");
+        Mod_Store *store = j_alloc(sizeof *store);
+        mod_store_init(store);
+        const Mod_Taken t = mod_take(MOD_ROLE_FOUNDER, sender, MOD_ROLE_USER, e.raw, g_now, store);
+        EXPECT(t.outcome == MOD_TAKE_PASSED_OVER && t.reason && strcmp(t.reason, cases[i].reason) == 0,
+               "rule 14: %s (%s)", take_name(t.outcome), t.reason ? t.reason : "");
+        EXPECT(mod_store_count(store) == 0, "nothing held");
+        free(store);
+        case_end();
+    }
+    family_end();
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 typedef struct {
@@ -1574,8 +1621,10 @@ int main(int argc, char **argv)
             FAMILIES[k].run(family);
         }
     }
+    run_own();
+    /* With "families" and "own". */
     printf("community-moderation-test: %d cases, %d failed, in %d families of %zu\n", g_total_cases, g_total_failed,
-           g_failed_families, sizeof FAMILIES / sizeof FAMILIES[0] + 1);
+           g_failed_families, sizeof FAMILIES / sizeof FAMILIES[0] + 2);
     j_free(&root);
     return g_total_failed ? 1 : 0;
 }

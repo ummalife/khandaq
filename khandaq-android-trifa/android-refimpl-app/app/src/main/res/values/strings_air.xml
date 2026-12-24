@@ -155,8 +155,9 @@
         <item quantity="one">%1$d byte left</item>
         <item quantity="other">%1$d bytes left</item>
     </plurals>
-    <!-- KHANDAQ (task 50): the counter under the field of a chat with a person, of Saved Messages and of the comment of a
-         forward, once a tenth of a message is left: the characters still free of the 4096 one message holds -->
+    <!-- KHANDAQ (task 50): the counter under the field of a chat with a person or a group, of Saved Messages and of the
+         comment of a forward, once a tenth of a message is left: the characters still free of the 4096 one message
+         holds -->
     <plurals name="air_compose_chars_left">
         <item quantity="one">%1$d character left</item>
         <item quantity="other">%1$d characters left</item>

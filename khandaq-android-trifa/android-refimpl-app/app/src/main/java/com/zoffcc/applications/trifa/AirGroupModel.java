@@ -32,8 +32,9 @@ final class AirGroupModel
     static final int NAME_MAX_BYTES = 48;
     /**
      * NGC carries at most 1372 bytes in one group message (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore
-     * refuses a longer one instead of cutting it, so the counter shows the room left once a tenth of it
-     * remains, and a longer text goes as several messages (textParts).
+     * refuses a longer one instead of cutting it, so a longer text goes as several messages (textParts).
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text in parts of this many bytes (textRows), its counter
+     * counting characters; a caption as textParts cuts it.
      */
     static final int COMPOSE_LIMIT_BYTES = 1372;
     /**
@@ -859,6 +860,23 @@ final class AirGroupModel
     static List<int[]> textParts(final String wire, final String body)
     {
         return MessageSplitter.ranges(wire, headChars(wire, body), COMPOSE_LIMIT_BYTES);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): where the parts of a text to the group lie in wire, {start, end}, in
+     * the order they go: its messages of up to 4096 characters by section 2, what opens wire before body (the reply
+     * header and the mention block) in the first and counted in none, each message in parts of up to
+     * COMPOSE_LIMIT_BYTES cut as section 7.2 says (MessageSplitter.groupMessages). A caption still goes as textParts.
+     */
+    static List<int[]> textRows(final String wire, final String body)
+    {
+        final List<int[]> rows = new ArrayList<>();
+        for (final MessageSplitter.GroupCut message : MessageSplitter.groupMessages(wire, headChars(wire, body),
+                                                                                    COMPOSE_LIMIT_BYTES))
+        {
+            rows.addAll(message.parts);
+        }
+        return rows;
     }
 
     /**

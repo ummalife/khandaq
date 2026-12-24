@@ -2720,8 +2720,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             }
 
             // KHANDAQ (redesign, E13): nothing is cut. toxcore refuses a group message over 1372 bytes,
-            // KHANDAQ (0.2.56): so a longer text goes as several messages (AirGroupModel.textParts); Send
-            // refused it, and a long paste could not go at all.
+            // KHANDAQ (0.2.56): so a longer text goes as several messages; Send refused it, and a long paste
+            // could not go at all.
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): messages of up to 4096 characters, the reply header and
+            // the mention block in the first and counted in none, each in parts of up to 1372 bytes cut as 7.2
+            // says (AirGroupModel.textRows).
             final java.util.List<GroupMentionHelper.MentionEntry> mentions =
                     GroupMentionHelper.collectMentionsForOutgoing(normalized, group_id);
             String withMentions = GroupMentionHelper.encodeMentionsBlock(normalized, mentions);
@@ -2759,7 +2762,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     e.printStackTrace();
                 }
 
-                final List<int[]> ranges = AirGroupModel.textParts(msg, normalized);
+                final List<int[]> ranges = AirGroupModel.textRows(msg, normalized);
                 if (!ranges.isEmpty())
                 {
                     // Each part is a row of its own, a millisecond after the one before: the chat sorts by

@@ -32,7 +32,8 @@ import static org.junit.Assert.assertTrue;
  * message to a person goes (DirectTextRoute.goes), what a keepalive 185 says of a friend (ConnectionHealthMonitor), the
  * chunks 182 a sender writes (MessageChunker.chunkPackets) and what a receiver takes of them
  * (MessageChunker.handleIncoming), and the packets 186 of an edit a sender writes (HelperMessageEdit.buildFriendEditPackets)
- * and what a receiver takes of them (HelperMessageEdit.readFriendEdit, EditSlices).
+ * and what a receiver takes of them (HelperMessageEdit.readFriendEdit, EditSlices). Version 2: the messages and parts a
+ * text to a group goes as (MessageSplitter.groupMessages).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -80,6 +81,56 @@ public class LongTextVectorsTest
         assertEquals(edit.get("assembliesAll").getAsInt(), EditSlices.ASSEMBLIES_ALL);
         assertEquals(edit.get("assemblyIdleMs").getAsLong(), EditSlices.ASSEMBLY_IDLE_MS);
         assertEquals(vectors.get("limit").getAsInt(), HelperMessageEdit.MAX_EDIT_TEXT_CHARS);
+        final JsonObject group = vectors.getAsJsonObject("group");
+        assertEquals(group.get("partBytes").getAsInt(), AirGroupModel.COMPOSE_LIMIT_BYTES);
+        assertEquals(group.get("partFloor").getAsInt(), MessageSplitter.GROUP_PART_FLOOR);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1 and 7.2): a text to a group goes as the messages of section 2, each in
+     * the parts of the reference, their bytes counted in the message's own UTF-8; in a topic a part holds 1348 bytes,
+     * the 24 of its block (docs/DESIGN-group-topics.md 12.2) not in them.
+     */
+    @Test
+    public void everyGroupTextIsCutWhereTheReferenceCutsIt()
+    {
+        final int partBytes = vectors.getAsJsonObject("group").get("partBytes").getAsInt();
+        final JsonArray cases = cases("groupTexts");
+        assertEquals(23, cases.size());
+        int topics = 0;
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String head = c.has("head") ? c.get("head").getAsString() : "";
+            final String text = head + textOf(c);
+            int room = partBytes;
+            if (c.has("topic"))
+            {
+                room -= ("[KQ|t|" + c.get("topic").getAsString() + "]\n").getBytes(StandardCharsets.UTF_8).length;
+                topics++;
+            }
+            final List<MessageSplitter.GroupCut> got = MessageSplitter.groupMessages(text, head.length(), room);
+            final StringBuilder said = new StringBuilder();
+            for (final MessageSplitter.GroupCut message : got)
+            {
+                final List<int[]> parts = new ArrayList<>();
+                for (final int[] part : message.parts)
+                {
+                    parts.add(new int[]{utf8(text, message.start, part[0]), utf8(text, message.start, part[1])});
+                }
+                said.append(describe(Arrays.asList(new int[]{message.start, message.end}))).append(describe(parts));
+            }
+            final StringBuilder want = new StringBuilder();
+            for (final JsonElement m : c.getAsJsonArray("messages"))
+            {
+                final JsonObject message = m.getAsJsonObject();
+                final JsonArray range = message.getAsJsonArray("range");
+                want.append(describe(Arrays.asList(new int[]{range.get(0).getAsInt(), range.get(1).getAsInt()})))
+                    .append(rangesOf(message.getAsJsonArray("parts")));
+            }
+            assertEquals(name(c), want.toString(), said.toString());
+        }
+        assertEquals("the cases of a topic", 3, topics);
     }
 
     @Test
@@ -338,6 +389,12 @@ public class LongTextVectorsTest
             list.add(new int[]{range.getAsJsonArray().get(0).getAsInt(), range.getAsJsonArray().get(1).getAsInt()});
         }
         return describe(list);
+    }
+
+    /** The bytes of the UTF-8 of text from the char from to the char to. */
+    private static int utf8(final String text, final int from, final int to)
+    {
+        return text.substring(from, to).getBytes(StandardCharsets.UTF_8).length;
     }
 
     private static String describe(final List<int[]> ranges)

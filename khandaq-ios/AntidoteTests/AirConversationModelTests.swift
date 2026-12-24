@@ -2243,7 +2243,9 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
 /**
  KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): in a chat with a person a tap on a chip
  toggles ours with its emoji, as on Android: on the chip that holds ours it takes ours back, on another it gives ours
- that emoji. It opens no bar of quick reactions, as it did.
+ that emoji. It opens no bar of quick reactions, as it did. KHANDAQ (MSG-45, task 52; docs/QUICK-REACTION.md 2.2, D10):
+ the texts carry their ids, as a reaction needs; on a text without its id a tap on a chip changes nothing, as its menu
+ offers no bar and a double tap puts nothing.
  */
 final class PersonChipTapTests: XCTestCase {
     private var directories: [URL] = []
@@ -2261,7 +2263,11 @@ final class PersonChipTapTests: XCTestCase {
     }
 
     func testATapOnAChipTogglesOursWithItsEmoji() throws {
-        let (person, chats, messages) = try conversation()
+        let (person, chats, messages) = try conversation([
+            ("Ours is on it", [["e": "👍", "p": [ChatReactionsFormat.ownActor, aminaKey]]],
+             String(repeating: "A7", count: 32)),
+            ("Only hers", [["e": "❤️", "p": [aminaKey]]], String(repeating: "B8", count: 32)),
+        ])
         let table = try XCTUnwrap(firstTable(in: person.view), "the chat has no log")
         let popup = try XCTUnwrap(Mirror(reflecting: person).children.first { $0.label == "reactionPopup" }?.value
                                   as? ChatReactionPopup, "the chat has no bar of quick reactions")
@@ -2278,11 +2284,33 @@ final class PersonChipTapTests: XCTestCase {
         XCTAssertFalse(popup.isVisible, "a tap on a chip opened the bar")
     }
 
+    /// A text of hers without its id, as an old one is, takes no reaction: a tap on its chip neither gives ours that
+    /// emoji nor opens the bar.
+    func testATapOnAChipOfATextWithoutItsIdPutsNothing() throws {
+        let (person, chats, _) = try conversation([("An old one", [["e": "🔥", "p": [aminaKey]]], nil)])
+        let table = try XCTUnwrap(firstTable(in: person.view), "the chat has no log")
+        let popup = try XCTUnwrap(Mirror(reflecting: person).children.first { $0.label == "reactionPopup" }?.value
+                                  as? ChatReactionPopup, "the chat has no bar of quick reactions")
+        let shown = table.visibleCells.compactMap { AirReactionChipsView.shown(in: $0).first }
+        let chips = try XCTUnwrap(shown.first { $0.chips.first?.emoji == "🔥" }, "no entry shows 🔥")
+        let plate = try XCTUnwrap(chips.shownPlates.first)
+        let chip = try XCTUnwrap(chips.chip(at: CGPoint(x: plate.frame.midX, y: plate.frame.midY)),
+                                 "a tap on a chip is on none")
+        chips.onChipTap?(chip)
+        XCTAssertTrue(chats.toggled.isEmpty, "a tap on the chip of a text without its id put ours")
+        XCTAssertFalse(popup.isVisible, "a tap on a chip opened the bar")
+    }
+
     // MARK: - Helpers
 
-    /// A chat with Amina, in a window of the app's scene: a text of hers that holds ours under 👍, then one under ❤️
-    /// that holds hers alone; the screen, its chats, and the two messages' ids.
-    private func conversation() throws -> (ChatPrivateController, PersonRecordingChats, [String]) {
+    /// Amina's key.
+    private let aminaKey = String(repeating: "1A5A", count: 16)
+
+    /// A chat with Amina, in a window of the app's scene, with her texts of `entries` one after another: their words,
+    /// their reactions and their ids (the msgV3 hash), nil for a text without one; the screen, its chats, and the
+    /// messages' ids.
+    private func conversation(_ entries: [(words: String, reactions: [[String: Any]], id: String?)]) throws
+        -> (ChatPrivateController, PersonRecordingChats, [String]) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("person-chip-tap-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -2292,20 +2320,17 @@ final class PersonChipTapTests: XCTestCase {
                                                                 encryptionKey: nil))
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.nickname = "Amina"
-        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.publicKey = aminaKey
         friend.capabilities2 = ""
         realmManager.add(friend)
         let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
         let start = Date().timeIntervalSince1970 - 60
-        let entries: [(words: String, reactions: [[String: Any]])] = [
-            ("Ours is on it", [["e": "👍", "p": [ChatReactionsFormat.ownActor, friend.publicKey]]]),
-            ("Only hers", [["e": "❤️", "p": [friend.publicKey]]]),
-        ]
         var ids: [String] = []
         for (index, entry) in entries.enumerated() {
             let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
             text.text = entry.words
             text.isDelivered = true
+            text.msgv3HashHex = entry.id
             let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
             message.senderUniqueIdentifier = friend.uniqueIdentifier

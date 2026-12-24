@@ -181,6 +181,10 @@
 		KQNF4A443BEA842603B00000 /* WakeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */; };
 		KQN6B15CBE2B2A7443B00000 /* WakeVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */; };
 		KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSEC05R2T1000000000000R /* PushRoutesTests.swift */; };
+		KQ52QUICKREACT000000B003 /* QuickReactionTestBed.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R003 /* QuickReactionTestBed.swift */; };
+		KQ52QUICKREACT000000B004 /* QuickReactionVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */; };
+		KQ52QUICKREACT000000B005 /* QuickReactionDoubleTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */; };
+		KQ52QUICKREACT000000B006 /* QuickReactionSettingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */; };
 		KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */; };
 		KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */; };
 		KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */; };
@@ -1150,6 +1154,10 @@
 		KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeServiceTests.swift; sourceTree = "<group>"; };
 		KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeVectorsTests.swift; sourceTree = "<group>"; };
 		KQSEC05R2T1000000000000R /* PushRoutesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushRoutesTests.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R003 /* QuickReactionTestBed.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionTestBed.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionVectorsTests.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionDoubleTapTests.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionSettingTests.swift; sourceTree = "<group>"; };
 		KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRouteTests.swift; sourceTree = "<group>"; };
 		KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkSwitchesTests.swift; sourceTree = "<group>"; };
 		KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodesVectorsTests.swift; sourceTree = "<group>"; };
@@ -2389,6 +2397,10 @@
 				KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */,
 				KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */,
 				KQSEC05R2T1000000000000R /* PushRoutesTests.swift */,
+				KQ52QUICKREACT000000R003 /* QuickReactionTestBed.swift */,
+				KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */,
+				KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */,
+				KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */,
 				KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */,
 				KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */,
 				KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */,
@@ -3977,6 +3989,10 @@
 				KQNF4A443BEA842603B00000 /* WakeServiceTests.swift in Sources */,
 				KQN6B15CBE2B2A7443B00000 /* WakeVectorsTests.swift in Sources */,
 				KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */,
+				KQ52QUICKREACT000000B003 /* QuickReactionTestBed.swift in Sources */,
+				KQ52QUICKREACT000000B004 /* QuickReactionVectorsTests.swift in Sources */,
+				KQ52QUICKREACT000000B005 /* QuickReactionDoubleTapTests.swift in Sources */,
+				KQ52QUICKREACT000000B006 /* QuickReactionSettingTests.swift in Sources */,
 				KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */,
 				KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */,
 				KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */,

@@ -2631,6 +2631,16 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     return status != OCTToxConnectionStatusNone;
 }
 
+/// KHANDAQ (24.12.2026, as MED-16 and GRP-28 rule 6 have it, and Android's group_peer_number_listed): whether toxcore
+/// has confirmed the peer `peerId` of the group: it is one of the list of its members (tox_group_get_peerlist), which
+/// the count of its members counts, read as numbers alone. toxcore finds by key a member it lists again, unconfirmed,
+/// while it tries to reach them too, and gives them a connection and the role of a member; no packet reaches them
+/// before their handshake.
+- (BOOL)isGroupPeerConfirmedWithId:(uint32_t)peerId groupNumber:(OCTToxGroupNumber)groupNumber tox:(OCTTox *)tox
+{
+    return [[tox groupPeerIdsForGroupNumber:groupNumber error:nil] containsObject:@(peerId)];
+}
+
 - (NSTimeInterval)groupPeerLastSeenDateIntervalForPeerId:(uint32_t)peerId inChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
@@ -4103,7 +4113,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
         NSError *peerError = nil;
         uint32_t peerId = [tox groupPeerIdForPublicKeyHex:memberKey groupNumber:groupNumber error:&peerError];
-        if (peerError == nil && [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
+        // KHANDAQ (24.12.2026): a member toxcore lists again, unconfirmed, is not online in the group, though toxcore
+        // gives them a connection: the offer would fail, and waits for them below as for a member offline.
+        if (peerError == nil && [self isGroupPeerConfirmedWithId:peerId groupNumber:groupNumber tox:tox]
+            && [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
             if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, OCTGroupContactPacketKindOffer, nonceHex)) {
                 return OCTGroupContactOfferResultFailed;
             }
@@ -14205,7 +14218,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     OCTTox *tox = [self.dataSource managerGetTox];
     NSError *error = nil;
     const uint32_t peerId = [tox groupPeerIdForPublicKeyHex:key groupNumber:groupNumber error:&error];
-    if (error || [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil] == OCTToxConnectionStatusNone) {
+    // KHANDAQ (24.12.2026): toxcore reaches a member it has confirmed. One it lists again, unconfirmed, has a
+    // connection by toxcore and takes no packet: an ask of the photo goes past them to the next sender at once
+    // (rule 21), not after the wait for an answer that cannot come.
+    if (error || ! [self isGroupPeerConfirmedWithId:peerId groupNumber:groupNumber tox:tox]
+        || [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil] == OCTToxConnectionStatusNone) {
         return -1;
     }
     return peerId;
@@ -14372,8 +14389,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return ! [OCTGroupHiddenList offersContactInHiddenView:YES manager:[OCTGroupPhoto isManagerRole:role]];
 }
 
-/// The role of a member as last known (main, 22.12.2026): toxcore's while it lists them, else the one this device kept
-/// with the member's key (knownMembersForChat:); -1 for none.
+/// The role of a member as last known (main, 22.12.2026): toxcore's while it lists them, confirmed, else the one this
+/// device kept with the member's key (knownMembersForChat:); -1 for none.
 - (NSInteger)lastKnownRoleOfMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
 {
     // A member's key has the form of a chat id: 64 ASCII hex digits. Any other finds nobody, in toxcore or here.
@@ -14386,7 +14403,13 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         const uint32_t peerId = [[self.dataSource managerGetTox] groupPeerIdForPublicKeyHex:upper
                                                                                 groupNumber:(OCTToxGroupNumber)chat.groupNumber
                                                                                       error:&error];
-        if (! error) {
+        // KHANDAQ (24.12.2026): toxcore gives a member it lists again, unconfirmed, the role of a member, as it gives
+        // its roles to the peers it has confirmed alone: a founder or a moderator would read as a member while toxcore
+        // tries to reach them. Their role is the one kept below until toxcore confirms them, as GROUP-MODERATION.md
+        // rule 1 has it for a member toxcore does not list.
+        if (! error && [self isGroupPeerConfirmedWithId:peerId
+                                            groupNumber:(OCTToxGroupNumber)chat.groupNumber
+                                                    tox:[self.dataSource managerGetTox]]) {
             const NSInteger role = [self hiddenListRoleOfPeer:peerId group:(uint32_t)chat.groupNumber];
             if (role >= 0) {
                 return role;

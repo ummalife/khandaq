@@ -1050,6 +1050,8 @@ public class TrifaToxService extends Service
                 ChatDraftHelper.read_all_later();
                 // KHANDAQ (PRS-02): and who sees whom online (OnlineAsks), before the first contact connects.
                 OnlineAsks.readLater();
+                // KHANDAQ (task 50): and which friends put chunks together, as their keepalives said (DirectTextRoute).
+                DirectTextRoute.readLater();
                 // KHANDAQ (ANR, 16.12.2026): the dates of old messages, once, here and not at each open of a chat.
                 MessageListActivity.migrate_old_dates_once();
                 // KHANDAQ (ANR, 16.12.2026): and its stored push token, so that no screen has to read it.
@@ -3027,6 +3029,10 @@ public class TrifaToxService extends Service
             // offered waits for the offer, with the parts it goes on in, and goes right after it
             // (DirectCaptionHold.sendAfterOffer).
             final java.util.Set<Long> waiting_for_file = DirectCaptionHold.waitingRows(unsent);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a whole text that waits for its person's first keepalive holds
+            // the texts written after it, which go after it, in their order.
+            final java.util.Set<String> waiting_whole = new java.util.HashSet<>();
+            final long now = System.currentTimeMillis();
             Iterator<com.zoffcc.applications.sorm.Message> ii = unsent.iterator();
 
             while (ii.hasNext())
@@ -3038,12 +3044,20 @@ public class TrifaToxService extends Service
                     continue;
                 }
 
+                final long friendnum = tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey);
                 if (!own_node_online
-                    || is_friend_online_real(tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey)) == 0)
+                    || is_friend_online_real(friendnum) == 0)
                 {
                     // KHANDAQ (redesign, stage 2): messages now queue while our own node is offline too.
                     // KHANDAQ (NOT-03, docs/WAKE.md section 3): their friend is woken by WakeService, by the slots of
                     // the newest text that waits.
+                    continue;
+                }
+
+                if (waiting_whole.contains(m_unsent.tox_friendpubkey)
+                    || DirectTextRoute.waitsWhole(m_unsent, friendnum, now))
+                {
+                    waiting_whole.add(m_unsent.tox_friendpubkey);
                     continue;
                 }
 
@@ -3170,10 +3184,14 @@ public class TrifaToxService extends Service
      * when it is new (MessageSplitter, QA live F13). A friend who is offline may still take it whole later.
      * The new rows are written before the row is cut, and taken back when one cannot be written, so no part
      * is lost or sent twice. Returns whether a row was split.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): it waits whole, too, for 10 s from the friend's link while they are
+     * remembered as putting chunks together (DirectTextRoute). It was cut here as their link came up, before their
+     * first keepalive could say they take chunks.
      */
     static boolean split_waiting_texts_that_cannot_go_whole(final List<com.zoffcc.applications.sorm.Message> unsent)
     {
         boolean split = false;
+        final long now = System.currentTimeMillis();
         for (final com.zoffcc.applications.sorm.Message candidate : unsent)
         {
             if (!MessageChunker.needsChunks(candidate.text))
@@ -3182,7 +3200,7 @@ public class TrifaToxService extends Service
             }
             final long friendnum = tox_friend_by_public_key__wrapper(candidate.tox_friendpubkey);
             if ((friendnum < 0) || (is_friend_online_real(friendnum) == 0)
-                || (MessageChunker.canReassemble(friendnum) && MessageChunker.canCarry(candidate.text)))
+                || DirectTextRoute.friend(candidate.tox_friendpubkey, friendnum, true, now).goesWhole(candidate.text))
             {
                 continue;
             }

@@ -2501,9 +2501,11 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         {
             // KHANDAQ (QA live, F13): a text longer than one message waits as several, one row each, as it
             // will go. It was cut to one message here, and its end was lost.
-            // KHANDAQ (task 50): each message of up to 4096 characters, in parts of one Tox message each.
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): each message of up to 4096 characters waits whole for a friend
+            // remembered as putting chunks together, else in parts of one Tox message each.
             final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
-                                                                message -> false);
+                                                                DirectTextRoute.friend(friend_pubkey, -1L, false,
+                                                                                       0L)::goesWhole);
             if (parts.isEmpty())
             {
                 return;
@@ -2557,11 +2559,12 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                         != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value);
         // KHANDAQ (0.2.56): a text over what chunks carry (MessageChunker.canCarry) goes in parts too.
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text goes as messages of up to 4096 characters, each one row:
-        // whole in chunks to that friend, else in parts of one Tox message each.
-        final boolean takesChunks = friendOnline && MessageChunker.canReassemble(chunkFriendNum);
+        // whole in chunks to that friend, whole and waiting for their keepalive while they are away or for 10 s from
+        // their link when they are remembered as putting chunks together, else in parts of one Tox message each.
+        final DirectTextRoute.Friend route = DirectTextRoute.friend(friend_pubkey, chunkFriendNum, friendOnline,
+                                                                    System.currentTimeMillis());
         final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
-                                                            message -> takesChunks
-                                                                       && MessageChunker.canCarry(message));
+                                                            route::goesWhole);
         if (parts.isEmpty())
         {
             return;
@@ -2605,6 +2608,22 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                     if (fromField)
                     {
                         give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, held));
+                    }
+                }
+                return;
+            }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): while a whole text to the person waits for their keepalive, this
+            // one or one written before, the text waits with it and goes after it, so they have them in their order.
+            final int waits = DirectTextRoute.writeIfWholeWaits(friend_pubkey, fullText, parts, first_sent_timestamp,
+                                                                showInList, partCaptionId);
+            if (waits != DirectTextRoute.GOES_NOW)
+            {
+                if (waits >= 0)
+                {
+                    AirComposerNotice.say(app.getString(R.string.dm_send_failed_not_ready), true);
+                    if (fromField)
+                    {
+                        give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, waits));
                     }
                 }
                 return;

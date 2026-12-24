@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -25,12 +26,17 @@ public class FriendKeepaliveTickTest
     private static final int UDP = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
     private static final byte[] KEEPALIVE_WITH_CHUNKS = {(byte) ConnectionHealthMonitor.PKT_CONN_KEEPALIVE,
             (byte) ConnectionHealthMonitor.KEEPALIVE_FLAG_REASSEMBLES_CHUNKS};
+    private static final byte[] BARE_KEEPALIVE = {(byte) ConnectionHealthMonitor.PKT_CONN_KEEPALIVE};
     private static final long KEEPALIVE = ConnectionHealthMonitor.FRIEND_KEEPALIVE_INTERVAL_MS;
 
     private static final class Toxcore implements ConnectionHealthMonitor.FriendLinks
     {
         final Map<Long, Integer> links = new LinkedHashMap<>();
         final List<Long> sent = new ArrayList<>();
+        /** The friends for whose silence the network started again, in order. */
+        final List<Long> rebootstraps = new ArrayList<>();
+        /** The friends whose link was up for 10 s with no keepalive, in order. */
+        final List<Long> graceOver = new ArrayList<>();
 
         @Override
         public long[] friendNumbers()
@@ -56,6 +62,28 @@ public class FriendKeepaliveTickTest
         {
             sent.add(friendNumber);
             return true;
+        }
+
+        @Override
+        public void rebootstrap(final long friendNumber, final int missed)
+        {
+            assertEquals(ConnectionHealthMonitor.MAX_MISSED_KEEPALIVES, missed);
+            rebootstraps.add(friendNumber);
+        }
+
+        @Override
+        public void keepaliveGraceOver(final long friendNumber)
+        {
+            graceOver.add(friendNumber);
+        }
+
+        /** The ticks of a test from {@code from} to {@code to}, 5 s apart, as the monitor ticks. */
+        void ticks(final long from, final long to)
+        {
+            for (long at = from; at <= to; at += ConnectionHealthMonitor.TICK_INTERVAL_MS)
+            {
+                tick(at);
+            }
         }
 
         List<Long> tick(final long now)
@@ -178,9 +206,122 @@ public class FriendKeepaliveTickTest
             {
                 throw new AssertionError("no keepalive without the list");
             }
+
+            @Override
+            public void rebootstrap(final long friendNumber, final int missed)
+            {
+                throw new AssertionError("no rebootstrap without the list");
+            }
+
+            @Override
+            public void keepaliveGraceOver(final long friendNumber)
+            {
+                throw new AssertionError("nothing is told without the list");
+            }
         };
         ConnectionHealthMonitor.tickFriendKeepalives(t0, failing);
         assertTrue(ConnectionHealthMonitor.sendsKeepalives(9141L));
         assertTrue(ConnectionHealthMonitor.reassemblesChunks(9141L));
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.4): a phone that falls asleep stops its keepalive and toxcore's own pings
+     * together (iOS sends its keepalive only from the loop that runs Tox), so toxcore drops the link 32 s after the
+     * last ping it heard, at most 62 s after that phone's last keepalive: the next one was due within 30 s. The
+     * network starts again only after 60 s of silence and three ticks more on a link that is still up: never for a
+     * phone asleep, however long it sleeps.
+     */
+    @Test
+    public void aPhoneThatFallsAsleepNeverStartsTheNetworkAgain()
+    {
+        final Toxcore tox = new Toxcore();
+        tox.links.put(9151L, UDP);
+        ConnectionHealthMonitor.onKeepaliveReceived(9151L, KEEPALIVE_WITH_CHUNKS, KEEPALIVE_WITH_CHUNKS.length);
+        // Asleep from here: toxcore keeps its link until it times out, at t0 + 62 s at the latest.
+        tox.ticks(t0 + 5_000L, t0 + 60_000L);
+        tox.links.put(9151L, NONE);
+        // What the callback of the link going down does (onFriendConnectionChanged).
+        ConnectionHealthMonitor.noteFriendOffline(9151L);
+        tox.ticks(t0 + 65_000L, t0 + 30 * 60_000L);
+        assertEquals(Arrays.<Long>asList(), tox.rebootstraps);
+
+        // It wakes: its link comes up, and its keepalive with it, or a little after.
+        tox.links.put(9151L, UDP);
+        tox.ticks(t0 + 30 * 60_000L + 5_000L, t0 + 30 * 60_000L + 60_000L);
+        assertEquals(Arrays.<Long>asList(), tox.rebootstraps);
+        assertFalse(ConnectionHealthMonitor.sendsKeepalives(9151L));
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.4): what the test above relies on. A friend that sends keepalives and
+     * stays silent on a link that stays up, 60 s and three ticks more, starts the network again, at least 70 s after
+     * the last thing it said; once its link is down, it starts nothing more.
+     */
+    @Test
+    public void aLinkThatStaysUpInSilenceStartsTheNetworkAgain()
+    {
+        final Toxcore tox = new Toxcore();
+        tox.links.put(9161L, UDP);
+        ConnectionHealthMonitor.onKeepaliveReceived(9161L, KEEPALIVE_WITH_CHUNKS, KEEPALIVE_WITH_CHUNKS.length);
+        tox.ticks(t0 + 5_000L, t0 + 65_000L);
+        assertEquals("not before 70 s", Arrays.<Long>asList(), tox.rebootstraps);
+        tox.ticks(t0 + 70_000L, t0 + 80_000L);
+        assertEquals(Arrays.asList(9161L), tox.rebootstraps);
+
+        tox.links.put(9161L, NONE);
+        ConnectionHealthMonitor.noteFriendOffline(9161L);
+        tox.ticks(t0 + 85_000L, t0 + 10 * 60_000L);
+        assertEquals(Arrays.asList(9161L), tox.rebootstraps);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a link up for 10 s with no keepalive is told once, so that a whole text
+     * that waited for its keepalive goes in parts; one whose keepalive came is not. A link that comes back has its own
+     * 10 s, from when it is seen up.
+     */
+    @Test
+    public void aLinkUpTenSecondsWithNoKeepaliveIsToldOnce()
+    {
+        final Toxcore tox = new Toxcore();
+        tox.links.put(9171L, UDP);
+        tox.links.put(9172L, UDP);
+        tox.tick(t0);
+        ConnectionHealthMonitor.onKeepaliveReceived(9172L, KEEPALIVE_WITH_CHUNKS, KEEPALIVE_WITH_CHUNKS.length);
+        tox.tick(t0 + 5_000L);
+        assertEquals(Arrays.<Long>asList(), tox.graceOver);
+        assertEquals(5_000L, ConnectionHealthMonitor.linkedForMs(9171L, t0 + 5_000L));
+        assertNull(ConnectionHealthMonitor.liveAnswer(9171L));
+        assertEquals(Boolean.TRUE, ConnectionHealthMonitor.liveAnswer(9172L));
+
+        tox.tick(t0 + 10_000L);
+        assertEquals(Arrays.asList(9171L), tox.graceOver);
+        tox.ticks(t0 + 15_000L, t0 + 60_000L);
+        assertEquals(Arrays.asList(9171L), tox.graceOver);
+
+        tox.links.put(9171L, NONE);
+        ConnectionHealthMonitor.noteFriendOffline(9171L);
+        tox.tick(t0 + 65_000L);
+        assertEquals(0L, ConnectionHealthMonitor.linkedForMs(9171L, t0 + 65_000L));
+        tox.links.put(9171L, TCP);
+        tox.ticks(t0 + 70_000L, t0 + 75_000L);
+        assertEquals(Arrays.asList(9171L), tox.graceOver);
+        tox.tick(t0 + 80_000L);
+        assertEquals(Arrays.asList(9171L, 9171L), tox.graceOver);
+    }
+
+    /** KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): a keepalive says something new on its link only when it is news. */
+    @Test
+    public void aKeepaliveIsNewsWhenItIsTheFirstOfItsLinkOrSaysOtherwise()
+    {
+        assertTrue(ConnectionHealthMonitor.onKeepaliveReceived(9181L, KEEPALIVE_WITH_CHUNKS,
+                                                               KEEPALIVE_WITH_CHUNKS.length));
+        assertFalse(ConnectionHealthMonitor.onKeepaliveReceived(9181L, KEEPALIVE_WITH_CHUNKS,
+                                                                KEEPALIVE_WITH_CHUNKS.length));
+        assertTrue(ConnectionHealthMonitor.onKeepaliveReceived(9181L, BARE_KEEPALIVE, BARE_KEEPALIVE.length));
+        assertFalse(ConnectionHealthMonitor.onKeepaliveReceived(9181L, BARE_KEEPALIVE, BARE_KEEPALIVE.length));
+        assertEquals(Boolean.FALSE, ConnectionHealthMonitor.liveAnswer(9181L));
+        ConnectionHealthMonitor.noteFriendOffline(9181L);
+        assertNull(ConnectionHealthMonitor.liveAnswer(9181L));
+        assertTrue(ConnectionHealthMonitor.onKeepaliveReceived(9181L, BARE_KEEPALIVE, BARE_KEEPALIVE.length));
     }
 }

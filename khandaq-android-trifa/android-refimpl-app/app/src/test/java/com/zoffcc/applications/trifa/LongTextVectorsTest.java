@@ -27,9 +27,10 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 50, MSG-44): one text up to 4096 characters (docs/LONG-TEXTS.md) against every case of
  * tools/long-texts/long_text_vectors.json, read from the repository: where a text is cut into messages
- * (MessageSplitter.textRanges), what the counter under the field says (AirConversationModel.textCounter), what a
- * keepalive 185 says of a friend (ConnectionHealthMonitor), the chunks 182 a sender writes (MessageChunker.chunkPackets)
- * and what a receiver takes of them (MessageChunker.handleIncoming).
+ * (MessageSplitter.textRanges), what the counter under the field says (AirConversationModel.textCounter), how a
+ * message to a person goes (DirectTextRoute.goes), what a keepalive 185 says of a friend (ConnectionHealthMonitor), the
+ * chunks 182 a sender writes (MessageChunker.chunkPackets) and what a receiver takes of them
+ * (MessageChunker.handleIncoming).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -67,6 +68,24 @@ public class LongTextVectorsTest
         assertEquals(person.get("messageBytes").getAsInt(), AirConversationModel.COMPOSE_LIMIT_BYTES);
         assertEquals(person.get("chunkPayloadMax").getAsInt(), MessageChunker.CHUNK_PAYLOAD_MAX);
         assertEquals(person.get("chunkCountMax").getAsInt(), MessageChunker.MAX_LEGIT_CHUNKS);
+        assertEquals(person.get("graceMs").getAsLong(), ConnectionHealthMonitor.FIRST_KEEPALIVE_GRACE_MS);
+        assertEquals(person.get("keepaliveMs").getAsLong(), ConnectionHealthMonitor.FRIEND_KEEPALIVE_INTERVAL_MS);
+    }
+
+    @Test
+    public void everyMessageGoesAsTheReferenceSays()
+    {
+        final JsonArray cases = cases("goes");
+        assertEquals(12, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final DirectTextRoute.Goes goes = DirectTextRoute.goes(c.get("bytes").getAsInt(),
+                                                                   c.get("online").getAsBoolean(),
+                                                                   c.get("onlineMs").getAsLong(), said(c, "live"),
+                                                                   said(c, "remembered"));
+            assertEquals(name(c), c.get("goes").getAsString(), goes.name().toLowerCase(Locale.ROOT));
+        }
     }
 
     @Test
@@ -201,6 +220,12 @@ public class LongTextVectorsTest
     private static JsonArray cases(final String kind)
     {
         return vectors.getAsJsonObject("cases").getAsJsonArray(kind);
+    }
+
+    /** A keepalive's answer in a case: true, false, or null for none. */
+    private static Boolean said(final JsonObject c, final String key)
+    {
+        return c.get(key).isJsonNull() ? null : c.get(key).getAsBoolean();
     }
 
     private static String name(final JsonObject c)

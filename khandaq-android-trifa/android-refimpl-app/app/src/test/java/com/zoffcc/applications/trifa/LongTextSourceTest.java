@@ -70,9 +70,13 @@ public class LongTextSourceTest
         final int split = resend.indexOf("split_waiting_texts_that_cannot_go_whole(unsent)");
         assertTrue(split > 0 && resend.indexOf("send_waiting_row(") > split);
         // A text over what chunks carry goes in parts when it is new too.
-        // KHANDAQ (task 50): each message of up to 4096 characters (MessageSplitter.rowRanges) is asked on its own.
+        // KHANDAQ (task 50): each message of up to 4096 characters (MessageSplitter.rowRanges) is asked on its own, by
+        // the rule of docs/LONG-TEXTS.md 4.1 (DirectTextRoute), which asks MessageChunker.canCarry.
         final String activity = flat(read("MessageListActivity.java"));
-        assertTrue(activity.contains("message -> takesChunks && MessageChunker.canCarry(message));"));
+        assertTrue(activity.contains("TOX_MSGV3_MAX_MESSAGE_LENGTH, route::goesWhole);"));
+        assertTrue(activity.contains("TOX_MSGV3_MAX_MESSAGE_LENGTH, DirectTextRoute.friend(friend_pubkey, -1L, false,"
+                                     + " 0L)::goesWhole);"));
+        assertTrue(flat(read("DirectTextRoute.java")).contains("&& MessageChunker.canCarry(message));"));
         assertEquals(2, count(activity, "MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,"));
         assertFalse(activity.contains("MessageSplitter.ranges(fullText"));
         // KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): a note of more than 4096 characters is kept as several.

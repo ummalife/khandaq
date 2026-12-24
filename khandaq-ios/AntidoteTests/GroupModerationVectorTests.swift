@@ -583,10 +583,20 @@ final class GroupModerationVectorTests: XCTestCase {
         XCTAssertEqual(read.change, bool(expect["change"]), id)
         XCTAssertEqual(read.last, bool(expect["last"]), id)
         let entries = try XCTUnwrap(expect["entries"] as? [[String: Any]], id)
-        XCTAssertEqual(read.entries.count, entries.count, id)
-        for (i, one) in entries.enumerated() where i < read.entries.count {
-            try assertEntryRead("\(id) #\(i)", one, read.entries[i])
+        let reads = Self.elements(of: read.entries)
+        XCTAssertEqual(reads.count, entries.count, id)
+        for (i, one) in entries.enumerated() where i < reads.count {
+            try assertEntryRead("\(id) #\(i)", one, reads[i])
         }
+    }
+
+    /// The elements of an array that comes from Objective-C, taken from the NSArray that holds them. In the app's host
+    /// Swift's subscript checked each read of a packet against the other copy of its class and stopped the run ("Expected
+    /// OCTGroupModerationEntryRead but found OCTGroupModerationEntryRead", 25.12.2026; ModerationClasses); an array made
+    /// here is not checked again.
+    private static func elements<T: AnyObject>(of array: [T]) -> [T] {
+        let raw = array as NSArray
+        return (0 ..< raw.count).map { unsafeBitCast(raw.object(at: $0) as AnyObject, to: T.self) }
     }
 
     private func assertEntryRead(_ id: String, _ expect: [String: Any], _ read: OCTGroupModerationEntryRead) throws {

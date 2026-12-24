@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -205,7 +206,7 @@ public class GroupJoinExitCostTest
      * A private group with {@code online} members listed by toxcore and {@code offline} rows this device keeps, seen
      * within 30 days, as the app has them once it read the listed peers into the database.
      */
-    private static void syntheticGroup(final Counted db, final int online, final int offline)
+    static void syntheticGroup(final Counted db, final int online, final int offline)
     {
         TrifaToxService.orma = db;
         final int n = GROUPS.incrementAndGet();
@@ -237,7 +238,7 @@ public class GroupJoinExitCostTest
         AirGroupPanel.read(group);
     }
 
-    private static void start(final Counted db)
+    static void start(final Counted db)
     {
         Tox.COUNTED = Thread.currentThread();
         Tox.CALLS.set(0);
@@ -247,7 +248,7 @@ public class GroupJoinExitCostTest
     }
 
     /** The calls into toxcore and the queries of the step, by name. */
-    private static Map<String, Long> calls(final Counted db)
+    static Map<String, Long> calls(final Counted db)
     {
         final Map<String, Long> all = new TreeMap<>();
         for (final Map.Entry<String, AtomicLong> e : Tox.BY_NAME.entrySet())
@@ -488,6 +489,17 @@ public class GroupJoinExitCostTest
         private static volatile byte[] chatId = new byte[32];
         private static final Map<Long, String> LISTED = new ConcurrentHashMap<>();
         private static final Map<Long, String> NAMES = new ConcurrentHashMap<>();
+        /**
+         * Peers toxcore has but does not list yet, not confirmed (their handshake done, their info not come): found by
+         * key (tox_group_peer_by_public_key), with no name and the role toxcore gives every peer it adds (GR_USER),
+         * and left out of tox_group_get_peerlist and tox_group_peer_count.
+         */
+        private static final Map<Long, String> UNCONFIRMED = new ConcurrentHashMap<>();
+        /**
+         * Peers toxcore drops now, marked for deletion at its next iteration: its list still has them, while its lookup
+         * by key (tox_group_peer_by_public_key) passes over them.
+         */
+        private static final Set<Long> DROPPING = ConcurrentHashMap.newKeySet();
         private static final String SELF_KEY = String.format(Locale.ROOT, "%064X", 0x0EL);
 
         static void reset(final long groupNumber, final byte[] id)
@@ -497,6 +509,8 @@ public class GroupJoinExitCostTest
             chatId = id.clone();
             LISTED.clear();
             NAMES.clear();
+            UNCONFIRMED.clear();
+            DROPPING.clear();
             CALLS.set(0);
             BY_NAME.clear();
         }
@@ -511,6 +525,18 @@ public class GroupJoinExitCostTest
         {
             LISTED.remove(peer);
             NAMES.remove(peer);
+        }
+
+        /** The listed peer {@code peer}, dropped now: still in toxcore's list, no longer found by its key. */
+        static void dropping(final long peer)
+        {
+            DROPPING.add(peer);
+        }
+
+        /** A peer of {@code publicKey} toxcore has but does not list: not confirmed yet. */
+        static void unconfirmed(final long peer, final String publicKey)
+        {
+            UNCONFIRMED.put(peer, publicKey);
         }
 
         private static void count(final String name)
@@ -590,7 +616,7 @@ public class GroupJoinExitCostTest
         protected static int tox_group_peer_get_role(final long group_number, final long peer_id)
         {
             count("tox_group_peer_get_role");
-            return (group_number == group && LISTED.containsKey(peer_id)) ? 2 : -1;
+            return (group_number == group && (LISTED.containsKey(peer_id) || UNCONFIRMED.containsKey(peer_id))) ? 2 : -1;
         }
 
         @Implementation
@@ -723,7 +749,7 @@ public class GroupJoinExitCostTest
         protected static String tox_group_peer_get_public_key(final long group_number, final long peer_id)
         {
             count("tox_group_peer_get_public_key");
-            if (group_number != group) { return null; } return peer_id == 0L ? SELF_KEY : LISTED.get(peer_id);
+            if (group_number != group) { return null; } return peer_id == 0L ? SELF_KEY : LISTED.containsKey(peer_id) ? LISTED.get(peer_id) : UNCONFIRMED.get(peer_id);
         }
 
         @Implementation
@@ -737,14 +763,15 @@ public class GroupJoinExitCostTest
         protected static long tox_group_peer_by_public_key(final long group_number, final String peer_public_key_string)
         {
             count("tox_group_peer_by_public_key");
-            if (group_number != group || peer_public_key_string == null) { return -1L; } for (final Map.Entry<Long, String> e : LISTED.entrySet()) { if (peer_public_key_string.equalsIgnoreCase(e.getValue())) { return e.getKey(); } } return -1L;
+            if (group_number != group || peer_public_key_string == null) { return -1L; } for (final Map.Entry<Long, String> e : LISTED.entrySet()) { if (!DROPPING.contains(e.getKey()) && peer_public_key_string.equalsIgnoreCase(e.getValue())) { return e.getKey(); } } for (final Map.Entry<Long, String> e : UNCONFIRMED.entrySet()) { if (peer_public_key_string.equalsIgnoreCase(e.getValue())) { return e.getKey(); } } return -1L;
         }
 
         @Implementation
         protected static String tox_group_peer_get_name(final long group_number, final long peer_id)
         {
             count("tox_group_peer_get_name");
-            return group_number == group ? NAMES.get(peer_id) : null;
+            // A peer not confirmed has no name yet: its name comes with its info, which confirms it.
+            return group_number != group ? null : UNCONFIRMED.containsKey(peer_id) ? "" : NAMES.get(peer_id);
         }
 
         @Implementation

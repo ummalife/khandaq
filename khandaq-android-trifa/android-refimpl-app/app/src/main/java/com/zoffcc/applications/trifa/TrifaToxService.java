@@ -1038,6 +1038,8 @@ public class TrifaToxService extends Service
                 NgcHistoryServeLedger.reset();
                 // KHANDAQ (tester 21.11, 8257): the groups' own names are read again, from this profile's database.
                 HelperGroup.forget_group_own_names_read();
+                // KHANDAQ (task 48, PWR-03): and the first sighting of each member asks for their files at once.
+                HelperGroup.forget_all_group_peer_files_asked();
                 // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in its groups.
                 HelperMessageDelete.forgetGroupDeletesRead();
                 // KHANDAQ (inbox #10, 27.11): and what was deleted in its chats that replies quote.

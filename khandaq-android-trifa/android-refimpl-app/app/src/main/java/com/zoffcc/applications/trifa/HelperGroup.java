@@ -840,13 +840,28 @@ public class HelperGroup
     /**
      * KHANDAQ (docs/NAMES.md §5.4): the name toxcore has for this member now, as it arrived, for the peer table;
      * null when toxcore has none (or only a label of the key). Shown only through {@link #clean_group_peer_name}.
+     *
+     * <p>KHANDAQ (task 48, PWR-03): {@code peer_id_hint} is toxcore's number of the peer when the caller has it,
+     * {@link #GROUP_PEER_NOT_LISTED} when it read toxcore's list and the key is not there (toxcore is not asked), else
+     * below 0: the peer is looked up by key (group_peer_number_by_key), one call into toxcore. A walk over the list
+     * (get_group_peernum_from_peer_pubkey) took the key of every peer up to it, of all for one it does not list; each
+     * text walked it so for the name its notification and its band give. The lookup by key also finds a peer toxcore
+     * does not list yet, one not confirmed (its handshake done, its info not come; tox_group_get_peerlist and
+     * tox_group_peer_count leave it out). That is safe for a name: such a peer has no name in toxcore, since its name
+     * comes with its info, which confirms it (handle_gc_peer_info_response), and a change of name from a peer not
+     * confirmed is dropped; so the name falls back to the records as when the walk did not find it. A peer toxcore
+     * drops now (deleted at its next iteration) the list still has and the lookup by key does not: its name comes from
+     * the records too. The number found so is taken for nothing but the name: for a peer in the group, see
+     * group_peer_number_listed.
      */
     @Nullable
     static String tox_group_peer_get_raw_name(final String group_identifier, final String group_peer_pubkey,
                                               final long peer_id_hint)
     {
-        if (group_identifier == null || group_peer_pubkey == null || group_peer_pubkey.trim().isEmpty())
+        if (group_identifier == null || group_peer_pubkey == null || group_peer_pubkey.trim().isEmpty()
+            || peer_id_hint == GROUP_PEER_NOT_LISTED)
         {
+            // KHANDAQ (task 48, PWR-03): nor for a key the caller found not listed in toxcore.
             return null;
         }
         try
@@ -855,7 +870,7 @@ public class HelperGroup
             long peer_num = peer_id_hint;
             if (peer_num < 0)
             {
-                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, group_peer_pubkey);
+                peer_num = group_peer_number_by_key(group_num, group_peer_pubkey);
             }
             if (group_num >= 0 && peer_num >= 0)
             {
@@ -882,13 +897,19 @@ public class HelperGroup
             return HelperFriend.resolve_name_for_pubkey(group_peer_pubkey, default_name);
         }
 
+        // KHANDAQ (task 48, PWR-03): a caller that read toxcore's list and found no peer of the key asks toxcore nothing.
+        if (peer_id_hint == GROUP_PEER_NOT_LISTED)
+        {
+            return group_peer_name_from_records(group_identifier, group_peer_pubkey);
+        }
         try
         {
             long group_num = tox_group_by_groupid__wrapper(group_identifier);
             long peer_num = peer_id_hint;
             if (peer_num < 0)
             {
-                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, group_peer_pubkey);
+                // KHANDAQ (task 48, PWR-03): by key, not by a walk over the list (tox_group_peer_get_raw_name).
+                peer_num = group_peer_number_by_key(group_num, group_peer_pubkey);
             }
             if (group_num >= 0 && peer_num >= 0)
             {
@@ -1002,6 +1023,41 @@ public class HelperGroup
         {
             return -2;
         }
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): toxcore's number of the peer of this key among the peers it lists in the group (the
+     * confirmed ones, which tox_group_peer_count counts), -2 when it lists none of this key; as
+     * get_group_peernum_from_peer_pubkey answers, by a lookup by key and one read of the list, not the key of every
+     * peer before it. For a caller that takes the number for a peer in the group: toxcore's lookup by key alone also
+     * finds a peer not confirmed yet. A peer toxcore drops now (deleted at its next iteration) the list still has and
+     * the lookup by key does not: it is not one listed here.
+     */
+    static long group_peer_number_listed(final long group_num, @Nullable final String peer_pubkey)
+    {
+        final long peer_num = group_peer_number_by_key(group_num, peer_pubkey);
+        if (peer_num < 0)
+        {
+            return GROUP_PEER_NOT_LISTED;
+        }
+        try
+        {
+            final long[] listed = tox_group_get_peerlist(group_num);
+            if (listed != null)
+            {
+                for (final long listed_num : listed)
+                {
+                    if (listed_num == peer_num)
+                    {
+                        return peer_num;
+                    }
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return GROUP_PEER_NOT_LISTED;
     }
 
     /*
@@ -1199,6 +1255,8 @@ public class HelperGroup
         GroupInviteMembers.forgetGroup(group_identifier);
         // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
         OnlineAsks.groupGone(group_identifier);
+        // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
+        forget_group_peer_files_asked_in_group(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -1844,17 +1902,54 @@ public class HelperGroup
                             + " conn=" + humanize_tox_connection(conn) + " reason=" + reason);
                 }
             }
-            HelperGeneric.logI(TAG, "group_peer_mesh:summary gn=" + group_num + " id="
-                    + group_identifier_short(group_identifier, false) + " reason=" + reason
-                    + " group_conn=" + snap.groupConn
-                    + " tox_peers=" + tox_group_peer_count(group_num) + " listed=" + snap.listed
-                    + " fanout=" + snap.fanout + " direct=" + snap.direct + " relay=" + snap.relay
-                    + " none=" + snap.none
-                    + (snap.isDeliveryDegraded() ? " DEGRADED" : ""));
+            HelperGeneric.logI(TAG, group_mesh_summary_line(group_num, group_identifier, reason, snap));
         }
         catch (Exception e)
         {
             Log.w(TAG, "log_group_peer_mesh_diagnostics:EE:" + e.getMessage());
+        }
+    }
+
+    /** The summary line of the mesh of a group (scripts/live-qa-*.sh read it). */
+    private static String group_mesh_summary_line(final long group_num, final String group_identifier,
+                                                  final String reason, final GroupMeshSnapshot snap)
+    {
+        return "group_peer_mesh:summary gn=" + group_num + " id="
+               + group_identifier_short(group_identifier, false) + " reason=" + reason
+               + " group_conn=" + snap.groupConn
+               + " tox_peers=" + tox_group_peer_count(group_num) + " listed=" + snap.listed
+               + " fanout=" + snap.fanout + " direct=" + snap.direct + " relay=" + snap.relay
+               + " none=" + snap.none
+               + (snap.isDeliveryDegraded() ? " DEGRADED" : "");
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): the summary line of the mesh after a text that came while no chat of its group was
+     * open, as log_group_peer_mesh_diagnostics writes it, from the snapshot its texts take
+     * (on_group_message_received_from_peer). The text walked toxcore's whole list twice more for its log, with a line
+     * per member: about 1 000 calls into toxcore with 500 online. The lines per member come as before with the
+     * maintenance's log every 15 s (maybe_log_group_mesh_periodic), our own join, a send and a lost connection.
+     */
+    static void log_group_mesh_summary_of_text(final long group_num, final String group_identifier)
+    {
+        if (group_num < 0 || TextUtils.isEmpty(group_identifier))
+        {
+            return;
+        }
+        try
+        {
+            final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+            GroupMeshSnapshot snap = group_mesh_snapshot_cache.get(key);
+            if (snap == null)
+            {
+                snap = compute_group_mesh_snapshot(group_num);
+                group_mesh_snapshot_cache.put(key, snap);
+            }
+            HelperGeneric.logI(TAG, group_mesh_summary_line(group_num, group_identifier, "msg_recv", snap));
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "log_group_mesh_summary_of_text:EE:" + e.getMessage());
         }
     }
 
@@ -2619,14 +2714,47 @@ public class HelperGroup
         return group_id.toLowerCase(Locale.ENGLISH) + "|" + pubkey.toLowerCase(Locale.ENGLISH);
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-03): how long a member's sightings while it is online (its texts, the reads of the list of
+     * members) do not ask for its files again (touch_group_peer_online_again), on the clock that goes on while the
+     * phone sleeps. Each of them read every file of the member and asked for those not here, through the 15 s of each
+     * file (schedule_auto_retry_group_file_download): a member who writes much cost a read of all its files at each
+     * text. A join asks at once all the same, and a member who left and comes back is asked at once by its first
+     * sighting.
+     */
+    static final long GROUP_PEER_FILES_ASK_WINDOW_MS = 15_000L;
+    /** The members whose 15 s this keeps, at most; past them, those that ended go, else all, and are asked again. */
+    static final int GROUP_PEER_FILES_ASK_WINDOW_MAX = 4096;
+    /** When each member's files were last asked for, by group_peer_seen_key: SystemClock.elapsedRealtime(). */
+    private static final ConcurrentHashMap<String, Long> group_peer_files_asked_ms = new ConcurrentHashMap<>();
+
+    /** A member seen online as it joins the group: its files are asked for at once. */
     static void touch_group_peer_online(final String group_id, final String pubkey)
+    {
+        touch_group_peer_online(group_id, pubkey, false);
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): a member seen online again while it is in the group (its text, a read of the list of
+     * members): its files are asked for once in GROUP_PEER_FILES_ASK_WINDOW_MS of the last time they were.
+     */
+    static void touch_group_peer_online_again(final String group_id, final String pubkey)
+    {
+        touch_group_peer_online(group_id, pubkey, true);
+    }
+
+    private static void touch_group_peer_online(final String group_id, final String pubkey, final boolean again)
     {
         if ((group_id == null) || (pubkey == null))
         {
             return;
         }
-        group_peer_last_online_ms.put(group_peer_seen_key(group_id, pubkey), System.currentTimeMillis());
-        retry_pending_incoming_group_files_for_peer(group_id, pubkey);
+        final String seen_key = group_peer_seen_key(group_id, pubkey);
+        group_peer_last_online_ms.put(seen_key, System.currentTimeMillis());
+        if (group_peer_files_ask_due(seen_key, again, SystemClock.elapsedRealtime()))
+        {
+            retry_pending_incoming_group_files_for_peer(group_id, pubkey);
+        }
         // KHANDAQ (#247): outgoing needed the same trigger and did not have it. A peer coming back
         // only ever revived INCOMING transfers; the outgoing sweep hung off on_group_connected, so a
         // file queued while the group was already connected but the peer absent was never
@@ -2648,6 +2776,58 @@ public class HelperGroup
     private static final ConcurrentHashMap<String, Long> group_last_outgoing_file_sweep_ms =
             new ConcurrentHashMap<>();
 
+    /**
+     * KHANDAQ (task 48, PWR-03): whether a sighting of the member of {@code seen_key} asks for its files now, at
+     * {@code now_ms} (SystemClock.elapsedRealtime()): a join always, a sighting {@code again} once in
+     * GROUP_PEER_FILES_ASK_WINDOW_MS. The member's 15 s start again when it does.
+     */
+    static boolean group_peer_files_ask_due(final String seen_key, final boolean again, final long now_ms)
+    {
+        final Long asked = group_peer_files_asked_ms.get(seen_key);
+        if (again && (asked != null) && (now_ms - asked < GROUP_PEER_FILES_ASK_WINDOW_MS))
+        {
+            return false;
+        }
+        if ((asked == null) && (group_peer_files_asked_ms.size() >= GROUP_PEER_FILES_ASK_WINDOW_MAX))
+        {
+            group_peer_files_asked_ms.values().removeIf(at -> now_ms - at >= GROUP_PEER_FILES_ASK_WINDOW_MS);
+            if (group_peer_files_asked_ms.size() >= GROUP_PEER_FILES_ASK_WINDOW_MAX)
+            {
+                group_peer_files_asked_ms.clear();
+            }
+        }
+        group_peer_files_asked_ms.put(seen_key, now_ms);
+        return true;
+    }
+
+    /** KHANDAQ (task 48, PWR-03): a member that went: its next sighting asks for its files at once. */
+    static void forget_group_peer_files_asked(final String group_identifier, final String pubkey)
+    {
+        if ((group_identifier != null) && (pubkey != null))
+        {
+            group_peer_files_asked_ms.remove(group_peer_seen_key(group_identifier, pubkey));
+        }
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): a group that we left, deleted or joined again: the next sighting of each of its
+     * members asks for their files at once.
+     */
+    static void forget_group_peer_files_asked_in_group(final String group_identifier)
+    {
+        if (group_identifier != null)
+        {
+            final String of_group = group_identifier.toLowerCase(Locale.ENGLISH) + "|";
+            group_peer_files_asked_ms.keySet().removeIf(key -> key.startsWith(of_group));
+        }
+    }
+
+    /** KHANDAQ (task 48, PWR-03): a new session, after a profile switch or a restart of the service in this process. */
+    static void forget_all_group_peer_files_asked()
+    {
+        group_peer_files_asked_ms.clear();
+    }
+
     // KHANDAQ (QA live, F11): the key comes in from the exit callback (take_exiting_group_peer_pubkey). Looked up
     // here by peer id it was always empty, toxcore having dropped the peer already, so a last sighting was never kept.
     static void record_group_peer_last_seen_on_exit(final String group_identifier, final String pubkey)
@@ -2660,6 +2840,8 @@ public class HelperGroup
             }
             final long now = System.currentTimeMillis();
             touch_group_peer_online(group_identifier, pubkey);
+            // KHANDAQ (task 48, PWR-03): it went; when it comes back, its first sighting asks for its files.
+            forget_group_peer_files_asked(group_identifier, pubkey);
             orma.updateGroupPeerDB().group_identifierEq(group_identifier.toLowerCase()).
                     tox_group_peer_pubkeyEq(pubkey).
                     last_update_timestamp(now).
@@ -2906,11 +3088,13 @@ public class HelperGroup
 
         try
         {
+            // KHANDAQ (task 48, PWR-03): through the index of the member's key (GroupMessage.tox_group_peer_pubkeyEq and
+            // the terms beside it), not every file of every group.
             final List<GroupMessage> pending = orma.selectFromGroupMessage().
-                    group_identifierEq(groupId.toLowerCase(Locale.ROOT)).
+                    group_identifierWithKeyEq(groupId.toLowerCase(Locale.ROOT)).
                     tox_group_peer_pubkeyEq(peerPubkey).
-                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                    directionEq(0).
+                    TRIFA_MESSAGE_TYPEWithKeyEq(TRIFA_MSG_FILE.value).
+                    directionWithKeyEq(0).
                     toList();
 
             for (GroupMessage gm : pending)
@@ -3627,7 +3811,8 @@ public class HelperGroup
                             // grace-derived value, or item.online would latch on permanently.
                             if (live_online)
                             {
-                                touch_group_peer_online(group_identifier, pubkey);
+                                // KHANDAQ (task 48, PWR-03): its files once in 15 s (touch_group_peer_online_again).
+                                touch_group_peer_online_again(group_identifier, pubkey);
                             }
                             ensure_group_peer_recorded(group_identifier, group_num, pubkey, raw_name, peer);
                             members.add(item);
@@ -4528,7 +4713,11 @@ public class HelperGroup
 
     /** For {@link #ensure_group_peer_recorded}: the caller has no peer number; toxcore's list is looked through. */
     static final long GROUP_PEER_NUMBER_UNKNOWN = -1L;
-    /** For {@link #ensure_group_peer_recorded}: the caller read toxcore's whole list and the key is not in it. */
+    /**
+     * For {@link #ensure_group_peer_recorded}: the caller read toxcore's whole list and the key is not in it. KHANDAQ
+     * (task 48, PWR-03): as the hint of tox_group_peer_get_raw_name and tox_group_peer_get_name__wrapper, toxcore is
+     * not asked for the name: the names of the records.
+     */
     static final long GROUP_PEER_NOT_LISTED = -2L;
 
     static void ensure_group_peer_recorded(final String group_identifier, final long group_number,
@@ -4717,7 +4906,8 @@ public class HelperGroup
                             GroupPeerKeys.remember(group_identifier, peer, pubkey);
                             final String key = pubkey.toLowerCase(Locale.ENGLISH);
                             live_pubkeys.add(key);
-                            touch_group_peer_online(group_identifier, pubkey);
+                            // KHANDAQ (task 48, PWR-03): its files once in 15 s (touch_group_peer_online_again).
+                            touch_group_peer_online_again(group_identifier, pubkey);
                             int role = tox_group_peer_get_role(group_number, peer);
                             if (role < 0)
                             {
@@ -5698,6 +5888,8 @@ public class HelperGroup
         GroupInviteMembers.forgetGroup(group_identifier);
         // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
         OnlineAsks.groupGone(group_identifier);
+        // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
+        forget_group_peer_files_asked_in_group(group_identifier);
         // KHANDAQ (tester 21.11, 8257): deleted for good, the group's own name goes with it.
         set_group_own_name(group_identifier, null);
         // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in it.
@@ -5992,6 +6184,9 @@ public class HelperGroup
                                      final long peerid, final String group_peer_pubkey, int aTox_Group_Role)
     {
         record_group_peer_on_join(group_number, group_identifier, peerid, group_peer_pubkey, aTox_Group_Role);
+        // KHANDAQ (task 48, PWR-03): we are in the group again: the members there before us are asked for their files
+        // at once by the read of the list below.
+        forget_group_peer_files_asked_in_group(group_identifier);
         sync_group_peers_from_tox_to_db(group_number);
         log_group_peer_mesh_diagnostics(group_number, group_identifier, "self_join pid=" + peerid);
     }
@@ -7179,7 +7374,9 @@ public class HelperGroup
 
         try
         {
-            m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1L);
+            // KHANDAQ (task 48, PWR-03): of the peer toxcore names as the sender of the text, whose key it is: the key was
+            // looked up in toxcore's list again, about half of it per text.
+            m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, peer_id);
         }
         catch (Exception e)
         {
@@ -7277,7 +7474,7 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "group_message_cb:recv gn=" + group_number + " peer=" + peer_id + " gid="
                     + group_identifier_short(group_id, false) + " new_msg_id=" + new_msg_id
                     + " text_len=" + (message_ != null ? message_.length() : 0));
-            log_group_peer_mesh_diagnostics(group_number, group_id, "msg_recv");
+            log_group_mesh_summary_of_text(group_number, group_id);
         }
 
         ensure_group_peer_recorded(group_id, group_number, peer_pubkey, m.tox_group_peername);
@@ -7478,8 +7675,10 @@ public class HelperGroup
         }
         try
         {
+            // KHANDAQ (task 48, PWR-03): through the index of private messages (GroupMessage.group_identifierWithPrivateEq),
+            // not every row of the group, at each row of the history.
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
+                    group_identifierWithPrivateEq(group_identifier.toLowerCase(Locale.ROOT)).
                     private_messageEq(1).
                     textEq(message_text).
                     toList();
@@ -7938,8 +8137,9 @@ public class HelperGroup
         m.tox_group_peer_role = -1;
         try
         {
-            int peer_role_get = tox_group_peer_get_role(tox_group_by_groupid__wrapper(group_identifier),
-                                                        get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey));
+            // KHANDAQ (task 48, PWR-03): of the author among the peers toxcore lists (group_peer_number_listed), not by
+            // a walk over the list; none for an author it does not list, as before.
+            int peer_role_get = tox_group_peer_get_role(group_num_, group_peer_number_listed(group_num_, peer_pubkey));
             if (peer_role_get >= 0)
             {
                 m.tox_group_peer_role = peer_role_get;
@@ -9727,13 +9927,131 @@ public class HelperGroup
         return find_group_message_by_msg_id_hash(groupId, msgIdHash) != null;
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-03): the letters of a file's id whose cases {@link #find_group_message_by_msg_id_hash}
+     * reads apart, at most: a range of the index of the ids for each case, 16 at most.
+     */
+    static final int MSG_ID_HASH_CASED_LETTERS = 4;
+
+    /**
+     * A row of the group whose file has this id, ignoring case; of two, the one stored first. KHANDAQ (task 48,
+     * PWR-03): it read every row of the group to compare their ids (index_group_identifier_on_GroupMessage), at each
+     * BEGIN of a file, at its end, for each file a member who came back is a source of. An id of hex digits is read in
+     * the index of the ids now: a stored id equal to it ignoring case begins with one of the cases of its first
+     * characters, up to its fourth letter and the digits after it (a hex digit equals, ignoring case, only the same
+     * digit in either case), so each case is a range of the index, and the rows of the ranges are compared as before.
+     * An id of anything else is looked up as before, through the whole group.
+     */
     static GroupMessage find_group_message_by_msg_id_hash(final String groupId, final String msgIdHash)
     {
         if ((groupId == null) || (msgIdHash == null) || msgIdHash.isEmpty())
         {
             return null;
         }
+        if (!is_hex_text(msgIdHash))
+        {
+            return find_group_message_by_msg_id_hash_in_group(groupId, msgIdHash);
+        }
 
+        try
+        {
+            GroupMessage found = null;
+            for (final String beginning : msg_id_hash_cased_beginnings(msgIdHash))
+            {
+                final List<GroupMessage> list = orma.selectFromGroupMessage().
+                        group_identifierWithHashEq(groupId.toLowerCase(Locale.ROOT)).
+                        msg_id_hashGe(beginning).
+                        msg_id_hashLt(text_after_beginning(beginning)).
+                        toList();
+                if (list == null)
+                {
+                    continue;
+                }
+                for (final GroupMessage gm : list)
+                {
+                    if ((gm.msg_id_hash != null) && msgIdHash.equalsIgnoreCase(gm.msg_id_hash)
+                        && ((found == null) || (gm.id < found.id)))
+                    {
+                        found = gm;
+                    }
+                }
+            }
+            return found;
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        return null;
+    }
+
+    /** Whether {@code text} has hex digits only, of either case. */
+    private static boolean is_hex_text(final String text)
+    {
+        for (int i = 0; i < text.length(); i++)
+        {
+            final char c = text.charAt(i);
+            if (!(((c >= '0') && (c <= '9')) || ((c >= 'a') && (c <= 'f')) || ((c >= 'A') && (c <= 'F'))))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The first characters of a hex id up to its {@link #MSG_ID_HASH_CASED_LETTERS}th letter and the digits after it,
+     * in each case of their letters.
+     */
+    static List<String> msg_id_hash_cased_beginnings(final String hex)
+    {
+        int end = 0;
+        int letters = 0;
+        while (end < hex.length())
+        {
+            if (hex.charAt(end) > '9')
+            {
+                if (letters == MSG_ID_HASH_CASED_LETTERS)
+                {
+                    break;
+                }
+                letters++;
+            }
+            end++;
+        }
+        final char[] lower = hex.substring(0, end).toLowerCase(Locale.ROOT).toCharArray();
+        final List<String> beginnings = new ArrayList<>(1 << letters);
+        for (int cases = 0; cases < (1 << letters); cases++)
+        {
+            final char[] beginning = lower.clone();
+            int letter = 0;
+            for (int i = 0; i < beginning.length; i++)
+            {
+                if (beginning[i] > '9')
+                {
+                    if ((cases & (1 << letter)) != 0)
+                    {
+                        beginning[i] = (char) (beginning[i] - ('a' - 'A'));
+                    }
+                    letter++;
+                }
+            }
+            beginnings.add(new String(beginning));
+        }
+        return beginnings;
+    }
+
+    /** The first text past every text that begins with {@code beginning}: its last character one higher. */
+    private static String text_after_beginning(final String beginning)
+    {
+        final int last = beginning.length() - 1;
+        return beginning.substring(0, last) + (char) (beginning.charAt(last) + 1);
+    }
+
+    /** {@link #find_group_message_by_msg_id_hash} as it was: every row of the group, compared ignoring case. */
+    private static GroupMessage find_group_message_by_msg_id_hash_in_group(final String groupId,
+                                                                           final String msgIdHash)
+    {
         try
         {
             final List<GroupMessage> list = orma.selectFromGroupMessage().
@@ -12526,7 +12844,8 @@ public class HelperGroup
     {
         if (!TextUtils.isEmpty(peer_pubkey))
         {
-            touch_group_peer_online(group_identifier, peer_pubkey);
+            // KHANDAQ (task 48, PWR-03): its files once in 15 s of its texts (touch_group_peer_online_again).
+            touch_group_peer_online_again(group_identifier, peer_pubkey);
             // KHANDAQ (inbox #105): a text of a member that is out of the group, public or private: it is in it again.
             if (end_group_departure(group_identifier, peer_pubkey, departed -> departed.liveText(
                     peer_pubkey, System.currentTimeMillis())))
@@ -12538,15 +12857,28 @@ public class HelperGroup
         }
         if (group_number >= 0)
         {
-            final GroupMeshSnapshot snap = compute_group_mesh_snapshot(group_number);
-            snap.groupConn = tox_group_is_connected(group_number);
-            group_mesh_snapshot_cache.put(group_identifier.toLowerCase(Locale.ENGLISH), snap);
+            // KHANDAQ (task 48, PWR-03): toxcore's whole list, read for the snapshot at each text, is read once in
+            // GROUP_MAINTENANCE_INTERVAL_MS (1 s) by a group's texts; the texts between use the snapshot taken.
+            final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+            final long now_ms = SystemClock.elapsedRealtime();
+            final Long taken_ms = group_mesh_snapshot_of_text_ms.get(key);
+            GroupMeshSnapshot snap = group_mesh_snapshot_cache.get(key);
+            if ((snap == null) || (taken_ms == null) || (now_ms - taken_ms >= GROUP_MAINTENANCE_INTERVAL_MS))
+            {
+                snap = compute_group_mesh_snapshot(group_number);
+                snap.groupConn = tox_group_is_connected(group_number);
+                group_mesh_snapshot_cache.put(key, snap);
+                group_mesh_snapshot_of_text_ms.put(key, now_ms);
+            }
             if (!snap.isDeliveryDegraded())
             {
-                group_mesh_degraded_since_ms.remove(group_identifier.toLowerCase(Locale.ENGLISH));
+                group_mesh_degraded_since_ms.remove(key);
             }
         }
     }
+
+    /** KHANDAQ (task 48, PWR-03): when a text of each group last took its snapshot, SystemClock.elapsedRealtime(). */
+    private static final ConcurrentHashMap<String, Long> group_mesh_snapshot_of_text_ms = new ConcurrentHashMap<>();
 
     private static volatile long last_nudge_bootstrap_ms = 0L;
     // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): 20 s with ±30 % jitter, drawn again after each nudge.
@@ -14961,8 +15293,9 @@ public class HelperGroup
                     check_group_message_sequence_gap(group_number, message_seq_number);
                 }
 
-                long sender_peer_num = HelperGroup.get_group_peernum_from_peer_pubkey(group_identifier,
-                                                                                      original_sender_peerpubkey);
+                // KHANDAQ (task 48, PWR-03): among the peers toxcore lists (group_peer_number_listed), as the walk over
+                // the list found it: the number is taken for an author in the group (recorded, sent the receipt).
+                long sender_peer_num = HelperGroup.group_peer_number_listed(group_number, original_sender_peerpubkey);
 
                 GroupMessage gm = get_last_group_message_in_this_group_within_n_seconds_from_sender_pubkey(
                         group_identifier, original_sender_peerpubkey, (timestamp * 1000),

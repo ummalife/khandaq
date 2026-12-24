@@ -160,6 +160,7 @@ public class GroupFileSenderAwayTest
         TRIFAGlobals.global_self_connection_status = appSelfConnection;
         TrifaToxService.orma = null;
         Tox.reset(null);
+        HelperGroup.forget_all_group_peer_files_asked();
     }
 
     @Test
@@ -285,6 +286,69 @@ public class GroupFileSenderAwayTest
         assertAsksForTheRest();
         assertEquals(ROUND_MS, armedDelay());
         assertEquals(ChatTransferProgressHelper.Phase.TRANSFERRING, snapshot().phase);
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): a member's texts ask for their files again once in 15 s (touch_group_peer_online);
+     * their join within the 15 s asks at once all the same.
+     */
+    @Test
+    public void a_join_of_its_sender_within_15_s_of_their_text_asks_at_once() throws Exception
+    {
+        spendRequests();
+        textOfItsSenderBeforeItCame();
+        round(Duration.ZERO);
+        assertTrue(waits());
+
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.touch_group_peer_online(GROUP, Tox.SENDER_KEY));
+        assertFalse(waits());
+        assertAsksForTheRest();
+        assertEquals(ROUND_MS, armedDelay());
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): its sender left and came back within the 15 s of their text: their first text asks
+     * at once for all it misses. Their exit leaves nothing of the 15 s for their return.
+     */
+    @Test
+    public void its_sender_who_left_and_came_back_within_15_s_of_their_text_asks_at_once_by_their_next_text()
+            throws Exception
+    {
+        spendRequests();
+        textOfItsSenderBeforeItCame();
+        // They left (the exit callback): it waits for them.
+        HelperGroup.record_group_peer_last_seen_on_exit(GROUP, Tox.SENDER_KEY);
+        round(Duration.ZERO);
+        assertTrue(waits());
+
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.on_group_message_received_from_peer(GROUP, Tox.NUMBER, Tox.SENDER_KEY));
+        assertFalse(waits());
+        assertAsksForTheRest();
+        assertEquals(ROUND_MS, armedDelay());
+    }
+
+    /**
+     * KHANDAQ (task 48, PWR-03): our own join of the group again within the 15 s of its sender's text, toxcore numbering
+     * its peers anew: the read of its list that follows (HelperGroup.add_group_peer_to_db) asks at once for all it
+     * misses, of its sender at their new number. What the 15 s of their text kept is forgotten with the join.
+     */
+    @Test
+    public void our_own_join_again_within_15_s_of_their_text_asks_at_once_of_them_at_their_new_number()
+            throws Exception
+    {
+        spendRequests();
+        textOfItsSenderBeforeItCame();
+        round(Duration.ZERO);
+        assertTrue(waits());
+
+        Tox.senderPeer = 9L;
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.add_group_peer_to_db(Tox.NUMBER, GROUP, Tox.SELF, Tox.SELF_KEY, 2));
+        assertFalse(waits());
+        assertAsksForTheRest();
+        assertEquals(ROUND_MS, armedDelay());
     }
 
     @Test
@@ -431,6 +495,36 @@ public class GroupFileSenderAwayTest
                                    "finalintbeginRes=send.begin();", "for(intidx=startChunk;idx<totalChunks;idx++)");
     }
 
+    /**
+     * A text of its sender, in the group, before their file came (toxcore's group message callback,
+     * on_group_message_received_from_peer): nothing of theirs is asked for. Then the file comes, and they are away.
+     */
+    private void textOfItsSenderBeforeItCame()
+    {
+        TrifaToxService.orma.deleteFromGroupMessage().idEq(file.id).execute();
+        Tox.senderIn = true;
+        onTheMainThread(() -> HelperGroup.on_group_message_received_from_peer(GROUP, Tox.NUMBER, Tox.SENDER_KEY));
+        assertTrue("asked for before it came: " + Tox.SENT.size(), Tox.SENT.isEmpty());
+        file.id = TrifaToxService.orma.insertIntoGroupMessage(file);
+        Tox.senderIn = false;
+    }
+
+    /** {@code step} with the app's handler on the main looper, and what it posted there run. */
+    private static void onTheMainThread(final Runnable step)
+    {
+        final Handler appHandler = MainActivity.main_handler_s;
+        MainActivity.main_handler_s = new Handler(Looper.getMainLooper());
+        try
+        {
+            step.run();
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        finally
+        {
+            MainActivity.main_handler_s = appHandler;
+        }
+    }
+
     // ---- the watchdog, round by round ----
 
     /**
@@ -491,7 +585,7 @@ public class GroupFileSenderAwayTest
         int packets = 0;
         for (final Tox.Sent sent : Tox.SENT)
         {
-            assertEquals("a request to another than its sender", Tox.SENDER_PEER, sent.peer);
+            assertEquals("a request to another than its sender", Tox.senderPeer, sent.peer);
             final byte[] p = sent.data;
             assertEquals(NgcGroupFileTransfer.PKT_FILE_REQUEST, p[7]);
             assertArrayEquals(HelperGeneric.hex_to_bytes(hash()), Arrays.copyOfRange(p, 8, 40));
@@ -640,6 +734,8 @@ public class GroupFileSenderAwayTest
         static final long NUMBER = 7L;
         static final long SELF = 0L;
         static final long SENDER_PEER = 3L;
+        /** The sender's number now: {@link #SENDER_PEER}, until toxcore numbers the peers anew (our own join again). */
+        static volatile long senderPeer = SENDER_PEER;
         static final String SELF_KEY = "5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F5E1F";
         static final String SENDER_KEY = "C0FFEE01C0FFEE01C0FFEE01C0FFEE01C0FFEE01C0FFEE01C0FFEE01C0FFEE01";
         static final List<Sent> SENT = new CopyOnWriteArrayList<>();
@@ -662,6 +758,7 @@ public class GroupFileSenderAwayTest
         {
             chatId = id;
             senderIn = false;
+            senderPeer = SENDER_PEER;
             SENT.clear();
         }
 
@@ -672,7 +769,7 @@ public class GroupFileSenderAwayTest
 
         private static boolean member(final long group_number, final long peer_id)
         {
-            return in(group_number) && (peer_id == SELF || (senderIn && peer_id == SENDER_PEER));
+            return in(group_number) && (peer_id == SELF || (senderIn && peer_id == senderPeer));
         }
 
         @Implementation
@@ -689,6 +786,18 @@ public class GroupFileSenderAwayTest
         }
 
         @Implementation
+        protected static int tox_group_get_chat_id(final long group_number, final ByteBuffer chat_id_buffer)
+        {
+            if (!in(group_number))
+            {
+                return -1;
+            }
+            chat_id_buffer.put(HelperGeneric.hex_to_bytes(chatId));
+            chat_id_buffer.rewind();
+            return 0;
+        }
+
+        @Implementation
         protected static long tox_group_peer_count(final long group_number)
         {
             return in(group_number) ? (senderIn ? 2L : 1L) : 0L;
@@ -701,7 +810,7 @@ public class GroupFileSenderAwayTest
             {
                 return null;
             }
-            return senderIn ? new long[]{SELF, SENDER_PEER} : new long[]{SELF};
+            return senderIn ? new long[]{SELF, senderPeer} : new long[]{SELF};
         }
 
         @Implementation
@@ -721,7 +830,7 @@ public class GroupFileSenderAwayTest
             {
                 return SELF;
             }
-            return (in(group_number) && senderIn && SENDER_KEY.equalsIgnoreCase(peer_public_key)) ? SENDER_PEER : -1L;
+            return (in(group_number) && senderIn && SENDER_KEY.equalsIgnoreCase(peer_public_key)) ? senderPeer : -1L;
         }
 
         @Implementation

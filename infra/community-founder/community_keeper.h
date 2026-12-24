@@ -6,13 +6,15 @@
  *   - it sends its state to a peer that joins (rule 24);
  *   - at a join of its own it asks the managers whose states differ (rule 25);
  *   - it answers asks (rule 27);
- *   - it removes a banned peer that joins (rule 28).
+ *   - it removes a banned peer that joins (rule 28);
+ *   - it makes the entries of its admins' /ban, /unban and /purge (rule 55): held and written at once, sent
+ *     to the group (rule 23), and a member banned removed while toxcore lists them (rule 8, step 3).
  *
  * The rules are those of community_moderation.h; this is when they run and what they act on. All it
  * asks of toxcore, of the clocks and of the data dir goes through Keeper_Ops, so community_keeper_test.c
  * runs it with no Tox instance and no network, on a world of its own. Single-threaded: the founder
  * calls it from toxcore's callbacks and from its main loop, one at a time. A removal is made only from
- * keeper_tick, in the main loop, never inside toxcore.
+ * the main loop, by keeper_tick or keeper_act, never inside toxcore.
  *
  * The log holds counts, reasons and 8-hex key tags only. What is passed over or dropped is logged at
  * most KEEPER_LOG_PER_HOUR times an hour; entries taken and members removed are always logged.
@@ -54,6 +56,10 @@ typedef struct {
     bool (*find)(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role);
     /* Lossless, to one peer (rule 22). */
     bool (*send_private)(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len);
+    /* Lossless, to the whole group (rule 22). */
+    bool (*send_group)(void *ctx, const uint8_t *data, size_t len);
+    /* Whether the group is connected on the founder (rule 3). */
+    bool (*connected)(void *ctx);
     bool (*kick)(void *ctx, uint32_t peer_id);
     /* Unix seconds, and a monotonic clock in ms. */
     uint64_t (*unix_now)(void *ctx);
@@ -93,7 +99,27 @@ typedef struct {
     unsigned asks;
     unsigned answers;
     unsigned removed;
+    unsigned made;          /* entries of the commands (rule 55) */
+    unsigned made_not_sent; /* of those, the ones that toxcore did not send to the group */
+    unsigned not_made;      /* commands that made no entry: not connected, the founder's key, or not kept */
+    unsigned banned_out;    /* members removed by a ban of a command */
 } Keeper_Counts;
+
+/* What a command's ban, unban or purge did (rule 55). */
+typedef enum {
+    KEEPER_ACT_DONE,
+    KEEPER_ACT_ALREADY,       /* a ban of a key banned here, an unban of a key that is not */
+    KEEPER_ACT_NOT_CONNECTED, /* rule 3 */
+    KEEPER_ACT_OWN_KEY,       /* rule 14: never about the founder's own key */
+    KEEPER_ACT_NOT_KEPT,      /* moderation.txt not read or not written, or rule 16 let the entry itself go */
+} Keeper_Act;
+
+typedef struct {
+    Keeper_Act act;
+    bool sent;    /* the entry went to the group (rule 23) */
+    bool listed;  /* a ban: toxcore listed the member */
+    bool removed; /* a ban: that member was removed (rule 8, step 3) */
+} Keeper_Act_Result;
 
 /* About 400 KB: keep it off the stack. */
 typedef struct {
@@ -613,6 +639,28 @@ static inline void keeper_tick(Keeper *k)
         k->due_count--;
         keeper_run_due(k, &d);
     }
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* the entries of the commands (rule 55)                                                           */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* A ban, an unban or a purge of key by a command, from the main loop. Nothing yet. */
+static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
+{
+    (void)k;
+    (void)kind;
+    (void)key;
+    memset(out, 0, sizeof *out);
+    out->act = KEEPER_ACT_NOT_KEPT;
+}
+
+/* The bans held, newest first as in rule 44; out holds MOD_LIMIT_REGISTERS. Nothing yet. */
+static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
+{
+    (void)k;
+    (void)out;
+    return 0;
 }
 
 /* The hour's counts in one line, then new counts and lines again. */

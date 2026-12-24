@@ -6684,6 +6684,35 @@ static NSString *_Nullable kqGroupRowEventKey(OCTMessageAbstract *message)
     return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex] ?: row;
 }
 
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the author the moderation asks of for a row of the group, as the
+// rows an entry takes name it: ours `selfKey`, a member's text the key it kept (kqGroupTextRowAuthorKey), a member's
+// file the key frozen at receipt. nil for a row that kept none.
+static NSString *_Nullable OCTGroupModerationAuthorOfRow(OCTMessageAbstract *message, NSString *_Nullable selfKey)
+{
+    if ([message isOutgoing]) {
+        return selfKey;
+    }
+    return message.messageFile ? message.messageFile.groupSenderPubkey : kqGroupTextRowAuthorKey(message);
+}
+
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): whether a row of the group goes by a way of history, by `serve`,
+// the entries held when the walk of the rows began (OCTGroupModerationServe); nil serves every row. At its time as the
+// chat shows it; a message private to the group and a line are not asked of.
+static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve,
+                                        OCTMessageAbstract *message,
+                                        NSString *_Nullable selfKey)
+{
+    OCTMessageFile *file = message.messageFile;
+    if (! serve || message.groupPrivateMessage || message.groupSystemMessage || (! file && ! message.messageText)) {
+        return YES;
+    }
+    return [serve servesAuthor:OCTGroupModerationAuthorOfRow(message, selfKey)
+                          what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                        anchor:file ? [OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]
+                                    : [OCTGroupModeration textAnchorOfId:(uint32_t)message.messageText.messageId]
+                        timeMs:(int64_t)(MAX(0.0, [message shownDateInterval]) * 1000.0)];
+}
+
 /// KHANDAQ (#48 packet copies): whether the group keeps a public text of this author under this message id that a
 /// record of the history adds nothing to: one that came live, one proved theirs (-isGroupMessageAttributable:inChat:,
 /// as the chat names it), or one they edited. The dedup by words misses it once an edit changed the words kept, and its
@@ -7963,6 +7992,11 @@ static NSString *_Nullable kqGroupRowEventKey(OCTMessageAbstract *message)
                           dateInterval:sentAt
                          windowSeconds:120.0]) {
         OCTLogInfo(@"NGC history text of ours deleted here skipped msgid=%u", messageId);
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 34 and 36): and one the group's moderation keeps out, ours too.
+    if ([self moderationKeepsOutHistoryInChat:chat author:authorPubkeyHex textId:messageId fileIdHex:nil dateInterval:sentAt]) {
         return OCTNgcGroupHistSyncOwnTextTaken;
     }
 
@@ -10785,6 +10819,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             return sent;
         }];
     };
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): asked again as each row and each record goes, by the entries
+    // held then: one taken during a serve stops what follows of its member.
+    server.servesItemBlock = ^BOOL (uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {
+        return [weakSelf moderationServesItem:item groupNumber:groupNumber];
+    };
+    server.servedRecordsBlock = ^NSArray<OCTGroupFileRecordFile *> *(uint32_t groupNumber, NSArray<OCTGroupFileRecordFile *> *files) {
+        return [weakSelf moderationServedRecordFiles:files groupNumber:groupNumber] ?: files;
+    };
     server.sendBlock = ^BOOL(NSString *chatIdHex, NSString *key, NSData *packet) {
         return [weakSelf sendMemberHistoryPacket:packet toPeerKey:key chatIdHex:chatIdHex];
     };
@@ -10925,10 +10967,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTNgcGroupHistSync *histSync = self.histSync;
     OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
     OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as the block below runs on the queue of the realm. A
+    // row it keeps out counts for nothing, as one deleted here; the server asks again as each row goes.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
 
     return [realmManager groupNewMemberHistoryRowsForGroupNumber:groupNumber
                                                            since:(NSTimeInterval)since
                                                   rowFromMessage:^id (OCTMessageAbstract *message) {
+        const BOOL served = OCTGroupModerationServesRow(moderation, message, selfKey);
         OCTNewMemberHistoryServeItem *item = [OCTNewMemberHistoryServeItem new];
         item.messageId = message.uniqueIdentifier ?: @"";
         // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member by when it said it was sent.
@@ -10950,6 +10996,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                    ? (messageText.groupSenderPubkey.length > 0 ? nil : selfKey)
                    : [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:message.groupSenderPeerId error:nil]);
             hasAuthor = author.length == 64 && bytes > 0;
+            item.textId = (uint32_t)messageText.messageId;
+            item.authorKey = OCTGroupModerationAuthorOfRow(message, selfKey).uppercaseString ?: @"";
         }
         else {
             OCTMessageFile *file = message.messageFile;
@@ -10975,12 +11023,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 // Counted at its most: the preview is made when its turn comes.
                 preview = (int64_t)kOCTNewMemberHistoryPreviewMax;
             }
-            item.recordFile = [self recordFileOfMessage:message
-                                            groupNumber:groupNumber
-                                                selfKey:selfKey
-                                               histSync:histSync
-                                             autoDelete:autoDelete
-                                             servedChat:servedChat];
+            item.recordFile = served ? [self recordFileOfMessage:message
+                                                     groupNumber:groupNumber
+                                                         selfKey:selfKey
+                                                        histSync:histSync
+                                                      autoDelete:autoDelete
+                                                      servedChat:servedChat]
+                                     : nil;
         }
 
         return [[OCTNewMemberHistoryRow alloc] initWithTs:item.ts
@@ -10990,7 +11039,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                   preview:preview
                                                 firstHand:! message.groupHistorySync
                                                privateRow:message.groupPrivateMessage
-                                                  deleted:NO
+                                                  deleted:! served
                                                   pending:message.groupPendingSend
                                                 hasAuthor:hasAuthor
                                                       tag:item];
@@ -11338,6 +11387,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 return YES;
             }
 
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): so is one the group's moderation keeps out, by the time
+            // its author's app wrote for it.
+            if ([self moderationKeepsOutHistoryInChat:chat
+                                               author:senderPubkeyHex
+                                               textId:messageId
+                                            fileIdHex:nil
+                                         dateInterval:dateInterval]) {
+                return YES;
+            }
+
             // KHANDAQ (#48 packet copies): toxcore may hand a record over again later. One of a text kept here under its
             // author and id, live, proved or edited since, is no second row, whatever its words: old words never come
             // back beside an edit, and once the author is proved the other words under that id are dropped.
@@ -11647,6 +11706,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        fileData:fileData
                                         preview:preview];
     };
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file of the history the group's moderation keeps out.
+    self.histSync.fileKeptOutBlock = ^BOOL (OCTChat *chat, NSString *senderPubkeyHex, NSString *msgIdHashHex, uint64_t timestamp) {
+        return [weakSelf moderationKeepsOutHistoryInChat:chat
+                                                  author:senderPubkeyHex
+                                                  textId:0
+                                               fileIdHex:msgIdHashHex
+                                            dateInterval:(NSTimeInterval)timestamp];
+    };
 
     // KHANDAQ (inbox #74): our own old texts, which the members hand back under a key we had in the group before.
     self.histSync.ownRelayedTextBlock = ^OCTNgcGroupHistSyncOwnText (uint32_t groupNumber,
@@ -11787,6 +11854,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [self performSyncOnToxQueue:^(OCTTox *tox) {
             selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
         }];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as for the 130 minutes.
+        OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
         // Each row it holds, newest first: the packets of a text, or the file of a record (OCTGroupFileRecordFile).
         NSMutableArray *rows = [NSMutableArray new];
         NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray new];
@@ -11794,6 +11863,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
                                           rowFromMessage:^BOOL (OCTMessageAbstract *message) {
+            if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+                return YES;
+            }
             if (message.messageFile) {
                 OCTGroupFileRecordFile *file = [self recordFileOfMessage:message
                                                              groupNumber:groupNumber
@@ -15894,6 +15966,69 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return YES;
 }
 
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps out a message of `author`
+/// that a way of history brings, a text by its id or a file by its id, at the time its author's app wrote for it. One
+/// kept out goes as one deleted here goes.
+- (BOOL)moderationKeepsOutHistoryInChat:(nullable OCTChat *)chat
+                                 author:(nullable NSString *)author
+                                 textId:(uint32_t)textId
+                              fileIdHex:(nullable NSString *)fileIdHex
+                           dateInterval:(NSTimeInterval)dateInterval
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    const BOOL file = fileIdHex.length > 0;
+    return ! [self.groupModerations admitsHistoryOfChatId:chat.groupChatIdHex
+                                                   author:author
+                                                     what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                                                   anchor:file ? [OCTGroupModeration fileAnchorOfHex:fileIdHex]
+                                                               : [OCTGroupModeration textAnchorOfId:textId]
+                                                   timeMs:(int64_t)(MAX(0.0, dateInterval) * 1000.0)];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held for the group now, for a walk of its rows on the
+/// queue of the realm, where the moderation may not be read (OCTGroupModerationServe); nil when nothing is held. Main
+/// thread, before the walk.
+- (nullable OCTGroupModerationServe *)moderationServeOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self.groupModerations serveOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): whether a row of a new member's session still goes as the server
+/// sends it, by the entries held now. Main thread, in a hop of the server.
+- (BOOL)moderationServesItem:(OCTNewMemberHistoryServeItem *)item groupNumber:(uint32_t)groupNumber
+{
+    const BOOL file = item.msgIdHex.length > 0;
+    return [self.groupModerations servesOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]
+                                          author:item.authorKey
+                                            what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                                          anchor:file ? [OCTGroupModeration fileAnchorOfHex:item.msgIdHex]
+                                                      : [OCTGroupModeration textAnchorOfId:item.textId]
+                                          timeMs:(int64_t)item.ts * 1000];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): of the records of `files` a new member's session sends, those
+/// that still go by the entries held now; nil when nothing is held, as all go. Main thread, in a hop of the server.
+- (nullable NSArray<OCTGroupFileRecordFile *> *)moderationServedRecordFiles:(NSArray<OCTGroupFileRecordFile *> *)files
+                                                               groupNumber:(uint32_t)groupNumber
+{
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+    if (! moderation) {
+        return nil;
+    }
+    NSMutableArray<OCTGroupFileRecordFile *> *served = [NSMutableArray arrayWithCapacity:files.count];
+    for (OCTGroupFileRecordFile *file in files) {
+        if ([moderation servesAuthor:[OCTNgcHskStore hexFromData:file.authorKey]
+                                what:kOCTGroupModerationWhatFile
+                              anchor:file.fileId
+                              timeMs:(int64_t)file.sentTs * 1000]) {
+            [served addObject:file];
+        }
+    }
+    return served;
+}
+
 /// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq
 /// Community included.
 - (void)moderationLeaveChatId:(NSString *)chatId
@@ -16389,8 +16524,15 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
     OCTTox *tox = [self.dataSource managerGetTox];
     NSString *serverKey = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:serverPeerId error:nil] uppercaseString];
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one of a file the group's moderation keeps out, as one of a
+    // file deleted here.
     if (! chat || chat.groupChatIdHex.length == 0 || serverKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE
-        || [self isDeletedGroupFileInChat:chat msgIdHashHex:record.fileIdHex]) {
+        || [self isDeletedGroupFileInChat:chat msgIdHashHex:record.fileIdHex]
+        || [self moderationKeepsOutHistoryInChat:chat
+                                          author:record.authorKeyHex
+                                          textId:0
+                                       fileIdHex:record.fileIdHex
+                                    dateInterval:(NSTimeInterval)record.timestamp]) {
         return OCTNgcGroupHistSyncRecordDropped;
     }
 
@@ -17329,11 +17471,16 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
         selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     }];
     OCTNgcGroupHistSync *histSync = self.histSync;
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as the walk below runs on the queue of the realm.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
     const NSTimeInterval since = now - kOCTGroupFileRecordRecentSeconds;
     NSArray<OCTGroupFileRecordFile *> *files =
         [[self.dataSource managerGetRealmManager] groupNewMemberHistoryRowsForGroupNumber:groupNumber
                                                                                     since:since
                                                                            rowFromMessage:^id (OCTMessageAbstract *message) {
+        if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+            return nil;
+        }
         return message.dateInterval > since ? [self recordFileOfMessage:message
                                                             groupNumber:groupNumber
                                                                 selfKey:selfKey
@@ -17365,6 +17512,10 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
 {
     OCTNgcGroupHistSync *histSync = self.histSync;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held now, read here: on the queue of the realm, in
+    // the block below, a read of them would wait for itself. Our own rows are asked of by our key now.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+    NSString *selfKey = [self groupPhotoSelfKey:groupNumber];
 
     // Filled from inside the per-message block below, which Realm runs serially on its own queue,
     // so no locking is needed and every twin belongs to the row built immediately before it.
@@ -17377,6 +17528,9 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
                                                                    packetFromMessage:^NSData *(OCTMessageAbstract *message) {
         [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
                          toPackets:withEnds];
+        if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+            return nil;
+        }
         NSData *signedTwin = nil;
         NSData *packet = [histSync buildSyncPacketForMessage:message
                                                  groupNumber:groupNumber
@@ -17767,7 +17921,9 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
                    && ! [self isNewMemberHistoryPreviewInChat:chat msgIdHex:file.groupMsgIdHashHex];
     holder.path = holder.whole ? path : nil;
     holder.privateFile = row.groupPrivateMessage;
-    holder.deleted = [self isDeletedGroupFileInChat:chat msgIdHashHex:file.groupMsgIdHashHex];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): so is one the group's moderation keeps out.
+    holder.deleted = [self isDeletedGroupFileInChat:chat msgIdHashHex:file.groupMsgIdHashHex]
+                     || ! OCTGroupModerationServesRow([self moderationServeOfGroupNumber:groupNumber], row, nil);
     holder.restored = row.restoredFromBackup;
     holder.ends = ! [[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)nowMs] evaluateWithObject:row];
     holder.takes = would && ! [self isGroupMemberHiddenWithKey:file.groupSenderPubkey]

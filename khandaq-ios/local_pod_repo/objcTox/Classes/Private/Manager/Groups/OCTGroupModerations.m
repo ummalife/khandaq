@@ -33,6 +33,34 @@ static NSData *_Nullable OCTGroupModerationsAnchorOf(NSData *_Nullable anchor)
     return nil;
 }
 
+/// Rules 32, 36 and 37 against `held`, the entries of a group with some, for a message of `author`, a key: the anchor
+/// `what` names (a text's or a file's), its time as the rules compare it, unsigned, as Android's Long.compareUnsigned.
+static OCTGroupModerationAdmit *OCTGroupModerationsAdmitOf(OCTGroupModerationStore *held,
+                                                          NSString *author,
+                                                          NSString *way,
+                                                          NSString *what,
+                                                          NSData *_Nullable anchor,
+                                                          int64_t timeMs,
+                                                          uint64_t nowS)
+{
+    OCTGroupModerationAnchorKind anchorKind = OCTGroupModerationAnchorKindNone;
+    if ([what isEqualToString:kOCTGroupModerationWhatMessage]) {
+        anchorKind = OCTGroupModerationAnchorKindText;
+    }
+    else if ([what isEqualToString:kOCTGroupModerationWhatFile]) {
+        anchorKind = OCTGroupModerationAnchorKindFile;
+    }
+    NSData *named = anchorKind == OCTGroupModerationAnchorKindNone ? nil : OCTGroupModerationsAnchorOf(anchor);
+    return [OCTGroupModeration admitsWithStore:held
+                                        author:[OCTGroupPhoto keyOf:author]
+                                    anchorKind:anchorKind
+                                        anchor:named
+                                           way:way
+                                          what:what
+                                          time:(uint64_t)(timeMs / 1000)
+                                           now:nowS];
+}
+
 /// A deletion or a purge takes rows; a ban and an unban take none (rule 32).
 static BOOL OCTGroupModerationsTakesRows(OCTGroupModerationEntry *entry)
 {
@@ -173,14 +201,33 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
 
 #pragma mark - A snapshot for a walk of rows (rule 37)
 
+@interface OCTGroupModerationServe ()
+/// The store of the group when the snapshot was made: one the runtime published, which is never changed again.
+@property (nonatomic, strong, readonly) OCTGroupModerationStore *held;
+- (instancetype)initWithHeld:(OCTGroupModerationStore *)held NS_DESIGNATED_INITIALIZER;
+@end
+
 @implementation OCTGroupModerationServe
+
+- (instancetype)initWithHeld:(OCTGroupModerationStore *)held
+{
+    self = [super init];
+    if (self) {
+        _held = held;
+    }
+    return self;
+}
 
 - (BOOL)servesAuthor:(nullable NSString *)author
                 what:(NSString *)what
               anchor:(nullable NSData *)anchor
               timeMs:(int64_t)timeMs
 {
-    return YES;
+    if (! [OCTGroupPhoto isChatId:author]) {
+        return YES;
+    }
+    // A row held is asked of at its own time: no clock is read.
+    return OCTGroupModerationsAdmitOf(self.held, author, kOCTGroupModerationWayHeld, what, anchor, timeMs, 0).admitted;
 }
 
 @end
@@ -339,7 +386,12 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
 
 - (nullable OCTGroupModerationServe *)serveOfChatId:(nullable NSString *)chatId
 {
-    return nil;
+    NSString *upper = OCTGroupModerationsChatIdOf(chatId);
+    if (! upper) {
+        return nil;
+    }
+    OCTGroupModerationStore *held = [self viewOfChatId:upper];
+    return held.count > 0 ? [[OCTGroupModerationServe alloc] initWithHeld:held] : nil;
 }
 
 /// Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out.
@@ -359,23 +411,7 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
     if (held.count == 0 || ! [OCTGroupPhoto isChatId:author]) {
         return YES;
     }
-    OCTGroupModerationAnchorKind anchorKind = OCTGroupModerationAnchorKindNone;
-    if ([what isEqualToString:kOCTGroupModerationWhatMessage]) {
-        anchorKind = OCTGroupModerationAnchorKindText;
-    }
-    else if ([what isEqualToString:kOCTGroupModerationWhatFile]) {
-        anchorKind = OCTGroupModerationAnchorKindFile;
-    }
-    NSData *named = anchorKind == OCTGroupModerationAnchorKindNone ? nil : OCTGroupModerationsAnchorOf(anchor);
-    // A time as the rules compare it: unsigned, as Android's Long.compareUnsigned.
-    OCTGroupModerationAdmit *admit = [OCTGroupModeration admitsWithStore:held
-                                                                  author:[OCTGroupPhoto keyOf:author]
-                                                              anchorKind:anchorKind
-                                                                  anchor:named
-                                                                     way:way
-                                                                    what:what
-                                                                    time:(uint64_t)(timeMs / 1000)
-                                                                     now:[self nowS]];
+    OCTGroupModerationAdmit *admit = OCTGroupModerationsAdmitOf(held, author, way, what, anchor, timeMs, [self nowS]);
     // A serve asks of each row it reads: what it leaves out is not logged.
     if (! admit.admitted && ! [way isEqualToString:kOCTGroupModerationWayHeld]) {
         OCTLogInfo(@"moderation: %@ %@ kept out by %@", way, what, admit.reason);

@@ -1380,6 +1380,15 @@ static uint64_t OCTNgcHistNow(void)
         return nil;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file the group's moderation keeps out keeps nothing, the row
+    // of a record that waits for its bytes included: it goes as a file deleted here goes (fileExistsBlock).
+    if (self.fileKeptOutBlock && self.fileKeptOutBlock(chat, senderPubkeyHex, msgIdHashHex, timestamp)) {
+        if (self.fileSyncConfirmationBlock) {
+            self.fileSyncConfirmationBlock(chat, msgIdHashHex, peerId);
+        }
+        return nil;
+    }
+
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the row the record of this file made, when
     // it waits for these bytes, takes them; either way no second row of the file is made (below).
     OCTMessageAbstract *recordRow = [self fillRecordRowInChat:chat

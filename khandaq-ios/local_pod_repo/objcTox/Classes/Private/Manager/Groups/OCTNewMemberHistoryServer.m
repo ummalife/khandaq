@@ -305,7 +305,12 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
         if (own) {
             [due addObject:own];
         }
-        const OCTNewMemberHistoryRecords before = [self sendRecords:due chatIdHex:chatIdHex asker:asker sent:&recordsSent];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): of them, those that still go by the entries held now; and
+        // whether a voice note or a preview still goes, which reaches the profile in no hop of its own, asked with them.
+        const BOOL alone = pick.form == OCTNewMemberHistoryFormVoice || pick.form == OCTNewMemberHistoryFormPreview;
+        BOOL goes = YES;
+        NSArray<OCTGroupFileRecordFile *> *served = [self servedRecords:due item:alone ? item : nil goes:&goes groupNumber:groupNumber];
+        const OCTNewMemberHistoryRecords before = [self sendRecords:served chatIdHex:chatIdHex asker:asker sent:&recordsSent];
         if (before == OCTNewMemberHistoryRecordsLeft) {
             OCTLogInfo(@"new member history: %@ left %@ during its serve", [asker substringToIndex:8], [chatIdHex substringToIndex:8]);
             return;
@@ -314,6 +319,10 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             status = OCTNewMemberHistoryStatusStopped;
             break;
         }
+        // Kept out since the answer: nothing sent, nothing counted.
+        if (! goes) {
+            continue;
+        }
         BOOL ok = NO;
         switch (pick.form) {
             case OCTNewMemberHistoryFormText:
@@ -321,7 +330,11 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
                 [self pace];
                 __block NSArray<NSData *> *packets = @[];
                 if (self.packetsBlock) {
+                    // KHANDAQ (GRP-33, rule 37): the row is asked of again in the hop of its packets, before them.
                     OCTNewMemberHistoryOnProfileThread(^{
+                        if (self.servesItemBlock && ! self.servesItemBlock(groupNumber, item)) {
+                            return;
+                        }
                         packets = self.packetsBlock(groupNumber, item);
                     });
                 }
@@ -355,9 +368,12 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             break;
         }
     }
-    // KHANDAQ (GRP-28): the records of the files newer than the last row that went.
+    // KHANDAQ (GRP-28): the records of the files newer than the last row that went; GRP-33: those that still go.
     if (status == OCTNewMemberHistoryStatusComplete) {
-        const OCTNewMemberHistoryRecords after = [self sendRecords:[records takeFilesLeft]
+        const OCTNewMemberHistoryRecords after = [self sendRecords:[self servedRecords:[records takeFilesLeft]
+                                                                                  item:nil
+                                                                                  goes:NULL
+                                                                           groupNumber:groupNumber]
                                                          chatIdHex:chatIdHex
                                                              asker:asker
                                                               sent:&recordsSent];
@@ -373,6 +389,39 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
        peerKey:asker];
     OCTLogInfo(@"new member history: served %@ in %@, rows %ld, records %ld, status %ld", [asker substringToIndex:8],
                [chatIdHex substringToIndex:8], (long)sent, (long)recordsSent, (long)status);
+}
+
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): of the records of `files`, those that still go by the entries held
+ * now (servedRecordsBlock); and into `goes`, whether the row of `item` still goes (servesItemBlock). Asked on the main
+ * thread in one hop, only when there is something to ask; without the blocks everything goes.
+ */
+- (NSArray<OCTGroupFileRecordFile *> *)servedRecords:(nullable NSArray<OCTGroupFileRecordFile *> *)files
+                                                item:(nullable OCTNewMemberHistoryServeItem *)item
+                                                goes:(nullable BOOL *)goes
+                                         groupNumber:(uint32_t)groupNumber
+{
+    NSArray<OCTGroupFileRecordFile *> *(^servedBlock)(uint32_t, NSArray<OCTGroupFileRecordFile *> *) = self.servedRecordsBlock;
+    BOOL (^servesBlock)(uint32_t, OCTNewMemberHistoryServeItem *) = self.servesItemBlock;
+    const BOOL asksRecords = servedBlock != nil && files.count > 0;
+    const BOOL asksItem = servesBlock != nil && item != nil;
+    __block NSArray<OCTGroupFileRecordFile *> *served = files ?: @[];
+    __block BOOL itemGoes = YES;
+
+    if (asksRecords || asksItem) {
+        OCTNewMemberHistoryOnProfileThread(^{
+            if (asksRecords) {
+                served = servedBlock(groupNumber, served);
+            }
+            if (asksItem) {
+                itemGoes = servesBlock(groupNumber, item);
+            }
+        });
+    }
+    if (goes) {
+        *goes = itemGoes;
+    }
+    return served;
 }
 
 /**

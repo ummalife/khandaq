@@ -67,8 +67,9 @@ class ChatMovableDateCell: BaseCell {
     /// to a screen reader the entry is one element, and its chips no element of their own. Nil elsewhere.
     var whoReactedAction: UIAccessibilityCustomAction? {
         didSet {
-            // In place of the one before, beside any other action of the row.
-            var actions = (accessibilityCustomActions ?? []).filter { $0 !== oldValue }
+            // In place of the one before, beside any other action of the row; the actions as they are kept, not asked
+            // again (accessibilityCustomActions below), as the row is being drawn.
+            var actions = (super.accessibilityCustomActions ?? []).filter { $0 !== oldValue }
             if let action = whoReactedAction {
                 actions.append(action)
             }
@@ -94,10 +95,16 @@ class ChatMovableDateCell: BaseCell {
     /// KHANDAQ (MSG-45, task 52): what offers quickReactionAction, the double tap of the log the row stands in.
     weak var quickReactionTaps: QuickReactionTaps?
 
+    /// KHANDAQ (MSG-45, task 52): the message a reaction on the row goes to (an album's item 0), as the row was last drawn
+    /// with it: what a touch and the action of a screen reader read, so that neither looks it up in the log. A double
+    /// tap and the action find it again by its id, once (QuickReactionTaps.react). Nil for a row drawn with none, and
+    /// once the cell is taken for another row.
+    var quickReactionTarget: OCTMessageAbstract?
+
     /// KHANDAQ (MSG-45, task 52; 2.6): asks again for quickReactionAction, so a screen reader finds it as the setting,
     /// Off and Select are now, not as they were when the row was drawn.
     func refreshQuickReactionAction() {
-        quickReactionTaps?.offerAction(on: self)
+        quickReactionTaps?.refreshAction(on: self)
     }
 
     override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
@@ -399,6 +406,8 @@ class ChatMovableDateCell: BaseCell {
         replySwipe.reset()
         // So does its light: of a quote's tap (28.11.2026), of a choice, of an open menu.
         bubble?.light.reset()
+        // And the message a reaction on it went to (MSG-45).
+        quickReactionTarget = nil
     }
 
     /// The day and unread marks above the message, which stay where they are while the swipe to reply

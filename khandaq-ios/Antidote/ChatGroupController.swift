@@ -243,7 +243,15 @@ class ChatGroupController: PortraitChatController {
     let groupMemberPhotos = AirMemberPhotos()
     /// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo, for the tile of the header (refreshGroupAir).
     let groupPhotoWatch = AirGroupPhotoWatch()
-    var groupComposeRight: AirGroupComposeRight = .write
+    var groupComposeRight: AirGroupComposeRight = .write {
+        didSet {
+            // KHANDAQ (MSG-45, task 52): our role read again, the double tap reads whether ours can go again too.
+            quickReactionRightOfTheTurn = nil
+        }
+    }
+    /// KHANDAQ (MSG-45, task 52): mayReactInGroup as the double tap read it in this turn of the main loop; nil before it
+    /// reads it (quickReactionRight).
+    var quickReactionRightOfTheTurn: Bool?
     var groupAirObservers: [NSObjectProtocol] = []
     /// KHANDAQ (MED-14): the entry of a video of ours being made smaller, and the note of the connection, at the end of
     /// the log (ChatLogEnd).
@@ -1686,7 +1694,7 @@ extension ChatGroupController: UITableViewDataSource {
         noteDrawn(cell, as: entry.message.uniqueIdentifier)
         // KHANDAQ (inbox #172): a screen reader offers Who reacted where the row shows reactions.
         offerWhoReacted(on: cell)
-        quickReactionRowDrawn(cell)
+        quickReactionRowDrawn(cell, drawn: entry.message)
         return cell
     }
 

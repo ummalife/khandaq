@@ -136,9 +136,27 @@ extension ChatGroupController {
     /// Whether the quick reactions are offered on `message`: where our reactions can go, and not on a private message of
     /// the group, which has no id the other side could match (Android `groupRowAddressable`). KHANDAQ (MSG-45, task 52,
     /// D10): the one rule of the lines that take a reaction, the double tap's too: no text still in transit, no file
-    /// without its id.
-    func offersQuickReactions(on message: OCTMessageAbstract) -> Bool {
-        return QuickReaction.takes(message, in: .group, groupMayReact: mayReactInGroup, choosing: tableView.isEditing)
+    /// without its id. `mayReact`: whether ours can go, when it was read already (quickReactionRight); else it is read.
+    func offersQuickReactions(on message: OCTMessageAbstract, mayReact: Bool? = nil) -> Bool {
+        return QuickReaction.takes(message, in: .group, groupMayReact: mayReact ?? mayReactInGroup,
+                                   choosing: tableView.isEditing)
+    }
+
+    /// KHANDAQ (MSG-45, task 52): whether our reactions can go to the group (mayReactInGroup), as the double tap reads it
+    /// in a turn of the main loop: for the rows a pass of the table draws, the actions a screen reader reads, a touch.
+    /// Read once for them all: mayReactInGroup asks the groups manager whether we left the group, which it reads on the
+    /// queue of its database and waits for, and a pass asked it for every row it drew. Read again in the next turn,
+    /// and as soon as the screen reads our role again (refreshGroupAir sets groupComposeRight).
+    var quickReactionRight: Bool {
+        if let right = quickReactionRightOfTheTurn {
+            return right
+        }
+        let right = mayReactInGroup
+        quickReactionRightOfTheTurn = right
+        DispatchQueue.main.async { [weak self] in
+            self?.quickReactionRightOfTheTurn = nil
+        }
+        return right
     }
 
     /// `quoting`: what the quote says instead of the message's words (an album's, ChatReplyController.startReply).
@@ -902,13 +920,21 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
 
     // MARK: The double-tap reaction
 
-    /// The row of `cell` is drawn again: its action of a screen reader, and the chip of a double tap coming in.
-    func quickReactionRowDrawn(_ cell: UITableViewCell) {
+    /// The row of `cell` is drawn again with `shown`: its action of a screen reader, and the chip of a double tap coming
+    /// in, for the message a reaction on the row goes to, which the row keeps; nothing of the log is looked up for it.
+    func quickReactionRowDrawn(_ cell: UITableViewCell, drawn shown: OCTMessageAbstract) {
         guard let cell = cell as? ChatMovableDateCell else {
             return
         }
-        quickReactionTaps?.offerAction(on: cell)
-        QuickReactionFeedback.arrive(in: cell, messageId: quickReactionMessage(of: cell)?.uniqueIdentifier)
+        let target = quickReactionTarget(drawn: shown, in: cell)
+        quickReactionTaps?.offerAction(on: cell, target: target)
+        QuickReactionFeedback.arrive(in: cell, messageId: target.isInvalidated ? nil : target.uniqueIdentifier)
+    }
+
+    /// The message a reaction on the row of `cell`, drawn with `shown`, goes to: an album's on its item 0
+    /// (DESIGN-media-albums.md 5.4).
+    func quickReactionTarget(drawn shown: OCTMessageAbstract, in cell: ChatMovableDateCell) -> OCTMessageAbstract {
+        return (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
     }
 
     // KHANDAQ (#192): Telegram-style horizontal reaction bar above the group message (chip-tap path).
@@ -1261,12 +1287,11 @@ extension ChatGroupController: QuickReactionScreen {
         guard let shown = drawnEntry(of: cell)?.message else {
             return nil
         }
-        // An album's reaction anchors on its item 0 (DESIGN-media-albums.md 5.4).
-        return (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+        return quickReactionTarget(drawn: shown, in: cell)
     }
 
     func quickReactionTakes(_ message: OCTMessageAbstract) -> Bool {
-        return offersQuickReactions(on: message)
+        return offersQuickReactions(on: message, mayReact: quickReactionRight)
     }
 
     func quickReactionToggle(_ message: OCTMessageAbstract, emoji: String) {

@@ -166,7 +166,9 @@ final class QuickReactionDoubleTap: UIGestureRecognizer {
 protocol QuickReactionScreen: AnyObject {
     /// The log of the screen.
     var quickReactionLog: UITableView? { get }
-    /// The message a reaction on the row of `cell` goes to (an album's on its item 0); nil for a row that draws none.
+    /// The message a reaction on the row of `cell` goes to (an album's on its item 0), found again in the log by the id
+    /// the row was drawn with; nil for a row that draws none, and once the message left the log. A lookup in the log:
+    /// only a double tap and the action of a screen reader ask it, once each (react(on:)).
     func quickReactionMessage(of cell: ChatMovableDateCell) -> OCTMessageAbstract?
     /// Whether `message` takes a reaction now, by QuickReaction.takes with the screen's place.
     func quickReactionTakes(_ message: OCTMessageAbstract) -> Bool
@@ -181,7 +183,9 @@ protocol QuickReactionScreen: AnyObject {
  with the setting not Off, nothing chosen and no screen reader nor switch running; a link, a mention, a chip and every
  control keep their own taps. The taps of what opens on a tap (named `waitsName`) and the text's own double tap wait for
  it to fail. It reacts as a pick of the reaction in the bar of the menu does, with a tick and the chip's motion when
- ours changed (section 3); a screen reader has the same as the first action of the entry (offerAction(on:)).
+ ours changed (section 3); a screen reader has the same as the first action of the entry (offerAction(on:target:)).
+ A row keeps the message a reaction on it goes to as it is drawn: a touch and the action read that, and nothing of the
+ log is looked up until a double tap or the action, which find it again by its id once.
  */
 final class QuickReactionTaps: NSObject, UIGestureRecognizerDelegate {
     /// The name of the double tap on a log.
@@ -239,8 +243,14 @@ final class QuickReactionTaps: NSObject, UIGestureRecognizerDelegate {
     /// Whether a double tap may start on `cell` now: its line takes a reaction, the setting is not Off and nothing is
     /// chosen.
     func isActive(_ cell: ChatMovableDateCell) -> Bool {
-        guard let screen = screen, let log = screen.quickReactionLog, !log.isEditing, QuickReaction.now() != nil,
-              let message = screen.quickReactionMessage(of: cell), !message.isInvalidated else {
+        return QuickReaction.now() != nil && takesReaction(cell)
+    }
+
+    /// Whether the line of `cell` takes a reaction now, nothing chosen: by the message the row keeps as it was drawn
+    /// (ChatMovableDateCell.quickReactionTarget), which is not looked up in the log for it.
+    private func takesReaction(_ cell: ChatMovableDateCell) -> Bool {
+        guard let screen = screen, let log = screen.quickReactionLog, !log.isEditing,
+              let message = cell.quickReactionTarget, !message.isInvalidated else {
             return false
         }
         return screen.quickReactionTakes(message)
@@ -250,10 +260,17 @@ final class QuickReactionTaps: NSObject, UIGestureRecognizerDelegate {
 
     /// The action of the entry of `cell` that does what a double tap does, "React with E", or "Remove reaction E" where
     /// ours is E: first among its actions (ChatMovableDateCell.quickReactionAction); none where the line takes none or
-    /// the setting is Off. Asked when the row is drawn and again whenever a screen reader reads the actions of the row.
-    func offerAction(on cell: ChatMovableDateCell) {
+    /// the setting is Off. Offered as the row is drawn with `target`, the message a reaction on it goes to, which the
+    /// cell keeps; asked again whenever a screen reader reads the actions of the row (refreshAction(on:)).
+    func offerAction(on cell: ChatMovableDateCell, target: OCTMessageAbstract?) {
         cell.quickReactionTaps = self
-        guard isActive(cell), let emoji = QuickReaction.now(), let message = screen?.quickReactionMessage(of: cell) else {
+        cell.quickReactionTarget = target
+        refreshAction(on: cell)
+    }
+
+    /// The action of the entry of `cell` as the setting, Off and Select are now, for the message the cell keeps.
+    func refreshAction(on cell: ChatMovableDateCell) {
+        guard let emoji = QuickReaction.now(), takesReaction(cell), let message = cell.quickReactionTarget else {
             cell.quickReactionAction = nil
             return
         }

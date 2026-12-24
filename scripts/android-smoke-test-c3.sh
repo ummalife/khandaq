@@ -14,6 +14,7 @@ boot_emulator() {
 }
 
 boot_emulator
+bash "$ROOT/scripts/qa-require-debug-apk.sh" "$ROOT/dist/android/khandaq-debug.apk" || exit 3
 adb install -r "$ROOT/dist/android/khandaq-debug.apk" 2>&1 | tail -1
 adb shell am start -n org.khandaq.messenger/com.zoffcc.applications.trifa.StartMainActivityWrapper
 sleep 4

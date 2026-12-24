@@ -82,9 +82,11 @@ broadcast_send_msg() {
 
 install_dev() {
   local dev="$1"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   if ! adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1; then
     log "[$dev] reinstall after uninstall"
     adb_dev "$dev" uninstall "$PKG" >>"$OUT/install-$dev.log" 2>&1 || true
+    bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
     adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1 || return 1
   fi
 }

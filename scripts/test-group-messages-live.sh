@@ -2,7 +2,8 @@
 # Install latest APK, wait for mesh, send cross-messages, print verdict. Keeps emulators alive.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APK="${APK:-$ROOT/dist/android/khandaq-release.apk}"
+# KHANDAQ (24.12.2026): the debug build; a test profile of a release build joins Khandaq Community.
+APK="${APK:-$ROOT/khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="com.khandaq.messenger"
 GROUP="${GROUP:-QA-PUBLIC-1781284029}"
 LOG="$ROOT/docs/qa-msg-live-$(date +%s)"
@@ -43,6 +44,7 @@ bash "$ROOT/scripts/start-qa-emulators.sh" 2>&1 | tee -a "$LOG/boot.log"
 
 for dev in emulator-5554 emulator-5556; do
   log "install $dev"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb -s "$dev" install -r "$APK" 2>&1 | tee -a "$LOG/install-$dev.log" | tail -2
   adb -s "$dev" shell am force-stop "$PKG" 2>/dev/null || true
   adb -s "$dev" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1

@@ -65,6 +65,7 @@ capture_android() {
   [[ -f "$APK" ]] || { log "missing APK: $APK"; return 1; }
   boot_emulator || return 1
   adb devices -l | tee "$OUT/meta/android-devices.log"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb install -r "$APK" 2>&1 | tee "$OUT/meta/android-install.log"
   grant_perms
 

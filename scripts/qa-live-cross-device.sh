@@ -47,6 +47,7 @@ build_and_install_android() {
       >>"$OUT/gradle-build.log" 2>&1 || { log "FAIL: gradle build"; exit 3; }
   fi
   log "[$dev] install $APK"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1 || { log "FAIL: install on $dev"; exit 3; }
 }
 

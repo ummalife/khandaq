@@ -147,6 +147,7 @@ cd "$ROOT/khandaq-ios" && xcodebuild -scheme Antidote \
 
 [[ -f "$APK" ]] || (cd "$ROOT/khandaq-android-trifa/android-refimpl-app" && ./gradlew :app:assembleDebug --no-daemon >>"$OUT/android-build.log" 2>&1)
 
+bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
 adb_dev install -r "$APK" >>"$OUT/install-android.log" 2>&1 || true
 xcrun simctl install "$IOS_SIM" "$IOS_APP" >>"$OUT/ios-install.log" 2>&1
 

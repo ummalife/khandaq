@@ -64,10 +64,12 @@ ensure_joiner_emulator() {
 install_dev() {
   local dev="$1"
   if ! dev_alive "$dev"; then return 1; fi
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   if adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1; then
     return 0
   fi
   adb_dev "$dev" uninstall "$PKG" >>"$OUT/install-$dev.log" 2>&1 || true
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   adb_dev "$dev" install -r "$APK" >>"$OUT/install-$dev.log" 2>&1
 }
 

@@ -25,6 +25,7 @@ wipe_and_install() {
   # leftover prefs/db dirs (uninstall usually enough; belt-and-suspenders)
   adb_dev "$dev" shell rm -rf "/data/data/$PKG" 2>/dev/null || true
   log "[$dev] install APK"
+  bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
   if ! adb_dev "$dev" install -r "$APK"; then
     log "[$dev] install failed"
     return 1

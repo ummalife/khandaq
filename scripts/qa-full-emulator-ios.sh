@@ -119,6 +119,7 @@ log "=== QA FULL emulator+iOS OUT=$OUT ==="
 [[ -f "$APK" ]] || { log "building android..."; (cd "$ROOT/khandaq-android-trifa/android-refimpl-app" && ./gradlew :app:assembleDebug --no-daemon) >>"$OUT/build.log" 2>&1; }
 [[ -d "$IOS_APP" ]] || { log "building ios..."; (cd "$ROOT/khandaq-ios" && xcodebuild -workspace Antidote.xcworkspace -scheme Antidote -configuration Debug -destination "id=$IOS_SIM" -derivedDataPath build/simulator build) >>"$OUT/ios-build.log" 2>&1; }
 
+bash "$ROOT/scripts/qa-require-debug-apk.sh" "$APK" || exit 3
 adb_dev install -r "$APK" >>"$OUT/install-android.log" 2>&1
 xcrun simctl install "$IOS_SIM" "$IOS_APP" >>"$OUT/install-ios.log" 2>&1
 adb_dev shell am force-stop "$PKG" 2>/dev/null || true

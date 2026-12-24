@@ -1328,7 +1328,7 @@ static void case_a_join_again_moves_the_state_to_its_own_time(void)
           sent_to(u1->id));
 }
 
-static void case_a_banned_peer_that_joins_again_is_removed_3_s_after_it(void)
+static void case_a_banned_peer_that_joins_again_is_removed_3_s_after_the_first_join(void)
 {
     const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
     file_of(&ban, 1);
@@ -1339,13 +1339,14 @@ static void case_a_banned_peer_that_joins_again_is_removed_3_s_after_it(void)
     at_ms(1000);
     keeper_peer_joined(&keeper, id);
     check(sent_to(id) == 2 && is_entries(nth_to(id, 1), 0, &ban, 1), "the ban did not go at once at the join again");
-    at_ms(3999);
-    check(w.kick_count == 0, "removed before 3 s after the join again");
-    at_ms(4000);
-    check(w.kick_count == 1 && w.kicks[0] == id, "not removed 3 s after the join again");
+    at_ms(2999);
+    check(w.kick_count == 0, "removed before 3 s");
+    /* Not moved by the join again: a peer that joins again and again would never be removed. */
+    at_ms(3000);
+    check(w.kick_count == 1 && w.kicks[0] == id, "not removed 3 s after the first join");
     check(sent_to(id) == 3 && is_entries(nth_to(id, 2), 0, &ban, 1), "the ban did not go again before the removal");
     at_ms(20000);
-    check(w.kick_count == 1 && sent_to(id) == 3, "a removal or a packet more for the join before");
+    check(w.kick_count == 1 && sent_to(id) == 3, "a removal or a packet more for the join again");
 }
 
 typedef struct {
@@ -1400,8 +1401,8 @@ static const Case CASES[] = {
     {"the-role-kept-from-a-change", case_the_role_kept_from_a_change},
     {"the-hour-counts-asks-drops-and-what-is-not-taken", case_the_hour_counts_asks_drops_and_what_is_not_taken},
     {"a-join-again-moves-the-state-to-its-own-time", case_a_join_again_moves_the_state_to_its_own_time},
-    {"a-banned-peer-that-joins-again-is-removed-3-s-after-it",
-     case_a_banned_peer_that_joins_again_is_removed_3_s_after_it},
+    {"a-banned-peer-that-joins-again-is-removed-3-s-after-the-first-join",
+     case_a_banned_peer_that_joins_again_is_removed_3_s_after_the_first_join},
 };
 
 int main(void)

@@ -106,6 +106,7 @@ public class SpokenFocusSitesTest
             {"CheckPasswordActivity.titleWindow", "1", STEP},
             {"CircleOverlay.dismiss", "1", ROW + CIRCLE},
             {"CircleOverlay.hideUnder", "1", ROW + CIRCLE},
+            {"CircleOverlay.placeKeyFocus", "1", ROW + CIRCLE},
             {"CircleOverlay.setEnding", "1", ROW + CIRCLE},
             {"CircleOverlay.setLocked", "1", ROW + CIRCLE},
             {"CircleOverlay.showPreview", "2", ROW + CIRCLE},

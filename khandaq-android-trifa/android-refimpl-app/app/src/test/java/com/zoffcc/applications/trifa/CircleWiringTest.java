@@ -1,19 +1,41 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
+import android.content.Context;
+import android.os.Looper;
+import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 26): how circles are wired into the app (docs/VIDEO-MESSAGES.md sections 1 to 6), read from the
@@ -242,7 +264,7 @@ public class CircleWiringTest
         ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voiddismiss()"), "showUnder();",
                                    "if(covered!=null){AirFocusKeep.pass(this,covered);}", "parent.removeView(this);");
         assertEquals("these four moves of AirFocusKeep and no other", 4, count(overlay, "AirFocusKeep."));
-        assertEquals("and the two of a keyboard's focus of a7", 2, count(overlay, "requestFocus()"));
+        assertEquals("and the two of a keyboard's focus of a7 and the one of a8", 3, count(overlay, "requestFocus()"));
     }
 
     /**
@@ -250,23 +272,194 @@ public class CircleWiringTest
      * buttons turn off, and a button turned off holds no focus: a keyboard's focus on one of the row went into the
      * conversation under the overlay. It goes to the circle first, "Video message", made a place a keyboard can
      * stand on, and only then do the buttons turn off; the preview gives it to Send. TalkBack's focus is not moved:
-     * it stays on Stop, which Send takes the place of.
+     * it stays on Stop, which Send takes the place of. KHANDAQ (APP-13 a8): the circle has its words before it can
+     * take the focus, as where no view has the focus out of touch mode a view made focusable takes it at once
+     * (a_view_made_focusable_out_of_touch_mode_where_no_view_has_the_focus_takes_it_with_its_words_then).
      */
     @Test
     public void a_keyboards_focus_waits_on_the_circle_while_the_file_is_finished_and_goes_to_send()
     {
         final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
         assertEquals("the focus to the circle, then the buttons off",
-                     "{if(row.hasFocus()){round.setFocusable(true);"
-                     + "round.setContentDescription(getContext().getString(R.string.circle_kind));"
-                     + "round.requestFocus();}"
+                     "{if(row.hasFocus()){roundForKeys().requestFocus();}"
                      + "for(finalViewb:newView[]{cancel,switchCamera,stop}){b.setEnabled(false);}}",
                      ChatPinsTest.body(overlay, "voidsetEnding()"));
+        assertEquals("the circle a place a keyboard's focus stands on, by its words, given before it can take it",
+                     "{round.setContentDescription(getContext().getString(R.string.circle_kind));"
+                     + "round.setFocusable(true);returnround;}",
+                     ChatPinsTest.body(overlay, "privateViewroundForKeys()"));
         ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "voidshowPreview(finalFilefile)"),
                                    "AirFocusKeep.handOver(stop,send);", "if(round.isFocused()){send.requestFocus();}",
                                    "show(false,false,false,true);");
         assertEquals("the recorder ends by setEnding alone", 1,
                      count(ChatPinsTest.bare(read(JAVA + "CircleRecorder.java")), "overlay.setEnding();"));
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8; docs/SPOKEN.md section 5): keys move a keyboard's focus among the overlay's
+     * own controls alone, as it covers the conversation: the search for the next control is the overlay's own, which
+     * goes round them at Tab and Shift+Tab and finds none past an edge at an arrow, and Meta+Tab finds no group of
+     * controls past it. A circle begun at a touch leaves the focus where it was; as the window leaves touch mode at a
+     * key, the overlay gives it to Send, Stop or the circle by its state, none while it is held, and that key moves
+     * it no further, as a window's own first key only places a focus. Tab took it into the conversation under it.
+     * The overlay itself is no stop of a keyboard's: clicked only to keep touches from the conversation, it is set
+     * not focusable right after, and no own call of its focus or its click comes later
+     * (a_frame_clicked_only_to_keep_touches_is_a_stop_of_tab_until_it_is_set_not_focusable).
+     */
+    @Test
+    public void keys_keep_a_keyboards_focus_in_the_overlay_and_after_a_touch_the_first_key_takes_it_there()
+    {
+        final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
+        assertTrue("the overlay itself no stop of a keyboard's, clicked only to keep touches from the conversation",
+                   overlay.contains("setClickable(true);setOnTouchListener((v,ev)->true);setFocusable(false);"));
+        final Matcher own = Pattern.compile("(?<=[;{}]|[;{}]this\\.|[;{}]super\\.)"
+                                            + "(set(?:Clickable|OnClickListener|Focusable|FocusableInTouchMode)"
+                                            + "\\([^;]*\\));").matcher(overlay);
+        final List<String> calls = new ArrayList<>();
+        while (own.find())
+        {
+            calls.add(own.group(1));
+        }
+        assertEquals("the overlay's own calls of its focus and its click: none after setFocusable(false)",
+                     Arrays.asList("setClickable(true)", "setFocusable(false)"), calls);
+        assertEquals("the next control among the overlay's own",
+                     "{returnFocusFinder.getInstance().findNextFocus(this,focused,direction);}",
+                     ChatPinsTest.body(overlay, "publicViewfocusSearch(finalViewfocused,finalintdirection)"));
+        assertEquals("no group of controls past the overlay", "{returnnull;}",
+                     ChatPinsTest.body(overlay, "publicViewkeyboardNavigationClusterSearch("));
+        assertEquals("the window's leaving touch mode heard while the overlay stands",
+                     "{super.onAttachedToWindow();getViewTreeObserver().addOnTouchModeChangeListener(touchModeLeft);}",
+                     ChatPinsTest.body(overlay, "protectedvoidonAttachedToWindow()"));
+        assertEquals("and no more as it goes",
+                     "{getViewTreeObserver().removeOnTouchModeChangeListener(touchModeLeft);"
+                     + "super.onDetachedFromWindow();}",
+                     ChatPinsTest.body(overlay, "protectedvoidonDetachedFromWindow()"));
+        assertTrue("touch mode left, the focus placed",
+                   overlay.contains("touchModeLeft=inTouchMode->{if(!inTouchMode){placeKeyFocus();}};"));
+        assertEquals("Send in the preview, none held, Stop locked, the circle as the file is finished",
+                     "{finalViewfirst;if(send.getVisibility()==VISIBLE){first=send;}"
+                     + "elseif(stop.getVisibility()!=VISIBLE){return;}elseif(stop.isEnabled()){first=stop;}"
+                     + "else{first=roundForKeys();}"
+                     + "if(first.requestFocus()){placedByKey=true;post(()->placedByKey=false);}}",
+                     ChatPinsTest.body(overlay, "privatevoidplaceKeyFocus()"));
+        assertEquals("the key that placed it moves it no further",
+                     "{if(placedByKey&&(event.getAction()==KeyEvent.ACTION_DOWN)&&placesOnly(event.getKeyCode()))"
+                     + "{placedByKey=false;returntrue;}returnsuper.dispatchKeyEvent(event);}",
+                     ChatPinsTest.body(overlay, "publicbooleandispatchKeyEvent(finalKeyEventevent)"));
+        assertEquals("the keys a window leaves touch mode at only to place a focus, as ViewRootImpl's",
+                     "{switch(keyCode){caseKeyEvent.KEYCODE_DPAD_LEFT:caseKeyEvent.KEYCODE_DPAD_RIGHT:"
+                     + "caseKeyEvent.KEYCODE_DPAD_UP:caseKeyEvent.KEYCODE_DPAD_DOWN:caseKeyEvent.KEYCODE_DPAD_CENTER:"
+                     + "caseKeyEvent.KEYCODE_PAGE_UP:caseKeyEvent.KEYCODE_PAGE_DOWN:caseKeyEvent.KEYCODE_MOVE_HOME:"
+                     + "caseKeyEvent.KEYCODE_MOVE_END:caseKeyEvent.KEYCODE_TAB:caseKeyEvent.KEYCODE_SPACE:"
+                     + "caseKeyEvent.KEYCODE_ENTER:returntrue;default:returnfalse;}}",
+                     ChatPinsTest.body(overlay, "staticbooleanplacesOnly(finalintkeyCode)"));
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8): what the overlay's own focus rests on, in the framework itself since
+     * Android 8 (FOCUSABLE_AUTO), on three of its versions: a frame clicked only to keep touches from what it covers,
+     * as the overlay is, is focusable, as any clickable view is, and the first of its own focusables, before its
+     * controls, so Tab stood on the whole overlay; set not focusable, it leaves its controls alone, and a click
+     * listener set later brings no focus back. The overlay itself cannot be made here: it takes the app's resources.
+     */
+    @Test
+    @Config(sdk = {27, 30, 34})
+    public void a_frame_clicked_only_to_keep_touches_is_a_stop_of_tab_until_it_is_set_not_focusable()
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        final FrameLayout clicked = frameOfThreeControls(context);
+        final ArrayList<View> stops = new ArrayList<>();
+        clicked.addFocusables(stops, View.FOCUS_FORWARD, View.FOCUSABLES_ALL);
+        assertTrue("clicked, the frame is focusable", clicked.isFocusable());
+        assertEquals("a stop of Tab, and its three controls", 4, stops.size());
+        assertSame("the first, before its controls", clicked, stops.get(0));
+
+        final FrameLayout overlay = frameOfThreeControls(context);
+        overlay.setFocusable(false);
+        stops.clear();
+        overlay.addFocusables(stops, View.FOCUS_FORWARD, View.FOCUSABLES_ALL);
+        assertEquals("set not focusable, its three controls alone", 3, stops.size());
+        assertFalse(stops.contains(overlay));
+        overlay.setOnClickListener(v -> {
+        });
+        assertTrue(overlay.isClickable());
+        assertFalse("a click listener set later brings no focus back", overlay.isFocusable());
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8): what the words of the circle wait on, in the framework itself, on three of
+     * its versions: in a window out of touch mode where no view has the focus, as a window is when the first key after
+     * a circle begun at a touch takes it out of touch mode and the overlay's state places the focus, a view made
+     * focusable takes the focus at once (ViewRootImpl.focusableViewAvailable), and the event of that focus says the
+     * words the view has then: the circle, given its words after, took it as a frame with no words. Given them first,
+     * the event says them.
+     */
+    @Test
+    @Config(sdk = {27, 30, 34})
+    public void a_view_made_focusable_out_of_touch_mode_where_no_view_has_the_focus_takes_it_with_its_words_then()
+    {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        try
+        {
+            final Activity activity = screen.get();
+            final AccessibilityManager accessibility =
+                    (AccessibilityManager) activity.getSystemService(Context.ACCESSIBILITY_SERVICE);
+            shadowOf(accessibility).setEnabled(true);
+            final FrameLayout frame = new FrameLayout(activity);
+            final FrameLayout late = new FrameLayout(activity);
+            final FrameLayout first = new FrameLayout(activity);
+            frame.addView(late, new FrameLayout.LayoutParams(100, 100));
+            frame.addView(first, new FrameLayout.LayoutParams(100, 100));
+            activity.setContentView(frame);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("a keyboard's window", frame.isInTouchMode());
+            assertFalse("where no view has the focus", frame.hasFocus());
+
+            late.setFocusable(true);
+            assertTrue("made focusable, it takes the focus at once", late.isFocused());
+            late.setContentDescription("Video message");
+            late.setFocusable(false);
+            assertFalse("set not focusable, it gives the focus up, and no view takes it", frame.hasFocus());
+
+            first.setContentDescription("Video message");
+            first.setFocusable(true);
+            assertTrue(first.isFocused());
+            assertEquals("the words of the events of their focus: none, then the words given first",
+                         Arrays.asList("null", "Video message"), focusWords(accessibility));
+        }
+        finally
+        {
+            screen.pause().stop().destroy();
+        }
+    }
+
+    /** The words of each event of a focus that went out, in turn: a view's description as it took the focus. */
+    private static List<String> focusWords(final AccessibilityManager accessibility)
+    {
+        final List<String> words = new ArrayList<>();
+        for (final AccessibilityEvent event : shadowOf(accessibility).getSentAccessibilityEvents())
+        {
+            if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_FOCUSED)
+            {
+                words.add(String.valueOf(event.getContentDescription()));
+            }
+        }
+        return words;
+    }
+
+    /** A frame clicked as the overlay is, with a row of three controls. */
+    private static FrameLayout frameOfThreeControls(final Context context)
+    {
+        final FrameLayout frame = new FrameLayout(context);
+        frame.setClickable(true);
+        final LinearLayout row = new LinearLayout(context);
+        for (int i = 0; i < 3; i++)
+        {
+            row.addView(new ImageButton(context));
+        }
+        frame.addView(row);
+        return frame;
     }
 
     /**

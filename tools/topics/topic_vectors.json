@@ -3323,6 +3323,794 @@
    }
   }
  ],
+ "placed": [
+  {
+   "id": "caption-of-a-history-photo-through-one-member",
+   "says": "From the history, a photo of News and words of Lessons that nobody confirmed, claiming one author through one member: the words are its caption, and stand in News with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C8E4F5ABF978534A154DDBF067DA72C2DFFA5989D"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "caption-of-a-history-photo-through-two-members",
+   "says": "The same two through two members: the words are no caption, and stand by their block.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C747D8AF03C95CE84B3BD100D819A70A8A2DBD5F9"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "W",
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-history-photo-and-words-whose-author-is-proved",
+   "says": "A photo that nobody confirmed and words whose author is proved, through the same member: no caption.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C50E7606C6819772E9C6857DDA1E47BFAE90B8083"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": true,
+     "via": "Z",
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-proved-photo-and-words-nobody-confirmed",
+   "says": "Nor a proved photo with words that nobody confirmed, through the same member.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C97479169B8030B90A88DAD54E640AE9BE66387F5"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-proved-photo-and-proved-words-through-two-members",
+   "says": "Both proved, each through another member: the words are its caption, as of any photo of its author.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C585E04351651BE3613B16DF11FF7C6D1AD1C60A3"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": true,
+     "via": "W",
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "a-history-photo-and-its-words-kept-without-the-member",
+   "says": "A photo and its words that nobody confirmed, kept without the member that relayed them: no caption.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": null,
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C80D6C897E9CFF57908EEFD87E2F397A0D8981DE6"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": null,
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "the-caption-of-a-history-album-through-one-member",
+   "says": "An album of News that nobody confirmed, its items and its words claiming one author through one member: the words are its caption, and stand in News with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B5141012193263C85EFC65B000200055E36EC6F20716A9C6670DFC3E290D852",
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 700,
+     "fileId": "4B5141012193263C85EFC65B010200055E36EC6F20716A9CAB0F6223999BD3DB",
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 1200,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c",
+     "3": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "the-line-of-a-forwarded-photo",
+   "says": "A photo forwarded to News, and the text with its line, written with the block of Lessons: the text is its line, and stands in News with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "fileId": "4B514601C3AF576C21D76C7900015E36EC6F20716A9C86150D42E50A56CB9B8B"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 400,
+     "words": "↪ Forwarded from Amina\nThe sea this morning",
+     "block": "91afa260d5159acd",
+     "forwarded": true
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "the-line-of-a-history-photo-kept-without-the-member",
+   "says": "From the history, a forwarded photo and its line that nobody confirmed, kept without the member that relayed them: the text is its line, as before, and stands in News with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": null,
+     "ms": 0,
+     "fileId": "4B514601745CCE915127873200015E36EC6F20716A9CCC7742EEBFA822B469C2"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": null,
+     "ms": 400,
+     "words": "↪ Forwarded from Amina\nThe sea this morning",
+     "block": "91afa260d5159acd",
+     "forwarded": true
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "the-line-of-a-history-photo-through-two-members",
+   "says": "The same two through two members: the text is no line, and stands by its block.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "fileId": "4B514601FDFCB2AC321F34FB00015E36EC6F20716A9C0B84B94A6C02CB4B34D4"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "W",
+     "ms": 400,
+     "words": "↪ Forwarded from Amina\nThe sea this morning",
+     "block": "91afa260d5159acd",
+     "forwarded": true
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-reply-to-a-row-nobody-confirmed",
+   "says": "A reply to a row of the history that nobody confirmed, its head naming nobody: no message is quoted, and the reply stands by its block.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": null,
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-reply-to-a-row-of-the-history-whose-author-is-proved",
+   "says": "A reply to a row of the history whose author is proved: it stands where that row stands.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "a-reply-whose-message-nobody-confirmed-beside-another-of-its-author",
+   "says": "The head names the author of a row of the history that nobody confirmed, and another message of that author is near its time: the head finds that row, which is not quoted, and the reply stands by its block.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "history": true,
+     "via": "Z",
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 2000,
+     "words": "See you there",
+     "block": "1a8100766f942e6e"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "1a8100766f942e6e",
+     "3": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-reply-naming-nobody-to-a-message-confirmed-here",
+   "says": "A head that names nobody, as one to a row nobody confirmed is written, over a message whose author is confirmed here: it quotes that message, and the reply stands where it stands.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": null,
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "5e36ec6f20716a9c",
+     "2": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "a-reply-whose-message-is-private-beside-another-of-its-author",
+   "says": "The head finds a private message of its author, and another message of that author is near its time: the private one is not quoted, and the reply stands by its block.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c",
+     "private": true
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 2000,
+     "words": "See you there",
+     "block": "1a8100766f942e6e"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "none",
+     "2": "1a8100766f942e6e",
+     "3": "91afa260d5159acd"
+    }
+   }
+  },
+  {
+   "id": "a-reply-naming-a-member-over-the-same-words-of-another",
+   "says": "The head names A, whose message is not here, and B said the words it quotes at that time in QA: the words outrank the author, so the head finds the message of B, and the reply stands in QA with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "1a8100766f942e6e"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "1a8100766f942e6e",
+     "2": "1a8100766f942e6e"
+    }
+   }
+  },
+  {
+   "id": "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author",
+   "says": "A reply to a photo of News quotes the words of its caption, and words of its author the same as those stand in QA, nearer the time of the photo than the caption: a picture says the words of its caption, so the head quotes the photo, and the reply stands in News.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": -100,
+     "words": "The sea this morning",
+     "block": "1a8100766f942e6e"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "fileId": "4B5154015E36EC6F20716A9C682272DB95C8555BA72DCCC732A5F6523CDB664C"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "5e36ec6f20716a9c"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "The sea this morning"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "1a8100766f942e6e",
+     "2": "5e36ec6f20716a9c",
+     "3": "5e36ec6f20716a9c",
+     "4": "5e36ec6f20716a9c"
+    }
+   }
+  },
+  {
+   "id": "the-caption-of-a-photo-stored-before-the-topics",
+   "says": "A photo whose id names News, stored before this device knew the topics, stands in General; the words that come after the update as its caption, written with the block of Lessons, stand in General with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "before": true,
+     "fileId": "4B5154015E36EC6F20716A9C2CAFA8477934C1FEE8FFB0E27DE5592140680822"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 300,
+     "words": "The sea this morning",
+     "block": "91afa260d5159acd"
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
+  },
+  {
+   "id": "the-line-of-a-file-stored-before-the-topics",
+   "says": "The same with a photo forwarded to News and its line: the line stands in General with the photo.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "before": true,
+     "fileId": "4B51460113F3E9E9BDEDB16A00015E36EC6F20716A9C40970F43A4835F44BF56"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 400,
+     "words": "↪ Forwarded from Amina\nThe sea this morning",
+     "block": "91afa260d5159acd",
+     "forwarded": true
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
+  },
+  {
+   "id": "a-reply-to-a-message-stored-before-the-topics",
+   "says": "A message written with the block of News, stored before this device knew the topics, stands in General; a reply to it that comes after the update stands in General with it.",
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 0,
+     "words": "Where do we meet?",
+     "block": "5e36ec6f20716a9c",
+     "before": true
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "history": false,
+     "via": null,
+     "ms": 60000,
+     "words": "Here",
+     "block": "91afa260d5159acd",
+     "head": {
+      "author": "A",
+      "ms": 0,
+      "words": "Where do we meet?"
+     }
+    }
+   ],
+   "expect": {
+    "standsIn": {
+     "1": "general",
+     "2": "general"
+    }
+   }
+  }
+ ],
  "rows": [
   {
    "id": "general-only",

@@ -12,8 +12,24 @@ that a receiver drops by their bytes alone (12.6); "take" whether an event or a 
 sent or wrote it and by its time (12.3 and 12.6); "merge" what is held after the same records come in two orders, at
 equal times too (12.5); "writeAt" the time a writer sets (12.5); "digest" the count and the digest of what is held
 (12.6); "limits" what goes past 100 (12.5); "join", "ask", "answer" and "rate" how the list travels (12.7); "where" the
-topic that a message stands in (12.8); "rows" the list on the screen (12.9); "oldView" what a client of today shows of
-a message of a topic (12.11); "push" the fields of a preview and the topic its receiver names (12.10).
+topic that a message stands in (12.8); "placed" where each row of a group stands as the rows are stored one after
+another, a caption, a line and a reply by the rules of the chat (12.8); "rows" the list on the screen (12.9); "oldView"
+what a client of today shows of a message of a topic (12.11); "push" the fields of a preview and the topic its receiver
+names (12.10).
+
+A case of "placed" is a "log" of rows of one group, as those of tools/replies are, stored in its order: each has its
+"row", its "kind" (photo or text), its "author" ("A" or "B"), whether that author is "confirmed", "history" when it came
+by the history of the group, "via", the member that relayed such a row ("Z" or "W"), where the client keeps it, and its
+date "ms" from the start of the case. A photo has its "fileId", in hex, and its part of an "album" when it is an item of
+one; a text its "words", the topic of its "block" (null for none), "forwarded" when its words open with the line of a
+forward (tools/forwards), "private" when it is to one member, and the "head" of a reply: the "author" whose key the tail
+of the head is of (null for none), the "ms" and the "words" it quotes. A row has "before" when this device stored it
+before it knew the topics: it stands in General, whatever it carries, and nothing moves it (rule 34). "standsIn" is
+where each row stands once it is stored: a topic, "general" or "none". The caption is the text the chat draws as the
+caption of a picture or an album (tools/replies "shownBy", DESIGN-ngc-signed-history-sync.md section 13 rule 6), the
+line the text it draws over a forwarded file (tools/forwards, "relayed" for the rows of the history), and the message a
+reply quotes the one its head finds among the rows stored before it (tools/replies "target"), which is never private nor
+of an author nobody confirmed.
 
 A record is written as the bytes of a topic in a `02 71` after its flags: `id | openedAt | opener | namedAt | icon
 length | icon | title length | title | stateAt | closed`, a part not known as zeros (12.6). Topic ids are written in
@@ -35,6 +51,11 @@ import re
 import struct
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "replies"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "forwards"))
+import build_forward_vectors as forwards  # noqa: E402
+import build_reply_vectors as replies  # noqa: E402
 
 RULE = "docs/DESIGN-group-topics.md"
 SEED = b"KQ topics vectors 1"
@@ -649,6 +670,81 @@ def stands_in(message):
 def where(case):
     topic = stands_in(case["message"])
     return {"standsIn": topic, "held": topic in case["held"] if topic not in ("none", "general") else None}
+
+
+def caption_of(one):
+    """For each row of a log of a group, the row that shows it: itself, or the picture or the album whose caption the
+    chat draws it as (tools/replies, shownBy: DESIGN-ngc-signed-history-sync.md section 13 rule 6 for the rows of the
+    history)."""
+    return replies.shown_by(one)
+
+
+def quoted_row(one, head):
+    """The message that a head quotes among the rows of a log, as the quote over a reply finds it (tools/replies,
+    target): None for none, for a private one and for one whose author nobody confirmed."""
+    return replies.target(one, head)
+
+
+def line_owner(one, row):
+    """The forwarded file whose line the chat draws a text of a group as (tools/forwards, the line of a file: for the
+    rows of the history its "relayed"), or None."""
+    rows = [dict(each, id=each.get("fileId"), text=each.get("words", "")) for each in one["log"]]
+    for at, file in enumerate(rows):
+        if file["kind"] != "text" and forwards.line_of(rows, at, "group") == row["row"]:
+            return file["row"]
+    return None
+
+
+def caption_place(stored, file, places):
+    """Where a caption stands: where the row of its file stands (rule 33), in General when this device stored that row
+    before it knew the topics (rule 34), whatever its id names."""
+    return places[file]
+
+
+def line_place(stored, file, places):
+    """Where the line of a forwarded file stands: where the row of that file stands, as a caption does."""
+    return places[file]
+
+
+def quoted_place(stored, quoted, places):
+    """Where a reply stands when the message it quotes is here: where the row of that message stands."""
+    return places[quoted["row"]]
+
+
+def place_of(stored, row, places):
+    """Where `row`, the last of `stored`, stands as it is stored, the rows before it standing where `places` says
+    (rule 33): a private message in none; a row this device stored before it knew the topics in General, and nothing
+    moves it (rule 34); a file by the topic of its id; a caption or a line where the row of its file stands; a reply
+    where the message it quotes stands, when that message is here; else a text by its block."""
+    if row.get("private", False):
+        return "none"
+    if row.get("before", False):
+        return "general"
+    if row["kind"] != "text":
+        topic = file_topic(bytes.fromhex(row["fileId"]))
+        return topic.hex() if topic is not None else "general"
+    one = {"group": True, "log": stored}
+    shown = caption_of(one)[row["row"]]
+    if shown != row["row"]:
+        return caption_place(stored, shown, places)
+    file = line_owner(one, row)
+    if file is not None:
+        return line_place(stored, file, places)
+    head = row.get("head")
+    if head is not None:
+        quoted = quoted_row(one, dict(head, id=0, reply=row["row"]))
+        if quoted is not None:
+            return quoted_place(stored, quoted, places)
+    return row["block"] or "general"
+
+
+def placed(case):
+    """Where each row of a log stands, the rows stored one after another in its order. Nothing moves a row after it
+    is stored (rule 34)."""
+    places = {}
+    for at, row in enumerate(case["log"]):
+        places[row["row"]] = place_of(case["log"][:at + 1], row, places)
+    return {"standsIn": {str(row["row"]): places[row["row"]] for row in case["log"]}}
 
 
 def filled(spec):
@@ -1321,6 +1417,160 @@ def where_cases():
             for ident, message in raw]
 
 
+PLACED_SEA = "The sea this morning"
+PLACED_ASKED = "Where do we meet?"
+PLACED_OTHER = "See you there"
+PLACED_LINE = forwards.MARK + "Forwarded from Amina\n" + PLACED_SEA
+
+
+def placed_row(row, kind, author, ms, confirmed, history, via):
+    return {"row": row, "kind": kind, "author": author, "confirmed": confirmed, "history": history, "via": via,
+            "ms": ms}
+
+
+def placed_photo(ident, row, author, ms, topic, confirmed=True, history=False, via=None, album=None,
+                 forwarded=False, before=False):
+    """A photo whose id names `topic`: a file alone, one forwarded, or item `album` of an album of two with a
+    caption."""
+    made = placed_row(row, "photo", author, ms, confirmed, history, via)
+    if before:
+        made["before"] = True
+    random = seeded("placed %s %d" % (ident, row), 20)
+    if forwarded:
+        made["fileId"] = hexed(forward_file_id(seeded("placed %s forward" % ident, 8), 0x00, random[:18], topic))
+        return made
+    if album is None:
+        made["fileId"] = hexed(topic_file_id(topic, random))
+        return made
+    made["fileId"] = hexed(album_item_id(seeded("placed %s album" % ident, 8), album, 2, 0, 0x01, random[:16], topic))
+    made["album"] = {"index": album, "count": 2, "of": 1, "caption": True}
+    return made
+
+
+def placed_text(row, author, ms, words, block, confirmed=True, history=False, via=None, head=None, private=False,
+                before=False):
+    made = dict(placed_row(row, "text", author, ms, confirmed, history, via), words=words,
+                block=block.hex() if block is not None else None)
+    if before:
+        made["before"] = True
+    if forwards.parse_line(words) is not None:
+        made["forwarded"] = True
+    if head is not None:
+        made["head"] = {"author": head[0], "ms": head[1], "words": head[2]}
+    if private:
+        made["private"] = True
+    return made
+
+
+def placed_cases():
+    raw = [
+        ("caption-of-a-history-photo-through-one-member",
+         "From the history, a photo of News and words of Lessons that nobody confirmed, claiming one author through "
+         "one member: the words are its caption, and stand in News with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, "Z"),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, False, True, "Z")]),
+        ("caption-of-a-history-photo-through-two-members",
+         "The same two through two members: the words are no caption, and stand by their block.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, "Z"),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, False, True, "W")]),
+        ("a-history-photo-and-words-whose-author-is-proved",
+         "A photo that nobody confirmed and words whose author is proved, through the same member: no caption.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, "Z"),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, True, True, "Z")]),
+        ("a-proved-photo-and-words-nobody-confirmed",
+         "Nor a proved photo with words that nobody confirmed, through the same member.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, True, True, "Z"),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, False, True, "Z")]),
+        ("a-proved-photo-and-proved-words-through-two-members",
+         "Both proved, each through another member: the words are its caption, as of any photo of its author.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, True, True, "Z"),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, True, True, "W")]),
+        ("a-history-photo-and-its-words-kept-without-the-member",
+         "A photo and its words that nobody confirmed, kept without the member that relayed them: no caption.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, None),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS, False, True, None)]),
+        ("the-caption-of-a-history-album-through-one-member",
+         "An album of News that nobody confirmed, its items and its words claiming one author through one member: the "
+         "words are its caption, and stand in News with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, "Z", album=0),
+                    placed_photo(i, 2, "A", 700, NEWS, False, True, "Z", album=1),
+                    placed_text(3, "A", 1200, PLACED_SEA, LESSONS, False, True, "Z")]),
+        ("the-line-of-a-forwarded-photo",
+         "A photo forwarded to News, and the text with its line, written with the block of Lessons: the text is its "
+         "line, and stands in News with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, forwarded=True),
+                    placed_text(2, "A", 400, PLACED_LINE, LESSONS)]),
+        ("the-line-of-a-history-photo-kept-without-the-member",
+         "From the history, a forwarded photo and its line that nobody confirmed, kept without the member that relayed "
+         "them: the text is its line, as before, and stands in News with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, None, forwarded=True),
+                    placed_text(2, "A", 400, PLACED_LINE, LESSONS, False, True, None)]),
+        ("the-line-of-a-history-photo-through-two-members",
+         "The same two through two members: the text is no line, and stands by its block.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, False, True, "Z", forwarded=True),
+                    placed_text(2, "A", 400, PLACED_LINE, LESSONS, False, True, "W")]),
+        ("a-reply-to-a-row-nobody-confirmed",
+         "A reply to a row of the history that nobody confirmed, its head naming nobody: no message is quoted, and the "
+         "reply stands by its block.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, False, True, "Z"),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=(None, 0, PLACED_ASKED))]),
+        ("a-reply-to-a-row-of-the-history-whose-author-is-proved",
+         "A reply to a row of the history whose author is proved: it stands where that row stands.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, True, True, "Z"),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+        ("a-reply-whose-message-nobody-confirmed-beside-another-of-its-author",
+         "The head names the author of a row of the history that nobody confirmed, and another message of that author "
+         "is near its time: the head finds that row, which is not quoted, and the reply stands by its block.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, False, True, "Z"),
+                    placed_text(2, "A", 2_000, PLACED_OTHER, QA),
+                    placed_text(3, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+        ("a-reply-naming-nobody-to-a-message-confirmed-here",
+         "A head that names nobody, as one to a row nobody confirmed is written, over a message whose author is "
+         "confirmed here: it quotes that message, and the reply stands where it stands.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=(None, 0, PLACED_ASKED))]),
+        ("a-reply-whose-message-is-private-beside-another-of-its-author",
+         "The head finds a private message of its author, and another message of that author is near its time: the "
+         "private one is not quoted, and the reply stands by its block.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, private=True),
+                    placed_text(2, "A", 2_000, PLACED_OTHER, QA),
+                    placed_text(3, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+        ("a-reply-naming-a-member-over-the-same-words-of-another",
+         "The head names A, whose message is not here, and B said the words it quotes at that time in QA: the words "
+         "outrank the author, so the head finds the message of B, and the reply stands in QA with it.",
+         lambda i: [placed_text(1, "B", 0, PLACED_ASKED, QA),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+        ("a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author",
+         "A reply to a photo of News quotes the words of its caption, and words of its author the same as those stand "
+         "in QA, nearer the time of the photo than the caption: a picture says the words of its caption, so the head "
+         "quotes the photo, and the reply stands in News.",
+         lambda i: [placed_text(1, "A", -100, PLACED_SEA, QA),
+                    placed_photo(i, 2, "A", 0, NEWS),
+                    placed_text(3, "A", 300, PLACED_SEA, NEWS),
+                    placed_text(4, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_SEA))]),
+        ("the-caption-of-a-photo-stored-before-the-topics",
+         "A photo whose id names News, stored before this device knew the topics, stands in General; the words that "
+         "come after the update as its caption, written with the block of Lessons, stand in General with it.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, before=True),
+                    placed_text(2, "A", 300, PLACED_SEA, LESSONS)]),
+        ("the-line-of-a-file-stored-before-the-topics",
+         "The same with a photo forwarded to News and its line: the line stands in General with the photo.",
+         lambda i: [placed_photo(i, 1, "A", 0, NEWS, forwarded=True, before=True),
+                    placed_text(2, "A", 400, PLACED_LINE, LESSONS)]),
+        ("a-reply-to-a-message-stored-before-the-topics",
+         "A message written with the block of News, stored before this device knew the topics, stands in General; a "
+         "reply to it that comes after the update stands in General with it.",
+         lambda i: [placed_text(1, "A", 0, PLACED_ASKED, NEWS, before=True),
+                    placed_text(2, "B", 60_000, "Here", LESSONS, head=("A", 0, PLACED_ASKED))]),
+    ]
+    cases = []
+    for ident, says, log in raw:
+        case = {"id": ident, "says": says, "log": log(ident)}
+        case["expect"] = placed(case)
+        cases.append(case)
+    return cases
+
+
 def row_cases():
     lessons, news, qa, stray = LESSONS.hex(), NEWS.hex(), QA.hex(), STRAY.hex()
     base = (NOW - 3600) * 1000
@@ -1656,6 +1906,28 @@ BY_HAND = {
         "circle-of-a-topic-not-held": "Stray, not held",
         "file-of-general": "general",
     },
+    "placed": {
+        "caption-of-a-history-photo-through-one-member": "News News",
+        "caption-of-a-history-photo-through-two-members": "News Lessons",
+        "a-history-photo-and-words-whose-author-is-proved": "News Lessons",
+        "a-proved-photo-and-words-nobody-confirmed": "News Lessons",
+        "a-proved-photo-and-proved-words-through-two-members": "News News",
+        "a-history-photo-and-its-words-kept-without-the-member": "News Lessons",
+        "the-caption-of-a-history-album-through-one-member": "News News News",
+        "the-line-of-a-forwarded-photo": "News News",
+        "the-line-of-a-history-photo-kept-without-the-member": "News News",
+        "the-line-of-a-history-photo-through-two-members": "News Lessons",
+        "a-reply-to-a-row-nobody-confirmed": "News Lessons",
+        "a-reply-to-a-row-of-the-history-whose-author-is-proved": "News News",
+        "a-reply-whose-message-nobody-confirmed-beside-another-of-its-author": "News QA Lessons",
+        "a-reply-naming-nobody-to-a-message-confirmed-here": "News News",
+        "a-reply-whose-message-is-private-beside-another-of-its-author": "none QA Lessons",
+        "a-reply-naming-a-member-over-the-same-words-of-another": "QA QA",
+        "a-reply-to-a-photo-with-a-caption-beside-the-same-words-of-its-author": "QA News News News",
+        "the-caption-of-a-photo-stored-before-the-topics": "general general",
+        "the-line-of-a-file-stored-before-the-topics": "general general",
+        "a-reply-to-a-message-stored-before-the-topics": "general general",
+    },
     "rows": {
         "general-only": ["general"],
         "held-by-latest": ["general", "Lessons", "News"],
@@ -1799,6 +2071,9 @@ def summary(kind, case):
         if topic in ("none", "general"):
             return topic
         return name_of(bytes.fromhex(topic)) + ("" if expect["held"] else ", not held")
+    if kind == "placed":
+        return " ".join(topic if topic in ("none", "general") else name_of(bytes.fromhex(topic))
+                        for topic in expect["standsIn"].values())
     if kind == "rows":
         if isinstance(expect, dict):
             return expect["count"], [row_name(topic) for topic in expect["last"]]
@@ -1872,6 +2147,7 @@ def vectors():
         "answer": checked("answer", answer_cases()),
         "rate": checked("rate", rate_cases()),
         "where": checked("where", where_cases()),
+        "placed": checked("placed", placed_cases()),
         "rows": checked("rows", row_cases()),
         "oldView": checked("oldView", old_view_cases()),
         "push": checked("push", push_cases()),
@@ -2028,6 +2304,76 @@ def digest_unsorted(records):
     return hasher.digest()
 
 
+def caption_of_any_proof(one):
+    same_proof = replies.same_proof
+    replies.same_proof = lambda file, text: True
+    try:
+        return replies.shown_by(one)
+    finally:
+        replies.same_proof = same_proof
+
+
+def line_owner_none(one, row):
+    return None
+
+
+def line_owner_by_the_proof_of_a_caption(one, row):
+    file = ORIGINAL["line_owner"](one, row)
+    if file is None:
+        return None
+    return file if replies.same_proof(next(each for each in one["log"] if each["row"] == file), row) else None
+
+
+def by_itself(row):
+    """Where a row would stand by what it carries alone: a file by the topic of its id, a text by its block."""
+    if row["kind"] != "text":
+        topic = file_topic(bytes.fromhex(row["fileId"]))
+        return topic.hex() if topic is not None else "general"
+    return row["block"] or "general"
+
+
+def caption_place_by_the_id(stored, file, places):
+    return by_itself(next(each for each in stored if each["row"] == file))
+
+
+def line_place_by_the_id(stored, file, places):
+    return by_itself(next(each for each in stored if each["row"] == file))
+
+
+def quoted_place_by_itself(stored, quoted, places):
+    return by_itself(quoted)
+
+
+def quoted_row_not_confirmed_too(one, head):
+    row = replies.found(one, head, replies.words_of, replies.near(one, head))
+    return row if row and not row.get("private") else None
+
+
+def quoted_row_private_too(one, head):
+    row = replies.found(one, head, replies.words_of, replies.near(one, head))
+    return row if row and row["confirmed"] else None
+
+
+def quoted_row_among_the_quoted_alone(one, head):
+    rows = [row for row in replies.near(one, head) if row["confirmed"] and not row.get("private")]
+    return replies.found(one, head, replies.words_of, rows)
+
+
+def quoted_row_of_the_named_author_alone(one, head):
+    rows = [row for row in replies.near(one, head) if head["author"] is None or row["author"] == head["author"]]
+    row = replies.found(one, head, replies.words_of, rows)
+    return row if row and row["confirmed"] and not row.get("private") else None
+
+
+def quoted_row_pictures_say_nothing(one, head):
+    row = replies.found(one, head, replies.own_words, replies.near(one, head))
+    return row if row and row["confirmed"] and not row.get("private") else None
+
+
+def quoted_row_named_only(one, head):
+    return None if head["author"] is None else ORIGINAL["quoted_row"](one, head)
+
+
 MUTANTS = [
     ("a block in capitals is read", {"read_block": read_block_upper}),
     ("the line feed after a block is kept", {"read_block": read_block_keeps_line_feed}),
@@ -2061,6 +2407,19 @@ MUTANTS = [
     ("tt dropped last", {"DROPPED_WHOLE": ("fc", "ac", "tt")}),
     ("a preview title of 60 characters", {"PREVIEW_TITLE_CHARS": 60}),
     ("a state of 44 bytes", {"STATE_SIZE": 44}),
+    ("a caption whatever the proofs", {"caption_of": caption_of_any_proof}),
+    ("a line by the block of its text", {"line_owner": line_owner_none}),
+    ("a line by the proofs of a caption", {"line_owner": line_owner_by_the_proof_of_a_caption}),
+    ("a reply to a message nobody confirmed", {"quoted_row": quoted_row_not_confirmed_too}),
+    ("a reply to a private message", {"quoted_row": quoted_row_private_too}),
+    ("a head found among the messages it may quote alone", {"quoted_row": quoted_row_among_the_quoted_alone}),
+    ("a head that names nobody quotes nothing", {"quoted_row": quoted_row_named_only}),
+    ("a head found among the messages of the author it names alone",
+     {"quoted_row": quoted_row_of_the_named_author_alone}),
+    ("a picture quoted by no words", {"quoted_row": quoted_row_pictures_say_nothing}),
+    ("a caption by the topic of its file's id", {"caption_place": caption_place_by_the_id}),
+    ("a line by the topic of its file's id", {"line_place": line_place_by_the_id}),
+    ("a reply by what the message it quotes carries", {"quoted_place": quoted_place_by_itself}),
 ]
 ORIGINAL = {}
 

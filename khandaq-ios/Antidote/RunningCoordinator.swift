@@ -100,6 +100,8 @@ extension RunningCoordinator: ActiveSessionCoordinatorDelegate {
         toxManager?.groups.leavePendingGroupsNow()
         // KHANDAQ (task 19 B): the marks of the chat list let go of the profile's Realm before it goes.
         ChatBadgeBook.forget()
+        // KHANDAQ (task 48): and the search of the list lets go of its own.
+        GlobalChatSearch.cancelSearch()
         delegate?.runningCoordinatorDeleteProfile(self)
     }
 
@@ -149,6 +151,7 @@ extension RunningCoordinator {
         activeSessionCoordinator = nil
         session?.shutdownForToxRestart()
         ChatBadgeBook.forget()
+        GlobalChatSearch.cancelSearch()
         toxManager = nil
     }
 
@@ -204,6 +207,7 @@ private extension RunningCoordinator {
         // waits for the notice's resends and saves the profile without them.
         toxManager?.groups.leavePendingGroupsNow()
         ChatBadgeBook.forget()
+        GlobalChatSearch.cancelSearch()
         delegate?.runningCoordinatorDidLogout(self, importToxProfileFromURL: url)
     }
 }

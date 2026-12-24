@@ -64,6 +64,12 @@ final class AirListDataSource: NSObject {
     /// Cards declined a moment ago: hidden while the toast offers "Undo", removed for good when it goes.
     private var declining = Set<String>()
     private var messageHits: [AirMessageHit] = []
+    /// KHANDAQ (task 48): the look for the messages the command line's query finds, from the query until what it found
+    /// is shown; a newer query, one that looks for nothing and the profile's close cancel it.
+    private var searching: SearchLook?
+    /// KHANDAQ (task 48): told off the main thread as a look begins to read the messages, with its query and whether it
+    /// runs on the main thread; the tests listen here and may hold the look.
+    var searchBegins: ((_ query: String, _ onMainThread: Bool) -> Void)?
     private var photos: [String: (data: Data, image: UIImage)] = [:]
 
     private var rebuildScheduled = false
@@ -140,6 +146,7 @@ final class AirListDataSource: NSObject {
         tokens.forEach { $0.invalidate() }
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         presenceTimer?.invalidate()
+        searching?.cancel()
     }
 
     // MARK: - What the controller drives
@@ -160,14 +167,24 @@ final class AirListDataSource: NSObject {
         rebuild(animated: true, force: openMenus == 0)
     }
 
-    /// The command line's search. Message matches are looked up once per query, not on every change.
+    /// The command line's search. KHANDAQ (task 48): the chats it names narrow the list at once; the messages it finds
+    /// are looked for once its typing rests (ChatSearchStepper.typingRest), off the main thread, and come in a build of
+    /// their own. Until then the list keeps those of the query before, as the steps through a conversation keep their
+    /// rows; a query that looks for nothing empties them at once. Each letter read the whole history on the main thread.
     func setQuery(_ query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed != self.query else {
             return
         }
         self.query = trimmed
-        messageHits = trimmed.isEmpty ? [] : findMessages(matching: trimmed)
+        searching?.cancel()
+        searching = nil
+        if trimmed.isEmpty {
+            messageHits = []
+        }
+        else {
+            lookForMessages(matching: trimmed)
+        }
         // Typing narrows the list at once; sliding rows on every keystroke would only be noise.
         rebuild(animated: false)
     }
@@ -1025,12 +1042,46 @@ private extension AirListDataSource {
         return nil
     }
 
-    func findMessages(matching query: String) -> [AirMessageHit] {
-        let outcome = GlobalChatSearch.run(query: query, submanagerObjects: submanagerObjects,
-                                           submanagerGroups: submanagerGroups)
+    /// KHANDAQ (task 48): looks for the messages `trimmed` finds once its typing rests, off the main thread.
+    func lookForMessages(matching trimmed: String) {
+        let look = SearchLook()
+        searching = look
+        GlobalChatSearch.lookUnderWay = look
+        DispatchQueue.main.asyncAfter(deadline: .now() + ChatSearchStepper.typingRest) { [weak self] in
+            guard let self = self, self.searching === look, !look.isCancelled, self.managersAreThere,
+                  let request = GlobalChatSearch.request(trimmed, submanagerObjects: self.submanagerObjects) else {
+                GlobalChatSearch.ended(look)
+                return
+            }
+            let begins = self.searchBegins
+            GlobalChatSearch.queue.async { [weak self] in
+                begins?(trimmed, Thread.isMainThread)
+                let rows = GlobalChatSearch.messageRows(request, isCancelled: { look.isCancelled })
+                DispatchQueue.main.async {
+                    GlobalChatSearch.ended(look)
+                    self?.found(rows, by: look)
+                }
+            }
+        }
+    }
+
+    /// What a look found, back on the main thread: shown unless a newer query, one that looks for nothing or the
+    /// profile's close cancelled the look.
+    func found(_ rows: [GlobalChatSearch.MessageRow]?, by look: SearchLook) {
+        guard searching === look, !look.isCancelled, let rows = rows, managersAreThere else {
+            return
+        }
+        searching = nil
+        messageHits = airHits(of: GlobalChatSearch.messageHits(of: rows, submanagerObjects: submanagerObjects,
+                                                               submanagerGroups: submanagerGroups))
+        rebuild(animated: false)
+    }
+
+    /// The rows of the list for the messages found, each with an id of its own.
+    func airHits(of found: [GlobalChatSearch.MessageHit]) -> [AirMessageHit] {
         var seen = Set<String>()
         var hits: [AirMessageHit] = []
-        for (index, hit) in outcome.messages.enumerated() {
+        for (index, hit) in found.enumerated() {
             var id = hit.messageId.isEmpty ? "\(hit.chat.uniqueIdentifier ?? "")#\(index)" : hit.messageId
             if seen.contains(id) {
                 id += "#\(index)"

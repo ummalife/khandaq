@@ -82,6 +82,9 @@
 // KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): the save without the nodes of the last run.
 #include "own_nodes_save.h"
 #include "savedata_key.h"
+// KHANDAQ (task 48, docs/NETWORK.md rules 62 and 63): what toxcore sizes in one call and writes in another, read so
+// that a text, a list or the save that grows between the two is never written past its buffer.
+#include "tox_reads.h"
 
 
 // ----------- version -----------
@@ -919,26 +922,17 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
     size_t size_enc = 0;
     uint8_t *savedata_enc = NULL;
 
-    size_t size = tox_get_savedata_size(tox);
-    // dbg(9, "update_savedata_file:tox_get_savedata_size=%d", (int)size);
-
-    if (size < 1)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): sized and written by one call of toxcore's (tox_reads.h). Its
+    // plaintext, the Tox secret key among it, is wiped whole on each way out, after the encryption and the write
+    // (savedata_plaintext_free, all that was allocated for it).
+    size_t size = 0;
+    size_t allocated = 0;
+    char *savedata = (char *)tox_savedata_read(tox, &size, &allocated);
+    if (savedata == NULL)
     {
-        dbg(9, "update_savedata_file:ERROR:save file zero bytes size!");
+        dbg(9, "update_savedata_file:ERROR:no save read, not saved");
         return;
     }
-
-    char *savedata = calloc(1, size);
-    // KHANDAQ (task 48): its plaintext, the Tox secret key among it, is wiped whole on each way out, after the
-    // encryption and the write (savedata_plaintext_free).
-    // dbg(9, "update_savedata_file:savedata=%p", savedata);
-    if (tox == NULL)
-    {
-        dbg(9, "update_savedata_file:ERROR:tox ptr is NULL");
-        savedata_plaintext_free(savedata, size);
-        return;
-    }
-    tox_get_savedata(tox, (uint8_t *)savedata);
     char *full_path_filename = calloc(1, MAX_FULL_PATH_LENGTH);
 
 #ifdef __MINGW32__
@@ -975,7 +969,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
         if ((size_enc < TOX_PASS_ENCRYPTION_EXTRA_LENGTH) || (!encrypted))
         {
             dbg(9, "update_savedata_file:ERROR:size_enc too small or the save was not encrypted");
-            savedata_plaintext_free(savedata, size);
+            savedata_plaintext_free(savedata, allocated);
             free(savedata_enc);
             free(full_path_filename);
             free(full_path_filename_tmp);
@@ -988,7 +982,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
             if (!res)
             {
                 dbg(9, "update_savedata_file:ERROR:savedata_enc is corrupted");
-                savedata_plaintext_free(savedata, size);
+                savedata_plaintext_free(savedata, allocated);
                 free(savedata_enc);
                 free(full_path_filename);
                 free(full_path_filename_tmp);
@@ -1018,7 +1012,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
     if (f == NULL)
     {
         dbg(0, "update_savedata_file:ERROR:cannot open tmp file for writing");
-        savedata_plaintext_free(savedata, size);
+        savedata_plaintext_free(savedata, allocated);
         free(savedata_enc);
         free(full_path_filename);
         free(full_path_filename_tmp);
@@ -1043,7 +1037,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
                " - keeping the previous savedata",
             (int)written, flush_res, sync_res, close_res, fsize, (int)write_len);
         unlink(full_path_filename_tmp);
-        savedata_plaintext_free(savedata, size);
+        savedata_plaintext_free(savedata, allocated);
         free(savedata_enc);
         free(full_path_filename);
         free(full_path_filename_tmp);
@@ -1067,7 +1061,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
         unlink(full_path_filename_tmp);
     }
 
-    savedata_plaintext_free(savedata, size);
+    savedata_plaintext_free(savedata, allocated);
     free(savedata_enc);
     free(full_path_filename);
     free(full_path_filename_tmp);
@@ -1087,15 +1081,15 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
 void export_savedata_file_unsecure(const Tox *tox, const uint8_t *passphrase, size_t passphrase_len,
                                    const char *export_full_path_of_file)
 {
-    size_t size = tox_get_savedata_size(tox);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): sized and written by one call of toxcore's (tox_reads.h).
+    size_t size = 0;
+    size_t allocated = 0;
+    char *savedata = (char *)tox_savedata_read(tox, &size, &allocated);
     dbg(9, "export_savedata_file_unsecure:tox_get_savedata_size=%d", (int)size);
-    char *savedata = malloc(size);
-    dbg(9, "export_savedata_file_unsecure:savedata=%p", savedata);
     if(savedata == NULL)
     {
         return;
     }
-    tox_get_savedata(tox, (uint8_t *)savedata);
     // KHANDAQ (audit A23): the savedata contains the Tox PRIVATE KEY. Write it 0600 (owner-only — the
     // export target may be outside the app sandbox), and wipe the plaintext from heap before free so it
     // doesn't linger in freed memory.
@@ -1112,7 +1106,7 @@ void export_savedata_file_unsecure(const Tox *tox, const uint8_t *passphrase, si
         fsync(fd);
         close(fd);
     }
-    savedata_plaintext_free(savedata, size);
+    savedata_plaintext_free(savedata, allocated);
 }
 
 
@@ -1943,6 +1937,29 @@ jstring c_safe_string_from_java(const char *instr, size_t len)
     jstring js1 = (jstring)(*jnienv2)->CallStaticObjectMethod(jnienv2, TrifaToxService_class, safe_string_method, data);
     (*jnienv2)->DeleteLocalRef(jnienv2, data);
     return js1;
+}
+
+/* KHANDAQ (task 48, docs/NETWORK.md rule 63): a list that tox_list_read read, as Java's long[]; NULL with no memory. */
+static jlongArray tox_list_to_java(JNIEnv *env, const uint32_t *list, uint32_t count)
+{
+    jlongArray result = (*env)->NewLongArray(env, (jsize)count);
+    if (result == NULL)
+    {
+        return NULL;
+    }
+    jlong *buffer = calloc((count > 0) ? count : 1, sizeof(jlong));
+    if (buffer == NULL)
+    {
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
+    for (uint32_t i = 0; i < count; i++)
+    {
+        buffer[i] = (jlong)list[i];
+    }
+    (*env)->SetLongArrayRegion(env, result, 0, (jsize)count, buffer);
+    free(buffer);
+    return result;
 }
 
 typedef struct
@@ -3929,23 +3946,17 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1name(JNIEnv *e
         return NULL;
     }
 
-    Tox_Err_Friend_Query error;
-    size_t length = tox_friend_get_name_size(tox_global, (uint32_t)friend_number, &error);
-    if (error != 0)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): in room for the most toxcore keeps, taken when its size held
+    // through the copy (tox_reads.h).
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_FRIEND_NAME, tox_global, (uint32_t)friend_number, 0, name,
+                                      sizeof(name));
+    if (length < 0)
     {
         return NULL;
     }
 
-    char name[length + 1];
-    CLEAR(name);
-
-    tox_friend_get_name(tox_global, friend_number, (uint8_t *)name, &error);
-    if (error != 0)
-    {
-        return NULL;
-    }
-
-    jstring js1 = c_safe_string_from_java((char *)name, length);
+    jstring js1 = c_safe_string_from_java((char *)name, (size_t)length);
     return js1;
 }
 
@@ -3959,23 +3970,16 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1status_1messag
         return NULL;
     }
 
-    Tox_Err_Friend_Query error;
-    size_t length = tox_friend_get_status_message_size(tox_global, (uint32_t)friend_number, &error);
-    if (error != TOX_ERR_FRIEND_QUERY_OK)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
+    uint8_t message[TOX_MAX_STATUS_MESSAGE_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_FRIEND_STATUS, tox_global, (uint32_t)friend_number, 0, message,
+                                      sizeof(message));
+    if (length < 0)
     {
         return NULL;
     }
 
-    char message[length + 1];
-    CLEAR(message);
-
-    tox_friend_get_status_message(tox_global, (uint32_t)friend_number, (uint8_t *)message, &error);
-    if (error != TOX_ERR_FRIEND_QUERY_OK)
-    {
-        return NULL;
-    }
-
-    jstring js1 = c_safe_string_from_java((char *)message, length);
+    jstring js1 = c_safe_string_from_java((char *)message, (size_t)length);
     return js1;
 }
 
@@ -4068,34 +4072,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1friend_1list(JNI
         return NULL;
     }
 
-    size_t numfriends = tox_self_get_friend_list_size(tox_global);
-    size_t memsize = (numfriends * sizeof(uint32_t));
-    uint32_t *friend_list = malloc(memsize);
-    uint32_t *friend_list_iter = friend_list;
-    jlongArray result;
-    tox_self_get_friend_list(tox_global, friend_list);
-    result = (*env)->NewLongArray(env, numfriends);
-
-    if(result == NULL)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
+    uint32_t numfriends = 0;
+    uint32_t *friend_list = tox_list_read(&TOX_LIST_FRIENDS, tox_global, 0, &numfriends);
+    if (friend_list == NULL)
     {
-        // TODO this would be bad!!
+        return NULL;
     }
-
-    jlong buffer[numfriends];
-    size_t i = 0;
-
-    for(i=0; i<numfriends; i++)
-    {
-        buffer[i] = (long)friend_list_iter[i];
-    }
-
-    (*env)->SetLongArrayRegion(env, result, 0, numfriends, buffer);
-
-    if(friend_list)
-    {
-        free(friend_list);
-    }
-
+    jlongArray result = tox_list_to_java(env, friend_list, numfriends);
+    free(friend_list);
     return result;
 }
 
@@ -5502,14 +5487,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1name(JNIEnv *env
         return NULL;
     }
 
-    size_t length = tox_self_get_name_size(tox_global);
-    char name[length + 1];
-    CLEAR(name);
-    // dbg(9, "name len=%d", (int)length);
-    tox_self_get_name(tox_global, (uint8_t *)name);
-    // dbg(9, "name=%s", (char *)name);
-    // return (*env)->NewStringUTF(env, (uint8_t *)name);
-    jstring js1 = c_safe_string_from_java((char *)name, length);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_SELF_NAME, tox_global, 0, 0, name, sizeof(name));
+    if (length < 0)
+    {
+        return NULL;
+    }
+    jstring js1 = c_safe_string_from_java((char *)name, (size_t)length);
     return js1;
 }
 
@@ -5538,11 +5523,14 @@ JNIEXPORT jstring JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1status_1message(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    size_t length = tox_self_get_status_message_size(tox_global);
-    char message[length + 1];
-    CLEAR(message);
-    tox_self_get_status_message(tox_global, (uint8_t *)message);
-    jstring js1 = c_safe_string_from_java((char *)message, length);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
+    uint8_t message[TOX_MAX_STATUS_MESSAGE_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_SELF_STATUS, tox_global, 0, 0, message, sizeof(message));
+    if (length < 0)
+    {
+        return NULL;
+    }
+    jstring js1 = c_safe_string_from_java((char *)message, (size_t)length);
     return js1;
 }
 
@@ -7074,30 +7062,22 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1get_1name
         jlong conference_number, jlong peer_number)
 {
     TRACE_LOGGER();
-    TOX_ERR_CONFERENCE_PEER_QUERY error;
-    size_t length = tox_conference_peer_get_name_size(tox_global, (uint32_t)conference_number, (uint32_t)peer_number,
-                    &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name; a copy toxcore fails is "-1", as
+    // before.
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_PEER_NAME, tox_global, (uint32_t)conference_number,
+                                      (uint32_t)peer_number, name, sizeof(name));
 
-    if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return NULL;
     }
-    else
-    {
-        char name[length + 1];
-        CLEAR(name);
-        bool res = tox_conference_peer_get_name(tox_global, (uint32_t)conference_number, (uint32_t)peer_number, (uint8_t *)name, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)name, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)name, (size_t)length);
+    return js1;
 }
 
 /**
@@ -7165,30 +7145,21 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number, jlong offline_peer_number)
 {
     TRACE_LOGGER();
-    TOX_ERR_CONFERENCE_PEER_QUERY error;
-    size_t length = tox_conference_offline_peer_get_name_size(tox_global, (uint32_t)conference_number, (uint32_t)offline_peer_number,
-                    &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_OFFLINE_PEER_NAME, tox_global, (uint32_t)conference_number,
+                                      (uint32_t)offline_peer_number, name, sizeof(name));
 
-    if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return NULL;
     }
-    else
-    {
-        char name[length + 1];
-        CLEAR(name);
-        bool res = tox_conference_offline_peer_get_name(tox_global, (uint32_t)conference_number, (uint32_t)offline_peer_number, (uint8_t *)name, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)name, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)name, (size_t)length);
+    return js1;
 }
 
 JNIEXPORT jstring JNICALL
@@ -7336,29 +7307,22 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1title(JNIE
         return (jstring)NULL;
     }
 
-    TOX_ERR_CONFERENCE_TITLE error;
-    size_t length = tox_conference_get_title_size(tox_global, (uint32_t)conference_number, &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name; toxcore keeps a title
+    // as long as a name.
+    uint8_t title[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_TITLE, tox_global, (uint32_t)conference_number, 0, title,
+                                      sizeof(title));
 
-    if(error != TOX_ERR_CONFERENCE_TITLE_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return NULL;
     }
-    else
-    {
-        char title[length + 1];
-        CLEAR(title);
-        bool res = tox_conference_get_title(tox_global, (uint32_t)conference_number, (uint8_t *)title, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)title, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)title, (size_t)length);
+    return js1;
 }
 
 /**
@@ -7384,34 +7348,15 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1chatlist(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    size_t numconferences = tox_conference_get_chatlist_size(tox_global);
-    size_t memsize = (numconferences * sizeof(uint32_t));
-    uint32_t *conferences_list = malloc(memsize);
-    uint32_t *conferences_list_iter = conferences_list;
-    jlongArray result;
-    tox_conference_get_chatlist(tox_global, conferences_list);
-    result = (*env)->NewLongArray(env, numconferences);
-
-    if(result == NULL)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
+    uint32_t numconferences = 0;
+    uint32_t *conferences_list = tox_list_read(&TOX_LIST_CONFERENCES, tox_global, 0, &numconferences);
+    if (conferences_list == NULL)
     {
-        // TODO this would be bad!!
+        return NULL;
     }
-
-    jlong buffer[numconferences];
-    size_t i = 0;
-
-    for(i=0; i<numconferences; i++)
-    {
-        buffer[i] = (long)conferences_list_iter[i];
-    }
-
-    (*env)->SetLongArrayRegion(env, result, 0, numconferences, buffer);
-
-    if(conferences_list)
-    {
-        free(conferences_list);
-    }
-
+    jlongArray result = tox_list_to_java(env, conferences_list, numconferences);
+    free(conferences_list);
     return result;
 }
 
@@ -7707,29 +7652,22 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1name(JNIE
         return (jstring)NULL;
     }
 
-    Tox_Err_Group_Self_Query error;
-    size_t length = tox_group_self_get_name_size(tox_global, (uint32_t)group_number, &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name; toxcore keeps a
+    // nick as long as a name (MAX_GC_NICK_SIZE).
+    uint8_t name[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_GROUP_SELF_NAME, tox_global, (uint32_t)group_number, 0, name,
+                                      sizeof(name));
 
-    if(error != TOX_ERR_GROUP_SELF_QUERY_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return (jstring)NULL;
     }
-    else
-    {
-        char name[length + 1];
-        CLEAR(name);
-        bool res = tox_group_self_get_name(tox_global, (uint32_t)group_number, (uint8_t *)name, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)name, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)name, (size_t)length);
+    return js1;
 #endif
 }
 
@@ -8013,29 +7951,21 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1name(JNIE
         return (jstring)NULL;
     }
 
-    Tox_Err_Group_Peer_Query error;
-    size_t length = tox_group_peer_get_name_size(tox_global, (uint32_t)group_number, (uint32_t)peer_id, &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_group_self_get_name.
+    uint8_t title[TOX_MAX_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_GROUP_PEER_NAME, tox_global, (uint32_t)group_number, (uint32_t)peer_id,
+                                      title, sizeof(title));
 
-    if(error != TOX_ERR_GROUP_PEER_QUERY_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return (jstring)NULL;
     }
-    else
-    {
-        char title[length + 1];
-        CLEAR(title);
-        bool res = tox_group_peer_get_name(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (uint8_t *)title, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)title, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)title, (size_t)length);
+    return js1;
 #endif
 }
 
@@ -8053,29 +7983,21 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1name(JNIEnv *en
         return (jstring)NULL;
     }
 
-    Tox_Err_Group_State_Queries error;
-    size_t length = tox_group_get_name_size(tox_global, (uint32_t)group_number, &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
+    uint8_t title[TOX_GROUP_MAX_GROUP_NAME_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_GROUP_NAME, tox_global, (uint32_t)group_number, 0, title,
+                                      sizeof(title));
 
-    if(error != TOX_ERR_GROUP_STATE_QUERIES_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return (jstring)NULL;
     }
-    else
-    {
-        char title[length + 1];
-        CLEAR(title);
-        bool res = tox_group_get_name(tox_global, (uint32_t)group_number, (uint8_t *)title, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)title, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)title, (size_t)length);
+    return js1;
 #endif
 }
 
@@ -8093,29 +8015,21 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1topic(JNIEnv *e
         return (jstring)NULL;
     }
 
-    Tox_Err_Group_State_Queries error;
-    size_t length = tox_group_get_topic_size(tox_global, (uint32_t)group_number, &error);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
+    uint8_t title[TOX_GROUP_MAX_TOPIC_LENGTH];
+    const long length = tox_text_read(&TOX_TEXT_GROUP_TOPIC, tox_global, (uint32_t)group_number, 0, title,
+                                      sizeof(title));
 
-    if(error != TOX_ERR_GROUP_STATE_QUERIES_OK)
+    if (length == TOX_TEXT_NO_COPY)
+    {
+        return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
+    }
+    if (length < 0)
     {
         return (jstring)NULL;
     }
-    else
-    {
-        char title[length + 1];
-        CLEAR(title);
-        bool res = tox_group_get_topic(tox_global, (uint32_t)group_number, (uint8_t *)title, &error);
-
-        if(res == false)
-        {
-            return (*env)->NewStringUTF(env, "-1"); // C style string to Java String
-        }
-        else
-        {
-            jstring js1 = c_safe_string_from_java((char *)title, length);
-            return js1;
-        }
-    }
+    jstring js1 = c_safe_string_from_java((char *)title, (size_t)length);
+    return js1;
 #endif
 }
 
@@ -8701,34 +8615,15 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1grouplist(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    uint32_t numgroups = tox_group_get_number_groups(tox_global);
-    size_t memsize = (numgroups * sizeof(uint32_t));
-    uint32_t *groups_list = malloc(memsize);
-    uint32_t *groups_list_iter = groups_list;
-    jlongArray result;
-    tox_group_get_grouplist(tox_global, groups_list);
-    result = (*env)->NewLongArray(env, numgroups);
-
-    if(result == NULL)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
+    uint32_t numgroups = 0;
+    uint32_t *groups_list = tox_list_read(&TOX_LIST_GROUPS, tox_global, 0, &numgroups);
+    if (groups_list == NULL)
     {
-        // TODO this would be bad!!
+        return NULL;
     }
-
-    jlong buffer[numgroups];
-    size_t i = 0;
-
-    for(i=0; i<numgroups; i++)
-    {
-        buffer[i] = (long)groups_list_iter[i];
-    }
-
-    (*env)->SetLongArrayRegion(env, result, 0, numgroups, buffer);
-
-    if(groups_list)
-    {
-        free(groups_list);
-    }
-
+    jlongArray result = tox_list_to_java(env, groups_list, numgroups);
+    free(groups_list);
     return result;
 }
 
@@ -8753,51 +8648,16 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1peerlist(JNIEnv *env, jobject thiz, jlong group_number)
 {
     TRACE_LOGGER();
-    Tox_Err_Group_Peer_Query error;
-    size_t numpeers = tox_group_peer_count(tox_global, (uint32_t)group_number, &error);
-    if (error != TOX_ERR_GROUP_PEER_QUERY_OK)
+    // KHANDAQ (task 48, docs/NETWORK.md rule 63): the members the group confirmed, counted and written by one call
+    // of toxcore's (tox_reads.h).
+    uint32_t numpeers = 0;
+    uint32_t *peer_list = tox_list_read(&TOX_LIST_GROUP_PEERS, tox_global, (uint32_t)group_number, &numpeers);
+    if (peer_list == NULL)
     {
         return NULL;
     }
-
-    size_t memsize = (numpeers * sizeof(uint32_t));
-    uint32_t *peer_list = malloc(memsize);
-    uint32_t *peer_list_iter = peer_list;
-    jlongArray result;
-    Tox_Err_Group_Peer_Query error2;
-    tox_group_get_peerlist(tox_global, (uint32_t)group_number, peer_list, &error2);
-
-    if (error2 != TOX_ERR_GROUP_PEER_QUERY_OK)
-    {
-        if(peer_list)
-        {
-            free(peer_list);
-        }
-        return NULL;
-    }
-
-    result = (*env)->NewLongArray(env, numpeers);
-
-    if(result == NULL)
-    {
-        // TODO this would be bad!!
-    }
-
-    jlong buffer[numpeers];
-    size_t i = 0;
-
-    for(i=0; i<numpeers; i++)
-    {
-        buffer[i] = (long)peer_list_iter[i];
-    }
-
-    (*env)->SetLongArrayRegion(env, result, 0, numpeers, buffer);
-
-    if(peer_list)
-    {
-        free(peer_list);
-    }
-
+    jlongArray result = tox_list_to_java(env, peer_list, numpeers);
+    free(peer_list);
     return result;
 }
 

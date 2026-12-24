@@ -334,6 +334,47 @@ Android: `OwnBootstrapNodes` (the rules the vectors hold), `OwnBootstrapNodesSto
     TCP port), else a node for each; a part that is no node by rule 53 is dropped, and a full list takes nothing
     more. Every start and not once, as the kits of the walks write them before a start.
 
+## What the Android library reads of toxcore
+
+Added 24.12.2026 (task 48). toxcore gives a text, a list and the save in two calls, its size and then its copy into a
+buffer of that size, each under its lock but not under one (rule 20): between the two, `tox_iterate` on the tox
+thread or a call of another thread may make it longer, and the copy then writes past the buffer. `jni-c-toxcore.c`
+read 17 such pairs: 11 texts into arrays on the stack sized at run time by the first call, 4 lists and the save in
+two places into buffers on the heap. `jni-c-toxcore/tox_reads.h` reads them now. `jni-c-toxcore/test/tox_reads_test.c`
+runs each of the 17 places as the library has it on a stand-in toxcore whose state changes between two calls, under
+AddressSanitizer (`design/check.sh`); `ToxReadsSourceTest` holds where they are read, and that no array of the library
+is sized at run time by what toxcore said.
+
+62. **A text** (the name and the status of ourselves and of a friend; the name of a conference peer, online or
+    offline, and a conference's title; our name in a group, a group peer's name, a group's name and its topic) is read
+    into room for the most toxcore keeps of it: `TOX_MAX_NAME_LENGTH` (128) for a name, a title and a name in a group,
+    `TOX_MAX_STATUS_MESSAGE_LENGTH` (1007), `TOX_GROUP_MAX_GROUP_NAME_LENGTH` (48) and `TOX_GROUP_MAX_TOPIC_LENGTH`
+    (512), which toxcore holds every text to as it sets one, takes one from a peer and loads one. It is taken at its
+    size when the size was the same before and after the copy; else it is read again, 3 reads at most, and then not
+    read, with a line in the log. A size past the room, which toxcore never gives, is not copied, with a line in the
+    log. Java gets what it got before when toxcore fails a size or a copy (`null`, or `"-1"` where a failed copy gave
+    it), and `null` when the size fails after the copy or the text is not read. A text that changes and changes back
+    to its size between the two sizes can come back cut, or with bytes of the other, never past its room.
+63. **A list** (the friends, the conferences, the groups, the peers a group confirmed) **and the save** (of the
+    profile, `update_savedata_file`, and its export, `export_savedata_file_unsecure`) are read by five calls that the
+    Android build adds to toxcore (`patches/apply_khandaq_bounded_reads.py`, in each ABI after the patch of the DHT
+    save): each counts the list, or sizes the save, and writes it under one lock, only into room for all of it, and
+    returns how much there is. The library asks with no room first, then with room for that much; when it grew in
+    between, nothing was written, and it asks again with room for what there is now, 3 reads with room at most, and
+    then fails, with a line in the log, as toxcore's own failure fails it. A save is never written empty (the export
+    emptied its file), and its plaintext is wiped whole, all that was allocated for it, also when it got shorter. The
+    conferences are asked for only on the tox thread, and are read so all the same: no array of the library is sized
+    at run time by what toxcore said.
+
+```c
+size_t tox_khandaq_get_savedata_bounded(const Tox *tox, uint8_t *savedata, size_t capacity);
+size_t tox_khandaq_self_get_friend_list_bounded(const Tox *tox, uint32_t *friend_list, size_t capacity);
+size_t tox_khandaq_conference_get_chatlist_bounded(const Tox *tox, uint32_t *chatlist, size_t capacity);
+uint32_t tox_khandaq_group_get_peerlist_bounded(const Tox *tox, uint32_t group_number, uint32_t *peerlist,
+        uint32_t capacity, Tox_Err_Group_Peer_Query *error);
+uint32_t tox_khandaq_group_get_grouplist_bounded(const Tox *tox, uint32_t *grouplist, uint32_t capacity);
+```
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind
@@ -403,10 +444,11 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     a first `tox_iterate` (task 48; each site, with why, in `ToxProfileSaveSitesTest`): those the
     group callbacks ask for within 3 s (`ToxSaveWindow`), and those of our own actions off it at its
     next pass (`update_savedata_file_wrapper_async`), so no `tox_iterate` comes between the two
-    calls of a save. A call of another thread that grows the state still can, and an export of the
-    save (`export_savedata_file_unsecure`: a backup, the export of the profile, the copy that an
-    import or a new key of the database makes) asks for the two on its own thread, beside
-    `tox_iterate`.
+    calls of a save. Android asks for the two no more: every save, and an export of it
+    (`export_savedata_file_unsecure`: a backup, the export of the profile, the copy that an import
+    or a new key of the database makes) on its own thread beside `tox_iterate`, is sized and written
+    under one lock (rule 63), so a call of another thread that grows the state cannot write it past
+    its buffer either.
 
 **Native API**, in `tox.h` beside `tox_get_all_tcp_relays`:
 

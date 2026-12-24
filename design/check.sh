@@ -69,9 +69,9 @@ bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_savedata_key_test.sh"
 # memory with the toxcore of deps.sh, which it fetches. Without a C compiler or libsodium, looked for before anything
 # is fetched, or without git or the network, it does not run: a SKIPPED line on stderr, and the checks go on.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_dht_key_switch_test.sh"
-# What Android's native code reads of toxcore in two calls, a size and a copy (task 48, docs/NETWORK.md rule 62): read
-# again when toxcore's state changed between them, never written past its buffer, given up after 3 reads. Without a C
-# compiler that builds with AddressSanitizer, or without python3, it passes with a SKIPPED line on stderr.
+# What Android's native code reads of toxcore in two calls, a size and a copy (task 48, docs/NETWORK.md rules 62 and
+# 63): read again when toxcore's state changed between them, never written past its buffer, given up after 3 reads.
+# Without a C compiler that builds with AddressSanitizer, or without python3, it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_reads_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"

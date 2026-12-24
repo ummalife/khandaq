@@ -14,11 +14,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (task 48, docs/NETWORK.md rule 62): what the JNI library reads of toxcore in two calls, a size and then a
- * copy, each under toxcore's lock but not under one, while the tox thread's tox_iterate and the calls of other threads
- * change toxcore's state in between. jni-c-toxcore/test/run_tox_reads_test.sh runs the reads on a stand-in toxcore
- * whose state changes between the two (design/check.sh); this holds where the library reads them and how: no array of
- * it sized at run time by what toxcore said; the 11 texts in room for the most toxcore keeps of each, through
+ * KHANDAQ (task 48, docs/NETWORK.md rules 62 and 63): what the JNI library reads of toxcore in two calls, a size and
+ * then a copy, each under toxcore's lock but not under one, while the tox thread's tox_iterate and the calls of other
+ * threads change toxcore's state in between. jni-c-toxcore/test/run_tox_reads_test.sh runs the reads on a stand-in
+ * toxcore whose state changes between the two (design/check.sh); this holds where the library reads them and how: no
+ * array of it sized at run time by what toxcore said; the 11 texts in room for the most toxcore keeps of each, through
  * tox_text_read of tox_reads.h; the 4 lists and the save through the bounded calls that
  * patches/apply_khandaq_bounded_reads.py gives toxcore, in the build of each of the 4 ABIs; and no copy of a text, a
  * list or the save anywhere else in the library. The code is read without its comments.
@@ -175,6 +175,15 @@ public class ToxReadsSourceTest
         assertEquals(0, count(c, "tox_get_savedata_size("));
         assertEquals(2, count(h, "tox_khandaq_get_savedata_bounded("));
         assertEquals(2, count(patch, "tox_khandaq_get_savedata_bounded(const Tox *tox"));
+        // A save read: written only into room for all of it, and never handed on empty. The buffer of a call that
+        // wrote nothing into it goes with a plain free; the others hold the plaintext of the save, which their caller
+        // wipes whole.
+        final String save = flat(between(h, "static uint8_t *tox_savedata_read(", "\n}\n"));
+        assertTrue(save, save.contains("for (int i = 0; i < TOX_READS && needed > 0; i++)"));
+        assertTrue(save, save.contains("needed = tox_khandaq_get_savedata_bounded(tox, savedata, capacity); "
+                                       + "if (needed > 0 && needed <= capacity) { *size = needed; "
+                                       + "*allocated = capacity; return savedata; } free(savedata); }"));
+        assertEquals(1, count(save, "free("));
         // A list read: its count first, then TOX_READS reads at most with room for what toxcore said last.
         final String read = flat(between(h, "static uint32_t *tox_list_read(", "\n}\n"));
         assertTrue(read, read.contains("if (!kind->read(tox, a, NULL, 0, &needed))"));

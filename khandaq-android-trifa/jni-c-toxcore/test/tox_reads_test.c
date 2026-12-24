@@ -1,13 +1,13 @@
 /*
- * KHANDAQ (task 48, docs/NETWORK.md rule 62): what the JNI library reads of toxcore that toxcore sizes in one call and
- * writes in another, in the functions of jni-c-toxcore.c as they are (extract_jni.py writes them into
- * jni_extracted.c), on a stand-in toxcore whose state changes between two calls, as the tox thread's tox_iterate or
- * a call of another thread changes it: the 11 texts, the 4 lists and the save. Each is read whole while the state
- * holds still, a text in room for the most toxcore keeps of it; read again at its new size when the state changed
- * between the size and the copy, and never written past its buffer, which AddressSanitizer sees
- * (run_tox_reads_test.sh builds with it); and given up after READS reads, with a line in the log, when the state
- * changes at every call, with what Java got before when toxcore failed. Each place runs in a process of its own, so
- * that one written past its buffer is told apart from the others.
+ * KHANDAQ (task 48, docs/NETWORK.md rules 62 and 63): what the JNI library reads of toxcore that toxcore sizes in one
+ * call and writes in another, in the functions of jni-c-toxcore.c as they are (extract_jni.py writes them into
+ * jni_extracted.c), on a stand-in toxcore whose state changes between two calls, as the tox thread's tox_iterate or a
+ * call of another thread changes it: the 11 texts, the 4 lists and the save. Each is read whole while the state holds
+ * still, a text in room for the most toxcore keeps of it; read again at its new size when the state changed between the
+ * size and the copy, and never written past its buffer, which AddressSanitizer sees (run_tox_reads_test.sh builds with
+ * it); and given up after READS reads, with a line in the log, when the state changes at every call, with what Java got
+ * before when toxcore failed. Each place runs in a process of its own, so that one written past its buffer is told
+ * apart from the others.
  * Standard C and POSIX; run_tox_reads_test.sh builds and runs it, design/check.sh runs that.
  *
  *   tox_reads_test <an empty folder for the saves>
@@ -183,10 +183,18 @@ static bool savedata_key_encrypt(const uint8_t *passphrase, size_t passphrase_le
     return true;
 }
 
+/* AddressSanitizer's own count of the bytes of an allocation (the test is built with it): the wipe covers them all. */
+size_t __sanitizer_get_allocated_size(const volatile void *p);
+static int wiped_short;
+
 static void savedata_plaintext_free(void *plaintext, size_t allocated)
 {
     if (plaintext != NULL)
     {
+        if (allocated != __sanitizer_get_allocated_size(plaintext))
+        {
+            wiped_short++;
+        }
         memset(plaintext, 0, allocated);
         free(plaintext);
     }
@@ -951,6 +959,7 @@ static void a_text(const Text_Site *site)
     s = site->read();
     CHECK(s == NULL, "%s: a text of nobody", what);
     CHECK(text_copies == 0, "%s: copied with no size", what);
+    CHECK(log_used == 0, "%s: a line in the log of a text of nobody: %s", what, log_text);
     free(s);
 
     /* toxcore fails the copy after the size: what Java got before. */
@@ -1209,11 +1218,26 @@ static void a_save(const Save_Site *site)
         CHECK(save_writes == 0, "%s (%s): written %d times with too little room", what, how, save_writes);
         CHECK(logged(gave_up), "%s (%s): no \"%s\" in the log: %s", what, how, gave_up, log_text);
 
-        /* toxcore says the save is empty: nothing written, as before. */
+        /* toxcore says the save is empty: nothing written, as the save of the profile never was; the export emptied
+         * its file. */
         write_previous(path);
         save_set(0, 0, 0);
         one_save(site, path, sealed);
         CHECK(is_previous(path), "%s (%s): an empty save, written", what, how);
+        CHECK(logged("tox_get_savedata:ERROR:the save is empty, not read"), "%s (%s): no line of the empty save: %s",
+              what, how, log_text);
+
+        /* Empty by the time it is written: nothing written either, an empty save would be no profile. */
+        write_previous(path);
+        save_set(300, -300, 1);
+        one_save(site, path, sealed);
+        CHECK(is_previous(path), "%s (%s): a save empty at its write, written", what, how);
+        CHECK(logged("tox_get_savedata:ERROR:the save is empty, not read"), "%s (%s): no line of the empty save: %s",
+              what, how, log_text);
+
+        /* Each plaintext was wiped whole, all that was allocated for it, also when the save got shorter. */
+        CHECK(wiped_short == 0, "%s (%s): %d plaintexts wiped short of what was allocated", what, how, wiped_short);
+        wiped_short = 0;
     }
 }
 

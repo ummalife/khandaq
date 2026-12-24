@@ -641,6 +641,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_save.py toxc
 # once a second at most, for as long as it ran with that key. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (task 48, bounded reads): five calls of tox.h that count a list, or size the save, and write it under one
+# lock, and only into room for all of it, for the reads of the JNI library on threads other than the tox thread
+# (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
+# patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1336,6 +1341,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_save.py toxc
 # once a second at most, for as long as it ran with that key. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (task 48, bounded reads): five calls of tox.h that count a list, or size the save, and write it under one
+# lock, and only into room for all of it, for the reads of the JNI library on threads other than the tox thread
+# (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
+# patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2032,6 +2042,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_save.py toxc
 # once a second at most, for as long as it ran with that key. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (task 48, bounded reads): five calls of tox.h that count a list, or size the save, and write it under one
+# lock, and only into room for all of it, for the reads of the JNI library on threads other than the tox thread
+# (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
+# patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2574,6 +2589,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_save.py toxc
 # once a second at most, for as long as it ran with that key. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (task 48, bounded reads): five calls of tox.h that count a list, or size the save, and write it under one
+# lock, and only into room for all of it, for the reads of the JNI library on threads other than the tox thread
+# (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
+# patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

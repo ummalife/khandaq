@@ -253,6 +253,22 @@ public class GroupFounderWordTest
         assertEquals(FN, tox.sent.get(0).friendNumber);
     }
 
+    /** A newer word takes the place of the one that waits also when its founder is there and it is asked at once. */
+    @Test
+    public void a_newer_word_asked_about_at_once_takes_the_place_of_the_one_that_waits()
+    {
+        tox.founders.clear();
+        GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE);
+        // toxcore gives the founder before a join is told: the newer word is asked about at once.
+        tox.founders.put(GROUP_NUMBER, FOUNDER);
+        GroupFounderWord.onPacket(OTHER_FN, word(1), GroupModerationRules.WORD_SIZE);
+        assertEquals(1, tox.sent.size());
+        assertEquals(OTHER_FN, tox.sent.get(0).friendNumber);
+        // A join after it asks the older contact nothing: its word went.
+        GroupFounderWord.peerCame(GROUP_NUMBER);
+        assertEquals(1, tox.sent.size());
+    }
+
     @Test
     public void a_word_that_waits_goes_10_minutes_after_it_came()
     {
@@ -373,7 +389,10 @@ public class GroupFounderWordTest
         GroupFounderWord.onPacket(99L, word(1), GroupModerationRules.WORD_SIZE);
         assertTrue(tox.sent.isEmpty());
 
-        // The length toxcore gives is the packet's: the bytes past it are not read.
+        // The length toxcore gives is the packet's: a word with fewer bytes than it says is the founder's, dropped.
+        assertTrue(GroupFounderWord.onPacket(FN, word(1), GroupModerationRules.WORD_SIZE + 2));
+        assertTrue(tox.sent.isEmpty());
+        // And the bytes past it are not read.
         final byte[] padded = Arrays.copyOf(word(1), GroupModerationRules.WORD_SIZE + 4);
         assertTrue(GroupFounderWord.onPacket(FN, padded, GroupModerationRules.WORD_SIZE));
         assertEquals(1, tox.sent.size());

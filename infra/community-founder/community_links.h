@@ -197,62 +197,619 @@ static inline size_t links_held(const Links *l)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-/* not here yet: each call names its rule                                                          */
+/* admin-keys.txt: a line per admin, the two keys in hex and "link" or "other"                     */
 /* ---------------------------------------------------------------------------------------------- */
 
-static inline void links_not_here(Links *l, const char *rule)
+static inline Links_Line *links_line_of_admin(Links *l, const uint8_t admin[KEY_SIZE])
 {
-    links_log(l, "not here: %s", rule);
+    for (size_t i = 0; i < l->line_count; i++) {
+        if (memcmp(l->lines[i].admin, admin, KEY_SIZE) == 0) {
+            return &l->lines[i];
+        }
+    }
+    return NULL;
 }
 
-/* Rules 48 and 49: admin-keys.txt. */
-static inline void links_load(Links *l)
+static inline bool links_member_linked(const Links *l, const uint8_t member[KEY_SIZE])
 {
-    links_not_here(l, "rule 48");
-}
-
-/* Rule 49: a role that the founder set by a command or by a mute set again. */
-static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE])
-{
-    (void)key;
-    links_not_here(l, "rule 49");
-}
-
-/* Rules 47 and 48: toxcore's peer join. */
-static inline void links_peer_joined(Links *l, uint32_t peer_id)
-{
-    (void)peer_id;
-    links_not_here(l, "rule 47");
-}
-
-/* Rule 47: a contact's connection. */
-static inline void links_contact_online(Links *l, const uint8_t key[KEY_SIZE], bool online)
-{
-    (void)key;
-    (void)online;
-    links_not_here(l, "rule 47");
-}
-
-/* Rules 47 to 49, and section 5 of member proof: packet 162 from a contact. */
-static inline bool links_packet(Links *l, const uint8_t contact[KEY_SIZE], const uint8_t *data, size_t len)
-{
-    (void)contact;
-    (void)data;
-    (void)len;
-    links_not_here(l, "section 5 of member proof");
+    for (size_t i = 0; i < l->line_count; i++) {
+        if (memcmp(l->lines[i].member, member, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
     return false;
 }
 
-/* Rules 47 to 49: what waits for the main loop. */
-static inline void links_tick(Links *l)
+static inline void links_forget(Links *l, size_t i)
 {
-    links_not_here(l, "rules 47 to 49");
+    memmove(&l->lines[i], &l->lines[i + 1], (l->line_count - i - 1) * sizeof l->lines[0]);
+    l->line_count--;
 }
 
-/* The hour's counts. */
+/* Written whole, in the order of the lines; never over a file that could not be read. */
+static inline bool links_write(Links *l)
+{
+    if (!l->readable) {
+        return false;
+    }
+    char text[LINKS_ADMINS * (LINKS_LINE_LEN + 1) + 1];
+    size_t off = 0;
+    for (size_t i = 0; i < l->line_count; i++) {
+        const Links_Line *line = &l->lines[i];
+        bin_to_hex(line->admin, KEY_SIZE, text + off);
+        off += KEY_HEX_LEN;
+        text[off++] = ' ';
+        bin_to_hex(line->member, KEY_SIZE, text + off);
+        off += KEY_HEX_LEN;
+        text[off++] = ' ';
+        const char *word = line->gave ? LINKS_GAVE : LINKS_DID_NOT;
+        memcpy(text + off, word, strlen(word));
+        off += strlen(word);
+        text[off++] = '\n';
+    }
+    text[off] = '\0';
+    if (!l->ops->write(l->ops->ctx, LINKS_FILE, (const uint8_t *)text, off)) {
+        links_log(l, "%s was not written: its links are kept in memory, and written at the next change", LINKS_FILE);
+        return false;
+    }
+    return true;
+}
+
+/* A line of the file as a link, or false. */
+static inline bool links_parse(const char *s, size_t n, Links_Line *out)
+{
+    const size_t keys = 2 * KEY_HEX_LEN + 2;
+    if (n <= keys || s[KEY_HEX_LEN] != ' ' || s[2 * KEY_HEX_LEN + 1] != ' ') {
+        return false;
+    }
+    if (!hex_to_bin(s, out->admin, KEY_SIZE) || !hex_to_bin(s + KEY_HEX_LEN + 1, out->member, KEY_SIZE)) {
+        return false;
+    }
+    const char *word = s + keys;
+    const size_t len = n - keys;
+    if (len == strlen(LINKS_GAVE) && memcmp(word, LINKS_GAVE, len) == 0) {
+        out->gave = true;
+        return true;
+    }
+    if (len == strlen(LINKS_DID_NOT) && memcmp(word, LINKS_DID_NOT, len) == 0) {
+        out->gave = false;
+        return true;
+    }
+    return false;
+}
+
+/* Every line that reads as a link is kept, a later line of an admin in place of an earlier one; any other
+ * line is ignored. The line of an admin who is no longer on admins.txt stays only when the link made the
+ * key a moderator: nothing else is undone (rule 49). A file that is there and cannot be read is never
+ * written over: the links made are kept in memory. */
+static inline void links_load(Links *l)
+{
+    uint8_t *data = NULL;
+    size_t len = 0;
+    const int r = l->ops->read(l->ops->ctx, LINKS_FILE, &data, &len);
+    if (r == LINKS_READ_MISSING) {
+        free(data);
+        return;
+    }
+    if (r != LINKS_READ_OK) {
+        free(data);
+        l->readable = false;
+        links_log(l, "%s could not be read: links are kept in memory and it is not written until it can be",
+                  LINKS_FILE);
+        return;
+    }
+    unsigned ignored = 0;
+    size_t at = 0;
+    while (at < len) {
+        size_t end = at;
+        while (end < len && data[end] != '\n') {
+            end++;
+        }
+        size_t n = end - at;
+        while (n > 0 && is_ascii_space(data[at + n - 1])) {
+            n--;
+        }
+        const char *s = (const char *)data + at;
+        if (n > 0 && s[0] != '#') {
+            Links_Line line;
+            if (!links_parse(s, n, &line)) {
+                ignored++;
+            } else {
+                Links_Line *same = links_line_of_admin(l, line.admin);
+                if (same) {
+                    *same = line;
+                } else if (l->line_count < LINKS_ADMINS) {
+                    l->lines[l->line_count++] = line;
+                } else {
+                    ignored++;
+                }
+            }
+        }
+        at = end + 1;
+    }
+    free(data);
+    size_t waiting = 0;
+    bool changed = false;
+    size_t i = 0;
+    while (i < l->line_count) {
+        if (l->ops->is_admin(l->ops->ctx, l->lines[i].admin)) {
+            i++;
+        } else if (l->lines[i].gave) {
+            waiting++;
+            i++;
+        } else {
+            char tag[KEY_TAG_LEN + 1];
+            key_tag(l->lines[i].admin, tag);
+            links_log(l, "forgot the link of %s, no longer an admin: the link gave its key no role", tag);
+            links_forget(l, i);
+            changed = true;
+        }
+    }
+    if (changed) {
+        links_write(l);
+    }
+    links_log(l, "%s: %zu link(s), %zu of them of an admin no longer on the list, waiting for its key; %u line(s) "
+              "ignored",
+              LINKS_FILE, l->line_count, waiting, ignored);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* roles (rules 48 and 49)                                                                         */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* A key whose role is looked at in links_tick, from the main loop; one at a time for a key. */
+static inline void links_due(Links *l, const uint8_t key[KEY_SIZE])
+{
+    for (size_t i = 0; i < l->due_count; i++) {
+        if (memcmp(l->due[i], key, KEY_SIZE) == 0) {
+            return;
+        }
+    }
+    if (l->due_count == LINKS_DUE) {
+        links_detail(l, "%d keys wait for their role already: one more is passed over", LINKS_DUE);
+        return;
+    }
+    memcpy(l->due[l->due_count++], key, KEY_SIZE);
+}
+
+/* Whether a line of another admin on the list links this key too. */
+static inline bool links_kept_by_another(Links *l, const Links_Line *line)
+{
+    for (size_t i = 0; i < l->line_count; i++) {
+        const Links_Line *other = &l->lines[i];
+        if (other != line && memcmp(other->member, line->member, KEY_SIZE) == 0 &&
+            l->ops->is_admin(l->ops->ctx, other->admin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The key as toxcore lists it now: an admin's key a member or an observer is made a moderator (rule 48); the
+ * key of an admin taken off the list is made member when the link made it a moderator, and the line goes
+ * (rule 49). Not listed: nothing, until its next join. */
+static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
+{
+    uint32_t peer_id;
+    int role;
+    if (!l->ops->find(l->ops->ctx, key, &peer_id, &role)) {
+        return;
+    }
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(key, tag);
+    size_t i = 0;
+    while (i < l->line_count) {
+        Links_Line *line = &l->lines[i];
+        if (memcmp(line->member, key, KEY_SIZE) != 0) {
+            i++;
+            continue;
+        }
+        char admin[KEY_TAG_LEN + 1];
+        key_tag(line->admin, admin);
+        if (l->ops->is_admin(l->ops->ctx, line->admin)) {
+            if (role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) {
+                if (l->ops->set_role(l->ops->ctx, peer_id, MOD_ROLE_MODERATOR)) {
+                    role = MOD_ROLE_MODERATOR;
+                    line->gave = true;
+                    l->hour.made_moderator++;
+                    links_log(l, "made %s a moderator: the key of admin %s", tag, admin);
+                    links_write(l);
+                } else {
+                    links_log(l, "could not make %s a moderator, the key of admin %s: again at its next join", tag,
+                              admin);
+                }
+            }
+            i++;
+            continue;
+        }
+        if (line->gave && role == MOD_ROLE_MODERATOR && !links_kept_by_another(l, line)) {
+            if (!l->ops->set_role(l->ops->ctx, peer_id, MOD_ROLE_USER)) {
+                links_log(l, "could not make %s a member, the key of %s, no longer an admin: again at its next join",
+                          tag, admin);
+                i++;
+                continue;
+            }
+            role = MOD_ROLE_USER;
+            l->hour.made_member++;
+            links_log(l, "made %s a member: %s is no longer an admin, and the link had made it a moderator", tag,
+                      admin);
+        } else {
+            links_log(l, "forgot the link of %s, no longer an admin: the role of %s stays as it is", admin, tag);
+        }
+        links_forget(l, i);
+        links_write(l);
+    }
+}
+
+/* A role that the founder set by a command or by a mute set again: whatever the link gave is the command's
+ * now, and stays when the admin is taken off the list (rule 49). */
+static inline void links_role_set(Links *l, const uint8_t key[KEY_SIZE])
+{
+    bool changed = false;
+    for (size_t i = 0; i < l->line_count; i++) {
+        if (l->lines[i].gave && memcmp(l->lines[i].member, key, KEY_SIZE) == 0) {
+            l->lines[i].gave = false;
+            changed = true;
+        }
+    }
+    if (changed) {
+        links_write(l);
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* joins and contacts                                                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline int64_t links_now_second(Links *l)
+{
+    return (int64_t)(l->ops->mono_ms(l->ops->ctx) / 1000u);
+}
+
+/* The second the founder saw the key join, or 0 for a key whose join it did not see. */
+static inline int64_t links_joined(const Links *l, const uint8_t key[KEY_SIZE])
+{
+    for (size_t i = 0; i < l->join_count; i++) {
+        if (memcmp(l->joins[i].key, key, KEY_SIZE) == 0) {
+            return l->joins[i].second;
+        }
+    }
+    return 0;
+}
+
+static inline void links_keep_join(Links *l, const uint8_t key[KEY_SIZE], int64_t second)
+{
+    for (size_t i = 0; i < l->join_count; i++) {
+        if (memcmp(l->joins[i].key, key, KEY_SIZE) == 0) {
+            l->joins[i].second = second;
+            return;
+        }
+    }
+    Links_Join *slot;
+    if (l->join_count < LINKS_JOINS) {
+        slot = &l->joins[l->join_count++];
+    } else {
+        slot = &l->joins[l->join_next];
+        l->join_next = (l->join_next + 1) % LINKS_JOINS;
+    }
+    memcpy(slot->key, key, KEY_SIZE);
+    slot->second = second;
+}
+
+/* toxcore's peer join: the key goes to the front of every admin's queue (rule 47), and a linked key is
+ * looked at in links_tick (rules 48 and 49). */
+static inline void links_peer_joined(Links *l, uint32_t peer_id)
+{
+    uint8_t key[KEY_SIZE];
+    int role;
+    if (!l->ops->peer(l->ops->ctx, peer_id, key, &role)) {
+        return;
+    }
+    links_keep_join(l, key, links_now_second(l));
+    for (size_t i = 0; i < l->contact_count; i++) {
+        l->contacts[i].idle = false;
+    }
+    if (links_member_linked(l, key)) {
+        links_due(l, key);
+    }
+}
+
+static inline Links_Contact *links_contact_of(Links *l, const uint8_t key[KEY_SIZE], bool add)
+{
+    for (size_t i = 0; i < l->contact_count; i++) {
+        if (memcmp(l->contacts[i].key, key, KEY_SIZE) == 0) {
+            return &l->contacts[i];
+        }
+    }
+    if (!add || l->contact_count == LINKS_ADMINS) {
+        return NULL;
+    }
+    Links_Contact *c = &l->contacts[l->contact_count++];
+    memset(c, 0, sizeof *c);
+    memcpy(c->key, key, KEY_SIZE);
+    return c;
+}
+
+/* A contact's connection: an admin is asked from now; the questions to it that wait go with the connection,
+ * to be asked again at the next one (rule 47). */
+static inline void links_contact_online(Links *l, const uint8_t key[KEY_SIZE], bool online)
+{
+    Links_Contact *c = links_contact_of(l, key, online);
+    if (!c || c->online == online) {
+        return;
+    }
+    c->online = online;
+    if (online) {
+        c->idle = false;
+        c->next_question_ms = l->ops->mono_ms(l->ops->ctx);
+        return;
+    }
+    unsigned gone = 0;
+    size_t i = 0;
+    while (i < l->asked_count) {
+        if (l->asked[i].answer == LINKS_WAITS && memcmp(l->asked[i].admin, key, KEY_SIZE) == 0) {
+            l->asked[i] = l->asked[--l->asked_count];
+            gone++;
+        } else {
+            i++;
+        }
+    }
+    if (gone > 0) {
+        l->hour.unanswered += gone;
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(key, tag);
+        links_detail(l, "%u question(s) to admin %s had no answer: asked again at the next connection", gone, tag);
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* the questions (rule 47)                                                                         */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline Links_Asked *links_asked_of(Links *l, const uint8_t admin[KEY_SIZE], const uint8_t key[KEY_SIZE])
+{
+    for (size_t i = 0; i < l->asked_count; i++) {
+        if (memcmp(l->asked[i].key, key, KEY_SIZE) == 0 && memcmp(l->asked[i].admin, admin, KEY_SIZE) == 0) {
+            return &l->asked[i];
+        }
+    }
+    return NULL;
+}
+
+typedef struct {
+    Links *links;
+    const uint8_t *admin;
+    const uint8_t *self; /* NULL when toxcore does not give it */
+} Links_Skip;
+
+/* Not asked: our own key, a key linked already, and a key asked of this admin: its question waits, or its
+ * answer is kept. */
+static inline bool links_skip(const uint8_t *key, void *ctx)
+{
+    const Links_Skip *s = ctx;
+    return (s->self && memcmp(key, s->self, KEY_SIZE) == 0) || links_member_linked(s->links, key) ||
+           links_asked_of(s->links, s->admin, key) != NULL;
+}
+
+/* Where one more question goes: past LINKS_ASKED, in place of the oldest answer kept; while every one waits,
+ * nowhere (LINKS_ASKED). */
+static inline size_t links_asked_room(const Links *l)
+{
+    if (l->asked_count < LINKS_ASKED) {
+        return l->asked_count;
+    }
+    size_t oldest = LINKS_ASKED;
+    for (size_t i = 0; i < l->asked_count; i++) {
+        if (l->asked[i].answer != LINKS_WAITS && (oldest == LINKS_ASKED || l->asked[i].seq < l->asked[oldest].seq)) {
+            oldest = i;
+        }
+    }
+    return oldest;
+}
+
+static inline void links_ask(Links *l, Links_Contact *c, uint64_t now)
+{
+    if (!l->ops->is_admin(l->ops->ctx, c->key)) {
+        c->idle = true;
+        return;
+    }
+    uint8_t chat[KEY_SIZE];
+    uint8_t self[KEY_SIZE];
+    if (!l->ops->chat_id(l->ops->ctx, chat)) {
+        return;
+    }
+    const bool have_self = l->ops->self_key(l->ops->ctx, self);
+    const size_t n = l->ops->members(l->ops->ctx, l->keys, LINKS_MEMBERS);
+    for (size_t i = 0; i < n; i++) {
+        memcpy(l->listed[i].key, l->keys[i], KEY_SIZE);
+        l->listed[i].joined_at = links_joined(l, l->keys[i]);
+    }
+    Links_Skip skip = {l, c->key, have_self ? self : NULL};
+    const long next = mod_question_next(l->listed, n, links_skip, &skip);
+    if (next < 0) {
+        c->idle = true;
+        return;
+    }
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(c->key, tag);
+    c->next_question_ms = now + MOD_QUESTION_SECONDS * UINT64_C(1000);
+    const size_t at = links_asked_room(l);
+    if (at == LINKS_ASKED) {
+        links_detail(l, "%d questions wait for an answer already: admin %s is asked later", LINKS_ASKED, tag);
+        return;
+    }
+    uint8_t subject[MOD_SUBJECT_SIZE];
+    mod_subject(chat, l->listed[next].key, subject);
+    uint8_t packet[MOD_MEMBER_PROOF_SIZE];
+    mod_member_proof_packet(packet, MOD_WHY_QUESTION, subject);
+    if (!l->ops->send_contact(l->ops->ctx, c->key, packet, sizeof packet)) {
+        links_detail(l, "a question to admin %s was not sent: asked again in %d s", tag, MOD_QUESTION_SECONDS);
+        return;
+    }
+    if (at == l->asked_count) {
+        l->asked_count++;
+    }
+    Links_Asked *room = &l->asked[at];
+    memcpy(room->admin, c->key, KEY_SIZE);
+    memcpy(room->key, l->listed[next].key, KEY_SIZE);
+    memcpy(room->subject, subject, MOD_SUBJECT_SIZE);
+    room->answer = LINKS_WAITS;
+    room->seq = ++l->asked_seq;
+    l->hour.questions++;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* answers, and our own answer (rules 47 to 49, and section 5 of member proof)                     */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* A yes: the admin's link is this key (rule 48). A key that joined before the key linked now, while toxcore
+ * lists that one, is an older key of the admin: the link stays (rule 49). */
+static inline void links_yes(Links *l, const uint8_t admin[KEY_SIZE], const uint8_t member[KEY_SIZE])
+{
+    char tag[KEY_TAG_LEN + 1];
+    char key[KEY_TAG_LEN + 1];
+    key_tag(admin, tag);
+    key_tag(member, key);
+    Links_Line *line = links_line_of_admin(l, admin);
+    if (line && memcmp(line->member, member, KEY_SIZE) == 0) {
+        links_due(l, member);
+        return;
+    }
+    if (line) {
+        uint32_t peer_id;
+        int role;
+        if (l->ops->find(l->ops->ctx, line->member, &peer_id, &role) &&
+            links_joined(l, member) < links_joined(l, line->member)) {
+            links_detail(l, "admin %s said yes about %s, which joined before the key linked now: the link stays", tag,
+                         key);
+            return;
+        }
+        char old[KEY_TAG_LEN + 1];
+        key_tag(line->member, old);
+        links_log(l, "the link of admin %s moves from %s to %s; %s keeps its role", tag, old, key, old);
+    } else if (l->line_count == LINKS_ADMINS) {
+        links_log(l, "no room for the link of admin %s: %d links already", tag, LINKS_ADMINS);
+        return;
+    } else {
+        line = &l->lines[l->line_count++];
+        memcpy(line->admin, admin, KEY_SIZE);
+        links_log(l, "linked admin %s to %s", tag, key);
+    }
+    memcpy(line->member, member, KEY_SIZE);
+    line->gave = false;
+    links_write(l);
+    links_due(l, member);
+}
+
+/* Section 5: yes for our own key in our group, no for any other, at once over the same connection; at most
+ * 30 answers to a contact in any 60 s, and a question past that dropped. */
+static inline void links_answer(Links *l, const uint8_t contact[KEY_SIZE], const uint8_t subject[MOD_SUBJECT_SIZE])
+{
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(contact, tag);
+    Links_Contact *c = links_contact_of(l, contact, true);
+    if (!c) {
+        l->hour.not_answered++;
+        links_detail(l, "a question of %s not answered: %d contacts are kept already", tag, LINKS_ADMINS);
+        return;
+    }
+    uint8_t chat[KEY_SIZE];
+    uint8_t self[KEY_SIZE];
+    if (!l->ops->chat_id(l->ops->ctx, chat) || !l->ops->self_key(l->ops->ctx, self)) {
+        l->hour.not_answered++;
+        links_detail(l, "a question of %s not answered: the group is not known yet", tag);
+        return;
+    }
+    if (!mod_proof_answer_take(&c->answers, l->ops->mono_ms(l->ops->ctx))) {
+        l->hour.not_answered++;
+        links_detail(l, "a question of %s not answered: 30 answers in the last minute", tag);
+        return;
+    }
+    const bool yes =
+        mod_member_proof_yes(subject, (const uint8_t (*)[KEY_SIZE])&chat, (const uint8_t (*)[KEY_SIZE])&self, 1);
+    uint8_t packet[MOD_MEMBER_PROOF_SIZE];
+    mod_member_proof_packet(packet, yes ? MOD_WHY_YES : MOD_WHY_NO, subject);
+    if (l->ops->send_contact(l->ops->ctx, contact, packet, sizeof packet)) {
+        l->hour.answered++;
+    }
+}
+
+/* Packet 162 from a contact: whether it is a question or an answer of member proof (why 03 to 05). A yes or a
+ * no counts only as the answer to a question that waits for that very contact. */
+static inline bool links_packet(Links *l, const uint8_t contact[KEY_SIZE], const uint8_t *data, size_t len)
+{
+    uint8_t why;
+    uint8_t subject[MOD_SUBJECT_SIZE];
+    if (!mod_read_member_proof(data, len, &why, subject)) {
+        return false;
+    }
+    if (why == MOD_WHY_QUESTION) {
+        links_answer(l, contact, subject);
+        return true;
+    }
+    Links_Asked *q = NULL;
+    for (size_t i = 0; i < l->asked_count && !q; i++) {
+        if (l->asked[i].answer == LINKS_WAITS && memcmp(l->asked[i].admin, contact, KEY_SIZE) == 0 &&
+            memcmp(l->asked[i].subject, subject, MOD_SUBJECT_SIZE) == 0) {
+            q = &l->asked[i];
+        }
+    }
+    if (!q) {
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(contact, tag);
+        l->hour.dropped++;
+        links_detail(l, "an answer of %s that no question waits for: dropped", tag);
+        return true;
+    }
+    if (why == MOD_WHY_NO) {
+        q->answer = LINKS_NO;
+        l->hour.no++;
+        return true;
+    }
+    q->answer = LINKS_YES;
+    l->hour.yes++;
+    uint8_t member[KEY_SIZE];
+    memcpy(member, q->key, KEY_SIZE);
+    links_yes(l, contact, member);
+    return true;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* the main loop                                                                                   */
+/* ---------------------------------------------------------------------------------------------- */
+
+/* From the main loop: the roles that wait, in the order they came (rules 48 and 49), then a question to each
+ * admin whose turn it is (rule 47). */
+static inline void links_tick(Links *l)
+{
+    while (l->due_count > 0) {
+        uint8_t key[KEY_SIZE];
+        memcpy(key, l->due[0], KEY_SIZE);
+        memmove(&l->due[0], &l->due[1], (l->due_count - 1) * sizeof l->due[0]);
+        l->due_count--;
+        links_run_due(l, key);
+    }
+    const uint64_t now = l->ops->mono_ms(l->ops->ctx);
+    for (size_t i = 0; i < l->contact_count; i++) {
+        Links_Contact *c = &l->contacts[i];
+        if (c->online && !c->idle && now >= c->next_question_ms) {
+            links_ask(l, c, now);
+        }
+    }
+}
+
+/* The hour's counts in one line, then new counts and lines again. */
 static inline void links_hour(Links *l)
 {
-    links_not_here(l, "the counts of the hour");
+    const Links_Counts *c = &l->hour;
+    links_log(l,
+              "links, last hour: questions %u, yes %u, no %u, without an answer %u (asked again at the next "
+              "connection), made moderator %u, made member %u, answers %u, not answered %u, answers dropped %u; "
+              "links %zu",
+              c->questions, c->yes, c->no, c->unanswered, c->made_moderator, c->made_member, c->answered,
+              c->not_answered, c->dropped, l->line_count);
+    memset(&l->hour, 0, sizeof l->hour);
+    l->logged = 0;
 }
 
 #endif /* KHANDAQ_COMMUNITY_LINKS_H */

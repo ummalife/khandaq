@@ -1,8 +1,9 @@
 /*
  * The founder linking its admins to their keys in its group (community_links.h, docs/GROUP-MODERATION.md
- * section 10.1, and the answers of docs/DESIGN-group-member-proof.md section 5): every case runs the links
- * on a world of its own, which plays toxcore, the founder's contacts, the clock and the data dir. No Tox
- * instance and no network.
+ * section 10.1, and the answers of docs/DESIGN-group-member-proof.md section 5), its word to them and the
+ * roles that they ask from the app (section 10.2, rules 50 and 53): every case runs the links on a world of
+ * its own, which plays toxcore, the founder's contacts, the clock and the data dir. No Tox instance and no
+ * network.
  *
  * Prints each case that fails, with its first check that fails and what the links logged, then "N cases,
  * F failed"; exits 1 when any fails.
@@ -42,10 +43,12 @@ typedef struct {
     bool here;
 } World_Peer;
 
+/* Packet 162 to a contact: member proof (why 03 to 05), the founder's word (why 06) or an answer to a role
+ * asked (why 08), told apart by their lengths. */
 typedef struct {
     uint8_t to[KEY_SIZE];
     size_t len;
-    uint8_t data[MOD_MEMBER_PROOF_SIZE];
+    uint8_t data[MOD_ROLE_ASK_SIZE];
 } World_Sent;
 
 typedef struct {
@@ -203,7 +206,7 @@ static void world_unmute(void *ctx, const uint8_t key[KEY_SIZE])
 static bool world_send_contact(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len)
 {
     (void)ctx;
-    if (w.send_fails || len > MOD_MEMBER_PROOF_SIZE || w.sent_count == WORLD_SENT) {
+    if (w.send_fails || len > sizeof w.sent[0].data || w.sent_count == WORLD_SENT) {
         return false;
     }
     World_Sent *s = &w.sent[w.sent_count++];
@@ -439,24 +442,76 @@ static bool is_proof(const World_Sent *s, uint8_t why, uint8_t chat_seed, uint8_
     return s && s->len == sizeof want && memcmp(s->data, want, sizeof want) == 0;
 }
 
-static size_t sent_to(uint8_t contact)
+/* The packets of len bytes sent to a contact. */
+static size_t sent_of(uint8_t contact, size_t len)
 {
     size_t n = 0;
     for (size_t i = 0; i < w.sent_count; i++) {
-        n += memcmp(w.sent[i].to, key_of(contact), KEY_SIZE) == 0;
+        n += memcmp(w.sent[i].to, key_of(contact), KEY_SIZE) == 0 && w.sent[i].len == len;
     }
     return n;
 }
 
-/* The nth packet sent to a contact, from 0, or NULL. */
-static const World_Sent *nth_to(uint8_t contact, size_t nth)
+/* The nth packet of len bytes sent to a contact, from 0, or NULL. */
+static const World_Sent *nth_of(uint8_t contact, size_t len, size_t nth)
 {
     for (size_t i = 0; i < w.sent_count; i++) {
-        if (memcmp(w.sent[i].to, key_of(contact), KEY_SIZE) == 0 && nth-- == 0) {
+        if (memcmp(w.sent[i].to, key_of(contact), KEY_SIZE) == 0 && w.sent[i].len == len && nth-- == 0) {
             return &w.sent[i];
         }
     }
     return NULL;
+}
+
+/* The packets of member proof sent to a contact: questions and answers. */
+static size_t sent_to(uint8_t contact)
+{
+    return sent_of(contact, MOD_MEMBER_PROOF_SIZE);
+}
+
+static const World_Sent *nth_to(uint8_t contact, size_t nth)
+{
+    return nth_of(contact, MOD_MEMBER_PROOF_SIZE, nth);
+}
+
+static size_t words_to(uint8_t contact)
+{
+    return sent_of(contact, MOD_WORD_SIZE);
+}
+
+static size_t results_to(uint8_t contact)
+{
+    return sent_of(contact, MOD_RESULT_SIZE);
+}
+
+/* Whether the nth word to a contact is the founder's word about our group with that admin byte. */
+static bool word_is(uint8_t contact, size_t nth, uint8_t admin_byte)
+{
+    uint8_t want[MOD_WORD_SIZE];
+    mod_word_packet(want, w.chat, admin_byte);
+    const World_Sent *s = nth_of(contact, MOD_WORD_SIZE, nth);
+    return s && memcmp(s->data, want, sizeof want) == 0;
+}
+
+/* Whether the nth answer to a contact is why 08 with that nonce and result. */
+static bool result_is(uint8_t contact, size_t nth, uint32_t nonce, uint8_t result)
+{
+    uint8_t want[MOD_RESULT_SIZE];
+    mod_result_packet(want, nonce, result);
+    const World_Sent *s = nth_of(contact, MOD_RESULT_SIZE, nth);
+    return s && memcmp(s->data, want, sizeof want) == 0;
+}
+
+/* A role asked by a contact, why 07, for the key of seed in the group of chat_seed. */
+static bool ask_from(uint8_t contact, uint8_t chat_seed, uint8_t member, uint8_t role, uint32_t nonce)
+{
+    uint8_t chat[KEY_SIZE];
+    uint8_t key[KEY_SIZE];
+    memset(chat, chat_seed, KEY_SIZE);
+    memset(key, member, KEY_SIZE);
+    uint8_t packet[MOD_ROLE_ASK_SIZE];
+    mod_role_ask_packet(packet, chat, key, role, nonce);
+    return links_packet(&links, key_of(contact), packet, sizeof packet);
 }
 
 /* Whether the nth packet to an admin is the question about the key of seed in our group. */
@@ -1528,6 +1583,282 @@ static void case_lines_of_what_is_dropped_are_at_most_20_an_hour(void)
     check(lines_with("no question waits for") == 21, "no line again after the hour");
 }
 
+/* --- the founder's word (rule 50) --- */
+
+static void case_an_admin_gets_the_founders_word_at_each_connection(void)
+{
+    admin(A1);
+    start();
+    online(A1);
+    check(words_to(A1) == 0, "the word went inside toxcore's callback");
+    at_ms(0);
+    check(words_to(A1) == 1 && word_is(A1, 0, 1), "no word of 01 about our group at the connection");
+    at_ms(5000);
+    check(words_to(A1) == 1, "a second word in one connection");
+    offline(A1);
+    online(A1);
+    at_ms(6000);
+    check(words_to(A1) == 2 && word_is(A1, 1, 1), "no word at the next connection");
+}
+
+static void case_a_word_toxcore_does_not_send_goes_again_3_s_later(void)
+{
+    admin(A1);
+    start();
+    online(A1);
+    w.send_fails = true;
+    at_ms(0);
+    w.send_fails = false;
+    at_ms(2999);
+    check(words_to(A1) == 0, "the word went again before 3 s");
+    at_ms(3000);
+    check(words_to(A1) == 1 && word_is(A1, 0, 1), "the word did not go again 3 s later");
+    check(logged("word to admin A1A1A1A1 was not sent"), "the word not sent was not logged");
+}
+
+static void case_no_word_while_the_group_is_not_known_nor_to_a_contact_that_is_no_admin(void)
+{
+    admin(A1);
+    w.group_known = false;
+    start();
+    online(A1);
+    online(A9);
+    at_ms(0);
+    check(words_to(A1) == 0, "a word while the group is not known");
+    w.group_known = true;
+    at_ms(3000);
+    check(words_to(A1) == 1 && word_is(A1, 0, 1), "no word once the group is known");
+    check(words_to(A9) == 0, "a word to a contact that is no admin");
+}
+
+/* --- the roles asked (rules 53 and 57) --- */
+
+static void case_a_role_asked_is_set_from_the_main_loop_and_answered_with_its_nonce(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    check(ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 0x01020304), "the role asked was not taken");
+    check(w.set_count == 0 && results_to(A1) == 0, "set or answered inside toxcore's callback");
+    at_ms(0);
+    check(sets_of(0x0A, MOD_ROLE_MODERATOR) == 1 && role_of(0x0A) == MOD_ROLE_MODERATOR,
+          "the role asked was not set");
+    check(results_to(A1) == 1 && result_is(A1, 0, 0x01020304, MOD_RESULT_DONE), "not answered done with its nonce");
+    check(logged("admin A1A1A1A1 asked: 0A0A0A0A made a moderator"), "the role set was not logged");
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 7);
+    at_ms(100);
+    check(role_of(0x0A) == MOD_ROLE_USER && result_is(A1, 1, 7, MOD_RESULT_DONE),
+          "Make member of a moderator was not done");
+}
+
+static void case_the_eleventh_role_asked_in_a_minute_is_too_many_and_every_one_counts(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    for (uint32_t i = 0; i < 11; i++) {
+        clock_ms(i);
+        ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, i);
+    }
+    at_ms(20);
+    check(results_to(A1) == 11, "%zu answers to 11 roles asked", results_to(A1));
+    check(result_is(A1, 9, 9, MOD_RESULT_ALREADY) && result_is(A1, 10, 10, MOD_RESULT_TOO_MANY),
+          "the eleventh in a minute was not too many");
+    clock_ms(60000);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 11);
+    at_ms(60000);
+    check(result_is(A1, 11, 11, MOD_RESULT_TOO_MANY), "a role asked past the ten was not counted");
+    clock_ms(120011);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 12);
+    at_ms(120011);
+    check(result_is(A1, 12, 12, MOD_RESULT_ALREADY), "not answered once the minute was over");
+}
+
+static void case_a_role_asked_by_a_contact_not_on_the_list_is_not_its_admin(void)
+{
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A9);
+    ask_from(A9, CHAT, 0x0A, MOD_ROLE_MODERATOR, 5);
+    at_ms(0);
+    check(results_to(A9) == 1 && result_is(A9, 0, 5, MOD_RESULT_NOT_ADMIN) && w.set_count == 0,
+          "a role asked by a contact that is no admin was not answered 05");
+}
+
+static void case_a_role_asked_of_another_group_or_of_another_role_is_not_allowed(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    ask_from(A1, OTHER, 0x0A, MOD_ROLE_MODERATOR, 1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_OBSERVER, 2);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_FOUNDER, 3);
+    ask_from(A1, CHAT, 0x0A, 9, 4);
+    at_ms(0);
+    check(results_to(A1) == 4 && result_is(A1, 0, 1, MOD_RESULT_NOT_ALLOWED) &&
+              result_is(A1, 1, 2, MOD_RESULT_NOT_ALLOWED) && result_is(A1, 2, 3, MOD_RESULT_NOT_ALLOWED) &&
+              result_is(A1, 3, 4, MOD_RESULT_NOT_ALLOWED),
+          "the roles asked of another group or of another role were not answered 02");
+    check(w.set_count == 0, "a role set that was not allowed");
+}
+
+static void case_a_role_asked_of_a_key_not_listed_or_of_the_founder_itself(void)
+{
+    admin(A1);
+    start();
+    online(A1);
+    ask_from(A1, CHAT, 0x0B, MOD_ROLE_MODERATOR, 1);
+    ask_from(A1, CHAT, SELF, MOD_ROLE_USER, 2);
+    at_ms(0);
+    check(result_is(A1, 0, 1, MOD_RESULT_NOT_IN_GROUP), "a key not listed was not answered 01");
+    check(result_is(A1, 1, 2, MOD_RESULT_NOT_ALLOWED), "a role asked of the founder itself was not answered 02");
+    check(w.set_count == 0, "a role set");
+}
+
+static void case_a_role_that_is_theirs_already_and_one_that_toxcore_refuses(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_MODERATOR);
+    join(0x0B, MOD_ROLE_USER);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1);
+    at_ms(0);
+    check(result_is(A1, 0, 1, MOD_RESULT_ALREADY) && w.set_count == 0, "a role theirs already was not answered 03");
+    w.set_fails = true;
+    ask_from(A1, CHAT, 0x0B, MOD_ROLE_MODERATOR, 2);
+    at_ms(100);
+    check(result_is(A1, 1, 2, MOD_RESULT_REFUSED) && role_of(0x0B) == MOD_ROLE_USER,
+          "a change that toxcore refused was not answered 04");
+    check(logged("admin A1A1A1A1 asked to make 0B0B0B0B a moderator: toxcore refused"), "the refusal was not logged");
+}
+
+static void case_a_role_asked_takes_the_key_off_the_muted_keys(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_OBSERVER);
+    join(0x0B, MOD_ROLE_OBSERVER);
+    mute(0x0A);
+    mute(0x0B);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 1);
+    ask_from(A1, CHAT, 0x0B, MOD_ROLE_MODERATOR, 2);
+    at_ms(0);
+    check(role_of(0x0A) == MOD_ROLE_USER && role_of(0x0B) == MOD_ROLE_MODERATOR, "the roles asked were not set");
+    check(!is_muted(0x0A) && !is_muted(0x0B), "a key made a member or a moderator stayed on the muted keys");
+    remute();
+    check(w.remutes == 0 && role_of(0x0A) == MOD_ROLE_USER, "the founder's pass over muted.txt made an observer");
+}
+
+static void case_make_member_of_the_key_of_another_admin_is_done_and_it_is_a_moderator_at_its_next_join(void)
+{
+    file_line(A2, 0x0A, LINKS_GAVE);
+    admin(A1);
+    admin(A2);
+    start();
+    join(0x0A, MOD_ROLE_MODERATOR);
+    online(A1);
+    at_ms(0);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, 9);
+    at_ms(100);
+    check(role_of(0x0A) == MOD_ROLE_USER && result_is(A1, 0, 9, MOD_RESULT_DONE),
+          "Make member of the key of admin A2 was not done");
+    check(file_is_line(A2, 0x0A, LINKS_DID_NOT), "the line of admin A2 still says that the link gave the role");
+    check(logged("admin A1A1A1A1 asked: 0A0A0A0A made a member") &&
+              logged("0A0A0A0A, the key of admin A2A2A2A2, made a member by the founder: a moderator again at its "
+                     "next join while A2A2A2A2 is on admins.txt"),
+          "the two lines with tags were not logged");
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(1000);
+    check(role_of(0x0A) == MOD_ROLE_MODERATOR, "the key of admin A2 was not a moderator again at its next join");
+}
+
+static void case_packets_06_and_08_and_a_role_asked_of_another_length_are_left(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    uint8_t key[KEY_SIZE];
+    memset(key, 0x0A, KEY_SIZE);
+    uint8_t ask[MOD_ROLE_ASK_SIZE + 1];
+    mod_role_ask_packet(ask, w.chat, key, MOD_ROLE_MODERATOR, 1);
+    ask[MOD_ROLE_ASK_SIZE] = 0;
+    check(!links_packet(&links, key_of(A1), ask, MOD_ROLE_ASK_SIZE - 1), "73 bytes taken");
+    check(!links_packet(&links, key_of(A1), ask, MOD_ROLE_ASK_SIZE + 1), "75 bytes taken");
+    uint8_t result[MOD_RESULT_SIZE];
+    mod_result_packet(result, 1, MOD_RESULT_DONE);
+    check(!links_packet(&links, key_of(A1), result, sizeof result), "an answer of why 08 taken by the founder");
+    at_ms(0);
+    check(w.set_count == 0 && results_to(A1) == 0, "a packet left changed a role or was answered");
+    check(links_packet(&links, key_of(A1), ask, MOD_ROLE_ASK_SIZE), "the role asked itself was left");
+}
+
+static void case_an_answer_that_toxcore_does_not_send_leaves_the_role_set(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 3);
+    w.send_fails = true;
+    at_ms(0);
+    w.send_fails = false;
+    check(role_of(0x0A) == MOD_ROLE_MODERATOR, "the role was not set");
+    check(results_to(A1) == 0 && logged("the answer to admin A1A1A1A1 was not sent"),
+          "the answer not sent was not logged");
+}
+
+static void case_roles_asked_past_their_room_are_dropped(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    online(A1);
+    for (uint32_t i = 0; i < LINKS_ROLE_ASKS + 1; i++) {
+        ask_from(A1, CHAT, 0x0A, MOD_ROLE_USER, i);
+    }
+    at_ms(0);
+    check(results_to(A1) == LINKS_ROLE_ASKS, "%zu answers to %d roles asked that had room", results_to(A1),
+          LINKS_ROLE_ASKS);
+    check(logged("roles asked wait already"), "the role asked past the room was not logged as dropped");
+}
+
+static void case_a_role_asked_by_a_contact_past_the_contacts_kept_is_dropped(void)
+{
+    admin(A1);
+    start();
+    for (int i = 0; i < LINKS_ADMINS; i++) {
+        online((uint8_t)(0x20 + i));
+    }
+    join(0x0A, MOD_ROLE_USER);
+    check(ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1), "the role asked was not taken");
+    at_ms(0);
+    check(results_to(A1) == 0 && w.set_count == 0, "a role asked by a contact past the contacts kept was answered");
+    check(logged("contacts are kept already"), "the role asked dropped was not logged");
+}
+
+static void case_the_line_of_the_hour_counts_the_words_and_the_roles_asked(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    join(0x0B, MOD_ROLE_MODERATOR);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1);
+    ask_from(A1, CHAT, 0x0B, MOD_ROLE_MODERATOR, 2);
+    at_ms(0);
+    links_hour(&links);
+    check(logged("the founder's word and the roles asked, last hour: words 1, not sent 0; roles asked 2, set 1, "
+                 "not set 1, answers not sent 0, dropped 0"),
+          "the line of the hour does not count the word and the roles asked");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -1603,6 +1934,34 @@ static const Case CASES[] = {
     {"the-line-of-the-hour-counts-members-made-and-questions-not-answered",
      case_the_line_of_the_hour_counts_members_made_and_questions_not_answered},
     {"lines-of-what-is-dropped-are-at-most-20-an-hour", case_lines_of_what_is_dropped_are_at_most_20_an_hour},
+    {"an-admin-gets-the-founders-word-at-each-connection", case_an_admin_gets_the_founders_word_at_each_connection},
+    {"a-word-toxcore-does-not-send-goes-again-3-s-later", case_a_word_toxcore_does_not_send_goes_again_3_s_later},
+    {"no-word-while-the-group-is-not-known-nor-to-a-contact-that-is-no-admin",
+     case_no_word_while_the_group_is_not_known_nor_to_a_contact_that_is_no_admin},
+    {"a-role-asked-is-set-from-the-main-loop-and-answered-with-its-nonce",
+     case_a_role_asked_is_set_from_the_main_loop_and_answered_with_its_nonce},
+    {"the-eleventh-role-asked-in-a-minute-is-too-many-and-every-one-counts",
+     case_the_eleventh_role_asked_in_a_minute_is_too_many_and_every_one_counts},
+    {"a-role-asked-by-a-contact-not-on-the-list-is-not-its-admin",
+     case_a_role_asked_by_a_contact_not_on_the_list_is_not_its_admin},
+    {"a-role-asked-of-another-group-or-of-another-role-is-not-allowed",
+     case_a_role_asked_of_another_group_or_of_another_role_is_not_allowed},
+    {"a-role-asked-of-a-key-not-listed-or-of-the-founder-itself",
+     case_a_role_asked_of_a_key_not_listed_or_of_the_founder_itself},
+    {"a-role-that-is-theirs-already-and-one-that-toxcore-refuses",
+     case_a_role_that_is_theirs_already_and_one_that_toxcore_refuses},
+    {"a-role-asked-takes-the-key-off-the-muted-keys", case_a_role_asked_takes_the_key_off_the_muted_keys},
+    {"make-member-of-the-key-of-another-admin-is-done-and-it-is-a-moderator-at-its-next-join",
+     case_make_member_of_the_key_of_another_admin_is_done_and_it_is_a_moderator_at_its_next_join},
+    {"packets-06-and-08-and-a-role-asked-of-another-length-are-left",
+     case_packets_06_and_08_and_a_role_asked_of_another_length_are_left},
+    {"an-answer-that-toxcore-does-not-send-leaves-the-role-set",
+     case_an_answer_that_toxcore_does_not_send_leaves_the_role_set},
+    {"roles-asked-past-their-room-are-dropped", case_roles_asked_past_their_room_are_dropped},
+    {"a-role-asked-by-a-contact-past-the-contacts-kept-is-dropped",
+     case_a_role_asked_by_a_contact_past_the_contacts_kept_is_dropped},
+    {"the-line-of-the-hour-counts-the-words-and-the-roles-asked",
+     case_the_line_of_the_hour_counts_the_words_and_the_roles_asked},
 };
 
 int main(void)

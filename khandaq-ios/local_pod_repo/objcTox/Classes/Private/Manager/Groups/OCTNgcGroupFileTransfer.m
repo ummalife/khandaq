@@ -2788,10 +2788,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 #pragma mark - KHANDAQ (MED-16) a member's file whose sender left the group (docs/LARGE-FILES.md section 5)
 
 /// Whether the member that sends the file of `assembly` is in its group now, by its key (peerIdForPublicKeyBlock, 0 for
-/// none). Without that block, or without a key, they count as there. On sendQueue.
+/// none) and as a peer toxcore has confirmed (peerConfirmedBlock): one it lists again while it tries to reach them is
+/// away. Without the first block, or without a key, they count as there; without the second, as listed. On sendQueue.
 - (BOOL)isSenderOfAssemblyInGroup:(OCTNgcIncomingAssembly *)assembly
 {
     uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
+    BOOL (^confirmedBlock)(uint32_t, uint32_t) = self.peerConfirmedBlock;
     NSString *senderKeyHex = nil;
     @synchronized (assembly) {
         senderKeyHex = assembly.originPublicKeyHex;
@@ -2799,7 +2801,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (! peerIdBlock || senderKeyHex.length == 0) {
         return YES;
     }
-    return peerIdBlock(assembly.groupNumber, senderKeyHex) != 0;
+    const uint32_t peerId = peerIdBlock(assembly.groupNumber, senderKeyHex);
+    if (peerId == 0) {
+        return NO;
+    }
+    return ! confirmedBlock || confirmedBlock(assembly.groupNumber, peerId);
 }
 
 /// The bytes the file of `assembly` misses: those of its chunks not here, the last one the rest of the file. Any

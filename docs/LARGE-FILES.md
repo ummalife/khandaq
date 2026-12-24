@@ -324,7 +324,11 @@ from zero while the part is there.
     requests. It is given up after a minute without a packet of its sender while they are in the group (a chunk or a
     BEGIN that comes again counts, as on Android), after 24 hours of waiting, or without room for what it misses and
     max(5 %, 100 MB), looked at when the wait starts, each minute of it and before it asks again ("Not enough space"
-    says so). At most 16 files come at once, those that wait counted; a restart of the app still ends them.
+    says so). At most 16 files come at once, those that wait counted; a restart of the app still ends them. Its
+    sender is in the group only as a member toxcore has confirmed, as Android and the count of members have
+    them: toxcore drops a member silent for 58 s and lists them again at once, unconfirmed, while it tries to reach
+    them (the saved members of a group this device is left alone in, the announces of a public one). Such a file
+    took its sender for there and was given up 63 s after their last packet, instead of waiting.
   - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every
     progress, a missing chunk that came. A file that makes progress never runs out of requests. Vectors: `nack`.
   - On Android (MED-16, 24.12.2026) a member's file with part of it here whose sender is not in the group waits for

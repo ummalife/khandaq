@@ -265,12 +265,15 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     OCMStub([dataSource managerGetRealmManager]).andReturn(self.realmManager);
     OCMStub([dataSource managerGetFileStorage]).andReturn(fileStorage);
     OCMStub([fileStorage pathForDownloadedFilesDirectory]).andReturn(downloads);
-    // Its sender is a member: the tox queue runs what it is given, and toxcore knows the sender's key in the group.
+    // Its sender is a member: the tox queue runs what it is given, toxcore knows the sender's key in the group and has
+    // confirmed them, one of the list of its members with this device (peer 1).
     OCMStub([tox performSyncBlockOnToxQueue:[OCMArg invokeBlock]]);
     [OCMStub([tox groupPeerIdForPublicKeyHex:kGroupRealmTestsPeerKeyHex
                                  groupNumber:kGroupRealmTestsGroupNumber
                                        error:[OCMArg anyObjectRef]]).andReturn((uint32_t)kGroupRealmTestsPeerId)
         ignoringNonObjectArgs];
+    OCMStub([tox groupPeersForGroupNumber:kGroupRealmTestsGroupNumber error:[OCMArg anyObjectRef]])
+        .andReturn((@[@{@"peerId": @1}, @{@"peerId": @(kGroupRealmTestsPeerId)}]));
 
     OCTSubmanagerGroupsImpl *submanager = [OCTSubmanagerGroupsImpl new];
     submanager.dataSource = dataSource;
@@ -333,6 +336,114 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     // Every mock lives until here: the submanager holds its data source weakly.
     NSArray *mocks = @[dataSource, tox, fileStorage];
     XCTAssertEqual(mocks.count, 3u);
+}
+
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): toxcore lists a member it timed out again at once, unconfirmed,
+// while it tries to reach them (the saved members of a group this device is left alone in, the announces of a public
+// one). Such a sender is not in the group: their file waits for them past the silent rounds that end one whose sender
+// is there, and asks nothing; once toxcore confirms them it asks at once. It took them for there and was given up
+// 63 s after the last packet of its sender came, toxcore having dropped them after 58.
+- (void)testAGroupFileWhoseSenderToxcoreListsUnconfirmedWaitsForThem
+{
+    OCTChat *chat = [self groupChat];
+    NSMutableDictionary *view = [@{@"listed": @YES, @"confirmed": @NO} mutableCopy];
+    NSArray *rig = [self submanagerWithSenderView:view];
+    OCTSubmanagerGroupsImpl *submanager = rig.firstObject;
+    OCTNgcGroupFileTransfer *transfer = [submanager valueForKey:@"fileTransfer"];
+    NSData *msgId = [self generatedBytesOfLength:32];
+    NSString *assemblyKey = nil;
+    id assembly = [self assemblyOfFirstChunkOfFileWithMsgId:msgId submanager:submanager chat:chat key:&assemblyKey];
+    XCTAssertNotNil(assembly);
+    const NSInteger sentBefore = [self packetsSentInView:view];
+
+    // A round that sees the chunk, then more silent rounds in a row than drop a file whose sender is there.
+    for (int round = 0; round < 26; round++) {
+        [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+    }
+
+    @synchronized (transfer.assemblies) {
+        XCTAssertEqual(transfer.assemblies[assemblyKey], assembly,
+                       @"a file whose sender toxcore has not confirmed was dropped");
+    }
+    [self waitUntil:^BOOL {
+        return [self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]];
+    }];
+    OCTMessageAbstract *row = [self fileRowWithMsgId:msgId inChat:chat];
+    XCTAssertTrue([self rowWaitsForItsSender:row], @"its row does not wait for the connection");
+    XCTAssertEqual(row.messageFile.fileType, OCTMessageFileTypeLoading);
+    XCTAssertEqual([self packetsSentInView:view], sentBefore, @"a file that waits for its sender asked for chunks");
+
+    // toxcore confirms them: the next round asks at once, and the mark goes.
+    @synchronized (view) {
+        view[@"confirmed"] = @YES;
+    }
+    [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+
+    XCTAssertGreaterThan([self packetsSentInView:view], sentBefore,
+                         @"the file asked nothing once its sender was confirmed");
+    [self waitUntil:^BOOL {
+        return ! [self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]];
+    }];
+    row = [self fileRowWithMsgId:msgId inChat:chat];
+    XCTAssertFalse([self rowWaitsForItsSender:row], @"the row of a file whose sender is back still waits");
+    XCTAssertEqual(row.messageFile.fileType, OCTMessageFileTypeLoading);
+
+    XCTAssertEqual(rig.count, 4u);
+}
+
+// KHANDAQ (MED-16): a file that waits for its sender, who left the group, takes no listing of them toxcore has not
+// confirmed for their return: it asks nothing and its row keeps waiting, until toxcore confirms them. Each such listing
+// ended the wait, its rounds counting silence again.
+- (void)testAGroupFileThatWaitsTakesAnUnconfirmedSenderForAway
+{
+    OCTChat *chat = [self groupChat];
+    NSMutableDictionary *view = [@{@"listed": @NO, @"confirmed": @NO} mutableCopy];
+    NSArray *rig = [self submanagerWithSenderView:view];
+    OCTSubmanagerGroupsImpl *submanager = rig.firstObject;
+    OCTNgcGroupFileTransfer *transfer = [submanager valueForKey:@"fileTransfer"];
+    NSData *msgId = [self generatedBytesOfLength:32];
+    NSString *assemblyKey = nil;
+    id assembly = [self assemblyOfFirstChunkOfFileWithMsgId:msgId submanager:submanager chat:chat key:&assemblyKey];
+    XCTAssertNotNil(assembly);
+
+    // A round that sees the chunk, then one that finds its sender gone: the wait starts.
+    [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+    [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+    [self waitUntil:^BOOL {
+        return [self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]];
+    }];
+    XCTAssertTrue([self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]], @"the row does not wait");
+    const NSInteger sentBefore = [self packetsSentInView:view];
+
+    // toxcore lists them again, unconfirmed, while it tries to reach them.
+    @synchronized (view) {
+        view[@"listed"] = @YES;
+    }
+    for (int round = 0; round < 26; round++) {
+        [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+    }
+    [self drainMainQueue];
+
+    @synchronized (transfer.assemblies) {
+        XCTAssertEqual(transfer.assemblies[assemblyKey], assembly, @"the file was dropped");
+    }
+    XCTAssertTrue([self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]],
+                  @"an unconfirmed listing of its sender ended the wait");
+    XCTAssertEqual([self packetsSentInView:view], sentBefore, @"the file asked an unconfirmed sender for chunks");
+
+    @synchronized (view) {
+        view[@"confirmed"] = @YES;
+    }
+    [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+
+    XCTAssertGreaterThan([self packetsSentInView:view], sentBefore,
+                         @"the file asked nothing once its sender was confirmed");
+    [self waitUntil:^BOOL {
+        return ! [self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]];
+    }];
+    XCTAssertFalse([self rowWaitsForItsSender:[self fileRowWithMsgId:msgId inChat:chat]], @"the row still waits");
+
+    XCTAssertEqual(rig.count, 4u);
 }
 
 // KHANDAQ (0.2.57): the msg-id hash is public in the group. A dropped file ends only the loading row of the peer
@@ -502,6 +613,112 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     [submanager setupFileTransferIfNeeded];
     XCTAssertNotNil([submanager valueForKey:@"fileTransfer"]);
     return submanager;
+}
+
+/**
+ * KHANDAQ (MED-16): a submanager of groups as the app's, its toxcore seeing the sender of a member's file as `view`
+ * says: their key listed in the group (view[@"listed"], groupPeerIdForPublicKeyHex), their peer confirmed
+ * (view[@"confirmed"], the list of the members, groupPeersForGroupNumber, which has this device, peer 1, in it);
+ * view[@"sent"] counts the packets this device sends the group. Read and changed under its lock. The submanager
+ * first, then the mocks.
+ */
+- (NSArray *)submanagerWithSenderView:(NSMutableDictionary *)view
+{
+    NSArray *mocks = [self groupFileMocksWithDownloads:[self.root stringByAppendingPathComponent:@"Downloads"]];
+    id tox = mocks[1];
+    OCMStub([tox performSyncBlockOnToxQueue:[OCMArg invokeBlock]]);
+    [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        __unsafe_unretained NSString *key = nil;
+        [invocation getArgument:&key atIndex:2];
+        BOOL listed = NO;
+        @synchronized (view) {
+            listed = [view[@"listed"] boolValue];
+        }
+        uint32_t peerId = (listed && [key caseInsensitiveCompare:kGroupRealmTestsPeerKeyHex] == NSOrderedSame)
+            ? kGroupRealmTestsPeerId : 0;
+        [invocation setReturnValue:&peerId];
+    }] groupPeerIdForPublicKeyHex:[OCMArg any] groupNumber:0 error:[OCMArg anyObjectRef]];
+    NSArray *alone = @[@{@"peerId": @1}];
+    NSArray *withSender = @[@{@"peerId": @1}, @{@"peerId": @(kGroupRealmTestsPeerId)}];
+    [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        BOOL confirmed = NO;
+        @synchronized (view) {
+            confirmed = [view[@"confirmed"] boolValue];
+        }
+        // Both lists live as long as the stub: the invocation does not hold what it returns.
+        __unsafe_unretained NSArray *peers = confirmed ? withSender : alone;
+        [invocation setReturnValue:&peers];
+    }] groupPeersForGroupNumber:0 error:[OCMArg anyObjectRef]];
+    [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        @synchronized (view) {
+            view[@"sent"] = @([view[@"sent"] integerValue] + 1);
+        }
+        BOOL sent = YES;
+        [invocation setReturnValue:&sent];
+    }] groupSendCustomPacket:[OCMArg any] groupNumber:0 lossless:NO error:[OCMArg anyObjectRef]];
+
+    OCTSubmanagerGroupsImpl *submanager = [self startedSubmanagerWithDataSource:mocks.firstObject];
+    return [@[submanager] arrayByAddingObjectsFromArray:mocks];
+}
+
+/** The packets this device sent the group in `view` (submanagerWithSenderView:). */
+- (NSInteger)packetsSentInView:(NSMutableDictionary *)view
+{
+    @synchronized (view) {
+        return [view[@"sent"] integerValue];
+    }
+}
+
+/**
+ * The BEGIN and the first of the three chunks of a member's file come to `submanager`; returns the file's assembly once
+ * it holds that chunk and its row is in the Realm, its key in `assemblyKey`.
+ */
+- (id)assemblyOfFirstChunkOfFileWithMsgId:(NSData *)msgId
+                               submanager:(OCTSubmanagerGroupsImpl *)submanager
+                                     chat:(OCTChat *)chat
+                                      key:(NSString **)assemblyKey
+{
+    OCTNgcGroupFileTransfer *transfer = [submanager valueForKey:@"fileTransfer"];
+    NSArray<NSData *> *packets = [self packetsOfFile:[self generatedBytesOfLength:3000]
+                                               named:@"clip.mp4"
+                                               msgId:msgId
+                                        chunkPayload:1000];
+    [self deliverPackets:[packets subarrayWithRange:NSMakeRange(0, 2)] toSubmanager:submanager];
+
+    __block NSString *key = nil;
+    __block id assembly = nil;
+    [self waitUntil:^BOOL {
+        NSMutableDictionary *assemblies = transfer.assemblies;
+        @synchronized (assemblies) {
+            key = assemblies.allKeys.firstObject;
+            assembly = key ? assemblies[key] : nil;
+        }
+        return [[assembly valueForKey:@"receivedCount"] intValue] == 1
+            && [self fileRowWithMsgId:msgId inChat:chat] != nil;
+    }];
+    XCTAssertEqual([[assembly valueForKey:@"receivedCount"] intValue], 1);
+    XCTAssertNotNil([self fileRowWithMsgId:msgId inChat:chat], @"the BEGIN made no row");
+    *assemblyKey = key;
+    return assembly;
+}
+
+/** Whether the row of a member's file says it waits for its sender (the Connection mark). */
+- (BOOL)rowWaitsForItsSender:(OCTMessageAbstract *)row
+{
+    return row != nil && (row.messageFile.pausedBy & OCTMessageFilePausedByConnection) != 0;
+}
+
+/** Returns once the blocks handed to the main queue before this call have run. */
+- (void)drainMainQueue
+{
+    __block BOOL reached = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        reached = YES;
+    });
+    [self waitUntil:^BOOL {
+        return reached;
+    }];
+    XCTAssertTrue(reached);
 }
 
 /** The BEGIN and the chunks of `payload`, in order, as a member sends a file. */

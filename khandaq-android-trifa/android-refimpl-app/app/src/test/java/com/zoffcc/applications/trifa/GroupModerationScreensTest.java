@@ -153,8 +153,9 @@ public class GroupModerationScreensTest
         assertInOrder(leave, "clear_pending_friend_assisted_join(tox_group_by_groupnum__wrapper(group_num));",
                       "GroupFounderWord.groupGone(tox_group_by_groupnum__wrapper(group_num));",
                       "GroupPeerKeys.leaveNoticePacket();");
-        assertInOrder(bare(read(JAVA + "TrifaToxService.java")), "AirMemberContacts.forgetAll();",
-                      "GroupFounderWord.forgetAll();", "tox_session_number.incrementAndGet();");
+        // Before the line of the members' contacts, which AirMemberContactsWiringTest pins right before the session.
+        assertInOrder(bare(read(JAVA + "TrifaToxService.java")), "GroupFounderWord.forgetAll();",
+                      "AirMemberContacts.forgetAll();tox_session_number.incrementAndGet();");
     }
 
     /** Only the sheet's worker makes a moderation of the screens: never their main thread (rule 8). */

@@ -56,6 +56,9 @@
  * the first failure, then at most once in KEEPER_MODERATORS_LINE_MS. */
 #define KEEPER_MODERATORS_AGAIN_MS UINT64_C(60000)
 #define KEEPER_MODERATORS_LINE_MS  UINT64_C(3600000)
+/* Each of the two lines of rule 16, of the entries that went for those taken and of those let go as they came, is
+ * logged as that of a write of moderators.txt that fails: the first, then at most one in KEEPER_LIMIT_LINE_MS. */
+#define KEEPER_LIMIT_LINE_MS UINT64_C(3600000)
 
 enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
 
@@ -184,6 +187,13 @@ typedef struct {
 /* Room for a reply of the commands: that of /bans has a line, KEEPER_BANS_LINES bans and one line more. */
 #define KEEPER_REPLY_MAX 4096
 
+/* A line of rule 16 of one kind: when the last was written, and how many were not written since. */
+typedef struct {
+    bool written;
+    uint64_t at_ms;
+    unsigned left_out;
+} Keeper_Limit_Line;
+
 /* About 400 KB: keep it off the stack. */
 typedef struct {
     const Keeper_Ops *ops;
@@ -211,6 +221,8 @@ typedef struct {
     uint64_t moderators_line_ms;  /* the last line of a write of it that failed */
     Keeper_Counts hour;
     unsigned logged; /* lines of what is passed over or dropped, this hour */
+    Keeper_Limit_Line went_line;   /* rule 16: of the entries that went for those taken */
+    Keeper_Limit_Line let_go_line; /* rule 16: of the entries let go as they came */
 } Keeper;
 
 static inline void keeper_log(Keeper *k, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -222,6 +234,25 @@ static inline void keeper_log(Keeper *k, const char *fmt, ...)
     vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
     k->ops->log(k->ops->ctx, line);
+}
+
+/* Whether a line of rule 16 of this kind is logged now (KEEPER_LIMIT_LINE_MS). When it is, more says how many were
+ * not since the last, or is empty. */
+static inline bool keeper_limit_line(Keeper *k, Keeper_Limit_Line *line, char *more, size_t more_size)
+{
+    const uint64_t now = k->ops->mono_ms(k->ops->ctx);
+    more[0] = '\0';
+    if (line->written && now - line->at_ms < KEEPER_LIMIT_LINE_MS) {
+        line->left_out++;
+        return false;
+    }
+    if (line->left_out > 0) {
+        snprintf(more, more_size, "; %u line(s) like this not written since the last", line->left_out);
+    }
+    line->written = true;
+    line->at_ms = now;
+    line->left_out = 0;
+    return true;
 }
 
 /* A line about what is passed over or dropped: at most KEEPER_LOG_PER_HOUR an hour. */
@@ -674,11 +705,12 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
         char reasons[KEEPER_LOG_LINE / 2];
         size_t off = 0;
         reasons[0] = '\0';
-        char went[KEEPER_LOG_LINE - 96]; /* rule 16: the entries that went for those taken, by kind and tag */
+        /* Room in a line for its start and for what keeper_limit_line adds. */
+        char went[KEEPER_LOG_LINE - 160]; /* rule 16: the entries that went for those taken, by kind and tag */
         size_t went_off = 0;
         went[0] = '\0';
         size_t went_count = 0;
-        char let_go[KEEPER_LOG_LINE - 96]; /* rule 16: the entries that went themselves, as they came */
+        char let_go[KEEPER_LOG_LINE - 160]; /* rule 16: the entries that went themselves, as they came */
         size_t let_go_off = 0;
         let_go[0] = '\0';
         size_t let_go_count = 0;
@@ -723,14 +755,22 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
                        not_taken > 0 ? "; not taken: " : "", reasons);
             if (went_count > 0) {
                 k->hour.gone += (unsigned)went_count;
-                keeper_log(k, "entries from %s: past the limit, %zu went for them: %s", tag, went_count, went);
+                char went_more[64];
+                if (keeper_limit_line(k, &k->went_line, went_more, sizeof went_more)) {
+                    keeper_log(k, "entries from %s: past the limit, %zu went for them: %s%s", tag, went_count, went,
+                               went_more);
+                }
             }
         } else if (not_taken > 0) {
             keeper_detail(k, "entries from %s: none of %zu taken; not taken: %s", tag, read.count, reasons);
         }
         if (let_go_count > 0) {
             k->hour.not_taken_at_limit += (unsigned)let_go_count;
-            keeper_log(k, "entries from %s: past the limit, %zu not taken: %s", tag, let_go_count, let_go);
+            char let_go_more[64];
+            if (keeper_limit_line(k, &k->let_go_line, let_go_more, sizeof let_go_more)) {
+                keeper_log(k, "entries from %s: past the limit, %zu not taken: %s%s", tag, let_go_count, let_go,
+                           let_go_more);
+            }
         }
     }
     /* Rule 25: the last packet of the answer that our ask waits for. */

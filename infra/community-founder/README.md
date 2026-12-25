@@ -275,3 +275,6 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
 - A write of `moderators.txt` that fails goes again at most once a minute, with the keys kept in
   memory meanwhile: the log says so at the first failure, then at most once an hour, and again when
   a write goes.
+- The entries that go past the limit of rule 16, for those taken or as they came, are logged in
+  the same way: the first line of each, then at most one an hour, which says how many were not
+  written since the last; the traffic of the hour still counts each entry.

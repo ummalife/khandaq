@@ -370,6 +370,12 @@ enum PushPreviewStore {
         write("lang", Data(language.utf8))
     }
 
+    /// KHANDAQ (SEC-05): the language alone, for one picked while the second space is open: the language is the
+    /// device's, the preview setting the main space's (AppLanguage.apply).
+    static func mirror(language: String) {
+        write("lang", Data(language.utf8))
+    }
+
     /// kSecAttrAccessible stays out of the query: in a search it is a predicate (see KhandaqPush.swift). Without a
     /// group the search covers every group of the process: the extension has the shared one only.
     private static func read(_ account: String, group: String? = nil) -> Data? {

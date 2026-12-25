@@ -202,14 +202,21 @@ import UIKit
         Bundle.setLanguageBundle(path.flatMap(Bundle.init(path:)))
         // The share extension speaks it too (stage 5).
         ShareInboxStorage.appLanguage = code
-        // And the push extension, which reads it, with the preview setting, from the Keychain (0.2.64).
-        PushPreviewStore.mirror(showContent: UserDefaultsManager().showNotificationPreview, language: code)
-        // KHANDAQ (task 27): and Hide emoji of living beings, for the words of a preview.
-        PushPreviewStore.mirror(hidesLivingBeings: UserDefaultsManager().hideLivingEmoji)
-        // KHANDAQ (task 18, I6): and the notification level, by which it words a preview and uses names.
-        PushPreviewStore.mirror(level: UserDefaultsManager().notificationLevel)
-        // KHANDAQ (GRP-08): and Only when someone mentions you, by which a group's push comes passive.
-        PushPreviewStore.mirror(groupMentionsOnly: UserDefaultsManager().groupMentionsOnly)
+        // And the push extension, which reads it, with the preview setting, from the Keychain (0.2.64). KHANDAQ
+        // (SEC-05): its items are the main space's (task 18, I8). The language is the device's, whatever space it is
+        // picked in, while the settings that go with it are the open space's: in the second space the language goes
+        // in alone, and that space's settings stay in it, as their own setters keep them.
+        if SpaceDefaults.inSecondSpace {
+            PushPreviewStore.mirror(language: code)
+        } else {
+            PushPreviewStore.mirror(showContent: UserDefaultsManager().showNotificationPreview, language: code)
+            // KHANDAQ (task 27): and Hide emoji of living beings, for the words of a preview.
+            PushPreviewStore.mirror(hidesLivingBeings: UserDefaultsManager().hideLivingEmoji)
+            // KHANDAQ (task 18, I6): and the notification level, by which it words a preview and uses names.
+            PushPreviewStore.mirror(level: UserDefaultsManager().notificationLevel)
+            // KHANDAQ (GRP-08): and Only when someone mentions you, by which a group's push comes passive.
+            PushPreviewStore.mirror(groupMentionsOnly: UserDefaultsManager().groupMentionsOnly)
+        }
 
         // The search bar's Cancel is UIKit's own string, which follows the language the app was
         // launched in. The appearance proxy reaches the bar button item of every search bar built from

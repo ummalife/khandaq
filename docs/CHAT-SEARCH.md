@@ -13,7 +13,8 @@ the desktop, and shows them where they stand in the conversation, which it never
 
 ## 1. What it covers
 
-The search a conversation opens from its header, on every client. Not the search of the list of chats.
+The search a conversation opens from its header, on every client. Not the search of the list of chats, but for the
+events of the topics of a group (section 2, rule 2), which both searches find alike.
 
 ## 2. What a query finds
 
@@ -23,7 +24,9 @@ The search a conversation opens from its header, on every client. Not the search
 2. **What is searched.** A text, a caption among them, by the words its bubble shows: a reply without its quote, a
    mention without its markup, formatted words without the marks of their format. A file of any kind, a photo, a video
    and a voice note among them, by its name as its entry shows it. A line of the service (a member joined, a photo
-   changed) by nothing: it is never found.
+   changed) by nothing: it is never found. So an event of a topic of a group (docs/DESIGN-group-topics.md 12.3) that the
+   client takes is never found; one that it does not take is found by the sentence it shows after its markup alone,
+   never by its markup. Both hold for the search of the list of chats too (section 1).
 3. **Letters in any case.** The words and the query are compared once both are folded by Unicode's simple case folding,
    the mappings of status C and S of CaseFolding.txt of Unicode 15.1.0 (`case_folding.json`), one code point for one,
    whatever the language of the device or the system: Привет is привет, Σ and ς are σ, the Kelvin sign is k, a capital

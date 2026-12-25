@@ -1632,6 +1632,36 @@ final class ShareNotSentTests: XCTestCase {
         XCTAssertFalse(handoff.isLooking(forChat: "amina"))
     }
 
+    /// PWR-01: what tells that something over a chat closed is a view of no size, hidden, that takes no touch and
+    /// that VoiceOver does not read. It tells once, after its container has left the window, and takes itself out
+    /// of that container.
+    func testTheWatchOfWhatStandsOverTheChatIsUnseenAndGoesOnceItTells() {
+        let screen = UIViewController()
+        shown(screen)
+        let container = UIView(frame: screen.view.bounds)
+        screen.view.addSubview(container)
+        var told = 0
+        let watch = PresentationEndWatch { told += 1 }
+        container.addSubview(watch)
+        XCTAssertTrue(watch.isHidden, "the watch is seen")
+        XCTAssertEqual(watch.frame, .zero, "the watch has a size")
+        XCTAssertFalse(watch.isUserInteractionEnabled, "the watch takes touches")
+        XCTAssertFalse(watch.isAccessibilityElement, "VoiceOver reads the watch")
+        XCTAssertTrue(watch.accessibilityElementsHidden, "VoiceOver reads what is in the watch")
+
+        container.removeFromSuperview()
+        XCTAssertEqual(told, 0, "the watch told while its container was still leaving the window")
+        XCTAssertTrue(runLoop(for: 1) { told == 1 }, "the watch did not tell that its container left the window")
+        XCTAssertNil(watch.superview, "the watch stayed in the container after it told")
+
+        let again = UIView()
+        screen.view.addSubview(again)
+        again.addSubview(watch)
+        again.removeFromSuperview()
+        _ = runLoop(for: 0.2) { told > 1 }
+        XCTAssertEqual(told, 1, "the watch told twice")
+    }
+
     /// PWR-01: with the app not in front the words do not look again. Its coming to the front lets the chats look
     /// again (didChange) while words wait, and only then; the words look again from there and come.
     func testTheWordsDoNotLookAgainWhileTheAppIsNotInFront() {

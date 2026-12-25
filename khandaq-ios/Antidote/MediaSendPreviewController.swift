@@ -274,7 +274,7 @@ final class SharedMediaHandoff {
 
 /// KHANDAQ (SYS-01, PWR-01): a view of no size, hidden, in the container of a presentation, that tells once when it
 /// leaves the window with that container: what stood over a chat closed. Nothing of it is seen, touched or read.
-private final class PresentationEndWatch: UIView {
+final class PresentationEndWatch: UIView {
     private var ended: (() -> Void)?
 
     init(ended: @escaping () -> Void) {

@@ -5507,7 +5507,10 @@ final class GroupScreenWithoutProfileTests: XCTestCase, GroupScreenTesting {
  group counts characters, as the field of a chat with a person does, the head before the words counted in none. A text
  goes as messages of 4096 characters, each in the parts of up to 1372 bytes that 7.2 cuts, which Send hands to the group
  in their order; a part refused puts the words from it on back into the field. A block of mentions with which the head
- would hold 1372 bytes or more is left out. An edit still counts the bytes of its packet.
+ would hold 1372 bytes or more is left out. An edit still counts the bytes of its packet. KHANDAQ (task 50, MSG-44,
+ 7.1 and 7.6 rule 2): Send hands the group the whole text at once with the time it was written, the next text dated
+ after its messages; an edit of a text that waits for the group changes it where it waits and counts the characters
+ of its words, as a new text does.
  */
 final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead: TimeInterval = 1_800_000_000
@@ -5659,6 +5662,76 @@ final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(groups.sentTexts.dropFirst(), [all], "a block of 1372 bytes and more went before the words")
     }
 
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): Send hands the group the whole text at once, its messages and the time
+    /// it was written, by which objcTox dates its rows; the next text is dated after the messages of this one, 16 ms a
+    /// message, though the clock stood still.
+    func testSendHandsTheGroupTheWholeTextWithTheTimeItWasWritten() throws {
+        let t = GroupWholeSend.deviceClock() + 86_400_000
+        GroupWholeSend.clock = { t }
+        addTeardownBlock {
+            GroupWholeSend.clock = GroupWholeSend.deviceClock
+        }
+        let (field, groups) = try openToSend()
+
+        send(String(repeating: "word ", count: 999) + "word", from: field, groups, expecting: 4)
+        send("Peace", from: field, groups, expecting: 1)
+
+        XCTAssertEqual(groups.texts.map { $0.messages.map { $0.count } }, [[3, 1], [1]],
+                       "the text did not go to the group whole")
+        XCTAssertEqual(groups.texts.map { $0.writtenMs }, [t, t + 32])
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a text of ours that waits for the group changes where it waits
+    /// and goes later as any long text: its edit counts the characters of its words against 4096, not the bytes of a
+    /// packet, and past them by how many.
+    func testTheCounterOfAnEditOfATextThatWaitsCountsTheCharactersOfItsWords() throws {
+        let (chat, realmManager) = try group()
+        let message = try store("See you at six", at: lastRead - 10, in: chat, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.groupPendingSend = true
+        try realm.commitWriteTransaction()
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+        screen.messageEditor.begin(message, parts: GroupMentionHelper.editableParts("See you at six"), isSaved: false)
+        XCTAssertTrue(screen.messageEditor.changesInPlace, "the text that waits is not changed where it waits")
+
+        field.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 1)
+        XCTAssertNil(hint.spokenCounter, "the edit of a text that waits counts the bytes of a packet")
+        field.text = String(repeating: "a", count: AirTextLimit.units)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .left(0)))
+        field.text = String(repeating: "a", count: AirTextLimit.units + 1)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .over(1)))
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a caption that waits for the group is never a whole: its
+    /// edit counts its bytes against the room of one message, 1334 with its markup, as its Save does, not the
+    /// characters of its words.
+    func testTheCounterOfAnEditOfACaptionThatWaitsCountsItsBytes() throws {
+        let (chat, realmManager) = try group()
+        let message = try store("Our trip", at: lastRead - 10, in: chat, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.groupPendingSend = true
+        try realm.commitWriteTransaction()
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+        screen.messageEditor.begin(message, parts: GroupMentionHelper.editableParts("Our trip"), isSaved: false,
+                                   isCaption: true)
+        XCTAssertTrue(screen.messageEditor.changesInPlace, "the caption that waits is not changed where it waits")
+
+        field.text = String(repeating: "a", count: AirComposeLimit.bytes)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
+        field.text = String(repeating: "a", count: AirComposeLimit.bytes + 1)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: -1))
+        field.text = String(repeating: "a", count: AirTextLimit.units)
+        XCTAssertEqual(hint.spokenCounter,
+                       AirComposeLimit.counterText(remaining: AirComposeLimit.bytes - AirTextLimit.units),
+                       "the edit of a caption counts the characters of a new text")
+    }
+
     // MARK: - Helpers
 
     /// The group's screen over groups that keep what they are handed, and its field.
@@ -5712,10 +5785,19 @@ final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
 }
 
 /// The groups of the mock profile with the texts the screen handed them, in order. `refusing`: the index of the one
-/// refused, as toxcore refuses a part once the link to the group is down; it is not kept.
+/// refused, as toxcore refuses a part once the link to the group is down; it is not kept. KHANDAQ (task 50, MSG-44):
+/// and each text handed over whole, its messages and the time it was written; the mock sends its parts as above.
 private final class GroupPartsRecorder: OCTSubmanagerGroupsMock {
     private(set) var sentTexts: [String] = []
+    private(set) var texts: [(messages: [[String]], writtenMs: Int64)] = []
     var refusing: Int?
+
+    override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
+                           successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
+        texts.append((messages: messages, writtenMs: writtenMs))
+        super.sendText(to: chat, messages: messages, writtenMs: writtenMs, successBlock: successBlock,
+                       failureBlock: failureBlock)
+    }
 
     override func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType,
                               successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {

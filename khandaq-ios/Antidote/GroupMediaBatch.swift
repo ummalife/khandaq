@@ -21,8 +21,15 @@ final class GroupMediaBatch {
         case staged
         /// This item does not go (its photo could not be encoded, its video prepared); the next one does.
         case skipped
-        /// Neither this item nor the rest go: the person called it off, or the core refused the file on the spot.
+        /// Neither this item nor the rest go, and the caption only under a file that went: the person called it off,
+        /// the screen is gone, or the core refused the file on the spot for the group (we left it, it is gone, we may
+        /// not send there) or for this device (it could not be moved into its place or sealed), and in a forward for
+        /// any cause. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a caption as a text would meet the same refusal, and
+        /// the one alert of the file says why.
         case stopped
+        /// Neither this item nor the rest go: the file was refused for its size, its own cause. KHANDAQ (task 50,
+        /// docs/LONG-TEXTS.md 7.1): the caption still goes, as a text of ours, when no file went (Steps.sendText).
+        case refused
     }
 
     struct Steps {
@@ -33,13 +40,18 @@ final class GroupMediaBatch {
                     _ replyHeader: String?,
                     _ staged: @escaping (Staged) -> Void,
                     _ settled: @escaping () -> Void) -> Void
-        /// Writes the caption's rows now, held: their identifiers, or nil when they could not be written.
+        /// Writes the caption's rows now, held: their identifiers, or nil when they could not be written. KHANDAQ (task
+        /// 50, MSG-44, docs/LONG-TEXTS.md 7.1): the core dates them 1 + j ms after the row of the file of ours it was
+        /// handed last in the group.
         let holdCaption: (_ caption: String) -> [String]?
         /// Lets the held rows go.
         let releaseCaption: (_ identifiers: [String]) -> Void
-        /// Sends the caption now, as a caption of the file before it.
+        /// Sends the caption now, as a caption of the file before it, when its rows could not be written held.
         let sendCaption: (_ caption: String) -> Void
         let playSent: () -> Void
+        /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): sends the caption as a text of ours with no file, whole
+        /// (GroupWholeSend), when no file of the send went; nil sends it as sendCaption does.
+        var sendText: ((_ text: String) -> Void)? = nil
     }
 
     private enum CaptionState {
@@ -57,6 +69,8 @@ final class GroupMediaBatch {
     private var replyHeader: String?
     private var next = 0
     private var stopped = false
+    /// A file was refused for its size: the batch stopped, but not at the person's word nor for the group.
+    private var refused = false
     private var started = false
     private var lastStaged: Int?
     private var settled = Set<Int>()
@@ -111,6 +125,9 @@ final class GroupMediaBatch {
             break
         case .stopped:
             stopped = true
+        case .refused:
+            stopped = true
+            refused = true
         }
         stageNext()
     }
@@ -137,20 +154,29 @@ final class GroupMediaBatch {
             return
         }
         guard let last = lastStaged else {
-            // Nothing went: the words still do, as a text, unless the person stopped the send.
+            // Nothing went: the words still do, as a text of ours, when the send went to its end or a file was refused
+            // for its size (as Android sends a caption whose files were all refused); not when it was stopped, by the
+            // person, the screen or a refusal on the spot for the group or this device.
             captionState = .done
-            if !stopped {
-                steps.sendCaption(caption)
+            if !stopped || refused {
+                (steps.sendText ?? steps.sendCaption)(caption)
             }
             return
         }
-        if settled.contains(last) {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): written as the caption of its file, which the core dates
+        // right after it, also when that file settled already: then let go at once.
+        if let identifiers = steps.holdCaption(caption), !identifiers.isEmpty {
+            if settled.contains(last) {
+                captionState = .done
+                steps.releaseCaption(identifiers)
+            }
+            else {
+                captionState = .held(identifiers)
+            }
+        }
+        else if settled.contains(last) {
             captionState = .done
             steps.sendCaption(caption)
-            return
-        }
-        if let identifiers = steps.holdCaption(caption), !identifiers.isEmpty {
-            captionState = .held(identifiers)
         }
         else {
             captionState = .waiting(caption)

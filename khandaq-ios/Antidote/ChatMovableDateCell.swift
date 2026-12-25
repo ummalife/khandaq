@@ -974,18 +974,17 @@ enum MessageForwarder {
             }
             // KHANDAQ (task 50, docs/LONG-TEXTS.md section 2): to a person in messages of 4096 characters, the header
             // in the first and not counted.
-            let parts = chat.isGroup
-                ? forwardTextParts(header: header, body: text.words, maxBytes: AirGroupComposeLimit.bytes)
-                : AirTextLimit.messages(of: header + "\n" + text.words, headUnits: header.utf16.count + 1)
+            let forwarded = header + "\n" + text.words
             if chat.isGroup {
-                // One after another, in order, as a shared text goes to a group.
-                for part in parts {
-                    manager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in }, failureBlock: { _ in
-                        failed?(String(localized: "group_error_send_failed"))
-                    })
-                }
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours as any other, handed to the group whole,
+                // the header lines in the first part and counted in none (GroupWholeSend).
+                GroupWholeSend.send(forwarded, headUnits: header.utf16.count + 1, to: chat, with: manager.groups,
+                                    refused: { _, _ in
+                    failed?(String(localized: "group_error_send_failed"))
+                })
             }
             else {
+                let parts = AirTextLimit.messages(of: forwarded, headUnits: header.utf16.count + 1)
                 manager.chats.sendMessageParts(to: chat, parts: parts, type: .normal, successBlock: nil, failureBlock: nil)
             }
             return true
@@ -1339,18 +1338,6 @@ enum MessageForwarder {
             })
         }
         return steps
-    }
-
-    /// The messages a forwarded text goes as: the header line, then the body, in parts that each fit one
-    /// message of `maxBytes`, the header riding on the first. KHANDAQ (review 0.2.56): it went as one, and
-    /// the forward of a part of a long text, with the header added, no longer fit: a group refused it, a
-    /// chat with a person cut its end off.
-    static func forwardTextParts(header: String, body: String, maxBytes: Int) -> [String] {
-        let text = header + "\n" + body
-        guard text.utf8.count > maxBytes else {
-            return [text]
-        }
-        return AirComposeLimit.parts(of: body, head: header + "\n", maxBytes: maxBytes)
     }
 
     /// The name a forwarded file goes out under: the one it was sent or received with, not the on-disk

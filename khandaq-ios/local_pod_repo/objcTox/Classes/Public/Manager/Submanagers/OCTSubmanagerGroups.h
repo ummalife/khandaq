@@ -173,6 +173,61 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
              successBlock:(void (^)(OCTMessageAbstract *message))successBlock
              failureBlock:(void (^)(NSError *error))failureBlock;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours with no file to the group. `messages` are its
+ * messages in their order (section 2), each its parts in their order as 7.2 cuts them (AirTextLimit.groupMessages),
+ * a part of at most kOCTToxGroupMaxMessageLength bytes. Message m is dated writtenMs + 16m and its part k
+ * writtenMs + 16m + k, in ms since 1970 (the dates of 7.1; the app keeps the floor of each group, GroupWholeSend). A
+ * message of one part goes as a text of its own. One of more goes as its map (OCTGroupWholeMap, 02 6E), signed with our
+ * history-signing key of the group, right before the first try of its first part at which the group is ready, then
+ * its parts, in one block of the tox queue: no other text of ours goes between the map and its last part. A try that
+ * toxcore refuses sends no map again. With no signing key, or parts no map names, no map goes, and the parts go as
+ * messages of their own. Each part that went is a row of its own with the id toxcore gave it; the 02 69, 02 51 and
+ * 02 68 of the parts of a message go after its last part, in their order. Each message that went wakes the members
+ * away once, with its first part.
+ *
+ * What waits for the group, as -sendMessageToChat:text:... has a text wait: when the first part of a message waits, the
+ * message waits whole, one row of all its words dated as the message, which wakes the members away with its first part
+ * and goes from the queue cut as it is then, as its map and its parts; when a part after the first waits, the parts
+ * from it on wait, each a row of its own dated as it would have gone, and go from the queue before any text of ours
+ * written after them, with no map and no wake. Each message after one that waits waits whole, and wakes nobody.
+ * successBlock: the rows of the text, those that went and those that wait, in their order. failureBlock: the first
+ * part that did not go, counted over all the parts of the text, and toxcore's error: the parts before it went and stay
+ * messages of their own, and nothing of the text from it on is kept. A part longer than one message of the group is
+ * refused before anything goes, at 0.
+ */
+- (void)sendTextToChat:(nonnull OCTChat *)chat
+              messages:(nonnull NSArray<NSArray<NSString *> *> *)messages
+             writtenMs:(int64_t)writtenMs
+          successBlock:(nullable void (^)(NSArray<OCTMessageAbstract *> *_Nonnull rows))successBlock
+          failureBlock:(nullable void (^)(NSUInteger refusedAt, NSError *_Nullable error))failureBlock
+    NS_SWIFT_NAME(sendText(to:messages:writtenMs:successBlock:failureBlock:));
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited for the group whole, in the parts it
+ * goes as now, as the app cuts a message of a text to a group (AirTextLimit.groupParts(ofWaiting:)). Asked on the main
+ * thread, where the queue of a group is sent. nil, or parts that are not the text, each of at most one message of the
+ * group and 16 at the most: the text is cut after the last whole character that fits.
+ */
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): told, on the main thread, the time in ms since 1970 of the last of
+ * the rows of ours just written into the log of the group that the app did not date: those of a caption, after its
+ * file (-addHeldGroupCaptionWithParts:toChat:). The app dates the next text or file of ours there at least 1 ms after
+ * it (GroupWholeSend.rowsWritten). nil: nobody is told.
+ */
+@property (nonatomic, copy, nullable) void (^groupOwnRowsWritten)(OCTChat *_Nonnull chat, int64_t lastMs);
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): asked, as the row of a file of ours to the group is written, the
+ * time in ms since 1970 it is dated by: that of a text of ours of one message written now (GroupWholeSend.dated), so
+ * that no file of ours stands among the messages of a text of ours. Its packets say the whole seconds of it (created,
+ * docs/LARGE-FILES.md section 12), and the rows of its caption are dated after it. Asked on the thread the file is
+ * handed over on, once nothing refuses it before its row. nil: now.
+ */
+@property (nonatomic, copy, nullable) int64_t (^groupFileDated)(OCTChat *_Nonnull chat);
+
 - (void)sendFileAtPath:(NSString *)filePath
                 toChat:(OCTChat *)chat
           moveToUploads:(BOOL)moveToUploads
@@ -230,7 +285,9 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * held: no flush of the group sends them until -releaseHeldGroupMessagesWithIdentifiers:inChat: lets them go, once
  * their file's offer went. The hold is kept in memory only: after a restart the rows go with the group's next flush.
  * `parts` are the texts of the caption in order, each within one group message. Returns the unique identifiers of the
- * rows written, in order; nil when none could be. Main queue.
+ * rows written, in order; nil when none could be. Main queue. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the
+ * rows, j from 0, are dated 1 + j ms after the row of the file of ours handed over last in the chat in this run, the
+ * caption's, which the app hands over right before; with none, from now; groupOwnRowsWritten is told the last of them.
  */
 - (nullable NSArray<NSString *> *)addHeldGroupCaptionWithParts:(NSArray<NSString *> *)parts toChat:(OCTChat *)chat;
 
@@ -674,7 +731,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03): the words of a text of ours that waits for its
  * group (groupPendingSend, no message id yet) changed where it waits, on the main queue, where the queue of the group
  * is sent from: it goes with the new words, no packet, no "edited" mark. YES when it still waited and changed; NO when
- * it had left meanwhile or is gone.
+ * it had left meanwhile or is gone. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): NO also for a caption and words
+ * longer than one message of the group: a caption is never a whole.
  */
 - (BOOL)changeQueuedGroupMessage:(OCTMessageAbstract *)message toText:(NSString *)text;
 

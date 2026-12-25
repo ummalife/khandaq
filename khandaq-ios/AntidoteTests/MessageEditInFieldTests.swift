@@ -803,7 +803,9 @@ final class ChatMessageEditorTests: XCTestCase {
     /// (19.12.2026, MSG-03): the room of a new message, 1334 bytes of text (AirComposeLimit.bytes), as Android counts it,
     /// not the 1372 of toxcore, 38 of which go to the id and the time of msgV3.
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): to a person by the limit of an edit, 4096 characters, as Android: a
-    /// text that waits goes as any long text does, whole in chunks or in parts. A group keeps the room of one message.
+    /// text that waits goes as any long text does, whole in chunks or in parts. KHANDAQ (task 50, MSG-44, 7.6 rule 2):
+    /// in a group too, its words held to 4096 characters, its markup not counted: a text that waits for its group goes
+    /// as a whole of more than one message of the group. One that went is no change in place.
     func testATextChangedInPlaceKeepsTheLimitOfAnEdit() throws {
         for count in [AirComposeLimit.bytes + 1, Int(kOCTToxMaxMessageLength), AirTextLimit.units] {
             _ = try begin("See you", messageId: -1, delivered: false)
@@ -822,21 +824,53 @@ final class ChatMessageEditorTests: XCTestCase {
         editor.cancel()
 
         editor = makeEditor(rules: .group, theme: try defaultTheme())
-        _ = try begin("Salam all", messageId: 0, waitsForGroup: true)
-        input.text = String(repeating: "a", count: AirComposeLimit.bytes)
-        XCTAssertEqual(editor.submit(), .changingInPlace, "a text that fills a new message was refused")
-        XCTAssertEqual(changedInPlace.last?.text.utf8.count, 1334)
-        for bytes in [AirComposeLimit.bytes + 1, Int(kOCTToxMaxMessageLength)] {
-            _ = try begin("Salam all", messageId: 0, waitsForGroup: true)
-            input.text = String(repeating: "a", count: bytes)
-            XCTAssertEqual(editor.submit(), .tooLong, "\(bytes) bytes changed in place in a group")
+        for count in [AirComposeLimit.bytes + 1, Int(kOCTToxGroupMaxMessageLength) + 1, AirTextLimit.units] {
+            _ = try begin(replyHeader + "Salam all", messageId: 0, waitsForGroup: true)
+            input.text = String(repeating: "a", count: count)
+            XCTAssertTrue(editor.changesInPlace, "the text that waits for its group is not changed where it waits")
+            XCTAssertEqual(editor.submit(), .changingInPlace, "\(count) characters were refused in a group")
+        }
+        XCTAssertEqual(changedInPlace.dropFirst(3).map { $0.text.utf16.count - replyHeader.utf16.count },
+                       [1335, 1373, 4096])
+        _ = try begin(replyHeader + "Salam all", messageId: 0, waitsForGroup: true)
+        input.text = String(repeating: "a", count: AirTextLimit.units + 1)
+        XCTAssertEqual(editor.submit(), .tooLong, "4097 characters changed in place in a group")
+        XCTAssertTrue(editor.isEditing)
+        XCTAssertEqual(input.text.utf16.count, AirTextLimit.units + 1, "the words of the edit were lost")
+        XCTAssertEqual(refusals.last, String(localized: "air_compose_chars_over_edit", 1))
+        editor.cancel()
+        XCTAssertEqual(changedInPlace.count, 6, "a text over the limit of an edit was changed in place in a group")
+
+        _ = try begin("Salam all", messageId: 7)
+        XCTAssertFalse(editor.changesInPlace, "a text that went is changed where it waited")
+        editor.cancel()
+        XCTAssertEqual(AirComposeLimit.bytes, 1334)
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a caption is never a whole. One that waits for its group,
+    /// changed where it waits, keeps the room of one message, 1334 bytes of text with its markup, as before: past them
+    /// the field keeps the words and nothing changes. So does a text whose row is a caption (objcTox marks the first
+    /// row of ours so), its edit opened from its own row.
+    func testACaptionChangedInPlaceInAGroupKeepsTheRoomOfOneMessage() throws {
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        let room = AirComposeLimit.bytes - replyHeader.utf8.count
+        _ = try begin(replyHeader + "Salam all", messageId: 0, waitsForGroup: true, isCaption: true)
+        input.text = String(repeating: "a", count: room)
+        XCTAssertTrue(editor.changesInPlace, "the caption that waits for its group is not changed where it waits")
+        XCTAssertEqual(editor.submit(), .changingInPlace, "a caption of one message was refused")
+        XCTAssertEqual(changedInPlace.map { $0.text.utf8.count }, [AirComposeLimit.bytes])
+
+        for row in [false, true] {
+            let message = try begin(replyHeader + "Salam all", messageId: 0, waitsForGroup: true, isCaption: !row)
+            message.isCaption = row
+            input.text = String(repeating: "a", count: room + 1)
+            XCTAssertEqual(editor.submit(), .tooLong, "a caption longer than one message changed in place (row \(row))")
             XCTAssertTrue(editor.isEditing)
-            XCTAssertEqual(input.text.utf8.count, bytes, "the words of the edit were lost")
+            XCTAssertEqual(input.text.utf8.count, room + 1, "the words of the edit were lost")
             XCTAssertEqual(refusals.last, String(localized: "chat_edit_too_long"))
             editor.cancel()
         }
-        XCTAssertEqual(changedInPlace.count, 4, "a text over the room of a group message was changed in place")
-        XCTAssertEqual(AirComposeLimit.bytes, 1334)
+        XCTAssertEqual(changedInPlace.count, 1, "a caption longer than one message was changed in place")
     }
 
     /// A text that left without its receipt is refused at Save, and never a packet; one with no queue to change it in
@@ -949,11 +983,12 @@ final class ChatMessageEditorTests: XCTestCase {
                        isSaved: Bool = false,
                        messageId: OCTToxMessageId = 7,
                        delivered: Bool = true,
-                       waitsForGroup: Bool = false) throws -> OCTMessageAbstract {
+                       waitsForGroup: Bool = false,
+                       isCaption: Bool = false) throws -> OCTMessageAbstract {
         let message = try storedText(text, sentAgo: ago, before: clock, messageId: messageId, delivered: delivered,
                                      waitsForGroup: waitsForGroup)
         messages[message.uniqueIdentifier] = message
-        editor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: isSaved)
+        editor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: isSaved, isCaption: isCaption)
         return message
     }
 

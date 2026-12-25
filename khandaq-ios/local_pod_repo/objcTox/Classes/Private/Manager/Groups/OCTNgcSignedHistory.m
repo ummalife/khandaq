@@ -4,6 +4,7 @@
 
 #import "OCTNgcSignedHistory.h"
 #import "OCTGroupFileSignature.h"
+#import "OCTGroupWholeMap.h"
 #import "OCTNgcHistSig.h"
 #import "OCTNgcHskStore.h"
 #import "OCTNgcHskDirectory.h"
@@ -248,6 +249,26 @@ static NSData *_Nullable livePreimage(NSString *_Nullable groupId,
     NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
     NSString *selfGroupPub = self.selfGroupPubBlock ? self.selfGroupPubBlock(groupNumber) : nil;
     NSData *preimage = livePreimage(groupId, selfGroupPub, messageId, timestampSeconds, text);
+    if (preimage == nil) {
+        return nil;
+    }
+    NSData *sec = nil;
+    @synchronized(self) {
+        sec = self.secByGroup[groupId.lowercaseString];
+    }
+    return sec ? OCTNgcHistSigSign(preimage, sec) : nil;
+}
+
+- (nullable NSData *)wholeMapSignatureForGroupNumber:(uint32_t)groupNumber signedBytes:(nullable NSData *)signedBytes
+{
+    if (signedBytes.length == 0 || ! [self prepareKeyForGroupNumber:groupNumber]) {
+        return nil;
+    }
+    NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
+    NSString *selfGroupPub = self.selfGroupPubBlock ? self.selfGroupPubBlock(groupNumber) : nil;
+    NSData *preimage = [OCTGroupWholeMap preimageWithGroupId:[OCTNgcHskStore dataFromHex:groupId] ?: [NSData data]
+                                                   authorKey:[OCTNgcHskStore dataFromHex:selfGroupPub] ?: [NSData data]
+                                                 signedBytes:signedBytes];
     if (preimage == nil) {
         return nil;
     }

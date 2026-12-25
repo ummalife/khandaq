@@ -114,6 +114,16 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                             text:(nullable NSString *)text;
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the signature of the map of a whole of ours to the group, whose
+ * bytes 8 to 41 + 2N are `signedBytes` (OCTGroupWholeMap): our signing key's, over "KQ-WHOLE-1", the group's chat id,
+ * our key in the group and those bytes. It resolves the key first (-prepareKeyForGroupNumber:), so it is never called
+ * from inside the profile database's own queue.
+ *
+ * @return the 64 bytes, or nil: no key in the group, or no signed bytes.
+ */
+- (nullable NSData *)wholeMapSignatureForGroupNumber:(uint32_t)groupNumber signedBytes:(nullable NSData *)signedBytes;
+
+/**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): our signing key's signature of the pre-image of
  * rule 1 of a file of ours in the group `groupIdHex`; nil while -prepareKeyForGroupNumber: found no key for the group.
  * It reads only the key prepared before, never the store, so any thread calls it: a file is signed on the queue that

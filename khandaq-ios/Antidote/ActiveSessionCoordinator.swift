@@ -1482,6 +1482,16 @@ extension ActiveSessionCoordinator {
         }
         iPhone.chatsCoordinator.activeChatController()?.startAudioCallWhenShown()
     }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text shared to a group (sendSharePayload) is a text of ours with no
+    /// file, handed to the group whole (GroupWholeSend); a refusal says why.
+    static func sendSharedText(_ text: String, toGroup chat: OCTChat, groups: OCTSubmanagerGroups) {
+        GroupWholeSend.send(text, to: chat, with: groups, refused: { _, error in
+            DispatchQueue.main.async {
+                handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
+            }
+        })
+    }
 }
 
 /// The contacts New call opens (pickPersonToCall).
@@ -2021,14 +2031,7 @@ private extension ActiveSessionCoordinator {
                         toxManager.objects.addSavedNotes(text, to: chat)
                     }
                     else if chat.isGroup {
-                        for part in AirComposeLimit.parts(of: text) {
-                            toxManager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in
-                            }, failureBlock: { error in
-                                DispatchQueue.main.async {
-                                    handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
-                                }
-                            })
-                        }
+                        ActiveSessionCoordinator.sendSharedText(text, toGroup: chat, groups: toxManager.groups)
                     }
                     else {
                         sendSharedText(AirTextLimit.messages(of: text), toPerson: chat)

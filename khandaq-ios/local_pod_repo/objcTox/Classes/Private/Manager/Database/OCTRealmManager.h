@@ -270,6 +270,40 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 - (void)markGroupPendingMessageSent:(OCTMessageAbstract *)message messageId:(uint32_t)messageId;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of one message of a text of ours to the group, one for
+ * each of `texts` in their order, and its chat's last message and time, in one write transaction. The first
+ * `messageIds.count` of them toxcore took, with those ids; the others wait for the group (groupPendingSend). The row k
+ * is dated `firstMs` + k ms.
+ */
+- (NSArray<OCTMessageAbstract *> *)addOwnGroupTexts:(NSArray<NSString *> *)texts
+                                               type:(OCTToxMessageType)type
+                                               chat:(OCTChat *)chat
+                                         messageIds:(NSArray<NSNumber *> *)messageIds
+                                            firstMs:(int64_t)firstMs;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of a caption of ours to the group, one for each of
+ * `texts` in their order, waiting for the group (groupPendingSend), the first marked as the caption, row j dated
+ * `firstMs` + j ms, in one write transaction. The chat shows the last row when it is no older than what it shows.
+ */
+- (NSArray<OCTMessageAbstract *> *)addOwnGroupCaptionTexts:(NSArray<NSString *> *)texts
+                                                      chat:(OCTChat *)chat
+                                                   firstMs:(int64_t)firstMs;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited whole for the group, in the parts it
+ * went as, in one write transaction: its row takes the words of the first, and each part after it is a row of its own,
+ * dated k ms after it, with the end the text keeps under a timer. The first `messageIds.count` parts toxcore took,
+ * with those ids; the others wait. The chat shows the last row when it is no older than what it shows.
+ *
+ * @return the rows of the parts, its own first; none when the row is gone.
+ */
+- (NSArray<OCTMessageAbstract *> *)splitGroupPendingMessage:(OCTMessageAbstract *)message
+                                                  intoParts:(NSArray<NSString *> *)parts
+                                                 messageIds:(NSArray<NSNumber *> *)messageIds
+                                                       chat:(OCTChat *)chat;
+
 - (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text inChat:(OCTChat *)chat;
 
 /// KHANDAQ (30.11.2026): a system row with the members it names and their keys (OCTMessageText.groupSystemPayload);
@@ -294,6 +328,21 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                             fileUTI:(nullable NSString *)fileUTI
                                  groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
                               groupTransferProgress:(float)groupTransferProgress;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): as above, the row dated `dateInterval` rather than now: a file of
+ * ours, dated as a text of ours of one message.
+ */
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(nullable NSString *)fileUTI
+                                 groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval;
 
 - (nullable OCTMessageAbstract *)groupMessageWithGroupMsgIdHashHex:(NSString *)groupMsgIdHashHex
                                                               chat:(OCTChat *)chat;

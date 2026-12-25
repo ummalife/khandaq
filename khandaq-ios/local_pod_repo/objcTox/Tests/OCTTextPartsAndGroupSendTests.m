@@ -655,7 +655,8 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
                                                                                       peerId:0
                                                                                      fileUTI:[OCMArg any]
                                                                            groupMsgIdHashHex:[OCMArg any]
-                                                                       groupTransferProgress:0];
+                                                                       groupTransferProgress:0
+                                                                                dateInterval:0];
     [[[partial stub] ignoringNonObjectArgs] autoDeleteOwnGroupMessage:[OCMArg any] inChat:[OCMArg any] sendEnd:NO];
     __block NSUInteger wakes = 0;
     [[[[partial stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {

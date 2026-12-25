@@ -19,13 +19,21 @@ final class OutgoingMediaTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var directories: [URL] = []
     private var window: UIWindow?
+    /// What stood over the window of the app when the test began.
+    private var shownBefore: UIViewController?
 
     /// The words of the camera's photo and video of the cases (tools/media-metadata): the device, the owner, the
     /// serial, the place, the dates, the comment, the editing software.
     private static let cameraWords = ["Khandaq Phone Co", "KQ-7", "Amina", "SN-20261201", "41.0082", "41,0.492N",
                                       "2026:12:01", "2026-12-01", "old harbour", "Camera 17.2", "ns.adobe.com"]
 
+    override func setUp() {
+        super.setUp()
+        shownBefore = Self.topOfTheApp()
+    }
+
     override func tearDown() {
+        takeDownWhatTheTestLeftOverTheApp()
         window?.isHidden = true
         window = nil
         kept.removeAll()
@@ -651,6 +659,31 @@ final class OutgoingMediaTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// What stands over the window of the app, the last controller shown there.
+    private static func topOfTheApp() -> UIViewController? {
+        var top = UIApplication.shared.delegate?.window??.rootViewController
+        while let shown = top?.presentedViewController {
+            top = shown
+        }
+        return top
+    }
+
+    /// KHANDAQ (MED-14): an alert the test brought over the window of the app (a refusal, a question) is taken down
+    /// once it is up, and waited for until it is gone, so that the next test finds the window as this one did: one
+    /// still coming up is not taken down. testAVideoChosenWithFileInAGroupGoesByteForByte left its refusal of a
+    /// video over the cap of a group there.
+    private func takeDownWhatTheTestLeftOverTheApp() {
+        guard let alert = Self.topOfTheApp() as? UIAlertController, alert !== shownBefore,
+              let presenting = alert.presentingViewController else {
+            return
+        }
+        wait(until: "the alert the test left over the app is up") {
+            presenting.transitionCoordinator == nil && !alert.isBeingPresented
+        }
+        presenting.dismiss(animated: false)
+        wait(until: "the alert the test left over the app went") { presenting.presentedViewController == nil }
+    }
 
     /// The alert over the window of the app with `title`, waited for up to 30 s.
     private func shownAlert(titled title: String) -> UIAlertController? {

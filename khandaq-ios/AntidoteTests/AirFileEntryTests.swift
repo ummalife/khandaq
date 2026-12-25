@@ -2166,11 +2166,9 @@ class PickedFileConfirmationTests: XCTestCase {
     }
 
     override func tearDown() {
-        // The alert of a video that could not be prepared stands over the window of the app: one the test left is
-        // taken down.
-        if let alert = Self.topOfTheApp() as? UIAlertController, alert !== shownBefore {
-            alert.presentingViewController?.dismiss(animated: false, completion: nil)
-        }
+        // The alert of a video that could not be prepared, or the refusal of an empty file, stands over the window of
+        // the app: one the test left is taken down.
+        takeDownWhatTheTestLeftOverTheApp()
         window?.rootViewController?.dismiss(animated: false, completion: nil)
         window?.isHidden = true
         window = nil
@@ -2565,6 +2563,21 @@ class PickedFileConfirmationTests: XCTestCase {
             top = shown
         }
         return top
+    }
+
+    /// KHANDAQ (MED-14): the alert the test left over the window of the app is taken down once it is up, and waited
+    /// for until it is gone, so that the next test finds the window as this one did: one still coming up is not
+    /// taken down, and the refusal of the empty photo of
+    /// testAnEmptyFileOfASendOfPickedMediaIsPassedOverAndTheNextOneGoes stood in the way of the next refusal.
+    private func takeDownWhatTheTestLeftOverTheApp() {
+        guard let alert = Self.topOfTheApp() as? UIAlertController, alert !== shownBefore,
+              let presenting = alert.presentingViewController else {
+            return
+        }
+        runMainLoop { presenting.transitionCoordinator == nil && !alert.isBeingPresented }
+        presenting.dismiss(animated: false, completion: nil)
+        runMainLoop { presenting.presentedViewController == nil }
+        XCTAssertNil(presenting.presentedViewController, "the alert the test left over the window of the app stayed")
     }
 
     /// The alert the app put over its window since the test began (UIAlertController.showWithTitle), if any.

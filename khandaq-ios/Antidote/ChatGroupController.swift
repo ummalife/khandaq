@@ -3540,9 +3540,16 @@ private extension ChatGroupController {
                                     hiddenKeys: [String]) -> Results<OCTMessageAbstract> {
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a private message stands in the feed too, in
         // its place among the others, for the two who have it: toxcore gives it to nobody else.
-        let predicateFormat = showSystemMessages
-            ? "chatUniqueIdentifier == %@"
-            : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
+        // KHANDAQ (GRP-16, task 48): Realm runs this query again at each message stored anywhere in the profile while
+        // the screen is open. The chat is named as ChatListContent.namesByLike says, as its unread count names it: by
+        // == Realm takes the rows of the chat from the index and tests every other term row by row, which in a group of
+        // 120 000 rows took most of the time of each run. And a row's payload is read through its text only for a
+        // notice: the same rows, where the OR read the text of every row of the group.
+        let chatTerm = ChatListContent.namesByLike(chat.uniqueIdentifier, submanagerObjects: submanagerObjects)
+            ? "chatUniqueIdentifier LIKE %@"
+            : "chatUniqueIdentifier == %@"
+        let notices = "groupSystemMessage == NO OR (groupSystemMessage == YES AND \(AutoDeleteWords.lineFormat))"
+        let predicateFormat = showSystemMessages ? chatTerm : "\(chatTerm) AND (\(notices))"
         // KHANDAQ (GRP-09): without the rows of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): nor
         // those past their end, whether they went yet or not; the lines of our own timer show with the notices hidden.
         let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),

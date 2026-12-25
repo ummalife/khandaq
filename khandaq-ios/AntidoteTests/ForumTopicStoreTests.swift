@@ -736,15 +736,198 @@ final class ForumTopicWalkCostTests: ForumTopicTestCase {
     }
 }
 
-/// The screen of the group of a bed, open in a window of the app's scene on mocks of the managers, as the app shows a
-/// group (ChatManagersGoneTests); and what its table was asked to do since `count()`.
+/// KHANDAQ (GRP-16, task 48): the log of a group's screen (ChatGroupController.makeMessagesResults) holds the rows, in
+/// the order, it held when its query named the chat by == and read the payload of every row through its text: in a
+/// group ChatListContent.namesByLike names by LIKE and in one it names by ==, with the notices hidden and shown, with
+/// nobody hidden and with a member hidden. Its rows: texts, files and a call (no text), private messages of a member,
+/// of ours and from the history, notices with the payload of a timer, of another kind, an empty one and none, a notice
+/// with no text, a text with the payload of a timer, and rows before their end and past it.
+final class GroupLogQueryTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+    private static let large = 1_200
+
+    private var showedNotices = false
+    private var savedKeys: (() -> [String])?
+    private var savedShownAgainAt: ((String) -> TimeInterval?)?
+    private var savedShownAgain: (() -> [String: TimeInterval])?
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        showedNotices = UserDefaultsManager().groupShowSystemMessages
+        savedKeys = AirHiddenMembers.keys
+        savedShownAgainAt = AirHiddenMembers.shownAgainAt
+        savedShownAgain = AirHiddenMembers.shownAgain
+        AirHiddenMembers.shownAgainAt = { _ in nil }
+        AirHiddenMembers.shownAgain = { [:] }
+    }
+
+    override func tearDown() {
+        UserDefaultsManager().groupShowSystemMessages = showedNotices
+        if let keys = savedKeys, let shownAgainAt = savedShownAgainAt, let shownAgain = savedShownAgain {
+            AirHiddenMembers.keys = keys
+            AirHiddenMembers.shownAgainAt = shownAgainAt
+            AirHiddenMembers.shownAgain = shownAgain
+        }
+        super.tearDown()
+    }
+
+    func testTheLogOfAGroupsScreenHoldsTheRowsItHeldWhicheverWayItsChatIsNamed() throws {
+        let bed = try makeBed("log-query")
+        let small = try bed.otherChat()
+        try bed.fill(Self.large)
+        try addRowsOfEveryKind(to: bed.chat, in: bed)
+        try addRowsOfEveryKind(to: small, in: bed)
+        let objects = OCTSubmanagerObjectsMock(realm: bed.realm)
+        XCTAssertTrue(ChatListContent.namesByLike(bed.chat.uniqueIdentifier, submanagerObjects: objects),
+                      "the large group, by LIKE")
+        XCTAssertFalse(ChatListContent.namesByLike(small.uniqueIdentifier, submanagerObjects: objects),
+                       "the small group, by ==")
+
+        // Of the 17 rows of every kind, by who is hidden and whether the notices show: 11 with nobody hidden and the
+        // notices hidden, and the 4 notices but the timer's besides with them shown; with Amina hidden, without her
+        // text, her file, her private message and the one from the history.
+        let expected: [Bool: [Bool: Int]] = [false: [false: 11, true: 15], true: [false: 7, true: 11]]
+        for hidden in [[String](), [Bed.amina]] {
+            AirHiddenMembers.keys = { hidden }
+            for shown in [false, true] {
+                UserDefaultsManager().groupShowSystemMessages = shown
+                for chat in [bed.chat, small] {
+                    let isLarge = chat.uniqueIdentifier == bed.chat.uniqueIdentifier
+                    let at = "\(isLarge ? "the large group" : "the small group"), "
+                        + "the notices \(shown ? "shown" : "hidden"), \(hidden.isEmpty ? "nobody" : "Amina") hidden"
+                    let open = try OpenGroupScreen(of: bed, chat: chat)
+                    let held = Self.ids(of: open.screen.messages)
+                    open.close()
+                    XCTAssertEqual(held, Self.ids(of: Self.logAsItWas(of: chat, noticesShown: shown, hidden: hidden,
+                                                                       objects: objects)), at)
+                    XCTAssertEqual(held.count, (isLarge ? Self.large : 0) + (expected[!hidden.isEmpty]?[shown] ?? -1),
+                                   at)
+                }
+            }
+        }
+    }
+
+    /// The screen asks Realm for its log by the chat named as namesByLike says, and reads the payload of a notice
+    /// alone.
+    func testTheScreenNamesItsChatAsItsUnreadCountDoesAndReadsThePayloadOfANoticeAlone() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Antidote/ChatGroupController.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(source.range(of: "static func makeMessagesResults(for chat: OCTChat,"))
+        let end = try XCTUnwrap(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        let body = String(source[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains(
+            "ChatListContent.namesByLike(chat.uniqueIdentifier, submanagerObjects: submanagerObjects)"))
+        XCTAssertTrue(body.contains("\"chatUniqueIdentifier LIKE %@\""))
+        XCTAssertTrue(body.contains(
+            "groupSystemMessage == NO OR (groupSystemMessage == YES AND \\(AutoDeleteWords.lineFormat))"))
+        XCTAssertFalse(body.contains("groupSystemMessage == NO OR \\(AutoDeleteWords.lineFormat)"))
+    }
+
+    // MARK: - Helpers
+
+    /// 17 rows of `chat` after the rows of `fill`, in one write. Shown with nobody hidden and the notices hidden: 1-8,
+    /// 10 (the timer's notice), 14 and 16; the notices 9, 11, 12 and 13 only with the notices shown; 15 and 17, past
+    /// their end, never. Amina's, gone with her hidden: 1 and 3 by their keys, 6 (her private message, live) and 8 (one
+    /// the history brought) by the member they name; 7, ours to her, stays.
+    private func addRowsOfEveryKind(to chat: OCTChat, in bed: ForumTopicBed) throws {
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let callClass = try GroupTestBed.appClass("OCTMessageCall", as: OCTMessageCall.Type.self)
+        // As OCTAutoDeleteBook writes the line of our timer.
+        let timer = "{\"autoDelete\":\"ourSet\",\"period\":86400}"
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        var ms = Bed.afterFill(Self.large)
+        func next() -> Int64 {
+            ms += 1_000
+            return ms
+        }
+        func notice(_ words: String, payload: String?) throws -> OCTMessageAbstract {
+            let row = try bed.line(next(), words)
+            row.messageText?.groupSystemPayload = payload
+            return row
+        }
+        func privately(_ row: OCTMessageAbstract, peerId: Int32, history: Bool) -> OCTMessageAbstract {
+            row.messageText?.groupSenderPubkey = nil
+            row.groupSenderPeerId = peerId
+            row.groupHistorySync = history
+            row.groupPrivateMessage = true
+            row.groupPrivatePeerPubkey = Bed.amina
+            return row
+        }
+        let call = messageClass.init()
+        call.dateInterval = Double(next()) / 1000
+        call.sortTimestamp = call.dateInterval
+        let held = callClass.init()
+        held.callDuration = 42
+        held.callEvent = .answered
+        call.messageCall = held
+        let bare = messageClass.init()
+        bare.groupSystemMessage = true
+        bare.dateInterval = Double(next()) / 1000
+        bare.sortTimestamp = bare.dateInterval
+        let timerText = try bed.text(Bed.omar, next(), "Not a notice")
+        timerText.messageText?.groupSystemPayload = timer
+        let ended = try bed.text(Bed.omar, next(), "Gone")
+        ended.autoDeleteExpires = nowMs - 60_000
+        let ending = try bed.text(Bed.omar, next(), "Going")
+        ending.autoDeleteExpires = nowMs + 3_600_000
+        let endedTimer = try notice("Disappearing messages: 1 day", payload: timer)
+        endedTimer.autoDeleteExpires = nowMs - 60_000
+        let rows: [OCTMessageAbstract] = try [
+            bed.text(Bed.amina, next(), "Salam"),
+            bed.text(Bed.omar, next(), "Wa alaykum"),
+            bed.file(Bed.amina, next(), String(repeating: "A1", count: 32), "amina.jpg"),
+            bed.file(Bed.omar, next(), String(repeating: "B2", count: 32), "omar.jpg"),
+            call,
+            privately(bed.text(Bed.amina, next(), "Only to you"), peerId: 7, history: false),
+            privately(bed.text(Bed.omar, next(), "Between us"), peerId: 0, history: false),
+            privately(bed.text(Bed.amina, next(), "From before"), peerId: 0, history: true),
+            notice("Amina joined the group", payload: nil),
+            notice("Disappearing messages: 1 day", payload: timer),
+            notice("Omar changed the photo of the group", payload: "{\"photo\":{\"size\":1}}"),
+            notice("Omar left", payload: ""),
+            bare,
+            timerText,
+            ended,
+            ending,
+            endedTimer,
+        ]
+        XCTAssertEqual(rows.count, 17)
+        let realm = bed.realm
+        realm.beginWriteTransaction()
+        for row in rows {
+            row.chatUniqueIdentifier = chat.uniqueIdentifier
+            realm.add(row)
+        }
+        try realm.commitWriteTransaction()
+    }
+
+    /// The log of `chat` as the screen asked Realm for it before task 48 named a large group by LIKE: the chat by ==,
+    /// the payload of every row read through its text.
+    private static func logAsItWas(of chat: OCTChat, noticesShown: Bool, hidden: [String],
+                                   objects: OCTSubmanagerObjectsMock) -> Results<OCTMessageAbstract> {
+        let format = noticesShown
+            ? "chatUniqueIdentifier == %@"
+            : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
+        let named = NSPredicate(format: format, chat.uniqueIdentifier)
+        let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(named, keys: hidden))
+        return objects.messages(predicate: predicate)
+            .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+    }
+
+    private static func ids(of results: Results<OCTMessageAbstract>) -> [String] {
+        return (0..<results.count).map { results[$0].uniqueIdentifier }
+    }
+}
+
+/// The screen of a group of a bed (its group when no chat is given), open in a window of the app's scene on mocks of
+/// the managers, as the app shows a group (ChatManagersGoneTests); and what its table was asked to do since `count()`.
 private final class OpenGroupScreen {
     let screen: ChatGroupController
     private var kept: [AnyObject]
     private var window: UIWindow?
     private var tableClass: AnyClass?
 
-    init(of bed: ForumTopicBed) throws {
+    init(of bed: ForumTopicBed, chat: OCTChat? = nil) throws {
         let realm: RLMRealm = bed.realm
         let groups = OCTSubmanagerGroupsMock()
         groups.realm = realm
@@ -753,9 +936,9 @@ private final class OpenGroupScreen {
         let chats = OCTSubmanagerChatsMock(realm: realm)
         let user = OCTSubmanagerUserMock()
         let delegate = QuietWalkedGroupScreen()
-        screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(), chat: bed.chat, submanagerGroups: groups,
-                                     submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
-                                     submanagerUser: user, delegate: delegate)
+        screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(), chat: chat ?? bed.chat,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends,
+                                     submanagerChats: chats, submanagerUser: user, delegate: delegate)
         kept = [groups, objects, friends, chats, user, delegate]
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                   "the app has no scene")

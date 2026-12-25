@@ -15,10 +15,11 @@ NS_ASSUME_NONNULL_BEGIN
  * the profile's values (OCTNgcKeyValue): kOCTForumTopicHeldPrefix and the group's chat id in upper case, and as its value
  * the records of its topics (OCTForumTopicListRules, rule 23) in the order of their ids, in hex: 100 topics at most,
  * some 52,000 characters. One read and one write of one value, whatever the rows of the group, and no table of its own.
- * What changes them goes through offerTopic:, in a write of the realm manager, so one offer at a time. The topics held
- * stand apart from the messages: clearing the history, deleting an event and a purge leave them, and leaving the group
- * or deleting its chat forgets them (rule 21). The profile's backup carries none: they come from a manager of the group
- * at the next join. The same as Android's ForumTopicBook.java, which keeps them in a table.
+ * What changes them goes through offerTopic: or offerTopics:, in a write of the realm manager, so one offer at a time,
+ * the topics of packets that come together in one write. The topics held stand apart from the messages: clearing the
+ * history, deleting an event and a purge leave them, and leaving the group or deleting its chat forgets them (rule 21).
+ * The profile's backup carries none: they come from a manager of the group at the next join. The same as Android's
+ * ForumTopicBook.java, which keeps them in a table.
  */
 
 /// "kqfth_": the topics held for a group, among the profile's values, before its chat id in upper case.
@@ -46,6 +47,15 @@ FOUNDATION_EXPORT NSString *const kOCTForumTopicHeldPrefix;
                            topicId:(NSString *)topicId
                            groupId:(NSString *)groupId
                              realm:(RLMRealm *)realm NS_SWIFT_NAME(offer(_:topicId:groupId:realm:));
+
+/// Rules 18 and 19, in the write open now: each of `topics` offered in turn, `topics[i]` for `topicIds[i]`, as
+/// offerTopic:topicId:groupId:realm: offers one after another, with the value read once and written once when any was
+/// taken. The outcome of each, in their order: unchanged for an id of a topic that is none, and for every one for an id
+/// of a group that is none or lists of two lengths.
++ (NSArray<OCTForumTopicOffer *> *)offerTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                      topicIds:(NSArray<NSString *> *)topicIds
+                                       groupId:(NSString *)groupId
+                                         realm:(RLMRealm *)realm NS_SWIFT_NAME(offer(_:topicIds:groupId:realm:));
 
 /// Rule 21, in the write open now: what the profile holds for the group is forgotten. YES when it held some.
 + (BOOL)forgetGroupId:(nullable NSString *)groupId realm:(RLMRealm *)realm NS_SWIFT_NAME(forget(groupId:realm:));

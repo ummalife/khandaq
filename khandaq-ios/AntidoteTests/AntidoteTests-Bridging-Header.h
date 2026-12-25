@@ -1821,8 +1821,9 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // 25.12.2026 (GRP-16, docs/DESIGN-group-topics.md rule 9 of 12.3 and 12.5): the topics a device holds for a group, from
 // their own headers: their rules, which ForumTopicListVectorTests runs against the vectors, the events of the rows of a
 // group as they are stored (OCTForumTopics), and what the profile holds of them, through the realm manager
-// (ForumTopicHeldTests). The topics read back are of the app's classes: the dictionary is read as it comes. objcTox is
-// unchanged by these declarations.
+// (ForumTopicHeldTests); and the topics of the packets 02 71 offered together (12.6 and 12.7, ForumTopicListRuntimeTests).
+// The topics read back and the outcomes of the packets are of the app's classes: the dictionary and the array are read
+// as they come. objcTox is unchanged by these declarations.
 #import <objcTox/OCTForumTopicListRules.h>
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTForumTopics.h"
 @interface OCTRealmManager (ForumTopicsHeld)
@@ -1831,5 +1832,8 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                                          topicId:(nonnull NSString *)topicId
                                          groupId:(nonnull NSString *)groupId
                                       markingRow:(nullable OCTMessageAbstract *)row;
+- (nullable NSArray *)offerForumTopics:(nonnull NSArray<OCTForumTopicHeld *> *)topics
+                              topicIds:(nonnull NSArray<NSString *> *)topicIds
+                               groupId:(nonnull NSString *)groupId;
 - (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
 @end

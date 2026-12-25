@@ -5266,6 +5266,13 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
     return offer;
 }
 
+- (nullable NSArray<OCTForumTopicOffer *> *)offerForumTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                                    topicIds:(NSArray<NSString *> *)topicIds
+                                                     groupId:(NSString *)groupId
+{
+    return nil;
+}
+
 - (void)forgetForumTopicsOfGroupId:(NSString *)groupId
 {
     NSString *key = [OCTForumTopicBook keyOfGroupId:groupId];

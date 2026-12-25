@@ -134,6 +134,18 @@ static NSData *OCTFTBBytes(NSString *hex)
     return offer;
 }
 
++ (NSArray<OCTForumTopicOffer *> *)offerTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                      topicIds:(NSArray<NSString *> *)topicIds
+                                       groupId:(NSString *)groupId
+                                         realm:(RLMRealm *)realm
+{
+    NSMutableArray<OCTForumTopicOffer *> *offers = [NSMutableArray arrayWithCapacity:topics.count];
+    for (NSUInteger i = 0; i < topics.count; i++) {
+        [offers addObject:[[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil]];
+    }
+    return offers;
+}
+
 + (BOOL)forgetGroupId:(nullable NSString *)groupId realm:(RLMRealm *)realm
 {
     NSString *key = [self keyOfGroupId:groupId];

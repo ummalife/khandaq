@@ -744,6 +744,14 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
     return group;
 }
 
+#pragma mark - A topic of a group
+
++ (void)addForumTopicWakeFields:(NSMutableDictionary<NSString *, id> *)fields
+                        topicId:(nullable NSString *)topicId
+                          title:(nullable NSString *)title
+{
+}
+
 #pragma mark - Incoming packet 190
 
 + (NSData *)peerKeyFromPacket:(NSData *)packet

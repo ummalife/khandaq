@@ -5,28 +5,26 @@
 import XCTest
 
 /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9, 11 and 21), over the sources of objcTox: every add of a row of
-/// a group that may be an event hands the row to OCTForumTopics as it is stored, ours as ours and a member's as theirs,
-/// and a row of the history goes to it again once it comes to name its author (the author's live copy or own relayed
-/// copy, the author's signed copy); an edit of an event changes nothing; and leaving the group, either way, or deleting
-/// its chat forgets what the profile holds for it. ForumTopicHeldTests and ForumTopicHeldSessionTests hold what each
-/// does.
+/// a group that may be an event hands the row to OCTForumTopics as it is stored, a member's as theirs, and ours as ours
+/// as toxcore takes it: at once, or once it waited for the group and went (12.15), never as it begins to wait; a row of
+/// the history goes to it again once it comes to name its author (the author's live copy or own relayed copy, the
+/// author's signed copy); an edit of an event changes nothing; and leaving the group, either way, or deleting its chat
+/// forgets what the profile holds for it. ForumTopicHeldTests and ForumTopicHeldSessionTests hold what each does.
 final class ForumTopicHeldWiringTests: XCTestCase {
     private static let groups = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
     private static let signedHistory = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcSignedHistory.m"
     private static let realmManager = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
 
     /// Each add of a text of the group that is no private message and no line of this device, in the method that makes
-    /// it, and the take that follows it: ours with our key and our role, a member's with theirs.
+    /// it, and the take that follows it: a member's with their key and their role; ours with our key and our role, as
+    /// toxcore takes it, a text that waited as it goes.
     private static let adds: [(method: String, add: String, take: String)] = [
-        ("sendMessageToChat:text:type:successBlock:failureBlock:",
-         "*pendingMessage = [realmManager addGroupPendingMessageWithText:text",
-         "[self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];"),
         ("sendMessageToChat:text:type:successBlock:failureBlock:",
          "*message = [realmManager addGroupMessageWithText:text",
          "[self.forumTopics takeEventOfRow:message inChat:chat own:YES];"),
-        ("addHeldGroupCaptionWithParts:toChat:",
-         "*row = [realmManager addGroupPendingMessageWithText:part",
-         "[self.forumTopics takeEventOfRow:row inChat:chat own:YES];"),
+        ("flushPendingGroupTextMessage:chat:groupNumber:realmManager:",
+         "[realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];",
+         "[self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];"),
         ("tox:groupMessage:type:groupNumber:peerId:messageId:held:textAtMs:",
          "*stored = [realmManager addGroupMessageWithText:message",
          "[self.forumTopics takeEventOfRow:stored inChat:chat own:NO];"),
@@ -41,7 +39,8 @@ final class ForumTopicHeldWiringTests: XCTestCase {
          "[self.forumTopics takeEventOfRow:stored inChat:chat own:NO];"),
     ]
 
-    /// The adds of a text of the group in the submanager, each as many times as `adds` has it.
+    /// The adds of a text of the group in the submanager, each as many times as `adds` has it; the two of a text of ours
+    /// that waits (one sent, a caption held for its file) are taken as it goes, in the flush.
     private static let addCalls = [
         "[realmManager addGroupPendingMessageWithText:": 2,
         "[realmManager addGroupMessageWithText:": 2,
@@ -57,12 +56,25 @@ final class ForumTopicHeldWiringTests: XCTestCase {
             let body = try XCTUnwrap(methods[add.method], add.method)
             try ForumTopicWiringTests.assertInOrder(body, [add.add, add.take])
         }
-        // Ours before the caller hears of it, whether it waits or went.
+        // Ours that went at once before the caller hears of it; one that waits, and a caption held for its file, are
+        // no event taken as they begin to wait.
         let send = try XCTUnwrap(methods["sendMessageToChat:text:type:successBlock:failureBlock:"])
-        try ForumTopicWiringTests.assertInOrder(send, ["[self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];",
+        try ForumTopicWiringTests.assertInOrder(send, ["*pendingMessage = [realmManager addGroupPendingMessageWithText:text",
                                                        "successBlock(pendingMessage);",
+                                                       "*message = [realmManager addGroupMessageWithText:text",
                                                        "[self.forumTopics takeEventOfRow:message inChat:chat own:YES];",
                                                        "successBlock(message);"])
+        XCTAssertFalse(send.contains("takeEventOfRow:pendingMessage"), send)
+        let caption = try XCTUnwrap(methods["addHeldGroupCaptionWithParts:toChat:"])
+        XCTAssertFalse(caption.contains("[self.forumTopics takeEventOfRow:"), caption)
+        // One that waited is taken once toxcore took it, with our role then; one that ended while it waited never goes.
+        let flush = try XCTUnwrap(methods["flushPendingGroupTextMessage:chat:groupNumber:realmManager:"])
+        try ForumTopicWiringTests.assertInOrder(flush, ["if ([OCTAutoDeleteBook isMessage:pendingMessage hiddenAtMs:",
+                                                        "sent = [tox groupSendMessage:text",
+                                                        "if (! sent) {",
+                                                        "[realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];",
+                                                        "[self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];",
+                                                        "[self sendLiveSignatureOfGroupMessage:pendingMessage groupNumber:groupNumber];"])
         // A row of the history before the sync hears of it.
         let history = try XCTUnwrap(methods["setupHistSyncIfNeeded"])
         try ForumTopicWiringTests.assertInOrder(history, ["insertSyncedMessageBlock:^OCTMessageAbstract *",

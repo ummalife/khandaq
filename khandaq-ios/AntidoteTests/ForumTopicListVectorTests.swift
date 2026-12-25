@@ -10,7 +10,10 @@ import XCTest
 /// a topic merged in either order ("merge"), the at of a writer ("writeAt"), the "digest" in any order of its records,
 /// the limit of 100 ("limits") and a record that does not read for the reason of the reference ("reads"); and each
 /// record of the vectors written again byte for byte, as the profile keeps them, and none read from bytes that do not
-/// hold it whole. The packets of 02 71 and what they take come with that packet. The constants are the vectors' own.
+/// hold it whole. The packet 02 71 (12.6): each of "packets" read and written again, each of "reads" dropped for the
+/// reason of the reference, and what "take" takes of them; how the list travels (12.7): what a manager sends at a join
+/// ("join"), whom a joiner asks ("ask"), an answer ("answer") and its pace ("rate"); and the push preview (12.10): the
+/// fields of a wake of ours and what the receiver titles it ("push"). The constants are the vectors' own.
 final class ForumTopicListVectorTests: XCTestCase {
     private static var loaded: [String: Any]?
 
@@ -328,5 +331,466 @@ final class ForumTopicListVectorTests: XCTestCase {
         let topic = try self.record(try XCTUnwrap(hexes.sorted().first), "first").topic
         XCTAssertNil(OCTForumTopicListRules.record(of: topic, topicId: "91AFA260D5159ACD"))
         XCTAssertNil(OCTForumTopicListRules.record(of: topic, topicId: "0000000000000000"))
+    }
+
+    // MARK: - The packet 02 71 (12.6)
+
+    /// The kind of a case of "packets" as the vectors name it.
+    private func kind(_ name: String?) -> UInt8? {
+        switch name {
+        case "state":
+            return kOCTForumTopicKindState
+        case "ask":
+            return kOCTForumTopicKindAsk
+        case "topic":
+            return kOCTForumTopicKindTopic
+        default:
+            return nil
+        }
+    }
+
+    /// The byte `index` of `data`; nil past its end.
+    private func byte(_ data: Data, _ index: Int) -> UInt8? {
+        let all = [UInt8](data)
+        return index < all.count ? all[index] : nil
+    }
+
+    func testThePacketConstantsAreThoseOfTheVectors() throws {
+        let constants = try self.constants()
+        let kinds = try XCTUnwrap(constants["kinds"] as? [String: Int])
+        XCTAssertEqual(Int(kOCTForumTopicPacketVersion), constants["version"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicPacketId), constants["packet"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicKindState), kinds["state"])
+        XCTAssertEqual(Int(kOCTForumTopicKindAsk), kinds["ask"])
+        XCTAssertEqual(Int(kOCTForumTopicKindTopic), kinds["topic"])
+        XCTAssertEqual(Int(kOCTForumTopicStateSize), constants["stateSize"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicTopicFixedSize), constants["topicFixedSize"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicOffsetIconLength), constants["offsetIconLength"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicFlagLast), constants["flagLast"] as? Int)
+        XCTAssertEqual(Int(kOCTForumTopicDigestBytes), (string(constants, "emptyDigest")?.count ?? 0) / 2)
+        XCTAssertEqual(kOCTForumTopicJoinDelaySeconds, u64(constants["joinDelaySeconds"]))
+        XCTAssertEqual(kOCTForumTopicJoinJitterSeconds, u64(constants["joinJitterSeconds"]))
+        XCTAssertEqual(kOCTForumTopicAskWaitSeconds, u64(constants["askWaitSeconds"]))
+        XCTAssertEqual(Int(kOCTForumTopicAsksPerJoin), constants["asksPerJoin"] as? Int)
+        XCTAssertEqual(kOCTForumTopicAnswerPeerSeconds, u64(constants["answerPeerSeconds"]))
+        XCTAssertEqual(Int(kOCTForumTopicAnswersPerMinute), constants["answersPerMinute"] as? Int)
+
+        // The head: the magic, the version and the id, 8 bytes, which is all isPacket looks at.
+        let magic = try XCTUnwrap(string(constants, "magic"))
+        let head = magic + String(format: "%02X%02X", kOCTForumTopicPacketVersion, kOCTForumTopicPacketId)
+        XCTAssertEqual(head.count / 2, Int(kOCTForumTopicPacketHead))
+        let emptyDigest = try XCTUnwrap(string(constants, "emptyDigest"))
+        let state = OCTForumTopicListRules.statePacket(kind: kOCTForumTopicKindState, count: 0, digest: bytes(emptyDigest))
+        XCTAssertEqual(hex(state), head + "01" + "0000" + emptyDigest)
+        XCTAssertEqual(state.count, Int(kOCTForumTopicStateSize))
+        XCTAssertTrue(OCTForumTopicListRules.isPacket(state))
+        XCTAssertTrue(OCTForumTopicListRules.isPacket(bytes(head)), "a head alone is a 02 71, which reads as none")
+        XCTAssertFalse(OCTForumTopicListRules.isPacket(bytes(String(head.dropLast(2)))), "7 bytes")
+        XCTAssertFalse(OCTForumTopicListRules.isPacket(bytes(magic + "0171")), "the version is 2")
+        XCTAssertFalse(OCTForumTopicListRules.isPacket(bytes(magic + "026A" + "0000")), "a photo")
+        XCTAssertFalse(OCTForumTopicListRules.isPacket(nil))
+        XCTAssertFalse(OCTForumTopicListRules.isPacket(Data()))
+    }
+
+    /// Rules 22 and 23: each of "packets" reads as the reference reads it, a state and an ask with their count and
+    /// digest, a topic with its id, its parts and bit 0 of its flags; and each is written again byte for byte, a topic
+    /// with bit 0 alone of its flags.
+    func testEachPacketReadsAsTheReferenceReadsItAndIsWrittenAgain() throws {
+        for one in try family("packets") {
+            let id = try XCTUnwrap(string(one, "id"))
+            let packetHex = try XCTUnwrap(string(one, "hex"), id)
+            let data = bytes(packetHex)
+            XCTAssertEqual(data.count, one["length"] as? Int, id)
+            XCTAssertTrue(OCTForumTopicListRules.isPacket(data), id)
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            let read = OCTForumTopicListRules.readPacket(data)
+            XCTAssertNil(read.reason, id)
+            XCTAssertEqual(read.kind, try XCTUnwrap(kind(string(expect, "kind")), id), id)
+            if string(expect, "kind") == "topic" {
+                XCTAssertEqual(read.last, expect["last"] as? Bool, id)
+                XCTAssertEqual(read.topicId, string(expect, "id"), id)
+                XCTAssertEqual(read.count, 0, id)
+                XCTAssertNil(read.digest, id)
+                let topic = try XCTUnwrap(read.topic, id)
+                sameParts(topic, try XCTUnwrap(expect["topic"] as? [String: Any], id), id)
+                var again = [UInt8](data)
+                again[9] = read.last ? kOCTForumTopicFlagLast : 0
+                let written = OCTForumTopicListRules.topicPacket(last: read.last, topicId: try XCTUnwrap(read.topicId, id),
+                                                                 topic: topic)
+                XCTAssertEqual(hex(written), hex(Data(again)), id)
+            }
+            else {
+                XCTAssertEqual(Int(read.count), expect["count"] as? Int, id)
+                XCTAssertEqual(hex(read.digest), string(expect, "digest"), id)
+                XCTAssertFalse(read.last, id)
+                XCTAssertNil(read.topicId, id)
+                XCTAssertNil(read.topic, id)
+                let written = OCTForumTopicListRules.statePacket(kind: read.kind, count: read.count,
+                                                                 digest: try XCTUnwrap(read.digest, id))
+                XCTAssertEqual(hex(written), packetHex, id)
+            }
+        }
+
+        // A topic of an id that is no topic id is written as none.
+        let whole = try XCTUnwrap(try family("packets").first { string($0, "id") == "topic-whole" })
+        let topic = try XCTUnwrap(OCTForumTopicListRules.readPacket(bytes(try XCTUnwrap(string(whole, "hex")))).topic)
+        XCTAssertNil(OCTForumTopicListRules.topicPacket(last: true, topicId: "91AFA260D5159ACD", topic: topic))
+        XCTAssertNil(OCTForumTopicListRules.topicPacket(last: true, topicId: "0000000000000000", topic: topic))
+    }
+
+    /// Rule 24: each of "reads" is dropped for the reason of the reference, in the order of its checks, and reads as
+    /// nothing; each is a 02 71 by its head but the one of version 1.
+    func testAPacketThatDoesNotReadIsDroppedForTheReasonOfTheReference() throws {
+        for one in try family("reads") {
+            let id = try XCTUnwrap(string(one, "id"))
+            let data = bytes(try XCTUnwrap(string(one, "hex"), id))
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            XCTAssertTrue(expect["read"] is NSNull, id)
+            let read = OCTForumTopicListRules.readPacket(data)
+            XCTAssertEqual(read.reason, string(expect, "reason"), id)
+            XCTAssertEqual(read.kind, 0, id)
+            XCTAssertEqual(read.count, 0, id)
+            XCTAssertNil(read.digest, id)
+            XCTAssertFalse(read.last, id)
+            XCTAssertNil(read.topicId, id)
+            XCTAssertNil(read.topic, id)
+            XCTAssertEqual(OCTForumTopicListRules.isPacket(data), string(expect, "reason") != "notThisPacket", id)
+        }
+        XCTAssertEqual(OCTForumTopicListRules.readPacket(nil).reason, "notThisPacket")
+        XCTAssertEqual(OCTForumTopicListRules.readPacket(Data()).reason, "notThisPacket")
+    }
+
+    /// Rule 26: each packet of "take" comes to the outcome and the reason of the reference, by the sender's role as
+    /// toxcore gives it now (one not known yet, -1, is no manager's) and the times of a topic against now + 300.
+    func testAPacketIsTakenAsTheReferenceTakesIt() throws {
+        var packets = 0
+        for one in try family("take") where string(one, "what") == "packet" {
+            let id = try XCTUnwrap(string(one, "id"))
+            let read = OCTForumTopicListRules.readPacket(bytes(try XCTUnwrap(string(one, "hex"), id)))
+            let taking = OCTForumTopicListRules.takePacket(read, role: role(string(one, "role")),
+                                                           now: try XCTUnwrap(u64(one["now"]), id))
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            XCTAssertEqual(taking.outcome, string(expect, "outcome"), id)
+            XCTAssertEqual(taking.reason, string(expect, "reason"), id)
+            XCTAssertEqual(taking.taken, string(expect, "outcome") == kOCTForumTopicOutcomeTaken, id)
+            packets += 1
+        }
+        XCTAssertGreaterThan(packets, 0, "no packet in take")
+    }
+
+    // MARK: - How the list travels (12.7)
+
+    /// Rule 29: what a manager sends to a peer that joins or a member made member, as "join" has it (our role "left" is
+    /// none, -1), and whether it sends at all; rule 41: the founder of Khandaq Community sends nothing, a moderator of it
+    /// as anywhere; and the wait, 5 s and a jitter of 0 to 6 s.
+    func testWhatAManagerSendsAtAJoinIsTheReferences() throws {
+        for one in try family("join") {
+            let id = try XCTUnwrap(string(one, "id"))
+            let ourRole = role(string(one, "ourRole"))
+            let held = UInt(try XCTUnwrap(one["held"] as? Int, id))
+            let expect = try XCTUnwrap(string(one, "expect"), id)
+            XCTAssertEqual(OCTForumTopicListRules.atJoin(ourRole: ourRole, held: held,
+                                                         peerRole: role(string(one, "peerRole")), community: false),
+                           expect, id)
+            XCTAssertEqual(OCTForumTopicListRules.sends(ourRole: ourRole, held: held, community: false),
+                           expect != kOCTForumTopicJoinNothing, id)
+        }
+
+        let founder = OCTToxGroupRole.founder.rawValue
+        let moderator = OCTToxGroupRole.moderator.rawValue
+        let user = OCTToxGroupRole.user.rawValue
+        let observer = OCTToxGroupRole.observer.rawValue
+        XCTAssertEqual(OCTForumTopicListRules.atJoin(ourRole: founder, held: 3, peerRole: user, community: true),
+                       kOCTForumTopicJoinNothing)
+        XCTAssertEqual(OCTForumTopicListRules.atJoin(ourRole: founder, held: 3, peerRole: observer, community: true),
+                       kOCTForumTopicJoinNothing)
+        XCTAssertEqual(OCTForumTopicListRules.atJoin(ourRole: moderator, held: 3, peerRole: user, community: true),
+                       kOCTForumTopicJoinState)
+        XCTAssertEqual(OCTForumTopicListRules.atJoin(ourRole: moderator, held: 3, peerRole: observer, community: true),
+                       kOCTForumTopicJoinList)
+        XCTAssertFalse(OCTForumTopicListRules.sends(ourRole: founder, held: 3, community: true))
+        XCTAssertTrue(OCTForumTopicListRules.sends(ourRole: moderator, held: 3, community: true))
+        XCTAssertTrue(OCTForumTopicListRules.sends(ourRole: founder, held: 1, community: false))
+        XCTAssertFalse(OCTForumTopicListRules.sends(ourRole: observer, held: 3, community: false))
+
+        let constants = try self.constants()
+        let delay = Int64(try XCTUnwrap(u64(constants["joinDelaySeconds"]))) * 1000
+        let jitter = Int64(try XCTUnwrap(u64(constants["joinJitterSeconds"]))) * 1000
+        XCTAssertEqual(OCTForumTopicListRules.joinDelayMs(jitterMs: 0), delay)
+        XCTAssertEqual(OCTForumTopicListRules.joinDelayMs(jitterMs: 3000), delay + 3000)
+        XCTAssertEqual(OCTForumTopicListRules.joinDelayMs(jitterMs: jitter), delay + jitter)
+        XCTAssertEqual(OCTForumTopicListRules.joinDelayMs(jitterMs: jitter + 1), delay + jitter, "at most 6 s")
+        XCTAssertEqual(OCTForumTopicListRules.joinDelayMs(jitterMs: -1), delay, "at least 0")
+    }
+
+    /// Rule 30: the states of "ask" from the managers in their order, each against what this device holds then; while
+    /// an ask waits, each ask settles with what its manager's answer made of what this device holds ("after"), or with
+    /// nothing changed when it was not answered: whom it asks, in order, is the reference's.
+    func testTheAsksOfAJoinAreTheReferences() throws {
+        for one in try family("ask") {
+            let id = try XCTUnwrap(string(one, "id"))
+            var ours = try XCTUnwrap(string(one, "ours"), id)
+            let after = try XCTUnwrap(one["after"] as? [String: String], id)
+            let asking = OCTForumTopicAsking()
+            var asked: [String] = []
+            for state in try XCTUnwrap(one["states"] as? [[String]], id) where state.count == 3 {
+                if let who = asking.state(from: state[0], role: role(state[1]), theirs: state[2], ours: ours) {
+                    asked.append(who)
+                }
+            }
+            var turns = 0
+            while let waiting = asking.asked, turns < 10 {
+                ours = after[waiting] ?? ours
+                if let who = asking.settled(ours) {
+                    asked.append(who)
+                }
+                turns += 1
+            }
+            XCTAssertEqual(asked, try XCTUnwrap(one["expect"] as? [String], id), id)
+            XCTAssertNil(asking.asked, id)
+        }
+
+        // The key of a state: its count and its digest, lowercase.
+        let digest = bytes(try XCTUnwrap(string(try constants(), "emptyDigest")))
+        XCTAssertEqual(OCTForumTopicListRules.stateKey(count: 0, digest: digest), "0:" + (hex(digest) ?? "").lowercased())
+        XCTAssertNotEqual(OCTForumTopicListRules.stateKey(count: 1, digest: digest),
+                          OCTForumTopicListRules.stateKey(count: 0, digest: digest))
+    }
+
+    /// Rule 31: an answer is every topic held, one to a packet, in ascending order of their ids, the last with bit 0, as
+    /// "answer" has it; a hundred go as a hundred packets.
+    func testAnAnswerIsEveryTopicHeldInTheOrderOfTheReference() throws {
+        let opener = bytes(try XCTUnwrap(string(try constants(), "fillOpener")))
+        for one in try family("answer") {
+            let id = try XCTUnwrap(string(one, "id"))
+            var held: [String: OCTForumTopicHeld] = [:]
+            for record in one["held"] as? [String] ?? [] {
+                let read = try self.record(record, id)
+                held[read.id] = read.topic
+            }
+            if let fill = one["fill"] as? [String: Any] {
+                let count = try XCTUnwrap(fill["count"] as? Int, id)
+                let from = try XCTUnwrap(u64(fill["openedFrom"]), id)
+                for index in stride(from: 1, through: count, by: 1) {
+                    let at = from + UInt64(index)
+                    held[Self.fillId(index)] = OCTForumTopicHeld(openedAt: at, opener: opener, namedAt: at, icon: Data(),
+                                                                 title: Data("T\(index)".utf8), stateAt: at,
+                                                                 closed: false)
+                }
+            }
+            let packets = OCTForumTopicListRules.answer(held)
+            if let list = one["expect"] as? [String] {
+                XCTAssertEqual(packets.compactMap { hex($0) }, list, id)
+                continue
+            }
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            XCTAssertEqual(packets.count, expect["packets"] as? Int, id)
+            XCTAssertEqual(packets.suffix(2).map { Int(byte($0, 9) ?? 0xFF) }, expect["lastFlags"] as? [Int], id)
+            let ids = packets.map { OCTForumTopicListRules.readPacket($0).topicId ?? "" }
+            XCTAssertEqual(ids, ids.sorted(), id)
+            XCTAssertEqual(Set(ids), Set(held.keys), id)
+        }
+    }
+
+    /// Rule 31: the asks a manager answers, as "rate" paces them: one of a peer in any 60 s, 10 of the group in any 60 s,
+    /// none of a count and a digest of its own, and only an ask answered counts; none from a member, none from a manager
+    /// that holds none, none from the founder of Khandaq Community (rule 41).
+    func testTheAnswersArePacedAsTheReferencePacesThem() throws {
+        for one in try family("rate") {
+            let id = try XCTUnwrap(string(one, "id"))
+            let ourRole = role(string(one, "ourRole"))
+            let pace = OCTForumTopicAnswerPace()
+            var answered: [Bool] = []
+            for ask in try XCTUnwrap(one["asks"] as? [[Any]], id) where ask.count == 3 {
+                answered.append(OCTForumTopicListRules.answersAsk(ourRole: ourRole, held: 3, community: false,
+                                                                  same: try XCTUnwrap(ask[2] as? Bool, id), pace: pace,
+                                                                  peer: try XCTUnwrap(ask[0] as? String, id),
+                                                                  now: try XCTUnwrap(u64(ask[1]), id)))
+            }
+            XCTAssertEqual(answered, try XCTUnwrap(one["expect"] as? [Bool], id), id)
+        }
+
+        let moderator = OCTToxGroupRole.moderator.rawValue
+        XCTAssertFalse(OCTForumTopicListRules.answersAsk(ourRole: moderator, held: 0, community: false, same: false,
+                                                         pace: OCTForumTopicAnswerPace(), peer: "a", now: 0))
+        XCTAssertFalse(OCTForumTopicListRules.answersAsk(ourRole: OCTToxGroupRole.founder.rawValue, held: 3,
+                                                         community: true, same: false, pace: OCTForumTopicAnswerPace(),
+                                                         peer: "a", now: 0))
+        XCTAssertTrue(OCTForumTopicListRules.answersAsk(ourRole: moderator, held: 3, community: true, same: false,
+                                                        pace: OCTForumTopicAnswerPace(), peer: "a", now: 0))
+    }
+
+    // MARK: - The push preview (12.10)
+
+    /// The fields of the JSON of a preview.
+    private func object(_ plaintext: Data?, _ name: String) throws -> [String: Any] {
+        let data = try XCTUnwrap(plaintext, name)
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any], name)
+    }
+
+    /// What went of `fields` over 900 bytes, as the vectors say it: a field dropped whole, or cut to so many
+    /// characters.
+    private func done(from fields: [String: Any], to left: [String: Any]) -> [String] {
+        var done: [String] = []
+        for name in ["tt", "fc", "ac"] where fields[name] != nil && left[name] == nil {
+            done.append("\(name) dropped")
+        }
+        for name in ["b", "g"] {
+            guard let whole = fields[name] as? String, (left[name] as? String) != whole else {
+                continue
+            }
+            done.append((left[name] as? String).map { "\(name) cut to \($0.count)" } ?? "\(name) dropped")
+        }
+        return done
+    }
+
+    /// Rules 37 to 39, the sender's half: each "push" case of a message of ours, its fields as the wake of a group puts
+    /// them, `tid` and `tt` of the topic it stands in with the title held there (none for General); its JSON, what goes
+    /// over 900 bytes, what is left and its bytes; and what the push extension reads of it, are the reference's.
+    func testTheWakeOfAMessageOfOursSaysItsTopicAsTheReferenceDoes() throws {
+        let gid = try XCTUnwrap(string(try constants(), "gid"))
+        var sent = 0
+        for one in try family("push") {
+            guard let message = one["message"] as? [String: Any] else {
+                continue
+            }
+            let id = try XCTUnwrap(string(one, "id"))
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            let fields = try XCTUnwrap(expect["fields"] as? [String: Any], id)
+
+            // What the chats give a wake of ours (its kind, our name and its time), and a forwarded file's line.
+            let kindName = try XCTUnwrap(message["k"], id)
+            let senderName = try XCTUnwrap(message["n"], id)
+            let sentAt = try XCTUnwrap(fields["ts"], id)
+            let own = NSMutableDictionary(dictionary: ["k": kindName, "n": senderName, "ts": sentAt])
+            for field in ["fn", "fc"] {
+                if let value = message[field] {
+                    own[field] = value
+                }
+            }
+            let standsIn = try XCTUnwrap(string(message, "standsIn"), id)
+            OCTPushPreview.addForumTopicWakeFields(own, topicId: standsIn == "general" ? nil : standsIn,
+                                                   title: string(message, "titleHeld"))
+            let wake = try XCTUnwrap(OCTPushPreview.groupWakeFields(withFields: try XCTUnwrap(own as? [String: Any], id),
+                                                                    body: string(message, "words"),
+                                                                    groupName: string(message, "g"), chatIdHex: gid,
+                                                                    eventKey: string(message, "h"),
+                                                                    senderPeerKeyHex: nil), id)
+            var whole = wake
+            whole["v"] = 1
+            XCTAssertEqual(NSDictionary(dictionary: whole), NSDictionary(dictionary: fields), id)
+
+            let plaintext = OCTPushPreview.plaintext(withFields: wake)
+            let left = try object(plaintext, id)
+            let leftExpected = try XCTUnwrap(expect["left"] as? [String: Any], id)
+            XCTAssertEqual(NSDictionary(dictionary: left), NSDictionary(dictionary: leftExpected), id)
+            XCTAssertEqual(plaintext?.count, expect["leftBytes"] as? Int, id)
+            let doneExpected = try XCTUnwrap(expect["done"] as? [String], id)
+            XCTAssertEqual(done(from: fields, to: left), doneExpected, id)
+            if doneExpected.isEmpty {
+                XCTAssertEqual(plaintext?.count, expect["bytes"] as? Int, id)
+            }
+            else {
+                XCTAssertGreaterThan(try XCTUnwrap(expect["bytes"] as? Int, id), PushPreviewCrypto.maxPlaintextBytes, id)
+            }
+
+            let preview = try XCTUnwrap(PushPreviewCrypto.decode(try XCTUnwrap(plaintext, id)), id)
+            XCTAssertEqual(preview.topicId, left["tid"] as? String, id)
+            XCTAssertEqual(preview.topicTitle, left["tt"] as? String, id)
+            sent += 1
+        }
+        XCTAssertGreaterThan(sent, 0, "no message in push")
+    }
+
+    /// Rule 40, the receiver's half: each "push" case of fields titles the topic as the reference does: the title held
+    /// here, else `tt`, else Unnamed topic; none without `tid`.
+    func testTheReceiverTitlesTheTopicAsTheReferenceDoes() throws {
+        let constants = try self.constants()
+        let gid = try XCTUnwrap(string(constants, "gid"))
+        let unnamed = try XCTUnwrap((constants["unnamed"] as? [String: String])?["en"])
+        var received = 0
+        for one in try family("push") {
+            guard let fields = one["fields"] as? [String: Any] else {
+                continue
+            }
+            let id = try XCTUnwrap(string(one, "id"))
+            var object: [String: Any] = ["v": 1, "k": "text", "b": "Salam", "gid": gid, "ts": 1_763_571_600]
+            object.merge(fields) { _, came in came }
+            let preview = try XCTUnwrap(PushPreviewCrypto.decode(try JSONSerialization.data(withJSONObject: object)), id)
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], id)
+            XCTAssertEqual(preview.shownTopic(heldHere: string(one, "heldHere"), unnamed: unnamed),
+                           string(expect, "topicTitle"), id)
+            XCTAssertEqual(preview.topicId, fields["tid"] as? String, id)
+            received += 1
+        }
+        XCTAssertGreaterThan(received, 0, "no fields in push")
+    }
+
+    /// What the receiver reads of `tid` and `tt` past the vectors: a `tid` that is no topic id is General's, as is one
+    /// outside a group or in a call; `tt` goes with `tid` alone, cleaned as a group's name and cut to 48 characters, and
+    /// a title with nothing left is none.
+    func testTheReceiverReadsATopicOnlyAsATopicIdOfAGroup() throws {
+        let gid = try XCTUnwrap(string(try constants(), "gid"))
+        func read(_ fields: [String: Any], kind: String = "text", group: Bool = true) throws -> PushPreview {
+            var object: [String: Any] = ["v": 1, "k": kind, "n": "Omar", "ts": 1_763_571_600]
+            if group {
+                object["gid"] = gid
+            }
+            object.merge(fields) { _, came in came }
+            return try XCTUnwrap(PushPreviewCrypto.decode(try JSONSerialization.data(withJSONObject: object)))
+        }
+        let lessons = ForumTopicBed.lessons
+        for bad in ["91AFA260D5159ACD", "0000000000000000", String(lessons.dropLast()), lessons + "0", " " + lessons] {
+            let preview = try read(["tid": bad, "tt": "Lessons"])
+            XCTAssertNil(preview.topicId, bad)
+            XCTAssertNil(preview.topicTitle, bad)
+            XCTAssertNil(preview.shownTopic(heldHere: "Lessons", unnamed: "Unnamed topic"), bad)
+        }
+        XCTAssertNil(try read(["tid": 12345]).topicId, "not a string")
+        XCTAssertNil(try read(["tid": lessons, "tt": "Lessons"], group: false).topicId, "a person's chat")
+        XCTAssertNil(try read(["tid": lessons, "tt": "Lessons"], kind: "call").topicId, "a call")
+        XCTAssertNil(try read(["tt": "Lessons"]).topicTitle, "tt without tid")
+
+        let blank = try read(["tid": lessons, "tt": " \n "])
+        XCTAssertEqual(blank.topicId, lessons)
+        XCTAssertNil(blank.topicTitle)
+        XCTAssertEqual(blank.shownTopic(heldHere: nil, unnamed: "Unnamed topic"), "Unnamed topic")
+        XCTAssertEqual(blank.shownTopic(heldHere: "Lessons", unnamed: "Unnamed topic"), "Lessons")
+
+        let long = try read(["tid": lessons, "tt": String(repeating: "Q", count: 60)])
+        XCTAssertEqual(long.topicId, lessons)
+        XCTAssertEqual(long.topicTitle, String(repeating: "Q", count: 48))
+    }
+
+    /// What the sender puts past the vectors: nothing for General or an id that is no topic id, `tid` alone for a topic
+    /// whose title it does not hold; and a preview loses a `tid` that is no topic id and a `tt` without `tid`.
+    func testTheSenderPutsATopicOnlyForATopicId() throws {
+        func fields(_ topicId: String?, _ title: String?) -> NSDictionary {
+            let fields = NSMutableDictionary(dictionary: ["k": "text", "n": "Amina"])
+            OCTPushPreview.addForumTopicWakeFields(fields, topicId: topicId, title: title)
+            return fields
+        }
+        let lessons = ForumTopicBed.lessons
+        let none = NSDictionary(dictionary: ["k": "text", "n": "Amina"])
+        XCTAssertEqual(fields(nil, "Lessons"), none, "General")
+        XCTAssertEqual(fields("91AFA260D5159ACD", "Lessons"), none, "capitals")
+        XCTAssertEqual(fields("0000000000000000", "Lessons"), none, "zero")
+        XCTAssertEqual(fields(lessons, nil), NSDictionary(dictionary: ["k": "text", "n": "Amina", "tid": lessons]))
+        XCTAssertEqual(fields(lessons, ""), NSDictionary(dictionary: ["k": "text", "n": "Amina", "tid": lessons]))
+        XCTAssertEqual(fields(lessons, "Lessons"),
+                       NSDictionary(dictionary: ["k": "text", "n": "Amina", "tid": lessons, "tt": "Lessons"]))
+
+        for (extra, name) in [(["tid": "91AFA260D5159ACD", "tt": "Lessons"], "capitals"),
+                              (["tid": "0000000000000000", "tt": "Lessons"], "zero"),
+                              (["tt": "Lessons"], "no tid")] {
+            var all: [String: Any] = ["k": "text", "b": "Salam", "n": "Bilal", "ts": 1_763_571_600]
+            extra.forEach { all[$0.key] = $0.value }
+            let left = try object(OCTPushPreview.plaintext(withFields: all), name)
+            XCTAssertNil(left["tid"], name)
+            XCTAssertNil(left["tt"], name)
+            XCTAssertEqual(left["b"] as? String, "Salam", name)
+        }
+        let numbered: [String: Any] = ["k": "text", "b": "Salam", "ts": 1_763_571_600, "tid": 12345]
+        XCTAssertNil(try object(OCTPushPreview.plaintext(withFields: numbered), "a number")["tid"])
     }
 }

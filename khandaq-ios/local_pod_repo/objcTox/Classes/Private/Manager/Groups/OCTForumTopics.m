@@ -103,4 +103,35 @@ static NSData *OCTFTKeyBytes(NSString *key)
     return ! [offer.outcome isEqualToString:kOCTForumTopicOutcomeLimit];
 }
 
+#pragma mark - The packet 02 71 and how the list travels
+
++ (BOOL)isPacket:(nullable NSData *)data
+{
+    return NO;
+}
+
+- (void)packet:(NSData *)data groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+{
+}
+
+- (void)peerJoinedChat:(nullable OCTChat *)chat
+           groupNumber:(uint32_t)groupNumber
+                peerId:(uint32_t)peerId
+            madeMember:(BOOL)madeMember
+{
+}
+
+- (void)selfJoinedChat:(nullable OCTChat *)chat
+{
+}
+
+- (nullable NSString *)titleHeldOfTopic:(nullable NSString *)topicId chatId:(nullable NSString *)chatId
+{
+    return nil;
+}
+
+- (void)forgetChatId:(nullable NSString *)chatId
+{
+}
+
 @end

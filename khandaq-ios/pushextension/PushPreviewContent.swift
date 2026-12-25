@@ -58,6 +58,18 @@ struct PushPreview: Equatable {
     }
 
     var forward: Forward? = nil
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): `tid`, the topic of a group's event on its sender's
+    /// device, 16 lowercase hex; nil for General and for a wake of no group.
+    var topicId: String? = nil
+    /// `tt`, with `tid`: the title its sender holds, cleaned as a group's name, 48 characters at most; nil for none.
+    var topicTitle: String? = nil
+
+    /// KHANDAQ (GRP-16, rule 40): the topic of "Group › Topic": the title held here for `tid` (`heldHere`), else
+    /// `tt`, else `unnamed`; nil for a preview without `tid`, which is General's.
+    func shownTopic(heldHere: String?, unnamed: String) -> String? {
+        return nil
+    }
 }
 
 enum PushPreviewCrypto {

@@ -241,6 +241,8 @@
 		KQFTLVT00000000000000001 /* ForumTopicListVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFTLVT00000000000000002 /* ForumTopicListVectorTests.swift */; };
 		KQFTHLD00000000000000001 /* ForumTopicHeldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFTHLD00000000000000002 /* ForumTopicHeldTests.swift */; };
 		KQFTHWR00000000000000001 /* ForumTopicHeldWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFTHWR00000000000000002 /* ForumTopicHeldWiringTests.swift */; };
+		KQFTLRT00000000000000001 /* ForumTopicListRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFTLRT00000000000000002 /* ForumTopicListRuntimeTests.swift */; };
+		KQFTLWR00000000000000001 /* ForumTopicListWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFTLWR00000000000000002 /* ForumTopicListWiringTests.swift */; };
 		KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000007 /* PushWakeRuleTests.swift */; };
 		KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRETURN0000000000000003 /* ReturnMeterTests.swift */; };
 		KQSTAY000000000000000004 /* BackgroundStayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSTAY000000000000000003 /* BackgroundStayTests.swift */; };
@@ -1243,6 +1245,8 @@
 		KQFTLVT00000000000000002 /* ForumTopicListVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicListVectorTests.swift; sourceTree = "<group>"; };
 		KQFTHLD00000000000000002 /* ForumTopicHeldTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicHeldTests.swift; sourceTree = "<group>"; };
 		KQFTHWR00000000000000002 /* ForumTopicHeldWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicHeldWiringTests.swift; sourceTree = "<group>"; };
+		KQFTLRT00000000000000002 /* ForumTopicListRuntimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicListRuntimeTests.swift; sourceTree = "<group>"; };
+		KQFTLWR00000000000000002 /* ForumTopicListWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicListWiringTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000007 /* PushWakeRuleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeRuleTests.swift; sourceTree = "<group>"; };
 		KQRETURN0000000000000003 /* ReturnMeterTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReturnMeterTests.swift; sourceTree = "<group>"; };
 		KQSTAY000000000000000003 /* BackgroundStayTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundStayTests.swift; sourceTree = "<group>"; };
@@ -2516,6 +2520,8 @@
 				KQFTLVT00000000000000002 /* ForumTopicListVectorTests.swift */,
 				KQFTHLD00000000000000002 /* ForumTopicHeldTests.swift */,
 				KQFTHWR00000000000000002 /* ForumTopicHeldWiringTests.swift */,
+				KQFTLRT00000000000000002 /* ForumTopicListRuntimeTests.swift */,
+				KQFTLWR00000000000000002 /* ForumTopicListWiringTests.swift */,
 				KQPOWER00000000000000007 /* PushWakeRuleTests.swift */,
 				KQRETURN0000000000000003 /* ReturnMeterTests.swift */,
 				KQSTAY000000000000000003 /* BackgroundStayTests.swift */,
@@ -4135,6 +4141,8 @@
 				KQFTLVT00000000000000001 /* ForumTopicListVectorTests.swift in Sources */,
 				KQFTHLD00000000000000001 /* ForumTopicHeldTests.swift in Sources */,
 				KQFTHWR00000000000000001 /* ForumTopicHeldWiringTests.swift in Sources */,
+				KQFTLRT00000000000000001 /* ForumTopicListRuntimeTests.swift in Sources */,
+				KQFTLWR00000000000000001 /* ForumTopicListWiringTests.swift in Sources */,
 				KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */,
 				KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */,
 				KQSTAY000000000000000004 /* BackgroundStayTests.swift in Sources */,

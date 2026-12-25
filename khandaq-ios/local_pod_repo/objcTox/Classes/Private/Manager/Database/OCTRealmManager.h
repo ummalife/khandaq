@@ -852,6 +852,18 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                          groupId:(NSString *)groupId
                                       markingRow:(nullable OCTMessageAbstract *)row;
 
+/**
+ * Rules 18, 19 and 26 in one write: the topics of packets, `topics[i]` for `topicIds[i]`, offered one after another in
+ * their order to what the profile holds for the group of the chat id `groupId` (OCTForumTopicBook offerTopics:...), the
+ * value written once; and, when any was taken, the group's chat labelled as one with topics (OCTForumTopicPlaces, task
+ * 48), whose walk of the rows stored before starts after the write. The outcome of each, in their order: unchanged for
+ * each, with nothing written, for an id of a group that is none or lists of two lengths; nil when the profile has no chat
+ * of the group, or the write failed, which changed nothing.
+ */
+- (nullable NSArray<OCTForumTopicOffer *> *)offerForumTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                                    topicIds:(NSArray<NSString *> *)topicIds
+                                                     groupId:(NSString *)groupId;
+
 /// Rule 21: leaving the group forgets what the profile holds for it, in a write of its own; none when it held none.
 - (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
 

@@ -267,7 +267,7 @@ final class ForumTopicHeldTests: ForumTopicTestCase {
 /**
  KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9, 11 and 21): the events of the rows of a group through the groups
  submanager of objcTox (GroupTestBed), with toxcore listing Amina, a moderator, and Omar, a member: a manager's event is
- taken as toxcore hands it over and a member's is not; ours as it waits for the group, with our key and our role; one of
+ taken as toxcore hands it over and a member's is not; ours as toxcore takes it, with our key and our role then; one of
  the history once the author's live copy or the author's signed copy names its row; an edit of an event changes
  nothing; and the topics of a group are forgotten as it is left, either way, or deleted, a history cleared keeping them.
  */
@@ -303,24 +303,48 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
         XCTAssertEqual(TopicEvents.heldValue(bed.realmManager, try group(bed)), try TopicEvents.lessonsRecord())
     }
 
-    /// Ours is read as we send it: here it waits for the group (our own node is not online), and is taken with our key
-    /// in the group and our role, the founder's.
-    func testAnEventOfOursIsTakenAsItWaitsForTheGroupWithOurKeyAndOurRole() throws {
+    /// Ours is read as toxcore takes it, with our key in the group and our role at that moment (12.15): one that waits
+    /// for the group, nobody there to get it, is no event taken while it waits; one that went once we were no manager
+    /// is never taken; one that went while we were the founder is taken then.
+    func testAnEventOfOursThatWaitsForTheGroupIsTakenAsItGoesWithOurRoleThen() throws {
         let bed = try makeGroupBed()
-        try listMembers(in: bed)
+        let tox = try queueMembers(in: bed)
+        let groupId = try group(bed)
         let at = UInt64(Date().timeIntervalSince1970)
-        var sent: OCTMessageAbstract?
-        var failure: Error?
-        bed.groups.sendMessage(to: bed.chat, text: TopicEvents.newLessons(at: at), type: .normal,
-                               successBlock: { sent = $0 }, failureBlock: { failure = $0 })
-        XCTAssertNil(failure)
-        let row = try XCTUnwrap(sent, "our event was not kept")
-        XCTAssertTrue(row.groupPendingSend, "our event does not wait for the group")
-        XCTAssertTrue(row.forumTopicTaken, "our event was not taken as we sent it")
-        let lessons = try XCTUnwrap(TopicEvents.held(bed.realmManager, try group(bed))[ForumTopicBed.lessons])
-        XCTAssertEqual(TopicEvents.hex(lessons.opener), try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased())
-        XCTAssertEqual(lessons.openedAt, at)
-        XCTAssertEqual(lessons.titleText, "Lessons")
+        let lessons = TopicEvents.newLessons(at: at)
+        let news = TopicEvents.newNews(at: at)
+
+        let waited = try send(lessons, in: bed)
+        XCTAssertTrue(waited.groupPendingSend, "our event does not wait for the group")
+        XCTAssertFalse(waited.forumTopicTaken, "our event was taken as it began to wait")
+        XCTAssertNil(TopicEvents.heldValue(bed.realmManager, groupId))
+
+        // It goes once we are a member: toxcore took it, and it is no event taken.
+        tox.selfRole = .user
+        tox.memberThere = true
+        XCTAssertTrue(bed.impl.flushPendingGroupMessages(for: bed.chat))
+        XCTAssertEqual(tox.wire, ["text \(lessons)"])
+        let went = try row(lessons, in: bed)
+        XCTAssertFalse(went.groupPendingSend, "our event did not go")
+        XCTAssertFalse(went.forumTopicTaken, "our event was taken by the role it was written with")
+        XCTAssertNil(TopicEvents.heldValue(bed.realmManager, groupId))
+
+        // The founder again: the next waits, and is taken as it goes.
+        tox.memberThere = false
+        tox.selfRole = .founder
+        let next = try send(news, in: bed)
+        XCTAssertTrue(next.groupPendingSend)
+        XCTAssertFalse(next.forumTopicTaken, "our event was taken as it began to wait")
+        tox.memberThere = true
+        XCTAssertTrue(bed.impl.flushPendingGroupMessages(for: bed.chat))
+        XCTAssertEqual(tox.wire, ["text \(lessons)", "text \(news)"])
+        XCTAssertTrue(try row(news, in: bed).forumTopicTaken, "our event was not taken as it went")
+        let held = TopicEvents.held(bed.realmManager, groupId)
+        XCTAssertNil(held[ForumTopicBed.lessons])
+        let topic = try XCTUnwrap(held[ForumTopicBed.news])
+        XCTAssertEqual(TopicEvents.hex(topic.opener), try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased())
+        XCTAssertEqual(topic.openedAt, at)
+        XCTAssertEqual(topic.titleText, "News")
     }
 
     /// A manager's event another member relays names nobody, and is not taken; the author's live copy names the row,
@@ -458,16 +482,41 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
     /// (MembersTox) and finds each by their key, which the bed's submanager asks from now on.
     @discardableResult
     private func listMembers(in bed: GroupTestBed) throws -> TopicsTox {
-        let members = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group), peers: [
+        let tox = TopicsTox(members: try members(of: bed))
+        use(TopicsSource(tox: tox, realmManager: bed.realmManager, online: false), in: bed)
+        return tox
+    }
+
+    /// The same members, with our own node online and the group connected: a text of ours goes once a member is there
+    /// to get it (QueueTox), and our role is the one the stand-in gives.
+    private func queueMembers(in bed: GroupTestBed) throws -> QueueTox {
+        let tox = QueueTox(members: try members(of: bed))
+        use(TopicsSource(tox: tox, realmManager: bed.realmManager, online: true), in: bed)
+        return tox
+    }
+
+    private func members(of bed: GroupTestBed) throws -> MembersTox {
+        return MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group), peers: [
             MembersTox.Peer(peerId: Self.aminaPeer, key: ForumTopicBed.amina, name: "Amina", role: .moderator, online: true),
             MembersTox.Peer(peerId: Self.omarPeer, key: ForumTopicBed.omar, name: "Omar", role: .user, online: true),
         ])
-        let tox = TopicsTox(members: members)
-        let source = TopicsSource(tox: tox, realmManager: bed.realmManager)
-        // The data source is weak: the test keeps it.
+    }
+
+    /// The bed's submanager asks `source` from now on. The data source is weak: the test keeps it.
+    private func use(_ source: TopicsSource, in bed: GroupTestBed) {
         bed.impl.setValue(source, forKey: "dataSource")
         sources.append(source)
-        return tox
+    }
+
+    /// A text of ours to the bed's group, as the app sends it: the row the submanager keeps of it.
+    private func send(_ text: String, in bed: GroupTestBed, file: StaticString = #filePath,
+                      line: UInt = #line) throws -> OCTMessageAbstract {
+        var kept: OCTMessageAbstract?
+        var failure: Error?
+        bed.groups.sendMessage(to: bed.chat, text: text, type: .normal, successBlock: { kept = $0 },
+                               failureBlock: { failure = $0 })
+        XCTAssertNil(failure, file: file, line: line)
+        return try XCTUnwrap(kept, "our text was not kept", file: file, line: line)
     }
 
     /// The profile holds Lessons, the vectors' record, for the bed's group and for another group.
@@ -584,8 +633,9 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
 }
 
 /// Events of Lessons and News as a manager's client writes them (rule 6), the records of topics as rule 23 writes them,
-/// by hand, and what the profile holds for a group, read through its realm manager.
-private enum TopicEvents {
+/// by hand, and what the profile holds for a group, read through its realm manager. ForumTopicListRuntimeTests uses them
+/// too.
+enum TopicEvents {
     /// Lessons opened at `at`, its icon 📚: at 1798106300 by Amina, the record of the vectors' digest "one".
     static func newLessons(at: UInt64 = 1_798_106_300) -> String {
         return "[KQ|tc|\(ForumTopicBed.lessons)|new|\(at)|\u{1F4DA}|TGVzc29ucw]\nNew topic: «Lessons»"
@@ -625,6 +675,16 @@ private enum TopicEvents {
             }
         }
         return out
+    }
+
+    /// The topics of packets offered through the realm manager (offerForumTopics:topicIds:groupId:), `topics` passed on as
+    /// they came and the outcomes read as they come: objects of the app's classes, which the typed arrays of this bundle
+    /// would check against its own copies.
+    static func offer(_ realmManager: OCTRealmManager, _ topics: [OCTForumTopicHeld], _ topicIds: [String],
+                      _ groupId: String) -> [OCTForumTopicOffer]? {
+        return realmManager.offerForumTopics(topics, topicIds: topicIds, groupId: groupId)?.map {
+            unsafeBitCast($0 as AnyObject, to: OCTForumTopicOffer.self)
+        }
     }
 
     /// A topic held of the app's class, for the realm manager of the app's copy of objcTox.
@@ -722,6 +782,63 @@ private final class TopicsPlatform: NSObject, OCTForumTopicsPlatform {
         calls.append("offer")
         return realmManager.offerForumTopic(topic, topicId: topicId, groupId: chatId, markingRow: row)
     }
+
+    // What the packets 02 71 need (ForumTopicListRuntimeTests): an event never asks for it, so each says it was asked.
+
+    func forumTopicElapsedMs() -> Int64 {
+        calls.append("elapsed")
+        return nowMs
+    }
+
+    func forumTopicRandom(_ bound: UInt32) -> UInt32 {
+        calls.append("random")
+        return 0
+    }
+
+    func forumTopicAfter(_ seconds: TimeInterval, run block: @escaping () -> Void) -> () -> Void {
+        calls.append("after")
+        return {}
+    }
+
+    func forumTopicChatId(groupNumber: UInt32) -> String? {
+        calls.append("chat id")
+        return groupNumber == 3 ? ForumTopicBed.group : nil
+    }
+
+    func forumTopicSelfPeerId(_ groupNumber: UInt32) -> Int64 {
+        calls.append("self peer")
+        return -1
+    }
+
+    func forumTopicRole(peer: UInt32, group: UInt32) -> Int {
+        calls.append("peer role")
+        return -1
+    }
+
+    func forumTopicKey(peer: UInt32, group: UInt32) -> String? {
+        calls.append("peer key")
+        return nil
+    }
+
+    func forumTopicPeer(key: String, group: UInt32) -> Int64 {
+        calls.append("peer")
+        return -1
+    }
+
+    func forumTopicSend(peer: UInt32, group: UInt32, packet: Data) -> Bool {
+        calls.append("send")
+        return false
+    }
+
+    func forumTopicHeld(chatId: String) -> [String: OCTForumTopicHeld] {
+        calls.append("held")
+        return TopicEvents.held(realmManager, chatId)
+    }
+
+    func forumTopicOffer(topics: [OCTForumTopicHeld], topicIds: [String], chatId: String) -> [OCTForumTopicOffer]? {
+        calls.append("offer topics")
+        return TopicEvents.offer(realmManager, topics, topicIds, chatId)
+    }
 }
 
 /// Stands in for OCTTox in a group whose members toxcore lists (MembersTox), and finds a member it lists by their key,
@@ -753,16 +870,101 @@ private final class TopicsTox: NSObject {
     }
 }
 
+/// Stands in for OCTTox for a text of ours in a group whose members toxcore lists (MembersTox): the group connected, and
+/// reaching somebody while a member is there; the texts toxcore takes, with the ids it gives them; and our role as
+/// toxcore gives it at each moment. Everything else goes to MembersTox. Read from the tox queue: locked.
+private final class QueueTox: NSObject {
+    private let members: MembersTox
+    private let lock = NSLock()
+    private var there = false
+    private var role = OCTToxGroupRole.founder
+    private var sent: [String] = []
+    private var lastId: UInt32 = 0x0F1A_0000
+
+    init(members: MembersTox) {
+        self.members = members
+        super.init()
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        return members
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || members.responds(to: aSelector)
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    var memberThere: Bool {
+        get { return locked { there } }
+        set { locked { there = newValue } }
+    }
+
+    var selfRole: OCTToxGroupRole {
+        get { return locked { role } }
+        set { locked { role = newValue } }
+    }
+
+    /// The texts toxcore took, in their order: "text <words>".
+    var wire: [String] {
+        return locked { sent }
+    }
+
+    @objc(groupConnectionStatusForGroupNumber:error:)
+    func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
+        return 1
+    }
+
+    /// We, and the members while there.
+    @objc(groupPeerCountForGroupNumber:error:)
+    func groupPeerCount(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
+        return locked { there ? 3 : 1 }
+    }
+
+    @objc(groupSelfRoleForGroupNumber:error:)
+    func groupSelfRole(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> OCTToxGroupRole {
+        return locked { role }
+    }
+
+    @objc(groupSendMessage:type:groupNumber:messageId:error:)
+    func groupSendMessage(_ message: String,
+                          type: OCTToxMessageType,
+                          groupNumber: OCTToxGroupNumber,
+                          messageId: UnsafeMutablePointer<UInt32>?,
+                          error: NSErrorPointer) -> Bool {
+        let id: UInt32 = locked {
+            lastId += 1
+            sent.append("text \(message)")
+            return lastId
+        }
+        messageId?.pointee = id
+        return true
+    }
+
+    /// What follows a text of ours (its signature, its written time) goes, and is not kept.
+    @objc(groupSendCustomPacket:groupNumber:lossless:error:)
+    func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        return true
+    }
+}
+
 /// What the groups submanager asks its manager for (OCTSubmanagerDataSource) once a test lists the members: the
-/// stand-in for Tox, and the bed's Realm. Our own node is not online: a text of ours waits.
+/// stand-in for Tox, and the bed's Realm. Our own node is online only when `online` says so: else a text of ours waits.
 private final class TopicsSource: NSObject {
-    private let tox: TopicsTox
+    private let tox: NSObject
     private let realmManager: OCTRealmManager
+    private let online: Bool
     private let notificationCenter = NotificationCenter()
 
-    init(tox: TopicsTox, realmManager: OCTRealmManager) {
+    init(tox: NSObject, realmManager: OCTRealmManager, online: Bool) {
         self.tox = tox
         self.realmManager = realmManager
+        self.online = online
         super.init()
     }
 
@@ -771,7 +973,7 @@ private final class TopicsSource: NSObject {
     }
 
     @objc func managerIsToxConnected() -> Bool {
-        return false
+        return online
     }
 
     @objc func managerSaveTox() {

@@ -120,6 +120,11 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 /// Whether this device knows the group of the chat `chatUniqueIdentifier` to have topics.
 + (BOOL)knowsTopicsOfChat:(nullable NSString *)chatUniqueIdentifier NS_SWIFT_NAME(knowsTopics(ofChat:));
 
+/// KHANDAQ (GRP-16, rule 26): the group of `chat` known to have topics from now on, in the write open now, as a row that
+/// carries a topic labels it: a topic of a packet taken does (OCTRealmManager offerForumTopics:topicIds:groupId:). The
+/// walk of its rows stored before is asked for; a label that names the chat already asks for nothing.
++ (void)labelChat:(OCTChat *)chat realm:(RLMRealm *)realm NS_SWIFT_NAME(label(_:realm:));
+
 /// For tests: no group is known to have topics, and no walk is asked for.
 + (void)forgetGroupsForTest;
 

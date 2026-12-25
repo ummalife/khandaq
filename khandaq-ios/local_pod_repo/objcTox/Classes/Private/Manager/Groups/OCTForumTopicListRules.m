@@ -21,6 +21,28 @@ NSString *const kOCTForumTopicOutcomeLimit = @"limit";
 NSString *const kOCTForumTopicOutcomeDropped = @"dropped";
 NSString *const kOCTForumTopicOutcomeNotEvent = @"notEvent";
 
+const NSUInteger kOCTForumTopicPacketHead = 8;
+const uint8_t kOCTForumTopicPacketVersion = 0x02;
+const uint8_t kOCTForumTopicPacketId = 0x71;
+const uint8_t kOCTForumTopicKindState = 0x01;
+const uint8_t kOCTForumTopicKindAsk = 0x02;
+const uint8_t kOCTForumTopicKindTopic = 0x03;
+const NSUInteger kOCTForumTopicStateSize = 43;
+const NSUInteger kOCTForumTopicTopicFixedSize = 77;
+const NSUInteger kOCTForumTopicOffsetIconLength = 66;
+const uint8_t kOCTForumTopicFlagLast = 0x01;
+const NSUInteger kOCTForumTopicDigestBytes = 32;
+const uint64_t kOCTForumTopicJoinDelaySeconds = 5;
+const uint64_t kOCTForumTopicJoinJitterSeconds = 6;
+const uint64_t kOCTForumTopicAskWaitSeconds = 10;
+const NSUInteger kOCTForumTopicAsksPerJoin = 3;
+const uint64_t kOCTForumTopicAnswerPeerSeconds = 60;
+const NSUInteger kOCTForumTopicAnswersPerMinute = 10;
+
+NSString *const kOCTForumTopicJoinNothing = @"nothing";
+NSString *const kOCTForumTopicJoinState = @"state";
+NSString *const kOCTForumTopicJoinList = @"list";
+
 static const NSUInteger kOCTFTLIdBytes = 8;
 
 static NSData *OCTFTLNone(void)
@@ -287,6 +309,75 @@ static BOOL OCTFTLIsManager(NSInteger role)
 
 @end
 
+#pragma mark - The packet 02 71 and how the list travels
+
+@interface OCTForumTopicPacketRead ()
+
+- (instancetype)initWithKind:(uint8_t)kind
+                       count:(NSUInteger)count
+                      digest:(nullable NSData *)digest
+                        last:(BOOL)last
+                     topicId:(nullable NSString *)topicId
+                       topic:(nullable OCTForumTopicHeld *)topic
+                      reason:(nullable NSString *)reason;
+
++ (instancetype)dropped:(NSString *)reason;
+
+@end
+
+@implementation OCTForumTopicPacketRead
+
+- (instancetype)initWithKind:(uint8_t)kind
+                       count:(NSUInteger)count
+                      digest:(nullable NSData *)digest
+                        last:(BOOL)last
+                     topicId:(nullable NSString *)topicId
+                       topic:(nullable OCTForumTopicHeld *)topic
+                      reason:(nullable NSString *)reason
+{
+    self = [super init];
+    if (self) {
+        _kind = kind;
+        _count = count;
+        _digest = [digest copy];
+        _last = last;
+        _topicId = [topicId copy];
+        _topic = topic;
+        _reason = [reason copy];
+    }
+    return self;
+}
+
++ (instancetype)dropped:(NSString *)reason
+{
+    return [[self alloc] initWithKind:0 count:0 digest:nil last:NO topicId:nil topic:nil reason:reason];
+}
+
+@end
+
+@implementation OCTForumTopicAsking
+
+- (nullable NSString *)stateFrom:(NSString *)manager role:(NSInteger)role theirs:(NSString *)theirs ours:(NSString *)ours
+{
+    return nil;
+}
+
+- (nullable NSString *)settled:(NSString *)ours
+{
+    return nil;
+}
+
+@end
+
+@implementation OCTForumTopicAnswerPace
+
+- (BOOL)answersPeer:(NSString *)peer now:(uint64_t)nowSeconds
+{
+    return NO;
+}
+
+@end
+
 @implementation OCTForumTopicListRules
 
 #pragma mark - A topic held (rules 16 to 20)
@@ -544,6 +635,71 @@ static BOOL OCTFTLIsManager(NSInteger role)
         return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"future"];
     }
     return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeTaken reason:nil];
+}
+
+#pragma mark - The packet 02 71 (rules 22 to 27)
+
++ (BOOL)isPacket:(nullable NSData *)data
+{
+    return NO;
+}
+
++ (OCTForumTopicPacketRead *)readPacket:(nullable NSData *)data
+{
+    return [OCTForumTopicPacketRead dropped:@"not here yet"];
+}
+
++ (NSData *)statePacketOfKind:(uint8_t)kind count:(NSUInteger)count digest:(NSData *)digest
+{
+    return [NSData data];
+}
+
++ (nullable NSData *)topicPacketLast:(BOOL)last topicId:(NSString *)topicId topic:(OCTForumTopicHeld *)topic
+{
+    return nil;
+}
+
++ (NSArray<NSData *> *)answer:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
+{
+    return @[];
+}
+
++ (NSString *)stateKeyOfCount:(NSUInteger)count digest:(nullable NSData *)digest
+{
+    return @"";
+}
+
++ (OCTForumTopicTaking *)takePacket:(OCTForumTopicPacketRead *)read role:(NSInteger)role now:(uint64_t)nowSeconds
+{
+    return [[OCTForumTopicTaking alloc] initWithOutcome:@"not here yet" reason:nil];
+}
+
+#pragma mark - How the list travels (rules 29 to 31 and 41)
+
++ (NSString *)atJoinWithOurRole:(NSInteger)ourRole held:(NSUInteger)held peerRole:(NSInteger)peerRole community:(BOOL)community
+{
+    return @"not here yet";
+}
+
++ (BOOL)sendsWithOurRole:(NSInteger)ourRole held:(NSUInteger)held community:(BOOL)community
+{
+    return NO;
+}
+
++ (int64_t)joinDelayMsForJitterMs:(int64_t)jitterMs
+{
+    return 0;
+}
+
++ (BOOL)answersAskWithOurRole:(NSInteger)ourRole
+                         held:(NSUInteger)held
+                    community:(BOOL)community
+                         same:(BOOL)same
+                         pace:(OCTForumTopicAnswerPace *)pace
+                         peer:(NSString *)peer
+                          now:(uint64_t)nowSeconds
+{
+    return NO;
 }
 
 @end

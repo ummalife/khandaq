@@ -48,6 +48,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
+#include <QInputMethodEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -538,6 +539,7 @@ private slots:
     void hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad();
     void aTextWithMoreThanHexInItStaysAsItCame();
     void aKeyInFullWidthCharactersJoins();
+    void fullWidthCharactersTypedGoInAsTheOrdinaryOnes();
     void joiningTakesAPasswordOfAtMost32Bytes();
     void aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother();
     void inviteListKeepsTheChoiceByKey();
@@ -1038,6 +1040,38 @@ void TestAirGroupViews::aKeyInFullWidthCharactersJoins()
     QVERIFY(!join->isEnabled());
     QVERIFY(window.shows("joinGroupOpen"));
     QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinAlready)));
+}
+
+/**
+ * KHANDAQ (GRP-30): full-width letters and digits typed one by one, as the input method of a
+ * Chinese or Japanese keyboard commits them, or pasted as the rest of a key, go into the key field
+ * as the ordinary ones, in groups of four with the caret after the last, and the whole key joins.
+ * Before, the field kept none of them.
+ */
+void TestAirGroupViews::fullWidthCharactersTypedGoInAsTheOrdinaryOnes()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    key->edit()->setFocus();
+    for (const QChar c : fullWidth(groupKey.left(9), true)) {
+        QInputMethodEvent commit;
+        commit.setCommitString(QString(c));
+        QApplication::sendEvent(key->edit(), &commit);
+    }
+    QCOMPARE(key->text(), Air::groupedHex(groupKey.left(9)));
+    QCOMPARE(key->edit()->textCursor().position(), key->text().size());
+    QVERIFY(!join->isEnabled());
+
+    // The rest of the key pasted after it goes on from there.
+    QApplication::clipboard()->setText(fullWidth(groupKey.mid(9)));
+    key->edit()->moveCursor(QTextCursor::End);
+    key->edit()->paste();
+    QCOMPARE(key->text(), Air::groupedHex(groupKey));
+    QVERIFY(join->isEnabled());
 }
 
 /** KHANDAQ (parity GRP-05): a group is joined with its password, which no later opening keeps. */

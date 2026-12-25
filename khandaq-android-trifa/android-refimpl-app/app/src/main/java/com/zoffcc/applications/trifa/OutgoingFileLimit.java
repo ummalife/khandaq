@@ -84,6 +84,12 @@ final class OutgoingFileLimit
                        AirByteSize.text(context, sizeBytes), AirByteSize.text(context, shownBytes(capBytes(group))));
     }
 
+    /** KHANDAQ (MED-14, red check): no words of an empty file yet. */
+    static String emptyWords(final String format, final String name)
+    {
+        return "";
+    }
+
     /**
      * Whether a cancel of our file by the person is their Khandaq refusing its size (section 8): a file an earlier
      * Android does not take, not accepted, no byte gone, and cancelled within 10 s of its offer. A later cancel, or one

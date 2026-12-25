@@ -558,6 +558,44 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertNil(AirFileLimits.groupRefusal(forFileAt: folder.appendingPathComponent("gone.zip").path), "a file not there")
     }
 
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): a file of 0 bytes is refused before the core takes it, to a
+    /// person and in a group, named in words of its own and never as too large, in the four languages; a name with
+    /// "%@" in it stays a name, and a file of one byte is a file as any other.
+    func testAnEmptyFileIsRefusedByItsNameNeverAsTooLarge() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("empty-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        func file(_ name: String, bytes: Int) throws -> String {
+            let url = folder.appendingPathComponent(name)
+            try Data(repeating: 0x5A, count: bytes).write(to: url)
+            return url.path
+        }
+        let empty = try file("inbox-2.txt", bytes: 0)
+        let words = "\u{2068}notes.txt\u{2069} is empty: there is nothing to send."
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: empty, name: "notes.txt"), words)
+        XCTAssertEqual(AirFileLimits.personRefusal(forFileAt: empty, name: "notes.txt"), words)
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: empty),
+                       "\u{2068}inbox-2.txt\u{2069} is empty: there is nothing to send.")
+        XCTAssertEqual(AirFileLimits.personRefusal(forFileAt: empty, name: "50%@.txt"),
+                       "\u{2068}50%@.txt\u{2069} is empty: there is nothing to send.")
+        let one = try file("one.txt", bytes: 1)
+        XCTAssertNil(AirFileLimits.groupRefusal(forFileAt: one), "a file of one byte refused in a group")
+        XCTAssertNil(AirFileLimits.personRefusal(forFileAt: one), "a file of one byte refused to a person")
+
+        use("ru")
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: empty, name: "notes.txt"),
+                       "Файл \u{2068}notes.txt\u{2069} пустой: отправлять нечего.")
+        use("ar")
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: empty, name: "notes.txt"),
+                       "الملف \u{2068}notes.txt\u{2069} فارغ: لا يوجد ما يُرسل.")
+        use("zh")
+        XCTAssertEqual(AirFileLimits.personRefusal(forFileAt: empty, name: "notes.txt"),
+                       "\u{2068}notes.txt\u{2069} 是空文件，没有可发送的内容。")
+    }
+
     /// KHANDAQ (task 14): why a video was not sent: which one and how large, and no Retry for what a second try
     /// meets again; a library that gave nothing names what it did not give, a full device says so. MED-16: a video
     /// goes up to 2 GB and of any length, and one that is not made smaller than 200 MB still goes: neither is a
@@ -2207,6 +2245,52 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertEqual(groups.sentFilePaths, [file.path])
     }
 
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file picked in a group is refused at once, by its
+    /// name, before its question and its Send, and nothing of it goes.
+    func testAnEmptyFilePickedInAGroupIsRefusedBeforeItsQuestion() throws {
+        let (screen, groups, presenter) = try groupScreen()
+        let file = try pickedFile(named: "empty.txt", bytes: 0)
+
+        screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
+        // The question comes once the pace of the group is read (AirLongSend.weigh); a refusal comes before it.
+        let deadline = Date().addingTimeInterval(5)
+        while !(presenter.presentedViewController is UIAlertController), refusalShown() == nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+
+        XCTAssertNil(presenter.presentedViewController, "an empty file was asked about")
+        let refusal = try XCTUnwrap(refusalShown(), "nothing said")
+        XCTAssertEqual(refusal.message, "\u{2068}empty.txt\u{2069} is empty: there is nothing to send.")
+        XCTAssertEqual(groups.sentFilePaths, [], "an empty file went")
+    }
+
+    /// KHANDAQ (MED-14): and one picked in a chat with a person, where a file over the cap is refused the same way.
+    func testAnEmptyFilePickedInAChatIsRefusedBeforeItsQuestion() throws {
+        let (screen, files, presenter) = try chatScreen()
+        let file = try pickedFile(named: "empty.txt", bytes: 0)
+
+        screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
+
+        XCTAssertNil(presenter.presentedViewController, "an empty file was asked about")
+        let refusal = try XCTUnwrap(refusalShown(), "nothing said")
+        XCTAssertEqual(refusal.message, "\u{2068}empty.txt\u{2069} is empty: there is nothing to send.")
+        XCTAssertEqual(files.sentFilePaths, [], "an empty file went")
+    }
+
+    /// KHANDAQ (MED-14): in a send of picked media an empty file is passed over, said and never handed to the core,
+    /// and the file after it goes; a refusal of the core on the spot is the group's, and stops the files after it.
+    func testAnEmptyFileOfASendOfPickedMediaIsPassedOverAndTheNextOneGoes() throws {
+        let (screen, groups, _) = try groupScreen()
+        let empty = try pickedFile(named: "empty.jpg", bytes: 0)
+        let photo = try pickedFile(named: "photo.jpg", bytes: 1_200)
+
+        XCTAssertEqual(screen.stageFileAtPath(empty.path), .skipped)
+        XCTAssertEqual(screen.stageFileAtPath(photo.path), .staged)
+
+        XCTAssertEqual(groups.sentFilePaths, [photo.path], "an empty file was handed to the core")
+        XCTAssertEqual(refusalShown()?.message, "\u{2068}empty.jpg\u{2069} is empty: there is nothing to send.")
+    }
+
     func testAGroupCameraVideoGoesToThePreviewAsACopy() throws {
         let (screen, groups, presenter) = try groupScreen()
         let clip = try pickedFile(named: "capture.mov", bytes: 64 * 1024)
@@ -2472,6 +2556,12 @@ class PickedFileConfirmationTests: XCTestCase {
             top = shown
         }
         return top
+    }
+
+    /// The alert the app put over its window since the test began (UIAlertController.showWithTitle), if any.
+    private func refusalShown() -> UIAlertController? {
+        let top = Self.topOfTheApp()
+        return top === shownBefore ? nil : top as? UIAlertController
     }
 
     private func presenter() -> UIViewController {

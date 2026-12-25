@@ -16,8 +16,8 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ Profile, Password and PIN: the profile password. The lock (App lock, when it locks, Change the PIN) moved to
- * Settings > Privacy > Lock (task 18, A4; AirLockSettingsActivity). The password reuses the app's existing, tested
- * screen (ChangePasswordActivity).
+ * Settings > Privacy > Lock (task 18, A4; AirLockSettingsActivity), which the row Lock here opens too. The password
+ * reuses the app's existing, tested screen (ChangePasswordActivity).
  * Deleting the profile moved to the bottom of the You screen (redesign, E17, as on iOS); {@link #wipeProfile}
  * stays here: it uses a wipe-on-next-launch flag so the encrypted DB is removed by
  * {@link StartMainActivityWrapper} in a fresh process (no open file handles), then routes to onboarding. That launch
@@ -75,6 +75,16 @@ public class ProfileDetailsActivity extends AirScreenActivity
                                                    : hasPassword ? R.string.air_security_password_note
                                                                  : R.string.air_security_device_key_note),
                                 AirScreenKit.plateOf(this, passwordRow));
+
+        // ---- the lock ----
+        // KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.2): the PIN, when to lock and the fingerprint
+        // moved to Settings > Privacy > Lock (task 18, A4), and people still look for them here: a row in the words of
+        // the row of Privacy opens the same screen, on a plate of its own, with the lock's glyph, not the key of the
+        // password.
+        final AirSettingRow lockRow = new AirSettingRow(this, getString(R.string.air_lock_title), true)
+                .icon(R.drawable.kq_ic_lock);
+        lockRow.setOnClickListener(v -> startActivity(new Intent(this, AirLockSettingsActivity.class)));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, lockRow));
     }
 
     /**

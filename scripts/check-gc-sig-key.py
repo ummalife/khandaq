@@ -16,16 +16,16 @@ Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore (crypto_core.h, crypto_core.c, group_common.h, group_chats.c) and both
   amalgamations;
 - iOS: local_pod_repo/toxcore (crypto_core.h, crypto_core.m, group_common.h, group_chats.m);
-- Android: patches/apply_khandaq_gc_sig_key.py, which carries the same text for the toxcore that
-  circle_scripts/deps.sh clones; a library of Android has the change only once deps.sh runs it and new slices are
-  built and pinned;
+- Android: patches/apply_khandaq_gc_sig_key.py, run by circle_scripts/deps.sh on the cloned toxcore for each of the
+  4 ABIs, after the bounded reads patch, and looked for by .github/workflows/android-native-so.yml; a library of
+  Android has the change once its slices are built again by those steps and pinned;
 - macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
   scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
 
 This check holds the text of the change, as the Android script carries it, in every copy, and the lines that make it
 work; proves that the Android script turns the desktop files without the change into exactly the desktop files; and
-keeps the toxcore test in the desktop build (auto_tests/group_sig_key_test.c) and the name of the change in the
-version the macOS build stamps its toxcore with.
+keeps the Android wiring, the toxcore test in the desktop build (auto_tests/group_sig_key_test.c) and the name of the
+change in the version the macOS build stamps its toxcore with.
 
 A built library is checked with --binary. A release build may drop toxcore's log lines, so no log text tells the
 change; every copy holds a static text instead (kq_gc_sig_key_marker, BINARY_MARKER), which does nothing at run time
@@ -70,6 +70,17 @@ COPIES = (
 
 SCRIPT = "khandaq-android-trifa/patches/apply_khandaq_gc_sig_key.py"
 MARKER = "KHANDAQ (gc sig key)"
+ANDROID_DEPS = "khandaq-android-trifa/circle_scripts/deps.sh"
+ANDROID_ABIS = 4
+RUN = "python3 /root/work/patches/apply_khandaq_gc_sig_key.py toxcore || exit 1"
+PREVIOUS_RUN = "python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1"
+# The clone of toxcore that starts the steps of each ABI in deps.sh.
+TOXCORE_CLONE = re.compile(r"^cd \$_s_;git clone \S+ c-toxcore$", re.MULTILINE)
+NATIVE_WORKFLOW = ".github/workflows/android-native-so.yml"
+NATIVE_WIRING = "grep -c apply_khandaq_gc_sig_key.py /root/work/circle_scripts/deps.sh"
+NATIVE_FILES = ("            for g in toxcore/crypto_core.h toxcore/crypto_core.c toxcore/group_common.h "
+                "toxcore/group_chats.c; do\n")
+NATIVE_LOOK = f"grep -q '{MARKER}' \"$tree/$g\""
 
 # The text of the marker: in every copy once, and in every library built from one.
 BINARY_MARKER = "khandaq-gc-sig-key-1"
@@ -213,6 +224,40 @@ def check_copies(read: Read, edits: list[tuple[str, str, str, str]]) -> tuple[li
     return problems, desktop_ok
 
 
+def check_wiring(read: Read) -> list[str]:
+    """deps.sh runs the Android script once for every ABI, after the patch the desktop files were made after, and the
+    native workflow counts it and looks for its text in the four files of every patched tree."""
+    deps = read(ANDROID_DEPS)
+    if deps is None:
+        return [f"Android: {ANDROID_DEPS} is missing"]
+    problems = []
+    sites = deps.count(RUN)
+    if sites != ANDROID_ABIS:
+        problems.append(f"Android: {ANDROID_DEPS} runs the gc sig key patch at {sites} site(s), expected one per "
+                        f"ABI ({ANDROID_ABIS})")
+    # The steps of an ABI start where it clones toxcore and end where the next one does: the run goes once in each,
+    # after the bounded reads patch of the same ABI, as the desktop files were made.
+    starts = [found.start() for found in TOXCORE_CLONE.finditer(deps)]
+    if len(starts) != ANDROID_ABIS:
+        problems.append(f"Android: {ANDROID_DEPS} clones toxcore {len(starts)} time(s), expected one per ABI "
+                        f"({ANDROID_ABIS})")
+    for k, start in enumerate(starts):
+        steps = deps[start:starts[k + 1] if k + 1 < len(starts) else len(deps)]
+        runs, previous = steps.count(RUN), steps.count(PREVIOUS_RUN)
+        if runs != 1 or previous != 1:
+            problems.append(f"Android: ABI {k + 1} of {ANDROID_DEPS} runs the gc sig key patch {runs} time(s) and "
+                            f"the bounded reads patch {previous} time(s), expected once each")
+        elif steps.index(RUN) < steps.index(PREVIOUS_RUN):
+            problems.append(f"Android: ABI {k + 1} of {ANDROID_DEPS} runs the gc sig key patch before its bounded "
+                            "reads patch")
+    workflow = read(NATIVE_WORKFLOW) or ""
+    files_at = workflow.find(NATIVE_FILES)
+    if NATIVE_WIRING not in workflow or files_at < 0 or workflow.find(NATIVE_LOOK, files_at) < 0:
+        problems.append(f"Android: {NATIVE_WORKFLOW} does not count the gc sig key patch in deps.sh and look for it "
+                        "in the four files of the patched trees")
+    return problems
+
+
 def check_macos_stamp(read: Read) -> list[str]:
     """The version the macOS build stamps its toxcore with names the change, so a kept prefix is rebuilt."""
     deps = read(MACOS_DEPS)
@@ -268,7 +313,7 @@ def read_from(root: Path) -> Read:
 def problems_of(read: Read) -> tuple[list[str], list[tuple[str, str, str, str]], bool]:
     edits = changes(read)
     problems, desktop_ok = check_copies(read, edits)
-    return problems + check_macos_stamp(read) + check_tests(read), edits, desktop_ok
+    return problems + check_wiring(read) + check_macos_stamp(read) + check_tests(read), edits, desktop_ok
 
 
 def check_binaries(paths: list[str]) -> int:
@@ -310,6 +355,22 @@ def self_test() -> int:
         if original is None or original.count(old) != occurrences:
             raise AssertionError(f"self-test: `{old.strip()}` is not {occurrences} time(s) in {rel}")
         changed = original.replace(old, new, 1)
+        return lambda path: changed if path == rel else read(path)
+
+    def doubled_run(rel: str) -> Read:
+        """deps.sh whose first ABI runs the gc sig key patch twice and whose second does not run it."""
+        original = read(rel) or ""
+        first = original.index(RUN)
+        second = original.index(RUN, first + len(RUN))
+        changed = (original[:first] + RUN + " ; " + original[first:second] + "true"
+                   + original[second + len(RUN):])
+        return lambda path: changed if path == rel else read(path)
+
+    def moved_run(rel: str) -> Read:
+        """deps.sh with its first gc sig key run moved before the bounded reads run of its ABI."""
+        original = read(rel) or ""
+        without = original.replace(RUN, "true", 1)
+        changed = without.replace(PREVIOUS_RUN, RUN + " ; " + PREVIOUS_RUN, 1)
         return lambda path: changed if path == rel else read(path)
 
     def moved(rel: str, block: str, after: str) -> Read:
@@ -364,6 +425,16 @@ def self_test() -> int:
         ("the macOS build keeps a toxcore without the change",
          mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
         ("the desktop build drops the test", mutant(TEST_LIST, TESTS[0][1], ""), "toxcore test:"),
+        ("Android does not run the patch for one ABI", mutant(ANDROID_DEPS, RUN, "true", ANDROID_ABIS),
+         "Android:"),
+        ("Android runs the patch twice for one ABI and not for another", doubled_run(ANDROID_DEPS), "Android:"),
+        ("Android runs the patch before the bounded reads patch", moved_run(ANDROID_DEPS), "Android:"),
+        ("an ABI of Android has no bounded reads patch", mutant(ANDROID_DEPS, PREVIOUS_RUN, "true", ANDROID_ABIS),
+         "Android:"),
+        ("the native workflow does not look for the change in the patched trees",
+         mutant(NATIVE_WORKFLOW, NATIVE_LOOK, "true"), "Android:"),
+        ("the native workflow does not count the patch in deps.sh", mutant(NATIVE_WORKFLOW, NATIVE_WIRING, "true"),
+         "Android:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -410,8 +481,8 @@ def main() -> int:
         return 1
     print(f"gc sig key: {len(COPIES)} toxcore copies take a group handshake only with the encryption key its "
           f"signature key gives, drop it before its peer is added or looked up, and log such handshakes once a "
-          f"minute at most; the Android script makes the same text, the toxcore test is in, and macOS rebuilds a "
-          f"kept toxcore ({'+'.join(MACOS_STAMPS)})")
+          f"minute at most; the Android script makes the same text and deps.sh runs it for the {ANDROID_ABIS} "
+          f"ABIs, the toxcore test is in, and macOS rebuilds a kept toxcore ({'+'.join(MACOS_STAMPS)})")
     return 0
 
 

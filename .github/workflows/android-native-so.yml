@@ -128,6 +128,10 @@ jobs:
           bounded_sites=$(grep -c apply_khandaq_bounded_reads.py /root/work/circle_scripts/deps.sh)
           echo "wired at $bounded_sites site(s)"
           [ "$bounded_sites" -eq 4 ]
+          echo "=== confirm the gc sig key patch is wired into deps.sh (4 ABIs) ==="
+          sig_key_sites=$(grep -c apply_khandaq_gc_sig_key.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $sig_key_sites site(s)"
+          [ "$sig_key_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -286,6 +290,14 @@ jobs:
                 echo "bounded reads present in $tree/$g"
               else
                 echo "ERROR: bounded reads MISSING in $tree/$g -- the JNI library would read a list or the save in two calls"
+                rc=1
+              fi
+            done
+            for g in toxcore/crypto_core.h toxcore/crypto_core.c toxcore/group_common.h toxcore/group_chats.c; do
+              if grep -q 'KHANDAQ (gc sig key)' "$tree/$g"; then
+                echo "gc sig key present in $tree/$g"
+              else
+                echo "ERROR: gc sig key MISSING in $tree/$g: group handshakes would go unchecked"
                 rc=1
               fi
             done

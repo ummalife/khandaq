@@ -260,3 +260,6 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
   `/mute` or `/unmute` made it meanwhile: the reply to such a command says whose key it is, and only
   taking that admin off `admins.txt` ends it.
 - Replies to an admin who went offline before the answer arrived are lost; send the command again.
+- A write of `moderators.txt` that fails goes again at most once a minute, with the keys kept in
+  memory meanwhile: the log says so at the first failure, then at most once an hour, and again when
+  a write goes.

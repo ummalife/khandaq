@@ -1587,13 +1587,13 @@ static int founder_read(void *ctx, const char *file, uint8_t **data, size_t *len
     return KEEPER_READ_ERROR;
 }
 
+/* The keeper's writes: it logs those that fail itself, those of moderators.txt at most once an hour. */
 static bool founder_keeper_write(void *ctx, const char *file, const uint8_t *data, size_t len, int *error)
 {
     char path[PATH_MAX];
     state_path(file, path);
     if (!write_file_atomic(path, data, len)) {
         *error = errno;
-        log_line("cannot write %s: %s", file, strerror(*error));
         return false;
     }
     return true;
@@ -1602,7 +1602,11 @@ static bool founder_keeper_write(void *ctx, const char *file, const uint8_t *dat
 static bool founder_write(void *ctx, const char *file, const uint8_t *data, size_t len)
 {
     int error = 0;
-    return founder_keeper_write(ctx, file, data, len, &error);
+    if (!founder_keeper_write(ctx, file, data, len, &error)) {
+        log_line("cannot write %s: %s", file, strerror(error));
+        return false;
+    }
+    return true;
 }
 
 static void founder_log(void *ctx, const char *line)

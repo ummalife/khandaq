@@ -51,6 +51,10 @@
  * them: toxcore's own list of moderators holds 100. */
 #define KEEPER_MODERATORS_FILE "moderators.txt"
 #define KEEPER_MODERATORS      256
+/* A write of moderators.txt that fails goes again at most once in KEEPER_MODERATORS_AGAIN_MS; its line is logged at
+ * the first failure, then at most once in KEEPER_MODERATORS_LINE_MS. */
+#define KEEPER_MODERATORS_AGAIN_MS UINT64_C(60000)
+#define KEEPER_MODERATORS_LINE_MS  UINT64_C(3600000)
 
 enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
 
@@ -197,7 +201,10 @@ typedef struct {
     uint8_t moderators[KEEPER_MODERATORS][KEY_SIZE]; /* moderators.txt, in the order the keys came */
     size_t moderator_count;
     bool moderators_readable;  /* false: moderators.txt was there and could not be read, so it is never written */
-    bool moderators_unwritten; /* its last write failed: it is written again at the next role that toxcore gives */
+    bool moderators_unwritten; /* its last write failed: it goes again from keeper_tick, or at a role toxcore gives */
+    unsigned moderators_failed;   /* writes of it in a row that failed */
+    uint64_t moderators_again_ms; /* while it is unwritten, no write before this */
+    uint64_t moderators_line_ms;  /* the last line of a write of it that failed */
     Keeper_Counts hour;
     unsigned logged; /* lines of what is passed over or dropped, this hour */
 } Keeper;
@@ -320,6 +327,12 @@ static inline void keeper_load_entries(Keeper *k)
     }
 }
 
+/* The reason of a write that failed, from its errno. */
+static inline const char *keeper_write_error(int error)
+{
+    return error != 0 ? strerror(error) : "no reason given";
+}
+
 static inline bool keeper_write(Keeper *k, const Mod_Store *store)
 {
     const size_t n = mod_store_entries(store, k->spare);
@@ -338,6 +351,9 @@ static inline bool keeper_write(Keeper *k, const Mod_Store *store)
     int error = 0;
     const bool ok = k->ops->write(k->ops->ctx, KEEPER_FILE, (const uint8_t *)text, off, &error);
     free(text);
+    if (!ok) {
+        keeper_log(k, "cannot write %s: %s", KEEPER_FILE, keeper_write_error(error));
+    }
     return ok;
 }
 
@@ -355,10 +371,17 @@ static inline bool keeper_is_moderator(const Keeper *k, const uint8_t key[KEY_SI
     return false;
 }
 
-/* Whole, one key a line in the order they came; a write that fails goes again at the next role. */
+/* Whole, one key a line in the order they came. A write that fails goes again at most once in
+ * KEEPER_MODERATORS_AGAIN_MS, from keeper_tick or at a role that toxcore gives, with what is kept in memory then:
+ * a line at the first failure, then at most one in KEEPER_MODERATORS_LINE_MS, and one when a write goes again. */
 static inline void keeper_write_moderators(Keeper *k)
 {
+    const uint64_t now = k->ops->mono_ms(k->ops->ctx);
+    if (k->moderators_unwritten && now < k->moderators_again_ms) {
+        return;
+    }
     char *text = malloc(k->moderator_count * (KEY_HEX_LEN + 1) + 1);
+    const char *why = "out of memory";
     bool ok = false;
     if (text) {
         size_t off = 0;
@@ -371,10 +394,30 @@ static inline void keeper_write_moderators(Keeper *k)
         int error = 0;
         ok = k->ops->write(k->ops->ctx, KEEPER_MODERATORS_FILE, (const uint8_t *)text, off, &error);
         free(text);
+        why = keeper_write_error(error);
     }
-    k->moderators_unwritten = !ok;
-    if (!ok) {
-        keeper_detail(k, "%s was not written: again with the next role that toxcore gives", KEEPER_MODERATORS_FILE);
+    if (ok) {
+        if (k->moderators_failed > 0) {
+            keeper_log(k, "%s written again, after %u write(s) that failed", KEEPER_MODERATORS_FILE,
+                       k->moderators_failed);
+        }
+        k->moderators_unwritten = false;
+        k->moderators_failed = 0;
+        return;
+    }
+    k->moderators_unwritten = true;
+    k->moderators_again_ms = now + KEEPER_MODERATORS_AGAIN_MS;
+    k->moderators_failed++;
+    if (k->moderators_failed == 1) {
+        k->moderators_line_ms = now;
+        keeper_log(k,
+                   "cannot write %s: %s; it is written again at most once a minute, and this is logged at most "
+                   "once an hour",
+                   KEEPER_MODERATORS_FILE, why);
+    } else if (now - k->moderators_line_ms >= KEEPER_MODERATORS_LINE_MS) {
+        k->moderators_line_ms = now;
+        keeper_log(k, "cannot write %s: %s; %u writes in a row failed", KEEPER_MODERATORS_FILE, why,
+                   k->moderators_failed);
     }
 }
 
@@ -442,7 +485,7 @@ static inline void keeper_load(Keeper *k)
 }
 
 /* The role that toxcore gives a key: moderators.txt holds it as a moderator and not as any other role, written
- * at each change, and at any role while the write before failed. */
+ * at each change, and at any role while the write before failed, at most once a minute then. */
 static inline void keeper_keep_moderator(Keeper *k, const uint8_t key[KEY_SIZE], bool moderator)
 {
     if (!k->moderators_readable) {
@@ -909,10 +952,14 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
     keeper_log(k, "removed %s %s: banned", tag, when);
 }
 
-/* From the main loop: what waits for its time, in the order it came, and an ask whose 10 s ran out. */
+/* From the main loop: what waits for its time, in the order it came, an ask whose 10 s ran out, and a write of
+ * moderators.txt that failed, at most once a minute. */
 static inline void keeper_tick(Keeper *k)
 {
     const uint64_t now = k->ops->mono_ms(k->ops->ctx);
+    if (k->moderators_unwritten) {
+        keeper_write_moderators(k); /* at most once a minute */
+    }
     if (k->asks.waiting && now >= k->ask_until_ms) {
         uint8_t peer[KEY_SIZE];
         memcpy(peer, k->asks.waiting_peer, KEY_SIZE);

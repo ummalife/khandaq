@@ -307,7 +307,9 @@ public class GroupWholeSendToxTest
      * The main thread never takes a lane: with the lane of the group held long elsewhere, every sender of the app comes
      * back at once there, and nothing goes: a send, a caption with its file, a text with no file, a flush of the queue
      * (a tap on Retry) and the notice of a large file. Once the lane is free each goes, off the main thread, in the
-     * order they were handed over; a whole goes with nothing of ours between its map and its last part.
+     * order they were handed over; a whole goes with nothing of ours between its map and its last part. The text that
+     * waited and the notice stand anywhere among them: the caption and the text wait behind the text that waited and
+     * go from the queue with it (7.1), and the notice waits behind no text.
      */
     @Test(timeout = 60_000L)
     public void the_main_thread_comes_back_at_once_from_every_sender_while_the_lane_is_held_long() throws Exception
@@ -337,14 +339,15 @@ public class GroupWholeSendToxTest
         holder.release();
         queue.submit(() -> {
         }).get(20, TimeUnit.SECONDS);
-        waitFor(() -> Tox.texts().contains("Waited"));
+        waitFor(() -> Tox.texts().containsAll(Arrays.asList("Waited", "With its photo", "A large file",
+                                                            parts.get(parts.size() - 1))));
         final List<String> texts = Tox.texts();
         final List<String> handedOver = new ArrayList<>();
         handedOver.add("With its photo");
         handedOver.addAll(parts);
-        handedOver.add("A large file");
         final List<String> withoutThePass = new ArrayList<>(texts);
         assertTrue(withoutThePass.remove("Waited"));
+        assertTrue(withoutThePass.remove("A large file"));
         assertEquals(handedOver, withoutThePass);
         final int first = texts.indexOf(parts.get(0));
         assertEquals("nothing between the map and the last part", parts, texts.subList(first, first + parts.size()));
@@ -567,8 +570,9 @@ public class GroupWholeSendToxTest
 
     /**
      * Pieces of a whole whose map did not go are no rest: they wait as any text of ours does, rows of their own. A
-     * text sent after them waits too while the group takes none; the queue, oldest first, sends them in the order they
-     * were sent, the pieces, then the text, here both sent in one millisecond of the clock.
+     * text sent after them waits behind them, as behind any text of ours that waits (7.1); the queue, oldest first,
+     * sends them in the order they were sent, the pieces, then the text, here both sent in one millisecond of the
+     * clock.
      */
     @Test(timeout = 30_000L)
     public void pieces_whose_map_did_not_go_wait_as_any_text_and_go_in_the_order_they_were_sent() throws Exception
@@ -583,7 +587,7 @@ public class GroupWholeSendToxTest
         MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
         MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
         assertEquals(Arrays.asList("map " + String.join("|", parts) + " (did not go)", parts.get(0) + " (wakes)",
-                                   "waits " + parts.get(1), "waits Salam"), wire.events);
+                                   "waits " + parts.get(1), "behind the rest Salam (wakes)"), wire.events);
         final List<GroupMessage> rows = ownRows();
         assertEquals(4, rows.size());
         assertNoWhole(rows);
@@ -689,11 +693,12 @@ public class GroupWholeSendToxTest
     }
 
     /**
-     * 7.1: a part of the rest refused as the queue sends it: the whole is no whole, its parts messages of their own,
-     * the book forgets it, and what is left of it waits as any text, holding no text of ours back.
+     * 7.1: a part of the rest refused as the queue sends it stops the whole there: the whole stays one and the book
+     * keeps it, that part and those after it wait as its rest with their clock, and the passes go past them, holding
+     * no text of ours back.
      */
     @Test(timeout = 30_000L)
-    public void a_part_of_the_rest_refused_leaves_the_whole_messages_of_their_own() throws Exception
+    public void a_part_of_the_rest_refused_stops_the_whole_there_and_holds_no_text_back() throws Exception
     {
         useBook();
         final GroupWholeSendTest.Wire wire = useWire();
@@ -711,8 +716,8 @@ public class GroupWholeSendToxTest
         assertEquals(Arrays.asList(parts.get(1), "refused " + parts.get(2)), wire.events);
         final List<GroupMessage> after = ownRows();
         assertEquals(3, after.size());
-        assertNoWhole(after);
-        assertNull(GroupWholeBook.of(rows.get(0).id));
+        assertOneWhole(after);
+        assertNotNull("the book keeps the whole", GroupWholeBook.of(rows.get(0).id));
         assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, after.get(2).message_id_tox);
         assertFalse("nothing held back", GroupWholeSend.restWaits(group));
     }
@@ -750,6 +755,198 @@ public class GroupWholeSendToxTest
         }
         assertOneWhole(rows);
         assertNotNull("the book keeps the whole", GroupWholeBook.of(waited.id));
+    }
+
+    /**
+     * 7.1: a text of ours sent once the group takes texts again, before a pass of the queue, waits behind every text of
+     * ours that waits, here the pieces of a whole whose map did not go, and the queue then sends them in their order.
+     */
+    @Test(timeout = 30_000L)
+    public void a_text_sent_before_the_queue_runs_waits_behind_the_pieces_of_a_whole_whose_map_did_not_go()
+            throws Exception
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        wire.mapGoes = false;
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        wire.waitsAt = parts.get(1);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
+        assertFalse("no rest", GroupWholeSend.restWaits(group));
+
+        // The group takes texts again, before a pass of the queue: the text waits behind the pieces.
+        wire.waits = false;
+        wire.waitsAt = null;
+        wire.events.clear();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        assertEquals(Collections.singletonList("behind the rest Salam (wakes)"), wire.events);
+
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), parts.get(2), "Salam"), wire.events);
+        assertEquals(Arrays.asList(parts.get(0), parts.get(1), parts.get(2), "Salam"), texts(ownRows()));
+    }
+
+    /**
+     * 7.1: a text that waited and that toxcore refuses as the queue sends it waits on with its clock and holds nothing
+     * back: the pass goes on to the text after it, a text sent now goes at once, and no pass sends it again.
+     */
+    @Test(timeout = 30_000L)
+    public void a_waiting_text_toxcore_refuses_holds_back_neither_the_text_after_it_nor_one_sent_now()
+            throws Exception
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage refused = insertOwn("Refused here", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        final GroupMessage after = insertOwn("Salam", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        TrifaToxService.orma.updateGroupMessage().idEq(after.id).sent_timestamp(row(refused.id).sent_timestamp + 16L)
+                            .execute();
+        wire.refuses = "Refused here";
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList("refused Refused here", "Salam"), wire.events);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(refused.id).message_id_tox);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(after.id).message_id_tox);
+
+        wire.events.clear();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Peace be upon you");
+        assertEquals(Collections.singletonList("Peace be upon you (wakes)"), wire.events);
+        waitForThePasses();
+        wire.events.clear();
+        HelperGroup.flush_pending_group_messages(group);
+        assertTrue("no pass sends it again", wire.events.isEmpty());
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(refused.id).message_id_tox);
+    }
+
+    /**
+     * 7.1: the app keeps what toxcore refused in memory alone. After a restart, here as the start of a test sets the
+     * lane afresh (GroupWholeSend.useForTest), a text sent before a pass of the queue waits behind the refused text as
+     * behind any that waits; that pass tries the refused one once more and goes on to the text, and a text sent after
+     * it goes at once.
+     */
+    @Test(timeout = 30_000L)
+    public void after_a_restart_a_text_sent_now_waits_one_pass_behind_a_refused_text_that_is_tried_once_more()
+            throws Exception
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage refused = insertOwn("Refused here", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        TrifaToxService.orma.updateGroupMessage().idEq(refused.id).sent_timestamp(refused.sent_timestamp - 1_000L)
+                            .execute();
+        wire.refuses = "Refused here";
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Collections.singletonList("refused Refused here"), wire.events);
+
+        GroupWholeSend.useForTest(wire, () -> false, null);
+        TrifaToxService.is_tox_started = false;
+        wire.events.clear();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Peace be upon you");
+        assertEquals(Collections.singletonList("behind the rest Peace be upon you (wakes)"), wire.events);
+
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList("refused Refused here", "Peace be upon you"), wire.events);
+
+        wire.events.clear();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        assertEquals(Collections.singletonList("Salam (wakes)"), wire.events);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(refused.id).message_id_tox);
+    }
+
+    /**
+     * 7.1: a long message that waited, its second part refused as the queue sends it: the rest of its whole, from that
+     * part on, waits with its clock and holds nothing back. A text sent now goes at once, and the passes go past the
+     * rest. After a restart the first pass tries the first part of the rest once more and sends nothing after it, so
+     * the members get no part after the one refused.
+     */
+    @Test(timeout = 30_000L)
+    public void a_rest_refused_at_its_first_part_is_passed_over_and_after_a_restart_no_part_after_it_goes()
+            throws Exception
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        final GroupMessage waited = insertOwn(LONG, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        wire.refuses = parts.get(1);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList("map " + String.join("|", parts), parts.get(0), "refused " + parts.get(1)),
+                     wire.events);
+        assertFalse("nothing held back", GroupWholeSend.restWaits(group));
+
+        TrifaToxService.is_tox_started = false;
+        wire.events.clear();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        assertEquals(Collections.singletonList("Salam (wakes)"), wire.events);
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("the passes go past the rest", Collections.singletonList("Salam (wakes)"), wire.events);
+
+        GroupWholeSend.useForTest(wire, () -> false, null);
+        wire.events.clear();
+        HelperGroup.flush_pending_group_messages(group);
+        waitForThePasses();
+        assertEquals("no part after the one refused", Collections.singletonList("refused " + parts.get(1)),
+                     wire.events);
+        final List<GroupMessage> whole = new ArrayList<>();
+        for (final GroupMessage row : ownRows())
+        {
+            if (!"Salam".equals(row.text))
+            {
+                whole.add(row);
+            }
+        }
+        assertEquals(parts, texts(whole));
+        assertOneWhole(whole);
+        assertNotNull("the book keeps the whole", GroupWholeBook.of(waited.id));
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, whole.get(1).message_id_tox);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, whole.get(2).message_id_tox);
+    }
+
+    /**
+     * 7.1 and inbox #47: a caption held for its file's offer is no text a text sent now waits behind: the text goes at
+     * once, and the caption after its file.
+     */
+    @Test
+    public void a_text_sent_now_does_not_wait_behind_a_caption_held_for_its_file()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage caption = insertOwn("With its photo", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        final long at = row(caption.id).sent_timestamp;
+        GroupCaptionHold.hold(group, at);
+        try
+        {
+            MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+            assertEquals(Collections.singletonList("Salam (wakes)"), wire.events);
+        }
+        finally
+        {
+            GroupCaptionHold.drop(group, at);
+        }
+    }
+
+    /**
+     * 7.1: a text that toxcore refused and that is changed in place as it waits (X-9) is a new text to the queue: the
+     * next pass sends it with its new words.
+     */
+    @Test
+    public void a_refused_text_changed_in_place_goes_with_its_new_words()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage refused = insertOwn("Refused here", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        wire.refuses = "Refused here";
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Collections.singletonList("refused Refused here"), wire.events);
+
+        TrifaToxService.orma.updateGroupMessage().idEq(refused.id).text("Peace be upon you").execute();
+        wire.events.clear();
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Collections.singletonList("Peace be upon you"), wire.events);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(refused.id).message_id_tox);
     }
 
     // ---- values ----

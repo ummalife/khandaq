@@ -519,6 +519,8 @@
 		KQT50LTV0000000000000001 /* LongTextVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50LTV0000000000000002 /* LongTextVectorsTests.swift */; };
 		KQT50LTS0000000000000001 /* LongTextSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50LTS0000000000000002 /* LongTextSendTests.swift */; };
 		KQT50LTC0000000000000001 /* LongTextCutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50LTC0000000000000002 /* LongTextCutTests.swift */; };
+		KQT50GTW0000000000000001 /* GroupTextWholesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */; };
+		KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
 		KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */; };
@@ -768,6 +770,7 @@
 		D5C0CA11A157000000000C03 /* VoiceRecordingWave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000C02 /* VoiceRecordingWave.swift */; };
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
+		KQT50GWA0000000000000001 /* GroupWholeSend.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWA0000000000000002 /* GroupWholeSend.swift */; };
 		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
 		KQVBC63668288DDB4AB00000 /* ProfileBackupAutoDelete.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */; };
 		KQVEF96A5626181962B00000 /* AutoDeleteChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */; };
@@ -1501,6 +1504,8 @@
 		KQT50LTV0000000000000002 /* LongTextVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongTextVectorsTests.swift; sourceTree = "<group>"; };
 		KQT50LTS0000000000000002 /* LongTextSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongTextSendTests.swift; sourceTree = "<group>"; };
 		KQT50LTC0000000000000002 /* LongTextCutTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongTextCutTests.swift; sourceTree = "<group>"; };
+		KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupTextWholesTests.swift; sourceTree = "<group>"; };
+		KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSendTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
 		KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchCloseRowsTests.swift; sourceTree = "<group>"; };
@@ -1753,6 +1758,7 @@
 		D5C0CA11A157000000000C02 /* VoiceRecordingWave.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceRecordingWave.swift; sourceTree = "<group>"; };
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
+		KQT50GWA0000000000000002 /* GroupWholeSend.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSend.swift; sourceTree = "<group>"; };
 		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
 		KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileBackupAutoDelete.swift; sourceTree = "<group>"; };
 		KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteChoices.swift; sourceTree = "<group>"; };
@@ -1966,6 +1972,8 @@
 				KQT50LTV0000000000000002 /* LongTextVectorsTests.swift */,
 				KQT50LTS0000000000000002 /* LongTextSendTests.swift */,
 				KQT50LTC0000000000000002 /* LongTextCutTests.swift */,
+				KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */,
+				KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */,
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
 				KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */,
@@ -2503,6 +2511,7 @@
 				KHLARGEFILERULES00A1B202 /* LargeFileRules.swift */,
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
+				KQT50GWA0000000000000002 /* GroupWholeSend.swift */,
 				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
 				KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */,
 				KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */,
@@ -3607,6 +3616,7 @@
 				4E3D0F9527C9751300D5A068 /* LinearProgressBar.swift in Sources */,
 				B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */,
 				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
+				KQT50GWA0000000000000001 /* GroupWholeSend.swift in Sources */,
 				KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */,
 				KQVBC63668288DDB4AB00000 /* ProfileBackupAutoDelete.swift in Sources */,
 				KQVEF96A5626181962B00000 /* AutoDeleteChoices.swift in Sources */,
@@ -4076,6 +4086,8 @@
 				KQT50LTV0000000000000001 /* LongTextVectorsTests.swift in Sources */,
 				KQT50LTS0000000000000001 /* LongTextSendTests.swift in Sources */,
 				KQT50LTC0000000000000001 /* LongTextCutTests.swift in Sources */,
+				KQT50GTW0000000000000001 /* GroupTextWholesTests.swift in Sources */,
+				KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */,
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,
 				KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */,

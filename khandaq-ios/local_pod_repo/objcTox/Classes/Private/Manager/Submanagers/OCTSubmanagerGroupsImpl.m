@@ -47,6 +47,7 @@
 #import "OCTAutoDeleteBook.h"
 #import "OCTGroupWrittenTime.h"
 #import "OCTGroupLiveSignature.h"
+#import "OCTGroupWholeMap.h"
 #import "OCTGroupFileHolderRequest.h"
 #import "OCTGroupFileHolderServe.h"
 #import "OCTGroupFileRecord.h"
@@ -346,6 +347,7 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 @synthesize largeFileNoticeWent = _largeFileNoticeWent;
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
 @synthesize groupPhotoClean = _groupPhotoClean;
+@synthesize partsOfGroupText = _partsOfGroupText;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -1957,6 +1959,43 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     if (successBlock) {
         successBlock(message);
+    }
+}
+
+/// KHANDAQ (task 50, red check of I-A2): no map and no dates yet; each part goes as a text of its own, as before.
+- (void)sendTextToChat:(OCTChat *)chat
+              messages:(NSArray<NSArray<NSString *> *> *)messages
+             writtenMs:(int64_t)writtenMs
+          successBlock:(void (^)(NSArray<OCTMessageAbstract *> *rows))successBlock
+          failureBlock:(void (^)(NSUInteger refusedAt, NSError *error))failureBlock
+{
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    NSUInteger index = 0;
+    for (NSArray<NSString *> *parts in messages) {
+        for (NSString *part in parts) {
+            __block BOOL refused = NO;
+            [self sendMessageToChat:chat
+                               text:part
+                               type:OCTToxMessageTypeNormal
+                       successBlock:^(OCTMessageAbstract *message) {
+                if (message) {
+                    [rows addObject:message];
+                }
+            }
+                       failureBlock:^(NSError *error) {
+                refused = YES;
+                if (failureBlock) {
+                    failureBlock(index, error);
+                }
+            }];
+            if (refused) {
+                return;
+            }
+            index++;
+        }
+    }
+    if (successBlock) {
+        successBlock(rows);
     }
 }
 

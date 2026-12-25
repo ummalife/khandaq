@@ -10,7 +10,9 @@ import XCTest
  be sent now"), as Android sends them (OutgoingAttachmentQueue.stageGroupBatch, GroupCaptionHold): up to ten, one after
  another in their order, one message_out, and one caption, written under the last file that went and let go once that
  file settles. GroupCaptionAfterOfferTests sends real photos through objcTox, PickedFileConfirmationTests checks the
- limit of the group's preview and picker; these drive GroupMediaBatch with steps the test answers.
+ limit of the group's preview and picker; these drive GroupMediaBatch with steps the test answers. KHANDAQ (task 50,
+ MSG-44, docs/LONG-TEXTS.md 7.1): a caption with no file that went goes as a text of ours, whole, as Android sends it,
+ also when the core refused the file on the spot; a send the person called off sends nothing.
  */
 final class GroupMediaBatchTests: XCTestCase {
     /// What the batch asked of its steps, in order.
@@ -138,8 +140,7 @@ final class GroupMediaBatchTests: XCTestCase {
         XCTAssertEqual(log.events.filter { $0.hasPrefix("hold") || $0.hasPrefix("send") }, ["send Words"])
     }
 
-    /// The person called the first video off (or the core refused the file for the group): nothing more is begun, and
-    /// no caption goes without a file.
+    /// The person called the first video off: nothing more is begun, and no caption goes without a file.
     func testAStoppedBatchBeginsNothingMoreAndSendsNoCaptionWithoutAFile() {
         let log = Log()
         let batch = makeBatch(count: 3, caption: "Gone", log: log)
@@ -166,6 +167,61 @@ final class GroupMediaBatchTests: XCTestCase {
         XCTAssertEqual(log.events.last, "release caption-1 caption-2")
     }
 
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): nothing could be prepared: the words go as a text of ours, whole, not
+    /// as the caption of a file.
+    func testWithNoFileTheCaptionGoesAsAWholeText() {
+        let log = Log()
+        let batch = makeBatch(count: 2, caption: "Words", log: log, asText: true)
+
+        batch.start()
+        answer(log, index: 0, .skipped)
+        answer(log, index: 1, .skipped)
+
+        XCTAssertEqual(log.events.filter { $0.hasPrefix("hold") || $0.hasPrefix("send") || $0.hasPrefix("text") },
+                       ["text Words"])
+    }
+
+    /// KHANDAQ (task 50): the core refused the first file on the spot: nothing more is begun, and the words still go,
+    /// as a text of ours, as Android sends them.
+    func testACaptionWhoseFileTheCoreRefusedGoesAsAText() {
+        let log = Log()
+        let batch = makeBatch(count: 3, caption: "Gone", log: log, asText: true)
+
+        batch.start()
+        answer(log, index: 0, .refused)
+
+        XCTAssertEqual(log.events, ["sound", "stage 0", "staged 0", "text Gone"])
+    }
+
+    /// KHANDAQ (task 50): the person called the send off: no caption goes, as a text neither.
+    func testACaptionOfASendCalledOffGoesNowhere() {
+        let log = Log()
+        let batch = makeBatch(count: 3, caption: "Gone", log: log, asText: true)
+
+        batch.start()
+        answer(log, index: 0, .stopped)
+
+        XCTAssertEqual(log.events, ["sound", "stage 0", "staged 0"])
+    }
+
+    /// KHANDAQ (task 50): the core refused a file after two went: nothing more is begun, and the caption stands under the
+    /// last that went.
+    func testARefusedBatchKeepsTheCaptionOfTheFilesThatWent() {
+        let log = Log()
+        let batch = makeBatch(count: 4, caption: "Kept", log: log, asText: true)
+
+        batch.start()
+        answer(log, index: 0, .staged)
+        answer(log, index: 1, .staged)
+        answer(log, index: 2, .refused)
+
+        XCTAssertFalse(log.events.contains("stage 3"))
+        XCTAssertEqual(log.events.last, "hold Kept")
+        settle(log, index: 1)
+        XCTAssertEqual(log.events.last, "release caption-1 caption-2")
+        XCTAssertFalse(log.events.contains { $0.hasPrefix("text") }, "the caption of a file went as a text")
+    }
+
     /// The reply the send answers goes with the first file that went, and with no other.
     func testTheReplyGoesWithTheFirstFileThatWent() {
         let log = Log()
@@ -183,8 +239,10 @@ final class GroupMediaBatchTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func makeBatch(count: Int, caption: String, replyHeader: String? = nil, log: Log) -> GroupMediaBatch {
-        let steps = GroupMediaBatch.Steps(stage: { index, replyHeader, staged, settled in
+    /// `asText`: the batch can send a text of ours (Steps.sendText), as the group's field gives it one.
+    private func makeBatch(count: Int, caption: String, replyHeader: String? = nil, log: Log,
+                           asText: Bool = false) -> GroupMediaBatch {
+        var steps = GroupMediaBatch.Steps(stage: { index, replyHeader, staged, settled in
             log.events.append("stage \(index)")
             log.replies[index] = replyHeader
             log.stagedAnswers[index] = staged
@@ -209,6 +267,11 @@ final class GroupMediaBatchTests: XCTestCase {
             log.sounds += 1
             log.events.append("sound")
         })
+        if asText {
+            steps.sendText = { text in
+                log.events.append("text \(text)")
+            }
+        }
         return GroupMediaBatch(count: count, caption: caption, replyHeader: replyHeader, steps: steps)
     }
 

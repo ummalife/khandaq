@@ -504,6 +504,34 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         }
     }
 
+    /// KHANDAQ (task 50, MSG-44): the parts of the messages of a text, each handed to sendMessage(to:text:...) as a text
+    /// of its own, in their order: the first one refused stops them, counted over all of them, and the parts before it
+    /// stay as they went. No map, no dates.
+    func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
+                  successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
+        var rows: [OCTMessageAbstract] = []
+        for (index, part) in messages.joined().enumerated() {
+            var refused = false
+            var refusal: Error?
+            sendMessage(to: chat, text: part, type: .normal, successBlock: { message in
+                if let message = message {
+                    rows.append(message)
+                }
+            }, failureBlock: { error in
+                refused = true
+                refusal = error
+            })
+            if refused {
+                failureBlock?(UInt(index), refusal)
+                return
+            }
+        }
+        successBlock?(rows)
+    }
+
+    /// KHANDAQ (task 50, MSG-44): the cut of a text that waited whole (objcTox asks it as it sends the queue).
+    var partsOfGroupText: ((String) -> [String])?
+
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: nil, successBlock: successBlock, failureBlock: failureBlock)
     }

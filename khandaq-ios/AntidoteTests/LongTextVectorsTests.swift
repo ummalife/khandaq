@@ -134,6 +134,158 @@ final class LongTextVectorsTests: XCTestCase {
                       "\(differ.count) of \(cases.count) cut otherwise:\n" + differ.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the numbers of a map are the client's: the id of its packet,
+    /// the parts it names, the bytes of a part and of a whole, and its length, 106 bytes and two a part.
+    func testTheNumbersOfAMapAreThoseOfTheClient() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        XCTAssertEqual(Int(kOCTGroupWholeMapPacketId), 0x6E)
+        XCTAssertEqual(try LongTextVectors.int(group["mapCountMin"]), Int(kOCTGroupWholeMapCountMin))
+        XCTAssertEqual(try LongTextVectors.int(group["mapCountMax"]), Int(kOCTGroupWholeMapCountMax))
+        XCTAssertEqual(try LongTextVectors.int(group["partBytes"]), Int(kOCTGroupWholeMapPartBytesMax))
+        XCTAssertEqual(try LongTextVectors.int(group["wholeBytesMax"]), Int(kOCTGroupWholeMapWholeBytesMax))
+        XCTAssertEqual(Int(OCTGroupWholeMap.length(count: 2)), 110)
+        XCTAssertEqual(Int(OCTGroupWholeMap.length(count: 16)), 138)
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the map a sender writes for the parts of a whole, byte for
+    /// byte the reference's: what its author signs after the group and its key (OCTGroupWholeMap.signedBytes), the
+    /// pre-image of the signature (preimage) and the packet (packet), signed with the author's seed of the reference.
+    /// Ed25519 signs the same bytes with the same seed the same way, so a packet signed here is the reference's. Every
+    /// case is written before the test says anything: a failure names every case that differs, not the first alone.
+    func testASenderWritesTheMapsOfTheReference() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        let groupId = try LongTextVectors.data(group["groupId"])
+        let members = try LongTextVectors.object(group["members"])
+        let cases = try LongTextVectors.cases("mapWrites")
+        XCTAssertEqual(cases.count, 3)
+        var differ: [String] = []
+        for c in cases {
+            let member = try LongTextVectors.object(members[try LongTextVectors.string(c["author"])])
+            let author = try LongTextVectors.data(member["key"])
+            // libsodium's secret key of Ed25519: the seed, then its public half.
+            let secret = try LongTextVectors.data(member["seed"]) + (try LongTextVectors.data(member["hsk"]))
+            var parts: [Data] = []
+            for piece in try XCTUnwrap(c["parts"] as? [[Any]], LongTextVectors.name(c)) {
+                let words = String(repeating: try LongTextVectors.string(piece.first),
+                                   count: try LongTextVectors.int(piece.last))
+                parts.append(Data(words.utf8))
+            }
+            let signed = OCTGroupWholeMap.signedBytes(of: parts)
+            let preimage = signed.flatMap {
+                OCTGroupWholeMap.preimage(groupId: groupId, authorKey: author, signedBytes: $0)
+            }
+            let signature = preimage.flatMap { OCTNgcHistSigSign($0, secret) }
+            var packet: Data?
+            if let signed = signed, let signature = signature {
+                packet = OCTGroupWholeMap.packet(signedBytes: signed, signature: signature)
+            }
+            let expected = try LongTextVectors.string(c["packet"])
+            var wrong: [String] = []
+            if preimage.map(LongTextVectors.hex) != (try LongTextVectors.string(c["preimage"])) {
+                wrong.append("pre-image \(preimage.map(LongTextVectors.hex) ?? "none")")
+            }
+            if packet.map(LongTextVectors.hex) != expected {
+                wrong.append("packet \(packet.map(LongTextVectors.hex) ?? "none")")
+            }
+            if Int(OCTGroupWholeMap.length(count: .init(parts.count))) != expected.utf8.count / 2 {
+                wrong.append("length \(OCTGroupWholeMap.length(count: .init(parts.count)))")
+            }
+            if !wrong.isEmpty {
+                differ.append("\(LongTextVectors.name(c)):\n  " + wrong.joined(separator: "\n  "))
+            }
+        }
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(cases.count) differ:\n" + differ.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.3 and 7.4 rules 1 and 2): what a receiver reads of a packet
+    /// 02 6E, as the reference reads it: one of a bad form reads as none (OCTGroupWholeMap.read), one of a good form
+    /// gives the bytes of the parts and the SHA-256 of the whole, and its signature verifies, or not, with the key
+    /// member A announced in the group (verifies). Version 1 is no map at all (isWholeMap). Every case is read before
+    /// the test says anything.
+    func testAReceiverReadsTheMapsAsTheReferenceDoes() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        let groupId = try LongTextVectors.data(group["groupId"])
+        let a = try LongTextVectors.object(try LongTextVectors.object(group["members"])["A"])
+        let author = try LongTextVectors.data(a["key"])
+        let signingKey = try LongTextVectors.data(a["hsk"])
+        let cases = try LongTextVectors.cases("mapReads")
+        XCTAssertEqual(cases.count, 15)
+        var differ: [String] = []
+        var maps = 0
+        var read = 0
+        var verified = 0
+        for c in cases {
+            let packet = try LongTextVectors.data(c["packet"])
+            let map = OCTGroupWholeMap.isWholeMap(packet)
+            let got = OCTGroupWholeMap.read(packet)
+            let verifies = got.map { OCTGroupWholeMap.verifies($0, groupId: groupId, authorKey: author,
+                                                               signingKey: signingKey) } ?? false
+            maps += map ? 1 : 0
+            read += got == nil ? 0 : 1
+            verified += verifies ? 1 : 0
+            let said = got.map {
+                "\($0.lengths.map { $0.intValue }) \(LongTextVectors.hex($0.sha)) \(verifies)"
+            } ?? "none"
+            var want = "none"
+            if let reads = c["reads"] as? [String: Any] {
+                let lengths = try XCTUnwrap(reads["lengths"] as? [Int], LongTextVectors.name(c))
+                let sha = try LongTextVectors.string(reads["sha"])
+                want = "\(lengths) \(sha) \(try LongTextVectors.bool(c["verifies"]))"
+            }
+            if said != want || map == (c["why"] as? String == "version 1") {
+                differ.append("\(LongTextVectors.name(c)): \(said)\(map ? "" : " (no map)"), the reference \(want)")
+            }
+        }
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(cases.count) differ:\n" + differ.joined(separator: "\n"))
+        XCTAssertEqual(maps, 14, "all but version 1")
+        XCTAssertEqual(read, 4, "a map, a signature that does not verify, another member's, the most bytes")
+        XCTAssertEqual(verified, 1, "the map alone")
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what opens a text of ours to a group before its words is its
+    /// head (AirTextLimit.groupHead): the header of a reply and the block of the members it mentions, else the header
+    /// lines of a forward; and a text that waited whole goes in the parts of one message the reference cuts
+    /// (groupParts(ofWaiting:)), that head whole in the first. It fails once, with every case it differs on.
+    func testATextThatWaitedGoesInThePartsTheReferenceCuts() throws {
+        let cases = try LongTextVectors.cases("groupTexts")
+        XCTAssertEqual(cases.count, 23)
+        var differ: [String] = []
+        var waited = 0
+        for c in cases where c["topic"] == nil {
+            let head = c["head"] as? String ?? ""
+            let text = head + (try LongTextVectors.textOf(c))
+            if AirTextLimit.groupHead(of: text) != head.utf16.count {
+                differ.append("\(LongTextVectors.name(c)): a head of \(AirTextLimit.groupHead(of: text)) units, the "
+                              + "reference \(head.utf16.count)")
+            }
+            let messages = try XCTUnwrap(c["messages"] as? [[String: Any]], LongTextVectors.name(c))
+            guard messages.count == 1 else {
+                // A text that waits whole is one message: each message of a text waits as its own.
+                continue
+            }
+            waited += 1
+            var at = 0
+            var got: [[Int]] = []
+            for part in AirTextLimit.groupParts(ofWaiting: text) {
+                let bytes = part.utf8.count
+                got.append([at, at + bytes])
+                at += bytes
+            }
+            let expected = try XCTUnwrap(messages.first?["parts"] as? [[Int]], LongTextVectors.name(c))
+            if got != expected || at != text.utf8.count {
+                differ.append("\(LongTextVectors.name(c)): \(got), the reference \(expected)")
+            }
+        }
+        let header = "\u{21AA} Forwarded from Amina\n"
+        let forward = header + String(repeating: "word ", count: 300)
+        if AirTextLimit.groupHead(of: forward) != header.utf16.count {
+            differ.append("a forward: a head of \(AirTextLimit.groupHead(of: forward)) units, its header lines "
+                          + "\(header.utf16.count)")
+        }
+        XCTAssertEqual(waited, 19)
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) differ:\n" + differ.joined(separator: "\n"))
+    }
+
     func testEveryMessageGoesAsTheReferenceSays() throws {
         let cases = try LongTextVectors.cases("goes")
         XCTAssertEqual(cases.count, 12)

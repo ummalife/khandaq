@@ -173,6 +173,43 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
              successBlock:(void (^)(OCTMessageAbstract *message))successBlock
              failureBlock:(void (^)(NSError *error))failureBlock;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours with no file to the group. `messages` are its
+ * messages in their order (section 2), each its parts in their order as 7.2 cuts them (AirTextLimit.groupMessages),
+ * a part of at most kOCTToxGroupMaxMessageLength bytes. Message m is dated writtenMs + 16m and its part k
+ * writtenMs + 16m + k, in ms since 1970 (the dates of 7.1; the app keeps the floor of each group, GroupWholeSend). A
+ * message of one part goes as a text of its own. One of more goes as its map (OCTGroupWholeMap, 02 6E), signed with our
+ * history-signing key of the group, right before toxcore takes its first part, then its other parts, in one block of
+ * the tox queue: no other text of ours goes between the map and its last part. With no signing key, or parts no map
+ * names, no map goes, and the parts go as messages of their own. Each part that went is a row of its own with the id
+ * toxcore gave it; the 02 69, 02 51 and 02 68 of the parts of a message go after its last part, in their order. Each
+ * message that went wakes the members away once, with its first part.
+ *
+ * What waits for the group, as -sendMessageToChat:text:... has a text wait: when the first part of a message waits, the
+ * message waits whole, one row of all its words dated as the message, which wakes the members away with its first part
+ * and goes from the queue cut as it is then, as its map and its parts; when a part after the first waits, the parts
+ * from it on wait, each a row of its own dated as it would have gone, and go from the queue before any text of ours
+ * written after them, with no map and no wake. Each message after one that waits waits whole, and wakes nobody.
+ * successBlock: the rows of the text, those that went and those that wait, in their order. failureBlock: the first
+ * part that did not go, counted over all the parts of the text, and toxcore's error: the parts before it went and stay
+ * messages of their own, and nothing of the text from it on is kept. A part longer than one message of the group is
+ * refused before anything goes, at 0.
+ */
+- (void)sendTextToChat:(nonnull OCTChat *)chat
+              messages:(nonnull NSArray<NSArray<NSString *> *> *)messages
+             writtenMs:(int64_t)writtenMs
+          successBlock:(nullable void (^)(NSArray<OCTMessageAbstract *> *_Nonnull rows))successBlock
+          failureBlock:(nullable void (^)(NSUInteger refusedAt, NSError *_Nullable error))failureBlock
+    NS_SWIFT_NAME(sendText(to:messages:writtenMs:successBlock:failureBlock:));
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited for the group whole, in the parts it
+ * goes as now, as the app cuts a message of a text to a group (AirTextLimit.groupParts(ofWaiting:)). Asked on the main
+ * thread, where the queue of a group is sent. nil, or parts that are not the text, each of at most one message of the
+ * group and 16 at the most: the text is cut after the last whole character that fits.
+ */
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
+
 - (void)sendFileAtPath:(NSString *)filePath
                 toChat:(OCTChat *)chat
           moveToUploads:(BOOL)moveToUploads

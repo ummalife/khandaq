@@ -794,6 +794,16 @@ enum AirTextLimit {
         return groupMessages(of: composed, headUnits: head, room: room).flatMap { $0.parts }
     }
 
+    /// KHANDAQ (task 50, red check of I-A2): no head of a text of ours to a group yet.
+    static func groupHead(of text: String) -> Int {
+        return 0
+    }
+
+    /// KHANDAQ (task 50, red check of I-A2): no cut of a text that waited yet; it goes whole.
+    static func groupParts(ofWaiting text: String) -> [String] {
+        return text.isEmpty ? [] : [text]
+    }
+
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): where each part of one message of a group lies in it, in UTF-16 code
     /// units. The message is one part while it holds at most `room` bytes. Else a part that starts at the byte a ends
     /// at the last place q between two code points with a + groupPartFloor < q <= a + room, past the head in the first

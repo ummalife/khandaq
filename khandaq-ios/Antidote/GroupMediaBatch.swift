@@ -23,6 +23,8 @@ final class GroupMediaBatch {
         case skipped
         /// Neither this item nor the rest go: the person called it off, or the core refused the file on the spot.
         case stopped
+        /// KHANDAQ (task 50, red check of I-A2): as stopped.
+        case refused
     }
 
     struct Steps {
@@ -40,6 +42,8 @@ final class GroupMediaBatch {
         /// Sends the caption now, as a caption of the file before it.
         let sendCaption: (_ caption: String) -> Void
         let playSent: () -> Void
+        /// KHANDAQ (task 50, red check of I-A2): not asked yet.
+        var sendText: ((_ text: String) -> Void)? = nil
     }
 
     private enum CaptionState {
@@ -109,7 +113,7 @@ final class GroupMediaBatch {
             lastStaged = index
         case .skipped:
             break
-        case .stopped:
+        case .stopped, .refused:
             stopped = true
         }
         stageNext()

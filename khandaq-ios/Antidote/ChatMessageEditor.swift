@@ -195,6 +195,11 @@ final class ChatMessageEditor {
         return session?.draft
     }
 
+    /// KHANDAQ (task 50, red check of I-A2): never yet.
+    var changesInPlace: Bool {
+        return false
+    }
+
     private weak var inputView: ChatInputView?
     private weak var replyController: ChatReplyController?
     private let theme: Theme

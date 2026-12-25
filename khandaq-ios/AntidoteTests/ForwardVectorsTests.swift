@@ -438,6 +438,36 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertEqual(bed.chats.sent.count, 1, "nothing to forward went")
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a forward to a group is a text of ours as any other: one
+    /// hand-over of its messages of section 2, the header in the first and counted in none, each in the parts 7.2 cuts;
+    /// the next is dated after the messages of the one before it.
+    func testAForwardToAGroupGoesInOneHandOverOfItsMessages() throws {
+        let bed = try ForwardingBed(test: self)
+        let amina = try bed.friend(name: "Amina", alias: "", key: String(repeating: "A1", count: 32))
+        let words = String(repeating: "word ", count: 999) + "word"
+        let row = try bed.text(words, in: try bed.chat(with: amina), from: amina)
+        let lessons = try bed.group(named: "Lessons")
+
+        XCTAssertTrue(MessageForwarder.forward(row, to: lessons, manager: bed.manager))
+        XCTAssertTrue(MessageForwarder.forward(row, to: lessons, manager: bed.manager))
+
+        let header = "\u{21AA} Forwarded from Amina\n"
+        let text = header + words
+        let units = text as NSString
+        let messages = AirTextLimit.groupMessages(of: text, headUnits: header.utf16.count,
+                                                  room: AirGroupComposeLimit.bytes).map {
+            $0.parts.map { units.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+        }
+        XCTAssertEqual(messages.count, 2)
+        XCTAssertEqual(bed.groups.texts.map { $0.messages }, [messages, messages],
+                       "the forward did not go to the group whole")
+        let parts = messages.flatMap { $0 }
+        XCTAssertEqual(bed.groups.sent, parts + parts)
+        let dates = bed.groups.texts.map { $0.writtenMs }
+        XCTAssertGreaterThanOrEqual(dates.last ?? 0, (dates.first ?? 0) + 32,
+                                    "the second forward was dated among the messages of the first")
+    }
+
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): a forward into Saved Messages keeps its order: a file,
     /// copied off the main thread, before the text forwarded after it; nothing is written as it is handed over.
     func testAForwardIntoSavedMessagesKeepsItsOrderWithItsFiles() throws {
@@ -1413,6 +1443,16 @@ private final class RecordingChats: OCTSubmanagerChatsMock {
 /// The core of a group: what it is handed, text by text. It attributes no relayed row to its author.
 private final class RecordingGroups: OCTSubmanagerGroupsMock {
     private(set) var sent: [String] = []
+    /// KHANDAQ (task 50, MSG-44): each text handed over whole, its messages and the time it was written; the mock hands
+    /// its parts on as texts of their own (`sent`).
+    private(set) var texts: [(messages: [[String]], writtenMs: Int64)] = []
+
+    override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
+                           successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
+        texts.append((messages: messages, writtenMs: writtenMs))
+        super.sendText(to: chat, messages: messages, writtenMs: writtenMs, successBlock: successBlock,
+                       failureBlock: failureBlock)
+    }
 
     override func sendMessage(to chat: OCTChat!,
                               text: String!,

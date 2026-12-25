@@ -1730,3 +1730,9 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @property (nonatomic, copy, nullable) NSTimeInterval (^newestHistoryRowBlock)(uint32_t groupNumber);
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^onlineMemberKeysBlock)(uint32_t groupNumber);
 @end
+
+// 25.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the map of a whole (OCTGroupWholeMap.h), which
+// LongTextVectorsTests holds against the reference and GroupTextWholesTests reads off the wire, and the signature of a
+// pre-image by a key of the reference (OCTNgcHistSig.h, Foundation only). objcTox is unchanged by these declarations.
+#import <objcTox/OCTGroupWholeMap.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcHistSig.h"

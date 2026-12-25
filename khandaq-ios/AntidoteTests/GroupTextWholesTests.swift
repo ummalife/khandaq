@@ -293,6 +293,53 @@ final class GroupTextWholesTests: XCTestCase {
         }
     }
 
+    /// A first part toxcore did not take for the moment is tried again after a reconnect, and its map goes again, right
+    /// before it, in the block of the tox queue its parts go in: nothing of ours goes between a map and its parts
+    /// (7.1). The map of the try toxcore refused stays with no part, which a receiver passes over (7.4).
+    func testAFirstPartTriedAgainGoesRightAfterAMapInItsBlock() throws {
+        let world = try start()
+        world.tox.refuseOnce("Peace be ", with: .failSend)
+        let sent = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+
+        XCTAssertNil(sent.refusedAt, "the text was refused")
+        let wire = world.tox.wire
+        let first = try XCTUnwrap(wire.firstIndex(of: "text Peace be "), "the first part never went: \(wire)")
+        XCTAssertEqual(Array(wire[..<first]), ["02 6E", "02 6E"], "the part tried again went with no map of its own")
+        XCTAssertEqual(Array(wire[first ..< min(wire.count, first + 3)]),
+                       ["text Peace be ", "text upon you ", "text all"])
+        XCTAssertTrue(world.tox.blocks.contains { $0.lowerBound <= first - 1 && first + 3 <= $0.upperBound },
+                      "the map at \(first - 1) and its parts went in more than one block: \(world.tox.blocks)")
+    }
+
+    // MARK: - A caption
+
+    /// A caption is never a whole (7.1). One of ours that waits for its group takes no change in place longer than one
+    /// message of the group, and one that waits so long all the same goes as one message, never after a map.
+    func testACaptionThatWaitsIsNeverAWhole() throws {
+        let world = try start(memberThere: false)
+        let api = world.api
+        let held = try XCTUnwrap(api.addHeldGroupCaption(withParts: ["Our trip"], to: world.bed.chat),
+                                 "the caption was not written")
+        api.releaseHeldGroupMessages(withIdentifiers: held, in: world.bed.chat)
+        let caption = try textRow("Our trip", in: world.bed)
+        XCTAssertTrue(caption.isCaption, "the caption's row is not marked so")
+        XCTAssertTrue(caption.groupPendingSend, "the caption does not wait for the group")
+
+        let one = String(repeating: "a", count: Int(kOCTToxGroupMaxMessageLength))
+        XCTAssertFalse(api.changeQueuedGroupMessage(caption, toText: one + "a"), "a caption took the words of a whole")
+        XCTAssertEqual(caption.messageText?.text, "Our trip")
+        XCTAssertTrue(api.changeQueuedGroupMessage(caption, toText: one), "a caption of one message was not changed")
+
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        caption.messageText?.text = String(repeating: "b", count: 2_000)
+        try realm.commitWriteTransaction()
+        world.tox.memberThere = true
+        _ = world.groups.flushPendingGroupMessages(for: world.bed.chat)
+        XCTAssertFalse(world.tox.wire.contains("02 6E"), "a caption went as a whole: \(world.tox.wire)")
+        XCTAssertFalse(world.tox.wire.contains { $0.hasPrefix("text b") }, "a part of a caption went")
+    }
+
     // MARK: - Helpers
 
     private struct World {
@@ -446,6 +493,7 @@ private final class WholeTox: NSObject {
     private var signed: [Data] = []
     private var written: [Data] = []
     private var refusals: [String: Int] = [:]
+    private var refusedOnce: [String: Int] = [:]
     private var lastId: UInt32 = 0x0E6E_0000
     private var spans: [Range<Int>] = []
 
@@ -531,6 +579,11 @@ private final class WholeTox: NSObject {
         _ = locked { refusals.removeValue(forKey: words) }
     }
 
+    /// A text of these words is refused with `code` once, and taken when it is tried again.
+    func refuseOnce(_ words: String, with code: OCTToxErrorGroupSendMessage) {
+        locked { refusedOnce[words] = code.rawValue }
+    }
+
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
@@ -561,7 +614,7 @@ private final class WholeTox: NSObject {
                           messageId: UnsafeMutablePointer<UInt32>?,
                           error: NSErrorPointer) -> Bool {
         let refusal = locked { () -> Int? in
-            if let code = refusals[message] {
+            if let code = refusals[message] ?? refusedOnce.removeValue(forKey: message) {
                 return code
             }
             let tooLong = message.utf8.count > Int(kOCTToxGroupMaxMessageLength)

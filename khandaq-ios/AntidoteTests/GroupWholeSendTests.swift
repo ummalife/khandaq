@@ -11,8 +11,8 @@ import XCTest
  dates message m t + 16m ms and its part k k ms after. The time is the device's, but never before the floor the text
  before it left in the same group: 16 ms past each of its messages, so that what was written later never comes before
  it. The floor is the group's, by its chat id in any case. A part refused after the first says that the text was taken
- and then where it was refused. A location goes to a group the same way, and so does a caption of the field whose file
- the core refused on the spot.
+ and then where it was refused. A location goes to a group the same way, and so do a shared text and a caption of the
+ field whose file was refused for its size; one whose file the group refused on the spot goes nowhere.
  */
 final class GroupWholeSendTests: XCTestCase {
     private var directories: [URL] = []
@@ -130,22 +130,19 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(groups.sentTexts, [], "the location went past the hand-over of a text")
     }
 
-    /// A caption of the field whose photo the core refused on the spot is a text of ours with no file: it goes whole,
-    /// in one hand-over of its messages, and not as the caption of a file (7.1).
+    /// A caption of the field whose photo the core refused on the spot for its size, the file's own cause, is a text of
+    /// ours with no file: it goes whole, in one hand-over of its messages, and not as the caption of a file (7.1).
     func testACaptionOfTheFieldWhosePhotoWasRefusedGoesInOneHandOver() throws {
         let t = Self.someTime()
         GroupWholeSend.clock = { t }
         let groups = WholeRecorder()
         groups.refusesFiles = true
+        groups.fileRefusal = NSError(domain: "OCTNgcGroupFileTransferErrorDomain", code: 1, userInfo: nil)
         let chat = try Self.group()
         let manager = try inputManager(of: chat, over: groups)
         let caption = String(repeating: "word ", count: 299) + "word"
-        let photo = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
-            UIColor.gray.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        }
 
-        manager.sendConfirmedPreviewItems([.image(photo, fileName: nil)], caption: caption)
+        manager.sendConfirmedPreviewItems([.image(Self.photo(), fileName: nil)], caption: caption)
         let deadline = Date().addingTimeInterval(10)
         while groups.texts.isEmpty, groups.sentTexts.isEmpty, Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
@@ -162,7 +159,57 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(groups.sentTexts, [], "the caption went as the caption of a file")
     }
 
+    /// A caption of the field whose photo the group refused on the spot (we may not send there) goes nowhere: as a text
+    /// it would meet the same refusal and say it a second time. The one alert of the file says why.
+    func testACaptionOfTheFieldWhosePhotoTheGroupRefusedGoesNowhereAsAText() throws {
+        let groups = WholeRecorder()
+        groups.refusesFiles = true
+        groups.fileRefusal = NSError(domain: "OCTSubmanagerGroupsErrorDomain", code: 1, userInfo: nil)
+        let chat = try Self.group()
+        let manager = try inputManager(of: chat, over: groups)
+
+        manager.sendConfirmedPreviewItems([.image(Self.photo(), fileName: nil)], caption: "Our trip")
+        let deadline = Date().addingTimeInterval(10)
+        while groups.filesHanded == 0, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+
+        XCTAssertEqual(groups.filesHanded, 1, "the photo was not handed to the core")
+        XCTAssertEqual(groups.texts.count, 0, "the caption went as a text the group refuses")
+        XCTAssertEqual(groups.sentTexts, [], "the caption went as the caption of a file")
+    }
+
+    /// A text shared to a group from another app is a text of ours with no file: it goes whole, in one hand-over of
+    /// its messages, dated as any text, never in parts of its own (7.1).
+    func testASharedTextGoesToTheGroupInOneHandOver() throws {
+        let t = Self.someTime()
+        GroupWholeSend.clock = { t }
+        let groups = WholeRecorder()
+        let chat = try Self.group()
+        let text = String(repeating: "word ", count: 999) + "word"
+
+        ActiveSessionCoordinator.sendSharedText(text, toGroup: chat, groups: groups)
+
+        let units = text as NSString
+        let expected = AirTextLimit.groupMessages(of: text, headUnits: 0, room: AirGroupComposeLimit.bytes).map {
+            $0.parts.map { units.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+        }
+        XCTAssertEqual(expected.map { $0.count }, [3, 1])
+        XCTAssertEqual(groups.texts.map { $0.messages }, [expected], "the shared text did not go in one hand-over")
+        XCTAssertEqual(groups.texts.map { $0.writtenMs }, [t])
+        XCTAssertEqual(groups.sentTexts, [], "a part of the shared text went as a text of its own")
+    }
+
     // MARK: - Helpers
+
+    /// A photo of 8 by 8 points, all grey.
+    private static func photo() -> UIImage {
+        return UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+    }
 
     /// A time well ahead of now, the test's own: the floors other tests left are behind it.
     private static func someTime() -> Int64 {
@@ -208,13 +255,15 @@ final class GroupWholeSendTests: XCTestCase {
 
 /// The groups of the mock profile with what they were handed: each text, its messages and the time it was written,
 /// and any text handed over by itself. `refusing`: the part objcTox refuses, counted over all of the text's parts.
-/// `refusesFiles`: the core refuses each file on the spot; `filesHanded` counts the files handed to it.
+/// `refusesFiles`: the core refuses each file on the spot, with `fileRefusal`; `filesHanded` counts the files handed to
+/// it.
 private final class WholeRecorder: OCTSubmanagerGroupsMock {
     private(set) var texts: [(messages: [[String]], writtenMs: Int64)] = []
     private(set) var sentTexts: [String] = []
     private(set) var filesHanded = 0
     var refusing: UInt?
     var refusesFiles = false
+    var fileRefusal: NSError?
 
     override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
                            successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
@@ -238,7 +287,7 @@ private final class WholeRecorder: OCTSubmanagerGroupsMock {
                            successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         filesHanded += 1
         if refusesFiles {
-            failureBlock?(nil)
+            failureBlock?(fileRefusal)
             return
         }
         super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader,

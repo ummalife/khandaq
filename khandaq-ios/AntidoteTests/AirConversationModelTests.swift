@@ -5705,6 +5705,33 @@ final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .over(1)))
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a caption that waits for the group is never a whole: its
+    /// edit counts its bytes against the room of one message, 1334 with its markup, as its Save does, not the
+    /// characters of its words.
+    func testTheCounterOfAnEditOfACaptionThatWaitsCountsItsBytes() throws {
+        let (chat, realmManager) = try group()
+        let message = try store("Our trip", at: lastRead - 10, in: chat, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.groupPendingSend = true
+        try realm.commitWriteTransaction()
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+        screen.messageEditor.begin(message, parts: GroupMentionHelper.editableParts("Our trip"), isSaved: false,
+                                   isCaption: true)
+        XCTAssertTrue(screen.messageEditor.changesInPlace, "the caption that waits is not changed where it waits")
+
+        field.text = String(repeating: "a", count: AirComposeLimit.bytes)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
+        field.text = String(repeating: "a", count: AirComposeLimit.bytes + 1)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: -1))
+        field.text = String(repeating: "a", count: AirTextLimit.units)
+        XCTAssertEqual(hint.spokenCounter,
+                       AirComposeLimit.counterText(remaining: AirComposeLimit.bytes - AirTextLimit.units),
+                       "the edit of a caption counts the characters of a new text")
+    }
+
     // MARK: - Helpers
 
     /// The group's screen over groups that keep what they are handed, and its field.

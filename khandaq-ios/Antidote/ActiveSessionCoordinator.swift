@@ -1482,6 +1482,10 @@ extension ActiveSessionCoordinator {
         }
         iPhone.chatsCoordinator.activeChatController()?.startAudioCallWhenShown()
     }
+
+    /// KHANDAQ (task 50, MSG-44, red check): not yet: a text shared to a group still goes from sendSharePayload.
+    static func sendSharedText(_ text: String, toGroup chat: OCTChat, groups: OCTSubmanagerGroups) {
+    }
 }
 
 /// The contacts New call opens (pickPersonToCall).

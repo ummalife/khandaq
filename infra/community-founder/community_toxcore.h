@@ -32,6 +32,10 @@
 
 _Static_assert(MOD_LIST_ENTRY_SIZE == KEY_SIZE && ENC_PUBLIC_KEY_SIZE == KEY_SIZE,
                "a moderator's signature key and a member's key are 32 bytes, as moderators.txt holds them");
+/* The founder is built only with a toxcore that takes a group peer only with the encryption key of its signature
+ * key (gc sig key): that change adds this field to GC_Chat, and with another toxcore the build stops here. */
+_Static_assert(sizeof(((const GC_Chat *)NULL)->sig_key_mismatches) == sizeof(uint32_t),
+               "toxcore without the gc sig key change: the founder is built only with it");
 
 /* toxcore's list of moderators made into keys holds at most this many: toxcore puts no more on it, and cuts a save
  * that has more (group_pack). Lines of the log about the peers that toxcore gives as moderators while the list does

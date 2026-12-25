@@ -304,7 +304,8 @@ log of the copy said only that no file of its name was there.
 
 - **Android, one person or group.** The share screen opens the files before it sends them, off the main thread, all
   at once, each within 30 s, and says "Preparing the file" meanwhile. The copy for sending reads the file opened for
-  it, with the name and the size its provider gave then (`SharedSources`). At most 40 files are held open at once in
+  it, with the name and the size its provider gave then (`SharedSources`); the paths that send it take that name
+  before they ask the provider, which refuses once the right has ended. At most 40 files are held open at once in
   the app: a phone before Android 10 gives a process 1024 descriptors, and its sockets and its database take a part of
   them. A share of more than 40 files to one chat is copied into the app while the screen stays, as a share to several
   chats is. A file held is closed when no copy of its share began for 30 minutes (the copies go one after another,

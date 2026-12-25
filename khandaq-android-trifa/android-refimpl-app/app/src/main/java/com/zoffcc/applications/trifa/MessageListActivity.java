@@ -2872,50 +2872,7 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 return -1L;
             }
 
-            String fileName = null;
-
-            try
-            {
-                DocumentFile documentFile = DocumentFile.fromSingleUri(c, data.getData());
-                if (documentFile != null)
-                {
-                    fileName = documentFile.getName();
-                }
-
-                ContentResolver cr = c.getApplicationContext().getContentResolver();
-                Cursor metaCursor = cr.query(data.getData(), null, null, null, null);
-                if (metaCursor != null)
-                {
-                    try
-                    {
-                        if (metaCursor.moveToFirst())
-                        {
-                            int j;
-                            for (j = 0; j < metaCursor.getColumnNames().length; j++)
-                            {
-                                if (metaCursor.getColumnName(j).equals(DocumentsContract.Document.COLUMN_DISPLAY_NAME))
-                                {
-                                    if (metaCursor.getString(j) != null)
-                                    {
-                                        if (metaCursor.getString(j).length() > 0)
-                                        {
-                                            fileName = metaCursor.getString(j);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        metaCursor.close();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
+            final String fileName = HelperFiletransfer.provider_display_name(c, data.getData());
 
             final String fileName_ = HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName);
             if (fileName_ == null)
@@ -2983,59 +2940,7 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
 
         try
         {
-            String fileName = null;
-
-            try
-            {
-                DocumentFile documentFile = DocumentFile.fromSingleUri(c, data.getData());
-
-                fileName = documentFile.getName();
-                // HelperGeneric.logI(TAG, "file_attach_for_send:documentFile:fileName=" + fileName);
-                // HelperGeneric.logI(TAG, "file_attach_for_send:documentFile:fileLength=" + documentFile.length());
-
-                ContentResolver cr = c.getApplicationContext().getContentResolver();
-                Cursor metaCursor = cr.query(data.getData(), null, null, null, null);
-                if (metaCursor != null)
-                {
-                    try
-                    {
-                        if (metaCursor.moveToFirst())
-                        {
-                            String file_path = metaCursor.getString(0);
-                            // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:fp=" + file_path);
-                            // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:column names=" +
-                            //            metaCursor.getColumnNames().length);
-                            int j;
-                            for (j = 0; j < metaCursor.getColumnNames().length; j++)
-                            {
-                                // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:column name=" +
-                                //           metaCursor.getColumnName(j));
-                                // HelperGeneric.logI(TAG,
-                                //       "file_attach_for_send:metaCursor_path:column data=" + metaCursor.getString(j));
-                                if (metaCursor.getColumnName(j).equals(DocumentsContract.Document.COLUMN_DISPLAY_NAME))
-                                {
-                                    if (metaCursor.getString(j) != null)
-                                    {
-                                        if (metaCursor.getString(j).length() > 0)
-                                        {
-                                            fileName = metaCursor.getString(j);
-                                            // HelperGeneric.logI(TAG, "file_attach_for_send:filename new=" + fileName);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        metaCursor.close();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
+            final String fileName = HelperFiletransfer.provider_display_name(c, data.getData());
 
             // KHANDAQ (owner task 4): an album's item goes with its distinct name and its tagged id (MediaAlbumSend).
             final String fileName_ = MediaAlbumSend.nameFor(
@@ -3694,8 +3599,6 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             else
             {
                 DocumentFile documentFile = DocumentFile.fromSingleUri(c, uri);
-                String fileName = documentFile.getName();
-                // HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:fileName=" + fileName);
                 // HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:fileLength=" + documentFile.length());
                 file_size = documentFile.length();
             }

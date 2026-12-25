@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -29,6 +30,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.os.Handler;
@@ -4005,6 +4007,53 @@ public class HelperFiletransfer
             return name;
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md section 7.1): the name the paths that send a file give the file of
+     * {@code uri} before resolve_attachment_display_name. A file a share held goes by the name its provider gave
+     * while the share could read it: asked again once that right has ended, the provider refuses, and its refusal went
+     * to the log for each file. Any other file is named as its provider says: its document's name, then its display
+     * name column where that has one; null where it says none or refuses.
+     */
+    @Nullable
+    static String provider_display_name(final Context context, final Uri uri)
+    {
+        final String held = SharedSources.nameOf(uri);
+        if ((held != null) && (!held.isEmpty()))
+        {
+            return held;
+        }
+        String name = null;
+        try
+        {
+            final DocumentFile documentFile = DocumentFile.fromSingleUri(context, uri);
+            if (documentFile != null)
+            {
+                name = documentFile.getName();
+            }
+            final ContentResolver resolver = context.getApplicationContext().getContentResolver();
+            try (Cursor cursor = resolver.query(uri, null, null, null, null))
+            {
+                if ((cursor != null) && cursor.moveToFirst())
+                {
+                    final int index = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+                    if (index >= 0)
+                    {
+                        final String shown = cursor.getString(index);
+                        if ((shown != null) && (shown.length() > 0))
+                        {
+                            name = shown;
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        return name;
     }
 
     static String resolve_attachment_display_name(final Context context, final Uri uri, final String preferredName)

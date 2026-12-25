@@ -643,6 +643,18 @@ public class AppLockHelper
     }
 
     /**
+     * KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1, 13.2): Log out on You, the one way out of a
+     * profile after which this process goes on (every other one ends it). The lock counts the process as ended: the
+     * sign-in page comes as before, and the profile opened from it asks for the PIN first, whatever the interval; its
+     * password typed there stands for the PIN (markProcessUnlocked), as at a start of the app. Without a lock with its
+     * PIN the next screen settles it, as in a new process. Before, the profile opened at Log in without the PIN.
+     */
+    static void loggedOut()
+    {
+        process_unlocked = false;
+    }
+
+    /**
      * True while an unlock gate is up or still owed — callers must not reveal chat content yet.
      * Two cases: we raised the PIN screen and it has not been satisfied, or this process has never
      * been unlocked at all. The never-unlocked case deliberately re-checks the prefs so a profile

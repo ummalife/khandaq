@@ -1755,6 +1755,9 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
     {
         final android.app.Activity act = getActivity();
         MainActivity.manually_log_out();
+        // KHANDAQ (Password and PIN, 26.12.2026): the lock counts this process as ended, as every other way out ends
+        // it: the profile opened again from the sign-in page asks for the PIN, unless its password is typed there.
+        AppLockHelper.loggedOut();
 
         // KHANDAQ (session persistence): logout must STICK across an app close. The foreground
         // service keeps the process (and the mounted VFS) alive, so without a persisted flag the

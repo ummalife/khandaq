@@ -268,6 +268,28 @@ final class NotifyLevelTests: XCTestCase {
         XCTAssertNil(nameless.icon)
     }
 
+    /// SEC-05, I2: a local notification says its title and its words after a colon, in either space, and its title
+    /// alone when it has no words, as a request at No text: never the title, a colon and nothing.
+    func testALocalNotificationWithoutWordsSaysItsTitleAlone() throws {
+        let notifications = try coordinator()
+        let request = OCTFriendRequest()
+        request.publicKey = String(repeating: "C", count: 64)
+        request.message = "Hello, this is Bilal"
+        let title = String(localized: "notification_incoming_contact_request")
+
+        keep(level: .noText)
+        let bare = notifications.shownObject(request: request)
+        XCTAssertEqual(NotificationCoordinator.localNotificationBody(title: bare.title, body: bare.body), title)
+
+        keep(level: .noSender)
+        let worded = notifications.shownObject(request: request)
+        XCTAssertEqual(NotificationCoordinator.localNotificationBody(title: worded.title, body: worded.body),
+                       title + ": Hello, this is Bilal")
+
+        XCTAssertEqual(NotificationCoordinator.localNotificationBody(title: "Isa", body: "See you at six"),
+                       "Isa: See you at six")
+    }
+
     /// A call's notification says "Incoming call" at every level but Off: under who calls, with their picture, at No
     /// text and Normal, and under "Khandaq" without one at No sender name. At Off there is none.
     func testACallsNotificationSaysIncomingCallAtEveryLevelButOff() throws {

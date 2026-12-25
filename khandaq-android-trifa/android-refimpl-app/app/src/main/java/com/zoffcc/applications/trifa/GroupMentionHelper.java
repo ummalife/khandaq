@@ -326,6 +326,30 @@ final class GroupMentionHelper
         return false;
     }
 
+    /**
+     * KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): whether a block lists a key this profile
+     * had in the group before {@code selfKey}, the one it has now (OwnGroupKeys). Such a key names us by itself, as the
+     * chat list counts it (GRP-15, docs/DESIGN-chatlist-badges.md 2.2): no member has it now, so no handle can be
+     * derived for it (docs/NAMES.md §4, which the key we have now still goes by). Without a key now, none does.
+     */
+    static boolean listsPreviousOwnKey(@Nullable final List<MentionEntry> entries,
+                                       @Nullable final String groupIdentifier, @Nullable final String selfKey)
+    {
+        if (entries == null || entries.isEmpty() || TextUtils.isEmpty(groupIdentifier) || TextUtils.isEmpty(selfKey))
+        {
+            return false;
+        }
+        final List<String> ours = OwnGroupKeys.keysOf(groupIdentifier);
+        for (final MentionEntry entry : entries)
+        {
+            if (entry != null && OwnGroupKeys.isPrevious(ours, selfKey, entry.pubkey))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The key whose handle the token is, without regard to case; of two alike, the lower key, as on iOS. */
     @Nullable
     static String keyOfHandle(final Map<String, String> handles, @Nullable final String token)
@@ -446,6 +470,11 @@ final class GroupMentionHelper
             }
 
             final ParsedGroupText parsed = parse(rawText);
+            // KHANDAQ (parity GRP-08): a key we had in the group before a rejoin names us by itself, no member read.
+            if (listsPreviousOwnKey(parsed.mentions, groupIdentifier, selfPubkey))
+            {
+                return true;
+            }
             final List<HelperGroup.GroupMemberDisplay> members =
                     dedupe_group_members_for_display(collect_group_members_for_display(groupIdentifier));
             final Map<String, String> handles = mentionHandles(members);

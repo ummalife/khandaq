@@ -4,6 +4,7 @@
 
 #import <Foundation/Foundation.h>
 
+#import "OCTGroupModeration.h"
 #import "OCTToxConstants.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -12,18 +13,6 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT const NSTimeInterval kOCTGroupFounderWordWaitSeconds;
 /// A nonce that a change of role asked waits with already is drawn again, this many times at most.
 FOUNDATION_EXPORT const NSUInteger kOCTGroupFounderWordNonceDraws;
-
-/// What a change of role asked of the founder came to (rule 52).
-typedef NS_ENUM(NSInteger, OCTGroupFounderWordOutcome) {
-    /// Today's toast of a change of role, without its Undo.
-    OCTGroupFounderWordOutcomeDone = 0,
-    /// "%1 is not in the group now".
-    OCTGroupFounderWordOutcomeNotHere = 1,
-    /// The failure of a change of role of today: any other refusal, no word that stands, or toxcore took nothing.
-    OCTGroupFounderWordOutcomeFailed = 2,
-    /// "The founder did not answer": no why 08 in 10 s.
-    OCTGroupFounderWordOutcomeNoAnswer = 3,
-};
 
 /**
  * What OCTGroupFounderWord needs of the app: toxcore's friends and groups, a nonce, the clock's waits and the main

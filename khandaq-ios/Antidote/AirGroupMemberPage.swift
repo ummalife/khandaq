@@ -180,7 +180,9 @@ final class AirGroupMemberPageController: AirScrollController {
         }
         var rows: [UIView] = []
         for item in items {
-            let row = AirSettingRow(title: item.title, opens: item == .write || item == .open, danger: item == .remove)
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): Ban in the danger colour, as Remove from the group.
+            let row = AirSettingRow(title: item.title, opens: item == .write || item == .open,
+                                    danger: item == .remove || item == .ban)
             row.accessibilityIdentifier = "air.group.memberPage.item." + item.rawValue
             row.addAction(UIAction { [weak self, weak row] _ in
                 guard let self = self, let row = row else {

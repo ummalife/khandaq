@@ -999,4 +999,31 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /// (OCTToxErrorGroupJoinBanned, OCTToxErrorGroupInviteAcceptBanned). Main thread.
 - (nullable NSString *)groupModerationLineInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationLine(in:));
 
+/// KHANDAQ (GRP-33, rule 44): the bans held here for the group, the newest first (of two at the same second, the
+/// smaller key first); none for a chat deleted or of no group id. Main thread.
+- (nonnull NSArray<OCTGroupModerationEntry *> *)groupModerationBansInChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationBans(in:));
+
+/// KHANDAQ (GRP-33, rule 43): whether the key, of any case, is banned in the group here: the member's menu offers Unban
+/// in place of Ban. Main thread.
+- (BOOL)groupModerationBannedMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                          inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationBanned(member:in:));
+
+/// KHANDAQ (GRP-33, rules 51 and 52): whether the founder's word stands for the group: a moderator is offered the
+/// founder's Make moderator and Make member. Main thread.
+- (BOOL)groupFounderWordStandsInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupFounderWordStands(in:));
+
+/**
+ * KHANDAQ (GRP-33, rule 52): asks the founder's contact to give the member of this key the role,
+ * OCTToxGroupRoleModerator or OCTToxGroupRoleUser. The answer is told once, on the main thread and never within the
+ * call: what the founder said, or that it did not answer within 10 s; it fails at once without a word that stands,
+ * for a chat deleted too. Main thread.
+ */
+- (void)groupAskFounderToGiveRole:(OCTToxGroupRole)role
+              memberWithPublicKey:(nonnull NSString *)publicKeyHex
+                           inChat:(nonnull OCTChat *)chat
+                           answer:(nonnull void (^)(OCTGroupFounderWordOutcome outcome))answer
+    NS_SWIFT_NAME(groupAskFounder(toGive:member:in:answer:));
+
 @end

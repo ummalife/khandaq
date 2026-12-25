@@ -15824,6 +15824,40 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return [self.groupModerations lineForChatId:chat.groupChatIdHex];
 }
 
+- (NSArray<OCTGroupModerationEntry *> *)groupModerationBansInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return @[];
+    }
+    return [self.groupModerations bansForChatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupModerationBannedMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    return [self.groupModerations isBannedKey:publicKeyHex chatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupFounderWordStandsInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    return [self.groupFounderWord standsForChatId:chat.groupChatIdHex];
+}
+
+- (void)groupAskFounderToGiveRole:(OCTToxGroupRole)role
+              memberWithPublicKey:(NSString *)publicKeyHex
+                           inChat:(OCTChat *)chat
+                           answer:(void (^)(OCTGroupFounderWordOutcome outcome))answer
+{
+    // A chat deleted has no word that stands: the ask fails, told on the main thread as every answer is.
+    NSString *chatId = chat && ! chat.isInvalidated ? chat.groupChatIdHex : nil;
+    [self.groupFounderWord askChatId:chatId member:publicKeyHex role:role answer:answer];
+}
+
 #pragma mark OCTGroupModerationsPlatform
 
 - (int64_t)moderationNowMs

@@ -79,6 +79,19 @@ typedef NS_ENUM(NSInteger, OCTGroupModerationActionResult) {
     OCTGroupModerationActionResultFailed = 3,
 };
 
+/// What a change of role asked of the founder came to (rule 52): OCTGroupFounderWord's answer, which the member's menu
+/// tells.
+typedef NS_ENUM(NSInteger, OCTGroupFounderWordOutcome) {
+    /// Today's toast of a change of role, without its Undo.
+    OCTGroupFounderWordOutcomeDone = 0,
+    /// "%1 is not in the group now".
+    OCTGroupFounderWordOutcomeNotHere = 1,
+    /// The failure of a change of role of today: any other refusal, no word that stands, or toxcore took nothing.
+    OCTGroupFounderWordOutcomeFailed = 2,
+    /// "The founder did not answer": no why 08 in 10 s.
+    OCTGroupFounderWordOutcomeNoAnswer = 3,
+};
+
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationVersion;
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationPacketEntries;
 FOUNDATION_EXPORT const uint8_t kOCTGroupModerationPacketState;

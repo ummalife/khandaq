@@ -545,9 +545,11 @@ auto_test(widget airdossier "" "")
 auto_test(widget airattachmentspanel "" "")
 auto_test(widget airlistview "res/air.qrc" "") # the Plex faces
 auto_test(widget airnewcontact "res/air.qrc" "") # the Plex faces the names of the ruler are measured in
-# KHANDAQ (links, task 11): the card a link opens; nothing without a tap.
+# KHANDAQ (links, task 11): the card a link opens; nothing without a tap. KHANDAQ (GRP-30): and how the
+# window joins from it.
 auto_test(widget airlinkcard "" "")
-target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}")
+target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}"
+  KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 # KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
 auto_test(widget startinvite "" "")
 # KHANDAQ (task 18, X4): a profile with a password is deleted with it, or erased through Forgot once Delete is held.

@@ -20,6 +20,7 @@
 // KHANDAQ (links, task 11): the card a link opens (docs/LINKS.md §7): the six states of a person
 // and the two of a group, a link that does not open, and the invariants every client keeps: nothing
 // without a tap, one request for two taps, Unblock does not add, the card on screen is kept (§14.3).
+// KHANDAQ (GRP-30): the window joins a group of a card through Join a group, read in its code.
 
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
@@ -52,6 +53,9 @@
 
 #ifndef KHANDAQ_LINK_VECTORS
 #error "KHANDAQ_LINK_VECTORS names tools/links/link_vectors.json (cmake/Testing.cmake)"
+#endif
+#ifndef KHANDAQ_REPOSITORY
+#error "KHANDAQ_REPOSITORY names the root of the repository (cmake/Testing.cmake)"
 #endif
 
 using AirStrings::Text;
@@ -221,6 +225,7 @@ private slots:
     void aRequestThatFailedCanBeSentAgain();
     void unblockDoesNotAdd();
     void acceptAndJoinGoOncePerTap();
+    void joiningFromTheCardGoesThroughJoinAGroup();
     void theCardOnScreenIsKept();
     void namesComeFromTheLinkOnlyAsAHint();
     void namesShowAsTheNameRulesCleanThem();
@@ -551,6 +556,31 @@ void TestAirLinkCard::acceptAndJoinGoOncePerTap()
     QCOMPARE(w.part<QLabel>("linkCardFailure")->text(), AirStrings::text(Text::InviteJoinFailed));
     w.tap();
     QCOMPARE(w.calls.size(), 2);
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7, docs/GROUP-SETTINGS.md section 4): Join the group on
+ * the card of a group's link opens Join a group with its key, which asks for a password the founder
+ * set before anything is sent, as both phones do (Android GroupLinkReadTest); it joins nothing
+ * itself. The card goes first: the focus it gives back to the command line then goes on to that
+ * form.
+ */
+void TestAirLinkCard::joiningFromTheCardGoesThroughJoinAGroup()
+{
+    QFile file(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/widget/widget.cpp"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll()).simplified();
+    const int start =
+        source.indexOf(QStringLiteral("connect(linkCard, &AirLinkCard::joinRequested, this,"));
+    QVERIFY(start >= 0);
+    const int end =
+        source.indexOf(QStringLiteral("connect(linkCard, &AirLinkCard::enterIdRequested"), start);
+    QVERIFY(end > start);
+    const QString join = source.mid(start, end - start);
+    QVERIFY2(!join.contains(QStringLiteral("joinGroupByChatIdHex")), qPrintable(join));
+    const int close = join.indexOf(QStringLiteral("linkCard->close();"));
+    const int open = join.indexOf(QStringLiteral("openJoinGroup(groupKey);"));
+    QVERIFY2(close >= 0 && open > close, qPrintable(join));
 }
 
 void TestAirLinkCard::theCardOnScreenIsKept()

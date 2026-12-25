@@ -396,6 +396,7 @@ private slots:
     void theIdFieldKeepsItsGroupsAndTheCaret();
     void theCommandLineReadsTheStartOfAnId();
     void theCommandLineOffersTheGroupOfAWholeKey();
+    void theCommandLineOffersTheGroupOfALinkOfToday();
     void requestKeyShowsTheFirstTwelveDigitsInFours();
     void oneCardPerPersonWhateverCaseTheKeyArrivesIn();
     void previewsShowTheBodyWithoutReplyAndMentionMarkup();
@@ -1411,6 +1412,49 @@ void TestAirModel::theCommandLineOffersTheGroupOfAWholeKey()
     const CommandOffer words = offer(QStringLiteral("Book club"));
     QVERIFY(words.contactId.isNull());
     QVERIFY(words.groupKey.isNull());
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): the link of a group of today, its web or its app
+ * form, alone or in the invitation that carries it, offers that group alone, listed or not, as the
+ * link of a group's QR code does; a person's link and one that does not open offer no group, nor
+ * New contact.
+ */
+void TestAirModel::theCommandLineOffersTheGroupOfALinkOfToday()
+{
+    // The links tools/links/link_vectors_check.py builds: with "Study circle", with no name, and
+    // the second with its check broken.
+    const QString groupKey =
+        QStringLiteral("8F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A1C3E5F7B9D1F3A5C7E9B1");
+    const QString web = QStringLiteral("https://khandaq.org/g#1.") + groupKey
+                        + QStringLiteral(".U3R1ZHkgY2lyY2xl.65C8CF");
+    const QString app = QStringLiteral("khandaq://g/1.") + groupKey + QStringLiteral(".AF2188");
+    const QString damaged =
+        QStringLiteral("https://khandaq.org/g#1.") + groupKey + QStringLiteral(".AF2180");
+    const QString person =
+        QStringLiteral("https://khandaq.org/u#1.") + goodAddress + QStringLiteral(".6F5E43");
+    QStringList groups;
+    const auto offer = [&groups](const QString& raw) {
+        return CommandOffer::of(
+            raw, [&groups](const QString& key) { return groups.contains(key); }, {});
+    };
+
+    const QStringList links{web, app, QStringLiteral("Join «Study circle» on Khandaq: ") + web};
+    for (const QString& link : links) {
+        const CommandOffer found = offer(link);
+        QVERIFY2(found.contactId.isNull(), qPrintable(link));
+        QCOMPARE(found.groupKey, groupKey);
+        QVERIFY(!found.groupListed);
+    }
+    groups << groupKey;
+    QVERIFY(offer(web).groupListed);
+    QVERIFY(offer(app).groupListed);
+
+    for (const QString& none : {person, damaged}) {
+        const CommandOffer nothing = offer(none);
+        QVERIFY2(nothing.contactId.isNull(), qPrintable(none));
+        QVERIFY2(nothing.groupKey.isNull(), qPrintable(none));
+    }
 }
 
 void TestAirModel::requestKeyShowsTheFirstTwelveDigitsInFours()

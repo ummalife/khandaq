@@ -154,6 +154,7 @@ private slots:
     void aMemberOfAGroupIsAskedOverIt();
     void theCommandRowSaysWhoseKeyItIs();
     void theCommandLineHandsTheStartOfAnIdOn();
+    void theCommandLineTakesTheLinkOfAGroupAsItsKey();
     void eachOpeningStartsAfresh();
     void theEmptyColumnShowsTheWholeSentence();
     void withoutADecoderNothingReadsCodes();
@@ -735,6 +736,45 @@ void TestAirNewContact::theCommandLineHandsTheStartOfAnIdOn()
     QCOMPARE(addresses.count(), 3);
     QCOMPARE(addresses.at(2).at(0).toString(), groupKey);
     QCOMPARE(groups.count(), 1);
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): the link of a group of today, its web or its app form,
+ * alone or in the invitation that carries it, is that group's key in the command line: Enter takes
+ * it to the group, as it takes the link of a group's QR code. A person's link is no group's.
+ */
+void TestAirNewContact::theCommandLineTakesTheLinkOfAGroupAsItsKey()
+{
+    AirBand band;
+    QLineEdit* const line = band.commandLine();
+    QSignalSpy groups(&band, &AirBand::groupKeyEntered);
+    QSignalSpy addresses(&band, &AirBand::contactAddressEntered);
+    QSignalSpy activations(&band, &AirBand::activateRequested);
+    // The links tools/links/link_vectors_check.py builds: with "Study circle", and with no name.
+    const QString groupKey = goodAddress.left(64);
+    const QString web = QStringLiteral("https://khandaq.org/g#1.") + groupKey
+                        + QStringLiteral(".U3R1ZHkgY2lyY2xl.C5AD32");
+    const QString app = QStringLiteral("khandaq://g/1.") + groupKey + QStringLiteral(".7A70A2");
+    const QStringList links{web, app, QStringLiteral("Join «Study circle» on Khandaq: ") + web};
+    for (const QString& link : links) {
+        line->setText(link);
+        QTest::keyClick(line, Qt::Key_Return);
+        QVERIFY2(line->text().isEmpty(), qPrintable(link));
+    }
+    QCOMPARE(groups.count(), links.size());
+    for (const QList<QVariant>& entered : groups) {
+        QCOMPARE(entered.at(0).toString(), groupKey);
+    }
+    QCOMPARE(addresses.count(), 0);
+    QCOMPARE(activations.count(), 0);
+
+    // A person's link: Enter is the list's, as for any other words.
+    line->setText(QStringLiteral("https://khandaq.org/u#1.") + goodAddress
+                  + QStringLiteral(".6F5E43"));
+    QTest::keyClick(line, Qt::Key_Return);
+    QCOMPARE(groups.count(), links.size());
+    QCOMPARE(addresses.count(), 0);
+    QCOMPARE(activations.count(), 1);
 }
 
 /**

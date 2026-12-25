@@ -210,6 +210,22 @@ final class ForumTopicRules
         return asciiLower(block.rest).contains(asciiLower(needle));
     }
 
+    /**
+     * Rule 10 (docs/CHAT-SEARCH.md section 2, rule 2, for both searches): whether a search that found {@code text} by
+     * {@code needle} (SQLite's LIKE, as above) finds an event not taken by the sentence that it shows after its head
+     * (MessageReplyHelper.readableBody), never by the head. A text that is no event (rule 7) is found as it was; an
+     * event taken is found by nothing, by its row.
+     */
+    static boolean findsEventBySentence(@Nullable final String text, @Nullable final String needle)
+    {
+        if ((needle == null) || (readEvent(text).event == null))
+        {
+            return true;
+        }
+        final String sentence = MessageReplyHelper.textAfterUnknownMarkup(text);
+        return (sentence != null) && asciiLower(sentence).contains(asciiLower(needle));
+    }
+
     private static String asciiLower(final String s)
     {
         final StringBuilder out = new StringBuilder(s.length());

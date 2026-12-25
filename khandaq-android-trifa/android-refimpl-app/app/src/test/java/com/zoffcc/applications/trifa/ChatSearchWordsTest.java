@@ -20,7 +20,9 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md section 2 rule 2): what a message is found by (ChatSearchWords), the
@@ -214,6 +216,33 @@ public class ChatSearchWordsTest
         taken.forum_topic_taken = true;
         assertNull("an event taken", ChatSearchWords.ofGroup(taken));
         assertEquals("New topic: \u00ABLessons\u00BB", ChatSearchWords.ofGroup(group(wire)));
+    }
+
+    /**
+     * KHANDAQ (GRP-16, rule 10; section 2, rule 2, for both searches): the search of the list of chats, which finds a
+     * text by SQLite's LIKE (ASCII letters of either case), finds an event of a topic not taken by the sentence that it
+     * shows alone, and shows that sentence; never by its head. A text that is no event is found as before. An event
+     * taken it leaves out by its row (AirRepository.findMessages, ForumTopicWiringTest).
+     */
+    @Test
+    public void the_search_of_the_chats_finds_an_event_not_taken_by_its_sentence_alone()
+    {
+        final String wire = "[KQ|tc|91afa260d5159acd|new|1798106400||TGVzc29ucw]\nNew topic: \u00ABLessons\u00BB";
+        for (final String word : new String[]{"Lessons", "lessons", "NEW TOPIC", "c: \u00ABL", "\u00BB"})
+        {
+            assertTrue(word, ForumTopicRules.findsEventBySentence(wire, word));
+        }
+        for (final String head : new String[]{"[KQ", "kq|tc", "91afa260", "|new|", "1798106400", "TGVzc29ucw", "]"})
+        {
+            assertFalse(head, ForumTopicRules.findsEventBySentence(wire, head));
+        }
+        assertEquals("New topic: \u00ABLessons\u00BB", ChatListUiHelper.sanitize_preview_body(wire));
+        // An event with nothing after its head is found by nothing.
+        assertFalse(ForumTopicRules.findsEventBySentence("[KQ|tc|91afa260d5159acd|close|1798106400||]", "close"));
+        // A text that is no event is found as before, and so is any text by no needle.
+        assertTrue(ForumTopicRules.findsEventBySentence("a new topic", "new"));
+        assertTrue(ForumTopicRules.findsEventBySentence(null, "new"));
+        assertTrue(ForumTopicRules.findsEventBySentence(wire, null));
     }
 
     private static Message direct(final int direction, final String text)

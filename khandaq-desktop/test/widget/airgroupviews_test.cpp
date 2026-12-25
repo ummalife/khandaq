@@ -48,6 +48,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
+#include <QInputMethodEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -536,6 +537,9 @@ private slots:
     void aPersonsIdInTheKeyFieldStaysAsItCame();
     void aLinkOfOursThatDoesNotOpenSaysTheKeyIsBad();
     void hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad();
+    void aTextWithMoreThanHexInItStaysAsItCame();
+    void aKeyInFullWidthCharactersJoins();
+    void fullWidthCharactersTypedGoInAsTheOrdinaryOnes();
     void joiningTakesAPasswordOfAtMost32Bytes();
     void aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother();
     void inviteListKeepsTheChoiceByKey();
@@ -916,6 +920,158 @@ void TestAirGroupViews::hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad()
     QCOMPARE(key->text(), grouped);
     QVERIFY(join->isEnabled());
     QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+}
+
+namespace {
+/** Hex typed full width, as a Chinese or Japanese keyboard gives it: U+FF10 for 0, U+FF21 for A. */
+QString fullWidth(const QString& hex, bool lower = false)
+{
+    QString wide;
+    for (const QChar c : hex) {
+        const bool digit = c >= QLatin1Char('0') && c <= QLatin1Char('9');
+        const int first = digit ? 0xFF10 : (lower ? 0xFF41 : 0xFF21);
+        const int offset = c.unicode() - (digit ? '0' : 'A');
+        wide.append(QChar(static_cast<char16_t>(first + offset)));
+    }
+    return wide;
+}
+} // namespace
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): as on both phones (AirGroupKeyVerdict.of), a text with
+ * more than hex in it that holds no link of a group of today or of a person gives no key, though a
+ * key or an ID stands in it: a sentence around one, a full stop after one, an invisible character
+ * inside one, a prefix that is not a group's, another site's address, words. Opened or pasted, it
+ * stays in the key field as it came, and Join waits with the words of a key that is not one;
+ * letters past F typed after the start of a key stay too. Before, the field took the key or the ID
+ * out of such a text.
+ */
+void TestAirGroupViews::aTextWithMoreThanHexInItStaysAsItCame()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    // The group is in the list: a key taken out of these would offer to open it.
+    window.groups.append(groupKey);
+    const QStringList texts{
+        QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us"),
+        groupKey + QLatin1Char('.'),
+        QStringLiteral("my ID: ") + personId,
+        groupKey.left(32) + QChar(0x200D) + groupKey.mid(32),
+        QChar(0xFEFF) + groupKey,
+        QStringLiteral("tox:") + groupKey,
+        QStringLiteral("khandaq:") + groupKey,
+        QStringLiteral("tox-id:") + personId,
+        QStringLiteral("https://example.org/g#1.") + groupKey + QStringLiteral(".AF2188"),
+        QStringLiteral("Hiking club")};
+    for (const QString& text : texts) {
+        window.panel->openJoin(text);
+        QCOMPARE(key->text(), text);
+        QVERIFY(!join->isEnabled());
+        QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+        QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyPerson)));
+        QVERIFY(!window.shows("joinGroupOpen"));
+
+        // Pasted over the start of a key, it takes the place of what was there.
+        key->setText(groupKey.left(8));
+        QApplication::clipboard()->setText(text);
+        key->edit()->paste();
+        QCOMPARE(key->text(), text);
+        QVERIFY(!join->isEnabled());
+    }
+
+    // Letters past F typed after the start of a key stay, and go with Backspace.
+    window.panel->openJoin(groupKey.left(8));
+    const QString start = Air::groupedHex(groupKey.left(8));
+    QCOMPARE(key->text(), start);
+    key->edit()->setFocus();
+    key->edit()->moveCursor(QTextCursor::End);
+    QTest::keyClicks(key->edit(), QStringLiteral("xyz"));
+    QCOMPARE(key->text(), start + QStringLiteral("xyz"));
+    QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+    for (int i = 0; i < 3; ++i) {
+        QTest::keyClick(key->edit(), Qt::Key_Backspace);
+    }
+    QCOMPARE(key->text(), start);
+}
+
+/**
+ * KHANDAQ (GRP-30): the full-width letters and digits of a Chinese or Japanese keyboard are the
+ * ordinary ones, as on both phones: a key in them, in upper or lower case, with ideographic spaces
+ * between its groups, opened or pasted, goes into the key field in groups of four and joins, and
+ * a group in the list opens. Before, the field took nothing of them.
+ */
+void TestAirGroupViews::aKeyInFullWidthCharactersJoins()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& joined) { joins.append(joined); });
+    const QString grouped = Air::keyGroups(groupKey).join(QLatin1Char(' '));
+    const QString wide = fullWidth(groupKey);
+    window.panel->openJoin(wide);
+    QCOMPARE(key->text(), grouped);
+    QVERIFY(join->isEnabled());
+    join->click();
+    QCOMPARE(joins, QStringList{groupKey});
+
+    // Pasted over the start of a key, it takes the place of what was there.
+    window.panel->openJoin();
+    const QStringList pasted{fullWidth(groupKey, true), Air::keyGroups(wide).join(QChar(0x3000))};
+    for (const QString& text : pasted) {
+        key->setText(groupKey.left(8));
+        QApplication::clipboard()->setText(text);
+        key->edit()->paste();
+        QCOMPARE(key->text(), grouped);
+        QVERIFY(join->isEnabled());
+    }
+
+    // The group is in the list already: it opens instead.
+    window.groups.append(groupKey);
+    window.panel->openJoin(wide);
+    QVERIFY(!join->isEnabled());
+    QVERIFY(window.shows("joinGroupOpen"));
+    QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinAlready)));
+}
+
+/**
+ * KHANDAQ (GRP-30): full-width letters and digits typed one by one, as the input method of a
+ * Chinese or Japanese keyboard commits them, or pasted as the rest of a key, go into the key field
+ * as the ordinary ones, in groups of four with the caret after the last, and the whole key joins.
+ * Before, the field kept none of them.
+ */
+void TestAirGroupViews::fullWidthCharactersTypedGoInAsTheOrdinaryOnes()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    key->edit()->setFocus();
+    for (const QChar c : fullWidth(groupKey.left(9), true)) {
+        QInputMethodEvent commit;
+        commit.setCommitString(QString(c));
+        QApplication::sendEvent(key->edit(), &commit);
+    }
+    QCOMPARE(key->text(), Air::groupedHex(groupKey.left(9)));
+    QCOMPARE(key->edit()->textCursor().position(), key->text().size());
+    QVERIFY(!join->isEnabled());
+
+    // The rest of the key pasted after it goes on from there.
+    QApplication::clipboard()->setText(fullWidth(groupKey.mid(9)));
+    key->edit()->moveCursor(QTextCursor::End);
+    key->edit()->paste();
+    QCOMPARE(key->text(), Air::groupedHex(groupKey));
+    QVERIFY(join->isEnabled());
 }
 
 /** KHANDAQ (parity GRP-05): a group is joined with its password, which no later opening keeps. */

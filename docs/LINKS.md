@@ -380,11 +380,18 @@ A group's link (`g`, web or scheme form) is also read wherever a group's key is 
 (task 46): the key field of Join a group (pasted whole, by Paste and by the scanner) reads it as its
 key, and a person's link there says it is a person's; the command line takes it as a group's key,
 which it offers alone (Android puts its web form on the line, iOS opens Join a group with it). The
-legacy forms are read there as before. The desktop does the same since 25.12.2026 (`Air::GroupKeyText`):
-its key field keeps a person's ID or link as it came, with Android's line under Join, and another link of
-ours that does not open, or hex past a key's 64 characters that is not a person's 76 (Android's
-`NOT_KEY`; it took the first 64 before), with the line of what a group key is; its command line offers the
-group of a link, the group's row when it is in the list, else Join a group with its key.
+legacy forms are read there as before. The desktop does the same since 25.12.2026 (`Air::GroupKeyText`),
+by the branches of both phones' `AirGroupKeyVerdict.of` in their order: its key field keeps a person's ID
+or link as it came, with Android's line under Join, and any other text that gives no key, with the line of
+what a group key is: a link of ours that does not open, hex past a key's 64 characters that is not a
+person's 76 (it took the first 64 before), and any text with more than hex in it that holds no link of a
+group of today and none of a person. Before, a key within a sentence ("the key: <key>, join us"), before a
+full stop, around an invisible character (U+200D, U+FEFF), after a prefix that is not a group's (`tox:`,
+`khandaq:`, `tox-id:`) or in another site's address gave the key, a person's ID there said it was a
+person's, and words gave their hex letters ("Hiking club" the start of a key, CB); now `NOT_KEY`, as on
+the phones. Full-width letters and digits gave nothing; now they are the ordinary ones, typed or pasted,
+as on the phones. Its command line offers the group of a link, the group's row when it is in the list,
+else Join a group with its key.
 
 Every card shows the key label (`#A1B2C3`, NAMES §5.2) and "Show the whole ID". A hint is shown as
 `display_name` with «Имя указано в ссылке» / “Name given in the link” under it; an empty

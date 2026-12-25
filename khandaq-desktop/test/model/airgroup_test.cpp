@@ -104,6 +104,8 @@ private slots:
     void theKeyFieldTakesAGroupsLinkAndNoPersonsId();
     void hexPastAKeyAndShortOfAnIdIsNoKey();
     void hexPastAPersonsIdIsNoKeyAndNoId();
+    void theKeyFieldReadsATextAsBothPhonesDo_data();
+    void theKeyFieldReadsATextAsBothPhonesDo();
     void aGroupsLinkGoesByTheNameItShows();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void aPrivateMessageThatWaitsIsKeptUntilItGoes();
@@ -1722,9 +1724,10 @@ void TestAirGroup::groupKeyIsCleanedLikeAnIdOfItsOwnLength()
 /**
  * KHANDAQ (GRP-30, docs/LINKS.md section 7): what the key field of Join a group takes from a text:
  * the key of a group's link of today, the web or the app form, alone or in its invitation, and a
- * key or the start of one as cleanHex reads it. A person's whole ID gives none, bare, grouped,
- * after tox: or in their link, nor does a link of ours that does not open, though its body holds a
- * key: the field keeps such a text as it came and says why (the phones' AirGroupKeyVerdict).
+ * key or the start of one, in groups or lines, in lower case, after the prefix of a group's legacy
+ * link. A person's whole ID gives none, bare, grouped, after tox: or in their link, nor does a
+ * link of ours that does not open, though its body holds a key: the field keeps such a text as it
+ * came and says why (the phones' AirGroupKeyVerdict).
  */
 void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
 {
@@ -1741,7 +1744,6 @@ void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
                            groupKey.toLower(),
                            Air::keyLines(groupKey),
                            QStringLiteral("khandaq:group:") + groupKey.toLower(),
-                           QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us"),
                            // The legacy link of a group's QR code, its key in groups of four.
                            QStringLiteral("khandaq:group:") + Air::groupedHex(groupKey),
                            QStringLiteral("khandaq://group/") + Air::groupedHex(groupKey)};
@@ -1763,7 +1765,6 @@ void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
         person,
         person.toLower(),
         Air::groupedHex(person),
-        QStringLiteral("my ID: ") + person,
         QStringLiteral("khandaq:group:") + Air::groupedHex(person)};
     for (const QString& text : people) {
         const Air::GroupKeyText read = Air::GroupKeyText::of(text);
@@ -1834,6 +1835,219 @@ void TestAirGroup::hexPastAPersonsIdIsNoKeyAndNoId()
             QVERIFY2(read.refusal != Refusal::Person, qPrintable(text));
         }
     }
+}
+
+namespace {
+/** The keys of the phones' tests: Android's AirGroupKeyVerdictTest, iOS's AirGroupModelTests. */
+const QString androidKey = QStringLiteral("0123456789ABCDEF").repeated(4);
+const QString iosKey = QStringLiteral("5D0A7C3E9B1F4A6C8E2D0B5F7A9C1E3D")
+                       + QStringLiteral("5B7F9A1C3E5D7B9F1A3C5E7D9B1F3A5C");
+/** The group of their links (build-g-name and build-g of tools/links) and a person's link. */
+const QString vectorGroup = QStringLiteral("C28CE59C13D3BCD9F8A398F570803A46")
+                            + QStringLiteral("F74901571C7F832AA3CF31101CFE6604");
+const QString vectorWeb = QStringLiteral("https://khandaq.org/g#1.") + vectorGroup
+                          + QStringLiteral(".0KHQtdC80YzRjw.D9A2F0");
+const QString vectorPersonLink =
+    QStringLiteral("https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D")
+    + QStringLiteral("1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226");
+/** A person's whole ID with a correct check (airmodel_test.cpp), and that ID with a wrong one. */
+const QString personId = QStringLiteral("56A1ADE4B65B86BCD51CC73E2CD4E542179F4795")
+                         + QStringLiteral("9FE3E0E21B4B0ACDADE51855D34D34D37CB5");
+const QString personIdWrongCheck = personId.left(75) + QLatin1Char('6');
+
+/** Hex typed full width, as a Chinese or Japanese keyboard gives it: U+FF10 for 0, U+FF21 for A. */
+QString fullWidth(const QString& hex, bool lower = false)
+{
+    QString wide;
+    for (const QChar c : hex) {
+        const bool digit = c >= QLatin1Char('0') && c <= QLatin1Char('9');
+        const int first = digit ? 0xFF10 : (lower ? 0xFF41 : 0xFF21);
+        const int offset = c.unicode() - (digit ? '0' : 'A');
+        wide.append(QChar(static_cast<char16_t>(first + offset)));
+    }
+    return wide;
+}
+
+QString inserted(const QString& hex, int at, char16_t character)
+{
+    return hex.left(at) + QChar(character) + hex.mid(at);
+}
+
+void keyRow(const char* tag, const QString& text, const QString& hex,
+            Air::GroupKeyText::Refusal refusal = Air::GroupKeyText::Refusal::None)
+{
+    QTest::newRow(tag) << text << hex << static_cast<int>(refusal);
+}
+} // namespace
+
+void TestAirGroup::theKeyFieldReadsATextAsBothPhonesDo_data()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    QTest::addColumn<QString>("text");
+    // The key, or the start of one, the field takes; none when it refuses the text.
+    QTest::addColumn<QString>("hex");
+    QTest::addColumn<int>("refusal");
+    const QString none;
+    const QString web = QStringLiteral("https://khandaq.org/g#1.") + vectorGroup;
+    const QString app = QStringLiteral("khandaq://g/1.") + vectorGroup;
+    const QString invitation =
+        QStringLiteral("Join «Семья» on Khandaq: ") + vectorWeb + QLatin1Char('\n');
+    const QString otherSite = QStringLiteral("https://example.org/g#1.") + vectorGroup;
+    QString androidGrouped;
+    for (int i = 0; i < androidKey.size(); i += 4) {
+        androidGrouped += androidKey.mid(i, 4) + QChar(i % 16 == 12 ? u'\n' : u' ');
+    }
+
+    // Android's AirGroupKeyVerdictTest, every input as it stands. A group already on this device
+    // opens in the view (airgroupviews_test): here its key is read.
+    keyRow("android: empty", QStringLiteral(""), none);
+    keyRow("android: null", QString(), none);
+    keyRow("android: spaces and a line break", QStringLiteral("   \n"), none);
+    keyRow("android: the start of a key", QStringLiteral("0123 4567 89ab"),
+           QStringLiteral("0123456789AB"));
+    keyRow("android: a person's 76", androidKey + QStringLiteral("0123456789AB"), none,
+           Refusal::Person);
+    keyRow("android: XYZ", QStringLiteral("XYZ"), none, Refusal::NotKey);
+    keyRow("android: 66", androidKey + QStringLiteral("00"), none, Refusal::NotKey);
+    keyRow("android: lower case", androidKey.toLower(), androidKey);
+    keyRow("android: a group already here", androidKey, androidKey);
+    keyRow("android: 0123", QStringLiteral("0123"), QStringLiteral("0123"));
+    keyRow("android: groups and lines", androidGrouped, androidKey);
+    keyRow("android: khandaq:group:", QStringLiteral("khandaq:group:") + androidKey, androidKey);
+    keyRow("android: KHANDAQ://GROUP/", QStringLiteral("KHANDAQ://GROUP/") + androidKey,
+           androidKey);
+    keyRow("android: full width", fullWidth(androidKey), androidKey);
+    keyRow("android: web, named", vectorWeb, vectorGroup);
+    keyRow("android: web", web + QStringLiteral(".6ABFC3"), vectorGroup);
+    keyRow("android: app", app + QStringLiteral(".0KHQtdC80YzRjw.D9A2F0"), vectorGroup);
+    keyRow("android: invitation", invitation, vectorGroup);
+    keyRow("android: web of a group already here", vectorWeb, vectorGroup);
+    keyRow("android: a person's link", vectorPersonLink, none, Refusal::Person);
+    keyRow("android: damaged", web + QStringLiteral(".6ABFC4"), none, Refusal::Link);
+    keyRow("android: another site", otherSite + QStringLiteral(".6ABFC3"), none, Refusal::NotKey);
+
+    // iOS's AirGroupModelTests, testJoinKeyFieldSaysWhatItHolds and
+    // testJoinKeyFieldReadsAGroupsLinkOfTodayAsItsKey, every input as it stands.
+    keyRow("ios: empty", QStringLiteral(""), none);
+    keyRow("ios: a space, a line break, a space", QStringLiteral(" \n "), none);
+    keyRow("ios: 40 of 64", iosKey.left(40), iosKey.left(40));
+    keyRow("ios: in lines, lower case", Air::keyLines(iosKey).toLower(), iosKey);
+    keyRow("ios: khandaq://group/", QStringLiteral("khandaq://group/") + iosKey, iosKey);
+    keyRow("ios: KHANDAQ:GROUP:", QStringLiteral("KHANDAQ:GROUP:") + iosKey, iosKey);
+    keyRow("ios: full width", fullWidth(iosKey), iosKey);
+    keyRow("ios: a person's 76", iosKey + QStringLiteral("0123456789AB"), none, Refusal::Person);
+    keyRow("ios: 65", iosKey + QStringLiteral("0"), none, Refusal::NotKey);
+    keyRow("ios: Hiking club", QStringLiteral("Hiking club"), none, Refusal::NotKey);
+    keyRow("ios: 63 and an Arabic-Indic three", iosKey.left(63) + QStringLiteral("\u0663"), none,
+           Refusal::NotKey);
+    keyRow("ios: a group already here", iosKey, iosKey);
+    keyRow("ios: web, named", vectorWeb, vectorGroup);
+    keyRow("ios: web", web + QStringLiteral(".6ABFC3"), vectorGroup);
+    keyRow("ios: app", app + QStringLiteral(".0KHQtdC80YzRjw.D9A2F0"), vectorGroup);
+    keyRow("ios: invitation", invitation, vectorGroup);
+    keyRow("ios: web of a group already here", vectorWeb, vectorGroup);
+    keyRow("ios: a person's link", vectorPersonLink, none, Refusal::Person);
+    keyRow("ios: damaged", web + QStringLiteral(".6ABFC4"), none, Refusal::Link);
+    keyRow("ios: another site", otherSite + QStringLiteral(".6ABFC3"), none, Refusal::NotKey);
+
+    // Texts the desktop read otherwise, each by the branch of AirGroupKeyVerdict.of on both phones
+    // it takes (AirGroupKeyVerdict.java, AirGroupModel.swift, their lines). More than hex, no link
+    // of a group of today and none of a person: no key (java 99 and 110, swift 1455 and 1464).
+    // Before, the key or the ID standing in such a text was taken.
+    keyRow("desktop: a key in a sentence",
+           QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us"), none,
+           Refusal::NotKey);
+    keyRow("desktop: a key in groups in a sentence",
+           QStringLiteral("the key: ") + Air::groupedHex(groupKey) + QStringLiteral(", join us"),
+           none, Refusal::NotKey);
+    keyRow("desktop: a key and a full stop", groupKey + QLatin1Char('.'), none, Refusal::NotKey);
+    keyRow("desktop: an ID in a sentence", QStringLiteral("my ID: ") + personId, none,
+           Refusal::NotKey);
+    keyRow("desktop: an ID in groups in a sentence",
+           QStringLiteral("my ID: ") + Air::groupedHex(personId), none, Refusal::NotKey);
+    // An invisible character is no space and no hex (java 61, swift 1403): no key, as above.
+    keyRow("desktop: a zero-width non-joiner in a key", inserted(groupKey, 32, u'\u200C'), none,
+           Refusal::NotKey);
+    keyRow("desktop: a zero-width joiner in a key", inserted(groupKey, 32, u'\u200D'), none,
+           Refusal::NotKey);
+    keyRow("desktop: a word joiner in a key", inserted(groupKey, 32, u'\u2060'), none,
+           Refusal::NotKey);
+    keyRow("desktop: a byte order mark in a key", inserted(groupKey, 32, u'\uFEFF'), none,
+           Refusal::NotKey);
+    keyRow("desktop: a soft hyphen in a key", inserted(groupKey, 32, u'\u00AD'), none,
+           Refusal::NotKey);
+    keyRow("desktop: a byte order mark before a key", inserted(groupKey, 0, u'\uFEFF'), none,
+           Refusal::NotKey);
+    // Only the two prefixes of a group's legacy link come off (java 20 and 69, swift 1398 and
+    // 1405); after another the text holds no link of a group of today (java 103, swift 1458) and
+    // none of a person (java 109, swift 1461): no key, as above.
+    keyRow("desktop: tox: and a key", QStringLiteral("tox:") + groupKey, none, Refusal::NotKey);
+    keyRow("desktop: TOX:// and a key", QStringLiteral("TOX://") + groupKey, none,
+           Refusal::NotKey);
+    keyRow("desktop: khandaq: and a key", QStringLiteral("khandaq:") + groupKey, none,
+           Refusal::NotKey);
+    keyRow("desktop: KHANDAQ:// and a key", QStringLiteral("KHANDAQ://") + groupKey, none,
+           Refusal::NotKey);
+    keyRow("desktop: tox-id: and a key", QStringLiteral("tox-id:") + groupKey, none,
+           Refusal::NotKey);
+    keyRow("desktop: toxid: and a key", QStringLiteral("toxid:") + groupKey, none,
+           Refusal::NotKey);
+    keyRow("desktop: tox-id: and an ID", QStringLiteral("tox-id:") + personId, none,
+           Refusal::NotKey);
+    keyRow("desktop: toxid: and an ID", QStringLiteral("toxid:") + personId, none,
+           Refusal::NotKey);
+    keyRow("desktop: khandaq: and an ID", QStringLiteral("khandaq:") + personId, none,
+           Refusal::NotKey);
+    // A person's link is a person's wherever it stands (java 109, swift 1461), and a damaged one is
+    // no key (java 110, swift 1464): as before.
+    keyRow("desktop: tox: and an ID in a sentence",
+           QStringLiteral("my id tox:") + personId + QStringLiteral(" thanks"), none,
+           Refusal::Person);
+    keyRow("desktop: TOX:// and an ID", QStringLiteral("TOX://") + personId, none,
+           Refusal::Person);
+    keyRow("desktop: tox: and an ID of a wrong check", QStringLiteral("tox:") + personIdWrongCheck,
+           none, Refusal::Link);
+    // Full-width letters and digits are the ordinary ones (java 56, swift 1404), and spaces of
+    // every kind come off (java 61, swift 1403): a whole key (java 124, swift 1475) or the start
+    // of one (java 116, swift 1469). Before, the full-width ones gave nothing.
+    keyRow("desktop: full width in lower case", fullWidth(groupKey, true), groupKey);
+    keyRow("desktop: full width in groups of ideographic spaces",
+           Air::keyGroups(fullWidth(groupKey)).join(QChar(0x3000)), groupKey);
+    keyRow("desktop: the start of a key in full width", fullWidth(groupKey.left(9)),
+           groupKey.left(9));
+    keyRow("desktop: groups of no-break spaces", Air::keyGroups(groupKey).join(QChar(0x00A0)),
+           groupKey);
+    keyRow("desktop: groups of narrow no-break spaces",
+           Air::keyGroups(groupKey).join(QChar(0x202F)), groupKey);
+    keyRow("desktop: groups of tabs", Air::keyGroups(groupKey).join(QLatin1Char('\t')), groupKey);
+    keyRow("desktop: lines of CR LF",
+           Air::keyLines(groupKey).replace(QLatin1Char('\n'), QLatin1String("\r\n")), groupKey);
+    keyRow("desktop: groups of line separators", Air::keyGroups(groupKey).join(QChar(0x2028)),
+           groupKey);
+    keyRow("desktop: groups of paragraph separators",
+           Air::keyGroups(groupKey).join(QChar(0x2029)), groupKey);
+    // Letters past F typed: no key (java 99 and 110, swift 1455 and 1464); before, the field kept
+    // the hex letters among them.
+    keyRow("desktop: xyz", QStringLiteral("xyz"), none, Refusal::NotKey);
+    keyRow("desktop: x after the start of a key",
+           Air::groupedHex(groupKey.left(8)) + QLatin1Char('x'), none, Refusal::NotKey);
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): the key field of Join a group reads a text as both
+ * phones do, by the branches of their AirGroupKeyVerdict.of in its order, one function for all:
+ * every input and verdict of Android's AirGroupKeyVerdictTest and iOS's AirGroupModelTests, and the
+ * texts the desktop read otherwise, each with the branch of the phones it takes. The phones'
+ * NOT_KEY is NotKey here, or Link for a link of ours that does not open, with the same line.
+ */
+void TestAirGroup::theKeyFieldReadsATextAsBothPhonesDo()
+{
+    QFETCH(QString, text);
+    QFETCH(QString, hex);
+    QFETCH(int, refusal);
+    const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+    QCOMPARE(read.hex, hex);
+    QCOMPARE(static_cast<int>(read.refusal), refusal);
 }
 
 /**

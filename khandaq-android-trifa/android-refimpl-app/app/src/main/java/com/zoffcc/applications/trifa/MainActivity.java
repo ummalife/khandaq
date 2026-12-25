@@ -10080,6 +10080,15 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of a whole as a member serves it with the history,
+        // 02 6E to us alone: its author's map, the author's key and the ids of the parts. The live map goes to the
+        // group.
+        if (GroupWholeMap.isWholeMap(data, length))
+        {
+            GroupWholeRelayed.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
         if (routeNgcChunkedFileTransferPacket(group_number, peer_id, data, length))
         {
             return;
@@ -10174,6 +10183,9 @@ public class MainActivity extends KqActivity
                     HelperGeneric.logI(TAG, "group_custom_private_packet_cb:ngch_syncmsg gn=" + group_number + " peer=" + peer_id
                             + " len=" + length);
                     handle_incoming_sync_group_message(group_number, peer_id, data, length);
+                    // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the maps of the history of its author that name its id
+                    // look for their texts, the row stored now or found here already.
+                    GroupWholeRelayed.onHistoryRow(group_number, data, length);
                 }
             }
             else if ((data[6] == (byte)0x1) && (data[7] == (byte)0x3))

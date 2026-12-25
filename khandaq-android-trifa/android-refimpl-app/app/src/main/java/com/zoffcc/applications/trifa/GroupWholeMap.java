@@ -248,6 +248,27 @@ final class GroupWholeMap
     }
 
     /**
+     * KHANDAQ (docs/LONG-TEXTS.md 7.5): whether a map of the history, of author, is taken in the group: only when the
+     * author's history-signing key is known here and the signature verifies with it. The member that served it is
+     * not its author, so nothing else says who wrote it (GroupWholeRelayed).
+     */
+    static boolean admitsRelayed(@Nullable final String groupId, @Nullable final String author,
+                                 @Nullable final Read map)
+    {
+        if (groupId == null || author == null || map == null)
+        {
+            return false;
+        }
+        final GroupLiveSignature.Keys k;
+        synchronized (LOCK)
+        {
+            k = keys;
+        }
+        final byte[] hsk = k.theirs(groupId, author);
+        return hsk != null && verifies(NgcHskStore.fromHex(groupId), NgcHskStore.fromHex(author), map, hsk);
+    }
+
+    /**
      * Our map of the parts of one message to the group, signed: right before toxcore takes the first of them
      * (GroupWholeSend). False when it did not go: no key of ours in the group, no signature, parts no map names, or
      * toxcore refused the packet. The parts go all the same, and a member shows them as messages of their own.

@@ -71,8 +71,7 @@ public class GroupWholeShownTest
     private static final long T0 = 1_795_870_000_000L;
     /** A map of the test: the book keeps its bytes as they are. */
     private static final byte[] MAP = {0x02, 0x6E, 0x01, 0x00, (byte) 0xFF, 0x7F};
-    private static final List<String> LATER = Arrays.asList("j15", "j16", "h01", "h02", "h03", "h04", "h05", "h06",
-                                                            "h07", "h08");
+    private static final List<String> LATER = Arrays.asList("j15", "j16");
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -128,8 +127,10 @@ public class GroupWholeShownTest
      * Each run of the reference (wholeRuns) as the log shows it: its texts stored as the receive path stores them (a
      * copy of a text, its id and its words, dropped by the dedup of the live path), each whole the receiver gives bound
      * then (GroupWholeBook.theirs), and the rows of the group read in their order through GroupWholeShown. Each message
-     * says its author, the ids of its rows and its words. The runs of a delete or an edit (j15, j16) and those of the
-     * history (h01 to h08) are for the levels that take those.
+     * says its author, the ids of its rows and its words. A map of the history goes to GroupWholeRelayed, which looks
+     * for its texts in the rows of the group and binds them; a row of the history is stored as the receive path stores
+     * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5). The runs of a delete or
+     * an edit (j15, j16) are for the level that takes those.
      */
     @Test
     public void the_log_shows_each_run_of_the_reference_one_message_where_its_first_part_stands() throws Exception
@@ -147,6 +148,7 @@ public class GroupWholeShownTest
         final List<String> notPlayed = new ArrayList<>();
         final List<String> differ = new ArrayList<>();
         final StringBuilder how = new StringBuilder();
+        boolean relayed = false;
         for (final JsonElement element : vectors.getAsJsonObject("cases").getAsJsonArray("wholeRuns"))
         {
             final JsonObject c = element.getAsJsonObject();
@@ -167,25 +169,54 @@ public class GroupWholeShownTest
             GroupWholeMap.useForTest(new KnownKeys(known), null);
             final WholeReceiverProbe receiver = new WholeReceiverProbe(groupId);
             final List<String[]> texts = new ArrayList<>();
+            boolean ours = false;
             for (final JsonElement e : c.getAsJsonArray("events"))
             {
                 final JsonObject event = e.getAsJsonObject();
                 final long at = event.get("at").getAsLong();
                 final String key = members.getAsJsonObject(event.get("from").getAsString()).get("key").getAsString()
                                           .toUpperCase(Locale.ROOT);
-                if (event.get("kind").getAsString().equals("map"))
+                final String kind = event.get("kind").getAsString();
+                if (kind.equals("map"))
                 {
                     final byte[] packet = bytes(event.get("packet").getAsString());
                     bind(groupId, receiver.map(key, packet, packet.length, at));
                     continue;
                 }
-                assertEquals(name, "text", event.get("kind").getAsString());
+                if (kind.equals("relayed") || kind.equals("history"))
+                {
+                    if (!ours)
+                    {
+                        // GroupWholeRelayed looks in the rows of this run, and keeps no map of another.
+                        WholeRelayedProbe.reset();
+                        ours = true;
+                        relayed = true;
+                    }
+                    bind(groupId, receiver.tick(at));
+                }
+                if (kind.equals("relayed"))
+                {
+                    final byte[] packet = bytes(event.get("packet").getAsString());
+                    WholeRelayedProbe.relayed(groupId, packet, packet.length, at);
+                    continue;
+                }
+                assertTrue(name + " " + kind, kind.equals("text") || kind.equals("history"));
                 final String id = event.get("id").getAsString();
                 final String words = event.get("words").getAsString();
                 boolean copy = false;
                 for (final String[] text : texts)
                 {
                     copy |= text[0].equals(key) && text[1].equals(id) && text[2].equals(words);
+                }
+                if (kind.equals("history"))
+                {
+                    if (!copy)
+                    {
+                        texts.add(new String[]{key, id, words});
+                        theirText(groupId, key, words, T0 + at, id);
+                    }
+                    WholeRelayedProbe.history(groupId, key, id, at);
+                    continue;
                 }
                 if (copy)
                 {
@@ -227,8 +258,12 @@ public class GroupWholeShownTest
                    .append("\n  expected ").append(want).append("\n  but was  ").append(got);
             }
         }
+        if (relayed)
+        {
+            WholeRelayedProbe.reset();
+        }
         assertTrue(differ.size() + " runs differ: " + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the runs of a delete, an edit and the history are for later levels", LATER, notPlayed);
+        assertEquals("the runs of a delete and an edit are for a later level", LATER, notPlayed);
     }
 
     /**

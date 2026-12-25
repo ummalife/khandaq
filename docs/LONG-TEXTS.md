@@ -443,17 +443,25 @@ any of its parts finds the whole, and so does a word a cut went through; the who
 ### 7.5 The history
 
 A member that serves the history of a group (DESIGN-ngc-signed-history-sync.md 4.3, docs/DESIGN-history-new-members.md)
-sends, before the first part of a whole it serves and on the same private path, the private packet `02 6E`: the
-whole's map as its author sent it, the author's key (32 bytes) and the message id of each part in their order (4 bytes
-each), 138 + 6N bytes. It sends one only for a whole whose every part it holds, and serves the parts as before.
+sends, on the same private path and right before the first of a whole's parts that goes in that serve, the private
+packet `02 6E`: the whole's map as its author sent it, the author's key (32 bytes) and the message id of each part in
+their order (4 bytes each), 138 + 6N bytes. That is the first part when the serve sends it; a serve that leaves the
+first part out (one the member is known to hold, or one past the bounds of the serve) sends the map before the first
+part it does send, and a serve that sends no part of a whole sends no map of it. It sends one only for a whole whose
+every part it holds, each under its id (a part of ours that waits as the rest of its whole has none yet, 7.1), and
+serves the parts as before. The map is no row of the serve: as a record (`02 53`), it takes no place among the 500
+rows of a new member's serve and counts nothing toward its 8 MiB (docs/DESIGN-history-new-members.md rule 11).
 
 A member that gets one drops it when its map is to be dropped by 7.3 rule 1, when it does not know the author's
-history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group and each for
-60 s, until it holds a text of that author under each of its ids, live or of the history; then those texts are a whole
-when they open with one block or with none, and their lengths and the SHA-256 of them put together, without their
-blocks, are the map's; texts of a whole already never are. A whole made so notifies nothing, and its parts after
-the first count as unread no more. So the parts of a whole whose map did not come live are put together by the next
-serve of the history that has it.
+history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group, a new one
+pushing out the one that came first, and each for 60 s, until it holds a text of that author under each of its ids,
+live or of the history. It looks for them when the map comes and when a text of that author under one of its ids
+comes with the history; a live text that comes after the map does not make it look. Once it holds them all, the map
+is done: those texts are a whole when they open with one block or with none, and their lengths and the SHA-256 of
+them put together, without their blocks, are the map's; texts of a whole already, or a text that a map of the group
+that waits took (7.4), never are. A whole made so notifies nothing, and its parts after the first count as unread no
+more. So the parts of a whole whose map did not come live are put together by the next serve of the history that
+has it.
 
 ### 7.6 An edit, a delete, a reaction
 

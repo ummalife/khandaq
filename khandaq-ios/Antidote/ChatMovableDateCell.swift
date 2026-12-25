@@ -940,6 +940,17 @@ enum MessageForwarder {
     /// to go with (nil for none), which goes with it should it go as a file.
     typealias Unprepared = (_ file: OCTMessageAbstract, _ line: String?) -> Void
 
+    /// KHANDAQ (task 50, docs/DESIGN-forward-multi.md section 6): why a group refused a file of a forward, for the
+    /// toast that names its chat: refused for its size, by its name, its size and the limit, in the words the field of
+    /// a group refuses one with (AirFileLimits.groupRefusal), as Android names it (OutgoingFileLimit.refusal); for any
+    /// other cause, as a file not sent. `name` and `bytes`: the copy's handed over, read before the core takes it.
+    static func groupFileRefusal(_ error: Error?, name: String, bytes: Int64?) -> String {
+        guard ChatGroupInputViewManager.isRefusedForItsSize(error as NSError?) else {
+            return String(localized: "group_file_send_failed")
+        }
+        return AirFileLimits.tooLargeText(name: name, bytes: bytes, capBytes: AirFileLimits.groupCapBytes)
+    }
+
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
     /// KHANDAQ (inbox #122, G4): `failed` hears, with why, of a part the core refused after it was handed over.
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): `unprepared` hears of a photo or a video that could not be
@@ -997,9 +1008,11 @@ enum MessageForwarder {
         let circleTag = prepared.circleTag
 
         if chat.isGroup {
+            // KHANDAQ (task 50): weighed before the core takes it, for the words of a refusal for its size.
+            let bytes = AirFileLimits.byteCount(atPath: tempURL.path)
             manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: circleTag,
-                                    offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { _ in
-                failed?(String(localized: "group_file_send_failed"))
+                                    offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { error in
+                failed?(groupFileRefusal(error, name: tempURL.lastPathComponent, bytes: bytes))
             })
         }
         else {
@@ -1105,6 +1118,7 @@ enum MessageForwarder {
             }, failureBlock: { _, _ in })
             return true
         }
+        let bytes = AirFileLimits.byteCount(atPath: prepared.url.path)
         let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
             var settledOnce = false
             let settle = {
@@ -1120,9 +1134,10 @@ enum MessageForwarder {
             manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: nil,
                                     offeredBlock: { _ in settle() },
                                     successBlock: { _ in settle() },
-                                    failureBlock: { _ in
+                                    failureBlock: { error in
                                         refused = true
-                                        failed?(String(localized: "group_file_send_failed"))
+                                        failed?(groupFileRefusal(error, name: prepared.url.lastPathComponent,
+                                                                 bytes: bytes))
                                         settle()
                                     })
             staged(refused ? .stopped : .staged)
@@ -1255,6 +1270,7 @@ enum MessageForwarder {
             }
             return true
         }
+        let bytes = AirFileLimits.byteCount(atPath: prepared.url.path)
         let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
             var settledOnce = false
             let settle = {
@@ -1270,9 +1286,10 @@ enum MessageForwarder {
             manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: fileTag,
                                     offeredBlock: { _ in settle() },
                                     successBlock: { _ in settle() },
-                                    failureBlock: { _ in
+                                    failureBlock: { error in
                                         refused = true
-                                        failed?(String(localized: "group_file_send_failed"))
+                                        failed?(groupFileRefusal(error, name: prepared.url.lastPathComponent,
+                                                                 bytes: bytes))
                                         settle()
                                     })
             staged(refused ? .stopped : .staged)

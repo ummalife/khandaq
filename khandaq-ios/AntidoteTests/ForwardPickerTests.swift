@@ -736,6 +736,121 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertTrue(late.isEmpty, late.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1, docs/DESIGN-forward-multi.md section 6): an album forwarded to a group
+    /// whose first item the core refused on the spot, for the group or for its size, goes nowhere, as on Android: no
+    /// item and not its line, longer than an album's caption, which went after it in parts as a text of ours with no
+    /// file; the chat is named, a file over the limit by its name, its size and the limit, as Android names it, and the
+    /// sound of a send does not play. Before, the album was said to have gone.
+    func testAnAlbumWhoseFirstItemTheGroupRefusedGoesNowhereAndItsChatIsNamed() throws {
+        for refusal in [Self.refusedForTheGroup, Self.refusedForItsSize] {
+            let bed = try PickerBed(test: self)
+            bed.groups.refusesFiles = true
+            bed.groups.fileRefusal = refusal
+            let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+            let aminaChat = try bed.chat(with: amina, latest: 2000)
+            _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+            let garden = try bed.album(of: amina, words: String(repeating: "The garden ", count: 130), in: aminaChat,
+                                       test: self)
+            let targets = MessageForwarder.targets(manager: bed.manager)
+            let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let lessons = try XCTUnwrap(targets.first { $0.chat.title == "Lessons" }?.chat)
+            var late: [String] = []
+            let result = MessageForwarder.send([.album(garden)], to: [lessons], comment: "", targets: byId,
+                                               manager: bed.manager,
+                                               late: { title, reason in late.append(title + ": " + reason) })
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+
+            let cause = refusal.domain
+            XCTAssertEqual(bed.groupSaid, ["file"], "more than the item refused was handed over (\(cause))")
+            XCTAssertEqual(bed.groups.sent, [], "the line of an album that went nowhere went (\(cause))")
+            XCTAssertEqual(result.lines.filter { $0.kind == .notSent }.map { $0.title + ": " + $0.refusal },
+                           ["Lessons: " + (try Self.refusalWords(refusal, of: bed))],
+                           "the chat the album did not go to is not named with why (\(cause))")
+            XCTAssertFalse(result.sound, "the sound of a send played for an album that went nowhere (\(cause))")
+            XCTAssertTrue(late.isEmpty, late.joined(separator: "\n"))
+        }
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1, docs/DESIGN-forward-multi.md section 6, G4): an album forwarded to a
+    /// group whose second item the core refused on the spot goes as far as it went: its first item, then its line
+    /// longer than an album's caption, in parts of their own as the caption of a file that went; the chat is named
+    /// with why, as for a file forwarded alone. Nothing named it.
+    func testAnAlbumWhoseSecondItemTheGroupRefusedNamesItsChat() throws {
+        for refusal in [Self.refusedForTheGroup, Self.refusedForItsSize] {
+            let bed = try PickerBed(test: self)
+            bed.groups.refusesFiles = true
+            bed.groups.refusesFilesFrom = 1
+            bed.groups.fileRefusal = refusal
+            let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+            let aminaChat = try bed.chat(with: amina, latest: 2000)
+            _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+            let garden = try bed.album(of: amina, words: String(repeating: "The garden ", count: 130), in: aminaChat,
+                                       test: self)
+            let targets = MessageForwarder.targets(manager: bed.manager)
+            let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let lessons = try XCTUnwrap(targets.first { $0.chat.title == "Lessons" }?.chat)
+            var late: [String] = []
+            let result = MessageForwarder.send([.album(garden)], to: [lessons], comment: "", targets: byId,
+                                               manager: bed.manager,
+                                               late: { title, reason in late.append(title + ": " + reason) })
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+
+            let cause = refusal.domain
+            XCTAssertEqual(Array(bed.groupSaid.prefix(2)), ["file", "file"], "the album was not handed over (\(cause))")
+            XCTAssertTrue(bed.groups.sent.first?.hasPrefix("\u{21AA} Forwarded from Amina\nThe garden") ?? false,
+                          "the line did not go after the item that went (\(cause))")
+            XCTAssertEqual(late, ["Lessons: " + (try Self.refusalWords(refusal, of: bed))],
+                           "the chat is not named with why (\(cause))")
+            XCTAssertTrue(result.sound, "its first item went (\(cause))")
+        }
+    }
+
+    /// KHANDAQ (task 50, docs/DESIGN-forward-multi.md section 6): a file forwarded to a group with its line, which the
+    /// core refused on the spot, goes nowhere, its line neither, and the chat is named: a file over the limit by its
+    /// name, its size and the limit, as Android names it, where it was said that the file could not be sent; one the
+    /// group refused, as a file not sent.
+    func testAFileTheGroupRefusedGoesNowhereWithItsLineAndItsChatIsNamedWithWhy() throws {
+        for refusal in [Self.refusedForTheGroup, Self.refusedForItsSize] {
+            let bed = try PickerBed(test: self)
+            bed.groups.refusesFiles = true
+            bed.groups.fileRefusal = refusal
+            let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+            let aminaChat = try bed.chat(with: amina, latest: 2000)
+            _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+            let notes = try bed.document("notes.pdf", bytes: 64, in: aminaChat, from: amina, test: self)
+            let targets = MessageForwarder.targets(manager: bed.manager)
+            let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let lessons = try XCTUnwrap(targets.first { $0.chat.title == "Lessons" }?.chat)
+            var late: [String] = []
+            _ = MessageForwarder.send([.message(notes)], to: [lessons], comment: "", targets: byId,
+                                      manager: bed.manager,
+                                      late: { title, reason in late.append(title + ": " + reason) })
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+
+            let cause = refusal.domain
+            XCTAssertEqual(bed.groupSaid, ["file"], "more than the file refused was handed over (\(cause))")
+            XCTAssertEqual(late, ["Lessons: " + (try Self.refusalWords(refusal, of: bed))],
+                           "the chat is not named with why (\(cause))")
+        }
+    }
+
+    /// KHANDAQ (task 50): the core's refusals of a file on the spot: for the group (we left it, we may only read) and
+    /// for its size (FileTooLarge of OCTNgcGroupFileTransferErrorDomain).
+    private static let refusedForTheGroup = NSError(domain: "OCTSubmanagerGroupsErrorDomain", code: 1, userInfo: nil)
+    private static let refusedForItsSize = NSError(domain: "OCTNgcGroupFileTransferErrorDomain", code: 1, userInfo: nil)
+
+    /// KHANDAQ (task 50): the words that name a chat whose group refused the first file it refused with `refusal`: one
+    /// over the limit by its name, its size and the limit (MED-14), as Android names it; any other as a file not sent.
+    private static func refusalWords(_ refusal: NSError, of bed: PickerBed) throws -> String {
+        guard refusal === refusedForItsSize else {
+            return "Could not send the file."
+        }
+        let path = try XCTUnwrap(bed.groups.refusedPaths.first, "no file was refused")
+        return AirFileLimits.tooLargeText(name: (path as NSString).lastPathComponent,
+                                          bytes: AirFileLimits.byteCount(atPath: path),
+                                          capBytes: AirFileLimits.groupCapBytes)
+    }
+
     /// G4: a group that refuses what it was handed is named with why, and the others still get theirs.
     func testAChatThatFailsIsNamedAndTheOthersGetTheirs() throws {
         let bed = try PickerBed(test: self, groupsRefuse: true)
@@ -1091,8 +1206,13 @@ private final class PickerGroups: OCTSubmanagerGroupsMock {
     /// KHANDAQ (16.12.2026): the core holds a caption written ahead (GroupMediaBatch) and lets it go when told; else it
     /// writes none ahead, and the caption goes once the file's offer went.
     var holds = false
-    /// KHANDAQ (16.12.2026): the core refuses every file on the spot.
+    /// KHANDAQ (16.12.2026): the core refuses every file on the spot. KHANDAQ (task 50): with `fileRefusal` (nil for no
+    /// word), from the file `refusesFilesFrom` on, counted from 0 over the files it was handed; where each file it
+    /// refused was, in `refusedPaths`.
     var refusesFiles = false
+    var fileRefusal: NSError?
+    var refusesFilesFrom = 0
+    private(set) var refusedPaths: [String] = []
     /// KHANDAQ (16.12.2026): what the core was handed, in its order: a file with its id, a text with its words.
     private(set) var handed: [(kind: String, value: String)] = []
     /// KHANDAQ (16.12.2026): whether each release of held rows woke the away contacts.
@@ -1141,9 +1261,11 @@ private final class PickerGroups: OCTSubmanagerGroupsMock {
     override func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?,
                            msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?,
                            successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        let index = handed.filter { $0.kind == "file" }.count
         handed.append((kind: "file", value: msgIdHex ?? ""))
-        if refusesFiles {
-            failureBlock?(nil)
+        if refusesFiles, index >= refusesFilesFrom {
+            refusedPaths.append(filePath ?? "")
+            failureBlock?(fileRefusal)
             return
         }
         super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, msgIdHex: msgIdHex,

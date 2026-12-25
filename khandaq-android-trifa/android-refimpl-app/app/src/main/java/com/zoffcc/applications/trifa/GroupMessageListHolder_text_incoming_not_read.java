@@ -703,9 +703,9 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     }
 
     /**
-     * Whether a message names you: by your key in this group, or, from an older client that sends no key,
-     * by the handle of your name in the text. The second check reads the member list, so it runs only
-     * for a text with an "@" in it.
+     * Whether a message names you: by your key in this group, or by one you had there before a rejoin (parity
+     * GRP-08), or, from an older client that sends no key, by the handle of your name in the text. The last
+     * check reads the member list, so it runs only for a text with an "@" in it.
      */
     private static boolean mentionsSelf(final GroupMentionHelper.ParsedGroupText parsed, final GroupMessage m)
     {
@@ -727,6 +727,11 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                 }
                 break;
             }
+        }
+        // KHANDAQ (parity GRP-08): a key we had in the group before a rejoin names us by itself, with or without "@".
+        if (GroupMentionHelper.listsPreviousOwnKey(parsed.mentions, m.group_identifier, selfKey))
+        {
+            return true;
         }
         return (parsed.bodyText != null) && (parsed.bodyText.indexOf('@') >= 0)
                && GroupMentionHelper.isSelfMentioned(m.text, m.group_identifier);

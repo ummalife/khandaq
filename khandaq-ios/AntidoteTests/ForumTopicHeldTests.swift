@@ -393,6 +393,21 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
         XCTAssertEqual(TopicEvents.held(bed.realmManager, try group(bed))[ForumTopicBed.lessons]?.titleText, "Lessons")
     }
 
+    /// Rule 11 by the words of the row the edit names, whether its event was taken or not and whatever the edit says: a
+    /// member's event, never taken, edited into words that are no event, stays as it came.
+    func testAnEditOfAnEventNotTakenIntoOtherWordsChangesNothingEither() throws {
+        let bed = try makeGroupBed()
+        let tox = try listMembers(in: bed)
+        let words = TopicEvents.newNews(at: 1_798_106_000)
+        live(words, id: 0x0E01, from: Self.omarPeer, through: tox, to: bed)
+        let event = try row(words, in: bed)
+        XCTAssertFalse(event.forumTopicTaken, "a member's event was taken")
+
+        edit(0x0E01, at: UInt32(Date().timeIntervalSince1970), to: "Salam", from: Self.omarPeer, in: bed)
+        XCTAssertEqual(text(of: event), words, "an edit changed an event not taken")
+        XCTAssertFalse(event.edited)
+    }
+
     /// Rule 21: leaving the group forgets what is held for it, whether its history is kept or not; another group keeps
     /// its own.
     func testLeavingTheGroupForgetsItsTopicsWhetherItsHistoryIsKeptOrNot() throws {

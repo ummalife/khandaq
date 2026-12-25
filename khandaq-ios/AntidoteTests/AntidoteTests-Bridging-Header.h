@@ -1750,6 +1750,20 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 #import <objcTox/OCTForumTopicPlaces.h>
 #import <objcTox/OCTForumTopicDated.h>
 @interface OCTRealmManager (ForumTopics)
+// Task 50 (MSG-44): the writes of the rows of ours, a text as its messages, a caption and the parts of a text that
+// waited whole, each in a write of its own (ForumTopicStoreTests).
+- (nonnull NSArray<OCTMessageAbstract *> *)addOwnGroupTexts:(nonnull NSArray<NSString *> *)texts
+                                                       type:(OCTToxMessageType)type
+                                                       chat:(nonnull OCTChat *)chat
+                                                 messageIds:(nonnull NSArray<NSNumber *> *)messageIds
+                                                    firstMs:(int64_t)firstMs;
+- (nonnull NSArray<OCTMessageAbstract *> *)addOwnGroupCaptionTexts:(nonnull NSArray<NSString *> *)texts
+                                                              chat:(nonnull OCTChat *)chat
+                                                           firstMs:(int64_t)firstMs;
+- (nonnull NSArray<OCTMessageAbstract *> *)splitGroupPendingMessage:(nonnull OCTMessageAbstract *)message
+                                                          intoParts:(nonnull NSArray<NSString *> *)parts
+                                                         messageIds:(nonnull NSArray<NSNumber *> *)messageIds
+                                                               chat:(nonnull OCTChat *)chat;
 - (nonnull OCTMessageAbstract *)addGroupMessageWithText:(nonnull NSString *)text
                                                    type:(OCTToxMessageType)type
                                                    chat:(nonnull OCTChat *)chat

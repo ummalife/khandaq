@@ -75,6 +75,59 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
                                                payload: "ad|86400", in: chat).forumTopic, "a line of a timer")
     }
 
+    /// Task 50: a text of ours goes to the group as its messages, a row each, added in a write of their own
+    /// (OCTRealmManager addOwnGroupTexts:...). Each stands where its block puts it and keeps its time in that write;
+    /// the first labels its group there, and the walk the label asks for is taken once the write is in.
+    func testEachRowOfATextOfOursPutsWhereItStandsInItsWrite() throws {
+        let bed = try makeBed("own texts")
+        let rows = Self.given(bed.realmManager.addOwnGroupTexts([Bed.topic(Bed.qa, "Who comes"),
+                                                                 Bed.topic(Bed.qa, "tomorrow?")],
+                                                                type: .normal, chat: bed.chat, messageIds: [21],
+                                                                firstMs: Bed.t))
+        XCTAssertEqual(rows.map { $0.forumTopic }, [Bed.qa, Bed.qa])
+        XCTAssertEqual(bed.realmManager.ngcValue(forKey: label), bed.chat.uniqueIdentifier,
+                       "the label, in the same write")
+        XCTAssertTrue(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier))
+        XCTAssertEqual(try rows.map { try bed.dated(of: $0) }, [1, 1], "the time each was stored, in the same write")
+        XCTAssertFalse(places.takeWalkWanted(ofChat: bed.chat.uniqueIdentifier), "the walk, taken after the write")
+    }
+
+    /// Task 50: a caption of ours, added in a write of its own (OCTRealmManager addOwnGroupCaptionTexts:...): its first
+    /// row stands with its photo, the next where its block puts it, each keeping its time in that write.
+    func testEachRowOfACaptionOfOursPutsWhereItStandsInItsWrite() throws {
+        let bed = try makeBed("own caption")
+        try bed.knowTopics()
+        let photo = try XCTUnwrap(bed.realmManager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000,
+                                                                   filePath: "", fileType: .loading, chat: bed.chat,
+                                                                   peerId: 0, fileUTI: nil,
+                                                                   groupMsgIdHashHex: Bed.photoOfQA,
+                                                                   groupTransferProgress: 0))
+        XCTAssertEqual(photo.forumTopic, Bed.qa, "our photo")
+        let captionMs = Int64(photo.dateInterval * 1000) + 1
+        let rows = Self.given(bed.realmManager.addOwnGroupCaptionTexts(["The sea this morning",
+                                                                        Bed.topic(Bed.qa, "and the boats")],
+                                                                       chat: bed.chat, firstMs: captionMs))
+        XCTAssertEqual(rows.map { $0.forumTopic }, [Bed.qa, Bed.qa], "with its photo, then by its block")
+        XCTAssertEqual(try rows.map { try bed.dated(of: $0) }, [1, 1], "the time each was stored, in the same write")
+    }
+
+    /// Task 50: a text of ours that waited whole goes in its parts, added in a write of their own (OCTRealmManager
+    /// splitGroupPendingMessage:...): its row keeps where it stood, and each part after it stands where its block puts
+    /// it, keeping its time in that write.
+    func testEachPartOfAWaitingTextOfOursPutsWhereItStandsInItsWrite() throws {
+        let bed = try makeBed("own parts")
+        try bed.knowTopics()
+        let words = Bed.topic(Bed.qa, "Who comes tomorrow?")
+        let waiting = try XCTUnwrap(bed.realmManager.addGroupPendingMessage(withText: words, type: .normal,
+                                                                            chat: bed.chat))
+        let parts = [Bed.topic(Bed.qa, "Who comes"), Bed.topic(Bed.qa, "tomorrow?")]
+        let rows = Self.given(bed.realmManager.splitGroupPendingMessage(waiting, intoParts: parts, messageIds: [],
+                                                                        chat: bed.chat))
+        XCTAssertEqual(rows.first?.uniqueIdentifier, waiting.uniqueIdentifier, "its own row first")
+        XCTAssertEqual(rows.map { $0.forumTopic }, [Bed.qa, Bed.qa])
+        XCTAssertEqual(try rows.map { try bed.dated(of: $0) }, [1, 1], "the time each was stored, in its write")
+    }
+
     /// A member's file is dated by its offer after it is stored (updateObject:withBlock:): the times kept follow, and a
     /// time gone takes its record.
     func testTheTimesKeptOfARowFollowItsChanges() throws {
@@ -206,6 +259,12 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
               + " text_ms=\(String(format: "%.2f", textMs)) reply_ms=\(String(format: "%.2f", replyMs))"
               + " plain_reply_ms=\(String(format: "%.2f", plainMs))"
               + " file_mb=\(String(format: "%.1f", sizeBefore))->\(String(format: "%.1f", Self.megabytes(bed.profileURL)))")
+    }
+
+    /// The rows a write of the realm manager gives back, each taken as it is: they are of the app's copy of objcTox,
+    /// whose classes this bundle's Swift does not take for its own, so the array they come in is not read by its type.
+    private static func given(_ rows: [OCTMessageAbstract]) -> [OCTMessageAbstract] {
+        return (rows as NSArray).map { unsafeBitCast($0 as AnyObject, to: OCTMessageAbstract.self) }
     }
 
     private static func megabytes(_ url: URL) -> Double {

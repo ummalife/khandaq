@@ -22,7 +22,8 @@ final class ForumTopicWiringTests: XCTestCase {
         "addGroupSystemMessageWithText:payload:inChat:",
         "addAutoDeleteLineWithText:payload:inChat:",
         "addGroupPrivateMessageWithText:type:chat:peerId:peerName:counterpartyId:counterpartyPubkey:messageId:isOutgoing:",
-        "addGroupMessageWithFileName:fileSize:filePath:fileType:chat:peerId:fileUTI:groupMsgIdHashHex:groupTransferProgress:",
+        "addGroupMessageWithFileName:fileSize:filePath:fileType:chat:peerId:fileUTI:groupMsgIdHashHex:"
+            + "groupTransferProgress:dateInterval:",
         "addGroupSyncedMessageWithText:type:chat:peerId:peerName:senderPubkeyHex:messageId:dateInterval:relayerPubkeyHex:",
         "addGroupOwnRelayedMessageWithText:type:chat:authorPubkeyHex:messageId:dateInterval:",
         "addGroupSyncedMessageWithFileName:fileSize:filePath:fileType:chat:peerId:peerName:senderPubkeyHex:fileUTI:"
@@ -33,6 +34,17 @@ final class ForumTopicWiringTests: XCTestCase {
     private static let decides = "messageAbstract\\.(messageText|messageFile|groupPrivateMessage|groupSystemMessage"
         + "|groupHistorySync|groupSenderPeerId|groupPrivatePeerPubkey|chatUniqueIdentifier|dateInterval|sortTimestamp"
         + "|tssent|tsrcvd)\\s*=[^=]"
+    /// The writes of rows of ours to a group that add their rows in a write of their own (task 50,
+    /// docs/LONG-TEXTS.md 7.1): a text in its messages, a caption, a text that waited whole in its parts. Each places
+    /// each row right before it adds it, and asks for the walk after the write.
+    private static let placedWrites = [
+        "addOwnGroupTexts:type:chat:messageIds:firstMs:",
+        "addOwnGroupCaptionTexts:chat:firstMs:",
+        "splitGroupPendingMessage:intoParts:messageIds:chat:",
+    ]
+    /// The rows of a person, which stand in no topic.
+    private static let personAdd = "addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:"
+        + "tssent:tsrcvd:sentDateInterval:"
 
     func testEveryAddOfARowOfAGroupPutsItsPlaceInTheWriteThatAddsIt() throws {
         let source = try Self.source(Self.realmManager)
@@ -60,11 +72,28 @@ final class ForumTopicWiringTests: XCTestCase {
         try Self.assertInOrder(helper, ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
                                         "[OCTForumTopicPlaces placeRow:message inChat:chat realm:self.realm];",
                                         "[self.realm addObject:message];", "[self.realm commitWriteTransaction];"])
-        // Each add of a row of a chat: the eight through that write, the live text in its own, the rows of a person
-        // (addMessageAbstractWithChat:...) as before.
+        // Each add of a row of a chat: the eight through that write, the live text and the three writes of ours in
+        // their own, the rows of a person (addMessageAbstractWithChat:...) as before.
         XCTAssertEqual(Self.count(Self.placedAdd, in: source), Self.placedAdds.count)
-        XCTAssertEqual(Self.count("[OCTForumTopicPlaces placeRow:", in: source), 2)
+        XCTAssertEqual(Self.count("[OCTForumTopicPlaces placeRow:", in: source), 2 + Self.placedWrites.count)
         XCTAssertEqual(Self.count("[self addObject:messageAbstract]", in: source), 1)
+        // The three writes of ours: each row in the write, right after its place.
+        for selector in Self.placedWrites {
+            let write = try XCTUnwrap(methods[selector], selector)
+            XCTAssertNil(Self.firstMissing(of: ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
+                                                "[OCTForumTopicPlaces placeRow:row inChat:chat realm:self.realm];",
+                                                "[self.realm addObject:row];", "[self.realm commitWriteTransaction];"],
+                                           in: write), "\(selector) places each row in its write")
+        }
+        // Whatever adds a row of a message to the profile, a person's aside: right after its place, in the write.
+        var adding: Set<String> = []
+        for add in Self.rowAdds(of: source) where add.selector != Self.personAdd {
+            adding.insert(add.selector)
+            let placed = "[OCTForumTopicPlaces placeRow:\(add.row) inChat:chat realm:self.realm];"
+            XCTAssertTrue(add.before.hasSuffix(placed), "\(add.selector) adds \(add.row) right after its place")
+        }
+        XCTAssertEqual(adding, Set(["addGroupMessageWithText:type:chat:peerId:peerName:messageId:authorKeyHex:",
+                                    "addPlacedMessage:inChat:"] + Self.placedWrites))
         let person = try XCTUnwrap(methods["addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:tssent:"
                                            + "tsrcvd:sentDateInterval:"])
         XCTAssertTrue(person.contains("[self addObject:messageAbstract]"))
@@ -145,7 +174,13 @@ final class ForumTopicWiringTests: XCTestCase {
         try Self.assertInOrder(live, ["[OCTForumTopicPlaces placeRow:messageAbstract inChat:chat realm:self.realm];",
                                       "[self.realm commitWriteTransaction];",
                                       "[self walkTopicTimesIfWantedOfChat:chatId];"])
-        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 2, "after each write that places a row")
+        for selector in Self.placedWrites {
+            let write = try XCTUnwrap(methods[selector], selector)
+            XCTAssertNil(Self.firstMissing(of: ["[self.realm commitWriteTransaction];",
+                                                "[self walkTopicTimesIfWantedOfChat:chatId];"], in: write),
+                         "\(selector) asks for the walk after its write")
+        }
+        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 5, "after each write that places a row")
         let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
         try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",
                                       "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",
@@ -291,5 +326,50 @@ final class ForumTopicWiringTests: XCTestCase {
                                       file: file, line: line)
             from = found.upperBound
         }
+    }
+
+    /// The first of `parts` that is not in `text` once more after the one before it; nil when each is.
+    private static func firstMissing(of parts: [String], in text: String) -> String? {
+        var from = text.startIndex
+        for part in parts {
+            guard let found = text.range(of: part, range: from..<text.endIndex) else {
+                return part
+            }
+            from = found.upperBound
+        }
+        return nil
+    }
+
+    /// Each add of a row of a message to the realm in an Objective-C implementation, `[self.realm addObject:row];` or
+    /// `[self addObject:row];` where the signature or the body of its method declares `row` an OCTMessageAbstract: the
+    /// selector of the method, the row, and its body before the add, trimmed.
+    private static func rowAdds(of source: String) -> [(selector: String, row: String, before: String)] {
+        var found: [(selector: String, row: String, before: String)] = []
+        for (selector, body) in methods(of: source) {
+            guard let opened = source.range(of: "\n{\n" + body + "\n}") else {
+                continue
+            }
+            // From the line its signature opens with, the last that opens one before its body.
+            let starts = ["\n- (", "\n+ ("].compactMap {
+                source.range(of: $0, options: .backwards, range: source.startIndex..<opened.lowerBound)?.lowerBound
+            }
+            guard let start = starts.max() else {
+                continue
+            }
+            let method = source[start..<opened.upperBound]
+            var from = body.startIndex
+            while let add = body.range(of: "\\[self(\\.realm)? addObject:\\w+\\];", options: .regularExpression,
+                                       range: from..<body.endIndex) {
+                from = add.upperBound
+                let row = String(body[add].drop { $0 != ":" }.dropFirst().dropLast(2))
+                let declared = "OCTMessageAbstract\\s*\\*\\s*\\)?\\s*\(row)\\b"
+                guard method.range(of: declared, options: .regularExpression) != nil else {
+                    continue
+                }
+                let before = body[body.startIndex..<add.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+                found.append((selector: selector, row: row, before: before))
+            }
+        }
+        return found
     }
 }

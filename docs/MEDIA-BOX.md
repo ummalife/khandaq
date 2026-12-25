@@ -78,8 +78,9 @@ Version 2: Android draws the insets, the corners and the caption of section 4 (`
 redesign v2), and iOS (`AirBubbleLayout`, `BubbleView`; redesign v2, 18.12.2026); the desktop draws version 1 until its
 stage of the redesign (`pending`).
 
-An album keeps its own width (DESIGN-media-albums.md section 4.1): 240 points on iOS, the box's 300 dp on Android, the
-width of the conversation on the desktop.
+An album keeps its own rule (DESIGN-media-albums.md section 4.1): on the phones the box's 300 (points on iOS since
+26.12.2026, MED-28; dp on Android), laid out at the room of a narrower bubble; on the desktop the width of the
+conversation.
 
 ## 7. Opening it
 

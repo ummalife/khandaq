@@ -494,10 +494,13 @@ the right one, and the whole grid mirrors. Points on iOS, dp on Android (whole p
 leading share is 1 dp rounded, the trailing share the rest of the media gap). The outer edges give up
 nothing, as before. **The desktop keeps the gap of 2**, 1 on every side that touches another cell
 (its redesign is security and crashes only); its vectors do not change. The phones' vectors are a
-file of their own (section 7). `W` is the width a single photo had: 240 pt on iOS
-(`MediaAlbumGridView.width`; a single photo has the box of docs/MEDIA-BOX.md, 300 pt, since
-15.12.2026), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
-(`MessageListHolder_file_incoming_state_cancel.java:358`, at most 300 dp).
+file of their own (section 7). `W` on the phones is the width of the box of a photo alone
+(docs/MEDIA-BOX.md), 300: points on iOS (`MediaAlbumGridView.width`, since 26.12.2026, MED-28;
+before, the 240 pt a single photo had until that box), dp on Android
+(`ChatBubbleUiHelper.media_thumb_max_w_px`, which `AirFileEntry` gives the grid). In a bubble
+with less room `W` is the room, and the grid takes the height it has at that `W`, not that of
+the grid of 300 taken down in proportion (iOS `MediaAlbumGridView.pictureSize`, Android
+`AirEntryMetaLayout.setPicture`).
 
 **On the desktop `W` follows the width of the conversation** (03.12.2026; it was the 240 px box of
 `FileTransferWidget`, `chatlog/content/filetransferwidget.cpp:76-81`): the widest a bubble may be

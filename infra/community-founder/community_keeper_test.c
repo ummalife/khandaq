@@ -72,6 +72,7 @@ typedef struct {
     unsigned kick_events[WORLD_KICKS];
     size_t kick_count;
     bool kick_fails;
+    unsigned kicks_not_sent; /* this many removals to come are not sent, after gc_kick_peer made the peer a member */
     uint8_t kept_muted[WORLD_KICKS][KEY_SIZE];
     unsigned kept_muted_events[WORLD_KICKS];
     size_t kept_muted_count;
@@ -160,17 +161,26 @@ static bool world_send_private(void *ctx, uint32_t peer_id, const uint8_t *data,
     return true;
 }
 
-static bool world_kick(void *ctx, uint32_t peer_id)
+/* As tox_group_mod_kick_peer: gc_kick_peer makes a moderator or an observer a member before it sends the removal,
+ * and a removal not sent leaves the peer in the group. */
+static Keeper_Kick world_kick(void *ctx, uint32_t peer_id)
 {
     (void)ctx;
     World_Peer *p = world_by_id(peer_id);
     if (!p || w.kick_fails || w.kick_count == WORLD_KICKS) {
-        return false;
+        return KEEPER_KICK_REFUSED;
+    }
+    if (p->role == MOD_ROLE_MODERATOR || p->role == MOD_ROLE_OBSERVER) {
+        p->role = MOD_ROLE_USER;
+    }
+    if (w.kicks_not_sent > 0) {
+        w.kicks_not_sent--;
+        return KEEPER_KICK_NOT_SENT;
     }
     p->here = false;
     w.kick_events[w.kick_count] = ++w.events;
     w.kicks[w.kick_count++] = peer_id;
-    return true;
+    return KEEPER_KICK_DONE;
 }
 
 static void world_keep_muted(void *ctx, const uint8_t key[KEY_SIZE])
@@ -1597,6 +1607,84 @@ static void case_a_moderator_toxcore_did_not_remove_after_a_ban_is_removed_at_it
     check(w.kick_count == 1 && w.kicks[0] == m->id, "the banned moderator was not removed at its next join");
 }
 
+/* Rule 54 with rule 8, step 3: gc_kick_peer makes a moderator or an observer a member before it sends the removal.
+ * When a ban's removal is then not sent, the peer is still in the group as a member: the founder keeps that as
+ * toxcore's change of role and removes them 3 s after it, as after any other. */
+static void case_a_ban_whose_removal_toxcore_does_not_send_removes_the_member_it_made_3_s_after(void)
+{
+    start();
+    const World_Peer *m = add_peer(0x22, MOD_ROLE_MODERATOR);
+    const World_Peer *o = add_peer(0x23, MOD_ROLE_OBSERVER);
+    keeper_peer_joined(&keeper, m->id);
+    keeper_peer_joined(&keeper, o->id);
+    w.kicks_not_sent = 2;
+    command(MOD_BAN, whole_key(0x22, false));
+    check(reply_is("2222222222222222 is banned; toxcore made them a member but did not remove them: tried again in "
+                   "3 s, and when they next join"),
+          "the reply of a ban whose removal toxcore did not send: \"%s\"", g_reply);
+    command(MOD_BAN, whole_key(0x23, false));
+    check(mods_are(NULL, 0) && !keeper_is_moderator(&keeper, key_of(0x22)),
+          "the moderator that toxcore made a member is still kept as a moderator");
+    check(lines_with("after its ban: toxcore made them a member first, again 3 s after that change") == 2,
+          "no line of each removal that toxcore did not send");
+    at_ms(2999);
+    check(w.kick_count == 0, "removed before 3 s after the change that toxcore made");
+    at_ms(3000);
+    check(w.kick_count == 2 && w.kicks[0] == m->id && w.kicks[1] == o->id,
+          "not removed 3 s after the change that toxcore made");
+    check(lines_with("after a change of role: banned") == 2, "no line of each removal after that change");
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry purge = entry_of(MOD_PURGE, 0x22, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &purge, 1);
+    check(mod_store_purge(&keeper.store, key_of(0x22)) != NULL,
+          "a moderator's purge of the one that toxcore made a member and then removed was not taken");
+}
+
+/* The same at a join: a banned moderator whose removal toxcore does not send, after it made them a member, is
+ * kept as a member and removed 3 s after that change. */
+static void case_a_banned_moderator_whose_removal_at_its_join_is_not_sent_is_removed_3_s_after_the_change(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    const World_Peer *b = add_peer(0x41, MOD_ROLE_MODERATOR);
+    keeper_peer_joined(&keeper, b->id);
+    w.kicks_not_sent = 1;
+    at_ms(3000);
+    check(w.kick_count == 0 && b->role == MOD_ROLE_USER, "the world did not make the moderator a member");
+    check(logged("could not remove 41414141 at its join: toxcore made them a member first, again 3 s after that "
+                 "change"),
+          "no line of the removal that toxcore did not send");
+    check(mods_are(NULL, 0), "moderators.txt still holds the banned moderator that toxcore made a member");
+    at_ms(5999);
+    check(w.kick_count == 0, "removed again before 3 s after the change");
+    at_ms(6000);
+    check(w.kick_count == 1 && w.kicks[0] == b->id, "not removed 3 s after the change that toxcore made");
+    check(logged("removed 41414141 after a change of role: banned"), "no line of the removal after the change");
+    keeper_hour(&keeper);
+    check(logged("removed at a join 0, removed after a change of role 1,"),
+          "the hour does not count the removal after the change");
+}
+
+/* A member's removal that toxcore does not send changes no role: it waits for their next join, as one refused. */
+static void case_a_members_removal_that_toxcore_does_not_send_waits_for_their_next_join(void)
+{
+    start();
+    const World_Peer *u = add_peer(0x31, MOD_ROLE_USER);
+    w.kicks_not_sent = 1;
+    command(MOD_BAN, whole_key(0x31, false));
+    check(reply_is("3131313131313131 is banned; toxcore did not remove them, they are removed when they next join"),
+          "the reply of a member's ban whose removal toxcore did not send: \"%s\"", g_reply);
+    check(logged("could not remove 31313131 after its ban") &&
+              !logged("could not remove 31313131 after its ban: toxcore made them"),
+          "the line of a member's removal not sent is not that of one refused");
+    at_ms(10000);
+    check(w.kick_count == 0, "a member's removal that toxcore did not send was tried again before their next join");
+    keeper_peer_joined(&keeper, u->id);
+    at_ms(13000);
+    check(w.kick_count == 1 && w.kicks[0] == u->id, "the member was not removed at their next join");
+}
+
 static void case_unbanned_before_the_removal(void)
 {
     const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
@@ -2520,6 +2608,12 @@ static const Case CASES[] = {
      case_a_banned_key_made_member_or_observer_while_here_is_removed_by_the_founder},
     {"a-moderator-toxcore-did-not-remove-after-a-ban-is-removed-at-its-next-join",
      case_a_moderator_toxcore_did_not_remove_after_a_ban_is_removed_at_its_next_join},
+    {"a-ban-whose-removal-toxcore-does-not-send-removes-the-member-it-made-3-s-after",
+     case_a_ban_whose_removal_toxcore_does_not_send_removes_the_member_it_made_3_s_after},
+    {"a-banned-moderator-whose-removal-at-its-join-is-not-sent-is-removed-3-s-after-the-change",
+     case_a_banned_moderator_whose_removal_at_its_join_is_not_sent_is_removed_3_s_after_the_change},
+    {"a-members-removal-that-toxcore-does-not-send-waits-for-their-next-join",
+     case_a_members_removal_that_toxcore_does_not_send_waits_for_their_next_join},
     {"unbanned-before-the-removal", case_unbanned_before_the_removal},
     {"gone-before-the-removal", case_gone_before_the_removal},
     {"a-removal-that-toxcore-refuses-is-logged", case_a_removal_that_toxcore_refuses_is_logged},

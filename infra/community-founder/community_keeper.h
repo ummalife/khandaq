@@ -53,6 +53,15 @@
 
 enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
 
+/* What toxcore's removal of a peer came to (tox_group_mod_kick_peer). */
+typedef enum {
+    KEEPER_KICK_DONE,
+    /* The removal could not be sent, and the peer is still in the group: gc_kick_peer made a moderator or an
+     * observer a member before it sent it. */
+    KEEPER_KICK_NOT_SENT,
+    KEEPER_KICK_REFUSED, /* not made, and no role changed */
+} Keeper_Kick;
+
 /* What the keeper asks of toxcore (about the founder's group), of the clocks and of the data dir. Roles
  * are toxcore's numbers, as in community_moderation.h. */
 typedef struct {
@@ -72,7 +81,7 @@ typedef struct {
     /* Rule 48: whether key is the group key that a link gives an admin on the list; then admin is that admin's
      * key, and name the name that their contact gives itself, made fit for one line. */
     bool (*admin_of)(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE], char name[MEMBER_NICK_MAX + 1]);
-    bool (*kick)(void *ctx, uint32_t peer_id);
+    Keeper_Kick (*kick)(void *ctx, uint32_t peer_id);
     /* Before the founder removes an observer: toxcore lifts the mute as it removes them (gc_kick_peer), and
      * the key stays muted for when it comes back, as after /kick. */
     void (*keep_muted)(void *ctx, const uint8_t key[KEY_SIZE]);
@@ -842,7 +851,7 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
     if (role == MOD_ROLE_OBSERVER) {
         k->ops->keep_muted(k->ops->ctx, d->key); /* toxcore lifts the mute as it removes them */
     }
-    if (!k->ops->kick(k->ops->ctx, peer_id)) {
+    if (k->ops->kick(k->ops->ctx, peer_id) != KEEPER_KICK_DONE) {
         keeper_log(k, "could not remove %s %s", tag, when);
         return;
     }
@@ -983,7 +992,7 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
     if (role == MOD_ROLE_OBSERVER) {
         k->ops->keep_muted(k->ops->ctx, key); /* toxcore lifts the mute as it removes them */
     }
-    if (k->ops->kick(k->ops->ctx, peer_id)) {
+    if (k->ops->kick(k->ops->ctx, peer_id) == KEEPER_KICK_DONE) {
         out->removed = true;
         k->hour.banned_out++;
         /* toxcore made a moderator a member before it removed them (rule 8, step 3): kept so (rule 1). */

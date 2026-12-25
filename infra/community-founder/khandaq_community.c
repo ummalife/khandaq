@@ -1532,16 +1532,16 @@ static bool founder_send_private(void *ctx, uint32_t peer_id, const uint8_t *dat
 }
 
 /* Only from keeper_tick and keeper_act, in the main loop: never inside toxcore. */
-static bool founder_kick(void *ctx, uint32_t peer_id)
+static Keeper_Kick founder_kick(void *ctx, uint32_t peer_id)
 {
     Tox_Err_Group_Mod_Kick_Peer err;
     if (!tox_group_mod_kick_peer(g_tox, g_group, peer_id, &err)) {
         log_line("removal of a banned peer failed: %s", kick_error(err));
-        return false;
+        return err == TOX_ERR_GROUP_MOD_KICK_PEER_FAIL_SEND ? KEEPER_KICK_NOT_SENT : KEEPER_KICK_REFUSED;
     }
     g_exits++; /* toxcore reports no exit for a peer the bot kicks itself */
     g_dirty = true;
-    return true;
+    return KEEPER_KICK_DONE;
 }
 
 /* Before the keeper removes an observer, as /kick does: toxcore lifts the mute as it removes them, and

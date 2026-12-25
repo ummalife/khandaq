@@ -55,7 +55,7 @@ CALL = "the call screen, which comes over the lock (docs/DESIGN-spaces.md 9.4)"
 # has, and what it does under a lock.
 KEPT = {
     ("AirScreenKit.swift", "SpokenGate.say"): (1, GATE),
-    ("AirScreenKit.swift", "AirToast.show"): (2, OWN),
+    ("AirScreenKit.swift", "AirToast.sayShown"): (1, OWN),
     ("AirScreenKit.swift", "AirToast.sayHeldWords"): (1, OWN),
     ("NotificationWindow.swift", "NotificationWindow.say"): (1, OWN),
     ("AirFirstLaunch.swift", "AirFieldNote.say"): (1, OWN),

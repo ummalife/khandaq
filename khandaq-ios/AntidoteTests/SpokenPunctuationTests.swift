@@ -94,26 +94,38 @@ final class SpokenPunctuationTests: XCTestCase {
     }
 
     /// A toast says its text and its action as two sentences, with the full stop of the language; one without an action
-    /// says its text alone. What a toast tells a screen reader is heard through AirToast.post.
+    /// says its text alone. What a toast tells a screen reader is heard through AirToast.post. KHANDAQ (APP-13 i7): a
+    /// toast on a screen says them once it has shown, after what VoiceOver says; each stays until then.
     func testAToastSaysItsTextAndItsActionWithTheFullStopOfTheLanguage() {
         XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
         var heard: [String] = []
         let postBefore = AirToast.post
         AirToast.post = { notification, argument in
             if notification == UIAccessibilityAnnouncementNotification {
-                heard.append((argument as? String) ?? String(describing: argument))
+                let words = argument as? NSAttributedString
+                let queued = words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false
+                heard.append((queued ? "queued: " : "") + (words?.string ?? (argument as? String) ?? ""))
             }
         }
+        let screen = UIViewController()
+        host(screen)
         defer {
             AirToast.post = postBefore
+            window?.isHidden = true
+            window = nil
         }
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let shown = KQMotion.state + 0.3
         for (language, stop) in Self.stops {
             speak(language)
             heard = []
-            AirToast.show("Message not sent", actionTitle: "Retry", seconds: 60, in: host).dismiss(animated: false)
-            AirToast.show("Copied", in: host).dismiss(animated: false)
-            XCTAssertEqual(heard, ["Message not sent" + stop + "Retry", "Copied"], language)
+            let retry = AirToast.show("Message not sent", actionTitle: "Retry", seconds: 60, in: screen.view)
+            XCTAssertEqual(heard, [], "a toast spoke as it began to come, " + language)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: shown))
+            retry.dismiss(animated: false)
+            let copied = AirToast.show("Copied", in: screen.view)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: shown))
+            copied.dismiss(animated: false)
+            XCTAssertEqual(heard, ["queued: Message not sent" + stop + "Retry", "queued: Copied"], language)
         }
     }
 

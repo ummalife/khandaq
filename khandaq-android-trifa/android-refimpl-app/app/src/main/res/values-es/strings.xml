@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Desconocido</string>
     <string name="group_file_send_failed">No se ha podido enviar el archivo al grupo.</string>
     <string name="group_image_shrink_failed">No se ha podido preparar la imagen para enviarla.</string>
-    <string name="chat_file_empty">No se puede enviar un archivo vacío.</string>
     <string name="chat_opening_file_failed">No se ha podido abrir el archivo.</string>
     <string name="chat_media_still_downloading">Este archivo aún se está descargando. Espera, por favor.</string>
     <string name="group_file_prepare_failed">No se ha podido preparar el archivo para enviarlo.</string>

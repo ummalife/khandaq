@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Näbelli</string>
     <string name="group_file_send_failed">Faýly topara iberip bolmady.</string>
     <string name="group_image_shrink_failed">Suraty ibermäge taýýarlap bolmady.</string>
-    <string name="chat_file_empty">Boş faýly iberip bolmaýar.</string>
     <string name="chat_opening_file_failed">Faýly açyp bolmady.</string>
     <string name="chat_media_still_downloading">Bu faýl entek ýüklenip alynýar. Garaşyň.</string>
     <string name="group_file_prepare_failed">Faýly ibermäge taýýarlap bolmady.</string>

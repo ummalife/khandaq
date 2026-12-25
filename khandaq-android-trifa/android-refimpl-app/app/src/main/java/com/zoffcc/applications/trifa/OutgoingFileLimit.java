@@ -85,6 +85,24 @@ final class OutgoingFileLimit
     }
 
     /**
+     * KHANDAQ (MED-14, docs/LARGE-FILES.md sections 2 and 7): "notes.txt is empty: there is nothing to send." in
+     * {@code format}, as the desktop says it: the name isolated, as every name put into a sentence (NameRules.isolate),
+     * and never as too large.
+     */
+    static String emptyWords(final String format, final String name)
+    {
+        return String.format(Locale.ROOT, format, NameRules.isolate(name));
+    }
+
+    /** KHANDAQ (MED-14): a file of 0 bytes refused by the checks of its send, by its name, on the sheet; any thread. */
+    static void tellEmpty(final Context context, final String name, final boolean group)
+    {
+        final List<String> one = new ArrayList<>(1);
+        one.add(emptyWords(context.getString(R.string.air_file_empty_format), name));
+        tell(context, one, group);
+    }
+
+    /**
      * Whether a cancel of our file by the person is their Khandaq refusing its size (section 8): a file an earlier
      * Android does not take, not accepted, no byte gone, and cancelled within 10 s of its offer. A later cancel, or one
      * after a byte, is the person's own.

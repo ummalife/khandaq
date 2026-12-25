@@ -1229,6 +1229,8 @@
 "air_group_file_limit_format" = "群组可接收不超过 %@ 的文件";
 "air_file_too_large_format" = "%1$@（%2$@）太大：可发送的文件最大为 %3$@。";
 "air_file_too_large_unnamed_format" = "文件太大：可发送的文件最大为 %@。";
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ 是空文件，没有可发送的内容。";
 "air_file_their_limit_format" = "对方的 Khandaq 只接收最大 %@ 的文件。";
 "air_file_no_space_format" = "空间不足：%1$@ 需要 %2$@，可用 %3$@。";
 "air_file_keep_open" = "请保持 Khandaq 打开，直到文件发送完成";

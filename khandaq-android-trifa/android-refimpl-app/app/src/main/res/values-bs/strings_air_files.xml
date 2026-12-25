@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Brzina reprodukcije %1$s</string>
     <string name="air_file_not_sent_title">Datoteku nije bilo moguće poslati</string>
     <string name="air_file_too_large_format">%1$s (%2$s) je prevelika: najveća dozvoljena veličina datoteke je %3$s.</string>
+    <string name="air_file_empty_format">Datoteka %1$s je prazna: nema šta poslati.</string>
     <string name="air_file_no_space_format">Nema dovoljno prostora: za %1$s je potrebno %2$s, slobodno je %3$s.</string>
     <string name="air_file_their_limit_format">Khandaq te osobe prima datoteke do %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): ažurirajte Khandaq da biste dobili ovu datoteku.</string>

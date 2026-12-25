@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Dosya çok büyük: bir dosya en fazla %@ olabilir.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ boş: gönderilecek bir şey yok.";
+
 "air_file_their_limit_format" = "Kişinin Khandaq’ı en fazla %@ boyutunda dosya kabul ediyor.";
 
 "air_file_no_space_format" = "Yeterli alan yok: %1$@ için %2$@ gerekiyor, boş alan %3$@.";

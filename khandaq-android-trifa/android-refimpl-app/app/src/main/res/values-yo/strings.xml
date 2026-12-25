@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Àìmọ̀</string>
     <string name="group_file_send_failed">A kò lè fi fáìlì ránṣẹ́ sí ẹgbẹ́.</string>
     <string name="group_image_shrink_failed">A kò lè pèsè àwòrán náà fún fífi ránṣẹ́.</string>
-    <string name="chat_file_empty">A kò lè fi fáìlì òfo ránṣẹ́.</string>
     <string name="chat_opening_file_failed">A kò lè ṣí fáìlì náà.</string>
     <string name="chat_media_still_downloading">A ṣì ń gba fáìlì yìí sílẹ̀. Ẹ jọ̀ọ́ ẹ dúró.</string>
     <string name="group_file_prepare_failed">A kò lè pèsè fáìlì náà fún fífi ránṣẹ́.</string>

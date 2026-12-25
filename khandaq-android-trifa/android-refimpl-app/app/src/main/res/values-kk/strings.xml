@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Белгісіз</string>
     <string name="group_file_send_failed">Топқа файл жіберу сәтсіз аяқталды.</string>
     <string name="group_image_shrink_failed">Суретті жіберуге дайындау мүмкін болмады.</string>
-    <string name="chat_file_empty">Бос файлды жіберу мүмкін емес.</string>
     <string name="chat_opening_file_failed">Файлды ашу мүмкін болмады.</string>
     <string name="chat_media_still_downloading">Бұл файл әлі жүктеп алынуда. Күте тұрыңыз.</string>
     <string name="group_file_prepare_failed">Файлды жіберуге дайындау мүмкін болмады.</string>

@@ -407,7 +407,6 @@
     <string name="group_invite_friend_invite_fail">创建群组邀请失败。</string>
     <string name="group_invite_no_friends_available">没有可邀请的联系人。</string>
     <string name="group_mention_notification_prefix">提到了你： </string>
-    <string name="chat_file_empty">无法发送空文件。</string>
     <string name="chat_media_still_downloading">该文件正在下载中，请稍候。</string>
     <string name="call_start_failed">无法发起通话。</string>
     <string name="call_log_failed">通话失败</string>

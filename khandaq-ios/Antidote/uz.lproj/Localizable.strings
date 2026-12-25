@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Fayl juda katta: fayl hajmining chegarasi %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ bo‘sh: yuboradigan narsa yo‘q.";
+
 "air_file_their_limit_format" = "Uning Khandaq’ida fayl hajmi chegarasi: %@.";
 
 "air_file_no_space_format" = "Joy yetarli emas: %1$@ uchun %2$@ kerak, %3$@ bo‘sh.";

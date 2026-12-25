@@ -285,14 +285,96 @@ public class OutgoingFileLimitTest
         assertTrue(add, unknown > 0);
         final int counted = add.indexOf("return prepare_outgoing_file(c, friendnum, filepath, filename, 0L,", unknown);
         assertTrue(add, counted > unknown);
-        assertTrue(add, add.indexOf("R.string.chat_file_empty") > counted);
+        // KHANDAQ (MED-14): an empty one is refused on the sheet by its name.
+        assertTrue(add, add.indexOf("OutgoingFileLimit.tellEmpty(c, filename, false);") > counted);
 
         final String copy = body(chat, "private static void copy_prepared_outgoing_file(");
         assertTrue(copy, copy.contains("empty = in.ended && (in.count == 0L);"));
         final String end = body(chat, "private static void end_prepared_outgoing_file(");
         final int refused = end.indexOf("OutgoingFileLimit.tellOne(app, filename, tooLargeBytes, false);");
-        final int empty = end.indexOf("AirComposerNotice.say(app.getString(R.string.chat_file_empty), false);");
+        final int empty = end.indexOf("OutgoingFileLimit.tellEmpty(app, filename, false);");
         assertTrue(end, refused > 0 && empty > refused && end.indexOf("R.string.air_file_prepare_failed") > empty);
+    }
+
+    /**
+     * KHANDAQ (MED-14, docs/LARGE-FILES.md sections 2 and 7): a file of 0 bytes is named in words of its own, the
+     * desktop's, never as too large, in the four languages; a percent sign in its name stays a name.
+     */
+    @Test
+    public void an_empty_file_is_named_in_words_of_its_own_in_all_four_languages()
+    {
+        final String[][] expected = {
+                {"values", "\u2068notes.txt\u2069 is empty: there is nothing to send."},
+                {"values-ru", "Файл \u2068notes.txt\u2069 пустой: отправлять нечего."},
+                {"values-ar", "الملف \u2068notes.txt\u2069 فارغ: لا يوجد ما يُرسل."},
+                {"values-zh-rCN", "\u2068notes.txt\u2069 是空文件，没有可发送的内容。"},
+        };
+        for (final String[] language : expected)
+        {
+            final String files = read(RES + language[0] + "/strings_air_files.xml");
+            final String format = string(files, "air_file_empty_format", language[0]);
+            assertEquals(language[0], language[1], OutgoingFileLimit.emptyWords(format, "notes.txt"));
+        }
+        assertEquals("\u2068100% done.txt\u2069 is empty: there is nothing to send.",
+                     OutgoingFileLimit.emptyWords("%1$s is empty: there is nothing to send.", "100% done.txt"));
+    }
+
+    /**
+     * KHANDAQ (MED-14): an empty file is refused on the sheet by its name, to a person and in a group. A group said
+     * "Could not prepare file for sending." once its copy ended, and a person "Cannot send an empty file.": the copy
+     * of a group file now tells a stream that ended before its first byte from one it could not read, and the files
+     * after it in the same Send go as before.
+     */
+    @Test
+    public void an_empty_file_is_refused_on_the_sheet_to_a_person_and_in_a_group()
+    {
+        final String copy = body(read(JAVA + "GroupOutgoingCopy.java"),
+                                 "final long expectedBytes, final OutgoingFilePreparation.Finish finish)");
+        assertTrue(copy, copy.contains("empty = in.ended && (in.count == 0L);"));
+
+        final String group = body(read(JAVA + "GroupMessageListActivity.java"),
+                                  "static GroupOutgoingFileHandle add_outgoing_file(Context c, String groupid, "
+                                  + "String filepath, String filename, Uri uri, long file_size_manual, "
+                                  + "boolean real_file_path, boolean update_message_view, "
+                                  + "boolean use_file_size_manual, final boolean startTransferImmediately,");
+        final int tooLarge = group.indexOf("OutgoingFileLimit.tellOne(c, filename, ended.tooLargeBytes, true);");
+        final int empty = group.indexOf("OutgoingFileLimit.tellEmpty(c, filename, true);");
+        assertTrue(group, tooLarge > 0 && empty > tooLarge);
+        assertTrue(group, group.indexOf("R.string.group_file_prepare_failed", empty) > empty);
+
+        final String limit = read(JAVA + "OutgoingFileLimit.java");
+        final String tell = body(limit, "static void tellEmpty(final Context context, final String name, "
+                                        + "final boolean group)");
+        assertTrue(tell, tell.contains("emptyWords(context.getString(R.string.air_file_empty_format), name)"));
+        assertTrue(tell, tell.contains("tell(context, one, group);"));
+
+        for (final String name : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java",
+                                              "FavoritesChatHelper.java", "ShareActivity.java"})
+        {
+            assertFalse(name, read(JAVA + name).contains("R.string.chat_file_empty"));
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): a forward knows the size of its file, a file here: an empty one
+     * is left out before anything of it goes, and said for the chat by its name, as one over the limit is; the files
+     * after it go.
+     */
+    @Test
+    public void an_empty_file_forwarded_is_refused_for_its_chat_by_its_name()
+    {
+        final String fitting = body(read(JAVA + "AirForwardSend.java"),
+                                    "private List<Uri> fitting(final Piece piece, final boolean group, "
+                                    + "final List<String> refusals)");
+        final int empty = fitting.indexOf("if (file.isFile() && (size == 0L))");
+        final int words = fitting.indexOf("final String format = app.getString(R.string.air_file_empty_format);",
+                                          empty);
+        final int said = fitting.indexOf("addOnce(refusals, OutgoingFileLimit.emptyWords(format, "
+                                         + "piece.names.get(index)));", words);
+        final int large = fitting.indexOf("if (OutgoingFileLimit.tooLarge(size, group))");
+        assertTrue(fitting, empty > 0 && words > empty && said > words && large > said);
+        assertTrue(fitting, fitting.indexOf("continue;", said) < large);
+        assertTrue(fitting, fitting.indexOf("uris.add(Uri.fromFile(file));") > large);
     }
 
     /** The body of the method that starts with {@code signature}. */

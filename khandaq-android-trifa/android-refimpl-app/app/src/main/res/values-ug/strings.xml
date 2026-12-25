@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">نامەلۇم</string>
     <string name="group_file_send_failed">گۇرۇپپىغا ھۆججەت يوللىغىلى بولمىدى.</string>
     <string name="group_image_shrink_failed">رەسىمنى يوللاشقا تەييارلىغىلى بولمىدى.</string>
-    <string name="chat_file_empty">بوش ھۆججەتنى يوللىغىلى بولمايدۇ.</string>
     <string name="chat_opening_file_failed">ھۆججەتنى ئاچقىلى بولمىدى.</string>
     <string name="chat_media_still_downloading">بۇ ھۆججەت تېخى چۈشۈۋاتىدۇ. سەل كۈتۈڭ.</string>
     <string name="group_file_prepare_failed">ھۆججەتنى يوللاشقا تەييارلىغىلى بولمىدى.</string>

@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Lama yaqaan</string>
     <string name="group_file_send_failed">Faylka kooxda lama diri karin.</string>
     <string name="group_image_shrink_failed">Sawirka looma diyaarin karin dirista.</string>
-    <string name="chat_file_empty">Fayl bannaan lama diri karo.</string>
     <string name="chat_opening_file_failed">Faylka lama furi karin.</string>
     <string name="chat_media_still_downloading">Faylkan weli waa la soo dejinayaa. Fadlan sug.</string>
     <string name="group_file_prepare_failed">Faylka looma diyaarin karin dirista.</string>

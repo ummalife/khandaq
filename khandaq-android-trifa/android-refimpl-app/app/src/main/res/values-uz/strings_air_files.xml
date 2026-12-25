@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Ijro tezligi %1$s</string>
     <string name="air_file_not_sent_title">Faylni yuborib bo‘lmadi</string>
     <string name="air_file_too_large_format">%1$s (%2$s) juda katta: fayl hajmining chegarasi %3$s.</string>
+    <string name="air_file_empty_format">%1$s bo‘sh: yuboradigan narsa yo‘q.</string>
     <string name="air_file_no_space_format">Joy yetarli emas: %1$s uchun %2$s kerak, %3$s bo‘sh.</string>
     <string name="air_file_their_limit_format">Uning Khandaq’ida fayl hajmi chegarasi: %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): bu faylni olish uchun Khandaq’ni yangilang.</string>

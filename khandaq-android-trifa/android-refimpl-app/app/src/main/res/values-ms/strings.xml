@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Tidak diketahui</string>
     <string name="group_file_send_failed">Gagal menghantar fail kumpulan.</string>
     <string name="group_image_shrink_failed">Tidak dapat menyediakan imej untuk dihantar.</string>
-    <string name="chat_file_empty">Tidak boleh menghantar fail kosong.</string>
     <string name="chat_opening_file_failed">Tidak dapat membuka fail.</string>
     <string name="chat_media_still_downloading">Fail ini masih dimuat turun. Sila tunggu.</string>
     <string name="group_file_prepare_failed">Tidak dapat menyediakan fail untuk dihantar.</string>

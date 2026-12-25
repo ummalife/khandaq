@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">不明</string>
     <string name="group_file_send_failed">グループへのファイル送信に失敗しました。</string>
     <string name="group_image_shrink_failed">送信用の画像を準備できませんでした。</string>
-    <string name="chat_file_empty">空のファイルは送信できません。</string>
     <string name="chat_opening_file_failed">ファイルを開けませんでした。</string>
     <string name="chat_media_still_downloading">このファイルはまだダウンロード中です。しばらくお待ちください。</string>
     <string name="group_file_prepare_failed">送信用のファイルを準備できませんでした。</string>

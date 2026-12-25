@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Номаълум</string>
     <string name="group_file_send_failed">Файл ба гурӯҳ фиристода нашуд.</string>
     <string name="group_image_shrink_failed">Тасвирро барои фиристодан омода кардан нашуд.</string>
-    <string name="chat_file_empty">Файли холиро фиристодан мумкин нест.</string>
     <string name="chat_opening_file_failed">Файлро кушодан нашуд.</string>
     <string name="chat_media_still_downloading">Ин файл ҳанӯз боргирӣ мешавад. Лутфан интизор шавед.</string>
     <string name="group_file_prepare_failed">Файлро барои фиристодан омода кардан нашуд.</string>

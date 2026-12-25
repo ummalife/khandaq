@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Невідомо</string>
     <string name="group_file_send_failed">Не вдалося надіслати файл у групу.</string>
     <string name="group_image_shrink_failed">Не вдалося підготувати зображення до надсилання.</string>
-    <string name="chat_file_empty">Не можна надіслати порожній файл.</string>
     <string name="chat_opening_file_failed">Не вдалося відкрити файл.</string>
     <string name="chat_media_still_downloading">Цей файл ще завантажується. Зачекайте.</string>
     <string name="group_file_prepare_failed">Не вдалося підготувати файл до надсилання.</string>

@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Fayil ɗin ya yi girma da yawa: fayil zai iya kai %@ kawai.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ fanko ne: babu abin da za a aika.";
+
 "air_file_their_limit_format" = "Khandaq ɗinsa yana karɓar fayiloli har zuwa %@.";
 
 "air_file_no_space_format" = "Babu isasshen wuri: %1$@ yana buƙatar %2$@, akwai %3$@.";

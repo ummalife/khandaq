@@ -3452,7 +3452,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         else if (wanted && emptyFile)
         {
             // Tox cannot send a file of no bytes (a size of 0 is a stream there); its provider gave no size.
-            AirComposerNotice.say(app.getString(R.string.chat_file_empty), false);
+            // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): named on the sheet, as the desktop says it.
+            OutgoingFileLimit.tellEmpty(app, filename, false);
         }
         else if (wanted)
         {
@@ -3659,7 +3660,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             HelperGeneric.logI(TAG, "file length 0 ?");
             // KHANDAQ: Tox cannot transfer a 0-byte file (size 0 is the special streaming/avatar
             // mode), so empty files were silently dropped. Tell the user instead of doing nothing.
-            AirComposerNotice.say(c.getString(R.string.chat_file_empty), false);
+            // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): by its name, on the sheet, never as too large.
+            OutgoingFileLimit.tellEmpty(c, filename, false);
             return -1L;
         }
 

@@ -1229,6 +1229,8 @@
 "air_group_file_limit_format" = "يمكن إرسال ملفات حتى %@ إلى المجموعة";
 "air_file_too_large_format" = "%1$@ (%2$@) كبير جدًا: يمكن إرسال ملف حتى %3$@.";
 "air_file_too_large_unnamed_format" = "الملف كبير جدًا: يمكن إرسال ملف حتى %@.";
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "الملف %@ فارغ: لا يوجد ما يُرسل.";
 "air_file_their_limit_format" = "يقبل Khandaq لديهم ملفات حتى %@.";
 "air_file_no_space_format" = "لا توجد مساحة كافية: يحتاج %1$@ إلى %2$@، والمتاح %3$@.";
 "air_file_keep_open" = "أبقِ Khandaq مفتوحًا حتى يُرسَل الملف";

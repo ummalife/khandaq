@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "El archivo es demasiado grande: un archivo puede tener hasta %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ está vacío: no hay nada que enviar.";
+
 "air_file_their_limit_format" = "El Khandaq de esa persona admite archivos de hasta %@.";
 
 "air_file_no_space_format" = "No hay espacio suficiente: %1$@ necesita %2$@ y hay %3$@ libres.";

@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">再生速度%1$s</string>
     <string name="air_file_not_sent_title">ファイルを送信できませんでした</string>
     <string name="air_file_too_large_format">%1$s（%2$s）は大きすぎます。送れるファイルは%3$sまでです。</string>
+    <string name="air_file_empty_format">%1$sは空のファイルのため、送信する内容がありません。</string>
     <string name="air_file_no_space_format">空き容量が足りません：%1$sには%2$sが必要ですが、空きは%3$sです。</string>
     <string name="air_file_their_limit_format">相手のKhandaqが受け取れるファイルは%1$sまでです。</string>
     <string name="air_file_update_notice_format">%1$s（%2$s）：このファイルを受け取るには、Khandaqをアップデートしてください。</string>

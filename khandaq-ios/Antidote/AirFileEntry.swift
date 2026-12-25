@@ -352,10 +352,28 @@ enum AirFileLimits {
         return size.int64Value
     }
 
-    /// Why the file at `path` is refused in a group before the core takes it: over the group cap, named (`name`, else
-    /// the file's own) and weighed; nil when it is not over. On every way a file comes into a group: File, a share,
-    /// a forward.
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, as the desktop says it:
+    /// "notes.txt is empty: there is nothing to send.", the name isolated; never as too large.
+    static func emptyText(name: String) -> String {
+        return String(localized: "air_file_empty_format", NameDisplay.isolate(NameDisplay.fileName(name)))
+    }
+
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why the file at `path` is refused before the core takes it
+    /// when it is empty, named (`name`, else the file's own); nil when it has bytes or cannot be read.
+    static func emptyRefusal(forFileAt path: String, name: String? = nil) -> String? {
+        guard byteCount(atPath: path) == 0 else {
+            return nil
+        }
+        return emptyText(name: name ?? (path as NSString).lastPathComponent)
+    }
+
+    /// Why the file at `path` is refused in a group before the core takes it: empty (MED-14), or over the group cap,
+    /// named (`name`, else the file's own) and weighed; nil when it is neither. On every way a file comes into a
+    /// group: File, a share, a forward.
     static func groupRefusal(forFileAt path: String, name: String? = nil) -> String? {
+        if let empty = emptyRefusal(forFileAt: path, name: name) {
+            return empty
+        }
         guard let bytes = byteCount(atPath: path), bytes > groupCapBytes else {
             return nil
         }
@@ -366,10 +384,13 @@ enum AirFileLimits {
     /// kOCTLargeFileCapBytes): a file of exactly it goes, one byte more is refused.
     static let personCapBytes: Int64 = LargeFileRules.capBytes
 
-    /// Why the file at `path` is refused to a person before the core takes it or anything of it is copied: over the
-    /// cap, named (`name`, else the file's own) and weighed; nil when it is not over. On every way a file goes to a
-    /// person: File, Audio, a share, a forward.
+    /// Why the file at `path` is refused to a person before the core takes it or anything of it is copied: empty
+    /// (MED-14), or over the cap, named (`name`, else the file's own) and weighed; nil when it is neither. On every way
+    /// a file goes to a person: File, Audio, a share, a forward.
     static func personRefusal(forFileAt path: String, name: String? = nil) -> String? {
+        if let empty = emptyRefusal(forFileAt: path, name: name) {
+            return empty
+        }
         guard let bytes = byteCount(atPath: path), bytes > personCapBytes else {
             return nil
         }

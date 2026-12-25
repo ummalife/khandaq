@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Ba a sani ba</string>
     <string name="group_file_send_failed">Aika fayil zuwa rukuni ya gaza.</string>
     <string name="group_image_shrink_failed">Ba a iya shirya hoto don aikawa ba.</string>
-    <string name="chat_file_empty">Ba za a iya aika fayil fanko ba.</string>
     <string name="chat_opening_file_failed">Ba a iya buɗe fayil ɗin ba.</string>
     <string name="chat_media_still_downloading">Ana kan sauke wannan fayil. Don Allah ku jira.</string>
     <string name="group_file_prepare_failed">Ba a iya shirya fayil don aikawa ba.</string>

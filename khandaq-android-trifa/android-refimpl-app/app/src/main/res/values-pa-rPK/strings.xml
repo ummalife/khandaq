@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">اݨجاݨ</string>
     <string name="group_file_send_failed">گروپ وچ فائل نہیں گھلی جا سکی۔</string>
     <string name="group_image_shrink_failed">تصویر گھلݨ لئی تیار نہیں ہو سکی۔</string>
-    <string name="chat_file_empty">خالی فائل نہیں گھلی جا سکدی۔</string>
     <string name="chat_opening_file_failed">فائل نہیں کھل سکی۔</string>
     <string name="chat_media_still_downloading">ایہہ فائل اجے ڈاؤن لوڈ ہو رہی اے۔ ذرا اڈیکو۔</string>
     <string name="group_file_prepare_failed">فائل گھلݨ لئی تیار نہیں ہو سکی۔</string>

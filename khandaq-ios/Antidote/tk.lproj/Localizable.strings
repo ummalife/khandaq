@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Faýl gaty uly: faýlyň iň uly ölçegi %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ faýly boş: iberer ýaly zat ýok.";
+
 "air_file_their_limit_format" = "Onuň Khandaq programmasynda faýlyň iň uly ölçegi: %@.";
 
 "air_file_no_space_format" = "Ýer ýeterlik däl: %1$@ üçin %2$@ gerek, %3$@ boş.";

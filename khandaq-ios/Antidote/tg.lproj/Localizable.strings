@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Файл аз ҳад калон аст: ҳаҷми файл метавонад то %@ бошад.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ холӣ аст: чизе барои фиристодан нест.";
+
 "air_file_their_limit_format" = "Khandaq-и ӯ файлҳоро то %@ қабул мекунад.";
 
 "air_file_no_space_format" = "Ҷой кифоя нест: %1$@ %2$@ талаб мекунад, %3$@ холӣ аст.";

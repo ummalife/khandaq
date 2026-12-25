@@ -718,6 +718,16 @@ extension MessageForwarder {
         return true
     }
 
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why the file of `message` is refused before a forward hands it
+    /// to the core: it holds no bytes (a sealed file of the second space by what it holds), said by its name; nil when
+    /// it holds some, or cannot be read, which its forward meets as before.
+    static func emptyRefusal(of message: OCTMessageAbstract) -> String? {
+        guard let file = message.messageFile, let path = file.filePath(), SpaceMedia.plainSize(path) == 0 else {
+            return nil
+        }
+        return AirFileLimits.emptyText(name: file.fileName ?? (path as NSString).lastPathComponent)
+    }
+
     private static func fileHere(_ message: OCTMessageAbstract, manager: OCTManager) -> Bool {
         guard !message.isInvalidated, let path = message.messageFile?.filePath(),
               FileManager.default.fileExists(atPath: path) else {
@@ -819,6 +829,18 @@ extension MessageForwarder {
                                 went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep)
                             }
                             else if case let (message, caption, line)? = Self.fileParts(entry) {
+                                // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file is refused for the
+                                // chat by its name before the core takes it, and nothing of it goes, its line neither;
+                                // the sends after it go.
+                                if let empty = emptyRefusal(of: message) {
+                                    if refusal.isEmpty {
+                                        refusal = empty
+                                    }
+                                    else if !refusal.contains(empty) {
+                                        refusal += " " + empty
+                                    }
+                                    continue
+                                }
                                 // KHANDAQ (inbox #153): with its caption right after it. KHANDAQ (15.12.2026, inbox
                                 // #171): a file with its line, which says whom it came from and holds that caption.
                                 let next = index

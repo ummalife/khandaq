@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Noma’lum</string>
     <string name="group_file_send_failed">Guruhga fayl yuborib bo‘lmadi.</string>
     <string name="group_image_shrink_failed">Rasmni yuborishga tayyorlab bo‘lmadi.</string>
-    <string name="chat_file_empty">Bo‘sh faylni yuborib bo‘lmaydi.</string>
     <string name="chat_opening_file_failed">Faylni ochib bo‘lmadi.</string>
     <string name="chat_media_still_downloading">Bu fayl hali yuklab olinmoqda. Iltimos, kuting.</string>
     <string name="group_file_prepare_failed">Faylni yuborishga tayyorlab bo‘lmadi.</string>

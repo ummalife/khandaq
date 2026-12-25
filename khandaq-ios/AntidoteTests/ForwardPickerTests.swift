@@ -696,6 +696,46 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertEqual(ChatPrivateController.pinnedPreview(for: caption, caption: nil), "How is your winter going?")
     }
 
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file forwarded is refused for each chat by its name,
+    /// to a person and in a group, before the core takes it, and nothing of it goes, its line neither; the photo after
+    /// it goes with its line, and its sound plays.
+    func testAnEmptyFileForwardedIsRefusedByItsNameAndTheFileAfterItGoes() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let empty = try bed.document("notes.txt", bytes: 0, in: aminaChat, from: amina, test: self)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = ["Lessons", "Amina"].compactMap { title in targets.first { $0.chat.title == title }?.chat }
+        XCTAssertEqual(chosen.count, 2)
+        var late: [String] = []
+        let result = MessageForwarder.send([.message(empty), .message(photo)], to: chosen, comment: "", targets: byId,
+                                           manager: bed.manager,
+                                           late: { title, reason in late.append(title + ": " + reason) })
+
+        let words = "\u{2068}notes.txt\u{2069} is empty: there is nothing to send."
+        XCTAssertEqual(result.lines.filter { $0.kind == .notSent }.map { $0.title + ": " + $0.refusal }.sorted(),
+                       ["Amina: " + words, "Lessons: " + words])
+        XCTAssertTrue(result.sound, "the photo after it went")
+        let line = "\u{21AA} Forwarded from Amina"
+        XCTAssertEqual(bed.files.sentFilePaths.count, 1, "the empty file went to the person")
+        XCTAssertFalse(bed.files.sentFilePaths.contains { $0.hasSuffix("notes.txt") },
+                       "the empty file went to the person")
+        XCTAssertEqual(bed.chats.sentAlbumCaptions.map { $0.text }, [line])
+        let deadline = Date().addingTimeInterval(10)
+        while bed.groups.sent.isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(bed.groups.sentFilePaths.count, 1, "the empty file was handed to the group")
+        XCTAssertFalse(bed.groups.sentFilePaths.contains { $0.hasSuffix("notes.txt") },
+                       "the empty file was handed to the group")
+        XCTAssertEqual(bed.groups.sent, [line])
+        XCTAssertTrue(late.isEmpty, late.joined(separator: "\n"))
+    }
+
     /// G4: a group that refuses what it was handed is named with why, and the others still get theirs.
     func testAChatThatFailsIsNamedAndTheOthersGetTheirs() throws {
         let bed = try PickerBed(test: self, groupsRefuse: true)
@@ -872,6 +912,26 @@ private final class PickerBed {
         message.sortTimestamp = message.dateInterval
         message.messageFile = file
         message.senderUniqueIdentifier = friend?.uniqueIdentifier
+        realmManager.add(message)
+        return message
+    }
+
+    /// KHANDAQ (MED-14): a document `name` of `friend` in `chat`, of `bytes` bytes, in the folder of the test.
+    func document(_ name: String, bytes: Int, in chat: OCTChat, from friend: OCTFriend,
+                  test: ForwardPickerTests) throws -> OCTMessageAbstract {
+        let url = try test.temporaryDirectory().appendingPathComponent(name)
+        try Data(repeating: 0x5A, count: bytes).write(to: url)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalSetFilePath(url.path)
+        file.fileSize = Int64(bytes)
+        file.fileType = .ready
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageFile = file
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
         realmManager.add(message)
         return message
     }

@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Pel pir mezin e: pelek dikare heta %@ be.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ vala ye: tiştek tune ku were şandin.";
+
 "air_file_their_limit_format" = "Sepana Khandaq a wan pelan heta %@ digire.";
 
 "air_file_no_space_format" = "Cih têr nake: %1$@ %2$@ dixwaze, %3$@ vala ye.";

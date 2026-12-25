@@ -124,6 +124,15 @@ int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int fr
 non_null()
 uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id);
 
+/** KHANDAQ (docs/NETWORK.md rule 70): drops the link of each friend that is up while no alive packet went to the
+ * friend over it for FRIEND_CONNECTION_TIMEOUT seconds or more, as the friend has dropped it by then; a link that is
+ * being made is left as it is. Call it after mono_time_update(), with the userdata of the callbacks.
+ *
+ * @return how many links were dropped.
+ */
+non_null(1) nullable(2)
+uint32_t friend_connections_drop_quiet(Friend_Connections *fr_c, void *userdata);
+
 /** @brief Create a new friend connection.
  * If one to that real public key already exists, increase lock count and return it.
  *

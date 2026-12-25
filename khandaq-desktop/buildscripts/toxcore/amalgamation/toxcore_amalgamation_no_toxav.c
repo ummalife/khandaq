@@ -11828,6 +11828,20 @@ void tox_get_all_udp_connections(const Tox *tox, char *report);
 uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
         Tox_Err_Friend_Query *error);
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 70). Drops the link of each friend that is up while no alive packet
+ * went to the friend for FRIEND_CONNECTION_TIMEOUT (32) seconds or more, by the clock of the tox as
+ * it reads now, as the friend has dropped the link on its side by then; a link that is being made is
+ * left as it is. Call it on the thread that calls tox_iterate, before the first tox_iterate after a
+ * time without one: an alive packet of the friend that waited in the socket would keep such a link
+ * up for 32 seconds more, and the friend's new handshake is turned away while it is up. For each link
+ * so dropped the friend connection status callback is called with TOX_CONNECTION_NONE and user_data,
+ * as from tox_iterate.
+ *
+ * @return How many links were dropped.
+ */
+uint32_t tox_khandaq_drop_quiet_friend_links(Tox *tox, void *user_data);
+
 #ifdef __cplusplus
 }
 #endif
@@ -12632,6 +12646,15 @@ int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int fr
  */
 non_null()
 uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id);
+
+/** KHANDAQ (docs/NETWORK.md rule 70): drops the link of each friend that is up while no alive packet went to the
+ * friend over it for FRIEND_CONNECTION_TIMEOUT seconds or more, as the friend has dropped it by then; a link that is
+ * being made is left as it is. Call it after mono_time_update(), with the userdata of the callbacks.
+ *
+ * @return how many links were dropped.
+ */
+non_null(1) nullable(2)
+uint32_t friend_connections_drop_quiet(Friend_Connections *fr_c, void *userdata);
 
 /** @brief Create a new friend connection.
  * If one to that real public key already exists, increase lock count and return it.
@@ -22066,6 +22089,38 @@ uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon
     }
 
     return friend_con->alive_received;
+}
+
+/** KHANDAQ (docs/NETWORK.md rule 70): drops the link of each friend that is up while no alive packet went to the
+ * friend over it for FRIEND_CONNECTION_TIMEOUT seconds or more, at the time of the last mono_time_update(), as the
+ * friend's own timeout has dropped it by then. After a time without a pass, an alive packet of the friend that
+ * waited in the socket would keep such a link up here for FRIEND_CONNECTION_TIMEOUT seconds more, and the friend's
+ * new handshake is turned away while it is up. A link that is being made is left as it is.
+ *
+ * @return how many links were dropped.
+ */
+uint32_t friend_connections_drop_quiet(Friend_Connections *fr_c, void *userdata)
+{
+    const uint64_t temp_time = mono_time_get(fr_c->mono_time);
+    uint32_t dropped = 0;
+
+    for (uint32_t i = 0; i < fr_c->num_cons; ++i) {
+        Friend_Conn *const friend_con = get_conn(fr_c, i);
+
+        if (friend_con == nullptr || friend_con->status != FRIENDCONN_STATUS_CONNECTED
+                || friend_con->crypt_connection_id == -1) {
+            continue;
+        }
+
+        if (friend_con->ping_lastsent + FRIEND_CONNECTION_TIMEOUT <= temp_time) {
+            crypto_kill(fr_c->net_crypto, friend_con->crypt_connection_id);
+            friend_con->crypt_connection_id = -1;
+            handle_status(fr_c, i, false, userdata); /* Going offline. */
+            ++dropped;
+        }
+    }
+
+    return dropped;
 }
 
 /** @brief Create a new friend connection.
@@ -64670,6 +64725,20 @@ uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_n
     tox_unlock(tox);
     SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_OK);
     return received;
+}
+
+uint32_t tox_khandaq_drop_quiet_friend_links(Tox *tox, void *user_data)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+
+    mono_time_update(tox->mono_time);
+
+    struct Tox_Userdata tox_data = { tox, user_data };
+    const uint32_t dropped = friend_connections_drop_quiet(tox->m->fr_c, &tox_data);
+
+    tox_unlock(tox);
+    return dropped;
 }
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright © 2022 The TokTok team.

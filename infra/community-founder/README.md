@@ -29,7 +29,9 @@ It never writes a message in the group.
   a banned member who joins, a moderator too, and a banned key that becomes a member or an observer
   while it is in the group. The keys that toxcore gives as moderators are kept in `moderators.txt`,
   so that a moderator's entry about another moderator who is not online, or about the key of an
-  admin, is not taken, after a restart too (`community_keeper.h`, section 10.3 of the contract).
+  admin, is not taken, after a restart too (`community_keeper.h`, section 10.3 of the contract). A
+  start without `moderators.txt` writes it at once from toxcore's own list of moderators, which the
+  savedata keeps, so that the moderators made before it are known before they next join.
 - **Admins are moderators in the group by themselves.** Over the connection of the 1:1 chat, the
   bot asks each paired admin's client whether a member's key in the group is theirs: a question of
   member proof (`docs/DESIGN-group-member-proof.md`) every 3 s, the newest join first. A yes links
@@ -159,7 +161,7 @@ every client has the chat id compiled in: a new state founds a different group t
 | `limit.txt`, `topic.txt` | the peer limit and the topic the bot keeps in force |
 | `muted.txt` | group keys of muted members |
 | `moderation.txt` | the group's entries of moderation, one entry of 74 bytes in hex a line, in ascending order |
-| `moderators.txt` | the keys that toxcore gave as moderators, one 64-hex key a line, until another role |
+| `moderators.txt` | the keys that toxcore gave as moderators, one 64-hex key a line, until another role; a start without it writes it from the moderators of the savedata |
 | `admin-keys.txt` | an admin's key in the group, a line per admin: the admin's public key, their key in the group, and `link` when the link made that key a moderator (`other` when it did not) |
 
 The bot refuses to start (exit 3) rather than guess when the state does not add up: `group.txt`
@@ -174,7 +176,11 @@ entry is ignored. An `admin-keys.txt` that is there and cannot be read is not wr
 that reads it: the links made meanwhile are kept in memory only, and a line that is not a link is
 ignored. A `moderators.txt` that is there and cannot be read is not written either, and until a
 start that reads it every key that is not online counts as a moderator for the entries of the
-moderators; a line that is not a key is ignored.
+moderators; a line that is not a key is ignored. A `moderators.txt` that is not there is written at
+the start from toxcore's own list of moderators in the savedata: the bot's own key, the key of an
+admin on the list and an entry that gives no key are left out, and the log says how many keys it
+took and how many it left out. Deleting it while the bot is stopped, one that cannot be read too,
+writes it again from that list at the next start.
 
 ## Running it
 

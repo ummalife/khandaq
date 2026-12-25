@@ -405,6 +405,9 @@ static OCTToxLongTexts *OCTToxLongTextsOf(id tox)
     /// 0 before the first), which holds toxcore's pace kOCTToxEventHoldMs (PWR-01).
     atomic_bool _idleIterationFlag;
     _Atomic uint64_t _coreEventAtNs;
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 19): forgetTCPRelayStalls was called since the last
+    /// tox_iterate; the forget is made once more right after the next one (forgetTCPRelayStallsAgainIfDue).
+    atomic_bool _stallsForgetAgainDue;
 }
 
 @property (assign, nonatomic) Tox *tox;
@@ -476,6 +479,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     self = [super init];
 
     atomic_init(&_selfConnectionStatus, (int)TOX_CONNECTION_NONE);
+    atomic_init(&_stallsForgetAgainDue, false);
 
     OCTLogVerbose(@"OCTTox: loading with options %@", options);
 
@@ -587,6 +591,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
             [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
+            [strongSelf forgetTCPRelayStallsAgainIfDue];
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs toxcore, and from nothing else.
             [strongSelf passKeepalives];
 
@@ -683,6 +688,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     [self performSyncBlockOnToxQueue:^{
         [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
         tox_iterate(self.tox, (__bridge void *)self);
+        [self forgetTCPRelayStallsAgainIfDue];
     }];
 }
 
@@ -812,6 +818,22 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 - (void)forgetTCPRelayStalls
 {
     tox_khandaq_forget_tcp_relay_stalls(self.tox);
+    atomic_store(&_stallsForgetAgainDue, true);
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 19): right after a tox_iterate, the forget once more if
+ * forgetTCPRelayStalls was called since the one before. toxcore counts its 60 s from its own time, which moves only in
+ * tox_iterate: a forget made after the loop stood still (iOS suspended the app, the device awake or asleep) but before
+ * its first tox_iterate counted them from before the pause, and the stalls the pause brought counted all the same. Made
+ * again, the forget counts from toxcore's time after the pause and forgets what that tox_iterate counted. The tox queue
+ * only.
+ */
+- (void)forgetTCPRelayStallsAgainIfDue
+{
+    if (atomic_exchange(&_stallsForgetAgainDue, false)) {
+        tox_khandaq_forget_tcp_relay_stalls(self.tox);
+    }
 }
 
 #pragma mark -  Properties

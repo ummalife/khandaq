@@ -114,7 +114,9 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *     the same address. So offline, 3 connected relays still let a pass add up to 2, and no pass adds a relay of an
  *     ASN a connected relay belongs to. A relay such a pass adds counts no failure, as toxcore may close it so although
  *     it works (kill_nonused_tcp); since it never rests, such passes take the relays in turn, each from after the last
- *     one the pass before took that way, round the list, so that one blocked pair cannot hold them all.
+ *     one the pass before took that way, round the list, so that one blocked pair cannot hold them all. KHANDAQ (iOS
+ *     return to the network, rule 67): for 15 s after a return to the screen, online counts as offline here and in
+ *     rule 11 (doubtConnectedRelaysAt:).
  * 11. Offline, a pass never ends without a relay to try: when every relay rests, it takes the 1 or 2 whose rest ends
  *     first, within the ASN cap. They keep their rest, and one that ends without connecting rests again from then,
  *     whatever the connected count: a new rest is what hands the fallback to the next ones.
@@ -160,7 +162,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  * @param now Seconds on toxcore's clock (rule 12), which counts the device's sleep (rule 65).
  * @param fastOnly The fast set and the nodes a caller added only.
  * @param families The address families the network routes now.
- * @param online Our node's own connection status is not none (rules 10 and 11).
+ * @param online Our node's own connection status is not none (rules 10 and 11); for 15 s after
+ *        doubtConnectedRelaysAt: a pass plans as offline all the same.
  */
 - (OCTBootstrapPass *)planPassWithNodes:(NSArray<OCTNode *> *)nodes
                            relaysReport:(nullable NSString *)report
@@ -185,6 +188,15 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *        caps of a pass (rule 3), nor as a failure once its 15 s are over; it says nothing of this network.
  */
 - (void)startOverOnNewNetwork:(BOOL)newNetwork;
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 67): back on the screen after more than 30 s, toxcore's
+ * word that our node is online is as old as the time away, and the relays it lists connected may have died with their
+ * connections while the app was suspended or the device slept; toxcore pings each of them at its next turn. For 15 s
+ * from `now`, on the clock of the passes, a pass plans as offline whatever `online` says (rules 10 and 11): 3 connected
+ * relays let it add up to 2, of ASNs none of them is in, in turn. What a pass drops is the submanager's to decide.
+ */
+- (void)doubtConnectedRelaysAt:(NSTimeInterval)now;
 
 /**
  * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): how many times the passes started over so far, by forgetFailures and

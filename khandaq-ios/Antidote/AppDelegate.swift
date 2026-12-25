@@ -81,15 +81,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             // seconds. Skip for quick app switches where the connection is still alive.
             // KHANDAQ (RU wave 1, C5): in front again, the passes go at full speed; slow before, one goes now.
             // docs/NETWORK.md rule 13: offline, coming to the front starts over at once, however short the time away.
-            if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.foreground,
-                                                                      status: toxManager.user.connectionStatus,
-                                                                      bootstrap: toxManager.bootstrap) {
-                let wasSlow = RestrictedNetworkMode.shared.resume(.foreground)
-                let backgroundedLong = enteredBackgroundAt.map { Date().timeIntervalSince($0) > 30 } ?? false
-                if backgroundedLong || wasSlow {
-                    toxManager.bootstrap.rebootstrapOnNetworkChange()
-                }
-            }
+            // docs/NETWORK.md rule 67: after more than 30 s away, the relays are checked first.
+            AppDelegate.reconnectForReturn(toxManager.bootstrap,
+                                           status: toxManager.user.connectionStatus,
+                                           away: enteredBackgroundAt.map { Date().timeIntervalSince($0) })
             toxManager.friends.refreshConnectionStatuses()
             // KHANDAQ (task 10, power P2): a push to our own device only serves Longer Background Mode; without it
             // the push woke the app again, for nothing, right after it came to the front.
@@ -469,6 +464,32 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     ConnectionQualityMonitor.shared.onBootstrapStarted()
     coordinator.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap, restricted: restricted)
+  }
+
+  /// The return to the screen from the background, `away` seconds after the app went there (nil: not known).
+  /// docs/NETWORK.md rule 67: after more than 30 s away, our node online or not, the relays are checked first: toxcore
+  /// forgets their stalls and pings each connected one, and for 15 s a pass takes no word of toxcore's that our node is
+  /// online, as the relays it lists connected may have died while the app was suspended or the device slept.
+  /// docs/NETWORK.md rule 13: offline, the passes start over at once, however short the time away. Online, they go at
+  /// full speed again (RU wave 1, C5), and a pass runs now after more than 30 s away or when they went slow (#164).
+  static func reconnectForReturn(_ bootstrap: OCTSubmanagerBootstrap,
+                                 status: OCTToxConnectionStatus,
+                                 away: TimeInterval?,
+                                 restricted: RestrictedNetworkMode = .shared,
+                                 coordinator: ReconnectBackoffCoordinator = .shared) {
+    let backgroundedLong = away.map { $0 > 30 } ?? false
+    if backgroundedLong {
+      bootstrap.checkRelaysAfterReturn()
+    }
+    let startedOver = coordinator.startOverIfOffline(.foreground, status: status, bootstrap: bootstrap,
+                                                     restricted: restricted)
+    guard !startedOver else {
+      return
+    }
+    let wasSlow = restricted.resume(.foreground)
+    if backgroundedLong || wasSlow {
+      bootstrap.rebootstrapOnNetworkChange()
+    }
   }
 
   /// KHANDAQ (RU wave 1): how a wake found our node, no address: its status, which chose the wake's path, the relays

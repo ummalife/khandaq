@@ -173,6 +173,35 @@ class BootstrapPlannerTests: XCTestCase {
                        "the next pass adds again")
     }
 
+    /// Rule 67: back on the screen after more than 30 s, toxcore's word that our node is online is as old as the time
+    /// away, and the relays it lists connected may have died with their connections while the app was suspended or the
+    /// device slept; toxcore pings each of them at the return. For 15 s on toxcore's clock a pass plans as offline
+    /// (rules 10 and 11): 3 connected relays let it add up to 2, of ASNs none of them is in. Then online counts again.
+    func testAfterAReturnConnectedRelaysProveNothingForFifteenSeconds() {
+        let nodes = [
+            node("198.51.100.1", key: 1, tier: "ru", asn: "10"),
+            node("198.51.100.2", key: 2, tier: "ru", asn: "10"),
+            node("198.51.100.3", key: 3, tier: "other", asn: "20"),
+            node("198.51.100.4", key: 4, tier: "other", asn: "30"),
+            node("203.0.113.5", key: 5, tier: "hosting", asn: "40"),
+            node("203.0.113.6", key: 6, tier: "hosting", asn: "50"),
+            node("203.0.113.7", key: 7, tier: "hosting", asn: "60"),
+        ]
+        let connected = report(own: ["198.51.100.1", "198.51.100.3", "198.51.100.4"])
+        let planner = OCTBootstrapPlanner()
+
+        XCTAssertEqual(pass(planner, nodes, at: 100, report: connected).relayAddresses, [], "online, three are enough")
+
+        planner.doubtConnectedRelays(at: 100)
+        let doubted = pass(planner, nodes, at: 100, report: connected)
+        XCTAssertEqual(doubted.relayAddresses, ["203.0.113.5:3389", "203.0.113.6:3389"],
+                       "two a pass, and none of ASN 10, where a relay is connected")
+        XCTAssertEqual(pass(planner, nodes, at: 103, report: connected).relayAddresses, ["203.0.113.7:3389"],
+                       "the next pass adds again")
+        XCTAssertEqual(pass(planner, nodes, at: 115, report: connected).relayAddresses, [],
+                       "15 s after the return, online counts again")
+    }
+
     /// Rule 11: offline, a pass never ends without a relay to try. When every relay rests, it takes the 1 or 2 whose
     /// rest ends first; online, a resting relay waits its rest out.
     func testOfflineWithEveryRelayRestingAPassTakesTheOnesWhoseRestEndsFirst() {

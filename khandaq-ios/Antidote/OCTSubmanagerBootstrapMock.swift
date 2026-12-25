@@ -12,6 +12,8 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     /// How many times the relays started over, and of those how many on another network (tests).
     private(set) var startOverCount = 0
     private(set) var newNetworkStartOverCount = 0
+    /// How many times the relays were checked at a return to the screen (tests).
+    private(set) var checkRelaysCount = 0
     /// What collectWakeDiagnostics answers (tests).
     var wakeRelays = 0
     var wakeIterate = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseAwake: 0, sinceLastPause: 0)
@@ -61,6 +63,10 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
         if newNetwork {
             newNetworkStartOverCount += 1
         }
+    }
+
+    func checkRelaysAfterReturn() {
+        checkRelaysCount += 1
     }
 
     func collectWakeDiagnostics(_ completion: @escaping (Int, OCTToxIterateTimes) -> Void) {

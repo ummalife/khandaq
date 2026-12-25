@@ -110,7 +110,9 @@ must never leave a client that stops trying:
 10. "Enough relays" counts only while the node itself is connected. While its own connection status is
     none, connected relays do not stop new ones: every pass still adds 1 or 2 relays, from ASNs that
     none of the connected relays belongs to. A relay can complete its handshake and then freeze, and
-    toxcore reconnects it to the same address, so "connected" alone proves nothing.
+    toxcore reconnects it to the same address, so "connected" alone proves nothing. On iOS the node
+    counts as not connected here and in rule 11 for 15 s after a return to the screen after more
+    than 30 s away (rule 67).
 11. A pass never ends with no TCP candidate while nothing is connected. When every relay is resting,
     take the 1 or 2 whose rest ends first (the ASN cap still holds).
 12. Judge a relay failed no sooner than 15 s after it was added. toxcore gives a relay that never
@@ -449,6 +451,18 @@ awake. What iOS does is come back to the network fast once the app is in front a
     only: no key, name or address, and how long ago, not when. Android and the desktop keep their link in the background
     and record no returns.
     **Tests:** `OCTToxReturnWatchTests`, `ReturnMeterTests`, `NetworkDiagnosticsReportTests`.
+67. **The relays are checked at a return to the screen.** Back on the screen after more than 30 s, our node online or
+    not, the relays toxcore lists connected may have died with their connections while the app was suspended or the
+    device slept, and toxcore's word that our node is online is as old as the time away: 3 such relays let no pass add
+    one (rule 10), and the app waited on them until toxcore found them dead. Now, before the pass of the return,
+    toxcore forgets the stalls of the relays and pings each connected one at its next `tox_iterate` (rule 19; the
+    stalls the pause brought count no more, whether the device was awake or asleep), and for 15 s on toxcore's clock a
+    pass plans as offline whatever our node's status (rules 10 and 11): 3 connected relays let it add up to 2, of ASNs
+    none of them is in, in turn, while toxcore takes a connected one that does not answer within 10 s for dead. Then
+    online counts again. No pass drops by it: online, friends ride on those relays. Offline the passes start over as
+    before (rule 13); online the pass of the return runs at once, as before. A shorter time away, or one not known,
+    checks nothing. Android and the desktop keep their link in the background and are unchanged.
+    **Tests:** `BootstrapPlannerTests`, `BootstrapStalledRelaysTests`, `AirNetworkTests`.
 
 ## Wave 2
 
@@ -491,7 +505,13 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     and a push wake at most once per 5 minutes) and on a desktop wake (rule 21), the app calls
     `tox_khandaq_forget_tcp_relay_stalls`: every count goes to 0, no stall counts for the next 60 s,
     and every connected relay is pinged at the next `tox_iterate`. A new network or a sleep breaks
-    every socket at once, which says nothing of any relay.
+    every socket at once, which says nothing of any relay. toxcore counts the 60 s from its own time,
+    which moves only in `tox_iterate`. On iOS the loop stands still while the app is suspended, the
+    device awake or asleep, and a forget made at the return before the loop's first `tox_iterate`
+    counted them from before the pause: the stalls the pause brought counted all the same. `OCTTox`
+    makes the forget once more right after the next `tox_iterate`, so the 60 s count from toxcore's
+    time after the pause, whether the device was awake (as before rule 65) or asleep (since rule 65,
+    toxcore's clock counts the sleep). **Tests:** `OCTToxStallForgetTests`.
 20. Every tox call of a pass runs on the thread that calls `tox_iterate`: the desktop core thread
     (under `coreLoopLock`), the iOS tox queue (`performBlockOnToxQueue`), the Android tox thread.
     toxcore locks itself in every client: in zoff99's fork that Android pins and in the copies of it

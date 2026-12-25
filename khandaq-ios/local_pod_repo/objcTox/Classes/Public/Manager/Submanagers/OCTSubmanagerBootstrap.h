@@ -201,6 +201,16 @@ typedef NS_ENUM(NSInteger, OCTOwnNodeLookup) {
 - (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startRelaysOver(onNewNetwork:));
 
 /**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 67): the app came back to the screen after more than 30 s,
+ * our node online or not. The relays toxcore lists connected may have died with their connections while the app was
+ * suspended or the device slept, and toxcore's word that our node is online is as old. toxcore forgets the stalls of
+ * the relays and pings each connected one at its next turn, on the tox queue (OCTTox forgetTCPRelayStalls), and for
+ * the next 15 s on toxcore's clock a pass plans as offline whatever our node's status (OCTBootstrapPlanner): 3
+ * connected relays let it add up to 2, of ASNs none of them is in. No pass drops by it, and it runs none itself.
+ */
+- (void)checkRelaysAfterReturn;
+
+/**
  * KHANDAQ (RU wave 1, for the log of a push wake): the relays toxcore lists for our own connections, and how
  * tox_iterate has run (OCTTox iterateTimes). No address. It reads toxcore on the tox queue; `completion` runs on the
  * main queue.

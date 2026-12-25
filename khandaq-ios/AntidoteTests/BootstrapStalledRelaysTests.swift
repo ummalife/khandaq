@@ -356,6 +356,31 @@ final class BootstrapStalledRelaysTests: XCTestCase {
         XCTAssertEqual(toxcore.offQueue, [])
     }
 
+    // MARK: - Rule 67: the relays at a return to the screen
+
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 67): back on the screen after more than 30 s,
+    /// toxcore forgets the stalls, on the tox queue, before the pass of the return; and that pass no longer takes
+    /// toxcore's word that our node is online: 3 connected relays let it add 2 others. It drops nothing: online
+    /// friends ride on them.
+    func testAReturnForgetsTheStallsAndThePassAddsTwoBesideThreeConnectedRelays() {
+        let toxcore = StallingToxcore()
+        let bootstrap = makeBootstrap(toxcore, nodes: 6)
+        toxcore.connectedHosts = ["203.0.113.1", "203.0.113.2", "203.0.113.3"]
+        toxcore.connectionStatus = .TCP
+
+        bootstrap.performKhandaqBootstrapBurst()
+        XCTAssertFalse(toxcore.calls.contains { $0.hasPrefix("relay ") }, "online, three are enough: \(toxcore.calls)")
+
+        let before = toxcore.calls.count
+        bootstrap.checkRelaysAfterReturn()
+        bootstrap.performKhandaqBootstrapBurst()
+        let calls = Array(toxcore.calls.dropFirst(before))
+        XCTAssertEqual(calls.first, "forget", "the forget comes before the pass: \(calls)")
+        XCTAssertEqual(calls.filter { $0.hasPrefix("relay ") }, ["relay 203.0.113.4:443", "relay 203.0.113.5:443"])
+        XCTAssertFalse(calls.contains("drop"), "online no pass drops")
+        XCTAssertEqual(toxcore.offQueue, [])
+    }
+
     // MARK: - The keys of a drop
 
     /// OCTTox has room for the key of every relay toxcore's report of its relays can list, 1000, and reads each in

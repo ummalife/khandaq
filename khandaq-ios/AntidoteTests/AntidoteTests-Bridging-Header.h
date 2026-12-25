@@ -1258,6 +1258,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                  online:(BOOL)online;
 - (void)forgetFailures;
 - (void)startOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startOver(onNewNetwork:));
+// iOS return to the network (rule 67): for 15 s from `now` a pass plans as offline, whatever our node's status.
+- (void)doubtConnectedRelaysAt:(NSTimeInterval)now NS_SWIFT_NAME(doubtConnectedRelays(at:));
 // Wave 2 (C2): the relays toxcore dropped for stalling, by their keys, unless the passes started over meanwhile.
 - (NSUInteger)startOvers;
 - (void)dropped:(nonnull NSArray<NSString *> *)keys

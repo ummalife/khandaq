@@ -271,8 +271,8 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
 - Replies to an admin who went offline before the answer arrived are lost; send the command again.
 - A peer that toxcore gives as a moderator while its list of moderators does not hold their key
   is a member to the bot: their entries are not taken, `moderators.txt` does not keep their key,
-  and `/peers` and the commands give them as a user. The log says so by their tag, at most once
-  an hour a key.
+  `/peers` and the commands give them as a user, and the pass over `muted.txt` mutes them again
+  as a user while their key is in it. The log says so by their tag, at most once an hour a key.
 - A write of `moderators.txt` that fails goes again at most once a minute, with the keys kept in
   memory meanwhile: the log says so at the first failure, then at most once an hour, and again when
   a write goes.

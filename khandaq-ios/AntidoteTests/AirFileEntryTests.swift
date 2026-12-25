@@ -2298,6 +2298,52 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertEqual(refusalShown()?.message, "\u{2068}empty.jpg\u{2069} is empty: there is nothing to send.")
     }
 
+    /// KHANDAQ (MED-14, 25.12.2026): three files refused one after another, each once the alert of the one before it
+    /// is up, are all said, as Android stands its sheets: each alert over the one before it, the newest on top, and OK
+    /// on the top one leaves the one under it shown. The app put an alert over the first controller shown over its
+    /// window, which showed the second already, and UIKit refused the third.
+    func testThreeFilesRefusedOneAfterAnotherAreAllSaidTheNewestOnTop() throws {
+        let (screen, groups, _) = try groupScreen()
+        let names = ["one.txt", "two.txt", "three.txt"]
+        let files = try names.map { try pickedFile(named: $0, bytes: 0) }
+        guard nothingOverTheApp() else {
+            return
+        }
+        let root = try XCTUnwrap(UIApplication.shared.delegate?.window??.rootViewController, "no window of the app")
+        var said: [UIAlertController] = []
+        for (file, name) in zip(files, names) {
+            XCTAssertEqual(screen.stageFileAtPath(file.path), .skipped, "\(name) was not passed over")
+            runMainLoop {
+                guard let top = Self.topOfTheApp() as? UIAlertController, !said.contains(where: { $0 === top }) else {
+                    return false
+                }
+                return !top.isBeingPresented && top.presentingViewController?.transitionCoordinator == nil
+            }
+            guard let top = Self.topOfTheApp() as? UIAlertController, !said.contains(where: { $0 === top }) else {
+                XCTFail("the refusal of \(name) was not shown: \(said.count) of \(names.count) alerts stood over the"
+                        + " window of the app")
+                return
+            }
+            XCTAssertEqual(top.message, "\u{2068}\(name)\u{2069} is empty: there is nothing to send.")
+            let below: UIViewController = said.last ?? root
+            XCTAssertTrue(top.presentingViewController === below,
+                          "the refusal of \(name) stood over another controller than the alert before it")
+            said.append(top)
+        }
+        XCTAssertEqual(groups.sentFilePaths, [], "an empty file was handed to the core")
+
+        // OK takes the top alert down, as a tap on it does, and the one under it is shown, down to none.
+        for alert in said.reversed() {
+            let words = alert.message ?? ""
+            XCTAssertTrue(Self.topOfTheApp() === alert, "\"\(words)\" was not on top in its turn")
+            XCTAssertTrue(alert.actions.contains { $0.title == "OK" }, "no OK on \"\(words)\"")
+            let under = try XCTUnwrap(alert.presentingViewController, "\"\(words)\" stood over nothing")
+            alert.dismiss(animated: false, completion: nil)
+            runMainLoop { under.presentedViewController == nil }
+        }
+        XCTAssertTrue(Self.topOfTheApp() === root, "an alert stayed over the window of the app")
+    }
+
     func testAGroupCameraVideoGoesToThePreviewAsACopy() throws {
         let (screen, groups, presenter) = try groupScreen()
         let clip = try pickedFile(named: "capture.mov", bytes: 64 * 1024)
@@ -2565,19 +2611,20 @@ class PickedFileConfirmationTests: XCTestCase {
         return top
     }
 
-    /// KHANDAQ (MED-14): the alert the test left over the window of the app is taken down once it is up, and waited
-    /// for until it is gone, so that the next test finds the window as this one did: one still coming up is not
-    /// taken down, and the refusal of the empty photo of
-    /// testAnEmptyFileOfASendOfPickedMediaIsPassedOverAndTheNextOneGoes stood in the way of the next refusal.
+    /// KHANDAQ (MED-14): the alerts the test left over the window of the app are taken down once they are up, and
+    /// waited for until they are gone, so that the next test finds the window as this one did: one still coming up is
+    /// not taken down, and the refusal of the empty photo of
+    /// testAnEmptyFileOfASendOfPickedMediaIsPassedOverAndTheNextOneGoes stood in the way of the next refusal. With an
+    /// alert on top, all that stands over what stood there before the test goes at once: alerts stand one over another.
     private func takeDownWhatTheTestLeftOverTheApp() {
-        guard let alert = Self.topOfTheApp() as? UIAlertController, alert !== shownBefore,
-              let presenting = alert.presentingViewController else {
+        guard let top = Self.topOfTheApp() as? UIAlertController, top !== shownBefore, let before = shownBefore,
+              before.presentedViewController != nil else {
             return
         }
-        runMainLoop { presenting.transitionCoordinator == nil && !alert.isBeingPresented }
-        presenting.dismiss(animated: false, completion: nil)
-        runMainLoop { presenting.presentedViewController == nil }
-        XCTAssertNil(presenting.presentedViewController, "the alert the test left over the window of the app stayed")
+        runMainLoop { top.presentingViewController?.transitionCoordinator == nil && !top.isBeingPresented }
+        before.dismiss(animated: false, completion: nil)
+        runMainLoop { before.presentedViewController == nil }
+        XCTAssertNil(before.presentedViewController, "the alerts the test left over the window of the app stayed")
     }
 
     /// The alert the app put over its window since the test began (UIAlertController.showWithTitle), if any.

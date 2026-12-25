@@ -24,6 +24,10 @@ static const NSTimeInterval kRestTime = 5.0 * 60.0;
 // noticed on a later iteration, and drops an add of a key it still holds without a word. Until then the relay is not
 // added again, and not counted as failed.
 static const NSTimeInterval kSettleTime = 15.0;
+// KHANDAQ (iOS return to the network, rule 67): how long after a return to the screen the passes take no word of
+// toxcore's that our node is online. toxcore pings each relay it lists connected at its next turn and takes one that
+// does not answer within 10 s for dead (TCP_PING_TIMEOUT, noticed on a later iteration), as rule 12 counts a handshake.
+static const NSTimeInterval kReturnCheckTime = 15.0;
 static const NSUInteger kEnoughRelays = 3;
 /// Rules 10 and 11: offline, the new relays a pass still adds though toxcore has kEnoughRelays connected, and the
 /// resting ones it takes when every relay rests.
@@ -355,6 +359,9 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 @property (copy, nonatomic, nullable) NSString *turnKey;
 /// KHANDAQ (wave 2, C2): the start overs so far (startOvers).
 @property (assign, nonatomic) NSUInteger startOverCount;
+/// KHANDAQ (iOS return to the network, rule 67): until then, on the clock of the passes, a pass plans as offline
+/// whatever our node's status (doubtConnectedRelaysAt:).
+@property (assign, nonatomic) NSTimeInterval doubtUntil;
 
 @end
 
@@ -562,6 +569,9 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 
     @synchronized(self) {
         const NSUInteger resting = [self judgeRelaysWithConnected:connected at:now];
+        // Rule 67: for kReturnCheckTime after a return to the screen, our node's status proves nothing of the relays
+        // toxcore lists connected; rules 10 and 11 take it as offline.
+        const BOOL confirmed = online && (now >= self.doubtUntil);
 
         // Rule 6: UDP to the nodes of both families first, then to at most 2 hosting nodes, in turn.
         NSMutableArray<OCTBootstrapEndpoint *> *udp = [NSMutableArray new];
@@ -604,7 +614,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
         }
 
         // Rule 10: offline, a connected relay may have frozen after its handshake; the new ones come from other ASNs.
-        if (! online) {
+        if (! confirmed) {
             for (NSString *asnKey in connectedASNs) {
                 perASN[asnKey] = @(kMaxNewRelaysPerASN);
             }
@@ -613,12 +623,12 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
         NSUInteger budget = (settling >= kMaxNewRelays) ? 0 : kMaxNewRelays - settling;
 
         if (connectedHosts.count >= kEnoughRelays) {
-            budget = online ? 0 : MIN(budget, kOfflineNewRelays);
+            budget = confirmed ? 0 : MIN(budget, kOfflineNewRelays);
         }
 
         // Rule 10: offline beside kEnoughRelays connected, the relays a pass adds count no failure and never rest, so
         // such passes take them in turn, each from after the last one the pass before took that way.
-        const BOOL beyondEnough = ! online && (connectedHosts.count >= kEnoughRelays);
+        const BOOL beyondEnough = ! confirmed && (connectedHosts.count >= kEnoughRelays);
         const NSUInteger first = beyondEnough ? [self indexAfterKey:self.turnKey inNodes:passNodes] : 0;
         NSMutableArray<OCTBootstrapEndpoint *> *relays = [NSMutableArray new];
 
@@ -651,7 +661,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
         // first (in list order when they end together), within the caps; they keep their rest, and rest again from the
         // end of a handshake that does not connect, beside kEnoughRelays connected too: that hands the next pass to the
         // next ones (judgeRelaysWithConnected:at:).
-        if (! online && (settling == 0) && (relays.count == 0)) {
+        if (! confirmed && (settling == 0) && (relays.count == 0)) {
             NSMutableArray<OCTBootstrapPassNode *> *waiting = [NSMutableArray new];
 
             for (OCTBootstrapPassNode *node in passNodes) {
@@ -725,6 +735,13 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 state.oldNetwork = YES;
             }
         }
+    }
+}
+
+- (void)doubtConnectedRelaysAt:(NSTimeInterval)now
+{
+    @synchronized(self) {
+        self.doubtUntil = MAX(self.doubtUntil, now + kReturnCheckTime);
     }
 }
 

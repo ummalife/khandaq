@@ -358,6 +358,13 @@ static NSArray<NSString *> *OCTBootstrapResolveHost(NSString *host)
     [self.planner startOverOnNewNetwork:newNetwork];
 }
 
+- (void)checkRelaysAfterReturn
+{
+    // The window opens before the forget is queued: a pass queued after the forget, the one of the return, plans in it.
+    [self.planner doubtConnectedRelaysAt:OCTBootstrapToxcoreClock()];
+    [self forgetRelayStalls];
+}
+
 /**
  * KHANDAQ (wave 2, C2, docs/NETWORK.md rules 19 and 20): the passes start over (another network and Connect again every
  * time, the app in front and a push wake at most once per 5 minutes, as ReconnectBackoffCoordinator asks): a new

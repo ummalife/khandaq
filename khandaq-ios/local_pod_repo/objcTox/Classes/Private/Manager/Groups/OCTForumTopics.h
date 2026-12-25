@@ -82,10 +82,10 @@ NS_ASSUME_NONNULL_BEGIN
  * differ (rule 30), and a manager answers the asks of others (rule 31). The topics of the packets of a group are written
  * together, in the order they came: at the topic with bit 0, a second after the first, or before anything reads what the
  * profile holds; leaving the group forgets them (rule 21). The rules are OCTForumTopicListRules'. A text that is no event
- * costs a look at its start, nothing else, and a peer that joins, a member made member and a join of our own cost
- * nothing in a group without topics here (OCTForumTopicPlaces knowsTopicsOfChat:): a group without topics pays nothing
- * more for them. Main thread only, as toxcore's callbacks of objcTox. Logs say what happened, never a title, a key or a
- * topic id. As Android's ForumTopics.java does it.
+ * costs a look at its start, nothing else, a peer that joins and a member made member cost nothing in a group without
+ * topics here (OCTForumTopicPlaces knowsTopicsOfChat:), and a join of our own nothing in a group no manager sent a state
+ * of: a group without topics pays nothing more for them. Main thread only, as toxcore's callbacks of objcTox. Logs say
+ * what happened, never a title, a key or a topic id. As Android's ForumTopics.java does it.
  */
 @interface OCTForumTopics : NSObject
 
@@ -120,8 +120,8 @@ NS_ASSUME_NONNULL_BEGIN
             madeMember:(BOOL)madeMember NS_SWIFT_NAME(peerJoined(chat:groupNumber:peerId:madeMember:));
 
 /// Rule 30: a join of our own to the group of `chat`: the asks start again, three at most, for the states that come
-/// from now on, and an ask still waiting is not waited for. Nothing for a group without topics here (OCTForumTopicPlaces
-/// knowsTopicsOfChat:): the first state that comes starts its asks.
+/// from now on, and an ask still waiting is not waited for. Nothing for a group no manager sent a state of since our
+/// last join, a group without topics here among them: the first state that comes starts its asks.
 - (void)selfJoinedChat:(nullable OCTChat *)chat NS_SWIFT_NAME(selfJoined(chat:));
 
 /// Rule 37: the title this device holds for the topic `topicId` of the group of `chatId`, for a push preview of ours;

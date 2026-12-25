@@ -5270,7 +5270,53 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
                                                     topicIds:(NSArray<NSString *> *)topicIds
                                                      groupId:(NSString *)groupId
 {
-    return nil;
+    if (topics.count != topicIds.count || [OCTForumTopicBook keyOfGroupId:groupId] == nil) {
+        NSMutableArray<OCTForumTopicOffer *> *unchanged = [NSMutableArray arrayWithCapacity:topics.count];
+        for (NSUInteger i = 0; i < topics.count; i++) {
+            [unchanged addObject:[[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil]];
+        }
+        return unchanged;
+    }
+    if (topics.count == 0) {
+        return @[];
+    }
+    OCTChat *chat = [self chatWithGroupChatIdHex:groupId];
+    if (chat == nil) {
+        return nil;
+    }
+    // KHANDAQ (GRP-16, task 48): the chat of the group, read before the write: the walk its label asks for comes after.
+    NSString *chatId = chat.uniqueIdentifier;
+
+    __block NSArray<OCTForumTopicOffer *> *offers = nil;
+
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+        offers = [OCTForumTopicBook offerTopics:topics topicIds:topicIds groupId:groupId realm:self.realm];
+        BOOL taken = NO;
+        for (OCTForumTopicOffer *offer in offers) {
+            taken = taken || [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken];
+        }
+        if (! taken) {
+            // Nothing changed: no write, and nobody is told of one.
+            [self.realm cancelWriteTransaction];
+            return;
+        }
+        // A topic taken labels its group, as a row of a topic does.
+        [OCTForumTopicPlaces labelChat:chat realm:self.realm];
+
+        NSError *error = nil;
+        if (! [self.realm commitWriteTransaction:&error]) {
+            OCTLogWarn(@"forum topics: the topics of packets not written: %@", error.localizedDescription);
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+            offers = nil;
+            return;
+        }
+        [self walkTopicTimesIfWantedOfChat:chatId];
+    });
+
+    return offers;
 }
 
 - (void)forgetForumTopicsOfGroupId:(NSString *)groupId

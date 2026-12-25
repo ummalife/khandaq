@@ -118,18 +118,8 @@ static NSData *OCTFTBBytes(NSString *hex)
     OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:key];
     NSMutableDictionary<NSString *, OCTForumTopicHeld *> *held = [[self heldOfValue:row.value] mutableCopy];
     OCTForumTopicOffer *offer = [OCTForumTopicListRules offer:held topicId:topicId came:topic];
-    if (! [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken]) {
-        return offer;
-    }
-    NSString *value = [self valueOfHeld:held];
-    if (row == nil) {
-        row = [OCTNgcKeyValue new];
-        row.uniqueIdentifier = key;
-        row.value = value;
-        [realm addObject:row];
-    }
-    else {
-        row.value = value;
+    if ([offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken]) {
+        [self write:held key:key row:row realm:realm];
     }
     return offer;
 }
@@ -140,10 +130,46 @@ static NSData *OCTFTBBytes(NSString *hex)
                                          realm:(RLMRealm *)realm
 {
     NSMutableArray<OCTForumTopicOffer *> *offers = [NSMutableArray arrayWithCapacity:topics.count];
+    NSString *key = [self keyOfGroupId:groupId];
+    if (key == nil || realm == nil || topics.count != topicIds.count) {
+        for (NSUInteger i = 0; i < topics.count; i++) {
+            [offers addObject:[[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil]];
+        }
+        return offers;
+    }
+    OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:key];
+    NSMutableDictionary<NSString *, OCTForumTopicHeld *> *held = [[self heldOfValue:row.value] mutableCopy];
+    BOOL taken = NO;
     for (NSUInteger i = 0; i < topics.count; i++) {
-        [offers addObject:[[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil]];
+        NSString *topicId = topicIds[i];
+        OCTForumTopicOffer *offer = [OCTForumTopicRules isTopicId:topicId]
+            ? [OCTForumTopicListRules offer:held topicId:topicId came:topics[i]]
+            : [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil];
+        taken = taken || [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken];
+        [offers addObject:offer];
+    }
+    if (taken) {
+        [self write:held key:key row:row realm:realm];
     }
     return offers;
+}
+
+/// What the profile holds for the group written in the write open now, as its row or a new one.
++ (void)write:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
+          key:(NSString *)key
+          row:(nullable OCTNgcKeyValue *)row
+        realm:(RLMRealm *)realm
+{
+    NSString *value = [self valueOfHeld:held];
+    if (row == nil) {
+        OCTNgcKeyValue *added = [OCTNgcKeyValue new];
+        added.uniqueIdentifier = key;
+        added.value = value;
+        [realm addObject:added];
+    }
+    else {
+        row.value = value;
+    }
 }
 
 + (BOOL)forgetGroupId:(nullable NSString *)groupId realm:(RLMRealm *)realm

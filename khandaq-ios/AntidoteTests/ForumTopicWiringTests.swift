@@ -158,11 +158,13 @@ final class ForumTopicWiringTests: XCTestCase {
     }
 
     /// Task 48: the rows of a group stored before its label are walked away from the write that labels it, in the
-    /// background. Each write that places a row of a group asks for the walk after it, and a profile opened goes on with
-    /// a walk it left. The walk waits for nothing of the main thread: it runs on a queue of its own, in a realm opened
-    /// for each of its writes and let go of after it, given the configuration of the profile and the mark of its stop
-    /// alone, no object of the profile's realm and no realm manager; and the realm manager going marks it stopped
-    /// before it waits for its write to end, which it can, as nothing of the walk waits for the thread that waits.
+    /// background. Each write that places a row of a group asks for the walk after it, and so does the write that
+    /// offers the topics of packets (OCTRealmManager offerForumTopics:topicIds:groupId:, ForumTopicListWiringTests),
+    /// which labels the group once it takes one; a profile opened goes on with a walk it left. The walk waits for
+    /// nothing of the main thread: it runs on a queue of its own, in a realm opened for each of its writes and let go
+    /// of after it, given the configuration of the profile and the mark of its stop alone, no object of the profile's
+    /// realm and no realm manager; and the realm manager going marks it stopped before it waits for its write to end,
+    /// which it can, as nothing of the walk waits for the thread that waits.
     func testTheWalkOfTheRowsBeforeALabelWaitsForNothingOfTheMainThread() throws {
         let source = try Self.source(Self.realmManager)
         let methods = Self.methods(of: source)
@@ -180,7 +182,8 @@ final class ForumTopicWiringTests: XCTestCase {
                                                 "[self walkTopicTimesIfWantedOfChat:chatId];"], in: write),
                          "\(selector) asks for the walk after its write")
         }
-        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 5, "after each write that places a row")
+        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 6,
+                       "after each write that places a row or labels a group")
         let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
         try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",
                                       "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",

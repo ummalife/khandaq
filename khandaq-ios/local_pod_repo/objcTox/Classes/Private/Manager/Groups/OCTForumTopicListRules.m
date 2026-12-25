@@ -172,6 +172,29 @@ static BOOL OCTFTLIsManager(NSInteger role)
     return role == OCTToxGroupRoleFounder || role == OCTToxGroupRoleModerator;
 }
 
+/// The magic of Khandaq's custom packets of a group, as the photo of the group has it.
+static const uint8_t kOCTFTLMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+
+/// The head of a 02 71, its magic, version 02 and id 71, then its kind (rules 22 and 23).
+static void OCTFTLAppendHead(NSMutableData *out, uint8_t kind)
+{
+    const uint8_t rest[3] = {kOCTForumTopicPacketVersion, kOCTForumTopicPacketId, kind};
+    [out appendBytes:kOCTFTLMagic length:sizeof(kOCTFTLMagic)];
+    [out appendBytes:rest length:sizeof(rest)];
+}
+
+/// Bytes in lowercase hex; "" for none.
+static NSString *OCTFTLHex(NSData *data)
+{
+    static const char digits[] = "0123456789abcdef";
+    NSMutableString *out = [NSMutableString stringWithCapacity:data.length * 2];
+    const uint8_t *b = data.bytes;
+    for (NSUInteger i = 0; i < data.length; i++) {
+        [out appendFormat:@"%c%c", digits[(b[i] >> 4) & 0x0F], digits[b[i] & 0x0F]];
+    }
+    return out;
+}
+
 #pragma mark - A topic held
 
 @implementation OCTForumTopicHeld
@@ -355,25 +378,104 @@ static BOOL OCTFTLIsManager(NSInteger role)
 
 @end
 
+@interface OCTForumTopicAsking ()
+
+@property (nonatomic, copy, readwrite, nullable) NSString *asked;
+/// The states that wait their turn while an ask waits, in the order they came: each its manager and its key.
+@property (nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *waiting;
+/// The asks of this join so far.
+@property (nonatomic, assign) NSUInteger asks;
+
+@end
+
 @implementation OCTForumTopicAsking
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _waiting = [NSMutableArray array];
+    }
+    return self;
+}
 
 - (nullable NSString *)stateFrom:(NSString *)manager role:(NSInteger)role theirs:(NSString *)theirs ours:(NSString *)ours
 {
-    return nil;
+    if (manager == nil || theirs == nil || ours == nil || ! OCTFTLIsManager(role)) {
+        return nil;
+    }
+    if (self.asked != nil) {
+        [self.waiting addObject:@[[manager copy], [theirs copy]]];
+        return nil;
+    }
+    return [self nextOf:manager theirs:theirs ours:ours];
 }
 
 - (nullable NSString *)settled:(NSString *)ours
 {
+    self.asked = nil;
+    while (self.waiting.count > 0) {
+        NSArray<NSString *> *state = self.waiting.firstObject;
+        [self.waiting removeObjectAtIndex:0];
+        NSString *who = [self nextOf:state[0] theirs:state[1] ours:ours];
+        if (who != nil) {
+            return who;
+        }
+    }
     return nil;
 }
+
+/// The ask of a state in its turn: none for one equal to what this device holds, or past the asks of the join.
+- (nullable NSString *)nextOf:(NSString *)manager theirs:(NSString *)theirs ours:(NSString *)ours
+{
+    if (ours == nil || [theirs isEqualToString:ours] || self.asks >= kOCTForumTopicAsksPerJoin) {
+        return nil;
+    }
+    self.asks += 1;
+    self.asked = manager;
+    return manager;
+}
+
+@end
+
+@interface OCTForumTopicAnswerPace ()
+
+/// The asks answered in the last 60 s, the oldest first: each its peer and its second.
+@property (nonatomic, strong) NSMutableArray<NSArray *> *answered;
 
 @end
 
 @implementation OCTForumTopicAnswerPace
 
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _answered = [NSMutableArray array];
+    }
+    return self;
+}
+
 - (BOOL)answersPeer:(NSString *)peer now:(uint64_t)nowSeconds
 {
-    return NO;
+    if (peer == nil) {
+        return NO;
+    }
+    NSIndexSet *gone = [self.answered indexesOfObjectsPassingTest:^BOOL (NSArray *one, NSUInteger index, BOOL *stop) {
+        const uint64_t at = [one[1] unsignedLongLongValue];
+        return nowSeconds >= at && nowSeconds - at >= kOCTForumTopicAnswerPeerSeconds;
+    }];
+    [self.answered removeObjectsAtIndexes:gone];
+    if (self.answered.count >= kOCTForumTopicAnswersPerMinute) {
+        return NO;
+    }
+    for (NSArray *one in self.answered) {
+        if ([one[0] isEqualToString:peer]) {
+            return NO;
+        }
+    }
+    [self.answered addObject:@[[peer copy], @(nowSeconds)]];
+    return YES;
 }
 
 @end
@@ -641,54 +743,164 @@ static BOOL OCTFTLIsManager(NSInteger role)
 
 + (BOOL)isPacket:(nullable NSData *)data
 {
-    return NO;
+    if (data.length < kOCTForumTopicPacketHead) {
+        return NO;
+    }
+    const uint8_t *b = data.bytes;
+    return memcmp(b, kOCTFTLMagic, sizeof(kOCTFTLMagic)) == 0 && b[6] == kOCTForumTopicPacketVersion
+           && b[7] == kOCTForumTopicPacketId;
 }
 
 + (OCTForumTopicPacketRead *)readPacket:(nullable NSData *)data
 {
-    return [OCTForumTopicPacketRead dropped:@"not here yet"];
+    if (! [self isPacket:data]) {
+        return [OCTForumTopicPacketRead dropped:@"notThisPacket"];
+    }
+    if (data.length < kOCTForumTopicPacketHead + 1) {
+        return [OCTForumTopicPacketRead dropped:@"length"];
+    }
+    const uint8_t *b = data.bytes;
+    const uint8_t kind = b[kOCTForumTopicPacketHead];
+    if (kind == kOCTForumTopicKindState || kind == kOCTForumTopicKindAsk) {
+        if (data.length != kOCTForumTopicStateSize) {
+            return [OCTForumTopicPacketRead dropped:@"length"];
+        }
+        const NSUInteger count = ((NSUInteger)b[9] << 8) | b[10];
+        NSData *digest = [data subdataWithRange:NSMakeRange(11, kOCTForumTopicDigestBytes)];
+        return [[OCTForumTopicPacketRead alloc] initWithKind:kind
+                                                       count:count
+                                                      digest:digest
+                                                        last:NO
+                                                     topicId:nil
+                                                       topic:nil
+                                                      reason:nil];
+    }
+    if (kind != kOCTForumTopicKindTopic) {
+        return [OCTForumTopicPacketRead dropped:@"kind"];
+    }
+    if (data.length < kOCTForumTopicTopicFixedSize) {
+        return [OCTForumTopicPacketRead dropped:@"length"];
+    }
+    const NSUInteger icon = b[kOCTForumTopicOffsetIconLength];
+    if (icon > kOCTForumTopicIconMaxBytes) {
+        return [OCTForumTopicPacketRead dropped:@"iconLength"];
+    }
+    if (data.length < kOCTForumTopicOffsetIconLength + 2 + icon) {
+        return [OCTForumTopicPacketRead dropped:@"length"];
+    }
+    const NSUInteger title = b[kOCTForumTopicOffsetIconLength + 1 + icon];
+    if (title > kOCTForumTopicTitleMaxBytes) {
+        return [OCTForumTopicPacketRead dropped:@"titleLength"];
+    }
+    if (data.length != kOCTForumTopicTopicFixedSize + icon + title) {
+        return [OCTForumTopicPacketRead dropped:@"length"];
+    }
+    OCTForumTopicRecordRead *record = [self readRecord:data from:kOCTForumTopicPacketHead + 2];
+    if (record.reason != nil) {
+        return [OCTForumTopicPacketRead dropped:record.reason];
+    }
+    return [[OCTForumTopicPacketRead alloc] initWithKind:kOCTForumTopicKindTopic
+                                                   count:0
+                                                  digest:nil
+                                                    last:(b[kOCTForumTopicPacketHead + 1] & kOCTForumTopicFlagLast) != 0
+                                                 topicId:record.topicId
+                                                   topic:record.topic
+                                                  reason:nil];
 }
 
 + (NSData *)statePacketOfKind:(uint8_t)kind count:(NSUInteger)count digest:(NSData *)digest
 {
-    return [NSData data];
+    NSMutableData *out = [NSMutableData dataWithCapacity:kOCTForumTopicStateSize];
+    OCTFTLAppendHead(out, kind);
+    const uint8_t countBytes[2] = {(uint8_t)(count >> 8), (uint8_t)count};
+    [out appendBytes:countBytes length:sizeof(countBytes)];
+    // Exactly the 32 bytes of a digest, as the packet has room for.
+    uint8_t digestBytes[CC_SHA256_DIGEST_LENGTH] = {0};
+    if (digest.length > 0) {
+        memcpy(digestBytes, digest.bytes, MIN(digest.length, sizeof(digestBytes)));
+    }
+    [out appendBytes:digestBytes length:sizeof(digestBytes)];
+    return out;
 }
 
 + (nullable NSData *)topicPacketLast:(BOOL)last topicId:(NSString *)topicId topic:(OCTForumTopicHeld *)topic
 {
-    return nil;
+    NSData *record = topic == nil ? nil : [self recordOfTopic:topic topicId:topicId];
+    if (record == nil) {
+        return nil;
+    }
+    NSMutableData *out = [NSMutableData dataWithCapacity:kOCTForumTopicPacketHead + 2 + record.length];
+    OCTFTLAppendHead(out, kOCTForumTopicKindTopic);
+    const uint8_t flags = last ? kOCTForumTopicFlagLast : 0;
+    [out appendBytes:&flags length:1];
+    [out appendData:record];
+    return out;
 }
 
 + (NSArray<NSData *> *)answer:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
 {
-    return @[];
+    NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:held.count];
+    for (NSString *topicId in held) {
+        if ([OCTForumTopicRules isTopicId:topicId]) {
+            [ids addObject:topicId];
+        }
+    }
+    [ids sortUsingComparator:^NSComparisonResult (NSString *a, NSString *b) {
+        return [a compare:b options:NSLiteralSearch];
+    }];
+    NSMutableArray<NSData *> *out = [NSMutableArray arrayWithCapacity:ids.count];
+    for (NSUInteger i = 0; i < ids.count; i++) {
+        NSData *packet = [self topicPacketLast:i + 1 == ids.count topicId:ids[i] topic:held[ids[i]]];
+        if (packet != nil) {
+            [out addObject:packet];
+        }
+    }
+    return out;
 }
 
 + (NSString *)stateKeyOfCount:(NSUInteger)count digest:(nullable NSData *)digest
 {
-    return @"";
+    return [NSString stringWithFormat:@"%lu:%@", (unsigned long)count, OCTFTLHex(digest)];
 }
 
 + (OCTForumTopicTaking *)takePacket:(OCTForumTopicPacketRead *)read role:(NSInteger)role now:(uint64_t)nowSeconds
 {
-    return [[OCTForumTopicTaking alloc] initWithOutcome:@"not here yet" reason:nil];
+    if (! OCTFTLIsManager(role)) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"role"];
+    }
+    if (read == nil || read.reason != nil) {
+        NSString *reason = [@"reads:" stringByAppendingString:read.reason ?: @"notThisPacket"];
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:reason];
+    }
+    if (read.topic != nil) {
+        // Unsigned, as the reference compares: now + 300 wraps as a u64 does.
+        const uint64_t latest = nowSeconds + kOCTForumTopicClockSlackSeconds;
+        if (read.topic.openedAt > latest || read.topic.namedAt > latest || read.topic.stateAt > latest) {
+            return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"future"];
+        }
+    }
+    return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeTaken reason:nil];
 }
 
 #pragma mark - How the list travels (rules 29 to 31 and 41)
 
 + (NSString *)atJoinWithOurRole:(NSInteger)ourRole held:(NSUInteger)held peerRole:(NSInteger)peerRole community:(BOOL)community
 {
-    return @"not here yet";
+    if (! [self sendsWithOurRole:ourRole held:held community:community]) {
+        return kOCTForumTopicJoinNothing;
+    }
+    return peerRole == OCTToxGroupRoleObserver ? kOCTForumTopicJoinList : kOCTForumTopicJoinState;
 }
 
 + (BOOL)sendsWithOurRole:(NSInteger)ourRole held:(NSUInteger)held community:(BOOL)community
 {
-    return NO;
+    return OCTFTLIsManager(ourRole) && held > 0 && ! (community && ourRole == OCTToxGroupRoleFounder);
 }
 
 + (int64_t)joinDelayMsForJitterMs:(int64_t)jitterMs
 {
-    return 0;
+    const int64_t jitterMaxMs = (int64_t)kOCTForumTopicJoinJitterSeconds * 1000;
+    return (int64_t)kOCTForumTopicJoinDelaySeconds * 1000 + MAX((int64_t)0, MIN(jitterMs, jitterMaxMs));
 }
 
 + (BOOL)answersAskWithOurRole:(NSInteger)ourRole
@@ -699,7 +911,8 @@ static BOOL OCTFTLIsManager(NSInteger role)
                          peer:(NSString *)peer
                           now:(uint64_t)nowSeconds
 {
-    return NO;
+    return [self sendsWithOurRole:ourRole held:held community:community] && ! same
+           && [pace answersPeer:peer now:nowSeconds];
 }
 
 @end

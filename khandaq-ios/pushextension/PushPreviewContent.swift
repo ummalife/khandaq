@@ -68,7 +68,13 @@ struct PushPreview: Equatable {
     /// KHANDAQ (GRP-16, rule 40): the topic of "Group › Topic": the title held here for `tid` (`heldHere`), else
     /// `tt`, else `unnamed`; nil for a preview without `tid`, which is General's.
     func shownTopic(heldHere: String?, unnamed: String) -> String? {
-        return nil
+        guard topicId != nil else {
+            return nil
+        }
+        if let held = heldHere {
+            return held
+        }
+        return topicTitle ?? unnamed
     }
 }
 
@@ -134,6 +140,11 @@ enum PushPreviewCrypto {
         // this device does not know by its key (PushNamesRecord).
         let senderName = text("n", limit: 256).map(KhandaqNames.sanitizeIncomingName).flatMap { $0.isEmpty ? nil : $0 }
         let groupName = text("g", limit: 256).map(KhandaqNames.sanitizeDisplayText).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic of a group's event, and the title its sender
+        // holds, with it alone.
+        let topicId: String? = groupId == nil ? nil : forumTopicId(fields["tid"])
+        let topicTitle: String? = topicId == nil ? nil
+            : text("tt", limit: 256).map(KhandaqNames.sanitizeDisplayText).flatMap { $0.isEmpty ? nil : String($0.prefix(48)) }
 
         if kind == .call {
             // KHANDAQ (task 18 R1): a call says who calls and nothing else; a group call does not wake, so whatever a
@@ -157,7 +168,9 @@ enum PushPreviewCrypto {
                            mentionsYou: groupId != nil && (fields["m"] as? NSNumber)?.intValue == 1,
                            album: album(fields, caption: text("ac", limit: 200)),
                            forward: kind == .text || kind == .reaction ? nil
-                               : forward(fields, words: text("fc", limit: 200)))
+                               : forward(fields, words: text("fc", limit: 200)),
+                           topicId: topicId,
+                           topicTitle: topicTitle)
     }
 
     /// KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): `fn`, whom the line of a forwarded file names ("" for nobody), and
@@ -194,6 +207,17 @@ enum PushPreviewCrypto {
             return nil
         }
         return key.uppercased()
+    }
+
+    /// KHANDAQ (GRP-16, rule 37): a topic id as `tid` gives it, exactly 16 lowercase hex digits and not all zero, as
+    /// ForumTopicRules isTopicId of every client; nil for anything else, which stands for General.
+    static func forumTopicId(_ value: Any?) -> String? {
+        guard let id = value as? String, id.utf8.count == 16, id.utf8.allSatisfy({ byte in
+            (byte >= 0x30 && byte <= 0x39) || (byte >= 0x61 && byte <= 0x66)
+        }), id.utf8.contains(where: { $0 != 0x30 }) else {
+            return nil
+        }
+        return id
     }
 
     /// KHANDAQ (0.2.69, group message wakes): what a text says, on one line: CR LF, LF and CR each as a space, then

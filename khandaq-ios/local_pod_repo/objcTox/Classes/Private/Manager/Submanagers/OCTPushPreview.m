@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTPushPreview.h"
+#import "OCTForumTopicRules.h"
 #import "OCTProfileDefaults.h"
 #import "OCTTox.h"
 
@@ -267,10 +268,11 @@ static NSString *OCTPushPreviewJSONString(NSString *value)
 /// compare them).
 static NSData *OCTPushPreviewSerialize(NSDictionary<NSString *, id> *fields)
 {
-    // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69, and (15.12.2026) a forwarded
-    // file's `fn` and `fc`; a receiver that does not know them reads the rest as before.
+    // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69, (15.12.2026) a forwarded file's
+    // `fn` and `fc`, and (GRP-16, rule 37) the topic's `tid` and `tt`; a receiver that does not know them reads the
+    // rest as before.
     NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"m", @"ts", @"h",
-                                   @"al", @"an", @"av", @"ac", @"fn", @"fc"];
+                                   @"al", @"an", @"av", @"ac", @"fn", @"fc", @"tid", @"tt"];
     NSMutableString *json = [NSMutableString stringWithString:@"{"];
     BOOL first = YES;
     for (NSString *name in order) {
@@ -750,6 +752,15 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
                         topicId:(nullable NSString *)topicId
                           title:(nullable NSString *)title
 {
+    [fields removeObjectsForKeys:@[@"tid", @"tt"]];
+    if (! [OCTForumTopicRules isTopicId:topicId]) {
+        return;
+    }
+    fields[@"tid"] = topicId;
+    NSString *kept = [self prefixOfString:title characters:48];
+    if (kept.length > 0) {
+        fields[@"tt"] = kept;
+    }
 }
 
 #pragma mark - Incoming packet 190
@@ -1210,13 +1221,21 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewFor
         [current removeObjectForKey:@"fc"];
     }
     limitText(@"fc", 140);
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.10 rule 37): the topic of a group event, `tid` a topic id alone,
+    // and its title `tt` with it, cut as a name is.
+    id topicId = current[@"tid"];
+    if (! [topicId isKindOfClass:[NSString class]] || ! [OCTForumTopicRules isTopicId:topicId]) {
+        [current removeObjectsForKeys:@[@"tid", @"tt"]];
+    }
+    limitText(@"tt", 48);
 
     NSData *data = OCTPushPreviewSerialize(current);
 
     // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md "Over 900 bytes"): escapes and four-byte characters can push the
     // longest preview past the limit: `fc` goes whole first, then `ac` whole, then the text is cut, then the group's
-    // name, a whole character at a time, and a field with nothing left goes; `n`, `fn` and `k` are never cut.
-    for (NSString *name in @[@"fc", @"ac"]) {
+    // name, a whole character at a time, and a field with nothing left goes; `n`, `fn` and `k` are never cut. KHANDAQ
+    // (GRP-16, rule 39): before all of them `tt` goes whole; `tid` is never cut.
+    for (NSString *name in @[@"tt", @"fc", @"ac"]) {
         if (data.length > kOCTPushPreviewMaxPlaintextBytes && current[name] != nil) {
             [current removeObjectForKey:name];
             data = OCTPushPreviewSerialize(current);

@@ -48,7 +48,7 @@ EXCEPTIONS = {
         "the English separators, said where a format breaks rule 2",
     ("AirGroupModel.swift", 'NameDisplay.isolate(member.name) + ", " + statusLine(for: member, now: now)'):
         "a moderator to ask, the title of a button of a sheet: " + SHOWN,
-    ("NotificationCoordinator.swift", 'let body = "\\(object.title): \\(object.body)"'):
+    ("NotificationCoordinator.swift", 'return body.isEmpty ? title : "\\(title): \\(body)"'):
         "the body of a notification: " + SHOWN,
     ("NotificationCoordinator.swift", 'body = NameDisplay.isolate(reactor) + ": " + line'):
         "who reacted, in the body of a notification: " + SHOWN,

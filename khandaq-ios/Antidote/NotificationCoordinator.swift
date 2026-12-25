@@ -640,9 +640,10 @@ extension NotificationCoordinator {
     }
 
     /// KHANDAQ (SEC-05, I2; DESIGN-spaces.md 9.2): what a local notification says of an object's `title` and `body`,
-    /// in the main space and in the open second space alike: the title, a colon and the words.
+    /// in the main space and in the open second space alike: the title, a colon and the words, or the title alone
+    /// when there are none, as for a request at No text.
     static func localNotificationBody(title: String, body: String) -> String {
-        return "\(title): \(body)"
+        return body.isEmpty ? title : "\(title): \(body)"
     }
 
     /// KHANDAQ (GRP-08, GRP-09): whether a new `message` makes a notification or a band (shouldEnqueueMessage).

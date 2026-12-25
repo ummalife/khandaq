@@ -8,11 +8,14 @@ import android.app.UiAutomation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -38,6 +41,7 @@ import org.khandaq.messenger.R;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -65,6 +69,9 @@ import static org.junit.Assert.assertTrue;
  * until the overlay goes, a focus in it going to Stop first, and a keyboard's focus kept in the overlay while the
  * file is finished. There the service is as TalkBack is: told no event of a view out of the reading and given none
  * of its nodes, where UiAutomation by itself is told and given them.
+ * KHANDAQ (APP-13 a8): keys of a keyboard, pressed as a keyboard presses them, move its focus round the overlay's
+ * controls and never under it, and the first key after a circle begun at a touch takes it to the overlay; a finger's
+ * tap on the overlay's veil, which takes nothing, puts the window back in touch mode.
  */
 @RunWith(AndroidJUnit4.class)
 public class CircleOverlayFocusDeviceTest
@@ -74,6 +81,14 @@ public class CircleOverlayFocusDeviceTest
     private static final String CAMERA = "Record a video message";
     private static final String STOP = "Stop";
     private static final String SEND = "Send";
+    private static final String CANCEL = "Cancel";
+    private static final String SWITCH = "Switch camera";
+    private static final String DELETE = "Delete";
+    /** The circle of the preview, which plays, as a tap on it does (air_voice_pause), or Play where it is paused. */
+    private static final String PAUSE = "Pause";
+    private static final String PLAY = "Play";
+    private static final int SHIFT = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+    private static final int META = KeyEvent.META_META_ON | KeyEvent.META_META_LEFT_ON;
     /** The circle while its file is finished, as a keyboard comes to it (circle_kind, APP-13 a7). */
     private static final String KIND = "Video message";
     private static final String BACK = "Back";
@@ -121,6 +136,7 @@ public class CircleOverlayFocusDeviceTest
     @Nullable
     private LinearLayout column;
     private Button back;
+    private EditText field;
     private ImageButton camera;
     @Nullable
     private CircleOverlay overlay;
@@ -429,6 +445,139 @@ public class CircleOverlayFocusDeviceTest
     }
 
     /**
+     * A keyboard's focus on Stop as the circle locks (APP-13 a8): Tab goes round Cancel, Switch camera and Stop, and
+     * Shift+Tab back round them; an arrow at the edge of the row leaves it where it is; Meta+Tab, to the next group of
+     * controls, finds none, with a group under the overlay, as the conversation's toolbar is one. As the file is
+     * finished Tab and Shift+Tab leave it on the circle; in the preview Tab goes round the circle, Delete and Send. No
+     * key takes it into the conversation under the overlay: Tab went on from Stop to Back.
+     */
+    @Test
+    public void keys_move_a_keyboards_focus_round_the_overlays_controls_and_never_under_it()
+    {
+        front(true);
+        assertFalse("a keyboard's window", onMain(() -> camera.isInTouchMode()));
+        onMain(() -> {
+            column.setKeyboardNavigationCluster(true);
+            return null;
+        });
+        focusOn(camera);
+        onMain(() -> {
+            overlay = CircleOverlay.show(screen, NONE, false);
+            overlay.setLocked();
+            return null;
+        });
+        settle();
+        final View stop = inOverlay(STOP);
+        final View cancel = inOverlay(CANCEL);
+        keys.clear();
+        assertWent("locked", Collections.emptyList(), stop);
+
+        for (int i = 0; i < 4; i++)
+        {
+            press(KeyEvent.KEYCODE_TAB, 0);
+        }
+        assertWent("Tab four times", Arrays.asList(CANCEL, SWITCH, STOP, CANCEL), cancel);
+        keys.clear();
+        for (int i = 0; i < 4; i++)
+        {
+            press(KeyEvent.KEYCODE_TAB, SHIFT);
+        }
+        assertWent("Shift+Tab four times", Arrays.asList(STOP, SWITCH, CANCEL, STOP), stop);
+
+        keys.clear();
+        press(KeyEvent.KEYCODE_DPAD_UP, 0);
+        press(KeyEvent.KEYCODE_DPAD_DOWN, 0);
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, 0);
+        assertWent("up, down and right from Stop, the edge", Collections.emptyList(), stop);
+        for (int i = 0; i < 3; i++)
+        {
+            press(KeyEvent.KEYCODE_DPAD_LEFT, 0);
+        }
+        assertWent("left three times from Stop", Arrays.asList(SWITCH, CANCEL), cancel);
+        keys.clear();
+        press(KeyEvent.KEYCODE_TAB, META);
+        press(KeyEvent.KEYCODE_TAB, META | SHIFT);
+        assertWent("Meta+Tab and Meta+Shift+Tab", Collections.emptyList(), cancel);
+
+        keys.clear();
+        onMain(() -> {
+            overlay.setEnding();
+            return null;
+        });
+        settle();
+        final View circle = inOverlay(KIND);
+        press(KeyEvent.KEYCODE_TAB, 0);
+        press(KeyEvent.KEYCODE_TAB, SHIFT);
+        assertWent("the file being finished, then Tab and Shift+Tab", Collections.singletonList(KIND), circle);
+
+        keys.clear();
+        final File file = previewFile();
+        onMain(() -> {
+            overlay.showPreview(file);
+            return null;
+        });
+        settle();
+        final String round = onMain(() -> overlay.previewPlays()) ? PAUSE : PLAY;
+        for (int i = 0; i < 3; i++)
+        {
+            press(KeyEvent.KEYCODE_TAB, 0);
+        }
+        assertWent("the preview, then Tab three times", Arrays.asList(SEND, round, DELETE, SEND), inOverlay(SEND));
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
+     * A circle begun at a touch, the field written in with a finger holding the focus, as Stop takes none in touch
+     * mode (APP-13 a8): a keyboard's first key, Tab, takes the focus to Stop and moves it no further, and the next goes
+     * on in the overlay; after a tap, Tab as the file is finished takes it to the circle, and after a tap, Shift+Tab in
+     * the preview to Send, and no further back, as a first key with a modifier only places the focus too. Tab took it
+     * from the field into the conversation under the overlay.
+     */
+    @Test
+    public void a_circle_begun_at_a_touch_gives_a_keyboards_first_key_to_the_overlay()
+    {
+        front(false);
+        assertTrue("a finger's window", onMain(() -> camera.isInTouchMode()));
+        onMain(field::requestFocus);
+        settle();
+        assertTrue("the field written in with a finger holds the focus", onMain(field::isFocused));
+        onMain(() -> {
+            overlay = CircleOverlay.show(screen, NONE, false);
+            overlay.setLocked();
+            return null;
+        });
+        settle();
+        assertTrue("locked at a touch: the field keeps the focus, Stop takes none", onMain(field::isFocused));
+        keys.clear();
+        press(KeyEvent.KEYCODE_TAB, 0);
+        assertWent("the first key", Collections.singletonList(STOP), inOverlay(STOP));
+        press(KeyEvent.KEYCODE_TAB, 0);
+        assertWent("the next key", Arrays.asList(STOP, CANCEL), inOverlay(CANCEL));
+
+        tapVeil();
+        onMain(() -> {
+            overlay.setEnding();
+            return null;
+        });
+        settle();
+        keys.clear();
+        press(KeyEvent.KEYCODE_TAB, 0);
+        assertWent("the file being finished, the first key", Collections.singletonList(KIND), inOverlay(KIND));
+
+        tapVeil();
+        final File file = previewFile();
+        onMain(() -> {
+            overlay.showPreview(file);
+            return null;
+        });
+        settle();
+        keys.clear();
+        press(KeyEvent.KEYCODE_TAB, SHIFT);
+        assertWent("the preview, the first key, Shift+Tab", Collections.singletonList(SEND), inOverlay(SEND));
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
      * Brightness clicked as TalkBack clicks it: each click is one event of a click, the system's, and turns the switch
      * and the window's brightness, on and then off.
      */
@@ -486,7 +635,7 @@ public class CircleOverlayFocusDeviceTest
             final FrameLayout emojiBar = new FrameLayout(screen);
             emojiBar.setId(R.id.emoji_bar);
             final LinearLayout input = new LinearLayout(screen);
-            final EditText field = new EditText(screen);
+            field = new EditText(screen);
             field.setHint("Message");
             camera = new ImageButton(screen);
             camera.setId(R.id.ml_button_recaudio);
@@ -689,6 +838,58 @@ public class CircleOverlayFocusDeviceTest
         assertTrue(step + ": a keyboard's focus on " + alone + "; it is on " + focusName(),
                    onMain(control::isFocused));
         assertEquals(step + ": straight there, through no other control", Collections.singletonList(alone), keys);
+    }
+
+    /** The controls a keyboard's focus came to, in turn, since {@code keys} was cleared, and where it stands. */
+    private void assertWent(@NonNull final String step, @NonNull final List<String> want, @NonNull final View on)
+    {
+        log(step + ": a keyboard's focus on " + focusName() + ", went " + keys);
+        assertEquals(step + ": the controls a keyboard's focus came to, in turn", want, keys);
+        assertTrue(step + ": a keyboard's focus on " + onMain(() -> named(on)) + "; it is on " + focusName(),
+                   onMain(on::isFocused));
+    }
+
+    /**
+     * A key of a keyboard pressed and let go, with {@code meta} held (KeyEvent.META_*), as a keyboard sends it: the
+     * window has done with both when it returns.
+     */
+    private static void press(final int code, final int meta)
+    {
+        final long down = SystemClock.uptimeMillis();
+        instr.sendKeySync(new KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0, meta));
+        instr.sendKeySync(new KeyEvent(down, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0, meta));
+        instr.waitForIdleSync();
+    }
+
+    /**
+     * A finger's tap on the overlay's veil between its circle and its row, which takes nothing: the window in touch
+     * mode again, where a control that a finger gives no focus loses a keyboard's.
+     */
+    private void tapVeil()
+    {
+        final View row = onMain(() -> (View) byWords(overlay, STOP).getParent());
+        final int[] at = onMain(() -> {
+            final Rect circle = overlay.circleBox();
+            final int room = Math.round(32 * overlay.getResources().getDisplayMetrics().density);
+            if (row.getTop() - circle.bottom < room)
+            {
+                return null;
+            }
+            final int[] xy = new int[2];
+            overlay.getLocationOnScreen(xy);
+            return new int[]{xy[0] + overlay.getWidth() / 2, xy[1] + (circle.bottom + row.getTop()) / 2};
+        });
+        assertNotNull("room on the veil between the circle and the row", at);
+        final long down = SystemClock.uptimeMillis();
+        final MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, at[0], at[1], 0);
+        final MotionEvent lift = MotionEvent.obtain(down, down + 60L, MotionEvent.ACTION_UP, at[0], at[1], 0);
+        instr.sendPointerSync(press);
+        instr.sendPointerSync(lift);
+        press.recycle();
+        lift.recycle();
+        instr.waitForIdleSync();
+        assertTrue("a finger's window again", onMain(() -> overlay.isInTouchMode()));
+        assertEquals("no keyboard's focus left in the overlay", "nothing", focusName());
     }
 
     /** What TalkBack's focus stands on, as the service finds it. */

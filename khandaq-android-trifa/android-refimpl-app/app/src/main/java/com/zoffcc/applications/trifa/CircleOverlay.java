@@ -9,10 +9,13 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.util.TypedValue;
+import android.view.FocusFinder;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -99,6 +102,18 @@ final class CircleOverlay extends FrameLayout
      * since the circle locked, each with the value it had; none while the conversation is read.
      */
     private final Map<View, Integer> hiddenUnder = new LinkedHashMap<>();
+    /**
+     * KHANDAQ (accessibility, APP-13 a8): placeKeyFocus placed a keyboard's focus in the overlay as the window left
+     * touch mode, for the key that took it out, until the main thread is free again.
+     */
+    private boolean placedByKey;
+    /** KHANDAQ (APP-13 a8): the window leaves touch mode, at a key of a keyboard (placeKeyFocus). */
+    private final ViewTreeObserver.OnTouchModeChangeListener touchModeLeft = inTouchMode -> {
+        if (!inTouchMode)
+        {
+            placeKeyFocus();
+        }
+    };
 
     /** Shows it over {@code activity}'s content, held or locked. */
     static CircleOverlay show(final Activity activity, final Actions actions, final boolean locked)
@@ -129,6 +144,9 @@ final class CircleOverlay extends FrameLayout
         // The conversation under it takes no touch while it stands.
         setClickable(true);
         setOnTouchListener((v, ev) -> true);
+        // KHANDAQ (accessibility, APP-13 a8): itself it takes no keyboard's focus, its controls do. Clickable, it was
+        // focusable as any clickable view is since Android 8, and Tab stood on the whole overlay before its controls.
+        setFocusable(false);
 
         box = new FrameLayout(context);
         round = new FrameLayout(context);
@@ -280,6 +298,86 @@ final class CircleOverlay extends FrameLayout
         super.onMeasure(widthSpec, heightSpec);
     }
 
+    @Override
+    protected void onAttachedToWindow()
+    {
+        super.onAttachedToWindow();
+        getViewTreeObserver().addOnTouchModeChangeListener(touchModeLeft);
+    }
+
+    @Override
+    protected void onDetachedFromWindow()
+    {
+        getViewTreeObserver().removeOnTouchModeChangeListener(touchModeLeft);
+        super.onDetachedFromWindow();
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8; docs/SPOKEN.md section 5): keys move a keyboard's focus among the overlay's
+     * own controls alone, as the overlay covers the conversation: Tab and Shift+Tab go round them, from the last to
+     * the first, and an arrow at the edge leaves the focus where it is. Tab went on into the conversation under it,
+     * which a7 took out of the reading only.
+     */
+    @Override
+    public View focusSearch(final View focused, final int direction)
+    {
+        return FocusFinder.getInstance().findNextFocus(this, focused, direction);
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8): Meta+Tab, to the next group of controls, finds none: the overlay is one,
+     * and the conversation's toolbar under it is a group of its own (appcompat's Toolbar since Android 8), where
+     * Meta+Tab took the focus.
+     */
+    @Override
+    public View keyboardNavigationClusterSearch(final View currentCluster, final int direction)
+    {
+        return null;
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8): the key that took the window out of touch mode only places the focus, as a
+     * window's own first key does where no view has one: Tab, an arrow, Enter or Space, with a modifier or none, does
+     * nothing more on the control placeKeyFocus gave it to; it went on past Stop to Cancel, Shift+Tab back to Switch
+     * camera, and Enter pressed Stop.
+     */
+    @Override
+    public boolean dispatchKeyEvent(final KeyEvent event)
+    {
+        if (placedByKey && (event.getAction() == KeyEvent.ACTION_DOWN) && placesOnly(event.getKeyCode()))
+        {
+            placedByKey = false;
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * The keys a window leaves touch mode at only to place a focus, where no view has one, by their code alone, with a
+     * modifier or none (ViewRootImpl.isNavigationKey).
+     */
+    static boolean placesOnly(final int keyCode)
+    {
+        switch (keyCode)
+        {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_PAGE_UP:
+            case KeyEvent.KEYCODE_PAGE_DOWN:
+            case KeyEvent.KEYCODE_MOVE_HOME:
+            case KeyEvent.KEYCODE_MOVE_END:
+            case KeyEvent.KEYCODE_TAB:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_ENTER:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     /** The live circle: as large as fits, at most 320 dp across, with room for its ring. */
     static int liveSide(final int width, final int heightAbove, final float density)
     {
@@ -361,13 +459,57 @@ final class CircleOverlay extends FrameLayout
     {
         if (row.hasFocus())
         {
-            round.setFocusable(true);
-            round.setContentDescription(getContext().getString(R.string.circle_kind));
-            round.requestFocus();
+            roundForKeys().requestFocus();
         }
         for (final View b : new View[]{cancel, switchCamera, stop})
         {
             b.setEnabled(false);
+        }
+    }
+
+    /**
+     * The circle while the file is finished, a place a keyboard's focus stands on: "Video message" (APP-13 a7). Its
+     * words come first (APP-13 a8): out of touch mode, where no view of the window has the focus, as the first key
+     * after a circle begun at a touch finds it, a view made focusable takes the focus at once
+     * (ViewRootImpl.focusableViewAvailable), and the circle took it as a frame with no words.
+     */
+    private View roundForKeys()
+    {
+        round.setContentDescription(getContext().getString(R.string.circle_kind));
+        round.setFocusable(true);
+        return round;
+    }
+
+    /**
+     * KHANDAQ (accessibility, APP-13 a8; docs/SPOKEN.md section 5): a circle begun at a touch leaves a keyboard's
+     * focus where it was, in the field the person wrote in or nowhere, as Stop takes none in touch mode, and the first
+     * key of a keyboard took it into the conversation under the overlay. As the window leaves touch mode it goes to
+     * what the overlay's state offers first: Stop, the circle while the file is finished, or Send. Held, it stays,
+     * as the finger holds the camera button.
+     */
+    private void placeKeyFocus()
+    {
+        final View first;
+        if (send.getVisibility() == VISIBLE)
+        {
+            first = send;
+        }
+        else if (stop.getVisibility() != VISIBLE)
+        {
+            return;
+        }
+        else if (stop.isEnabled())
+        {
+            first = stop;
+        }
+        else
+        {
+            first = roundForKeys();
+        }
+        if (first.requestFocus())
+        {
+            placedByKey = true;
+            post(() -> placedByKey = false);
         }
     }
 

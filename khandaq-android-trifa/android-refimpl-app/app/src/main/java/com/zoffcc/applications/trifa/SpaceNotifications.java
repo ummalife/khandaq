@@ -20,7 +20,9 @@ import org.khandaq.messenger.R;
  * with the switch on, whatever space runs and whether a second space exists (their presence says nothing): never a
  * chat's channel, no badge on the app icon (9.3), private on the device's lock screen at every level with the public
  * version "Khandaq", "New message" (9.2). Each is posted under a tag of its own, so the space takes them all away when
- * it closes, and a start of the main space takes away any a process cut short left.
+ * it closes, and a start of the main space takes away any a process cut short left. KHANDAQ (SEC-05, A4): the
+ * notifications of a call under way and of a group's audio, the services' own, keep their channels and are private
+ * there too, with words of their own (underWay).
  * <p>
  * Push: the second space registers none until R2 (10): its notifications exist only while it is open, and with it
  * closed it receives nothing. A wake that comes while it runs is the main space's: shown by the main space's own level,
@@ -159,7 +161,11 @@ public final class SpaceNotifications
     /**
      * KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.2): the notification of something under way, a call or a group's
      * audio, as the space this process runs may show it, set on the builder {@code b} each of its notifications comes
-     * from; {@code text} the words of its public version. Here still as it is in either space.
+     * from, so that each one built from it goes so (the updates, the microphone, the photo put in later): in the main
+     * space as it is; in the second space private on the device's lock screen with the public version "Khandaq" and
+     * {@code text}, its own neutral words. Its channel stays the service's: a new one for the notification of a
+     * foreground service would change its importance and take away the person's settings of it, and the names of
+     * these channels say nothing of a chat.
      */
     static void underWay(@NonNull final Context context, @NonNull final NotificationCompat.Builder b, final int text)
     {
@@ -169,6 +175,12 @@ public final class SpaceNotifications
     static void underWay(@NonNull final Context context, @NonNull final Words words,
                          @NonNull final NotificationCompat.Builder b, final int text)
     {
+        if (!applies())
+        {
+            return;
+        }
+        b.setVisibility(NotificationCompat.VISIBILITY_PRIVATE);
+        b.setPublicVersion(publicVersion(context, words, null, text));
     }
 
     /** "Khandaq", "New message": what the device's lock screen shows of it (9.2). */
@@ -176,10 +188,18 @@ public final class SpaceNotifications
     static Notification publicVersion(@NonNull final Context context, @NonNull final Words words,
                                       @Nullable final String channel)
     {
+        return publicVersion(context, words, channel, R.string.air_band_new_message);
+    }
+
+    /** "Khandaq" and {@code text}: the words of its own a notification shows on the device's lock screen (A4). */
+    @NonNull
+    static Notification publicVersion(@NonNull final Context context, @NonNull final Words words,
+                                      @Nullable final String channel, final int text)
+    {
         return new Notification.Builder(context, channel != null ? channel : CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_khandaq)
                 .setContentTitle(words.of(R.string.notification_app_title))
-                .setContentText(words.of(R.string.air_band_new_message))
+                .setContentText(words.of(text))
                 .build();
     }
 

@@ -14,7 +14,10 @@ import androidx.preference.PreferenceManager;
  * No sender name: "Incoming call", without the name or the avatar. KHANDAQ (SEC-05): the main space rings at every
  * level; at No sender name, and at Off, which never shows more, its call's notification names nobody, nor does the
  * call screen of a call that came in while it stands over a lock, the phone's or the app's. Past the lock the screen
- * names the caller as before, and our own call names who we call as before.
+ * names the caller as before, and our own call names who we call as before. KHANDAQ (SEC-05, A4): the notification
+ * of a call under way names nobody, nor shows a photo, where the level keeps the person to the call: in the main space
+ * a call that came in at No sender name and at Off; in the second space at those levels any call, ours too, and a
+ * group's.
  */
 final class SpaceCalls
 {
@@ -55,7 +58,7 @@ final class SpaceCalls
         {
             return hidesCaller(context);
         }
-        return mainKeepsCaller(context);
+        return levelKeepsPerson(context);
     }
 
     /**
@@ -70,18 +73,24 @@ final class SpaceCalls
         {
             return hidesCaller(context);
         }
-        return overLock && HelperCall.callCameIn() && mainKeepsCaller(context);
+        return overLock && HelperCall.callCameIn() && levelKeepsPerson(context);
     }
 
     /**
      * KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.4): whether the notification of a call under way keeps the person,
      * or the group of a group call, to the call, its photo too; {@code cameIn} whether the call came in
-     * (HelperCall.callCameIn), never a group's. Here still a call that came in where the call's notification keeps
-     * who calls to itself (notificationHidesCaller).
+     * (HelperCall.callCameIn), never a group's. In the second space its level keeps who calls us and who we call to
+     * the call alike, and the group: at No sender name, and at Off, which never shows more. In the main space a call
+     * that came in, at those levels, as the call's notification (notificationHidesCaller); our own call and a group's
+     * name who they are at every level.
      */
     static boolean ongoingHidesPerson(@NonNull final Context context, final boolean cameIn)
     {
-        return cameIn && notificationHidesCaller(context);
+        if (Spaces.secondLive())
+        {
+            return levelKeepsPerson(context);
+        }
+        return cameIn && levelKeepsPerson(context);
     }
 
     /**
@@ -94,8 +103,8 @@ final class SpaceCalls
         return ((keyguard != null) && keyguard.isKeyguardLocked()) || AppLockHelper.isLockDue(context);
     }
 
-    /** The main space at No sender name, or at Off, which never shows more than No sender name. */
-    private static boolean mainKeepsCaller(@NonNull final Context context)
+    /** The space's level at No sender name, or at Off, which never shows more than No sender name. */
+    private static boolean levelKeepsPerson(@NonNull final Context context)
     {
         final int level = level(PreferenceManager.getDefaultSharedPreferences(context));
         return (level == NotifyLevel.NO_SENDER) || (level == NotifyLevel.OFF);

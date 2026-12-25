@@ -98,9 +98,10 @@ public class CallAudioService extends Service
         try
         {
             // update the notification text
-            // KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): public on the device's lock screen, so for a call that
-            // came in it names nobody where the call's notification names nobody: the app's name for the caller's.
-            final String person = (HelperCall.callCameIn() && SpaceCalls.notificationHidesCaller(this))
+            // KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): the app's name for the person where the level keeps them to
+            // the call (SpaceCalls.ongoingHidesPerson): in the main space, where it is public on the device's lock
+            // screen, a call that came in at No sender name and at Off; in the second space any call at those levels.
+            final String person = SpaceCalls.ongoingHidesPerson(this, HelperCall.callCameIn())
                                   ? getString(R.string.notification_app_title) : "" + Callstate.friend_alias_name;
             views.setTextViewText(R.id.status_bar_artist_name, person); // bold
             bigViews.setTextViewText(R.id.status_bar_artist_name, person); // bold
@@ -359,6 +360,9 @@ public class CallAudioService extends Service
         b.setLargeIcon((Bitmap) null);
         b.setContentText(getString(R.string.notification_call_text));
         b.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        // KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.2): in the second space private on the device's lock screen,
+        // "Khandaq", "Call in progress" there, on the call's own channel.
+        SpaceNotifications.underWay(this, b, R.string.notification_call_text);
         b.setAutoCancel(false);
         b.setOngoing(true);
         b.setLocalOnly(true);
@@ -386,7 +390,9 @@ public class CallAudioService extends Service
             String fname = get_vfs_image_filename_friend_avatar(
                     tox_friend_by_public_key__wrapper(Callstate.friend_pubkey));
 
-            if (fname != null)
+            // KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.4): no photo where the notification names nobody, the face
+            // above stays.
+            if ((fname != null) && !SpaceCalls.ongoingHidesPerson(this, HelperCall.callCameIn()))
             {
                 put_vfs_image_on_imageview_real_remoteviews(this, n, ONGOING_CALL_AUDIO_NOTIFICATION_ID,
                                                             R.id.status_bar_album_art, views, d1, fname, false, true,

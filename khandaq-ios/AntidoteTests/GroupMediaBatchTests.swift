@@ -84,7 +84,9 @@ final class GroupMediaBatchTests: XCTestCase {
     }
 
     /// The last file settled before the batch ended (it waits for the group, and that is said at once): the caption goes
-    /// now, behind it, without being held.
+    /// now, behind it. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): its rows are written as those of any caption
+    /// of a file, which the core dates right after its file, and let go at once. Before, it went as texts of the field,
+    /// dated when they went.
     func testTheCaptionGoesAtOnceWhenTheLastFileHasSettledAlready() {
         let log = Log()
         let batch = makeBatch(count: 2, caption: "Two", log: log)
@@ -94,7 +96,8 @@ final class GroupMediaBatchTests: XCTestCase {
         settle(log, index: 1)
         answer(log, index: 1, .staged)
 
-        XCTAssertEqual(log.events.filter { $0.hasPrefix("hold") || $0.hasPrefix("send") }, ["send Two"])
+        XCTAssertEqual(log.events.filter { $0.hasPrefix("hold") || $0.hasPrefix("send") || $0.hasPrefix("release") },
+                       ["hold Two", "release caption-1 caption-2"])
     }
 
     /// The last item could not be prepared: the caption goes with the last file that went.

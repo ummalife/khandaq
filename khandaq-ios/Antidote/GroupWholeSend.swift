@@ -77,6 +77,10 @@ enum GroupWholeSend {
         send(text, as: messages, to: chat, with: groups, taken: taken, refused: refused)
     }
 
+    /// KHANDAQ (task 50, MSG-44, red check): objcTox tells nothing of the rows of ours it dates itself yet.
+    static func shareFloors(with groups: OCTSubmanagerGroups) {
+    }
+
     /// The group's chat id in lower case; while it has none, its chat's.
     private static func floorKey(of chat: OCTChat) -> String {
         if let id = chat.groupChatIdHex, !id.isEmpty {

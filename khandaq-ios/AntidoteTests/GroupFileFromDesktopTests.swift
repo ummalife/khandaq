@@ -1347,6 +1347,7 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
 
     override func tearDownWithError() throws {
         finishUploads()
+        GroupWholeSend.clock = GroupWholeSend.deviceClock
         // A send that failed says so over the window of the app (UIAlertController.showWithTitle): taken down, so that
         // the next test finds the window as it was.
         takeDownWhatTheTestShowed()
@@ -1465,6 +1466,40 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         XCTAssertEqual(offers, ["offer 1", "file 2", "offer 3", Self.caption],
                        "the photos did not go in the order picked, the caption right after the last: \(tox.wire)")
         try assertTheFeedShowsTheCaption(underPhotos: 3, photoType: .ready)
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of a caption, j from 0, are dated 1 + j ms after the
+    /// row of the last photo, as Android dates them (MediaSendPreviewHelper.captionFirstTimestamp), and a text of ours
+    /// written a ms after that photo is dated a ms after the last of them: no text of ours stands among the rows of a
+    /// caption, one of more than the 16 ms of a message too. Before the fix the rows of a caption were dated when they
+    /// were written, and the text by the clock alone.
+    func testTheRowsOfACaptionAreDatedRightAfterTheLastPhoto() throws {
+        let (screen, tox) = try start()
+        let caption = String(repeating: "Peace be upon you all. ", count: 1_000)
+        let parts = AirComposeLimit.parts(ofComposed: caption, body: caption, maxBytes: AirGroupComposeLimit.bytes)
+        XCTAssertGreaterThan(parts.count, 16, "the caption is not more than 16 messages of the group")
+
+        screen.sendConfirmedPreviewItems([.image(Self.plainPhoto(side: 64), fileName: nil),
+                                          .image(Self.plainPhoto(side: 48), fileName: nil)], caption: caption)
+        try waitUntil("the photos went, their caption too") {
+            try self.rows().filter { $0.fileType == .ready }.count == 2 && tox.wire.count == 2 + parts.count
+        }
+        let rows = try self.rows()
+        XCTAssertEqual(rows.map { $0.fileType == nil }, [false, false] + Array(repeating: true, count: parts.count),
+                       "the feed is not the two photos and the rows of their caption")
+        let photo = Self.ms(rows[1].at)
+        XCTAssertEqual(rows.dropFirst(2).map { Self.ms($0.at) }, (0 ..< Int64(parts.count)).map { photo + 1 + $0 },
+                       "the rows of the caption are not dated right after the last photo")
+
+        let field = ChatInputView(theme: try Self.defaultTheme())
+        kept.append(field)
+        GroupWholeSend.clock = { photo + 1 }
+        field.text = "After the photos"
+        screen.chatInputViewSendButtonPressed(field)
+        try waitUntil("the text went") { tox.wire.contains("After the photos") }
+        let text = try XCTUnwrap(try self.rows().first { $0.text == "After the photos" }, "the text has no row")
+        XCTAssertEqual(Self.ms(text.at), photo + 1 + Int64(parts.count),
+                       "the text is not dated right after the last row of the caption")
     }
 
     /// The person calls the photo off once its offer went. The caption went with the offer, as from Android and the
@@ -1990,6 +2025,8 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         groups.setValue(dataSource, forKey: "dataSource")
         self.groups = groups
+        // KHANDAQ (task 50, MSG-44): the rows of ours objcTox dates itself move the floors of the app, as in the app.
+        GroupWholeSend.shareFloors(with: try groupsAPI())
         let objects = try GroupTestBed.appClass("OCTSubmanagerObjectsImpl", as: NSObject.Type.self).init()
         objects.setValue(dataSource, forKey: "dataSource")
         self.objects = objects
@@ -2106,6 +2143,11 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
 
     private static func appRoot() -> UIViewController? {
         return UIApplication.shared.delegate?.window??.rootViewController
+    }
+
+    /// A row's date in whole ms, as it was written.
+    private static func ms(_ dateInterval: TimeInterval) -> Int64 {
+        return Int64((dateInterval * 1000).rounded())
     }
 
     /// Takes down what the screen put over the window of the app since the test began, and runs the main queue until

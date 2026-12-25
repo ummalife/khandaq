@@ -5783,6 +5783,17 @@ void tox_khandaq_forget_tcp_relay_stalls(Tox *tox);
  */
 void tox_get_all_udp_connections(const Tox *tox, char *report);
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 69). How many alive packets of the friend came: the PACKET_ID_ALIVE
+ * that the toxcore of every client sends each friend it is linked with every FRIEND_PING_INTERVAL
+ * (8) seconds, whatever else the client sends. Counted from when the friend was added, over all of
+ * their links; it wraps around.
+ *
+ * @return The count; 0 when there is no such friend (TOX_ERR_FRIEND_QUERY_FRIEND_NOT_FOUND).
+ */
+uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
+        Tox_Err_Friend_Query *error);
+
 #ifdef __cplusplus
 }
 #endif

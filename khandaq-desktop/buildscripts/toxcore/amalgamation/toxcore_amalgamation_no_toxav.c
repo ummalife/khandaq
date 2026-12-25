@@ -11817,6 +11817,17 @@ void tox_khandaq_forget_tcp_relay_stalls(Tox *tox);
  */
 void tox_get_all_udp_connections(const Tox *tox, char *report);
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 69). How many alive packets of the friend came: the PACKET_ID_ALIVE
+ * that the toxcore of every client sends each friend it is linked with every FRIEND_PING_INTERVAL
+ * (8) seconds, whatever else the client sends. Counted from when the friend was added, over all of
+ * their links; it wraps around.
+ *
+ * @return The count; 0 when there is no such friend (TOX_ERR_FRIEND_QUERY_FRIEND_NOT_FOUND).
+ */
+uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
+        Tox_Err_Friend_Query *error);
+
 #ifdef __cplusplus
 }
 #endif
@@ -12613,6 +12624,14 @@ int friend_connection_callbacks(const Friend_Connections *fr_c, int friendcon_id
  */
 non_null()
 int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int friendcon_id);
+
+/** KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came since the connection was made. It
+ * wraps around.
+ *
+ * @return 0 when there is no such connection.
+ */
+non_null()
+uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id);
 
 /** @brief Create a new friend connection.
  * If one to that real public key already exists, increase lock count and return it.
@@ -21283,6 +21302,8 @@ struct Friend_Conn {
 
     uint64_t ping_lastrecv;
     uint64_t ping_lastsent;
+    // KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came, over all of its links.
+    uint32_t alive_received;
     uint64_t share_relays_lastsent;
 
     Friend_Conn_Callbacks callbacks[MAX_FRIEND_CONNECTION_CALLBACKS];
@@ -21742,6 +21763,7 @@ static int handle_packet(void *object, int number, const uint8_t *data, uint16_t
 
     if (data[0] == PACKET_ID_ALIVE) {
         friend_con->ping_lastrecv = mono_time_get(fr_c->mono_time);
+        ++friend_con->alive_received;
         return 0;
     }
 
@@ -22028,6 +22050,22 @@ int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int fr
     }
 
     return friend_con->crypt_connection_id;
+}
+
+/** KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came since the connection was made. It
+ * wraps around.
+ *
+ * @return 0 when there is no such connection.
+ */
+uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id)
+{
+    const Friend_Conn *const friend_con = get_conn(fr_c, friendcon_id);
+
+    if (friend_con == nullptr) {
+        return 0;
+    }
+
+    return friend_con->alive_received;
 }
 
 /** @brief Create a new friend connection.
@@ -64614,6 +64652,24 @@ void tox_get_all_udp_connections(const Tox *tox, char *report)
     tox_lock(tox);
     print_all_udp_connections(tox->m, report);
     tox_unlock(tox);
+}
+
+uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
+        Tox_Err_Friend_Query *error)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+
+    if (!m_friend_exists(tox->m, friend_number)) {
+        tox_unlock(tox);
+        SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_FRIEND_NOT_FOUND);
+        return 0;
+    }
+
+    const uint32_t received = friend_con_alive_received(tox->m->fr_c, tox->m->friendlist[friend_number].friendcon_id);
+    tox_unlock(tox);
+    SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_OK);
+    return received;
 }
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright © 2022 The TokTok team.

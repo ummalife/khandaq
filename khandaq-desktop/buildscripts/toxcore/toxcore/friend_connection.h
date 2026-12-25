@@ -116,6 +116,14 @@ int friend_connection_callbacks(const Friend_Connections *fr_c, int friendcon_id
 non_null()
 int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int friendcon_id);
 
+/** KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came since the connection was made. It
+ * wraps around.
+ *
+ * @return 0 when there is no such connection.
+ */
+non_null()
+uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id);
+
 /** @brief Create a new friend connection.
  * If one to that real public key already exists, increase lock count and return it.
  *

@@ -92,6 +92,9 @@ auto_test(khandaq_dht_save)
 # KHANDAQ (wave 2, C2): toxcore counts the stalls of each TCP relay; the drop call frees the onion slot of a relay that
 # stalled twice within 600 s and carries no friend.
 auto_test(khandaq_tcp_stall)
+# KHANDAQ (docs/NETWORK.md rule 69): toxcore counts the alive packets of each friend, one every 8 to 9 s from a
+# friend that sends nothing of its own, and none that were lost on the way.
+auto_test(khandaq_alive_received)
 auto_test(lan_discovery)
 auto_test(lossless_packet)
 auto_test(lossy_packet)

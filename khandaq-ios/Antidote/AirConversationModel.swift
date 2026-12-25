@@ -750,6 +750,35 @@ enum AirTextLimit {
         }
     }
 
+    // MARK: - A text to a group (docs/LONG-TEXTS.md 7.1 and 7.2)
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): a part of a message of a group that starts at the byte a ends past
+    /// a + groupPartFloor.
+    static let groupPartFloor = 1029
+
+    /// One message of a text to a group and its parts, in UTF-16 code units of the text.
+    struct GroupCut: Equatable {
+        let range: Range<Int>
+        let parts: [Range<Int>]
+    }
+
+    /// KHANDAQ (task 50, red check of I-A1): no cut of 7.1 yet; the whole text is one message of one part.
+    static func groupMessages(of text: String, headUnits: Int, room: Int) -> [GroupCut] {
+        let length = text.utf16.count
+        return length > 0 ? [GroupCut(range: 0 ..< length, parts: [0 ..< length])] : []
+    }
+
+    /// KHANDAQ (task 50, red check of I-A1): the parts of groupMessages in their order.
+    static func groupRows(ofComposed composed: String, body: String, room: Int) -> [Range<Int>] {
+        return groupMessages(of: composed, headUnits: 0, room: room).flatMap { $0.parts }
+    }
+
+    /// KHANDAQ (task 50, red check of I-A1): no cut of 7.2 yet; a message is one part.
+    static func groupPartRanges(of message: String, headUnits: Int, room: Int) -> [Range<Int>] {
+        let length = message.utf16.count
+        return length > 0 ? [0 ..< length] : []
+    }
+
     // MARK: - The cut of 2.1
 
     /// A paragraph's end: LF, CR, U+2028, U+2029.

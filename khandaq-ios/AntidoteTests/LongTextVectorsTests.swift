@@ -10,7 +10,8 @@ import XCTest
  clients share, read from the repository (tools/long-texts/long_text_vectors.json), never from a copy: how a text goes
  by what the friend's keepalive (185) said, what a keepalive says, the chunks of a long text (182) a sender writes and a
  receiver takes or drops, and the edits of version 1 and 2 (186) a sender writes and a receiver takes. And what the app
- makes of one (AirTextLimit): where it cuts a text into messages, and what the counter under the field says.
+ makes of one (AirTextLimit): where it cuts a text into messages, and what the counter under the field says. KHANDAQ
+ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.2): and where it cuts a text to a group into messages and their parts.
  */
 final class LongTextVectorsTests: XCTestCase {
     func testTheNumbersAreThoseOfTheClient() throws {
@@ -93,6 +94,44 @@ final class LongTextVectorsTests: XCTestCase {
             }
             XCTAssertEqual(said, expected, LongTextVectors.name(c))
         }
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.2): the room of a part of a group and the floor of its
+    /// cut are the client's.
+    func testTheNumbersOfAGroupAreThoseOfTheClient() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        XCTAssertEqual(try LongTextVectors.int(group["partBytes"]), Int(kOCTToxGroupMaxMessageLength))
+        XCTAssertEqual(try LongTextVectors.int(group["partBytes"]), AirGroupComposeLimit.bytes)
+        XCTAssertEqual(try LongTextVectors.int(group["partFloor"]), AirTextLimit.groupPartFloor)
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.2): every text to a group goes as the messages the
+    /// reference cuts it into, each in the parts it cuts, in bytes of the message's UTF-8; in a topic a part holds the
+    /// bytes of its block less. It fails once, with every case it differs on and both cuts.
+    func testEveryGroupTextIsCutWhereTheReferenceCutsIt() throws {
+        let room = try LongTextVectors.int(try LongTextVectors.object(try LongTextVectors.load()["group"])["partBytes"])
+        let cases = try LongTextVectors.cases("groupTexts")
+        XCTAssertEqual(cases.count, 23)
+        var differ: [String] = []
+        for c in cases {
+            let head = c["head"] as? String ?? ""
+            let text = head + (try LongTextVectors.textOf(c))
+            // The block of a topic opens every part (docs/DESIGN-group-topics.md 12.2): "[KQ|t|", its id and "]\n".
+            let block = (c["topic"] as? String).map { "[KQ|t|\($0)]\n".utf8.count } ?? 0
+            let got = Self.groupCut(of: text, AirTextLimit.groupMessages(of: text, headUnits: head.utf16.count,
+                                                                         room: room - block))
+            var expected: [String] = []
+            for message in try XCTUnwrap(c["messages"] as? [[String: Any]], LongTextVectors.name(c)) {
+                let range = try XCTUnwrap(message["range"] as? [Int], LongTextVectors.name(c))
+                let parts = try XCTUnwrap(message["parts"] as? [[Int]], LongTextVectors.name(c))
+                expected.append("\(range) \(parts)")
+            }
+            if got != expected {
+                differ.append("\(LongTextVectors.name(c)): \(got), the reference \(expected)")
+            }
+        }
+        XCTAssertTrue(differ.isEmpty,
+                      "\(differ.count) of \(cases.count) cut otherwise:\n" + differ.joined(separator: "\n"))
     }
 
     func testEveryMessageGoesAsTheReferenceSays() throws {
@@ -211,6 +250,21 @@ final class LongTextVectorsTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// A cut of `text` to a group as the vectors write one: the range of each message in units of the text, then its
+    /// parts in bytes of the message's UTF-8, as toxcore gets them.
+    private static func groupCut(of text: String, _ messages: [AirTextLimit.GroupCut]) -> [String] {
+        let whole = text as NSString
+        return messages.map { message in
+            func byte(_ unit: Int) -> Int {
+                let length = unit - message.range.lowerBound
+                return whole.substring(with: NSRange(location: message.range.lowerBound, length: length))
+                    .lengthOfBytes(using: .utf8)
+            }
+            let parts = message.parts.map { [byte($0.lowerBound), byte($0.upperBound)] }
+            return "\([message.range.lowerBound, message.range.upperBound]) \(parts)"
+        }
+    }
 
     /// What a receiver takes of `packets`, fed in their order from one friend: "HASH sent text" each.
     private static func take(_ packets: [String]) throws -> [String] {

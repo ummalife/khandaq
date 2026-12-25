@@ -22,8 +22,10 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -226,6 +228,203 @@ public class LongTextVectorsTest
         assertEquals("all but version 1", 14, maps);
         assertEquals("a map, a signature that does not verify, another member's, the most bytes", 4, read);
         assertEquals("the map alone", 1, verified);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): what a member shows of a run of maps (02 6E) and texts of a group,
+     * and what it notifies, as the reference's receiver does (wholeRuns). GroupWholeReceiver takes each map and each
+     * text of a run in its order and at its time, with the keys of the members the case knows in the group
+     * (GroupWholeMap's keys), and the test keeps the rows as the receive path keeps them: a copy of a text here, its
+     * id and its words, is dropped before the receiver as the dedup of the live path drops it (j13); every other text
+     * is a row in the order it came; the rows of a whole are one message where its first stands. The runs of a delete
+     * or an edit (j15, j16) and those of the history (h01 to h08) are for the levels that take those. Every run is
+     * played before the test says anything.
+     */
+    @Test
+    public void aReceiverShowsAndNotifiesTheRunsOfTheReference()
+    {
+        final JsonObject group = vectors.getAsJsonObject("group");
+        final String groupId = group.get("groupId").getAsString();
+        final JsonObject members = group.getAsJsonObject("members");
+        final JsonArray cases = cases("wholeRuns");
+        assertEquals(32, cases.size());
+        final List<String> later = Arrays.asList("j15", "j16", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08");
+        final List<String> notPlayed = new ArrayList<>();
+        final List<String> differ = new ArrayList<>();
+        final StringBuilder how = new StringBuilder();
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            if (later.contains(c.get("name").getAsString()))
+            {
+                notPlayed.add(c.get("name").getAsString());
+                continue;
+            }
+            final Map<String, byte[]> known = new HashMap<>();
+            for (final JsonElement label : c.getAsJsonArray("known"))
+            {
+                final JsonObject member = members.getAsJsonObject(label.getAsString());
+                known.put(member.get("key").getAsString().toUpperCase(Locale.ROOT),
+                          bytes(member.get("hsk").getAsString()));
+            }
+            GroupWholeMap.useForTest(new KnownKeys(known), null);
+            final Run run = new Run(groupId, members);
+            for (final JsonElement event : c.getAsJsonArray("events"))
+            {
+                run.play(event.getAsJsonObject());
+            }
+            final List<String> wantShown = new ArrayList<>();
+            for (final JsonElement shown : c.getAsJsonArray("shown"))
+            {
+                final JsonObject s = shown.getAsJsonObject();
+                wantShown.add(s.get("from").getAsString() + " " + strings(s.getAsJsonArray("ids")) + " "
+                              + s.get("words").getAsString());
+            }
+            final List<String> wantNotified = new ArrayList<>();
+            for (final JsonElement notified : c.getAsJsonArray("notified"))
+            {
+                final JsonObject n = notified.getAsJsonObject();
+                wantNotified.add(n.get("at").getAsLong() + " " + strings(n.getAsJsonArray("ids")));
+            }
+            final List<String> shown = run.shown();
+            if (!wantShown.equals(shown) || !wantNotified.equals(run.notified))
+            {
+                differ.add(c.get("name").getAsString());
+                how.append('\n').append(name(c)).append("\n  shown expected ").append(wantShown)
+                   .append("\n  but was        ").append(shown).append("\n  notified expected ").append(wantNotified)
+                   .append("\n  but was           ").append(run.notified);
+            }
+        }
+        assertTrue(differ.size() + " of " + (cases.size() - notPlayed.size()) + " runs differ: "
+                   + String.join(" ", differ) + how, differ.isEmpty());
+        assertEquals("the runs of a delete, an edit and the history are for later levels", later, notPlayed);
+    }
+
+    /** A run of wholeRuns as the receive path plays it: its rows, and what was notified, each its time and ids. */
+    private static final class Run
+    {
+        private final JsonObject members;
+        private final WholeReceiverProbe receiver;
+        /** Each row: its author's label, its id and its words; the rows of a whole after the first, its first. */
+        private final List<String[]> rows = new ArrayList<>();
+        private final Map<Integer, WholeReceiverProbe.Notice> wholes = new HashMap<>();
+        private final Map<Integer, Integer> firstOf = new HashMap<>();
+        final List<String> notified = new ArrayList<>();
+
+        Run(final String groupId, final JsonObject members)
+        {
+            this.members = members;
+            receiver = new WholeReceiverProbe(groupId);
+        }
+
+        void play(final JsonObject event)
+        {
+            final long at = event.get("at").getAsLong();
+            final String from = event.get("from").getAsString();
+            final String key = members.getAsJsonObject(from).get("key").getAsString().toUpperCase(Locale.ROOT);
+            final String kind = event.get("kind").getAsString();
+            if (kind.equals("map"))
+            {
+                final byte[] packet = bytes(event.get("packet").getAsString());
+                took(receiver.map(key, packet, packet.length, at));
+                return;
+            }
+            if (!kind.equals("text"))
+            {
+                throw new AssertionError("a run with a " + kind + " is for a later level");
+            }
+            final String id = event.get("id").getAsString();
+            final String words = event.get("words").getAsString();
+            for (final String[] row : rows)
+            {
+                if (row[0].equals(from) && row[1].equals(id) && row[2].equals(words))
+                {
+                    return;
+                }
+            }
+            rows.add(new String[]{from, id, words});
+            took(receiver.text(rows.size(), key, words.getBytes(StandardCharsets.UTF_8), at));
+        }
+
+        private void took(final List<WholeReceiverProbe.Notice> notices)
+        {
+            for (final WholeReceiverProbe.Notice notice : notices)
+            {
+                notified.add(notice.at + " " + ids(notice.rows));
+                if (notice.words != null)
+                {
+                    wholes.put((int) notice.rows[0], notice);
+                    for (final long row : notice.rows)
+                    {
+                        firstOf.put((int) row, (int) notice.rows[0]);
+                    }
+                }
+            }
+        }
+
+        private List<String> ids(final long[] numbers)
+        {
+            final List<String> ids = new ArrayList<>();
+            for (final long number : numbers)
+            {
+                ids.add(rows.get((int) number - 1)[1]);
+            }
+            return ids;
+        }
+
+        /** The messages the log shows, in the order their first texts came: each its author, its ids, its words. */
+        List<String> shown()
+        {
+            final List<String> out = new ArrayList<>();
+            for (int number = 1; number <= rows.size(); number++)
+            {
+                final Integer first = firstOf.get(number);
+                if (first != null && first != number)
+                {
+                    continue;
+                }
+                final String[] row = rows.get(number - 1);
+                final WholeReceiverProbe.Notice whole = wholes.get(number);
+                out.add(row[0] + " " + (whole == null ? Collections.singletonList(row[1]) : ids(whole.rows)) + " "
+                        + (whole == null ? row[2] : whole.words));
+            }
+            return out;
+        }
+    }
+
+    /** The members a case knows in the group, each key to its history-signing key; no other key is known. */
+    private static final class KnownKeys implements GroupLiveSignature.Keys
+    {
+        private final Map<String, byte[]> hsk;
+
+        KnownKeys(final Map<String, byte[]> hsk)
+        {
+            this.hsk = hsk;
+        }
+
+        @Override
+        public String ours(final String groupId)
+        {
+            return null;
+        }
+
+        @Override
+        public byte[] sign(final String groupId, final byte[] preimage)
+        {
+            return null;
+        }
+
+        @Override
+        public byte[] theirs(final String groupId, final String memberKey)
+        {
+            return hsk.get(memberKey.toUpperCase(Locale.ROOT));
+        }
+
+        @Override
+        public boolean verifies(final byte[] preimage, final byte[] sig, final byte[] hskPub)
+        {
+            return GroupFileSignatureTest.jdkVerify(hskPub, preimage, sig);
+        }
     }
 
     /** The keys of a member of the reference: their key in the group and the seed of their history-signing key. */

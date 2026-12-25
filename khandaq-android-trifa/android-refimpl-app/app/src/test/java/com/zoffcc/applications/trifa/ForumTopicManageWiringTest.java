@@ -83,6 +83,19 @@ public class ForumTopicManageWiringTest
                                    + ":R.string.forum_topic_close;"));
     }
 
+    /**
+     * Decision 9 (12.15): Rename keeps the icon held, one that another client gave of up to 64 bytes too
+     * (ForumTopicScreensTest), unless another is chosen or No icon takes it off.
+     */
+    @Test
+    public void a_rename_keeps_the_icon_held_of_up_to_64_bytes()
+    {
+        ChatPinsTest.assertInOrder(source("ForumTopicManage.java"), "privatestaticvoidask(",
+                                   "finalString[]icon={\"\"};",
+                                   "if(ForumTopicRules.iconOk(held.iconText())){icon[0]=held.iconText();}",
+                                   "finalStringchosen=icon[0];");
+    }
+
     @Test
     public void the_sheet_takes_a_title_and_one_emoji_that_is_an_icon_and_create_opens_the_topic()
     {

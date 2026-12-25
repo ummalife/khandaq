@@ -3,6 +3,9 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteDatabase;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
@@ -33,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -432,6 +436,61 @@ public class ForumTopicScreensTest
         assertEquals(R.string.forum_topic_event_edit, ForumTopicScreens.eventWords(ForumTopicRules.OP_EDIT));
         assertEquals(R.string.forum_topic_event_close, ForumTopicScreens.eventWords(ForumTopicRules.OP_CLOSE));
         assertEquals(R.string.forum_topic_event_open, ForumTopicScreens.eventWords(ForumTopicRules.OP_OPEN));
+    }
+
+    /**
+     * Decision 9 (12.15): an icon that another client gave a topic, up to 64 bytes (12.3, rule 6), shows as it came:
+     * whole in the tile of its row of the list, read from the event and as held, and kept by our Rename, which offers
+     * an icon of 64 bytes as one to keep; the header of the topic and the line of its event say its title alone.
+     */
+    @Test
+    public void an_icon_of_64_bytes_from_another_client_shows_as_it_came()
+    {
+        final String scotland = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F";
+        final String wales = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73\uDB40\uDC7F";
+        final String icon = scotland + wales + "\uD83D\uDD4C\uD83C\uDF19";
+        assertEquals(64, icon.getBytes(StandardCharsets.UTF_8).length);
+        assertTrue(ForumTopicRules.iconOk(icon));
+        assertFalse("past 64 bytes", ForumTopicRules.iconOk(icon + "\u2B50"));
+        final String wire = "[KQ|tc|" + LESSONS + "|new|" + NOW_S + "|" + icon + "|TGVzc29ucw]\n"
+                            + "New topic: \u00ABLessons\u00BB";
+        final ForumTopicRules.EventRead read = ForumTopicRules.readEvent(wire);
+        assertNotNull(read.reason, read.event);
+        assertEquals(icon, read.event.icon);
+        final byte[] author = new byte[32];
+        Arrays.fill(author, (byte) 0x33);
+        ForumTopicBook.offer(GROUP, LESSONS, ForumTopicListRules.ofEvent(read.event, author));
+        final ForumTopicListRules.Topic held = ForumTopicScreens.held(GROUP).get(LESSONS);
+        assertEquals(icon, held.iconText());
+        final String glyph = ForumTopicScreens.glyph(held, ForumTopicScreens.title(context, held));
+        assertEquals(icon, glyph);
+        final AirTileView tile = new AirTileView(BubbleTokens.context(RuntimeEnvironment.getApplication(), 1f));
+        tile.bind(AirTileView.Kind.TOPIC, glyph, 3);
+        assertEquals(icon, String.valueOf(shownText(tile)));
+        assertEquals("Lessons", ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.ofTopic(LESSONS)));
+        assertEquals("New topic: \u00ABLessons\u00BB", ForumTopicScreens.eventLine(context, row(LESSONS, wire)));
+    }
+
+    /** The words a view shows: those of the first text in it that is on screen; null for none. */
+    private static CharSequence shownText(final View view)
+    {
+        if ((view instanceof TextView) && (view.getVisibility() == View.VISIBLE))
+        {
+            return ((TextView) view).getText();
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final CharSequence text = shownText(group.getChildAt(i));
+                if (text != null)
+                {
+                    return text;
+                }
+            }
+        }
+        return null;
     }
 
     @Test

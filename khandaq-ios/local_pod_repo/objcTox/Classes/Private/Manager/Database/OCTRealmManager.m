@@ -2442,10 +2442,14 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
         return rows;
     }
 
+    // KHANDAQ (GRP-16, task 48): the chat, read before the write: a walk its label asks for starts after it.
+    NSString *chatId = chat.isInvalidated ? nil : chat.uniqueIdentifier;
     dispatch_sync(self.queue, ^{
         [self.realm beginWriteTransaction];
 
         for (OCTMessageAbstract *row in rows) {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where each stands, in the write that adds it.
+            [OCTForumTopicPlaces placeRow:row inChat:chat realm:self.realm];
             [self.realm addObject:row];
         }
         // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
@@ -2455,6 +2459,7 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
         }
 
         [self.realm commitWriteTransaction];
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 
     return rows;
@@ -2478,10 +2483,14 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
         return rows;
     }
 
+    // KHANDAQ (GRP-16, task 48): the chat, read before the write: a walk its label asks for starts after it.
+    NSString *chatId = chat.isInvalidated ? nil : chat.uniqueIdentifier;
     dispatch_sync(self.queue, ^{
         [self.realm beginWriteTransaction];
 
         for (OCTMessageAbstract *row in rows) {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where each stands, in the write that adds it.
+            [OCTForumTopicPlaces placeRow:row inChat:chat realm:self.realm];
             [self.realm addObject:row];
         }
         // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
@@ -2492,6 +2501,7 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
         }
 
         [self.realm commitWriteTransaction];
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 
     return rows;
@@ -2508,6 +2518,8 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
 
     NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:parts.count];
 
+    // KHANDAQ (GRP-16, task 48): the chat, read before the write: a walk its label asks for starts after it.
+    NSString *chatId = chat.isInvalidated ? nil : chat.uniqueIdentifier;
     dispatch_sync(self.queue, ^{
         if (message.isInvalidated || ! message.messageText || parts.count == 0) {
             return;
@@ -2536,6 +2548,8 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
             row.autoDeleteSource = message.autoDeleteSource;
             row.autoDeleteSent = message.autoDeleteSent;
             row.autoDeletePeriod = message.autoDeletePeriod;
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8): where each stands, in the write that adds it.
+            [OCTForumTopicPlaces placeRow:row inChat:chat realm:self.realm];
             [self.realm addObject:row];
             [rows addObject:row];
         }
@@ -2547,6 +2561,7 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
         }
 
         [self.realm commitWriteTransaction];
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 
     return rows;

@@ -1705,6 +1705,7 @@
 "air_share_ext_preparing" = "Preparing to send";
 "air_share_ext_open_app" = "Ready. Open Khandaq and choose who gets it.";
 "air_share_ext_failed" = "This could not be passed to Khandaq.";
+"air_file_prepare_failed" = "The file was not sent. Try again";
 "air_settings_import_message_device" = "The app logs out of this profile and opens the one from the file. This profile stays on the device and opens again without a password.";
 "air_password_set_title" = "Set a password";
 "air_password_set_body" = "The profile opens now with a key from this device's keychain. With a password, it can be moved to another device. A password cannot be recovered: there are no servers.";

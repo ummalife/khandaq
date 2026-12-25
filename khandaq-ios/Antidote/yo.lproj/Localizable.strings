@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "A kò lè gbé èyí lọ sí Khandaq.";
 
+"air_file_prepare_failed" = "Fáìlì náà kò lọ. Ẹ tún gbìyànjú";
+
 "air_settings_import_message_device" = "Áàpù náà yóò jáde kúrò nínú profáìlì yìí, yóò sì ṣí èyí tí ó wà nínú fáìlì. Profáìlì yìí yóò wà lórí ẹ̀rọ náà, yóò sì tún ṣí láìsí ọ̀rọ̀ aṣínà.";
 
 "air_password_set_title" = "Ṣètò ọ̀rọ̀ aṣínà";

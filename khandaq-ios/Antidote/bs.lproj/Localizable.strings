@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Ovo nije bilo moguće predati Khandaqu.";
 
+"air_file_prepare_failed" = "Datoteka nije poslana. Pokušajte ponovo";
+
 "air_settings_import_message_device" = "Aplikacija se odjavljuje iz ovog profila i otvara profil iz datoteke. Ovaj profil ostaje na uređaju i ponovo se otvara bez lozinke.";
 
 "air_password_set_title" = "Postavi lozinku";

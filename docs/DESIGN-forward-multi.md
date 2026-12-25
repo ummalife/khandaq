@@ -317,9 +317,22 @@ log of the copy said only that no file of its name was there.
   Cancel at the question of a long send to a group closes what was held for it. A copy whose file its provider
   refuses writes the provider's words in the log, not that a file is missing.
 - **Several chats and Saved Messages.** Copied into the app while the share screen stays, as before.
-- **iOS.** The share extension copies each file into the container of the app group before it closes, so the app
-  reads its own copies. A file it cannot read among others is left out without a word; next, it is said, as on
-  Android.
+- **iOS.** The share extension copies each file into the container of the app group before it closes, so the app reads
+  its own copies. A file it cannot read (its provider refuses it, or it is gone) keeps its place in the share, without a
+  copy and under the name it had (`ShareInboxCollector`); a sealed share (spaces on) keeps it so too. It does not go,
+  and the question of where the share goes does not name it; the others go in their order. In the one chat the share
+  goes to, "The file was not sent. Try again" stands under the field, in the colour of a failure, once nothing stands
+  over the chat (the preview of the share's photos and videos, an alert of a file refused) and no lock is up, for 6 s or
+  until the person types, as Android's line under the field (`AirComposeHintView.showNotice`); VoiceOver hears it once
+  it shows, after what it says ([SPOKEN.md](SPOKEN.md) section 5). While something stands over the chat, the words look
+  again every half second, only while the app is in front and for a minute at most (PWR-01); then they wait in memory
+  for the chat to come on screen, the app to come to the front, a lock to go or what stood over the chat to close. A
+  share to several chats says it once, as the last line of the toast of the result, which then stays until OK. Files
+  none of which could be read, with nothing else, are not kept: the sheet of the extension says those words at once. A
+  share with nothing at all the extension can read says "This could not be passed to Khandaq.", as before; a text that
+  did not come says nothing of its own, as before. Every provider is read at once, each within 30 s, as Android opens
+  its files: one that has not answered by then is a file not read, and the sheet goes on. The load is cancelled where
+  the system gives its progress, and what comes after is not kept (`ShareInboxCollector.Reading`).
 - **The desktop.** It gets paths, which no right of a share limits, and reads them at Send; a file it cannot read is
   said with its name. A group file of more than one packet that passes that check and then cannot be opened in its
   send is said as a group not connected; next, the words of a file not read.
@@ -359,6 +372,7 @@ Forward, "Forward to", "Search chats", "No chat by that name", "Forwarded to %1"
 | toast, several | Forwarded to chats: %d | Переслано в чаты: %d | تمت إعادة التوجيه إلى الدردشات: %d | 已转发到聊天：%d |
 | toast, a chat that got nothing | Not sent to %1: %2 | Не отправлено в %1: %2 | لم يُرسل إلى %1: %2 | 未发送到 %1：%2 |
 | toast, a message deleted meanwhile | A deleted message was not forwarded | Удалённое сообщение не переслано | لم تتم إعادة توجيه رسالة محذوفة | 已删除的消息未转发 |
+| toast of a share to several chats, a file not read (iOS, section 7.1; Android says it under the field, or as a toast of its own) | The file was not sent. Try again | Файл не отправился. Попробуйте ещё раз | لم يُرسل الملف. حاول مرة أخرى | 文件未发送，请重试 |
 | a dimmed row of a read-only group | Read only | Только чтение | للقراءة فقط | 只读 |
 | Select bar, files not here | Files that are not on this device yet can't be forwarded | Файлы, которых ещё нет на этом устройстве, переслать нельзя | لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد | 尚未下载到此设备的文件无法转发 |
 | a dimmed Saved Messages, a forward with a file (the desktop, G6) | Text only on this computer | Только текст на этом компьютере | نص فقط على هذا الكمبيوتر | 此电脑上仅保存文字 |

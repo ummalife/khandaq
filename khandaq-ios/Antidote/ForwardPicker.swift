@@ -1052,6 +1052,8 @@ extension MessageForwarder {
                     return String(localized: "air_forward_not_sent", NameDisplay.isolate(line.title), line.refusal)
                 case .deleted:
                     return String(localized: "air_forward_deleted")
+                case .notRead:
+                    return String(localized: "air_file_prepare_failed")
             }
         }.joined(separator: "\n")
     }

@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Buni Khandaq’ga o‘tkazib bo‘lmadi.";
 
+"air_file_prepare_failed" = "Faylni yuborib bo‘lmadi. Qayta urinib ko‘ring";
+
 "air_settings_import_message_device" = "Ilova bu profildan chiqadi va fayldagi profilni ochadi. Bu profil qurilmada qoladi va yana parolsiz ochiladi.";
 
 "air_password_set_title" = "Parol o‘rnatish";

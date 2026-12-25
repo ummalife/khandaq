@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Kjo nuk mund të kalohej te Khandaq.";
 
+"air_file_prepare_failed" = "Skedari nuk u dërgua. Provoni sërish";
+
 "air_settings_import_message_device" = "Aplikacioni del nga ky profil dhe hap atë nga skedari. Ky profil mbetet në pajisje dhe hapet sërish pa fjalëkalim.";
 
 "air_password_set_title" = "Vendos një fjalëkalim";

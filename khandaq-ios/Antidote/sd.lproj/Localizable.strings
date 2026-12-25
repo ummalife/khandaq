@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "هي Khandaq تائين نه پهچي سگھيو.";
 
+"air_file_prepare_failed" = "فائل نه موڪلي وئي. ٻيهر ڪوشش ڪريو";
+
 "air_settings_import_message_device" = "ايپ هن پروفائل مان لاگ آئوٽ ٿي فائل وارو پروفائل کولي ٿي. هي پروفائل ڊيوائس تي رهي ٿو ۽ ٻيهر پاسورڊ کانسواءِ کلي ٿو.";
 
 "air_password_set_title" = "پاسورڊ رکو";

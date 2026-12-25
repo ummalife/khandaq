@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Ba a iya miƙa wannan ga Khandaq ba.";
 
+"air_file_prepare_failed" = "Ba a aika fayil ɗin ba. Ku sake gwadawa";
+
 "air_settings_import_message_device" = "Manhajar za ta fita daga waɗannan bayanan martaba, ta buɗe waɗanda ke cikin fayil ɗin. Waɗannan bayanan martaba za su zauna a naʼurar kuma su sake buɗewa ba tare da kalmar sirri ba.";
 
 "air_password_set_title" = "Saka kalmar sirri";

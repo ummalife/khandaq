@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Tan Khandaq looma wareejin karin.";
 
+"air_file_prepare_failed" = "Faylka lama dirin. Isku day mar kale";
+
 "air_settings_import_message_device" = "App-ku wuxuu ka baxayaa profile-kan, wuxuuna furayaa kan faylka ku jira. Profile-kani qalabka ayuu ku jirayaa, wuxuuna mar kale furmayaa eray sir ah la'aan.";
 
 "air_password_set_title" = "Deji eray sir ah";

@@ -157,6 +157,7 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | New contact: the offer to a member of a group did not go | the words that stand under Send | the line under Send (1) |
 | New contact: the request was not sent | the error | the line over Send (1) |
 | A refusal or a failure on the line under a field or a button (`AirUi.sayOnLine` and `sayUnder`) | the words | the line, as its fade ends (1) |
+| A file of a share was not read (SYS-01, [DESIGN-forward-multi.md](DESIGN-forward-multi.md) section 7.1) | "The file was not sent. Try again", once | the line under the field of the chat the share went to, read by the row under the field as the line of the composer says a failure (`AirComposerNotice`, section 6), or a toast of the words with no conversation on screen; on iOS the line under the field of the one chat the share went to, once nothing stands over the chat, by an announcement from the line after what VoiceOver says, through the lock's gate, and the line reads the words while they stand (`AirComposeHintView.showNotice`); a share to several chats: the last line of the toast of the result, said with the rest (`AirToast.show`); none read and nothing else: the sheet of the share extension, which VoiceOver reads as its screen changes |
 | A refusal or a failure in the note under a field (`AirStepKit.fieldNote`: the PIN, the passwords, the key of a group, the fields of a group's settings; on iOS `AirFieldNote`, every note under a field) | the words, and Details after them when they have a code for support; the same words again each time they come; on iOS a refusal that follows the keys once as it comes, not again at a key while it stays | the note, as its fade ends (1); on iOS an announcement of its words that waits for what VoiceOver says; the notes of own nodes on iOS say nothing, their fields read the words as their hint and VoiceOver's focus goes to the first (rule 53) |
 | The band of no network comes | its title: "No network", "Connecting" or "Back online" | the title of the band, once the band is open (1); on iOS an announcement of the title once the band is open, after what VoiceOver says |
 | The band of a new message, a request or an invitation comes | the sender, then the text, as its own description | the words of the band, once the band came down (1) |
@@ -227,8 +228,9 @@ check, which points here, and one taken away is taken off the list.
 - **The lock's gate** (`SpokenGate.say` and `later`, as Android's `ToastGate.say` and `later`), for what a screen says
   by itself: the messages in transit gone and a send that failed again (`ChatPrivateController`), "Saved" of the
   profile's name and status (`ProfileMainController`), the failure line of a group's settings (`GroupInfoController`),
-  of a private message in a group (`GroupPeerPrivateController`) and of a group's photo (`AirGroupDossier`), the next
-  voice or video message (`PlayNextChain`) and a video downloaded (`TheirVideosAskedFor`), these two only from what
+  of a private message in a group (`GroupPeerPrivateController`) and of a group's photo (`AirGroupDossier`), the line
+  under the field of the chat a share went to, a file of it not read (`AirComposeHintView`, SYS-01), the next voice or
+  video message (`PlayNextChain`) and a video downloaded (`TheirVideosAskedFor`), these two only from what
   `SpokenGate.later` says, where the check holds their callers. Under a lock the words wait, in memory only, and come
   once after the last lock goes, after what VoiceOver says there: within ten minutes, only if what says them still shows
   and they are still to the point (the line still shows them, the next one still plays); the same words once, three at

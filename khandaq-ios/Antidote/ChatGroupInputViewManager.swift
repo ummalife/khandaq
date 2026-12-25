@@ -532,6 +532,11 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             }
             self?.presentMediaPreview(items: handed.items, problem: handed.problem)
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of a share to this chat that was not read is said
+        // under the field once nothing stands over the chat, after the preview of the share's photos.
+        SharedMediaHandoff.shared.deliverNotice(toChat: chatId, over: presentingViewController) { [weak self] words in
+            self?.inputView?.hintView?.showNotice(words)
+        }
     }
 
     /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).

@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "بۇنى Khandaq قا يەتكۈزگىلى بولمىدى.";
 
+"air_file_prepare_failed" = "ھۆججەت يوللانمىدى. قايتا سىناڭ";
+
 "air_settings_import_message_device" = "ئەپ بۇ ئارخىپتىن چىقىپ، ھۆججەتتىكى ئارخىپنى ئاچىدۇ. بۇ ئارخىپ ئۈسكۈنىدە قالىدۇ ۋە قايتا پارولسىز ئېچىلىدۇ.";
 
 "air_password_set_title" = "پارول قويۇش";

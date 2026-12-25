@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "ይህን ለKhandaq መስጠት አልተቻለም።";
 
+"air_file_prepare_failed" = "ፋይሉ አልተላከም። እንደገና ይሞክሩ";
+
 "air_settings_import_message_device" = "መተግበሪያው ከዚህ መገለጫ ወጥቶ ከፋይሉ ያለውን ይከፍታል። ይህ መገለጫ በመሣሪያው ላይ ይቆያል፣ ያለ የይለፍ ቃልም እንደገና ይከፈታል።";
 
 "air_password_set_title" = "የይለፍ ቃል አዘጋጅ";

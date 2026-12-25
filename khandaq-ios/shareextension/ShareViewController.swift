@@ -63,6 +63,13 @@ class ShareViewController: UIViewController {
             showOutcome(ShareText.failed, succeeded: false)
             return
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): files none of which could be read have nothing to go: the
+        // sheet says so at once, in Android's words, and no chat is asked for them. A file not read among others keeps
+        // its place, and the chat the share goes to says it.
+        guard items.contains(where: ShareInboxStorage.canGo) else {
+            showOutcome(ShareText.notSent, succeeded: false)
+            return
+        }
 
         let payload = ShareInboxPayload(version: 1, createdAt: Date().timeIntervalSince1970, items: items)
         guard ShareInboxStorage.savePendingShare(payload) else {
@@ -115,8 +122,9 @@ class ShareViewController: UIViewController {
             extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
             return
         }
+        // The words the sheet showed.
         let error = NSError(domain: "ShareExtension", code: 1, userInfo: [
-            NSLocalizedDescriptionKey: ShareText.failed,
+            NSLocalizedDescriptionKey: statusLabel.text ?? ShareText.failed,
         ])
         extensionContext?.cancelRequest(withError: error)
     }
@@ -137,6 +145,11 @@ private enum ShareText {
 
     static var failed: String {
         return string("air_share_ext_failed", "This could not be passed to Khandaq.")
+    }
+
+    /// KHANDAQ (SYS-01): files were shared and none of them could be read; Android's words.
+    static var notSent: String {
+        return string("air_file_prepare_failed", "The file was not sent. Try again")
     }
 
     static var done: String {

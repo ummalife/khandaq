@@ -38,6 +38,45 @@ final class SharedMediaHandoff {
     }
 
     private var waiting: [String: Handed] = [:]
+    /// KHANDAQ (SYS-01): the words each chat says under its field as it comes on screen (handNotice).
+    private var notices: [String: String] = [:]
+    /// A look again, for each chat, at whether what stands over it went: an alert or a sheet over a chat that stays on
+    /// screen brings no viewDidAppear as it goes.
+    private var noticeLooks: [String: DispatchWorkItem] = [:]
+    /// KHANDAQ (SYS-01, PWR-01): for each chat whose words look again no more, what tells that what stood over it
+    /// closed.
+    private var noticeEnds: [String: PresentationEndWatch] = [:]
+
+    /// KHANDAQ (SYS-01, PWR-01): how often the words look again while something stands over their chat, and for how
+    /// long at most from the event that brought them; the tests shorten both.
+    var lookEvery: TimeInterval = 0.5
+    var lookFor: TimeInterval = 60
+    /// Whether the app is in front; tests set their own.
+    var appIsActive: () -> Bool = {
+        return UIApplication.shared.applicationState == .active
+    }
+    /// Whether `view` is under a lock that is up (PinAuthorizationCoordinator.isUnderLock); tests set their own.
+    var underLock: (UIView) -> Bool = { view in
+        return PinAuthorizationCoordinator.isUnderLock(view)
+    }
+    /// Where the app coming to the front and a lock going are heard; a test gives one of its own.
+    private let center: NotificationCenter
+    private var events: [NSObjectProtocol] = []
+
+    init(center: NotificationCenter = .default) {
+        self.center = center
+        // KHANDAQ (SYS-01, PWR-01): words that wait for their chat may come as the app comes to the front and as a lock
+        // goes: the chats look again (didChange).
+        for name in [Notification.Name.UIApplicationDidBecomeActive, .khandaqLockCoverDidChange] {
+            events.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.wordsMayCome()
+            })
+        }
+    }
+
+    deinit {
+        events.forEach { center.removeObserver($0) }
+    }
 
     /// `problem`: the first refusal of what was shared; one that waits already stays. `caption`: the caption of the
     /// preview, kept when one waits already.
@@ -59,11 +98,35 @@ final class SharedMediaHandoff {
         return waiting.removeValue(forKey: chatId)
     }
 
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): `words` for the chat a share went to, said under its field
+    /// once it is on screen with nothing over it, after the preview of the share's photos, as Android's
+    /// AirComposerNotice says them once the conversation is back: "The file was not sent. Try again". Newer words take
+    /// the place of those that wait.
+    func handNotice(_ words: String, toChat chatId: String) {
+        guard !words.isEmpty else {
+            return
+        }
+        notices[chatId] = words
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    func takeNotice(forChat chatId: String) -> String? {
+        stopLooking(forChat: chatId)
+        return notices.removeValue(forKey: chatId)
+    }
+
+    /// Whether the words for `chatId` look again by themselves now (the tests ask).
+    func isLooking(forChat chatId: String) -> Bool {
+        return noticeLooks[chatId] != nil
+    }
+
     /// KHANDAQ (task 18, I9): another space opens: nothing waits for a chat of the closed one, and the copies of its
     /// videos (previewItems), which no preview will take now, go.
     func forgetAll() {
         let gone = waiting.values.flatMap { $0.items }
         waiting = [:]
+        notices = [:]
+        Set(noticeLooks.keys).union(noticeEnds.keys).forEach { stopLooking(forChat: $0) }
         for case .video(let url, _) in gone {
             try? FileManager.default.removeItem(at: url)
         }
@@ -86,6 +149,85 @@ final class SharedMediaHandoff {
         if let handed = take(forChat: chatId) {
             open(handed)
         }
+    }
+
+    /// KHANDAQ (SYS-01): hands the words that wait for `chatId` to `show` once `host` is on screen with nothing over
+    /// it and no lock up, once. What the share put over the chat goes first: its question going away, the preview of
+    /// its photos, an alert of a file refused. KHANDAQ (PWR-01): while something stays over a chat on screen the words
+    /// look again every half second, while the app is in front and for a minute at most; then they wait, in memory, for
+    /// an event: the chat coming on screen (its viewDidAppear), the app coming to the front, a lock going (didChange),
+    /// what stood over the chat closing.
+    func deliverNotice(toChat chatId: String, over host: UIViewController?, show: @escaping (String) -> Void) {
+        look(forChat: chatId, over: host, since: Date(), show: show)
+    }
+
+    /// One look of the words of `chatId` at their chat, looking again since the event at `since`.
+    private func look(forChat chatId: String, over host: UIViewController?, since: Date,
+                      show: @escaping (String) -> Void) {
+        stopLooking(forChat: chatId)
+        guard notices[chatId] != nil, let host = host, host.isViewLoaded, host.view.window != nil,
+              !underLock(host.view) else {
+            return
+        }
+        guard let presented = host.presentedViewController else {
+            if let words = takeNotice(forChat: chatId) {
+                show(words)
+            }
+            return
+        }
+        if presented.isBeingDismissed, let transition = presented.transitionCoordinator {
+            let gone = DispatchWorkItem { [weak self, weak host] in
+                self?.look(forChat: chatId, over: host, since: Date(), show: show)
+            }
+            if transition.animate(alongsideTransition: nil, completion: { _ in
+                if !gone.isCancelled {
+                    gone.perform()
+                }
+            }) {
+                noticeLooks[chatId] = gone
+                return
+            }
+        }
+        guard appIsActive(), Date().timeIntervalSince(since) < lookFor else {
+            watchEnd(of: presented, forChat: chatId, over: host, show: show)
+            return
+        }
+        let again = DispatchWorkItem { [weak self, weak host] in
+            self?.look(forChat: chatId, over: host, since: since, show: show)
+        }
+        noticeLooks[chatId] = again
+        DispatchQueue.main.asyncAfter(deadline: .now() + lookEvery, execute: again)
+    }
+
+    /// The words of `chatId` wait for `presented` to close: the container of its presentation leaving the window tells
+    /// it. A presentation with no container gives no such event; the others still come.
+    private func watchEnd(of presented: UIViewController, forChat chatId: String, over host: UIViewController,
+                          show: @escaping (String) -> Void) {
+        guard let container = presented.presentationController?.containerView, container.window != nil else {
+            return
+        }
+        let watch = PresentationEndWatch { [weak self, weak host] in
+            self?.look(forChat: chatId, over: host, since: Date(), show: show)
+        }
+        container.addSubview(watch)
+        noticeEnds[chatId] = watch
+    }
+
+    /// The words of `chatId` look again no more, and wait for nothing to close.
+    private func stopLooking(forChat chatId: String) {
+        noticeLooks.removeValue(forKey: chatId)?.cancel()
+        if let watch = noticeEnds.removeValue(forKey: chatId) {
+            watch.disarm()
+            watch.removeFromSuperview()
+        }
+    }
+
+    /// An event that may let words that wait come: the chats look again (didChange).
+    private func wordsMayCome() {
+        guard !notices.isEmpty else {
+            return
+        }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 
     /// The items of the preview, read out of the share's inbox before it is cleared: a photo's bytes (the image would
@@ -127,6 +269,45 @@ final class SharedMediaHandoff {
             }
         }
         return (items, unread, refusal)
+    }
+}
+
+/// KHANDAQ (SYS-01, PWR-01): a view of no size, hidden, in the container of a presentation, that tells once when it
+/// leaves the window with that container: what stood over a chat closed. Then it takes itself out of that container.
+/// Nothing of it is seen, touched or read.
+final class PresentationEndWatch: UIView {
+    private var ended: (() -> Void)?
+
+    init(ended: @escaping () -> Void) {
+        self.ended = ended
+        super.init(frame: .zero)
+        isHidden = true
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        accessibilityElementsHidden = true
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// It tells nothing more: it is taken away while the presentation stays.
+    func disarm() {
+        ended = nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window == nil, let ended = ended else {
+            return
+        }
+        self.ended = nil
+        // After the end of the presentation, which is still under way here: out of the container first, so that it
+        // goes whether or not the look it tells takes it out.
+        DispatchQueue.main.async {
+            self.removeFromSuperview()
+            ended()
+        }
     }
 }
 

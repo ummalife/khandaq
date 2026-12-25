@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Ev nehat derbasî Khandaq kirin.";
 
+"air_file_prepare_failed" = "Pel nehat şandin. Dîsa biceribînin";
+
 "air_settings_import_message_device" = "Sepan ji vê profîlê derdikeve û ya ji pelê vedike. Ev profîl li ser amûrê dimîne û dîsa bê şîfre vedibe.";
 
 "air_password_set_title" = "Şîfreyekê deynin";

@@ -1198,4 +1198,563 @@ class ShareInboxTests: XCTestCase {
         XCTAssertTrue(lines[0].hasSuffix("word"), "the text was cut inside a word")
         XCTAssertEqual(lines[1], "notes.txt")
     }
+
+    // MARK: - SYS-01: a file the extension could not read (docs/DESIGN-forward-multi.md section 7.1)
+
+    /// What the collector gives for `extensionItems`, once every provider has answered.
+    private func collected(_ extensionItems: [NSExtensionItem]) -> [ShareInboxItem] {
+        let done = expectation(description: "collected")
+        var items = [ShareInboxItem]()
+        ShareInboxCollector.collect(extensionItems) { result in
+            items = result
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+        return items
+    }
+
+    /// A folder of the test's own, removed as the test ends.
+    private func folder() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("share-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        return directory
+    }
+
+    /// A file the extension could not read keeps its place among the others: a file with no copy in the inbox, under
+    /// the name its provider gave, so that the chat it goes to says it was not sent; the others are read in their
+    /// order. Before, it was left out without a word.
+    func testAFileThatCouldNotBeReadKeepsItsPlaceAmongTheOthers() throws {
+        let notes = try folder().appendingPathComponent("notes.txt")
+        try Data("Lesson at nine".utf8).write(to: notes)
+        let refused = NSItemProvider()
+        refused.suggestedName = "Lessons.pdf"
+        refused.registerDataRepresentation(forTypeIdentifier: UTType.pdf.identifier, visibility: .all) { completion in
+            completion(nil, CocoaError(.fileReadNoPermission))
+            return nil
+        }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let item = NSExtensionItem()
+        item.attachments = [
+            try XCTUnwrap(NSItemProvider(contentsOf: notes)),
+            refused,
+            NSItemProvider(item: picture as NSData, typeIdentifier: UTType.png.identifier),
+        ]
+
+        let items = collected([item])
+
+        XCTAssertEqual(items.map { $0.type }, [.file, .file, .file], "the file that could not be read was left out")
+        XCTAssertEqual(items.map { $0.fileName }, ["notes.txt", "Lessons.pdf", "photo.png"], "not in the order given")
+        XCTAssertEqual(items.map { $0.relativePath == nil }, [false, true, false],
+                       "not only the file that could not be read is without a copy in the inbox")
+        for file in items where file.relativePath != nil {
+            let path = try XCTUnwrap(ShareInboxStorage.absolutePath(for: file))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "\(file.fileName ?? "") is not in the inbox")
+        }
+    }
+
+    /// A file gone by the time the extension reads it is kept as one not read, after the text that came with it.
+    func testAFileGoneBeforeItIsReadIsKeptAsNotRead() throws {
+        let plan = try folder().appendingPathComponent("plan.txt")
+        try Data("Meet at the station".utf8).write(to: plan)
+        let gone = try XCTUnwrap(NSItemProvider(contentsOf: plan))
+        try FileManager.default.removeItem(at: plan)
+        let item = NSExtensionItem()
+        item.attributedContentText = NSAttributedString(string: "For the lesson")
+        item.attachments = [gone]
+
+        let items = collected([item])
+
+        XCTAssertEqual(items.map { $0.type }, [.text, .file], "the file that was gone was left out")
+        guard items.count == 2 else {
+            return
+        }
+        XCTAssertEqual(items[0].text, "For the lesson")
+        XCTAssertNil(items[1].relativePath, "a file that was gone has a copy in the inbox")
+    }
+
+    /// The sealed inbox (spaces on, docs/DESIGN-spaces.md 9.6) keeps a share with a file that could not be read: its
+    /// other files are sealed and it is kept, the file not read in its place. Before, a file without a copy refused the
+    /// whole share, and nothing of it went.
+    func testASealedShareKeepsAFileThatWasNotRead() throws {
+        let container = try folder()
+        let inbox = container.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true, attributes: nil)
+        let keychain = ShareTestKeychain()
+        XCTAssertNotNil(ShareInboxSeal.publish(in: container, keychain: keychain))
+        try Data("Lesson at nine".utf8).write(to: inbox.appendingPathComponent("notes.txt"))
+        let payload = ShareInboxPayload(version: 1, createdAt: 1_765_000_000, items: [
+            ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt"),
+            ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil),
+        ])
+
+        XCTAssertTrue(ShareInboxSeal.sealShare(payload, in: container), "a file not read refused the whole share")
+        XCTAssertTrue(ShareInboxSeal.isSealedFile(inbox.appendingPathComponent("notes.txt")),
+                      "the file that was read is in the clear in the group")
+        let opened = try XCTUnwrap(ShareInboxSeal.openShare(in: container, keychain: keychain),
+                                   "the share was not kept")
+        XCTAssertEqual(opened.items.map { $0.fileName }, ["notes.txt", "Lessons.pdf"])
+        XCTAssertEqual(opened.items.map { $0.relativePath }, ["inbox/notes.txt", nil])
+    }
+
+    /// The question of where a share goes does not name a file that could not be read: that file does not go.
+    func testTheQuestionOfAShareDoesNotNameAFileThatWasNotRead() {
+        let payload = ShareInboxPayload(version: 1, createdAt: 1, items: [
+            ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil),
+            ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil),
+            ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt"),
+        ])
+        XCTAssertEqual(ShareInboxStorage.summary(of: payload), "For the lesson\nnotes.txt",
+                       "the question names a file that does not go")
+    }
+
+    /// A share of files none of which could be read has nothing to go: it is not kept, and the sheet of the extension
+    /// says so at once. One with something to go is kept with the file not read in its place, sealed or not.
+    func testAShareWithNothingToGoIsNotKept() throws {
+        let notRead = ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil)
+        let nothing = ShareInboxPayload(version: 1, createdAt: 1, items: [notRead])
+        XCTAssertFalse(ShareInboxStorage.savePendingShare(nothing), "a share with nothing to go was kept")
+        XCTAssertNil(ShareInboxStorage.loadPendingShare(), "a share with nothing to go waits for a chat")
+
+        let text = ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil)
+        let some = ShareInboxPayload(version: 1, createdAt: 2, items: [text, notRead])
+        XCTAssertTrue(ShareInboxStorage.savePendingShare(some), "a share with a text and a file not read was not kept")
+        let kept = try XCTUnwrap(ShareInboxStorage.loadPendingShare(),
+                                 "a share with a text and a file not read is lost")
+        XCTAssertEqual(kept.items.map { $0.type }, [.text, .file])
+        XCTAssertEqual(kept.items.map { $0.relativePath }, [nil, nil])
+    }
+
+    /// A file whose provider does not answer within the limit (30 s, as Android's) is one not read, in its place; the
+    /// others are read and the share goes on. Before, the sheet waited for it for ever. What it gives after the limit
+    /// is not kept in the inbox.
+    func testAFileThatDoesNotComeWithinTheLimitIsNotReadAndTheOthersAre() throws {
+        let limit = ShareInboxCollector.readLimit
+        ShareInboxCollector.readLimit = 0.5
+        defer {
+            ShareInboxCollector.readLimit = limit
+        }
+        let notes = try folder().appendingPathComponent("notes.txt")
+        try Data("Lesson at nine".utf8).write(to: notes)
+        let held = NSLock()
+        var answer: ((Data?, Error?) -> Void)?
+        let slow = NSItemProvider()
+        slow.suggestedName = "Lessons.pdf"
+        slow.registerDataRepresentation(forTypeIdentifier: UTType.pdf.identifier, visibility: .all) { completion in
+            held.lock()
+            answer = completion
+            held.unlock()
+            return nil
+        }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let item = NSExtensionItem()
+        item.attachments = [
+            try XCTUnwrap(NSItemProvider(contentsOf: notes)),
+            slow,
+            NSItemProvider(item: picture as NSData, typeIdentifier: UTType.png.identifier),
+        ]
+
+        let items = collected([item])
+
+        XCTAssertEqual(items.map { $0.fileName }, ["notes.txt", "Lessons.pdf", "photo.png"], "not in the order given")
+        XCTAssertEqual(items.map { $0.relativePath == nil }, [false, true, false],
+                       "not only the file that did not come is without a copy in the inbox")
+        let inbox = try XCTUnwrap(ShareInboxStorage.inboxDirectoryURL())
+        let kept = try FileManager.default.contentsOfDirectory(atPath: inbox.path).sorted()
+        held.lock()
+        let late = answer
+        held.unlock()
+        let lateAnswer = try XCTUnwrap(late, "the slow provider was not asked")
+        lateAnswer(Data("%PDF-1.4 Lessons".utf8), nil)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: inbox.path).sorted(), kept,
+                       "what came after the limit was kept in the inbox")
+    }
+
+    /// The reading of one provider gives its items once. At the limit it cancels the load it waits for, a load that
+    /// starts later too, and gives what an answer with nothing gives there; an answer that comes after is not kept,
+    /// and a file it put in the inbox goes.
+    func testAReadingPastItsLimitCancelsItsLoadAndKeepsNothingThatComesAfter() throws {
+        var given: [[ShareInboxItem]] = []
+        let reading = ShareInboxCollector.Reading { given.append($0) }
+        let load = Progress(totalUnitCount: 1)
+        reading.waits(failing: ShareInboxCollector.notRead(named: "Lessons.pdf"))
+        reading.runs(load)
+        XCTAssertFalse(reading.isOver)
+
+        reading.expire()
+
+        XCTAssertTrue(load.isCancelled, "the load waited for was not cancelled")
+        XCTAssertTrue(reading.isOver)
+        XCTAssertEqual(given.map { $0.map { $0.fileName } }, [["Lessons.pdf"]])
+        XCTAssertEqual(given.map { $0.map { $0.relativePath } }, [[nil]], "the file that did not come has a copy")
+        let next = Progress(totalUnitCount: 1)
+        reading.runs(next)
+        XCTAssertTrue(next.isCancelled, "a load started after the limit runs on")
+        let late = try XCTUnwrap(ShareInboxStorage.storeFileData(Data("%PDF-1.4".utf8), suggestedName: "Lessons.pdf"))
+        let path = try XCTUnwrap(ShareInboxStorage.absolutePath(for: late))
+        reading.answer([late])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "what came after the limit stayed in the inbox")
+        reading.expire()
+        XCTAssertEqual(given.count, 1, "the reading gave its items more than once")
+
+        var read: [[ShareInboxItem]] = []
+        let inTime = ShareInboxCollector.Reading { read.append($0) }
+        let answered = Progress(totalUnitCount: 1)
+        inTime.waits(failing: ShareInboxCollector.notRead(named: "plan.txt"))
+        inTime.runs(answered)
+        let notes = try XCTUnwrap(ShareInboxStorage.storeFileData(Data("Lesson".utf8), suggestedName: "notes.txt"))
+        inTime.answer([notes])
+        inTime.expire()
+        XCTAssertEqual(read.map { $0.map { $0.fileName } }, [[notes.fileName]], "an answer in time was not given once")
+        XCTAssertFalse(answered.isCancelled, "a load that answered in time was cancelled")
+        let notesPath = try XCTUnwrap(ShareInboxStorage.absolutePath(for: notes))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: notesPath), "a file read in time went")
+    }
+
+    /// The words of a file of a share that was not sent are Android's (air_file_prepare_failed): its English, Russian,
+    /// Arabic and Chinese word for word, and a translation of their own in every language the app offers.
+    func testTheWordsOfAFileNotSentAreAndroidsInEveryLanguage() throws {
+        let android = ["en": "The file was not sent. Try again", "ru": "Файл не отправился. Попробуйте ещё раз",
+                       "ar": "لم يُرسل الملف. حاول مرة أخرى", "zh": "文件未发送，请重试"]
+        let missing = "\u{1}missing"
+        for language in AppLanguageList.offered {
+            let table = try XCTUnwrap(AppStrings.table(language), "the app holds no words of \(language)")
+            let words = table.localizedString(forKey: "air_file_prepare_failed", value: missing, table: nil)
+            XCTAssertNotEqual(words, missing, "\(language) has no words for a file of a share that was not sent")
+            if let same = android[language] {
+                XCTAssertEqual(words, same, "\(language): not Android's words")
+            }
+        }
+    }
+}
+
+/// The app's private key of the sealed inbox, kept in memory for a test.
+private final class ShareTestKeychain: ShareInboxKeychain {
+    private var data: Data?
+
+    func read() -> Data? {
+        return data
+    }
+
+    func write(_ key: Data) -> Bool {
+        data = key
+        return true
+    }
+}
+
+/// SYS-01 (docs/DESIGN-forward-multi.md 7.1): a file of a share that was not read is said where the share went, in
+/// Android's words: under the field of the one chat it went to, as Android's AirComposerNotice says it, once nothing
+/// stands over that chat; in the toast of a share to several chats, which stays until it is closed.
+final class ShareNotSentTests: XCTestCase {
+    private let words = "The file was not sent. Try again"
+    private var said: [String] = []
+    private var windows: [UIWindow] = []
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var secondsBefore: TimeInterval = 0
+
+    override func setUp() {
+        super.setUp()
+        postBefore = SpokenGate.post
+        secondsBefore = AirComposeHintView.noticeSeconds
+        SpokenGate.post = { [weak self] notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            self?.said.append((argument as? NSAttributedString)?.string ?? (argument as? String) ?? "")
+        }
+        // Past the cross-fade of the words (0.2 s), with room for a slow run.
+        AirComposeHintView.noticeSeconds = 1.5
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            SpokenGate.post = post
+        }
+        AirComposeHintView.noticeSeconds = secondsBefore
+        windows.forEach { $0.isHidden = true }
+        windows = []
+        super.tearDown()
+    }
+
+    /// `controller` on the screen, in a window of the test's.
+    private func shown(_ controller: UIViewController) {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.windowScene = AppDelegate.shared.window?.windowScene
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.layoutIfNeeded()
+        windows.append(window)
+    }
+
+    /// `view` at the bottom of a screen of the test's, as the composer stands.
+    private func shownAtTheBottom(_ view: UIView) {
+        let screen = UIViewController()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        screen.view.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: screen.view.leadingAnchor, constant: KQSpace.x16),
+            view.trailingAnchor.constraint(equalTo: screen.view.trailingAnchor, constant: -KQSpace.x16),
+            view.bottomAnchor.constraint(equalTo: screen.view.safeAreaLayoutGuide.bottomAnchor),
+        ])
+        shown(screen)
+    }
+
+    /// Runs the main loop until `done` holds or `seconds` pass; whether it holds.
+    private func runLoop(for seconds: TimeInterval, until done: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: seconds)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        return done()
+    }
+
+    private func views(in view: UIView) -> [UIView] {
+        return [view] + view.subviews.flatMap { views(in: $0) }
+    }
+
+    /// The line under the field says a file not sent in place of its hint, in the colour of a failure, and says it to
+    /// VoiceOver once it shows; a hint that changes meanwhile waits, and comes back after the words' time.
+    func testTheLineUnderTheFieldSaysAFileNotSentThenGivesItsHintBack() throws {
+        let hint = AirComposeHintView()
+        shownAtTheBottom(hint)
+        hint.setHint(AirComposeHint(text: "Connecting to the network", dot: .transit), animated: false)
+
+        hint.showNotice(words)
+
+        XCTAssertEqual(hint.notice, words)
+        XCTAssertEqual(hint.accessibilityLabel, words, "the line does not read the words")
+        XCTAssertTrue(hint.saysSomething)
+        let line = try XCTUnwrap(views(in: hint).compactMap { $0 as? UILabel }.first { $0.text == words },
+                                 "the line does not show the words")
+        XCTAssertEqual(line.textColor, KQColor.danger, "the words are not in the colour of a failure")
+        XCTAssertTrue(runLoop(for: 2) { said == [words] }, "the words were not said once as they showed: \(said)")
+
+        hint.setHint(AirComposeHint.none, animated: true)
+        XCTAssertEqual(hint.accessibilityLabel, words, "a new hint took the place of the words")
+
+        XCTAssertTrue(runLoop(for: 3) { hint.notice == nil }, "the words stayed past their time")
+        XCTAssertEqual(hint.accessibilityLabel ?? "", "", "the line did not give its newest hint back")
+        XCTAssertFalse(hint.saysSomething, "the line kept the room of words it says no more")
+        XCTAssertEqual(line.textColor, KQColor.ink2, "the hint came back in the colour of a failure")
+        XCTAssertEqual(said, [words], "the words were said again")
+    }
+
+    /// Typing gives the line back to the conversation before the words' time, as on Android.
+    func testTypingInTheFieldGivesTheLineBack() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+        let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+        let input = ChatInputView(theme: theme)
+        input.useAirStyle()
+        shownAtTheBottom(input)
+        let hint = try XCTUnwrap(input.hintView, "the field has no line under it")
+        let field = try XCTUnwrap(views(in: input).compactMap { $0 as? UITextView }.first, "no field")
+        AirComposeHintView.noticeSeconds = 60
+        hint.showNotice(words)
+        XCTAssertEqual(hint.notice, words)
+
+        field.text = "Salam"
+        input.textViewDidChange(field)
+
+        XCTAssertNil(hint.notice, "the words stayed as the person typed")
+    }
+
+    /// The words wait for the chat the share went to, once: another chat does not take them, and another space's
+    /// opening forgets them.
+    func testTheWordsWaitForTheirChatOnce() {
+        let handoff = SharedMediaHandoff()
+        let came = expectation(forNotification: SharedMediaHandoff.didChange, object: handoff, handler: nil)
+        handoff.handNotice(words, toChat: "amina")
+        wait(for: [came], timeout: 1)
+        XCTAssertNil(handoff.takeNotice(forChat: "karim"), "another chat took the words")
+        XCTAssertEqual(handoff.takeNotice(forChat: "amina"), words)
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "the words came twice")
+
+        handoff.handNotice("", toChat: "amina")
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "no words waited")
+        handoff.handNotice(words, toChat: "amina")
+        handoff.forgetAll()
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "the words waited past their space")
+    }
+
+    /// The words come under the field once nothing stands over the chat: the send preview of the same share, which
+    /// comes first, goes before them.
+    func testTheWordsComeOnceNothingStandsOverTheChat() {
+        let handoff = SharedMediaHandoff()
+        let chat = UIViewController()
+        shown(chat)
+        var shownWords: [String] = []
+        handoff.handNotice(words, toChat: "amina")
+        chat.present(UIViewController(), animated: false)
+        XCTAssertNotNil(chat.presentedViewController)
+
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [], "the words came under what stands over the chat")
+
+        chat.dismiss(animated: false)
+        XCTAssertTrue(runLoop(for: 2) { chat.presentedViewController == nil })
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [words], "the words did not come once")
+    }
+
+    /// PWR-01: while something stands over the chat the words look again for a while only (a minute in the app), then
+    /// wait: they come as what stood over the chat closes. Before, they looked again every half second for ever.
+    func testTheWordsLookAgainForAWhileOnlyAndComeAsWhatStoodOverTheChatCloses() {
+        let handoff = SharedMediaHandoff(center: NotificationCenter())
+        handoff.lookEvery = 0.05
+        handoff.lookFor = 0.4
+        handoff.appIsActive = { true }
+        let chat = UIViewController()
+        shown(chat)
+        var shownWords: [String] = []
+        handoff.handNotice(words, toChat: "amina")
+        chat.present(UIViewController(), animated: false)
+
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertTrue(handoff.isLooking(forChat: "amina"), "the words do not look again under what stands over them")
+        XCTAssertTrue(runLoop(for: 3) { !handoff.isLooking(forChat: "amina") },
+                      "the words looked again past their time")
+        XCTAssertEqual(shownWords, [], "the words came under what stands over the chat")
+
+        chat.dismiss(animated: false)
+        XCTAssertTrue(runLoop(for: 2) { shownWords == [words] },
+                      "the words did not come as what stood over the chat closed: \(shownWords)")
+        XCTAssertFalse(handoff.isLooking(forChat: "amina"))
+    }
+
+    /// PWR-01: what tells that something over a chat closed is a view of no size, hidden, that takes no touch and
+    /// that VoiceOver does not read. It tells once, after its container has left the window, and takes itself out
+    /// of that container.
+    func testTheWatchOfWhatStandsOverTheChatIsUnseenAndGoesOnceItTells() {
+        let screen = UIViewController()
+        shown(screen)
+        let container = UIView(frame: screen.view.bounds)
+        screen.view.addSubview(container)
+        var told = 0
+        let watch = PresentationEndWatch { told += 1 }
+        container.addSubview(watch)
+        XCTAssertTrue(watch.isHidden, "the watch is seen")
+        XCTAssertEqual(watch.frame, .zero, "the watch has a size")
+        XCTAssertFalse(watch.isUserInteractionEnabled, "the watch takes touches")
+        XCTAssertFalse(watch.isAccessibilityElement, "VoiceOver reads the watch")
+        XCTAssertTrue(watch.accessibilityElementsHidden, "VoiceOver reads what is in the watch")
+
+        container.removeFromSuperview()
+        XCTAssertEqual(told, 0, "the watch told while its container was still leaving the window")
+        XCTAssertTrue(runLoop(for: 1) { told == 1 }, "the watch did not tell that its container left the window")
+        XCTAssertNil(watch.superview, "the watch stayed in the container after it told")
+
+        let again = UIView()
+        screen.view.addSubview(again)
+        again.addSubview(watch)
+        again.removeFromSuperview()
+        _ = runLoop(for: 0.2) { told > 1 }
+        XCTAssertEqual(told, 1, "the watch told twice")
+    }
+
+    /// PWR-01: with the app not in front the words do not look again. Its coming to the front lets the chats look
+    /// again (didChange) while words wait, and only then; the words look again from there and come.
+    func testTheWordsDoNotLookAgainWhileTheAppIsNotInFront() {
+        let center = NotificationCenter()
+        let handoff = SharedMediaHandoff(center: center)
+        handoff.lookEvery = 0.05
+        var active = false
+        handoff.appIsActive = { active }
+        var changes = 0
+        let watch = NotificationCenter.default.addObserver(forName: SharedMediaHandoff.didChange, object: handoff,
+                                                           queue: nil) { _ in changes += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(watch)
+        }
+        let chat = UIViewController()
+        shown(chat)
+        var shownWords: [String] = []
+        center.post(name: .UIApplicationDidBecomeActive, object: nil)
+        _ = runLoop(for: 0.2) { changes > 0 }
+        XCTAssertEqual(changes, 0, "the app coming to the front made the chats look with no words waiting")
+
+        handoff.handNotice(words, toChat: "amina")
+        chat.present(UIViewController(), animated: false)
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertFalse(handoff.isLooking(forChat: "amina"), "the words looked again with the app not in front")
+
+        active = true
+        center.post(name: .UIApplicationDidBecomeActive, object: nil)
+        XCTAssertTrue(runLoop(for: 1) { changes == 2 }, "the app coming to the front did not make the chats look")
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertTrue(handoff.isLooking(forChat: "amina"), "the words do not look again with the app in front")
+        chat.dismiss(animated: false)
+        XCTAssertTrue(runLoop(for: 2) { shownWords == [words] }, "the words were lost: \(shownWords)")
+    }
+
+    /// Under a lock the words neither come nor look again: they wait for it to go, which lets the chats look again.
+    func testTheWordsWaitUnderALockAndComeOnceItGoes() {
+        let center = NotificationCenter()
+        let handoff = SharedMediaHandoff(center: center)
+        handoff.appIsActive = { true }
+        var locked = true
+        handoff.underLock = { _ in locked }
+        var changes = 0
+        let watch = NotificationCenter.default.addObserver(forName: SharedMediaHandoff.didChange, object: handoff,
+                                                           queue: nil) { _ in changes += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(watch)
+        }
+        let chat = UIViewController()
+        shown(chat)
+        var shownWords: [String] = []
+        handoff.handNotice(words, toChat: "amina")
+
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [], "the words came under the lock")
+        XCTAssertFalse(handoff.isLooking(forChat: "amina"), "the words look again under the lock")
+
+        locked = false
+        center.post(name: .khandaqLockCoverDidChange, object: nil)
+        XCTAssertTrue(runLoop(for: 1) { changes == 2 }, "the lock going did not make the chats look")
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [words], "the words were lost under the lock")
+    }
+
+    /// A share to several chats opens none: the toast of the result says the file not sent once, and stays until it is
+    /// closed. A share read whole says nothing of it.
+    func testAShareToSeveralChatsSaysAFileNotSentInItsToast() {
+        let outcomes = [ForwardTargets.Outcome(id: "a", title: "Amina", went: true, refusal: ""),
+                        ForwardTargets.Outcome(id: "k", title: "Karim", went: true, refusal: "")]
+        let result = ForwardTargets.result(outcomes, deleted: 0, notRead: true)
+        XCTAssertEqual(result.lines.map { $0.kind }, [.forwarded, .notRead])
+        XCTAssertTrue(result.held, "the toast went by itself")
+        XCTAssertTrue(result.sound)
+        XCTAssertNil(result.open)
+        XCTAssertEqual(MessageForwarder.toastText(result), "Forwarded to chats: 2\n" + words)
+
+        let whole = ForwardTargets.result(outcomes, deleted: 0)
+        XCTAssertEqual(whole.lines.map { $0.kind }, [.forwarded], "a share read whole said a file not sent")
+        XCTAssertFalse(whole.held)
+    }
+
+    /// What can go of a share: a text, or a file with its copy in the inbox. A file without one is counted as not read,
+    /// and so is one sealed whose copy does not open.
+    func testTheFilesOfAShareWithoutACopyAreCountedAsNotRead() {
+        let text = ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil)
+        let notes = ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt")
+        let notRead = ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil)
+        let sealed = ShareInboxItem(type: .file, text: nil, fileName: "plan.txt", relativePath: "inbox/plan.txt")
+        XCTAssertEqual([text, notes, notRead, sealed].map { ShareInboxStorage.canGo($0) }, [true, true, false, true])
+        let path: (ShareInboxItem) -> String? = { item in
+            item.relativePath == "inbox/plan.txt" ? nil : item.relativePath.map { "/group/" + $0 }
+        }
+        XCTAssertEqual(ShareInboxStorage.filesNotRead([text, notes, notRead, sealed], at: path), 2)
+        XCTAssertEqual(ShareInboxStorage.filesNotRead([text, notes], at: path), 0)
+    }
 }

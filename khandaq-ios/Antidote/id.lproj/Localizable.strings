@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Ini tidak dapat dikirim ke Khandaq.";
 
+"air_file_prepare_failed" = "File gagal dikirim. Coba lagi";
+
 "air_settings_import_message_device" = "Aplikasi akan keluar dari profil ini dan membuka profil dari file. Profil ini tetap ada di perangkat dan bisa dibuka lagi tanpa kata sandi.";
 
 "air_password_set_title" = "Atur kata sandi";

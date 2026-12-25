@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Khandaqに渡せませんでした。";
 
+"air_file_prepare_failed" = "ファイルを送信できませんでした。もう一度お試しください";
+
 "air_settings_import_message_device" = "アプリはこのプロファイルからログアウトし、ファイルのプロファイルを開きます。このプロファイルは端末に残り、パスワードなしで再び開けます。";
 
 "air_password_set_title" = "パスワードを設定";

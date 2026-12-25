@@ -576,6 +576,11 @@ extension ChatInputViewManager {
             }
             self?.presentMediaPreview(items: handed.items, problem: handed.problem, caption: handed.caption)
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of a share to this chat that was not read is said
+        // under the field once nothing stands over the chat, after the preview of the share's photos.
+        SharedMediaHandoff.shared.deliverNotice(toChat: chatId, over: presentingViewController) { [weak self] words in
+            self?.inputView?.hintView?.showNotice(words)
+        }
     }
 }
 

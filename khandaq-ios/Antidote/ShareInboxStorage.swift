@@ -44,16 +44,30 @@ enum ShareInboxStorage {
 
     /// What a share holds, for the question where it goes: its texts and the names of its files, one a
     /// line, the first four. A long text gives its first 300 characters, ended at a word where it can be.
+    /// KHANDAQ (SYS-01): a file that could not be read is not named: it does not go.
     static func summary(of payload: ShareInboxPayload) -> String {
         let lines = payload.items.compactMap { item -> String? in
             switch item.type {
                 case .text:
                     return item.text.map { shortened($0, to: 300) }
                 case .file:
-                    return item.fileName
+                    return canGo(item) ? item.fileName : nil
             }
         }
         return lines.prefix(4).joined(separator: "\n")
+    }
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): whether `item` can go: a text, or a file with its copy in
+    /// the inbox. A file the share extension could not read keeps its place in the share without a copy, so that the
+    /// chat it goes to says it was not sent.
+    static func canGo(_ item: ShareInboxItem) -> Bool {
+        return item.type == .text || item.relativePath != nil
+    }
+
+    /// KHANDAQ (SYS-01): how many files of `items` have nothing to send at `path`: not read by the share extension, or
+    /// sealed and not opened. They do not go, and the share says so in Android's words (air_file_prepare_failed).
+    static func filesNotRead(_ items: [ShareInboxItem], at path: (ShareInboxItem) -> String?) -> Int {
+        return items.filter { $0.type == .file && path($0) == nil }.count
     }
 
     static func shortened(_ text: String, to limit: Int) -> String {
@@ -94,7 +108,9 @@ enum ShareInboxStorage {
 
     @discardableResult
     static func savePendingShare(_ payload: ShareInboxPayload) -> Bool {
-        guard let manifestURL = manifestURL() else {
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a share with nothing that can go, files none of which the
+        // extension could read, is not kept: the extension says so at once, and no chat is asked for it.
+        guard payload.items.contains(where: canGo), let manifestURL = manifestURL() else {
             return false
         }
         // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.6): with the app's key in the group, the share is sealed for it.
@@ -410,9 +426,13 @@ enum ShareInboxSeal {
               let json = try? JSONEncoder().encode(payload) else {
             return false
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file the extension could not read has no copy to seal
+        // and keeps its place in the share; before, it refused the whole share.
         for item in payload.items where item.type == .file {
-            guard let relative = item.relativePath,
-                  sealFile(at: container.appendingPathComponent(relative), key: key) else {
+            guard let relative = item.relativePath else {
+                continue
+            }
+            guard sealFile(at: container.appendingPathComponent(relative), key: key) else {
                 return false
             }
         }
@@ -721,6 +741,86 @@ enum ShareInboxCollector {
     /// first and a link before plain text, so a file is never read as its text and a page as its title.
     static let readOrder: [UTType] = [.fileURL, .url, .plainText, .image, .movie, .data]
 
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): how long a provider is waited for, all of them at once, as
+    /// Android waits for a shared file it opens (SharedSources.OPEN_TIMEOUT_MS); the tests shorten it.
+    static var readLimit: TimeInterval = 30
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): the reading of one provider, which gives its items once:
+    /// what it read, or at the limit what an answer with nothing gives where the reading stands (a file not read). The
+    /// load it waits for is cancelled then where the system gives its progress, and what still comes after is not
+    /// kept: a file it put in the inbox goes. Any queue.
+    final class Reading {
+        private let lock = NSLock()
+        private var give: (([ShareInboxItem]) -> Void)?
+        /// The loads of the reading that gave a progress, one after another: the last may still run.
+        private var loads: [Progress] = []
+        private var failing: [ShareInboxItem] = []
+
+        init(_ give: @escaping ([ShareInboxItem]) -> Void) {
+            self.give = give
+        }
+
+        /// Whether the items were given: what is read now is not kept.
+        var isOver: Bool {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return give == nil
+        }
+
+        /// A load starts: `items` are given if it does not answer within the limit, as when it answers with nothing.
+        func waits(failing items: [ShareInboxItem]) {
+            lock.lock()
+            failing = items
+            lock.unlock()
+        }
+
+        /// The progress of a load of the reading: cancelled at the limit with the others, which are done (a load that
+        /// has answered may hand its progress over after the next one started), at once when the reading is over.
+        func runs(_ progress: Progress) {
+            lock.lock()
+            let over = give == nil
+            if !over {
+                loads.append(progress)
+            }
+            lock.unlock()
+            if over {
+                progress.cancel()
+            }
+        }
+
+        /// What the load gave, given once; after the limit nothing of it is kept.
+        func answer(_ items: [ShareInboxItem]) {
+            lock.lock()
+            let given = give
+            give = nil
+            loads = []
+            lock.unlock()
+            guard let give = given else {
+                ShareInboxCollector.removeFiles(of: items)
+                return
+            }
+            give(items)
+        }
+
+        /// The limit: the load waited for is cancelled, and what an answer with nothing gives is given.
+        func expire() {
+            lock.lock()
+            let given = give
+            give = nil
+            let running = loads
+            loads = []
+            let items = failing
+            lock.unlock()
+            guard let give = given else {
+                return
+            }
+            running.forEach { $0.cancel() }
+            give(items)
+        }
+    }
+
     /// The items of `extensionItems` in the order they were given, without repeats, on the main queue.
     static func collect(_ extensionItems: [NSExtensionItem], completion: @escaping ([ShareInboxItem]) -> Void) {
         var texts = [(Int, String)]()
@@ -745,11 +845,17 @@ enum ShareInboxCollector {
         let group = DispatchGroup()
         for (index, provider) in providers {
             group.enter()
-            read(provider) { items in
+            let reading = Reading { items in
                 lock.lock()
                 slots[index] = items
                 lock.unlock()
                 group.leave()
+            }
+            read(provider, in: reading)
+            // KHANDAQ (SYS-01): a provider that does not answer within the limit gives a file not read, and the share
+            // goes on.
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + readLimit) {
+                reading.expire()
             }
         }
         group.notify(queue: .main) {
@@ -761,55 +867,67 @@ enum ShareInboxCollector {
     }
 
     /// One provider, read as the first type of `readOrder` it has; nothing when it has none of them.
-    static func read(_ provider: NSItemProvider, completion: @escaping ([ShareInboxItem]) -> Void) {
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): one that has one and could not be read gives a file not read
+    /// (notRead) in its place, which the chat it goes to says was not sent; before, it gave nothing. So does one that
+    /// does not answer within readLimit; an answer that comes after is not read.
+    static func read(_ provider: NSItemProvider, in reading: Reading) {
         guard let type = readOrder.first(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) }) else {
-            completion([])
+            reading.answer([])
             return
         }
         guard type == .fileURL || type == .url else {
-            readContent(of: provider, as: type, completion: completion)
+            readContent(of: provider, as: type, in: reading)
             return
         }
         // A link is read as an object: loadItem hands a file link over as the property list it travels
-        // in on iOS, not as a link.
-        _ = provider.loadObject(ofClass: URL.self) { url, _ in
+        // in on iOS, not as a link. A file keeps its place; a link that did not come is a text, which says nothing, as
+        // before.
+        let failing = type == .fileURL ? notRead(named: provider.suggestedName) : []
+        reading.waits(failing: failing)
+        reading.runs(provider.loadObject(ofClass: URL.self) { url, _ in
+            guard !reading.isOver else {
+                return
+            }
             guard let url = url else {
                 let content = readOrder.first {
                     $0 != .fileURL && $0 != .url && provider.hasItemConformingToTypeIdentifier($0.identifier)
                 }
                 if let content = content {
-                    readContent(of: provider, as: content, completion: completion)
+                    readContent(of: provider, as: content, in: reading)
                 }
                 else {
-                    completion([])
+                    reading.answer(failing)
                 }
                 return
             }
             guard url.isFileURL else {
-                completion(textItems(url.absoluteString))
+                reading.answer(textItems(url.absoluteString))
                 return
             }
             if let item = ShareInboxStorage.storeFile(from: url, suggestedName: url.lastPathComponent) {
-                completion([item])
+                reading.answer([item])
                 return
             }
             // Out of the extension's reach: the system's own copy of the file, under the file's name.
-            readFileCopy(of: provider, named: url.lastPathComponent, completion: completion)
-        }
+            readFileCopy(of: provider, named: url.lastPathComponent, in: reading)
+        })
     }
 
-    /// A provider read as `type`, whatever form the answer takes.
-    private static func readContent(of provider: NSItemProvider, as type: UTType,
-                                    completion: @escaping ([ShareInboxItem]) -> Void) {
+    /// A provider read as `type`, whatever form the answer takes. Its load gives no progress to cancel: past the
+    /// limit its answer is not read.
+    private static func readContent(of provider: NSItemProvider, as type: UTType, in reading: Reading) {
+        reading.waits(failing: items(from: nil, readAs: type, provider: provider))
         provider.loadItem(forTypeIdentifier: type.identifier, options: nil) { item, _ in
-            completion(items(from: item, readAs: type, provider: provider))
+            guard !reading.isOver else {
+                return
+            }
+            reading.answer(items(from: item, readAs: type, provider: provider))
         }
     }
 
     /// The system's copy of a provider's file, kept in the inbox under `name`. The copy lasts only while
     /// its handler runs.
-    private static func readFileCopy(of provider: NSItemProvider, named name: String,
-                                     completion: @escaping ([ShareInboxItem]) -> Void) {
+    private static func readFileCopy(of provider: NSItemProvider, named name: String, in reading: Reading) {
         let content = provider.registeredTypeIdentifiers.first { identifier in
             guard let type = UTType(identifier) else {
                 return false
@@ -817,26 +935,33 @@ enum ShareInboxCollector {
             return !type.conforms(to: .url) && type.conforms(to: .data)
         }
         guard let identifier = content else {
-            completion([])
+            reading.answer(notRead(named: name))
             return
         }
-        provider.loadFileRepresentation(forTypeIdentifier: identifier) { copy, _ in
-            guard let copy = copy else {
-                completion([])
+        reading.waits(failing: notRead(named: name))
+        reading.runs(provider.loadFileRepresentation(forTypeIdentifier: identifier) { copy, _ in
+            guard !reading.isOver else {
                 return
             }
-            completion(stored(ShareInboxStorage.storeFile(from: copy, suggestedName: name)))
-        }
+            guard let copy = copy else {
+                reading.answer(notRead(named: name))
+                return
+            }
+            reading.answer(stored(ShareInboxStorage.storeFile(from: copy, suggestedName: name), orNotRead: name))
+        })
     }
 
     /// What one answer of a provider holds, in whatever form it came. A file is copied into the inbox
-    /// while the answer lasts: the system may remove its copy afterwards.
+    /// while the answer lasts: the system may remove its copy afterwards. KHANDAQ (SYS-01): a file that could not be
+    /// kept, or no answer in a form a share is read in, gives a file not read; a text that did not come, which has no
+    /// name, says nothing, as before.
     static func items(from item: NSSecureCoding?, readAs type: UTType, provider: NSItemProvider) -> [ShareInboxItem] {
         if let url = item as? URL {
             guard url.isFileURL else {
                 return textItems(url.absoluteString)
             }
-            return stored(ShareInboxStorage.storeFile(from: url, suggestedName: url.lastPathComponent))
+            return stored(ShareInboxStorage.storeFile(from: url, suggestedName: url.lastPathComponent),
+                          orNotRead: url.lastPathComponent)
         }
         if let text = item as? String {
             return textItems(text)
@@ -845,11 +970,11 @@ enum ShareInboxCollector {
             return textItems(text.string)
         }
         if let image = item as? UIImage {
-            guard let data = UIImageJPEGRepresentation(image, 0.9) else {
-                return []
-            }
             let name = fileName(provider.suggestedName, extension: "jpg", fallback: "photo")
-            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name))
+            guard let data = UIImageJPEGRepresentation(image, 0.9) else {
+                return notRead(named: name)
+            }
+            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name), orNotRead: name)
         }
         if let data = item as? Data {
             if type == .plainText, let text = String(data: data, encoding: .utf8) {
@@ -858,9 +983,19 @@ enum ShareInboxCollector {
             let name = fileName(provider.suggestedName,
                                 extension: registeredExtension(of: provider, conformingTo: type),
                                 fallback: type == .image ? "photo" : (type == .movie ? "video" : "shared_file"))
-            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name))
+            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name), orNotRead: name)
         }
-        return []
+        if type == .plainText, (provider.suggestedName ?? "").isEmpty {
+            return []
+        }
+        return notRead(named: provider.suggestedName)
+    }
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file that could not be read, in its place among the
+    /// others: no copy in the inbox, under the name it had where it is known. It does not go, and the chat it goes to
+    /// says so.
+    static func notRead(named name: String?) -> [ShareInboxItem] {
+        return [ShareInboxItem(type: .file, text: nil, fileName: name, relativePath: nil)]
     }
 
     /// A text as one item, without the blank space around it; nothing for a blank one.
@@ -899,8 +1034,21 @@ enum ShareInboxCollector {
         return result
     }
 
-    private static func stored(_ item: ShareInboxItem?) -> [ShareInboxItem] {
-        return item.map { [$0] } ?? []
+    /// The file kept in the inbox, or one not read under `name` when it could not be kept.
+    private static func stored(_ item: ShareInboxItem?, orNotRead name: String?) -> [ShareInboxItem] {
+        return item.map { [$0] } ?? notRead(named: name)
+    }
+
+    /// KHANDAQ (SYS-01): the files `items` put in the inbox go: what a provider gave after the limit.
+    fileprivate static func removeFiles(of items: [ShareInboxItem]) {
+        guard let container = ShareInboxStorage.containerURL() else {
+            return
+        }
+        for item in items where item.type == .file {
+            if let relativePath = item.relativePath {
+                try? FileManager.default.removeItem(at: container.appendingPathComponent(relativePath))
+            }
+        }
     }
 
     /// The name a file of plain data is kept under: the one the provider suggests, or `fallback`, with

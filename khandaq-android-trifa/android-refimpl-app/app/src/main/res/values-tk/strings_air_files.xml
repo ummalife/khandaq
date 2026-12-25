@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Oýnatma tizligi %1$s</string>
     <string name="air_file_not_sent_title">Faýly iberip bolmady</string>
     <string name="air_file_too_large_format">%1$s (%2$s) gaty uly: faýlyň iň uly ölçegi %3$s.</string>
+    <string name="air_file_empty_format">%1$s faýly boş: iberer ýaly zat ýok.</string>
     <string name="air_file_no_space_format">Ýer ýeterlik däl: %1$s üçin %2$s gerek, %3$s boş.</string>
     <string name="air_file_their_limit_format">Onuň Khandaq programmasynda faýlyň iň uly ölçegi: %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): bu faýly almak üçin Khandaq-y täzeläň.</string>

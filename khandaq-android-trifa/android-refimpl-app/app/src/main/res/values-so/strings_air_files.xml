@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Xawaaraha dhageysiga %1$s</string>
     <string name="air_file_not_sent_title">Faylka lama diri karin</string>
     <string name="air_file_too_large_format">%1$s (%2$s) aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %3$s.</string>
+    <string name="air_file_empty_format">%1$s waa bannaan yahay: wax la diro ma jiro.</string>
     <string name="air_file_no_space_format">Meel ku filan ma jirto: %1$s wuxuu u baahan yahay %2$s, %3$s ayaa bannaan.</string>
     <string name="air_file_their_limit_format">Khandaq-kiisa wuxuu qaadaa faylal ilaa %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): cusboonaysii Khandaq si aad u hesho faylkan.</string>

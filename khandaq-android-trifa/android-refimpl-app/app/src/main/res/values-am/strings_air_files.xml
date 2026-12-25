@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">የማጫወቻ ፍጥነት %1$s</string>
     <string name="air_file_not_sent_title">ፋይሉ አልተላከም</string>
     <string name="air_file_too_large_format">%1$s (%2$s) በጣም ትልቅ ነው፦ ፋይል እስከ %3$s ሊሆን ይችላል።</string>
+    <string name="air_file_empty_format">%1$s ባዶ ነው፦ የሚላክ ምንም የለም።</string>
     <string name="air_file_no_space_format">በቂ ቦታ የለም፦ %1$s %2$s ያስፈልገዋል፣ %3$s ነፃ ነው።</string>
     <string name="air_file_their_limit_format">የእነሱ Khandaq እስከ %1$s የሚደርሱ ፋይሎችን ይቀበላል።</string>
     <string name="air_file_update_notice_format">%1$s (%2$s)፦ ይህን ፋይል ለማግኘት Khandaqን ያዘምኑ።</string>

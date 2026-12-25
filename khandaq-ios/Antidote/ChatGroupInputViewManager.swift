@@ -339,6 +339,13 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
             }
         }
 
+        // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file is refused at once, by its name, before its
+        // question and its Send, as one to a person is.
+        if let refusal = AirFileLimits.emptyRefusal(forFileAt: url.path) {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal,
+                                            retryBlock: nil)
+            return
+        }
         // KHANDAQ (ideas 1): it leaves on Send under its name and size (AirPickedFile).
         guard let source = (inputView as UIView?) ?? presentingViewController?.view else {
             return
@@ -670,8 +677,16 @@ extension ChatGroupInputViewManager {
     /// cause, and its caption may still go as a text of ours; `.stopped` when the core refused it on the spot for the
     /// group (we left it, it is gone, we may not send there) or for this device (it could not be moved into its place
     /// or sealed): a caption as a text would meet the same refusal, and the one alert of the file says why.
+    /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): `.skipped` when it is empty, said by its name and never handed
+    /// to the core: the files after it go.
     func stageFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil,
                          settled: (() -> Void)? = nil) -> GroupMediaBatch.Staged {
+        if let empty = AirFileLimits.emptyRefusal(forFileAt: filePath) {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: empty,
+                                            retryBlock: nil)
+            settled?()
+            return .skipped
+        }
         // KHANDAQ (task 14): a file over the cap of a group is refused here, named and weighed, on every way it comes
         // (File, a share, a forward): the core moved it out of its place first, then refused it as "File is too large
         // (max 200 MB).".

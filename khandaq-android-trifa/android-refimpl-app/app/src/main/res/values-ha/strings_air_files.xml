@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Saurin kunnawa %1$s</string>
     <string name="air_file_not_sent_title">Ba a iya aika fayil ɗin ba</string>
     <string name="air_file_too_large_format">%1$s (%2$s) ya yi girma da yawa: fayil zai iya kai %3$s kawai.</string>
+    <string name="air_file_empty_format">%1$s fanko ne: babu abin da za a aika.</string>
     <string name="air_file_no_space_format">Babu isasshen wuri: %1$s yana buƙatar %2$s, akwai %3$s.</string>
     <string name="air_file_their_limit_format">Khandaq ɗinsa yana karɓar fayiloli har zuwa %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): ku sabunta Khandaq don samun wannan fayil.</string>

@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Ойнотуу ылдамдыгы %1$s</string>
     <string name="air_file_not_sent_title">Файлды жөнөтүү мүмкүн болгон жок</string>
     <string name="air_file_too_large_format">%1$s (%2$s) өтө чоң: файлдын эң чоң өлчөмү %3$s.</string>
+    <string name="air_file_empty_format">%1$s файлы бош: жөнөтө турган эч нерсе жок.</string>
     <string name="air_file_no_space_format">Орун жетишсиз: %1$s үчүн %2$s керек, бош орун %3$s.</string>
     <string name="air_file_their_limit_format">Анын Khandaq’ы кабыл ала турган файлдын эң чоң өлчөмү: %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): бул файлды алуу үчүн Khandaq’ты жаңыртыңыз.</string>

@@ -394,7 +394,6 @@
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>
-    <string name="chat_file_empty">Cannot send an empty file.</string>
     <string name="chat_opening_file_failed">Could not open file.</string>
     <string name="chat_media_still_downloading">This file is still downloading. Please wait.</string>
     <string name="group_file_prepare_failed">Could not prepare file for sending.</string>

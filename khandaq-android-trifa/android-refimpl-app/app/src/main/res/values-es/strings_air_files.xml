@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Velocidad de reproducción %1$s</string>
     <string name="air_file_not_sent_title">No se ha enviado el archivo</string>
     <string name="air_file_too_large_format">%1$s (%2$s) es demasiado grande: un archivo puede tener hasta %3$s.</string>
+    <string name="air_file_empty_format">%1$s está vacío: no hay nada que enviar.</string>
     <string name="air_file_no_space_format">No hay espacio suficiente: %1$s necesita %2$s y hay %3$s libres.</string>
     <string name="air_file_their_limit_format">El Khandaq de esa persona admite archivos de hasta %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): actualiza Khandaq para recibir este archivo.</string>

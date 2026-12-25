@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Ìyára ìtẹ́tísí %1$s</string>
     <string name="air_file_not_sent_title">Fáìlì náà kò lọ</string>
     <string name="air_file_too_large_format">%1$s (%2$s) ti tóbi jù: fáìlì lè tó %3$s ní púpọ̀ jùlọ.</string>
+    <string name="air_file_empty_format">%1$s ṣófo: kò sí nǹkan láti fi ránṣẹ́.</string>
     <string name="air_file_no_space_format">Ààyè kò tó: %1$s nílò %2$s, %3$s ló ṣófo.</string>
     <string name="air_file_their_limit_format">Khandaq tiwọn ń gba fáìlì tó tó %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): ẹ ṣe ìmúdójúìwọ̀n Khandaq láti gba fáìlì yìí.</string>

@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "File terlalu besar: ukuran file maksimal %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ kosong: tidak ada yang bisa dikirim.";
+
 "air_file_their_limit_format" = "Khandaq milik orang tersebut menerima file hingga %@.";
 
 "air_file_no_space_format" = "Ruang tidak cukup: %1$@ memerlukan %2$@, tersedia %3$@.";

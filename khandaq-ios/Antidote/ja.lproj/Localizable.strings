@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "ファイルが大きすぎます。送れるファイルは%@までです。";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@は空のファイルのため、送信する内容がありません。";
+
 "air_file_their_limit_format" = "相手のKhandaqが受け取れるファイルは%@までです。";
 
 "air_file_no_space_format" = "空き容量が足りません：%1$@には%2$@が必要ですが、空きは%3$@です。";

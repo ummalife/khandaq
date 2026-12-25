@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "ፋይሉ በጣም ትልቅ ነው፦ ፋይል እስከ %@ ሊሆን ይችላል።";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ ባዶ ነው፦ የሚላክ ምንም የለም።";
+
 "air_file_their_limit_format" = "የእነሱ Khandaq እስከ %@ የሚደርሱ ፋይሎችን ይቀበላል።";
 
 "air_file_no_space_format" = "በቂ ቦታ የለም፦ %1$@ %2$@ ያስፈልገዋል፣ %3$@ ነፃ ነው።";

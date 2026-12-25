@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">ناشناس</string>
     <string name="group_file_send_failed">ارسال فایل گروهی ناموفق بود.</string>
     <string name="group_image_shrink_failed">آماده‌سازی تصویر برای ارسال ممکن نشد.</string>
-    <string name="chat_file_empty">نمی‌توان فایل خالی فرستاد.</string>
     <string name="chat_opening_file_failed">باز کردن فایل ممکن نشد.</string>
     <string name="chat_media_still_downloading">این فایل هنوز در حال دانلود است. لطفاً صبر کنید.</string>
     <string name="group_file_prepare_failed">آماده‌سازی فایل برای ارسال ممکن نشد.</string>

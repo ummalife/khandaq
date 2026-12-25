@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Faili ni kubwa mno: faili inaweza kuwa hadi %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ ni tupu: hakuna cha kutuma.";
+
 "air_file_their_limit_format" = "Khandaq yake hupokea faili za hadi %@.";
 
 "air_file_no_space_format" = "Hakuna nafasi ya kutosha: %1$@ inahitaji %2$@, %3$@ zimebaki wazi.";

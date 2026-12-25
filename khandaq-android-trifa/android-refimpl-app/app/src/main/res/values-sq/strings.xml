@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">I panjohur</string>
     <string name="group_file_send_failed">Dërgimi i skedarit në grup dështoi.</string>
     <string name="group_image_shrink_failed">Imazhi nuk mund të përgatitej për dërgim.</string>
-    <string name="chat_file_empty">Nuk mund të dërgohet një skedar bosh.</string>
     <string name="chat_opening_file_failed">Skedari nuk mund të hapej.</string>
     <string name="chat_media_still_downloading">Ky skedar ende po shkarkohet. Ju lutemi, prisni.</string>
     <string name="group_file_prepare_failed">Skedari nuk mund të përgatitej për dërgim.</string>

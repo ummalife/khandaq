@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">نامعلوم</string>
     <string name="group_file_send_failed">ګروپ ته فایل ونه لېږل شو.</string>
     <string name="group_image_shrink_failed">انځور د لېږلو لپاره چمتو نشو.</string>
-    <string name="chat_file_empty">تش فایل نشي لېږل کېدای.</string>
     <string name="chat_opening_file_failed">فایل پرانیستل نشو.</string>
     <string name="chat_media_still_downloading">دا فایل لا ډاونلوډ کېږي. مهرباني وکړئ انتظار وکړئ.</string>
     <string name="group_file_prepare_failed">فایل د لېږلو لپاره چمتو نشو.</string>

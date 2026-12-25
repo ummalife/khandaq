@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Nenas</string>
     <string name="group_file_send_failed">Şandina pelê komê bi ser neket.</string>
     <string name="group_image_shrink_failed">Wêne ji bo şandinê nehat amadekirin.</string>
-    <string name="chat_file_empty">Pelê vala nayê şandin.</string>
     <string name="chat_opening_file_failed">Pel venebû.</string>
     <string name="chat_media_still_downloading">Ev pel hîn tê daxistin. Ji kerema xwe li bendê bin.</string>
     <string name="group_file_prepare_failed">Pel ji bo şandinê nehat amadekirin.</string>

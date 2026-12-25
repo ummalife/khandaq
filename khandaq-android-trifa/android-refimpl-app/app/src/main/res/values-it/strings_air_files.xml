@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Velocità di riproduzione %1$s</string>
     <string name="air_file_not_sent_title">Il file non è stato inviato</string>
     <string name="air_file_too_large_format">%1$s (%2$s) è troppo grande: un file può arrivare a %3$s.</string>
+    <string name="air_file_empty_format">%1$s è vuoto: non c’è niente da inviare.</string>
     <string name="air_file_no_space_format">Spazio insufficiente: %1$s richiede %2$s, liberi %3$s.</string>
     <string name="air_file_their_limit_format">L’app Khandaq dell’altra persona accetta file fino a %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): aggiorna Khandaq per ricevere questo file.</string>

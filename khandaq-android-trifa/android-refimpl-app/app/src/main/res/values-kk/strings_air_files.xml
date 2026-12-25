@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Ойнату жылдамдығы %1$s</string>
     <string name="air_file_not_sent_title">Файлды жіберу мүмкін болмады</string>
     <string name="air_file_too_large_format">%1$s (%2$s) тым үлкен: файлдың ең үлкен өлшемі %3$s.</string>
+    <string name="air_file_empty_format">%1$s файлы бос: жіберетін ештеңе жоқ.</string>
     <string name="air_file_no_space_format">Орын жеткіліксіз: %1$s үшін %2$s керек, бос орын %3$s.</string>
     <string name="air_file_their_limit_format">Оның Khandaq қолданбасындағы файл шегі: %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): бұл файлды алу үшін Khandaq-ты жаңартыңыз.</string>

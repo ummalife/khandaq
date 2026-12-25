@@ -1245,6 +1245,8 @@
 "air_group_file_limit_format" = "В группу можно отправить файл до %@";
 "air_file_too_large_format" = "%1$@ (%2$@) слишком большой: можно отправить файл до %3$@.";
 "air_file_too_large_unnamed_format" = "Файл слишком большой: можно отправить файл до %@.";
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "Файл %@ пустой: отправлять нечего.";
 "air_file_their_limit_format" = "Их Khandaq принимает файлы до %@.";
 "air_file_no_space_format" = "Не хватает места: %1$@ нужно %2$@, свободно %3$@.";
 "air_file_keep_open" = "Не закрывайте Khandaq, пока файл не отправится";

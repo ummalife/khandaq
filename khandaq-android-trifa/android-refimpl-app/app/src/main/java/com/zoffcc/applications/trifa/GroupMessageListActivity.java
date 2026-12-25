@@ -5699,6 +5699,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             {
                 OutgoingFileLimit.tellOne(c, filename, ended.tooLargeBytes, true);
             }
+            else if (row_stands && ended.empty)
+            {
+                // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file, by its name, on the sheet; it said
+                // "Could not prepare file for sending.". The files after it in the same Send go.
+                OutgoingFileLimit.tellEmpty(c, filename, true);
+            }
             else if (row_stands && (copied.outcome == OutgoingFilePreparation.Outcome.FAILED))
             {
                 AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);

@@ -1172,7 +1172,10 @@ final class AirForwardSend
             copy.start();
         }
 
-        /** The files of a piece the chat takes; one over its limit is left out, and why is said for the chat. */
+        /**
+         * The files of a piece the chat takes; one over its limit is left out, and why is said for the chat. KHANDAQ
+         * (MED-14, docs/LARGE-FILES.md section 2): and an empty one, by its name: a file here has its size.
+         */
         private List<Uri> fitting(final Piece piece, final boolean group, final List<String> refusals)
         {
             final List<Uri> uris = new ArrayList<>();
@@ -1180,6 +1183,12 @@ final class AirForwardSend
             {
                 final File file = piece.files.get(index);
                 final long size = file.length();
+                if (file.isFile() && (size == 0L))
+                {
+                    final String format = app.getString(R.string.air_file_empty_format);
+                    addOnce(refusals, OutgoingFileLimit.emptyWords(format, piece.names.get(index)));
+                    continue;
+                }
                 if (OutgoingFileLimit.tooLarge(size, group))
                 {
                     addOnce(refusals, OutgoingFileLimit.refusal(app, piece.names.get(index), size, group));

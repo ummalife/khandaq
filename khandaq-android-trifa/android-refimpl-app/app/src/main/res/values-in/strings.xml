@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Tidak dikenal</string>
     <string name="group_file_send_failed">Gagal mengirim file grup.</string>
     <string name="group_image_shrink_failed">Gambar tidak dapat disiapkan untuk dikirim.</string>
-    <string name="chat_file_empty">Tidak dapat mengirim file kosong.</string>
     <string name="chat_opening_file_failed">Tidak dapat membuka file.</string>
     <string name="chat_media_still_downloading">File ini masih diunduh. Harap tunggu.</string>
     <string name="group_file_prepare_failed">File tidak dapat disiapkan untuk dikirim.</string>

@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Onbekend</string>
     <string name="group_file_send_failed">Het bestand kon niet naar de groep worden verstuurd.</string>
     <string name="group_image_shrink_failed">De afbeelding kon niet worden voorbereid om te versturen.</string>
-    <string name="chat_file_empty">Een leeg bestand kan niet worden verstuurd.</string>
     <string name="chat_opening_file_failed">Het bestand kon niet worden geopend.</string>
     <string name="chat_media_still_downloading">Dit bestand wordt nog gedownload. Even geduld.</string>
     <string name="group_file_prepare_failed">Het bestand kon niet worden voorbereid om te versturen.</string>

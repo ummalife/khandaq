@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "فائل بہت وڈی اے: فائل %@ تک ہو سکدی اے۔";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ خالی اے: گھلݨ لئی کجھ نہیں۔";
+
 "air_file_their_limit_format" = "اوہناں دا Khandaq %@ تک دیاں فائلاں لیندا اے۔";
 
 "air_file_no_space_format" = "تھاں کافی نہیں: %1$@ نوں %2$@ لوڑیندی اے، %3$@ خالی اے۔";

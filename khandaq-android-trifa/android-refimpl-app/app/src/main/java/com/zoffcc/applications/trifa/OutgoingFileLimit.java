@@ -84,10 +84,22 @@ final class OutgoingFileLimit
                        AirByteSize.text(context, sizeBytes), AirByteSize.text(context, shownBytes(capBytes(group))));
     }
 
-    /** KHANDAQ (MED-14, red check): no words of an empty file yet. */
+    /**
+     * KHANDAQ (MED-14, docs/LARGE-FILES.md sections 2 and 7): "notes.txt is empty: there is nothing to send." in
+     * {@code format}, as the desktop says it: the name isolated, as every name put into a sentence (NameRules.isolate),
+     * and never as too large.
+     */
     static String emptyWords(final String format, final String name)
     {
-        return "";
+        return String.format(Locale.ROOT, format, NameRules.isolate(name));
+    }
+
+    /** KHANDAQ (MED-14): a file of 0 bytes refused by the checks of its send, by its name, on the sheet; any thread. */
+    static void tellEmpty(final Context context, final String name, final boolean group)
+    {
+        final List<String> one = new ArrayList<>(1);
+        one.add(emptyWords(context.getString(R.string.air_file_empty_format), name));
+        tell(context, one, group);
     }
 
     /**

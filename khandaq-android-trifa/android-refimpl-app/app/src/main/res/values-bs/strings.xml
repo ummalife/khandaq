@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Nepoznato</string>
     <string name="group_file_send_failed">Slanje datoteke u grupu nije uspjelo.</string>
     <string name="group_image_shrink_failed">Sliku nije bilo moguće pripremiti za slanje.</string>
-    <string name="chat_file_empty">Prazna datoteka se ne može poslati.</string>
     <string name="chat_opening_file_failed">Datoteku nije bilo moguće otvoriti.</string>
     <string name="chat_media_still_downloading">Ova datoteka se još preuzima. Sačekajte.</string>
     <string name="group_file_prepare_failed">Datoteku nije bilo moguće pripremiti za slanje.</string>

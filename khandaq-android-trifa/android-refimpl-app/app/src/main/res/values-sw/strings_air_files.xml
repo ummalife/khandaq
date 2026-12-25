@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Kasi ya kucheza %1$s</string>
     <string name="air_file_not_sent_title">Imeshindwa kutuma faili</string>
     <string name="air_file_too_large_format">%1$s (%2$s) ni kubwa mno: faili inaweza kuwa hadi %3$s.</string>
+    <string name="air_file_empty_format">%1$s ni tupu: hakuna cha kutuma.</string>
     <string name="air_file_no_space_format">Hakuna nafasi ya kutosha: %1$s inahitaji %2$s, %3$s zimebaki wazi.</string>
     <string name="air_file_their_limit_format">Khandaq yake hupokea faili za hadi %1$s.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): sasisha Khandaq ili upate faili hii.</string>

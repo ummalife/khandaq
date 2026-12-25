@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Oxutma sürəti %1$s</string>
     <string name="air_file_not_sent_title">Faylı göndərmək alınmadı</string>
     <string name="air_file_too_large_format">%1$s (%2$s) çox böyükdür: fayl ən çox %3$s ola bilər.</string>
+    <string name="air_file_empty_format">%1$s boşdur: göndərməyə heç nə yoxdur.</string>
     <string name="air_file_no_space_format">Yer kifayət etmir: %1$s üçün %2$s lazımdır, boş yer: %3$s.</string>
     <string name="air_file_their_limit_format">Onun Khandaq-ı ən çox %1$s həcmində fayl qəbul edir.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): bu faylı almaq üçün Khandaq-ı yeniləyin.</string>

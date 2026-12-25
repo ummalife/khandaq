@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Asiyejulikana</string>
     <string name="group_file_send_failed">Imeshindwa kutuma faili kwenye kikundi.</string>
     <string name="group_image_shrink_failed">Imeshindwa kuandaa picha ya kutuma.</string>
-    <string name="chat_file_empty">Huwezi kutuma faili tupu.</string>
     <string name="chat_opening_file_failed">Imeshindwa kufungua faili.</string>
     <string name="chat_media_still_downloading">Faili hii bado inapakuliwa. Tafadhali subiri.</string>
     <string name="group_file_prepare_failed">Imeshindwa kuandaa faili ya kutuma.</string>

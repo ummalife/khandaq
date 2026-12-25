@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">اڻڄاتل</string>
     <string name="group_file_send_failed">گروپ ۾ فائل نه موڪلجي سگھي.</string>
     <string name="group_image_shrink_failed">تصوير موڪلڻ لاءِ تيار نه ٿي سگھي.</string>
-    <string name="chat_file_empty">خالي فائل موڪلي نٿي سگھجي.</string>
     <string name="chat_opening_file_failed">فائل کلي نه سگھي.</string>
     <string name="chat_media_still_downloading">هيءَ فائل اڃا ڊائونلوڊ ٿي رهي آهي. مهرباني ڪري انتظار ڪريو.</string>
     <string name="group_file_prepare_failed">فائل موڪلڻ لاءِ تيار نه ٿي سگھي.</string>

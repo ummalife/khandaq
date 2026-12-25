@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">ያልታወቀ</string>
     <string name="group_file_send_failed">የቡድን ፋይሉን መላክ አልተቻለም።</string>
     <string name="group_image_shrink_failed">ምስሉን ለመላክ ማዘጋጀት አልተቻለም።</string>
-    <string name="chat_file_empty">ባዶ ፋይል መላክ አይቻልም።</string>
     <string name="chat_opening_file_failed">ፋይሉን መክፈት አልተቻለም።</string>
     <string name="chat_media_still_downloading">ይህ ፋይል አሁንም በመውረድ ላይ ነው። እባክዎ ይጠብቁ።</string>
     <string name="group_file_prepare_failed">ፋይሉን ለመላክ ማዘጋጀት አልተቻለም።</string>

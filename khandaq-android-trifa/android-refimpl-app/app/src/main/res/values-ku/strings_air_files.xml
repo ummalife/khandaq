@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">Leza lêdanê %1$s</string>
     <string name="air_file_not_sent_title">Pel nehat şandin</string>
     <string name="air_file_too_large_format">%1$s (%2$s) pir mezin e: pelek dikare heta %3$s be.</string>
+    <string name="air_file_empty_format">%1$s vala ye: tiştek tune ku were şandin.</string>
     <string name="air_file_no_space_format">Cih têr nake: %1$s %2$s dixwaze, %3$s vala ye.</string>
     <string name="air_file_their_limit_format">Sepana Khandaq a wan pelan heta %1$s digire.</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): ji bo wergirtina vê pelê Khandaq rojane bikin.</string>

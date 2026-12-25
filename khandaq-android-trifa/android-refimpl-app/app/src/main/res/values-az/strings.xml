@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">Naməlum</string>
     <string name="group_file_send_failed">Faylı qrupa göndərmək alınmadı.</string>
     <string name="group_image_shrink_failed">Şəkli göndərməyə hazırlamaq alınmadı.</string>
-    <string name="chat_file_empty">Boş faylı göndərmək olmaz.</string>
     <string name="chat_opening_file_failed">Faylı açmaq alınmadı.</string>
     <string name="chat_media_still_downloading">Bu fayl hələ yüklənir. Zəhmət olmasa, gözləyin.</string>
     <string name="group_file_prepare_failed">Faylı göndərməyə hazırlamaq alınmadı.</string>

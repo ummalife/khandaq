@@ -263,7 +263,6 @@
     <string name="group_peer_unknown">अज्ञात</string>
     <string name="group_file_send_failed">ग्रुप में फ़ाइल नहीं भेजी जा सकी।</string>
     <string name="group_image_shrink_failed">इमेज भेजने के लिए तैयार नहीं हो सकी।</string>
-    <string name="chat_file_empty">ख़ाली फ़ाइल नहीं भेजी जा सकती।</string>
     <string name="chat_opening_file_failed">फ़ाइल नहीं खुल सकी।</string>
     <string name="chat_media_still_downloading">यह फ़ाइल अभी डाउनलोड हो रही है। कृपया इंतज़ार करें।</string>
     <string name="group_file_prepare_failed">फ़ाइल भेजने के लिए तैयार नहीं हो सकी।</string>

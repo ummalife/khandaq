@@ -46,6 +46,7 @@
     <string name="air_voice_speed_a11y">প্লেব্যাকের গতি %1$s</string>
     <string name="air_file_not_sent_title">ফাইল পাঠানো যায়নি</string>
     <string name="air_file_too_large_format">%1$s (%2$s) অনেক বড়: ফাইল সর্বোচ্চ %3$s হতে পারে।</string>
+    <string name="air_file_empty_format">%1$s খালি: পাঠানোর মতো কিছু নেই।</string>
     <string name="air_file_no_space_format">যথেষ্ট জায়গা নেই: %1$s-এর জন্য %2$s দরকার, খালি আছে %3$s।</string>
     <string name="air_file_their_limit_format">অপরজনের Khandaq %1$s পর্যন্ত ফাইল নেয়।</string>
     <string name="air_file_update_notice_format">%1$s (%2$s): এই ফাইলটি পেতে Khandaq আপডেট করুন।</string>

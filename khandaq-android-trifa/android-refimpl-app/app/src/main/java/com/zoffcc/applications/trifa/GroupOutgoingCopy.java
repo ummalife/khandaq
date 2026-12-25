@@ -91,16 +91,22 @@ final class GroupOutgoingCopy
         }
     }
 
-    /** How a copy ended, and the size of a picked file found over the cap while it was copied (-1 when not). */
+    /**
+     * How a copy ended, the size of a picked file found over the cap while it was copied (-1 when not), and KHANDAQ
+     * (MED-14, docs/LARGE-FILES.md section 2) whether the picked file was empty: its stream ended before its first
+     * byte, which is not a file that could not be read.
+     */
     static final class Ended
     {
         final OutgoingFilePreparation.Result result;
         final long tooLargeBytes;
+        final boolean empty;
 
-        Ended(final OutgoingFilePreparation.Result result, final long tooLargeBytes)
+        Ended(final OutgoingFilePreparation.Result result, final long tooLargeBytes, final boolean empty)
         {
             this.result = result;
             this.tooLargeBytes = tooLargeBytes;
+            this.empty = empty;
         }
     }
 
@@ -129,6 +135,7 @@ final class GroupOutgoingCopy
         OutgoingFilePreparation.Result result = new OutgoingFilePreparation.Result(OutgoingFilePreparation.Outcome.FAILED,
                                                                                    0L);
         long tooLarge = -1L;
+        boolean empty = false;
         try (CountingInput in = CountingInput.of(HelperFiletransfer.open_outgoing_copy_source(filepath, filename)))
         {
             if (in != null)
@@ -144,6 +151,7 @@ final class GroupOutgoingCopy
                 {
                     tooLarge = in.sizeToEnd(job);
                 }
+                empty = in.ended && (in.count == 0L);
                 // KHANDAQ (MED-25): not when cleaning changed the bytes read: their hash is read from the copy instead
                 // (LargeFileOffer.hashesFor).
                 if ((result.outcome == OutgoingFilePreparation.Outcome.DONE) && in.ended && (in.digest != null)
@@ -168,8 +176,9 @@ final class GroupOutgoingCopy
             HelperGeneric.del_g_opts(PREPARING_PREFIX + m.id);
             ACTIVE.end(m.id);
         }
-        Log.i(TAG, "copy:id=" + m.id + " " + result.outcome + " bytes=" + result.bytes + " over=" + tooLarge);
-        return new Ended(result, tooLarge);
+        Log.i(TAG, "copy:id=" + m.id + " " + result.outcome + " bytes=" + result.bytes + " over=" + tooLarge
+                   + " empty=" + empty);
+        return new Ended(result, tooLarge, empty);
     }
 
     /**

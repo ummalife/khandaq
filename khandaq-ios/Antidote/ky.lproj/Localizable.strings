@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Файл өтө чоң: файлдын эң чоң өлчөмү %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ файлы бош: жөнөтө турган эч нерсе жок.";
+
 "air_file_their_limit_format" = "Анын Khandaq’ы кабыл ала турган файлдын эң чоң өлчөмү: %@.";
 
 "air_file_no_space_format" = "Орун жетишсиз: %1$@ үчүн %2$@ керек, бош орун %3$@.";

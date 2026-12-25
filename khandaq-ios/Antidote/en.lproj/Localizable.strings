@@ -1248,6 +1248,8 @@
 "air_group_file_limit_format" = "A group takes files up to %@";
 "air_file_too_large_format" = "%1$@ (%2$@) is too large: a file can be up to %3$@.";
 "air_file_too_large_unnamed_format" = "The file is too large: a file can be up to %@.";
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ is empty: there is nothing to send.";
 "air_file_their_limit_format" = "Their Khandaq takes files up to %@.";
 "air_file_no_space_format" = "Not enough space: %1$@ needs %2$@, %3$@ free.";
 "air_file_keep_open" = "Keep Khandaq open until the file is sent";

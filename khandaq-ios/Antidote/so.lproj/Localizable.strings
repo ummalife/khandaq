@@ -2208,6 +2208,9 @@
 
 "air_file_too_large_unnamed_format" = "Faylku aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %@.";
 
+/* KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): why a file of 0 bytes was not sent, %@ its name. */
+"air_file_empty_format" = "%@ waa bannaan yahay: wax la diro ma jiro.";
+
 "air_file_their_limit_format" = "Khandaq-kiisa wuxuu qaadaa faylal ilaa %@.";
 
 "air_file_no_space_format" = "Meel ku filan ma jirto: %1$@ wuxuu u baahan yahay %2$@, %3$@ ayaa bannaan.";

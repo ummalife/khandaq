@@ -283,6 +283,15 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                             firstMs:(int64_t)firstMs;
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of a caption of ours to the group, one for each of
+ * `texts` in their order, waiting for the group (groupPendingSend), the first marked as the caption, row j dated
+ * `firstMs` + j ms, in one write transaction. The chat shows the last row when it is no older than what it shows.
+ */
+- (NSArray<OCTMessageAbstract *> *)addOwnGroupCaptionTexts:(NSArray<NSString *> *)texts
+                                                      chat:(OCTChat *)chat
+                                                   firstMs:(int64_t)firstMs;
+
+/**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited whole for the group, in the parts it
  * went as, in one write transaction: its row takes the words of the first, and each part after it is a row of its own,
  * dated k ms after it, with the end the text keeps under a timer. The first `messageIds.count` parts toxcore took,

@@ -40,11 +40,13 @@ final class GroupMediaBatch {
                     _ replyHeader: String?,
                     _ staged: @escaping (Staged) -> Void,
                     _ settled: @escaping () -> Void) -> Void
-        /// Writes the caption's rows now, held: their identifiers, or nil when they could not be written.
+        /// Writes the caption's rows now, held: their identifiers, or nil when they could not be written. KHANDAQ (task
+        /// 50, MSG-44, docs/LONG-TEXTS.md 7.1): the core dates them 1 + j ms after the row of the file of ours it was
+        /// handed last in the group.
         let holdCaption: (_ caption: String) -> [String]?
         /// Lets the held rows go.
         let releaseCaption: (_ identifiers: [String]) -> Void
-        /// Sends the caption now, as a caption of the file before it.
+        /// Sends the caption now, as a caption of the file before it, when its rows could not be written held.
         let sendCaption: (_ caption: String) -> Void
         let playSent: () -> Void
         /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): sends the caption as a text of ours with no file, whole
@@ -161,13 +163,20 @@ final class GroupMediaBatch {
             }
             return
         }
-        if settled.contains(last) {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): written as the caption of its file, which the core dates
+        // right after it, also when that file settled already: then let go at once.
+        if let identifiers = steps.holdCaption(caption), !identifiers.isEmpty {
+            if settled.contains(last) {
+                captionState = .done
+                steps.releaseCaption(identifiers)
+            }
+            else {
+                captionState = .held(identifiers)
+            }
+        }
+        else if settled.contains(last) {
             captionState = .done
             steps.sendCaption(caption)
-            return
-        }
-        if let identifiers = steps.holdCaption(caption), !identifiers.isEmpty {
-            captionState = .held(identifiers)
         }
         else {
             captionState = .waiting(caption)

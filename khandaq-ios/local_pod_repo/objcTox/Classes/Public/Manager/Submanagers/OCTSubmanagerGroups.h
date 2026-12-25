@@ -211,6 +211,14 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  */
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): told, on the main thread, the time in ms since 1970 of the last of
+ * the rows of ours just written into the log of the group that the app did not date: those of a caption, after its
+ * file (-addHeldGroupCaptionWithParts:toChat:). The app dates the next text or file of ours there at least 1 ms after
+ * it (GroupWholeSend.rowsWritten). nil: nobody is told.
+ */
+@property (nonatomic, copy, nullable) void (^groupOwnRowsWritten)(OCTChat *_Nonnull chat, int64_t lastMs);
+
 - (void)sendFileAtPath:(NSString *)filePath
                 toChat:(OCTChat *)chat
           moveToUploads:(BOOL)moveToUploads
@@ -268,7 +276,9 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * held: no flush of the group sends them until -releaseHeldGroupMessagesWithIdentifiers:inChat: lets them go, once
  * their file's offer went. The hold is kept in memory only: after a restart the rows go with the group's next flush.
  * `parts` are the texts of the caption in order, each within one group message. Returns the unique identifiers of the
- * rows written, in order; nil when none could be. Main queue.
+ * rows written, in order; nil when none could be. Main queue. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the
+ * rows, j from 0, are dated 1 + j ms after the row of the file of ours handed over last in the chat in this run, the
+ * caption's, which the app hands over right before; with none, from now; groupOwnRowsWritten is told the last of them.
  */
 - (nullable NSArray<NSString *> *)addHeldGroupCaptionWithParts:(NSArray<NSString *> *)parts toChat:(OCTChat *)chat;
 

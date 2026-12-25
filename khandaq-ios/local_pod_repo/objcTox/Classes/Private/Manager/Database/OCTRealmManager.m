@@ -2320,6 +2320,43 @@ static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
     return rows;
 }
 
+- (NSArray<OCTMessageAbstract *> *)addOwnGroupCaptionTexts:(NSArray<NSString *> *)texts
+                                                      chat:(OCTChat *)chat
+                                                   firstMs:(int64_t)firstMs
+{
+    NSParameterAssert(texts);
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:texts.count];
+    [texts enumerateObjectsUsingBlock:^(NSString *text, NSUInteger j, BOOL *stop) {
+        OCTMessageAbstract *row = OCTOwnGroupTextRow(text, OCTToxMessageTypeNormal, chat, NO, 0, firstMs + (int64_t)j);
+        row.isCaption = (j == 0);
+        [rows addObject:row];
+    }];
+    if (rows.count == 0) {
+        return rows;
+    }
+
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+
+        for (OCTMessageAbstract *row in rows) {
+            [self.realm addObject:row];
+        }
+        // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
+        OCTMessageAbstract *last = rows.lastObject;
+        if (! chat.isInvalidated && last.dateInterval >= chat.lastActivityDateInterval) {
+            chat.lastMessage = last;
+            chat.lastActivityDateInterval = last.dateInterval;
+        }
+
+        [self.realm commitWriteTransaction];
+    });
+
+    return rows;
+}
+
 - (NSArray<OCTMessageAbstract *> *)splitGroupPendingMessage:(OCTMessageAbstract *)message
                                                   intoParts:(NSArray<NSString *> *)parts
                                                  messageIds:(NSArray<NSNumber *> *)messageIds

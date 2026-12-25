@@ -9,8 +9,9 @@ import Foundation
 /// hand-over to objcTox (OCTSubmanagerGroups sendText): its messages of section 2, each in the parts 7.2 cuts, and the
 /// time t it was written, by which objcTox dates message m t + 16m ms and its part k k ms after it. t is the device's
 /// clock, but never before the floor the text before it left in the same group, 16 ms past each of its messages, so
-/// that the rows of two texts never stand among each other (GroupWholeSend.dated on Android). The floors are kept in
-/// memory, one a group, by its chat id in any case, or by its chat while it has none.
+/// that the rows of two texts never stand among each other (GroupWholeSend.dated on Android), nor a text among the rows
+/// of a caption, which objcTox dates 1 + j ms after its file. The floors are kept in memory, one a group, by its chat
+/// id in any case, or by its chat while it has none.
 enum GroupWholeSend {
     /// The ms from a message of a text of ours to the next in their rows.
     static let messageMs: Int64 = 16
@@ -77,8 +78,23 @@ enum GroupWholeSend {
         send(text, as: messages, to: chat, with: groups, taken: taken, refused: refused)
     }
 
-    /// KHANDAQ (task 50, MSG-44, red check): objcTox tells nothing of the rows of ours it dates itself yet.
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): rows of ours that this did not date were written into `chat`
+    /// up to `lastMs`, those of a caption after its file: the next text or file of ours there is dated at least 1 ms
+    /// after them.
+    static func rowsWritten(in chat: OCTChat, upTo lastMs: Int64) {
+        let key = floorKey(of: chat)
+        lock.lock()
+        defer { lock.unlock() }
+        floors[key] = max(floors[key] ?? lastMs + 1, lastMs + 1)
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the floors kept here are those of the rows of ours that
+    /// objcTox dates itself in `groups`, the groups submanager of the app (AutomationCoordinator): the rows of a
+    /// caption, after its file, move them on (rowsWritten).
     static func shareFloors(with groups: OCTSubmanagerGroups) {
+        groups.groupOwnRowsWritten = { chat, lastMs in
+            rowsWritten(in: chat, upTo: lastMs)
+        }
     }
 
     /// The group's chat id in lower case; while it has none, its chat's.

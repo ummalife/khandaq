@@ -532,6 +532,9 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     /// KHANDAQ (task 50, MSG-44): the cut of a text that waited whole (objcTox asks it as it sends the queue).
     var partsOfGroupText: ((String) -> [String])?
 
+    /// KHANDAQ (task 50, MSG-44): told the last of the rows of ours objcTox dated itself (the rows of a caption).
+    var groupOwnRowsWritten: ((OCTChat, Int64) -> Void)?
+
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: nil, successBlock: successBlock, failureBlock: failureBlock)
     }

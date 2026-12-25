@@ -285,6 +285,9 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 // KHANDAQ (wave 1, 30.11.2026): the unique identifiers of our waiting texts that no flush sends until they are let go:
 // the caption of several files, held for the offer of its file (-addHeldGroupCaptionWithParts:toChat:). In memory only.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *heldGroupMessageIds;
+// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the time in ms of the row of the file of ours handed over last in
+// each group, by the unique identifier of its chat: the caption held after it is dated after it. In memory only.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *ownGroupFileMs;
 // KHANDAQ (0.2.57): the chat ids (lowercase) of the groups joined here whose save waits for their first member
 // (-markGroupJoinedForFirstSaveWithChatIdHex:).
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupsAwaitingFirstSave;
@@ -362,6 +365,12 @@ static NSUInteger OCTGroupPartBytes(NSString *part)
     return [part lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
 }
 
+/// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the date of a row in whole ms, as the rows of a text of ours are dated.
+static int64_t OCTGroupRowMs(NSTimeInterval dateInterval)
+{
+    return (int64_t)llround(dateInterval * 1000.0);
+}
+
 /// Whether `parts` are `text` put together, each one message of the group at most, 16 at the most: the parts of the
 /// app's cut (partsOfGroupText) a text that waited whole goes as.
 static BOOL OCTGroupPartsMakeText(NSArray<NSString *> *_Nullable parts, NSString *text)
@@ -416,6 +425,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
 @synthesize groupPhotoClean = _groupPhotoClean;
 @synthesize partsOfGroupText = _partsOfGroupText;
+@synthesize groupOwnRowsWritten = _groupOwnRowsWritten;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -451,6 +461,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     _pendingGroupLeaveDrains = [NSCountedSet set];
     _groupFileSendsInFlight = [NSMutableSet set];
     _heldGroupMessageIds = [NSMutableSet set];
+    _ownGroupFileMs = [NSMutableDictionary dictionary];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
@@ -2512,6 +2523,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                      groupTransferProgress:0.0f];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer it keeps its end; it goes after each BEGIN.
     [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:NO];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the caption held right after it is dated after its row.
+    if (chat.uniqueIdentifier.length > 0) {
+        @synchronized (self.ownGroupFileMs) {
+            self.ownGroupFileMs[chat.uniqueIdentifier] = @(OCTGroupRowMs(message.dateInterval));
+        }
+    }
 
     // KHANDAQ (28.11.2026): a file sent as a reply keeps the reply on its row, before its first packet goes: each
     // offer of it tells the group the reply (0x45, offerSentBlock), a file that waits for the group too.
@@ -2706,22 +2723,35 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSMutableArray<NSString *> *identifiers = [NSMutableArray arrayWithCapacity:parts.count];
 
-    for (NSString *part in parts) {
-        OCTMessageAbstract *row = [realmManager addGroupPendingMessageWithText:part
-                                                                          type:OCTToxMessageTypeNormal
-                                                                          chat:chat];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of a caption, j from 0, are dated 1 + j ms after the
+    // row of its file, as Android dates them (captionFirstTimestamp), however long after it they are written; the
+    // first marked as the caption, in one write.
+    NSNumber *fileMs = nil;
+    if (chat.uniqueIdentifier.length > 0) {
+        @synchronized (self.ownGroupFileMs) {
+            fileMs = self.ownGroupFileMs[chat.uniqueIdentifier];
+        }
+    }
+    const int64_t firstMs = fileMs != nil ? fileMs.longLongValue + 1
+                                          : OCTGroupRowMs([[NSDate date] timeIntervalSince1970]);
+    NSArray<OCTMessageAbstract *> *rows = [realmManager addOwnGroupCaptionTexts:parts chat:chat firstMs:firstMs];
+
+    for (OCTMessageAbstract *row in rows) {
         if (row.uniqueIdentifier.length == 0) {
             break;
         }
         [self autoDeleteOwnGroupMessage:row inChat:chat sendEnd:NO];
-        // Held as it is written: a flush that comes before the next line still leaves it.
+        // Held as it is written: no flush runs on this queue before it is.
         @synchronized (self.heldGroupMessageIds) {
             [self.heldGroupMessageIds addObject:row.uniqueIdentifier];
         }
-        if (identifiers.count == 0) {
-            [realmManager markMessageAsCaption:row];
-        }
         [identifiers addObject:row.uniqueIdentifier];
+    }
+
+    // The next text or file of ours goes after them.
+    void (^written)(OCTChat *, int64_t) = self.groupOwnRowsWritten;
+    if (identifiers.count > 0 && written) {
+        written(chat, firstMs + (int64_t)rows.count - 1);
     }
 
     return identifiers.count > 0 ? identifiers : nil;

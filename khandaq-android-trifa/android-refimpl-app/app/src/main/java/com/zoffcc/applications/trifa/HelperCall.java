@@ -219,10 +219,16 @@ public final class HelperCall
         }
     }
 
-    /** Whether the call under way came in. */
+    /**
+     * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): whether the call under way came in, theirs; false for ours and
+     * between calls (callBegins, callEnds).
+     */
     static boolean callCameIn()
     {
-        return false;
+        synchronized (CALL_ENTRY_LOCK)
+        {
+            return (callEntryPubkey != null) && callEntryIncoming;
+        }
     }
 
     /**

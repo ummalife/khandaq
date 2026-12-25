@@ -98,8 +98,12 @@ public class CallAudioService extends Service
         try
         {
             // update the notification text
-            views.setTextViewText(R.id.status_bar_artist_name, "" + Callstate.friend_alias_name); // bold
-            bigViews.setTextViewText(R.id.status_bar_artist_name, "" + Callstate.friend_alias_name); // bold
+            // KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): public on the device's lock screen, so for a call that
+            // came in it names nobody where the call's notification names nobody: the app's name for the caller's.
+            final String person = (HelperCall.callCameIn() && SpaceCalls.notificationHidesCaller(this))
+                                  ? getString(R.string.notification_app_title) : "" + Callstate.friend_alias_name;
+            views.setTextViewText(R.id.status_bar_artist_name, person); // bold
+            bigViews.setTextViewText(R.id.status_bar_artist_name, person); // bold
             noti_and_builder.n = noti_and_builder.b.build();
             nm3.notify(ONGOING_CALL_AUDIO_NOTIFICATION_ID, noti_and_builder.n);
         }

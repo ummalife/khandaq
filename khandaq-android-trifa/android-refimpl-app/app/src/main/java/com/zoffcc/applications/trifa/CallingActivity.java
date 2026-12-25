@@ -247,6 +247,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     private AirLinkMarkView call_link_mark = null;
     private TextView call_link_text = null;
     private TextView call_decline_label = null;
+    /**
+     * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): the screen keeps who calls to itself now: "Incoming call" without
+     * the name or the photo (show_person).
+     */
+    private boolean person_hidden = false;
     private boolean call_state_is_timer = false;
     /** KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): the state line says "Connected" as the call is up. */
     private CallStateSpeech call_state_speech = null;
@@ -461,7 +466,15 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             KeyguardManager keyguardManager = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
             if (keyguardManager != null)
             {
-                keyguardManager.requestDismissKeyguard(this, null);
+                // KHANDAQ (SEC-05): once the phone's lock has gone from over the screen, it may name who calls.
+                keyguardManager.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback()
+                {
+                    @Override
+                    public void onDismissSucceeded()
+                    {
+                        show_person();
+                    }
+                });
             }
         }
         else
@@ -1426,29 +1439,14 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         initViewParams();
         HelperGeneric.logI(TAG, "start:0003");
 
-        // KHANDAQ: never show the pubkey sentinel "-1" as the caller name (it leaks into the name field
-        // when the friend isn't resolved yet — the reported "-1" at the top). Fall back to a localized title.
-        top_text_line_str1 = (SpaceCalls.hidesCaller(this) || "-1".equals(Callstate.friend_alias_name)
-                              || Callstate.friend_alias_name == null
-                              || Callstate.friend_alias_name.trim().isEmpty())
-                             ? getString(R.string.notification_incoming_call_title)
-                             : Callstate.friend_alias_name;
         top_text_line_str2 = "";
         top_text_line_str3 = "";
         top_text_line_str4 = "";
-        update_top_text_line();
 
         // KHANDAQ (redesign, stage 3b): the head, as on iOS (CallBaseController): the person in the display
         // size, then the state of the call and the link (show_call_link above).
-        call_name.setText(call_person_name());
         ViewCompat.setAccessibilityHeading(call_name, true);
-        if (call_stage != null)
-        {
-            // KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): no name and no avatar in the second space at No sender
-            // name.
-            final boolean hidden = SpaceCalls.hidesCaller(this);
-            call_stage.setPerson(hidden ? "" : call_person_name(), hidden ? null : Callstate.friend_pubkey);
-        }
+        show_person();
         show_call_state();
 
         // Answer, With video, Decline and End are clicks, so TalkBack's double tap works them too; the old
@@ -1504,12 +1502,43 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         bars.setAppearanceLightNavigationBars(false);
     }
 
+    /**
+     * KHANDAQ (task 18; SEC-05; docs/DESIGN-spaces.md 9.4): the person of the call as the screen may show them now:
+     * their name and photo, or "Incoming call" without either where the level keeps who calls to itself
+     * (SpaceCalls.screenHidesCaller): in the second space at No sender name; in the main space at No sender name and
+     * at Off while the screen stands over a lock, the phone's or the app's. Again as the screen comes back, as its
+     * window has the focus again and as the phone's lock goes: the person shows once the lock has gone from over the
+     * screen, and goes as one comes over it.
+     */
+    private void show_person()
+    {
+        if (call_name == null)
+        {
+            return;
+        }
+        person_hidden = SpaceCalls.screenHidesCaller(this, SpaceCalls.overLock(this));
+        // KHANDAQ: never show the pubkey sentinel "-1" as the caller name (it comes into the name field
+        // when the friend isn't resolved yet: the reported "-1" at the top). Fall back to a localized title.
+        top_text_line_str1 = (person_hidden || "-1".equals(Callstate.friend_alias_name)
+                              || Callstate.friend_alias_name == null
+                              || Callstate.friend_alias_name.trim().isEmpty())
+                             ? getString(R.string.notification_incoming_call_title)
+                             : Callstate.friend_alias_name;
+        update_top_text_line();
+        call_name.setText(call_person_name());
+        if (call_stage != null)
+        {
+            call_stage.setPerson(person_hidden ? "" : call_person_name(),
+                                 person_hidden ? null : Callstate.friend_pubkey);
+        }
+    }
+
     /** The person of the call: the name the app shows for them, else the start of their key. */
     private String call_person_name()
     {
-        if (SpaceCalls.hidesCaller(this))
+        if (person_hidden)
         {
-            // KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): the second space at No sender name.
+            // KHANDAQ (task 18; SEC-05; docs/DESIGN-spaces.md 9.4): who calls kept to the call (show_person).
             return getString(R.string.notification_incoming_call_title);
         }
         final String key = Callstate.friend_pubkey;
@@ -2362,6 +2391,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (hasFocus)
         {
             hideSystemUI();
+            // KHANDAQ (SEC-05): the focus is back, as after the phone's lock asked for its PIN over the screen.
+            show_person();
         }
     }
 
@@ -2608,6 +2639,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         HelperGeneric.logI(TAG, "onResume:01");
 
         super.onResume();
+        // KHANDAQ (SEC-05): a lock may have come or gone while the screen was away.
+        show_person();
 
         // KHANDAQ (redesign, stage 3b): the call is over and the dialog says why; coming back to it must
         // not start the audio, the sensors, the timer or the call's network mode again.

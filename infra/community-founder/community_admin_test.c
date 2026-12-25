@@ -11,7 +11,10 @@
  *             which the ambiguous-prefix check needs
  *   admin2    pairs with the same code and answers the bot's questions of member proof about its own
  *             key in the group, which the bot then makes a moderator; the target of the admin's
- *             /unmod, /mute and /unmute of an admin's key, whose replies go to the admin alone
+ *             /unmod, /mute and /unmute of an admin's key, whose replies go to the admin alone, and of
+ *             /ban and /purge of an admin's key, which are refused
+ * Then the admin bans the member, purges it, and unbans it (docs/GROUP-MODERATION.md rule 55), and the
+ * entries are checked as the nodes get them from the founder.
  * With --founder-log, it also confirms from the founder's log that a refused request was really
  * received and dropped, and that a kicked muted member was re-muted on return.
  *
@@ -67,6 +70,15 @@
 #define SECOND_ADMIN "admin2-test"
 #define AGAIN_LINE   "a moderator again at its next join"
 #define MESH_NODES   6
+#define MAX_SEEN     64
+
+/* An entry of moderation that a node got from the founder (docs/GROUP-MODERATION.md section 4). */
+typedef struct {
+    uint8_t kind;
+    uint8_t key[KEY_SIZE];
+    bool change;   /* the packet had bit 0 */
+    bool to_group; /* it came to the whole group, not to the node alone */
+} Seen;
 
 typedef struct {
     char label[16];
@@ -93,6 +105,8 @@ typedef struct {
     uint32_t result_nonce;
     uint8_t result;
     unsigned by_result[MOD_RESULT_TOO_MANY + 1];
+    Seen seen[MAX_SEEN];  /* the entries from the founder, in order */
+    unsigned seen_count;
 } Node;
 
 static Node g_nodes[MAX_NODES];
@@ -288,6 +302,39 @@ static void on_group_private_message(Tox *tox, uint32_t gn, uint32_t peer_id, To
     }
 }
 
+/* The entries of a 02 6F from the founder, as they read. */
+static void seen_entries(Node *node, uint32_t gn, uint32_t peer_id, const uint8_t *data, size_t length,
+                         bool to_group)
+{
+    Mod_Entries_Read read;
+    if (gn != node->group || !node_is_founder(node, gn, peer_id) ||
+        mod_read_entries(data, length, &read) != MOD_READ_OK) {
+        return;
+    }
+    for (size_t i = 0; i < read.count && node->seen_count < MAX_SEEN; i++) {
+        if (read.passed[i] != MOD_READ_OK) {
+            continue;
+        }
+        Seen *s = &node->seen[node->seen_count++];
+        s->kind = mod_entry_kind(&read.entries[i]);
+        memcpy(s->key, mod_entry_key(&read.entries[i]), KEY_SIZE);
+        s->change = read.change;
+        s->to_group = to_group;
+    }
+}
+
+static void on_group_custom_packet(Tox *tox, uint32_t gn, uint32_t peer_id, const uint8_t *data, size_t length,
+                                   void *ud)
+{
+    seen_entries(ud, gn, peer_id, data, length, true);
+}
+
+static void on_group_custom_private_packet(Tox *tox, uint32_t gn, uint32_t peer_id, const uint8_t *data,
+                                           size_t length, void *ud)
+{
+    seen_entries(ud, gn, peer_id, data, length, false);
+}
+
 /* Packet 162 from the bot only. Its word and its answers to the roles asked (docs/GROUP-MODERATION.md section
  * 10.2) are counted, the last answer kept. A node that proves answers the bot's questions of member proof as
  * section 5 of docs/DESIGN-group-member-proof.md says a client does: yes when the subject is that of its own key
@@ -405,6 +452,8 @@ static Node *node_new(const char *label, const uint8_t *savedata, size_t savedat
     tox_callback_friend_message(node->tox, on_friend_message);
     tox_callback_group_message(node->tox, on_group_message);
     tox_callback_group_private_message(node->tox, on_group_private_message);
+    tox_callback_group_custom_packet(node->tox, on_group_custom_packet);
+    tox_callback_group_custom_private_packet(node->tox, on_group_custom_private_packet);
     tox_callback_friend_lossless_packet(node->tox, on_friend_lossless_packet);
     if (bootstrap_from_file(node->tox, g_nodes_path) <= 0) {
         say("no usable bootstrap node in %s", g_nodes_path);
@@ -654,6 +703,29 @@ typedef struct {
     unsigned before;
 } Group_Text_Wait;
 
+/* An entry of kind about key, got from the founder after the first `from`: to the group as a change, or to
+ * the node alone with no flag (rules 23 and 28). */
+typedef struct {
+    const Node *node;
+    unsigned from;
+    uint8_t kind;
+    const uint8_t *key;
+    bool to_group;
+} Seen_Wait;
+
+static bool p_seen(void *ctx)
+{
+    const Seen_Wait *w = ctx;
+    for (unsigned i = w->from; i < w->node->seen_count; i++) {
+        const Seen *s = &w->node->seen[i];
+        if (s->kind == w->kind && memcmp(s->key, w->key, KEY_SIZE) == 0 && s->to_group == w->to_group &&
+            s->change == w->to_group) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool p_group_text(void *ctx)
 {
     const Group_Text_Wait *w = ctx;
@@ -804,6 +876,186 @@ static void cleanup(void)
         }
     }
     g_node_count = 0;
+}
+
+/* ---- /ban, /unban, /purge and /bans (docs/GROUP-MODERATION.md rule 55) ------------------------ */
+
+/* Today in UTC, as /bans gives a day. */
+static void utc_today(char out[16])
+{
+    const time_t now = time(NULL);
+    struct tm tm;
+    if (!gmtime_r(&now, &tm) || strftime(out, 16, "%Y-%m-%d", &tm) == 0) {
+        out[0] = '\0';
+    }
+}
+
+/* Another node than except, online by its own view, or the founder, whose group key starts with the hex digit d. */
+static bool online_key_with_digit(int d, const Node *except, const uint8_t bot_key[KEY_SIZE])
+{
+    if (bot_key[0] >> 4 == d) {
+        return true;
+    }
+    for (size_t i = 0; i < g_node_count; i++) {
+        uint8_t key[KEY_SIZE];
+        if (&g_nodes[i] != except && group_state(&g_nodes[i]) == 1 && node_group_key(&g_nodes[i], key) &&
+            key[0] >> 4 == d) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A prefix of a key online and of a key banned names none. The member is banned now: its first digit, when a key
+ * online has it too; else a filler's whose first digit a key online has, the filler banned for it and unbanned
+ * after. One of the two holds, as two of the members' keys share a first digit (run_full). */
+static void run_ambiguous_ban(Node *admin, Node *member, const uint8_t member_key[KEY_SIZE],
+                              const uint8_t bot_key[KEY_SIZE])
+{
+    char buf[128];
+    char want[160];
+    int digit = member_key[0] >> 4;
+    Node *filler = NULL;
+    if (!online_key_with_digit(digit, member, bot_key)) {
+        digit = -1;
+        for (size_t i = 0; i < g_node_count && !filler; i++) {
+            uint8_t key[KEY_SIZE];
+            Node *n = &g_nodes[i];
+            if (strncmp(n->label, "filler-", 7) == 0 && group_state(n) == 1 && node_group_key(n, key) &&
+                online_key_with_digit(key[0] >> 4, n, bot_key)) {
+                filler = n;
+                digit = key[0] >> 4;
+            }
+        }
+    }
+    if (digit < 0) {
+        check(false, "a key online shares a first digit with a key that can be banned");
+        return;
+    }
+    char tag[KEY_TAG_LEN + 1];
+    if (filler) {
+        uint8_t key[KEY_SIZE];
+        node_group_key(filler, key);
+        key_tag(key, tag);
+        snprintf(buf, sizeof buf, "/ban %s", tag);
+        snprintf(want, sizeof want, "%s is banned and removed from the group", tag);
+        expect_reply(admin, buf, want, "/ban of a filler that shares a first digit with a key online");
+        check(wait_for(p_kicked, filler, EFFECT_MS), "the filler banned is out of the group");
+    }
+    snprintf(buf, sizeof buf, "/purge %c", "0123456789ABCDEF"[digit]);
+    expect_reply(admin, buf, " keys; give more digits", "a prefix of a key online and of a key banned names none");
+    if (filler) {
+        snprintf(buf, sizeof buf, "/unban %s", tag);
+        snprintf(want, sizeof want, "%s is unbanned: they can join again", tag);
+        expect_reply(admin, buf, want, "/unban of the filler by its tag");
+    }
+}
+
+static void run_bans(Node *admin, Node *member, const uint8_t member_key[KEY_SIZE], const uint8_t bot_key[KEY_SIZE],
+                     Node *second)
+{
+    char member_tag[KEY_TAG_LEN + 1];
+    char member_hex[KEY_HEX_LEN + 1];
+    char bot_tag[KEY_TAG_LEN + 1];
+    key_tag(member_key, member_tag);
+    bin_to_hex(member_key, KEY_SIZE, member_hex);
+    key_tag(bot_key, bot_tag);
+    char buf[160];
+    char want[256];
+
+    expect_reply(admin, "/bans", "nobody is banned here", "/bans says that nobody is banned");
+    expect_reply(admin, "/ban", "usage: /ban <key prefix from /peers or /bans, or a whole key>",
+                 "/ban without a key shows the usage");
+    snprintf(buf, sizeof buf, "/ban %s", bot_tag);
+    snprintf(want, sizeof want, "%s is the bot itself", bot_tag);
+    expect_reply(admin, buf, want, "/ban of the bot is refused");
+
+    /* The key of an admin on admins.txt: /ban and /purge are refused, by the admin's tag and name. */
+    uint8_t second_key[KEY_SIZE];
+    uint8_t second_pk[TOX_PUBLIC_KEY_SIZE];
+    if (second && node_group_key(second, second_key)) {
+        char key_text[KEY_TAG_LEN + 1];
+        char pk_tag[KEY_TAG_LEN + 1];
+        tox_self_get_public_key(second->tox, second_pk);
+        key_tag(second_key, key_text);
+        key_tag(second_pk, pk_tag);
+        snprintf(want, sizeof want, "not done: %s is the group key of admin %s (%s); take them off admins.txt first",
+                 key_text, pk_tag, SECOND_ADMIN);
+        snprintf(buf, sizeof buf, "/ban %s", key_text);
+        expect_reply(admin, buf, want, "/ban of an admin's key is refused, by the admin's tag and name");
+        snprintf(buf, sizeof buf, "/purge %s", key_text);
+        expect_reply(admin, buf, want, "/purge of an admin's key is refused");
+        check(group_state(second) == 1, "the admin's key stays in the group");
+        if (g_founder_log) {
+            check(founder_log_count(SECOND_ADMIN) == 0, "the founder's log never names the admin");
+        }
+    } else {
+        check(false, "a second admin's key for /ban of an admin's key");
+    }
+
+    /* A ban of the member online: the entry goes to the group, and the member is removed. */
+    char day_before[16];
+    utc_today(day_before);
+    Seen_Wait seen = {admin, admin->seen_count, MOD_BAN, member_key, true};
+    snprintf(buf, sizeof buf, "/ban %s", member_tag);
+    snprintf(want, sizeof want, "%s is banned and removed from the group", member_tag);
+    expect_reply(admin, buf, want, "/ban bans the member online and removes them");
+    check(wait_for(p_seen, &seen, EFFECT_MS), "the admin gets the ban, sent to the group as a change");
+    check(wait_for(p_kicked, member, EFFECT_MS), "the member banned is out of the group");
+    char line[2 + KEY_HEX_LEN + 1];
+    snprintf(line, sizeof line, "01%s", member_hex);
+    check(data_file_contains("moderation.txt", line), "moderation.txt holds the ban");
+
+    /* /bans lists it by its tag and its day in UTC. */
+    const char *reply = command(admin, "/bans");
+    char day_after[16];
+    utc_today(day_after);
+    char want_before[96];
+    char want_after[96];
+    snprintf(want_before, sizeof want_before, "1 key banned here, the newest first:\n%s %s", member_tag, day_before);
+    snprintf(want_after, sizeof want_after, "1 key banned here, the newest first:\n%s %s", member_tag, day_after);
+    const bool listed = reply && (strcmp(reply, want_before) == 0 || strcmp(reply, want_after) == 0);
+    check(listed, "/bans lists the ban by its tag and its day");
+    if (!listed) {
+        say("      reply: %s", reply ? reply : "(none)");
+    }
+
+    /* By the tag that /bans shows: a ban again is banned already, and a purge after the ban finds the key. */
+    snprintf(want, sizeof want, "%s is already banned", member_tag);
+    expect_reply(admin, buf, want, "/ban by the tag of a key banned says it is banned already");
+    seen.from = admin->seen_count;
+    seen.kind = MOD_PURGE;
+    snprintf(buf, sizeof buf, "/purge %s", member_tag);
+    snprintf(want, sizeof want, "%s: their messages up to now are deleted", member_tag);
+    expect_reply(admin, buf, want, "/purge after the ban finds the key banned");
+    check(wait_for(p_seen, &seen, EFFECT_MS), "the admin gets the purge, sent to the group as a change");
+
+    run_ambiguous_ban(admin, member, member_key, bot_key);
+
+    /* The member banned comes back: the founder sends it its ban alone, and removes it at its join (rule 28). */
+    Seen_Wait own = {member, member->seen_count, MOD_BAN, member_key, false};
+    Tox_Err_Group_Reconnect rerr;
+    tox_group_reconnect(member->tox, member->group, &rerr);
+    check(rerr == TOX_ERR_GROUP_RECONNECT_OK && wait_for(p_seen, &own, 180000),
+          "the member banned that comes back gets its ban, to it alone");
+    check(wait_for(p_kicked, member, EFFECT_MS), "and the founder removes it at its join");
+
+    /* /unban by the tag: the member comes back and stays. */
+    seen.from = admin->seen_count;
+    seen.kind = MOD_UNBAN;
+    snprintf(buf, sizeof buf, "/unban %s", member_tag);
+    snprintf(want, sizeof want, "%s is unbanned: they can join again", member_tag);
+    expect_reply(admin, buf, want, "/unban by the tag that /bans shows lifts the ban");
+    check(wait_for(p_seen, &seen, EFFECT_MS), "the admin gets the unban, sent to the group as a change");
+    snprintf(buf, sizeof buf, "/unban %s", member_hex);
+    snprintf(want, sizeof want, "%s is not banned", member_tag);
+    expect_reply(admin, buf, want, "/unban by a whole key of a key not banned says so");
+    expect_reply(admin, "/bans", "nobody is banned here", "/bans after the unban");
+    tox_group_reconnect(member->tox, member->group, &rerr);
+    check(rerr == TOX_ERR_GROUP_RECONNECT_OK && wait_for(p_connected, member, 180000),
+          "the member unbanned comes back");
+    spin(8000); /* past the 3 s of a removal at a join */
+    check(group_state(member) == 1, "and stays: the founder does not remove a key unbanned");
 }
 
 /* ---- the full test ---------------------------------------------------------------------------- */
@@ -1399,6 +1651,7 @@ static int run_full(void)
 
     Node *second = run_admin_key(admin);
     run_role_asks(admin, member_key, bot_key, second);
+    run_bans(admin, member, member_key, bot_key, second);
 
     /* Leave the group as the restart check expects it. */
     expect_reply(admin, "/limit 260", "peer limit set to 260", "/limit 260 for the restart check");

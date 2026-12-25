@@ -217,6 +217,12 @@ sees; a role theirs already, another group, the role observer, the founder's own
 in the group get their answers; past 10 in a minute the eleventh is too many; and Make member of the
 second admin's key is done, logged with tags only, and the key is a moderator again when it next
 joins.
+Then the first admin bans the member online by its tag: the entry reaches the group, the member is
+removed, and `/bans` lists it by its tag and day. A ban again by the tag is banned already, and a
+purge by the same tag finds the key banned; a prefix of a key online and of the key banned asks for
+more digits; `/ban` and `/purge` of the second admin's key are refused, by its tag and name. The
+member that comes back gets its ban alone and is removed at its join; after `/unban` by the tag it
+comes back and stays.
 `--make-identity FILE` and `--preauth FILE` check
 a key added to `admins.txt` by hand. `--restart-mute` mutes a member, prints "restart the founder
 now" and checks that the member is still muted after the restart, for the founder, for the members

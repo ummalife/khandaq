@@ -289,10 +289,19 @@ their order, one right after the other with no map, before any other text of our
 every other text of ours to that group waits behind them, the notice of a large file excepted, which goes right after
 its file's BEGIN (docs/LARGE-FILES.md section 3). A receiver whose map still waits takes them as its parts (7.4); one
 whose map ended shows them as messages of their own, and the history puts them together (7.5).
+Every text of ours that waits for the group holds the texts of ours sent after it back the same way: one sent while
+it waits, a caption with its file too, waits behind it and goes after it from the queue, in the order they were sent,
+the notice of a large file again excepted. A caption that waits for its file's offer holds no text back, nor does a
+text that toxcore refused.
 When toxcore refuses a part, the text stops there as before: the parts that went stay in the log as messages of their
 own, and the field takes the words from that part on. A text that waited is the exception, having no field: its
 whole stops at that part and stays a whole, and that part and those after it wait as its rest, rows in their
 order, so none of its words is lost.
+What toxcore refused as the queue sent it, a text or the rest of a whole from the part refused on, waits with its
+clock: the queue goes past it to the texts after it, and no text waits behind it. A client may keep that in memory
+alone, its passes then going past it without trying it, or keep nothing and try it at each pass, going past it when
+it is refused again. After a restart the first pass of the queue tries it once more, a refusal again stopping a whole
+at that same part; until then it holds texts back as any text that waits.
 
 In the author's log the rows of a text are dated by when it was written, `t`: its message `m`, from 0, at `t + 16m`
 ms and the part `k` of that message, from 0, at `t + 16m + k`, 16 being the most parts a map names; and `t` is at

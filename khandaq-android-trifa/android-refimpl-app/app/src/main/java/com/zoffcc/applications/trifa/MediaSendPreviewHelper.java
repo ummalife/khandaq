@@ -789,15 +789,16 @@ public final class MediaSendPreviewHelper
 
     /**
      * The parts of a caption with its file, cut and dated as sendGroupCaption says, one message of the group each.
-     * While the rest of a whole of ours waits for the group (docs/LONG-TEXTS.md 7.1, GroupWholeSend.restWaits), all
-     * its parts wait behind it, as they wait while the group takes no text.
+     * While a text of ours waits for the group that a pass of the queue would send (docs/LONG-TEXTS.md 7.1,
+     * GroupWholeSend.queueWaits), the rest of a whole of ours among them, all its parts wait behind it, as they wait
+     * while the group takes no text.
      */
     private static void sendCaptionParts(final String groupId, final long group_num, final String trimmed,
                                          final List<int[]> parts, final long first_sent_timestamp)
     {
         try
         {
-            if (GroupWholeSend.restWaits(groupId))
+            if (GroupWholeSend.queueWaits(groupId))
             {
                 GroupWholeSend.waits(groupId, trimmed.substring(parts.get(0)[0], parts.get(0)[1]), true);
                 for (int j = 0; j < parts.size(); j++)

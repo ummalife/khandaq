@@ -29,7 +29,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * waits whole and is cut as it goes (waiting, partsOf). A whole whose map went is written as one (GroupWholeBook): the
  * row of its first part and, by it, those of its other parts. When a part after its first waits for the group, the
  * parts from it on wait, each a row of its own, bound to the whole: its rest, which goes before any other text of ours
- * to the group (restWaits, sendRest). The rows of a text are dated as 7.1 says (dated).
+ * to the group (restWaits, sendRest). A text sent now waits behind every text of ours that waits for the group and
+ * that a pass of the queue would send (queueWaits), so the members get our texts in the order they were sent. What
+ * toxcore refused waits on with its clock and holds no text back (GroupRefusedRows). The rows of a text are dated as
+ * 7.1 says (dated).
  *
  * <p>The lane of a group. Between the map and the last part no other text of ours goes to the group (7.1): every text
  * of ours to a group goes in the lane of its group, held for all the parts of one message. Three senders take it: the
@@ -66,8 +69,8 @@ final class GroupWholeSend
         byte[] map(String groupId, List<String> parts);
 
         /**
-         * A text of ours that waits behind the rest of a whole of ours (restWaits), its first part words: it wakes the
-         * members away now when wakes says so, as a text that waits for the group does.
+         * A text of ours that waits behind a text of ours that waits (queueWaits, restWaits), its first part words: it
+         * wakes the members away now when wakes says so, as a text that waits for the group does.
          */
         default void waits(String groupId, String words, boolean wakes)
         {
@@ -76,7 +79,7 @@ final class GroupWholeSend
 
     /**
      * What came of a part: once for every part tried, in their order, the lane held; and for the first, as one that
-     * waits for the group, when the message waits behind the rest of a whole of ours (restWaits).
+     * waits for the group, when the message waits behind a text of ours that waits (queueWaits, restWaits).
      */
     interface Went
     {
@@ -158,7 +161,10 @@ final class GroupWholeSend
     {
     }
 
-    /** A test's wire, its word on the main thread and its thread off it, or the app's again with null. */
+    /**
+     * A test's wire, its word on the main thread and its thread off it, or the app's again with null; and what toxcore
+     * refused is forgotten, as at a start of the app (GroupRefusedRows).
+     */
     static void useForTest(@Nullable final Wire testWire, @Nullable final BooleanSupplier testMainThread,
                            @Nullable final Executor testOffMain)
     {
@@ -168,6 +174,7 @@ final class GroupWholeSend
             mainThread = testMainThread;
             offMain = testOffMain;
         }
+        GroupRefusedRows.forgetAll();
     }
 
     /** A test's clock of the dates of texts (dated), or the system's again with null. */
@@ -245,9 +252,11 @@ final class GroupWholeSend
      * of the group), in the lane of the group: the map right before toxcore takes the first part when there are more,
      * the push wake with the first part when wakes says so (asked once the lane is held). went hears of every part
      * tried. waitForLane false: a lane in use sends nothing (LANE_IN_USE); on the main thread nothing is sent either.
-     * While the rest of a whole of ours waits (restWaits), nothing goes: the message waits behind it, as one the group
-     * takes not (GROUP_SEND_QUEUE_WHEN_UNCONNECTED, which went hears for its first part), and wakes the members away
-     * so (Wire.waits).
+     * waitForLane true is a text sent now: while a text of ours waits that a pass of the queue would send (queueWaits),
+     * nothing goes, and the message waits behind it, as one the group takes not (GROUP_SEND_QUEUE_WHEN_UNCONNECTED,
+     * which went hears for its first part), and wakes the members away so (Wire.waits). waitForLane false is a pass of
+     * the queue, which sends what waits in its order: its message waits so behind the rest of a whole of ours alone
+     * (restWaits).
      */
     static Stop send(final String groupId, final long groupNumber, final List<String> parts,
                      final BooleanSupplier wakes, final boolean waitForLane, final Went went)
@@ -304,7 +313,7 @@ final class GroupWholeSend
             }
             final boolean wake = wakes.getAsBoolean();
             final List<String> all = Collections.unmodifiableList(new ArrayList<>(parts));
-            if (!rest && restWaits(groupId))
+            if (!rest && (waitForLane ? queueWaits(groupId) : restWaits(groupId)))
             {
                 w.waits(groupId, all.get(0), wake);
                 went.part(0, HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED);
@@ -364,40 +373,70 @@ final class GroupWholeSend
 
     /**
      * 7.1: whether the rest of a whole of ours waits for the group, a part after the first of a whole whose map went
-     * that has not gone yet (isRest): no other text of ours goes to the group before it. Asked in the lane of the
-     * group, where the rows of a rest are written (sendText, HelperGroup's pass). It reads the rows that a pass of the
-     * queue reads, those of ours that wait for the group, and isRest tells the rest among them.
+     * that has not gone yet (isRest), and that toxcore did not refuse (GroupRefusedRows): no other text of ours goes to
+     * the group before it. Asked in the lane of the group, where the rows of a rest are written (sendText,
+     * HelperGroup's pass), of the rows of ours that wait for the group (waitingRows); isRest tells the rest among them.
      */
     static boolean restWaits(final String groupId)
     {
-        final OrmaDatabase orma = TrifaToxService.orma;
-        if (orma == null)
+        for (final GroupMessage m : waitingRows(groupId))
         {
-            return false;
-        }
-        try
-        {
-            for (final GroupMessage m : orma.selectFromGroupMessage()
-                                            .group_identifierWithIdEq(groupId.toLowerCase(Locale.ROOT))
-                                            .directionWithIdEq(1)
-                                            .message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)
-                                            .toList())
+            if (isRest(m) && !GroupRefusedRows.refused(groupId, m))
             {
-                if (isRest(m))
-                {
-                    return true;
-                }
+                return true;
             }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "restWaits:EE:" + e.getMessage());
         }
         return false;
     }
 
     /**
-     * A text of ours that waits behind the rest of a whole of ours (restWaits), words its first part: it wakes the
+     * 7.1: whether a text of ours waits for the group that a pass of the queue would send: a row of ours under PENDING
+     * with its words, not past its auto-delete end, not a caption held for its file's offer (GroupCaptionHold) and not
+     * refused by toxcore (GroupRefusedRows), the rest of a whole among them. A text sent now goes after it, so it waits
+     * behind it. Asked in the lane of the group, where the rows that wait are written (waitingRows).
+     */
+    static boolean queueWaits(final String groupId)
+    {
+        for (final GroupMessage m : waitingRows(groupId))
+        {
+            if ((m.text != null) && !m.text.isEmpty() && !AutoDeleteGroup.hidden(m)
+                && !GroupCaptionHold.holds(groupId, m.sent_timestamp) && !GroupRefusedRows.refused(groupId, m))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The rows of ours that wait for the group, those a pass of the queue reads (HelperGroup), in no order; none when
+     * the database is not there or cannot be read.
+     */
+    private static List<GroupMessage> waitingRows(final String groupId)
+    {
+        final OrmaDatabase orma = TrifaToxService.orma;
+        if (orma == null)
+        {
+            return Collections.emptyList();
+        }
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage()
+                                                .group_identifierWithIdEq(groupId.toLowerCase(Locale.ROOT))
+                                                .directionWithIdEq(1)
+                                                .message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)
+                                                .toList();
+            return (rows != null) ? rows : Collections.<GroupMessage>emptyList();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "waitingRows:EE:" + e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * A text of ours that waits behind a text of ours that waits (queueWaits), words its first part: it wakes the
      * members away when wakes says so, as one the group takes not does (Wire.waits).
      */
     static void waits(final String groupId, final String words, final boolean wakes)
@@ -424,10 +463,10 @@ final class GroupWholeSend
      * each message by send, the members away woken with its first part, and each row written by rows in the lane of
      * the group as its part comes back. A part that went is a row of its own with toxcore's id; when the map of its
      * message went, the row of its first part is the first of the whole (GroupWholeBook) and each part after it one of
-     * its parts. When a part waits for the group, or its message behind the rest of a whole of ours, what waits is
-     * written there (writeWaiting) and a pass of the queue is asked for. A refusal stops the text, and the parts of its
-     * message that went are messages of their own. Gives where the text stopped, its parts counted over all its
-     * messages (their count when all of them went).
+     * its parts. When a part waits for the group, or its message behind a text of ours that waits (queueWaits), what
+     * waits is written there (writeWaiting) and a pass of the queue is asked for. A refusal stops the text, and the
+     * parts of its message that went are messages of their own. Gives where the text stopped, its parts counted over
+     * all its messages (their count when all of them went).
      */
     static Stop sendText(final String groupId, final long groupNumber, final String text,
                          final List<MessageSplitter.GroupCut> messages, final long t, final Rows rows)

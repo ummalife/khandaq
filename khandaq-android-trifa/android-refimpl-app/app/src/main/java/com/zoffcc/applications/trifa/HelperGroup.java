@@ -11606,6 +11606,8 @@ public class HelperGroup
                     message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
                     orderBySent_timestampAsc().
                     toList();
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): what toxcore refused and waits no more is forgotten.
+            GroupRefusedRows.keepOnly(group_identifier, pending);
             if (pending.isEmpty())
             {
                 return;
@@ -11613,12 +11615,13 @@ public class HelperGroup
             long group_num = tox_group_by_groupid__wrapper(group_identifier);
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rest of a whole of ours goes first, before any other text
             // of ours to the group: the parts after its first that waited, in their order, in one hold of the lane,
-            // with no map and no wake (GroupWholeSend.sendRest). One refused makes the whole no whole: its parts are
-            // messages of their own, and those that wait go as such, so no rest holds the texts after it back.
+            // with no map and no wake (GroupWholeSend.sendRest). A part of it refused stops its whole there: that part
+            // and those of the whole after it wait on with their clock as its rest, the passes go past them
+            // (GroupRefusedRows), and no text of ours waits behind them.
             final java.util.List<GroupMessage> rest = new java.util.ArrayList<>();
             for (final GroupMessage pending_msg : pending)
             {
-                if (GroupWholeSend.isRest(pending_msg))
+                if (GroupWholeSend.isRest(pending_msg) && !GroupRefusedRows.refused(group_identifier, pending_msg))
                 {
                     rest.add(pending_msg);
                 }
@@ -11645,7 +11648,17 @@ public class HelperGroup
                     {
                         Log.w(TAG, "flush_pending_group_messages:rest failed id=" + rest.get(stop.at).id + " res="
                                    + stop.result);
-                        GroupWholeBook.unbind(group_identifier, rest.get(stop.at).whole_first);
+                        // The part refused and those of its whole after it wait on, and a pass right after this
+                        // one goes past them to what waits after them.
+                        final long whole_first = rest.get(stop.at).whole_first;
+                        for (int i = stop.at; i < rest.size(); i++)
+                        {
+                            if (rest.get(i).whole_first == whole_first)
+                            {
+                                GroupRefusedRows.mark(group_identifier, rest.get(i).id, rest.get(i).text);
+                            }
+                        }
+                        schedule_pending_group_message_flush(group_identifier);
                     }
                     return;
                 }
@@ -11665,6 +11678,12 @@ public class HelperGroup
                 // KHANDAQ (inbox #47): the caption of a batch of files, written with the batch, goes right after its
                 // file's offer (OutgoingAttachmentQueue), not before: a member would get it with no photo to go into.
                 if (GroupCaptionHold.holds(group_identifier, pending_msg.sent_timestamp))
+                {
+                    continue;
+                }
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text toxcore refused waits on with its clock, and the
+                // pass goes past it to the texts after it.
+                if (GroupRefusedRows.refused(group_identifier, pending_msg))
                 {
                     continue;
                 }
@@ -11695,8 +11714,14 @@ public class HelperGroup
                 if (stop.result != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
                 {
                     // A refusal stops the whole at the part refused (7.1): the parts from it on wait as its rest
-                    // (pending_part_went); refused its first, the message waits whole.
+                    // (pending_part_went); refused its first, the message waits whole. Either waits on with its clock,
+                    // and the pass goes on to the texts after it.
                     Log.w(TAG, "flush_pending_group_messages:failed id=" + pending_msg.id + " res=" + stop.result);
+                    if (stop.at == 0)
+                    {
+                        GroupRefusedRows.mark(group_identifier, pending_msg.id, pending_msg.text);
+                    }
+                    continue;
                 }
                 break;
             }
@@ -11714,7 +11739,8 @@ public class HelperGroup
      * millisecond after the one before, a part of that whole. Each goes with what every text of the group goes with. A
      * part after the first that did not go, as it waits for the group or as toxcore refused it: the parts from it on
      * wait as rows of their own, in their order, written here in the lane, the rest of the whole when there is one. So
-     * no word of the message is lost, its row having taken the words of its first part.
+     * no word of the message is lost, its row having taken the words of its first part. Refused, they wait on with
+     * their clock, and the passes go past them (GroupRefusedRows).
      */
     private static void pending_part_went(@NonNull final String group_identifier, @NonNull final GroupMessage row,
                                           @NonNull final java.util.List<String> parts, final int index,
@@ -11731,7 +11757,11 @@ public class HelperGroup
                 {
                     GroupWholeBook.partOf(rest, row.id, k);
                 }
-                insert_into_group_message_db(rest, true);
+                final long rest_id = insert_into_group_message_db(rest, true);
+                if (message_id != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+                {
+                    GroupRefusedRows.mark(group_identifier, rest_id, parts.get(k));
+                }
             }
             return;
         }

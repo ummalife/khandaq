@@ -113,9 +113,10 @@ final class GroupWholeBook
     }
 
     /**
-     * The whole whose first part's row is firstId is no whole any more (docs/LONG-TEXTS.md 7.1, a part of ours
-     * refused): the rows of its parts are messages of their own, and the book forgets it. Its parts were stored after
-     * its first, so their rows are read from it on.
+     * The whole whose first part's row is firstId is no whole any more (docs/LONG-TEXTS.md 7.1, a part of a text sent
+     * now refused, GroupWholeSend.sendText): the rows of its parts are messages of their own, and the book forgets it.
+     * Its parts were stored after its first, so their rows are read from it on. A whole that waited, refused as the
+     * queue sends it, stays one (GroupRefusedRows).
      */
     static void unbind(@Nullable final String groupId, final long firstId)
     {

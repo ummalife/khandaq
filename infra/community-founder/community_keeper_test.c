@@ -2052,6 +2052,17 @@ static void case_the_removal_of_a_banned_observer_at_its_join_keeps_their_mute(v
           "an observer banned and removed at its join was not kept muted before the removal");
 }
 
+static void case_the_removal_of_a_banned_member_at_its_join_keeps_no_mute(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    const World_Peer *b = add_peer(0x41, MOD_ROLE_USER);
+    keeper_peer_joined(&keeper, b->id);
+    at_ms(3000);
+    check(w.kick_count == 1 && w.kept_muted_count == 0, "a member banned and removed at its join was kept muted");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -2159,6 +2170,8 @@ static const Case CASES[] = {
      case_a_ban_of_a_member_or_a_moderator_and_a_purge_keep_no_mute},
     {"the-removal-of-a-banned-observer-at-its-join-keeps-their-mute",
      case_the_removal_of_a_banned_observer_at_its_join_keeps_their_mute},
+    {"the-removal-of-a-banned-member-at-its-join-keeps-no-mute",
+     case_the_removal_of_a_banned_member_at_its_join_keeps_no_mute},
 };
 
 int main(void)

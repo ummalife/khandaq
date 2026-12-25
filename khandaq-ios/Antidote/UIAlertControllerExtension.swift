@@ -73,6 +73,11 @@ extension UIAlertController {
         return true
     }
 
+    /// KHANDAQ (MED-14, 25.12.2026): the controller a new alert stands over, the last one shown over the window: each
+    /// one shown over another is followed up to the top, so that alerts stand one over another, the newest on top, as
+    /// the sheets of Android do; one being taken down is passed over, and the one under it takes the new one. It took
+    /// the first controller shown over the window, which might show another already: UIKit refused what came over it,
+    /// the third of three alerts one after another.
     fileprivate class func visibleViewController(_ rootViewController: UIViewController? = nil) -> UIViewController? {
         var root: UIViewController
 
@@ -89,7 +94,7 @@ extension UIAlertController {
             root = controller
         }
 
-        guard let presented = root.presentedViewController else {
+        guard let presented = root.presentedViewController, !presented.isBeingDismissed else {
             return root
         }
 
@@ -100,6 +105,6 @@ extension UIAlertController {
             return visibleViewController(tabBar.selectedViewController)
         }
 
-        return presented
+        return visibleViewController(presented)
     }
 }

@@ -102,6 +102,8 @@ private slots:
     void aPrivateMessageHoldsOneByteLessThanAGroupMessage();
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
     void theKeyFieldTakesAGroupsLinkAndNoPersonsId();
+    void hexPastAKeyAndShortOfAnIdIsNoKey();
+    void hexPastAPersonsIdIsNoKeyAndNoId();
     void aGroupsLinkGoesByTheNameItShows();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void aPrivateMessageThatWaitsIsKeptUntilItGoes();
@@ -1782,6 +1784,55 @@ void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
         QVERIFY2(read.hex.isEmpty(), qPrintable(text));
         QVERIFY2(read.refusal == Refusal::Link, qPrintable(text));
         QVERIFY(read.refused());
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a key's 64 characters and short of a
+ * person's 76 is no key, as Android reads it (AirGroupKeyVerdict NOT_KEY), and not its first 64,
+ * which the field took once: bare, in groups of four, after the legacy prefix, in a sentence.
+ */
+void TestAirGroup::hexPastAKeyAndShortOfAnIdIsNoKey()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    const QString more = groupKey + peerKey;
+    for (const int length : {65, 70, 75}) {
+        const QString hex = more.left(length);
+        const QStringList texts{hex, hex.toLower(), Air::groupedHex(hex),
+                                QStringLiteral("khandaq:group:") + Air::groupedHex(hex),
+                                QStringLiteral("the key: ") + hex + QStringLiteral(", join us")};
+        for (const QString& text : texts) {
+            const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+            QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+            QVERIFY2(read.refused(), qPrintable(text));
+            QVERIFY2(read.refusal != Refusal::Person, qPrintable(text));
+        }
+    }
+    // The key itself and a person's whole ID read as they did.
+    QCOMPARE(Air::GroupKeyText::of(more.left(64)).hex, groupKey);
+    QVERIFY(Air::GroupKeyText::of(more.left(76)).refusal == Refusal::Person);
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a person's 76 characters is neither a key
+ * nor an ID, as Android reads it (AirGroupKeyVerdict NOT_KEY): two keys or two IDs pasted
+ * together, an ID with more after it. Only a run of 76 is a person's.
+ */
+void TestAirGroup::hexPastAPersonsIdIsNoKeyAndNoId()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    const QString more = groupKey + peerKey + otherPeerKey;
+    for (const int length : {77, 80, 128, 152}) {
+        const QString hex = more.left(length);
+        const QStringList texts{hex, Air::groupedHex(hex),
+                                QStringLiteral("khandaq:group:") + Air::groupedHex(hex),
+                                QStringLiteral("my ID: ") + hex};
+        for (const QString& text : texts) {
+            const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+            QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+            QVERIFY2(read.refused(), qPrintable(text));
+            QVERIFY2(read.refusal != Refusal::Person, qPrintable(text));
+        }
     }
 }
 

@@ -535,6 +535,7 @@ private slots:
     void joiningTakesAWholeKeyAndKnowsTheGroupsInTheList();
     void aPersonsIdInTheKeyFieldStaysAsItCame();
     void aLinkOfOursThatDoesNotOpenSaysTheKeyIsBad();
+    void hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad();
     void joiningTakesAPasswordOfAtMost32Bytes();
     void aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother();
     void inviteListKeepsTheChoiceByKey();
@@ -857,6 +858,62 @@ void TestAirGroupViews::aLinkOfOursThatDoesNotOpenSaysTheKeyIsBad()
     window.groups.clear();
     window.panel->openJoin(namedGroupLink);
     QCOMPARE(key->text(), Air::keyGroups(groupKey).join(QLatin1Char(' ')));
+    QVERIFY(join->isEnabled());
+    QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a key's 64 characters that is not a person's
+ * whole 76, opened, pasted or typed, stays in the key field as it came, and Join waits with the
+ * words of a key that is not one (Android's NOT_KEY); the field took its first 64 once. Taken
+ * back to 64, it is the key again.
+ */
+void TestAirGroupViews::hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& joined) { joins.append(joined); });
+    const QString more = groupKey + personId;
+    for (const int length : {65, 75, 77, 140}) {
+        const QString hex = more.left(length);
+        for (const QString& text : {hex, Air::groupedHex(hex)}) {
+            window.panel->openJoin(text);
+            QCOMPARE(key->text(), text);
+            QVERIFY(!join->isEnabled());
+            QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+            QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyPerson)));
+            join->click();
+            QTest::keyClick(key->edit(), Qt::Key_Return);
+            QVERIFY(joins.isEmpty());
+
+            // Pasted over the start of a key, it takes the place of what was there.
+            key->setText(groupKey.left(8));
+            QApplication::clipboard()->setText(text);
+            key->edit()->paste();
+            QCOMPARE(key->text(), text);
+            QVERIFY(!join->isEnabled());
+        }
+    }
+
+    // One more character typed after a whole key stays, and Join waits; taken back, the key joins.
+    window.panel->openJoin(groupKey);
+    const QString grouped = Air::keyGroups(groupKey).join(QLatin1Char(' '));
+    QCOMPARE(key->text(), grouped);
+    QVERIFY(join->isEnabled());
+    key->edit()->setFocus();
+    key->edit()->moveCursor(QTextCursor::End);
+    QTest::keyClicks(key->edit(), QStringLiteral("A"));
+    QCOMPARE(key->text(), grouped + QStringLiteral("A"));
+    QVERIFY(!join->isEnabled());
+    QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+    QTest::keyClick(key->edit(), Qt::Key_Backspace);
+    QCOMPARE(key->text(), grouped);
     QVERIFY(join->isEnabled());
     QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
 }

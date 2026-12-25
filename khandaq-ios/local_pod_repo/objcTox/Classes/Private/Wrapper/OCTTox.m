@@ -411,6 +411,19 @@ typedef NS_ENUM(NSInteger, OCTToxAfterReturnPhase) {
     OCTToxAfterReturnPhaseCounting,
 };
 
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): how long after the first tox_iterate of a watch
+/// toxcore's alive packets of the friends are watched, on toxcore's clock: its time for a quiet link
+/// (FRIEND_CONNECTION_TIMEOUT), past which the app waits for nobody.
+static const uint64_t kOCTToxAliveWatchMs = 32000;
+
+/// KHANDAQ (rule 69): a friend whose alive packets are watched, and how many of them came before.
+typedef struct {
+    uint32_t friendNumber;
+    uint32_t aliveReceived;
+} OCTToxAliveMark;
+
+static void OCTToxNoteFriendAfterReturn(id tox, uint32_t friendNumber, BOOL dropped);
+
 NSString *const kOCTToxFriendAfterReturnNotification = @"OCTToxFriendAfterReturnNotification";
 NSString *const kOCTToxAfterReturnFriendNumberKey = @"friendNumber";
 NSString *const kOCTToxAfterReturnDroppedKey = @"dropped";
@@ -436,6 +449,12 @@ NSString *const kOCTToxAfterReturnWatchKey = @"watch";
     OCTToxAfterReturnPhase _afterReturnPhase;
     NSMutableIndexSet *_heardAfterReturn;
     NSMutableIndexSet *_droppedAfterReturn;
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): toxcore's alive packets of the friends, on the
+    /// tox queue only: as the first tox_iterate of the watch ended, each friend and how many had come
+    /// (OCTToxAliveMark), each kept until its count moves, until kOCTToxAliveWatchMs on toxcore's clock went by
+    /// (_aliveWatchEndMs) or until the first tox_iterate of the next watch ends.
+    NSMutableData *_aliveMarks;
+    uint64_t _aliveWatchEndMs;
 }
 
 @property (assign, nonatomic) Tox *tox;
@@ -945,15 +964,89 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 /**
  * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): right after a tox_iterate. The first of the return
  * took what waited in the sockets through the time away: sent before the return, by a friend who may have gone
- * since, it did not count; from now on a packet does. The tox queue only.
+ * since, it did not count; from now on a packet does, toxcore's alive packet of the friend among them. The tox
+ * queue only.
  */
 - (void)friendsWatchIterated
 {
     os_unfair_lock_lock(&_afterReturnLock);
+    const OCTToxAfterReturnPhase phase = _afterReturnPhase;
     if (_afterReturnPhase == OCTToxAfterReturnPhaseFirstIterate) {
         _afterReturnPhase = OCTToxAfterReturnPhaseCounting;
     }
     os_unfair_lock_unlock(&_afterReturnLock);
+
+    if (phase == OCTToxAfterReturnPhaseFirstIterate) {
+        [self markFriendsAlive];
+    }
+    else if (phase == OCTToxAfterReturnPhaseCounting) {
+        [self noteFriendsAlive];
+    }
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): the first tox_iterate of the watch ended: how many of
+ * toxcore's alive packets of each friend came by now, those that waited in the sockets through the time away among
+ * them (tox_khandaq_friend_get_alive_received). The tox queue only.
+ */
+- (void)markFriendsAlive
+{
+    _aliveMarks = nil;
+
+    // KHANDAQ (task 48): counted and written under one lock, with room for a few friends added since the size.
+    const size_t capacity = tox_self_get_friend_list_size(self.tox) + 8;
+    uint32_t *numbers = calloc(capacity, sizeof(uint32_t));
+    if (! numbers) {
+        return;
+    }
+    const size_t count = tox_khandaq_self_get_friend_list_bounded(self.tox, numbers, capacity);
+    NSMutableData *marks = [NSMutableData dataWithCapacity:MIN(count, capacity) * sizeof(OCTToxAliveMark)];
+    for (size_t i = 0; count <= capacity && i < count; i++) {
+        TOX_ERR_FRIEND_QUERY error;
+        const uint32_t received = tox_khandaq_friend_get_alive_received(self.tox, numbers[i], &error);
+        if (error == TOX_ERR_FRIEND_QUERY_OK) {
+            const OCTToxAliveMark mark = { .friendNumber = numbers[i], .aliveReceived = received };
+            [marks appendBytes:&mark length:sizeof(mark)];
+        }
+    }
+    free(numbers);
+
+    _aliveMarks = marks;
+    _aliveWatchEndMs = OCTToxCoreTimeMs(self.deviceClock) + kOCTToxAliveWatchMs;
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): after a later tox_iterate of the watch. A friend whose
+ * count of alive packets moved since the first one ended was heard, as by a packet of theirs, and is watched no
+ * longer; nor is a friend who is gone. Once kOCTToxAliveWatchMs on toxcore's clock went by, nobody is. The tox queue
+ * only.
+ */
+- (void)noteFriendsAlive
+{
+    if (_aliveMarks.length == 0) {
+        return;
+    }
+    if (OCTToxCoreTimeMs(self.deviceClock) >= _aliveWatchEndMs) {
+        _aliveMarks = nil;
+        return;
+    }
+
+    OCTToxAliveMark *marks = _aliveMarks.mutableBytes;
+    size_t count = _aliveMarks.length / sizeof(OCTToxAliveMark);
+    for (size_t i = 0; i < count;) {
+        TOX_ERR_FRIEND_QUERY error;
+        const uint32_t received = tox_khandaq_friend_get_alive_received(self.tox, marks[i].friendNumber, &error);
+        if (error == TOX_ERR_FRIEND_QUERY_OK && received == marks[i].aliveReceived) {
+            i++;
+            continue;
+        }
+        const uint32_t friendNumber = marks[i].friendNumber;
+        marks[i] = marks[--count];
+        if (error == TOX_ERR_FRIEND_QUERY_OK) {
+            OCTToxNoteFriendAfterReturn(self, friendNumber, NO);
+        }
+    }
+    _aliveMarks.length = count * sizeof(OCTToxAliveMark);
 }
 
 #pragma mark -  Properties
@@ -4764,9 +4857,9 @@ static inline void OCTToxNoteCoreEvent(id tox)
 }
 
 /**
- * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): a packet of a friend came (`dropped` NO), or toxcore
- * dropped their link (YES). The first of each that counts since the watch is told on the main queue
- * (kOCTToxFriendAfterReturnNotification). The stand-ins of the tests are watched by nobody.
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): a packet of a friend came (`dropped` NO), toxcore's
+ * alive packet among them, or toxcore dropped their link (YES). The first of each that counts since the watch is
+ * told on the main queue (kOCTToxFriendAfterReturnNotification). The stand-ins of the tests are watched by nobody.
  */
 static void OCTToxNoteFriendAfterReturn(id tox, uint32_t friendNumber, BOOL dropped)
 {

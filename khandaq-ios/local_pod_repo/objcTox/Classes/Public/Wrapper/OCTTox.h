@@ -234,11 +234,12 @@ extern NSString *const kOCTToxAfterReturnWatchKey;
  * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): the app came back to the screen after more than 30 s,
  * and what toxcore last said of each friend is as old as the time away. A packet of a friend counts once the first
  * tox_iterate to begin after this call has ended: a message, a read receipt or a lossless packet (the keepalive,
- * 185, among them). What that tox_iterate takes waited in the sockets through the time away: sent before the
- * return, by a friend who may have gone since, it does not count. toxcore dropping a friend's link counts from this
- * call on. The first of each, for each friend, is told (kOCTToxFriendAfterReturnNotification). What an earlier
- * watch noted is forgotten. Returns the number of this watch, 1 for the first: a notification of an earlier one may
- * still be on its way to the main queue. Any thread.
+ * 185, among them), or, for 32 s on toxcore's clock, the alive packet that the toxcore of every client sends each
+ * friend it is linked with every 8 to 9 s. What that tox_iterate takes waited in the sockets through the time away:
+ * sent before the return, by a friend who may have gone since, it does not count. toxcore dropping a friend's link
+ * counts from this call on. The first of each, for each friend, is told (kOCTToxFriendAfterReturnNotification).
+ * What an earlier watch noted is forgotten. Returns the number of this watch, 1 for the first: a notification of an
+ * earlier one may still be on its way to the main queue. Any thread.
  */
 - (NSUInteger)watchFriendsAfterReturn;
 

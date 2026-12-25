@@ -945,9 +945,10 @@ enum AirGroupName {
     }
 }
 
-/// The length counter of the group field. NGC carries at most 1372 bytes in one group message
-/// (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore refuses a longer one instead of cutting it, so the
-/// counter shows the room left once a tenth of it remains and the send button waits over the limit.
+/// The room of one message of a group. NGC carries at most 1372 bytes in one group message
+/// (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore refuses a longer one instead of cutting it. KHANDAQ (task 50,
+/// docs/LONG-TEXTS.md 7.1 and 7.7): a text of the field goes in parts of it (AirTextLimit.groupMessages), and the
+/// counter of the field counts characters, as the one of a chat with a person does.
 enum AirGroupComposeLimit {
     static let bytes = 1372
     /// KHANDAQ (30.11.2026): a private message to one member has a byte less, 1371: the receivers released so far
@@ -957,6 +958,15 @@ enum AirGroupComposeLimit {
     static func remaining(forBytes count: Int) -> Int? {
         let left = bytes - count
         return Double(left) < Double(bytes) * 0.1 ? left : nil
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): whether `head`, what opens a text before its words (the header of a
+    /// reply and the block of the members it mentions), leaves the first part room for words: it stays whole in the
+    /// first part while it holds fewer bytes than one message of the group. Send leaves out a block of mentions with
+    /// which it would not, as it would be cut through and show as markup; the handles in the words still name the
+    /// members (AirGroupModel.headFits on Android).
+    static func headFits(_ head: String) -> Bool {
+        return head.utf8.count < bytes
     }
 }
 

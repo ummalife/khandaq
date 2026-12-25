@@ -525,7 +525,8 @@ class ChatGroupController: PortraitChatController {
                 return text
             }
             // KHANDAQ (26.11.2026): the members it mentions go in the block before the text, after a reply's header.
-            let composed = self.replyController.composeOutgoingText(self.textWithMentionBlock(text))
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): while that head leaves the first part room for words.
+            let composed = self.replyController.composeOutgoingText(self.sentMentionBlock(for: text) + text)
             // KHANDAQ (dup fix): purge the PERSISTED reply too — see ChatPrivateController
             self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
             return composed

@@ -257,18 +257,25 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
 
         // KHANDAQ (long texts): toxcore refuses a group message longer than 1372 bytes, so a longer text
         // goes as several, in order.
-        sendParts(AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes),
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as the messages of section 2, of up to 4096 characters each, the
+        // header of a reply and the block of the members it mentions in the first and counted in none, each in parts of
+        // up to 1372 bytes cut as 7.2 says.
+        sendParts(of: outgoing,
+                  rows: AirTextLimit.groupRows(ofComposed: outgoing, body: text, room: AirGroupComposeLimit.bytes),
                   from: 0,
                   clearing: view)
     }
 
-    /// Sends `parts` from `index` on, one after another. The field is cleared once the first is taken;
-    /// a part refused after that puts what was not sent back into it.
-    private func sendParts(_ parts: [String], from index: Int, clearing view: ChatInputView) {
-        guard parts.indices.contains(index) else {
+    /// Sends the parts of `outgoing` that `rows` give, in UTF-16 code units, from `index` on, one after another. The
+    /// field is cleared once the first is taken; a part refused after that puts the words from that part on back
+    /// into it (docs/LONG-TEXTS.md 7.1).
+    private func sendParts(of outgoing: String, rows: [Range<Int>], from index: Int, clearing view: ChatInputView) {
+        guard rows.indices.contains(index) else {
             return
         }
-        submanagerGroups.sendMessage(to: chat, text: parts[index], type: .normal, successBlock: { _ in
+        let whole = outgoing as NSString
+        let part = whole.substring(with: NSRange(location: rows[index].lowerBound, length: rows[index].count))
+        submanagerGroups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in
             DispatchQueue.main.async {
                 if index == 0 {
                     view.text = ""
@@ -276,12 +283,12 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                     // KHANDAQ (sounds, 29.11.2026): message_out, once for the send (docs/SOUNDS.md, rule 2).
                     AlertAudioPlayer.shared.playMessageSent()
                 }
-                self.sendParts(parts, from: index + 1, clearing: view)
+                self.sendParts(of: outgoing, rows: rows, from: index + 1, clearing: view)
             }
         }, failureBlock: { error in
             DispatchQueue.main.async {
                 if index > 0 {
-                    view.text = parts[index...].joined(separator: "\n")
+                    view.text = whole.substring(from: rows[index].lowerBound)
                     self.saveEnteredText()
                 }
                 // E21: without an error the words still say what failed.

@@ -902,16 +902,18 @@ public final class MediaSendPreviewHelper
     /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rows a caption of a group's batch is written in, one message of
      * the group each, as writeWaitingGroupCaption and sendGroupCaption cut it; 0 for none. Each file of its batch
-     * keeps their room after it (GroupWholeSend.filesWithCaption).
+     * keeps their room after it (GroupWholeSend.filesWithCaption). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2
+     * rules 2 and 3): in the topic {@code topic} of the batch, null for none, every part with its block, in the room a
+     * part has after it.
      */
-    static int groupCaptionRows(@Nullable final String caption)
+    static int groupCaptionRows(@Nullable final String caption, @Nullable final String topic)
     {
         if ((caption == null) || caption.trim().isEmpty())
         {
             return 0;
         }
         final String trimmed = caption.trim();
-        return AirGroupModel.textParts(trimmed, trimmed).size();
+        return AirGroupModel.textParts(trimmed, trimmed, topic).size();
     }
 
     /**

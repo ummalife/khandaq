@@ -246,8 +246,10 @@ public final class OutgoingAttachmentQueue
 
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): each file of the batch is dated with the room of its caption after
         // it (GroupWholeSend.filesWithCaption): the caption goes with the last file written, and a text sent while the
-        // files copy stands after it.
-        GroupWholeSend.filesWithCaption(MediaSendPreviewHelper.groupCaptionRows(caption), () -> {
+        // files copy stands after it. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): its rows as it
+        // is written, every part with the block of the topic of the batch.
+        final int captionRows = MediaSendPreviewHelper.groupCaptionRows(caption, (reply == null) ? null : reply.topic);
+        GroupWholeSend.filesWithCaption(captionRows, () -> {
             for (int index = 0; index < uris.size(); index++)
             {
                 final Uri uri = uris.get(index);

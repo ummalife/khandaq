@@ -289,10 +289,14 @@ public class GroupFileFloorTest
         call(GroupWholeSend.class, "filesWithCaption", new Class<?>[]{int.class, Runnable.class}, captionRows, write);
     }
 
-    /** MediaSendPreviewHelper.groupCaptionRows: the rows a caption of a group's batch is written in. */
+    /**
+     * MediaSendPreviewHelper.groupCaptionRows: the rows a caption of a group's batch is written in, of a batch of
+     * General (GRP-16: ForumTopicFilesTest, of a topic).
+     */
     static int groupCaptionRows(final String caption)
     {
-        return (int) call(MediaSendPreviewHelper.class, "groupCaptionRows", new Class<?>[]{String.class}, caption);
+        return (int) call(MediaSendPreviewHelper.class, "groupCaptionRows", new Class<?>[]{String.class, String.class},
+                          caption, null);
     }
 
     private static Object call(final Class<?> of, final String name, final Class<?>[] types, final Object... args)

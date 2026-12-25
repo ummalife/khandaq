@@ -859,13 +859,14 @@ memory with Android's toxcore (`jni-c-toxcore/test/dht_key_switch_test.c`, seeds
 bucket the close list asked the node 125 to 137 times in the 1200 s after the switch, against 27 to 37 in the 1200 s
 before it; with the change 29 to 40. Expected at the first position with the change, not measured: about 4000 get nodes
 of the phone an hour to that node instead of 7716, as many as a control, and about 407 send nodes back instead of 4123;
-the second position as it was. Off the stand, an estimate, not measured: a DHT takes a new key at each start
-(`new_dht`), and for a holder whose buckets have room the new key falls in another bucket than the key before two times
-in three. Each such holder asked the node once more in each second another node named it, once a second at most, for as
-long as the node ran with that key: about 300 get nodes an hour and as many send nodes back at the pace of the test's
-six nodes, up to 3600 where the node was named every second, as at the first position. On a network of thousands of
-nodes the lower buckets are full, and such a request needs room in the bucket of the new key: about 0.07 holders pay it
-for each new key at 10000 nodes, about 0.5 at 1000.
+the second position as it was. Measured since (the native set of task 48, below): the close list's extra send nodes from
+such a node, 3699 and 3249 an hour with the set before, came to -430 and 107 with the change. Off the stand, an
+estimate, not measured: a DHT takes a new key at each start (`new_dht`), and for a holder whose buckets have room the
+new key falls in another bucket than the key before two times in three. Each such holder asked the node once more in
+each second another node named it, once a second at most, for as long as the node ran with that key: about 300 get nodes
+an hour and as many send nodes back at the pace of the test's six nodes, up to 3600 where the node was named every
+second, as at the first position. On a network of thousands of nodes the lower buckets are full, and such a request
+needs room in the bucket of the new key: about 0.07 holders pay it for each new key at 10000 nodes, about 0.5 at 1000.
 
 **The stand's save** (read from the code and the counts). A phone that starts from a saved profile on a stand where
 every address is on the LAN sends 8 get nodes a second, for the whole run, to the nodes its save held: toxcore asks
@@ -911,4 +912,83 @@ is not known.
 
 **What it does not show.** A phone and a real LAN, for every client; iOS, whose copy only the toxcore test runs (its DHT
 has the bytes of the desktop's, which the stand's nodes ran); a difference in the CPU, which the measurement on the
-emulator does not tell apart; the close list's part of the packets, changed since (above), on the stand.
+emulator does not tell apart; the close list's part of the packets, changed since (above), on the stand, which the
+next part measures.
+
+### Android: the native set of task 48 against the set before, on the emulator (PWR-01, 25.12.2026)
+
+**Why.** #2256 gave Android a new set of native libraries: the DHT close list (above), toxcore read whole, and a stop of
+toxcore that waits for the calls of other threads. Section 2 asks for a measurement before and after; this is it, on an
+emulator, as far as the benches go.
+
+**The builds and the stand.** Two debug builds of one app code, the branch of #2256, the same but for the native
+libraries of the emulator's ABI (arm64-v8a): those #2256 pins (after), and those of the DHT key switch (#2206) that
+master pinned before it (before). An emulator of Android 13 (read-only), offline but for the nodes of a stand on the
+Mac's loopback: the stand's own node, four DHT nodes of the desktop's toxcore with the DHT key switch, a test peer that
+sends texts to the phone and into a group, and one that calls it (the ring alone, no media). Each window ran both
+builds, the second over the first by an install that kept the profile. The stand is not the one of 23.12.2026, so no
+number here is compared with one of that day. Each window began after the Mac had passed its checks of free memory,
+swapping and load ten times in a row, and none was under load by the rule of section 2.
+
+**The close list, measured.** One window of four positions, before, after, after, before, each measured for 135 s from
+the third minute after the start of Tox, the app in the background, the first position too from the saved profile. As
+those minutes began, two nodes the phone held at one address alone started again on their ports under new keys, each
+found by trying keys against the phone's DHT key read from the capture just before: one in the same bucket of the
+phone's close list as its key before, then one in another bucket. Both answer only the requests to their new keys, which
+no save held, so the phone's requests of its save and its regular asking fall out of the difference: the send nodes of
+the second node to the phone less those of the first, an hour. The threshold was written before the window: with the set
+before 1800 or more was expected (about 3780 by the window of 24.12.2026); with the set after, 600 or less holds the
+change and 1800 or more fails it. With the set before 3699 and 3249 an hour (156 and 141 send nodes against 18 and 20 in
+134 s), with the set after -430 and 107 (13 against 29, 19 against 15): holds. The analysis was tried on synthetic
+captures before the window, as the captures of 24.12.2026 were deleted.
+
+**The background and Doze, two pairs of windows.** Each pair: one window with the set before first and one with the set
+after first, each scenario about 2.5 minutes (a window holds 28 minutes at most, so not 30). The second start of a
+window loads the saved nodes, which on this stand costs 8 get nodes a second for the whole run (the stand's save,
+above): the phone took about 48000 UDP packets an hour more at the second position than at the first, with either build.
+The build is therefore read across the two windows of a pair: with a and b the first and the second position of the
+window with the set before first, and c and d those of the other, the build's effect B = (b + c - a - d) / 2 is free of
+the position and of the drift between the windows, D = (c + d - a - b) / 2, which is also the spread of two runs of one
+build. A metric was over where B > 0 and B > |D| in both scenarios. The rule for the second pair was written after the
+first pair and before the second ran.
+
+- LAT passed in all four windows, first position against first and second against second: nothing lost or delivered
+  twice (6 texts and 2 calls to each build in each window), the median receipt 52.5 to 60 ms, the longest at most 121
+  ms, no friend seen offline, no packet that sets up a crypto connection, every call reached the app, the median delay
+  of its signal at most 31.5 ms, the onion sends within 5 %.
+- UDP packets into the phone, an hour, in the background and in Doze: B +2991 and +2535 in the first pair (D +869 and
+  +1782), +1205 and +885 in the second (D -271 and -787). Over in both pairs: 3.8 and 3.2 % of the mean, then 1.5 and
+  1.1 %. UDP bytes in: +865 and +797 KB in the first pair (D +9 and +313 KB), over; -37 and -21 KB in the second, not
+  over.
+- By the kind of packet, recorded and not in the verdict: the announce answers into the phone (0x84) +1073 and +1391 in
+  the first pair, +2053 and +2090 in the second, over there; the announce requests into it (0x83) +1197 and +1119, then
+  -1881 and -1721; the rest +721 and +25, then +1033 and +516.
+- In the second pair alone, over as well: the CPU of the process, B +6.6 and +3.9 s an hour (D -0.7 and -1.0; in the
+  first pair -3.1 and -1.2, with D down to -7.3), and the UDP out, +2963 and +3148 packets (D +1758 and +2066) and +1.09
+  and +1.05 MB (D +1.02 and +1.03 MB) an hour.
+- The verdict, by the rule written before the second pair: the second pair over in both scenarios in the UDP packets in:
+  a release of Android with this set waits, and its cause is looked for in the code first.
+
+**A conversation and a bad network, one pair.** One window of each order, a conversation (texts of the test peer to the
+phone and into the group, 4 minutes) and a bad network (two drops of 20 s, 3 minutes), LAT read on B: passed. Nothing
+lost or delivered twice (36 texts to the phone and 35 into the group for each build in each window); the median receipt
+58 to 60 ms, B 0; the longest 14.5 and 14.6 s at the first position of each window, with either build, and 0.2 s at the
+second, B -62 ms; no friend seen offline outside the drops; no packet that sets up a crypto connection; about 20300
+onion sends an hour, B -33. Nothing over in the CPU or the network: the UDP packets in, B +2423 in the conversation (D
+-2723) and -5220 in the bad network (D -8020).
+
+**A reading tested apart from the verdict.** Written before the last four windows, a reading of the code put the extra
+announce requests down to the phone's starts rather than to the set: the phone announcing to itself where 4 nodes at
+most were closer to its long key than its DHT key of that start, and long-lived nodes asking it on its DHT keys of the
+starts before. Its predictions failed. The announce requests into the phone that carry its own long key were 6.5 to 13.2
+% of them at every position, also where 5 to 7 nodes were closer; and in the second pair the set after had more announce
+answers for each onion request than the set before, 0.97 to 1.00 against 0.88 to 0.92 (B +0.086 in the background,
++0.087 in Doze), beyond the spread between the two positions of one build (0.032 and 0.024), which by the reading's own
+rule refutes it. In the pair of a conversation and a bad network it was not refuted. It has no part in the verdict.
+
+**Open.** The cause of the extra UDP packets in, in the background and in Doze, with the set of #2256, which changes
+three things (the close list, the reads, the stop) that the measurement does not tell apart. A release of Android with
+this set waits for it.
+
+**What it does not show.** A phone, the real network, the radio and the battery; iOS and the desktop with the set; media
+and the long run of section 2; runs of 30 minutes.

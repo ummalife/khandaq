@@ -78,14 +78,14 @@ public class ToxProfileKeyOnceTest
         // After toxcore is gone, so after its last save, with toxutil or without.
         final String kill = between(c, "void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(",
                                     "\n}\n");
-        final int killed = kill.indexOf("tox_kill(tox_global_copy);");
-        final int utilsKilled = kill.indexOf("tox_utils_kill(tox_global_copy);");
+        final int killed = kill.indexOf("tox_kill(tox);");
+        final int utilsKilled = kill.indexOf("tox_utils_kill(tox);");
         final int forgotten = kill.indexOf("savedata_key_forget();");
         assertTrue(kill, killed > 0 && utilsKilled > 0 && forgotten > killed && forgotten > utilsKilled);
         // A start that fails after its save opened: no tox, so no key of its save either.
         final String init = between(c, "void Java_com_zoffcc_applications_trifa_MainActivity_init__real(", "\n}\n");
-        assertEquals(init, 1, count(init, "if(tox_global == NULL)"));
-        final String failed = between(init, "if(tox_global == NULL)", "return;");
+        assertEquals(init, 1, count(init, "if(tox == NULL)"));
+        final String failed = between(init, "if(tox == NULL)", "return;");
         assertTrue(failed, failed.contains("savedata_key_forget();"));
         // And at exit(), once a process: Delete profile and a new password end it before tox_kill.
         final Map<String, String> functions = functions(code(read(KEY)));
@@ -145,23 +145,28 @@ public class ToxProfileKeyOnceTest
         final int lastNew = create.lastIndexOf("tox_new(&options, &error)");
         final int lastUtilsNew = create.lastIndexOf("tox_utils_new(&options, &error)");
         assertTrue(create, lastNew > 0 && lastUtilsNew > 0 && wiped > lastNew && wiped > lastUtilsNew);
-        // update_savedata_file: all that was allocated, size, set once; wiped on each of its six ways out, after which
-        // only the other buffers go, so after the encryption and the write.
+        // update_savedata_file: the save as tox_savedata_read reads it (tox_reads.h, docs/NETWORK.md rule 63), its
+        // size and all that was allocated for it each set once; wiped, all that was allocated, on each of its five ways
+        // out once it is read, after which only the other buffers go, so after the encryption and the write.
+        final Pattern allocatedSet = Pattern.compile("\\ballocated\\s*=(?!=)");
+        final String saveRead = "char *savedata = (char *)tox_savedata_read(tox, &size, &allocated);";
         final String update = flat(between(c, "void update_savedata_file(const Tox *tox,", "\n}\n"));
-        assertTrue(update, update.contains("char *savedata = calloc(1, size);"));
+        assertEquals(update, 1, count(update, saveRead));
         assertEquals(update, 1, count(assigned, withoutLiterals(update)));
-        assertEquals(update, 6, count(update, "savedata_plaintext_free("));
-        assertEquals(update, 6, count(update, "savedata_plaintext_free(savedata, size);"));
-        assertEquals(update, 6, count(Pattern.compile("savedata_plaintext_free\\(savedata, size\\); "
+        assertEquals(update, 1, count(allocatedSet, withoutLiterals(update)));
+        assertEquals(update, 5, count(update, "savedata_plaintext_free("));
+        assertEquals(update, 5, count(update, "savedata_plaintext_free(savedata, allocated);"));
+        assertEquals(update, 5, count(Pattern.compile("savedata_plaintext_free\\(savedata, allocated\\); "
                                                       + "(free\\(savedata_enc\\); free\\(full_path_filename\\); "
                                                       + "free\\(full_path_filename_tmp\\); )?(return; \\}|\\} $)"),
                                       update));
         // The export: once, after the write.
         final String export = flat(between(c, "void export_savedata_file_unsecure(const Tox *tox,", "\n}\n"));
-        assertTrue(export, export.contains("char *savedata = malloc(size);"));
+        assertEquals(export, 1, count(export, saveRead));
         assertEquals(export, 1, count(assigned, withoutLiterals(export)));
+        assertEquals(export, 1, count(allocatedSet, withoutLiterals(export)));
         assertEquals(export, 1, count(export, "savedata_plaintext_free("));
-        assertTrue(export, export.endsWith("close(fd); } savedata_plaintext_free(savedata, size); } "));
+        assertTrue(export, export.endsWith("close(fd); } savedata_plaintext_free(savedata, allocated); } "));
     }
 
     @Test

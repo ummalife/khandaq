@@ -286,6 +286,8 @@ public final class NgcGroupFileTransfer
 
     /** KHANDAQ (task 14): a v2 file whose whole file misses its hash this many times is failed. */
     static final int HASH_MISSES_BEFORE_FAIL = 2;
+    /** KHANDAQ (task 48): the number of the last check of a whole file begun (beginCheck), each check its own. */
+    private static final AtomicLong FILE_CHECKS = new AtomicLong();
     /** KHANDAQ (task 14): the reads of a whole v2 file for its hash (checkWholeThenComplete), one at a time. */
     private static final ExecutorService CHECK_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         final Thread t = new Thread(r, "ngc-group-file-check");
@@ -1757,11 +1759,11 @@ public final class NgcGroupFileTransfer
                                                final IncomingAssembly asm, final String msgIdHex,
                                                final byte[] expected)
     {
-        if (asm.checking)
+        final long check = beginCheck(asm);
+        if (check == 0L)
         {
             return;
         }
-        asm.checking = true;
         HelperGeneric.flush_close_vfs_write_cache(asm.outPath);
         persistReceivedBitmap(asm);
         HelperGroup.disarm_ngc_incoming_file_timeout(asm.groupId, msgIdHex);
@@ -1769,8 +1771,9 @@ public final class NgcGroupFileTransfer
         {
             CHECK_EXECUTOR.execute(() -> {
                 final boolean whole = LargeFileOffer.hasHash(asm.outPath, expected);
-                TrifaToxService.tox_thread_tasks.run("ngc_file_check", () -> {
-                    asm.checking = false;
+                final Runnable dropped = () -> HelperGeneric.logI(TAG, "handleChunk:check dropped, its tox session "
+                                                                       + "ended msg=" + msgIdHex.substring(0, 8));
+                endCheckOnToxThread(TrifaToxService.tox_thread_tasks, asm, check, dropped, () -> {
                     if (whole)
                     {
                         completeReceive(groupNumber, peerId, assemblyKey, asm, msgIdHex);
@@ -1805,9 +1808,45 @@ public final class NgcGroupFileTransfer
         }
         catch (RuntimeException e)
         {
-            asm.checking = false;
+            endCheck(asm, check);
             HelperGeneric.logI(TAG, "handleChunk:check not queued:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 48, docs/NETWORK.md rule 20): the check of asm's whole file begins: its number, or 0 when one is
+     * under way already.
+     */
+    static long beginCheck(final IncomingAssembly asm)
+    {
+        final long check = FILE_CHECKS.incrementAndGet();
+        return asm.checking.compareAndSet(0L, check) ? check : 0L;
+    }
+
+    /** That check has ended: true when it was still the check of asm, never one begun after it. */
+    static boolean endCheck(final IncomingAssembly asm, final long check)
+    {
+        return asm.checking.compareAndSet(check, 0L);
+    }
+
+    /**
+     * KHANDAQ (task 48, docs/NETWORK.md rule 20): the end of the check {@code check} of asm's whole file, on the tox
+     * thread: the check over, then {@code then}; or, its session ended before (ToxThreadTasks dropped the pass), the
+     * check over alone and {@code dropped}, the line of the log that says so, so that a later check of the file can
+     * begin.
+     */
+    static void endCheckOnToxThread(final ToxThreadTasks tasks, final IncomingAssembly asm, final long check,
+                                    final Runnable dropped, final Runnable then)
+    {
+        tasks.run("ngc_file_check", () -> {
+            endCheck(asm, check);
+            then.run();
+        }, () -> {
+            if (endCheck(asm, check))
+            {
+                dropped.run();
+            }
+        });
     }
 
     /** An assembly whose file was wrong: no chunk any more, its file empty, its map gone. */
@@ -4419,8 +4458,11 @@ public final class NgcGroupFileTransfer
         long createdTs;
         /** KHANDAQ (0.2.56): its .rxmap gave it chunks already on disk; they are kept (writeChunk). */
         boolean resumedFromDisk;
-        /** KHANDAQ (task 14): its file, whole, is being read for its hash (checkWholeThenComplete). */
-        volatile boolean checking;
+        /**
+         * KHANDAQ (task 14): its file, whole, is being read for its hash (checkWholeThenComplete); KHANDAQ (task 48):
+         * the number of that check, 0 for none (beginCheck, endCheck).
+         */
+        final AtomicLong checking = new AtomicLong();
         /** KHANDAQ (task 14): how many times its whole file did not have the hash of its BEGIN. */
         int hashMisses;
         /**

@@ -120,6 +120,14 @@ jobs:
           dht_save_sites=$(grep -c apply_khandaq_dht_save.py /root/work/circle_scripts/deps.sh)
           echo "wired at $dht_save_sites site(s)"
           [ "$dht_save_sites" -eq 4 ]
+          echo "=== confirm the DHT close list patch is wired into deps.sh (4 ABIs) ==="
+          dht_close_list_sites=$(grep -c apply_khandaq_dht_close_list.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $dht_close_list_sites site(s)"
+          [ "$dht_close_list_sites" -eq 4 ]
+          echo "=== confirm the bounded reads patch is wired into deps.sh (4 ABIs) ==="
+          bounded_sites=$(grep -c apply_khandaq_bounded_reads.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $bounded_sites site(s)"
+          [ "$bounded_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -267,6 +275,20 @@ jobs:
               echo "ERROR: DHT save MISSING in $tree/toxcore/DHT.c -- the save is not held to 2080 nodes, each once"
               rc=1
             fi
+            if grep -q 'KHANDAQ (DHT close list)' "$tree/toxcore/DHT.c"; then
+              echo "DHT close list present in $tree/toxcore/DHT.c"
+            else
+              echo "ERROR: DHT close list MISSING in $tree/toxcore/DHT.c -- the close list would ask a node back with a new key again after each send nodes that names it"
+              rc=1
+            fi
+            for g in toxcore/tox.h toxcore/tox.c; do
+              if grep -q 'KHANDAQ (task 48, bounded reads' "$tree/$g"; then
+                echo "bounded reads present in $tree/$g"
+              else
+                echo "ERROR: bounded reads MISSING in $tree/$g -- the JNI library would read a list or the save in two calls"
+                rc=1
+              fi
+            done
           done
           echo "checked $trees patched toxcore tree(s)"
           if [ "$trees" -eq 0 ]; then

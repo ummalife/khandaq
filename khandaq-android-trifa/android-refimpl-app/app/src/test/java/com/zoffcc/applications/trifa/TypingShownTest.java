@@ -119,7 +119,7 @@ public class TypingShownTest
 
         // toxcore calls the method by this name and signature in both of its callback sets.
         final String jni = read("../../jni-c-toxcore/jni-c-toxcore.c");
-        assertEquals(2, count(jni, "tox_callback_friend_typing(tox_global, friend_typing_cb);"));
+        assertEquals(2, count(jni, "tox_callback_friend_typing(tox, friend_typing_cb);"));
         assertTrue(jni.contains("\"android_tox_callback_friend_typing_cb_method\", \"(JI)V\")"));
         assertTrue(main.contains("static void android_tox_callback_friend_typing_cb_method(long friend_number, final int typing)"));
     }

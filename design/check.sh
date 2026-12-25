@@ -64,6 +64,20 @@ bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_own_nodes_save_test.sh"
 # savedata_key.h says, and its save the file toxencryptsave writes. Without a C compiler, or without libsodium for the
 # second test, it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_savedata_key_test.sh"
+# A node back on its address with a new key (PWR-01, task 48): the phone's close list asks it no more often than
+# before, and still asks an entry gone bad and a new key at an address it holds under another key, on a network in
+# memory with the toxcore of deps.sh, which it fetches. Without a C compiler or libsodium, looked for before anything
+# is fetched, or without git or the network, it does not run: a SKIPPED line on stderr, and the checks go on.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_dht_key_switch_test.sh"
+# What Android's native code reads of toxcore in two calls, a size and a copy (task 48, docs/NETWORK.md rules 62 and
+# 63): read again when toxcore's state changed between them, never written past its buffer, given up after 3 reads.
+# Without a C compiler that builds with AddressSanitizer, or without python3, it passes with a SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_reads_test.sh"
+# tox_kill and the calls of other threads on Android (task 48, docs/NETWORK.md rule 64): the instance freed only once
+# no call that took it is under way, and kept when one still is after 2 s; each function that takes it returns its
+# error value once tox_kill has run, without calling toxcore. Without a C compiler that runs threads and processes of
+# its own, or without python3, it passes with a SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_use_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

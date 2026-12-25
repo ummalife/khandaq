@@ -1642,9 +1642,13 @@ public class TrifaToxService extends Service
                     e.printStackTrace();
                 }
 
+                // KHANDAQ (task 48, docs/NETWORK.md rule 20): each text still held back as the notice of a large
+                // file goes back to the receive path now, while toxcore still has its group and its sender, rather
+                // than with its pass dropped once the queue has closed.
+                HelperGroup.release_held_large_file_notices();
                 // KHANDAQ (wave 2, docs/NETWORK.md rule 20): the queue stayed open through the tox_iterate of the
                 // flush above, so no pass ran beside it. What is queued runs now, right before the tox instance goes;
-                // a pass asked for later runs on its caller's thread, as before a session starts.
+                // a pass asked for later is dropped, its onDropped run (task 48): it never runs in the next session.
                 tox_thread_tasks.close();
 
                 try
@@ -2604,12 +2608,17 @@ public class TrifaToxService extends Service
     // tox_add_tcp_relay beside the tox_iterate of the tox thread: each call waited for toxcore's lock, and could come
     // in while a callback of that tox_iterate had let it go, the drop of a stalled relay too. From another thread a
     // pass now waits in this queue for the next tox_iterate of the tox thread, and its caller goes on; on the tox
-    // thread it runs at once. Before a session starts and once it has ended, a pass runs as
-    // before: at once on the caller's thread, on bootstrap_executor from the main thread. The rate limits (the
-    // minimum interval, the planner's caps, the restricted-network pace) are applied when the pass runs, as before.
+    // thread it runs at once. Before the first session starts, a pass runs as before: at once on the caller's thread,
+    // on bootstrap_executor from the main thread. KHANDAQ (task 48): once a session has ended, until the next starts,
+    // a pass is dropped with a line in the log, as is one the tox thread left queued when its loop died: it never
+    // runs in the session after its own. A bootstrap pass is made again by the start of the next session
+    // (bootstrap_me(true)), the look at the own nodes by the screen, and a forget of the stalls by the first drop of the
+    // next session (TcpRelayStalls). The rate limits (the minimum interval, the planner's caps, the restricted-network
+    // pace) are applied when the pass runs, as before.
     static final ToxThreadTasks tox_thread_tasks = new ToxThreadTasks(
             () -> Looper.myLooper() == Looper.getMainLooper(), bootstrap_executor, TrifaToxService::wakeup_tox_thread,
-            (what, t) -> HelperGeneric.logI(TAG, what + ":EE:" + t.getMessage()));
+            (what, t) -> HelperGeneric.logI(TAG, what + ":EE:" + t.getMessage()),
+            what -> HelperGeneric.logI(TAG, what + ":dropped, its tox session has ended"));
 
     // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 to 20): toxcore's calls on the relays that stall, the natives of
     // MainActivity behind the load check of TcpRelayStalls. An offline pass makes the drop, on the tox thread as every

@@ -157,7 +157,7 @@ public class FileReofferAfterTheirCancelTest
     {
         final Set<Integer> ids = new TreeSet<>();
         final Matcher nativeIds = Pattern.compile(
-                "\\n\\s*tox_callback_friend_lossless_packet_per_pktid\\(tox_global, [a-z_]+, (\\d+)\\);").matcher(
+                "\\n\\s*tox_callback_friend_lossless_packet_per_pktid\\(tox, [a-z_]+, (\\d+)\\);").matcher(
                 read(JNI));
         while (nativeIds.find())
         {

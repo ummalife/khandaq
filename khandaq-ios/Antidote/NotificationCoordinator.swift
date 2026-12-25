@@ -343,8 +343,9 @@ class NotificationCoordinator: NSObject {
     /// What the notification of a call from `caller` shows at the level kept, nil at Off; the tests read the rule
     /// of DESIGN-spaces.md 9.2 through it.
     func callNotificationObject(caller: String, userInfo: String) -> NotificationObject? {
-        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a call says "Incoming call" at every level but Off; at No
-        // sender name without who calls. The call itself rings as before (CallCoordinator).
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a call says "Incoming call" at every level but Off, under who
+        // calls with their picture at No text and Normal, under "Khandaq" at No sender name. The call itself rings
+        // as before (CallCoordinator).
         let level = userDefaults.notificationLevel
         guard let shown = level.shown(.call) else {
             return nil
@@ -352,7 +353,7 @@ class NotificationCoordinator: NSObject {
         let named = shown.title != .khandaq
         return NotificationObject(
                 title: named ? caller : "Khandaq",
-                body: String(localized: named ? "notification_is_calling" : "air_call_incoming"),
+                body: String(localized: "air_call_incoming"),
                 action: .answerIncomingCall(userInfo: userInfo),
                 icon: named ? avatarManager.avatarFromString(caller, diameter: 44, type: .Call) : nil,
                 tile: nil)

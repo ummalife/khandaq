@@ -460,13 +460,15 @@ Invariants every client MUST keep (and test):
   browser leaves for the store or the download; `navigator.clipboard.writeText` is the fallback. The
   page's own "Copy link" button tries `writeText` first, then the textarea, then shows the link in a
   field to copy by hand.
-- First screen after the profile (iOS `AirIdReadyController`, desktop the login screen's "ID ready"
-  page, loginscreen.cpp:971): «Есть ссылка-приглашение?» / “Have an invitation link?” with Paste.
-  Android since the redesign v2 (W3, the kit's start) offers it on the first page instead, a link
-  under "Move a profile from another device": the link waits as pending until the profile is made
-  (`AirIdReadyActivity.keepInvitation`), and the ID page no longer offers it; iOS follows. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the
-  deployment target, project.pbxproj:2784): a plain button reading `UIPasteboard.general.string` in
-  its action. The text goes through `find_link`.
+- First screen after the profile (the desktop: the login screen's "ID ready" page,
+  loginscreen.cpp:971): «Есть ссылка-приглашение?» / “Have an invitation link?” with Paste.
+  Android since the redesign v2 (W3, the kit's start) and iOS since 17.12.2026 (C01,
+  `AirFirstNameController` with `AirInvitePasteView` collapsed) offer it on the first page instead,
+  a link under "Move a profile from another device": the link waits as pending until the profile is
+  made (Android `AirIdReadyActivity.keepInvitation`, iOS `KhandaqLinkRouter`), and the ID page no
+  longer offers it. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the deployment target,
+  project.pbxproj:2784): a plain button reading `UIPasteboard.general.string` in its action. The
+  text goes through `find_link`.
 - **Names the page uses.** The invitation page tells people where to go by name, so every client
   MUST use these words verbatim: the screen above is «Есть ссылка-приглашение?» / “Have an
   invitation link?”, and the page's button is «Открыть в Khandaq» / “Open in Khandaq”. The page's

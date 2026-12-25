@@ -349,8 +349,9 @@ Where the clients had different words for the same thing; "kept" means two clien
   Network screen. About: Version, Build, Toxcore version. The Lock screen and the lock screen: DESIGN-spaces.md 13.2,
   7.1 and 7.3 (App lock, Immediately, no heading PIN, PIN or password, Erase after 10 wrong tries, Change the lock
   password, Forgot password?, Enter your PIN, Wrong PIN., Tries left through the wait), and a wrong profile password
-  under Forgot PIN counted as a wrong try (DESIGN-spaces.md 6; Android and the desktop count it, iOS does not yet),
-  and so a recovery key that is well formed and opens nothing. Setting a PIN: Set a PIN for Set PIN, Repeat the PIN
+  under Forgot PIN counted as a wrong try (DESIGN-spaces.md 6, as Android and the desktop count it:
+  `LockSession.attemptPassword`), and so a recovery key that is well formed and opens nothing
+  (`attemptRecovery`). Setting a PIN: Set a PIN for Set PIN, Repeat the PIN
   for Confirm PIN, "The PINs do not match. Set it again.", Enter the current password for a lock that takes one, and
   the note of a new lock (DESIGN-spaces.md 13.2). Calls: "Applies from the next call." at the end of the line of
   Automatic microphone level. Network: Proxy type, SOCKS5 or HTTP (`OCTToxProxyTypeHTTP`), the line of the proxy

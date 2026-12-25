@@ -73,6 +73,11 @@ bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_dht_key_switch_test.sh"
 # 63): read again when toxcore's state changed between them, never written past its buffer, given up after 3 reads.
 # Without a C compiler that builds with AddressSanitizer, or without python3, it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_reads_test.sh"
+# tox_kill and the calls of other threads on Android (task 48, docs/NETWORK.md rule 64): the instance freed only once
+# no call that took it is under way, and kept when one still is after 2 s; each function that takes it returns its
+# error value once tox_kill has run, without calling toxcore. Without a C compiler that runs threads and processes of
+# its own, or without python3, it passes with a SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_use_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

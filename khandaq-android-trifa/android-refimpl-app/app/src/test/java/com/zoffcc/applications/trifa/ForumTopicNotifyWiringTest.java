@@ -37,7 +37,7 @@ public class ForumTopicNotifyWiringTest
                       "finalStringplace_title=ForumTopicNotify.placeTitle(context_s,nf_key);",
                       "held_marks=active_push_preview_marks((NotificationManager)context_s.getSystemService("
                       + "Context.NOTIFICATION_SERVICE),nf_key);",
-                      "band_content=AirBand.forMessage(context_s,nf_key,nf_title,nf_text,group_peer_key);",
+                      "band_content=AirBand.forMessage(context_s,nf_key,nf_title,nf_text,group_peer_key,event);",
                       "member_name=HelperGroup.tox_group_peer_get_name__wrapper(chat_key,group_peer_key);",
                       "finalStringchat_sound=ChatMuteStore.readSound(chat_key);",
                       "finalbooleanchat_on_screen=is_viewing_chat(chat_key);",
@@ -75,10 +75,11 @@ public class ForumTopicNotifyWiringTest
                 + "(groupDb!=null)?groupDb.name:null,"));
 
         final String reaction = bare(read(JAVA + "HelperMessageReaction.java"));
+        // KHANDAQ (SEC-05, A1): who reacted goes as the member, named at Normal only (NotifyLevelToxPathTest).
         assertTrue(body(reaction, "privatestaticvoidnotifyGroupReaction(").contains(
                 "HelperMsgNotification.change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,"
-                + "ForumTopicPlace.chatIdOfRow(gm),groupname,body,0L,null,PushPreviewSeen.forReaction(anchorHex,"
-                + "emoji));"));
+                + "ForumTopicPlace.chatIdOfRow(gm),groupname,body,0L,senderPubkey,"
+                + "PushPreviewSeen.forReaction(anchorHex,emoji));"));
 
         final String receive = bare(read(JAVA + "GroupWholeReceive.java"));
         assertTrue(receive.contains("change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,ForumTopicPlace"

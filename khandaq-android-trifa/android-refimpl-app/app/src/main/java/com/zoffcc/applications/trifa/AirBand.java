@@ -584,10 +584,12 @@ final class AirBand
     /**
      * A message: the person's tile and name, or the group's with the member before the text, as the Air
      * list shows them. {@code title} and {@code text} are those of the system notification;
-     * {@code groupPeerKey} is the member who wrote in a group, or null.
+     * {@code groupPeerKey} is the member who wrote in a group, or null; {@code event} is what came, as the
+     * notification has it (null when unknown).
      */
     static Content forMessage(final Context context, @Nullable final String key, @Nullable final String title,
-                              @Nullable final String text, @Nullable final String groupPeerKey)
+                              @Nullable final String text, @Nullable final String groupPeerKey,
+                              @Nullable final PushPreviewSeen.Event event)
     {
         final String safeKey = key == null ? "" : key;
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 63 and 64): the band of a place of a group is the
@@ -595,6 +597,9 @@ final class AirBand
         final String chatKey = ForumTopicNotify.chatOf(safeKey);
         final String topic = ForumTopicNotify.topicOf(safeKey);
         final String newMessage = context.getString(R.string.air_band_new_message);
+        // KHANDAQ (SEC-05, A1): what No text says came, by the event: "New file" and "New reaction" too.
+        final String came = context.getString(
+                HelperMsgNotification.no_text_words(event, R.string.air_band_new_message));
         // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): No text names who and says only what came; No sender name
         // says the words in a band of the app's, without the contact, the group, who wrote or the photo.
         final int level = MainActivity.PREF__notification_level;
@@ -629,7 +634,7 @@ final class AirBand
                 {
                     name = HelperMsgNotification.resolve_sender_label(title, safeKey);
                 }
-                return new Content(name, previews ? said : newMessage, AirTileView.Kind.PERSON, name,
+                return new Content(name, previews ? said : came, AirTileView.Kind.PERSON, name,
                                    AirModel.Tone.index(safeKey), ChatBubbleUiHelper.peer_avatar_meta(friend),
                                    Content.Opens.FRIEND, friend.tox_public_key_string, R.string.air_band_hint_chat);
             }
@@ -641,7 +646,7 @@ final class AirBand
             final String stored = NameRules.sanitizeDisplayText(group.name);
             final String name = !stored.isEmpty() ? stored
                                                   : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
-            String body = newMessage;
+            String body = came;
             // Who wrote leads a group's words at Normal only.
             if (previews && (level == NotifyLevel.NORMAL))
             {
@@ -668,7 +673,7 @@ final class AirBand
 
         // An old conference: its name as the notification gives it.
         final String name = !TextUtils.isEmpty(title) ? title : shortId(safeKey);
-        return new Content(name, previews ? said : newMessage, AirTileView.Kind.GROUP, name,
+        return new Content(name, previews ? said : came, AirTileView.Kind.GROUP, name,
                            AirModel.Tone.index(safeKey), null, Content.Opens.OTHER_CHAT, safeKey,
                            R.string.air_band_hint_chat);
     }

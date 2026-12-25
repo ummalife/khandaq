@@ -289,7 +289,7 @@ public class GroupTextCostTest
                      HelperMsgNotification.with_group_member(context, HelperGroup.tox_group_peer_get_name__wrapper(
                              group, key), "hello"));
         assertEquals("\u2068" + label + "\u2069: hello", AirBand.forMessage(context, group, "Synthetic", "hello",
-                                                                          key).body);
+                                                                          key, null).body);
         assertEquals(label, ChatListUiHelper.group_message_author(context, theirs(group, key)));
         // The row in the chat shows the label of the key itself (docs/NAMES.md §5.2) for no name.
         assertNull(HelperGroup.group_entry_author_name(group, key, null));
@@ -312,7 +312,7 @@ public class GroupTextCostTest
                      HelperMsgNotification.with_group_member(context, HelperGroup.tox_group_peer_get_name__wrapper(
                              group, kept), "hello"));
         assertEquals("\u2068Member 71 kept\u2069: hello", AirBand.forMessage(context, group, "Synthetic", "hello",
-                                                                            kept).body);
+                                                                            kept, null).body);
         assertEquals("Member 71 kept", ChatListUiHelper.group_message_author(context, theirs(group, kept)));
         assertEquals("Member 71 kept", HelperGroup.group_entry_author_name(group, kept, null));
         assertEquals("Member 71 kept", HelperGroup.group_peer_name_to_keep(group, kept, -1L));

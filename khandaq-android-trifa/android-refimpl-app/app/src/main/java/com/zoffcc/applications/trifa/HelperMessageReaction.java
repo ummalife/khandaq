@@ -1106,26 +1106,16 @@ public class HelperMessageReaction
             {
                 return;
             }
-            String peername = null;
-            try
-            {
-                peername = HelperGroup.tox_group_peer_get_name__wrapper(groupIdentifier, senderPubkey);
-            }
-            catch (Exception ignored)
-            {
-            }
-            // KHANDAQ (0.2.64): the words of a push preview of the same reaction, "name: body" as the table of
-            // docs/PUSH_PREVIEWS.md has it for a group, and its event key, so that a reaction a push already told
-            // of does not sound again.
-            String body = reactionNotificationBody(emoji, PushPreviewSender.messageKind(gm), gm.text);
-            if (peername != null && peername.length() > 0)
-            {
-                body = NameRules.isolate(peername) + ": " + body; // docs/NAMES.md §6.2
-            }
+            // KHANDAQ (0.2.64): the words of a push preview of the same reaction, and its event key, so that a
+            // reaction a push already told of does not sound again. KHANDAQ (SEC-05, A1; DESIGN-spaces.md 9.2): who
+            // reacted goes as the member, whose name the notification and the band put first at Normal only, "name:
+            // body" as the table of docs/PUSH_PREVIEWS.md has it for a group; No sender name says nothing of them.
+            final String body = reactionNotificationBody(emoji, PushPreviewSender.messageKind(gm), gm.text);
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): in the notification of the place where the
             // message it reacts to stands.
             HelperMsgNotification.change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,
-                                                          ForumTopicPlace.chatIdOfRow(gm), groupname, body, 0L, null,
+                                                          ForumTopicPlace.chatIdOfRow(gm), groupname, body, 0L,
+                                                          senderPubkey,
                                                           PushPreviewSeen.forReaction(anchorHex, emoji));
         }
         catch (Exception e)

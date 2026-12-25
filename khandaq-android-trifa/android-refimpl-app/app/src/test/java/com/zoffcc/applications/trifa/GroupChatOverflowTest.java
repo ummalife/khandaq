@@ -158,8 +158,11 @@ public class GroupChatOverflowTest
         assertTrue(activity.contains("ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader("
                                      + "HelperGroup.is_group_we_left(group_id))?View.VISIBLE:View.GONE);"));
         assertTrue(activity.contains("elseif(HelperGroup.is_group_we_left(group_id)){return;}"));
-        // And no Mute notifications in a group we left (rules 2 and 7).
+        // And no Mute notifications in a group we left (rules 2 and 7); a topic's own in place of the group's (GRP-16,
+        // docs/DESIGN-group-topics.md 12.15 rule 66).
         assertTrue(activity.contains("if(HelperGroup.is_group_we_left(group_id)){menu.removeGroup(ChatMuteMenu.GROUP);}"
+                                     + "elseif(place.kind==ForumTopicPlace.Kind.TOPIC){ChatMuteMenu.refresh(this,menu,"
+                                     + "ChatMuteStore.Kind.TOPIC,place.chatId(group_id));}"
                                      + "else{ChatMuteMenu.refresh(this,menu,ChatMuteStore.Kind.GROUP,group_id);}"));
         assertTrue(activity.contains("ChatMuteMenu.refresh(this,menu,ChatMuteStore.Kind.GROUP,group_id);"));
         assertTrue(activity.contains("if(GroupChatOverflow.select(item.getItemId(),overflowHost)){returntrue;}"));

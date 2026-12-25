@@ -68,14 +68,17 @@ public class ForumTopicManageWiringTest
                 "if(ForumTopicManage.selected(this,item.getItemId(),shown_group_id(),forum_place)){returntrue;}",
                 "if(item.getItemId()==R.id.forum_topic_show_as_messages)");
         final String manage = source("ForumTopicManage.java");
-        // Only a topic, only while we manage: the row of General and a member get no menu.
+        // A topic's row: its items, Rename topic and Close topic while we manage, then its mute (ForumTopicMuteTest);
+        // a row with none opens no menu.
         ChatPinsTest.assertInOrder(manage, "staticbooleanrowMenu(",
-                                   "if((place==null)||(place.kind!=ForumTopicPlace.Kind.TOPIC)||!weManage(groupId))"
-                                   + "{returnfalse;}",
-                                   "menu.getMenu().add(Menu.NONE,R.id.forum_topic_rename,Menu.NONE,"
+                                   "if(!rowItems(activity,menu.getMenu(),groupId,place)){returnfalse;}",
+                                   "menu.setOnMenuItemClickListener(item->selected(activity,item.getItemId(),groupId,"
+                                   + "place));", "menu.show();returntrue;");
+        ChatPinsTest.assertInOrder(manage, "staticbooleanrowItems(",
+                                   "if(weManage(groupId)){menu.add(Menu.NONE,R.id.forum_topic_rename,Menu.NONE,"
                                    + "R.string.forum_topic_rename);",
-                                   "menu.getMenu().add(Menu.NONE,R.id.forum_topic_close,Menu.NONE,"
-                                   + "closeWords(groupId,place.topic));");
+                                   "menu.add(Menu.NONE,R.id.forum_topic_close,Menu.NONE,closeWords(groupId,"
+                                   + "place.topic));");
         ChatPinsTest.assertInOrder(manage, "staticvoidprepareTopicItems(",
                                    "finalbooleanmanages=(place.kind==ForumTopicPlace.Kind.TOPIC)&&weManage(groupId);",
                                    "rename.setVisible(manages);close.setVisible(manages);");

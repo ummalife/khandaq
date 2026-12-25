@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forum_topic_topics">话题</string>
+    <string name="forum_topic_general">综合</string>
+    <string name="forum_topic_unnamed">未命名话题</string>
+    <string name="forum_topic_show_as_messages">以消息形式显示</string>
+    <string name="forum_topic_event_new">新话题：「%1$s」</string>
+    <string name="forum_topic_event_edit">话题已重命名：「%1$s」</string>
+    <string name="forum_topic_event_close">话题已关闭：「%1$s」</string>
+    <string name="forum_topic_event_open">话题已重新开启：「%1$s」</string>
+    <string name="forum_topic_closed">话题已关闭</string>
+</resources>

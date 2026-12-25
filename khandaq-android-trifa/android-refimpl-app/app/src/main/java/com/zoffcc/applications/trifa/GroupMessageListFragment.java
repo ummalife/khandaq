@@ -60,6 +60,14 @@ public class GroupMessageListFragment extends Fragment
     private static final String TAG = "trifa.GrpMsgListFrgnt";
     List<com.zoffcc.applications.sorm.GroupMessage> data_values = null;
     String current_group_id = "-1";
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place of the group the log shows, its activity's
+     * (GroupMessageListActivity.get_current_place): the group as before, its feed, General or one topic. A row that is
+     * stored is added to the log when it stands there (HelperGroup.add_single_group_message_from_messge_id).
+     */
+    volatile ForumTopicPlace current_place = ForumTopicPlace.GROUP;
+    /** KHANDAQ (GRP-16, decision 3): the titles of the topics over their runs of messages, in the feed alone. */
+    private ForumTopicFeedTitles feed_titles = null;
     com.l4digital.fastscroll.FastScrollRecyclerView listingsView = null;
     GroupMessagelistAdapter adapter = null;
     /** KHANDAQ (X-6): the choices of how words look these entries were drawn with (ChatWordsLook.generation). */
@@ -234,6 +242,7 @@ public class GroupMessageListFragment extends Fragment
         if (mla != null)
         {
             current_group_id = mla.get_current_group_id();
+            current_place = mla.get_current_place();
         }
         // KHANDAQ (inbox #123): open again, the group keeps the place it is left at.
         ChatResumeStore.opened(resume_key());
@@ -250,7 +259,8 @@ public class GroupMessageListFragment extends Fragment
             final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
             return (m == null) ? AirUnreadMark.NONE : m.id;
         }, this::rows_after);
-        unread_mark.restore(savedInstanceState, current_group_id);
+        // KHANDAQ (GRP-16): the mark of the place on screen, each place of a group its own.
+        unread_mark.restore(savedInstanceState, current_place.viewId(current_group_id));
 
         // KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" at a group's open): what is unread, the reset
         // of the "new" flags and the log are read on the load's worker (read_log), in that order, and the main thread
@@ -301,6 +311,17 @@ public class GroupMessageListFragment extends Fragment
         });
         listingsView.setHasFixedSize(false);
         listingsView.addItemDecoration(unread_mark);
+        if (current_place.titles())
+        {
+            // KHANDAQ (GRP-16, decision 3): the feed of a group with topics, each run of messages of a topic under
+            // its title.
+            feed_titles = new ForumTopicFeedTitles(view.getContext(), position -> {
+                final GroupMessagelistAdapter shown = adapter;
+                return (shown == null) ? null : shown.getMessageAtPosition(position);
+            });
+            listingsView.addItemDecoration(feed_titles);
+            adapter.feed_titles = feed_titles;
+        }
 
         listingsView.setFastScrollListener(new FastScroller.FastScrollListener()
         {
@@ -469,7 +490,9 @@ public class GroupMessageListFragment extends Fragment
         unread_mark.place(listingsView, null);
         // KHANDAQ (task 19 B): the marks of the group in its log (ChatBadgeJumps).
         badge_open_pending = true;
-        badge_jumps = ChatBadgeJumps.attach(view, ChatBadgeBook.groupChat(current_group_id), listingsView,
+        // KHANDAQ (GRP-16): of the place on screen: a topic's own, or those of every place of the group in its feed.
+        badge_jumps = ChatBadgeJumps.attach(view, ChatBadgeBook.groupChat(current_place.viewId(current_group_id)),
+                                            listingsView,
                                             new ChatBadgeJumps.Rows()
                                             {
                                                 @Override
@@ -558,8 +581,16 @@ public class GroupMessageListFragment extends Fragment
     {
         // KHANDAQ (ANR, 16.12.2026): the members' names and keys the binding of the log asks, read here once.
         GroupPeerSnapshot.keep(current_group_id);
-        final Set<Long> unread_ids = (unread && !group_show_only_files) ? AirUnreadMark.unreadOfGroup(current_group_id)
-                                                                         : null;
+        if (current_place.titles())
+        {
+            // KHANDAQ (GRP-16, decision 3): and the titles of the topics the feed draws over their runs.
+            ForumTopicScreens.held(current_group_id);
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place on screen is read, General or one topic; the
+        // unread of the other places of the group stays.
+        final ForumTopicPlace place = current_place;
+        final Set<Long> unread_ids = (unread && !group_show_only_files)
+                                     ? AirUnreadMark.unreadOfGroup(current_group_id, current_place) : null;
         // reset "new" flags (DB write) off the UI thread
         try
         {
@@ -567,11 +598,29 @@ public class GroupMessageListFragment extends Fragment
             {
                 // KHANDAQ (task 48): only its unread rows are written; every row of the group was (ChatReadFlagsTest).
                 // KHANDAQ (task 48, PWR-03): found by index_unread_on_GroupMessage, not among the unread rows of every
-                // chat (GroupMessage.is_newUnread).
-                orma.updateGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        is_newUnread().
-                        is_new(false).execute();
+                // chat (GroupMessage.is_newUnread); the place's term is read from those rows (GroupMessage
+                // .forum_topicPlainEq), not by the index of the rows of topics.
+                if (place.kind == ForumTopicPlace.Kind.GENERAL)
+                {
+                    orma.updateGroupMessage().
+                            group_identifierEq(current_group_id.toLowerCase()).
+                            is_newUnread().forum_topicIsNull().
+                            is_new(false).execute();
+                }
+                else if (place.kind == ForumTopicPlace.Kind.TOPIC)
+                {
+                    orma.updateGroupMessage().
+                            group_identifierEq(current_group_id.toLowerCase()).
+                            is_newUnread().forum_topicPlainEq(place.topic).
+                            is_new(false).execute();
+                }
+                else
+                {
+                    orma.updateGroupMessage().
+                            group_identifierEq(current_group_id.toLowerCase()).
+                            is_newUnread().
+                            is_new(false).execute();
+                }
             }
         }
         catch (Exception ignored)
@@ -651,7 +700,7 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ (testers' ideas, 0.2.67): the mark stays when the screen is made again (a new theme or text size).
         if (unread_mark != null)
         {
-            unread_mark.save(outState, current_group_id);
+            unread_mark.save(outState, current_place.viewId(current_group_id));
         }
     }
 
@@ -722,6 +771,7 @@ public class GroupMessageListFragment extends Fragment
             if (mla != null)
             {
                 current_group_id = mla.get_current_group_id();
+                current_place = mla.get_current_place();
             }
         }
         catch (Exception e)
@@ -1045,6 +1095,13 @@ public class GroupMessageListFragment extends Fragment
 
     private java.util.List<GroupMessage> load_group_messages_stored()
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): General or a topic shows its own rows alone, kept of the
+        // group's as the log reads them; the group and its feed show every one.
+        return current_place.shownOf(load_group_messages_of_group());
+    }
+
+    private java.util.List<GroupMessage> load_group_messages_of_group()
+    {
         if (group_show_only_files)
         {
             // System messages are never file messages, so the show-system-messages branch does not
@@ -1246,10 +1303,28 @@ public class GroupMessageListFragment extends Fragment
                                        ? ((GroupMessageListActivity) host).get_current_group_id() : null);
     }
 
-    /** KHANDAQ (inbox #123): the key the group's place is kept by, as its pins are (MessagePins). */
+    /** KHANDAQ (GRP-16): what is held for the group's topics was read again: the titles over the runs follow. */
+    void topics_read()
+    {
+        final ForumTopicFeedTitles titles = feed_titles;
+        if (titles != null)
+        {
+            titles.titlesChanged(listingsView);
+            if (adapter != null)
+            {
+                // The sentences TalkBack hears begin with the titles again.
+                adapter.notifyDataSetChanged();
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #123): the key the group's place is kept by, as its pins are (MessagePins). KHANDAQ (GRP-16):
+     * each place of a group keeps its own, General the group's of before.
+     */
     String resume_key()
     {
-        return MessagePins.groupKey(current_group_id);
+        return MessagePins.groupKey(current_place.viewId(current_group_id));
     }
 
     /** KHANDAQ (inbox #123): the rows of the log for ChatResumeView. */
@@ -1406,14 +1481,16 @@ public class GroupMessageListFragment extends Fragment
      * the files of the kind chosen, or every one (a search leaves the log whole, MSG-13). A row a load keeps passes it,
      * as the rows the load read did.
      */
-    private static java.util.function.Predicate<GroupMessage> read_holds()
+    private java.util.function.Predicate<GroupMessage> read_holds()
     {
+        // KHANDAQ (GRP-16): of the place on screen alone, as the log reads it (load_group_messages_stored).
+        final ForumTopicPlace place = current_place;
         if (group_show_only_files)
         {
-            return m -> (m != null) && (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            return m -> (m != null) && (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && place.shows(m.forum_topic)
                         && !filter_group_attachments_by_kind(java.util.Collections.singletonList(m)).isEmpty();
         }
-        return m -> true;
+        return place.showsEveryRow() ? (m -> true) : (m -> (m != null) && place.shows(m.forum_topic));
     }
 
     /**
@@ -1540,7 +1617,9 @@ public class GroupMessageListFragment extends Fragment
     void refresh_pinned_bar()
     {
         final GroupMessagelistAdapter shown = adapter;
-        AirPinnedMessageBar.bind(getView(), listingsView, MessagePins.groupKey(current_group_id),
+        // KHANDAQ (GRP-16, decision 7): a topic's own pin over a topic; the group's over General, the group and its
+        // feed.
+        AirPinnedMessageBar.bind(getView(), listingsView, MessagePins.groupKey(current_place.chatId(current_group_id)),
                                  new AirPinnedMessageBar.Log()
                                  {
                                      @Override

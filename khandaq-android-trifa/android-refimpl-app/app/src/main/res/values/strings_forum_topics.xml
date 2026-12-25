@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics. The title of the
+         list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose
+         title is not known here; the switch that shows the group as one feed of its messages, on this device -->
+    <string name="forum_topic_topics">Topics</string>
+    <string name="forum_topic_general">General</string>
+    <string name="forum_topic_unnamed">Unnamed topic</string>
+    <string name="forum_topic_show_as_messages">Show as messages</string>
+    <!-- KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and §7): the service line of an event of a topic, %1$s its
+         title, and what a closed topic says in place of its field -->
+    <string name="forum_topic_event_new">New topic: «%1$s»</string>
+    <string name="forum_topic_event_edit">Topic renamed: «%1$s»</string>
+    <string name="forum_topic_event_close">Topic closed: «%1$s»</string>
+    <string name="forum_topic_event_open">Topic reopened: «%1$s»</string>
+    <string name="forum_topic_closed">The topic is closed</string>
+</resources>

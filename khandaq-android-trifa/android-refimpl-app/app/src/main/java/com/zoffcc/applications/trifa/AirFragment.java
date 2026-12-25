@@ -1901,6 +1901,12 @@ public class AirFragment extends Fragment
         {
             return;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): a message of a group with topics opens the place it
+        // stands in, the list of the topics under it.
+        if (ForumTopicScreens.openMessageHit(getContext(), hit))
+        {
+            return;
+        }
         openChat(hit.chatId);
     }
 

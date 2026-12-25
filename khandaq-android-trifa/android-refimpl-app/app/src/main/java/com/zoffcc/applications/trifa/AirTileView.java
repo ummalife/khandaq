@@ -58,7 +58,13 @@ final class AirTileView extends FrameLayout
          * without a signature over it, or one the group could not attribute): the plain tile, with neither initials
          * nor a tone, so it stands for no member.
          */
-        UNCONFIRMED
+        UNCONFIRMED,
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): a topic of a group, or General, in the list of its topics:
+         * its glyph (its emoji, else the first letter of its title; General's "#") in the tone of its id, on the
+         * sunken ground; never a photo.
+         */
+        TOPIC
     }
 
     private final ImageView photo;
@@ -273,6 +279,13 @@ final class AirTileView extends FrameLayout
                 initials.setVisibility(View.GONE);
                 icon.setVisibility(View.GONE);
                 break;
+            case TOPIC:
+                // The glyph itself is the title given.
+                icon.setVisibility(View.GONE);
+                initials.setVisibility(View.VISIBLE);
+                initials.setText(title);
+                initials.setTextColor(AirUi.toneColor(context, tone));
+                break;
             case ME:
                 icon.setVisibility(View.GONE);
                 initials.setVisibility(View.VISIBLE);
@@ -344,7 +357,8 @@ final class AirTileView extends FrameLayout
     /** A tile that shows its glyph, or nothing at all, never a photo or initials. */
     private boolean glyphOnly()
     {
-        return pending() || kind == Kind.SAVED || kind == Kind.ADD_PHOTO || kind == Kind.UNCONFIRMED;
+        return pending() || kind == Kind.SAVED || kind == Kind.ADD_PHOTO || kind == Kind.UNCONFIRMED
+               || kind == Kind.TOPIC;
     }
 
     @Override

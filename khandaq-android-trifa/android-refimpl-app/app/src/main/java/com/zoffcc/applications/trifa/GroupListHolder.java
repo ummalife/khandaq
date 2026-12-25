@@ -329,6 +329,13 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     /** KHANDAQ (redesign): opens a group's conversation; the old list and Air share it. */
     static void open_group_chat(final Context c, final String group_identifier)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, T4): a group with topics opens on its list of them, unless
+        // Show as messages is on for it here.
+        if (ForumTopicScreens.opensOnList(c, group_identifier, null))
+        {
+            ForumTopicScreens.openList(c, group_identifier);
+            return;
+        }
         final Intent intent = new Intent(c, GroupMessageListActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra("group_id", group_identifier);

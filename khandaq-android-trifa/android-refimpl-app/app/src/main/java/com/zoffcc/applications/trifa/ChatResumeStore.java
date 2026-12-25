@@ -32,6 +32,16 @@ final class ChatResumeStore
         return PREFIX + chatKey;
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the group's key of the key of a place of it (a topic, its
+     * feed: the group's key, '#' and the place); any other key is its own. A group that goes takes its places along.
+     */
+    static String groupPart(final String chatKey)
+    {
+        final int at = chatKey.indexOf(ForumTopicPlace.SEPARATOR);
+        return (chatKey.startsWith("g:") && (at >= 0)) ? chatKey.substring(0, at) : chatKey;
+    }
+
     /** The place kept for the chat, {@link AirResume.Place#END} for none or a damaged value. */
     static AirResume.Place read(final SharedPreferences prefs, @Nullable final String chatKey)
     {
@@ -86,7 +96,7 @@ final class ChatResumeStore
         }
         synchronized (GONE)
         {
-            if (GONE.contains(chatKey))
+            if (GONE.contains(chatKey) || GONE.contains(groupPart(chatKey)))
             {
                 return;
             }
@@ -128,6 +138,8 @@ final class ChatResumeStore
         synchronized (GONE)
         {
             GONE.remove(chatKey);
+            // KHANDAQ (GRP-16): a place of a group open again is its group open again.
+            GONE.remove(groupPart(chatKey));
         }
     }
 
@@ -145,6 +157,25 @@ final class ChatResumeStore
         if (prefs.contains(placeKey(chatKey)))
         {
             prefs.edit().remove(placeKey(chatKey)).apply();
+        }
+        if (chatKey.startsWith("g:") && chatKey.equals(groupPart(chatKey)))
+        {
+            // KHANDAQ (GRP-16): and the places of its topics and of its feed.
+            final String places = placeKey(chatKey) + ForumTopicPlace.SEPARATOR;
+            final SharedPreferences.Editor edit = prefs.edit();
+            boolean changed = false;
+            for (final String key : prefs.getAll().keySet())
+            {
+                if (key.startsWith(places))
+                {
+                    edit.remove(key);
+                    changed = true;
+                }
+            }
+            if (changed)
+            {
+                edit.apply();
+            }
         }
     }
 

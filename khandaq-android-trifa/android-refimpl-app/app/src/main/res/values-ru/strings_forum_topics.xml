@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forum_topic_topics">Темы</string>
+    <string name="forum_topic_general">Общее</string>
+    <string name="forum_topic_unnamed">Тема без названия</string>
+    <string name="forum_topic_show_as_messages">Показать как сообщения</string>
+    <string name="forum_topic_event_new">Новая тема: «%1$s»</string>
+    <string name="forum_topic_event_edit">Тема переименована: «%1$s»</string>
+    <string name="forum_topic_event_close">Тема закрыта: «%1$s»</string>
+    <string name="forum_topic_event_open">Тема снова открыта: «%1$s»</string>
+    <string name="forum_topic_closed">Тема закрыта</string>
+</resources>

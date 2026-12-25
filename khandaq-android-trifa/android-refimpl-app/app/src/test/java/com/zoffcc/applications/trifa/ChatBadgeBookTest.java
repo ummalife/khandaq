@@ -351,6 +351,28 @@ public class ChatBadgeBookTest
         assertEquals(1, after.summary(person).reactions);
     }
 
+    /** The row of a group in the list of chats (AirRepository) asks for every place of it together. */
+    @Test
+    public void theRowOfAGroupInTheListOfChatsShowsTheMarksOfItsTopicsToo()
+    {
+        ChatBadgeBook.useStoreForTest(new ChatBadgesTest.MemoryStore());
+        try
+        {
+            final ChatBadgeBook book = ChatBadgeBook.get();
+            book.addMention(ChatBadgeBook.groupChat(GROUP + "#" + LESSONS), 12, 1200L, MEMBER);
+            book.reactionChanged(ChatBadgeBook.friendChat(PERSON), 21, 2100L, true, PERSON, false, "👍");
+            final ChatBadges.Summary row = ChatBadgeBook.summaryOf(AirRepository.GROUP_PREFIX + GROUP);
+            assertEquals(1, row.mentions);
+            assertEquals(ChatBadgeBook.entryOf(12), row.mentionTarget);
+            assertEquals(0, row.reactions);
+            assertEquals(1, ChatBadgeBook.summaryOf(AirRepository.FRIEND_PREFIX + PERSON).reactions);
+        }
+        finally
+        {
+            ChatBadgeBook.useStoreForTest(null);
+        }
+    }
+
     // ---- where the app tells the book ----
 
     private static String source(final String name) throws Exception

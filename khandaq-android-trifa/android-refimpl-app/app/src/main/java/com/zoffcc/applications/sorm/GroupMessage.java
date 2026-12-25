@@ -2411,6 +2411,37 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 and 12.15): the terms of the rows of one place of a group with
+    // topics. General's rows stand in no topic; index_forum_topic_on_GroupMessage holds the others alone, so this term
+    // takes it for no plan.
+    public GroupMessage forum_topicIsNull()
+    {
+        this.sql_where = this.sql_where + " and forum_topic IS NULL ";
+        return this;
+    }
+
+    // The rows of one topic read by that index, the newest first in its order (the rows of the list of topics). A
+    // statement with this term is one the index is for; every other one's plan stays as it was without the index
+    // (ForumTopicMigrationTest).
+    public GroupMessage forum_topicEq(String forum_topic)
+    {
+        this.sql_where = this.sql_where + " and forum_topic=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, forum_topic));
+        bind_where_count++;
+        return this;
+    }
+
+    // The rows of one topic where another term chooses the index: the "+" keeps index_forum_topic_on_GroupMessage out
+    // of the plan, so that a topic's unread rows are found, and cleared, by index_unread_on_GroupMessage as a group's
+    // are (ForumTopicMigrationTest).
+    public GroupMessage forum_topicPlainEq(String forum_topic)
+    {
+        this.sql_where = this.sql_where + " and +forum_topic=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, forum_topic));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage is_newEq(boolean is_new)
     {
         this.sql_where = this.sql_where + " and is_new=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

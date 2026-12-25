@@ -929,15 +929,20 @@ final class AirModel
         final String timeText;
         /** KHANDAQ (redesign v2, C02): who wrote a group's message, "" for our own and a person's (the kit's row). */
         final String author;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the topic a group's message stands in, which a tap
+         * opens; null for General and for a person's message.
+         */
+        final String topic;
 
         MessageHit(final String id, final String chatId, final String title, final String snippet,
                    final String timeText)
         {
-            this(id, chatId, title, snippet, timeText, "");
+            this(id, chatId, title, snippet, timeText, "", null);
         }
 
         private MessageHit(final String id, final String chatId, final String title, final String snippet,
-                           final String timeText, final String author)
+                           final String timeText, final String author, final String topic)
         {
             this.id = id;
             this.chatId = chatId;
@@ -945,12 +950,19 @@ final class AirModel
             this.snippet = snippet == null ? "" : snippet;
             this.timeText = timeText == null ? "" : timeText;
             this.author = author == null ? "" : author;
+            this.topic = topic;
         }
 
         /** The same hit written by {@code who} ("" for none). */
         MessageHit by(final String who)
         {
-            return new MessageHit(id, chatId, title, snippet, timeText, who);
+            return new MessageHit(id, chatId, title, snippet, timeText, who, topic);
+        }
+
+        /** KHANDAQ (GRP-16): the same hit of a message that stands in {@code topicId} (null for General). */
+        MessageHit inTopic(final String topicId)
+        {
+            return new MessageHit(id, chatId, title, snippet, timeText, author, topicId);
         }
 
         @Override
@@ -966,13 +978,14 @@ final class AirModel
             }
             final MessageHit that = (MessageHit) other;
             return id.equals(that.id) && chatId.equals(that.chatId) && title.equals(that.title)
-                   && snippet.equals(that.snippet) && timeText.equals(that.timeText) && author.equals(that.author);
+                   && snippet.equals(that.snippet) && timeText.equals(that.timeText) && author.equals(that.author)
+                   && Objects.equals(topic, that.topic);
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, chatId, title, snippet, timeText, author);
+            return Objects.hash(id, chatId, title, snippet, timeText, author, topic);
         }
     }
 

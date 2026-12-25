@@ -290,7 +290,8 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
 
         // Log.i(TAG, "have_avatar_for_pubkey:0000:==========================");
 
-        is_system_message = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message__tox_peerpubkey);
+        // KHANDAQ (GRP-16): an event of a topic taken is a service line too (GroupMessageLayoutHelper.isServiceLine).
+        is_system_message = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message__tox_peerpubkey) || m.forum_topic_taken;
         // Log.i(TAG, "is_system_message=" + is_system_message + " message__tox_peerpubkey=" + message__tox_peerpubkey);
 
         is_selected = false;
@@ -532,7 +533,8 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             peerName = corrected.tox_peername;
             peerPubkey = corrected.tox_peerpubkey;
         }
-        is_system_message = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(peerPubkey);
+        // KHANDAQ (GRP-16): an event of a topic taken is a service line too (GroupMessageLayoutHelper.isServiceLine).
+        is_system_message = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(peerPubkey) || m.forum_topic_taken;
 
         final int position = this.getAdapterPosition();
         final GroupMessageLayoutHelper.RowLayout rowLayout = GroupMessageLayoutHelper.layoutFor(m, position, context);

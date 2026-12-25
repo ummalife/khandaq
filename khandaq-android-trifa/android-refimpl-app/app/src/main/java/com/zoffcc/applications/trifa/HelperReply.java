@@ -585,12 +585,15 @@ final class HelperReply
         }
         // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): never in a group we left; and (MESSAGE-MENU.md
         // 2.2) only where we may write: not as an observer, nor where the founder or the moderators alone write.
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §6): nor to a message of a topic while a topic takes nothing
+        // (ForumTopicPlace.writes): a reply stands in the topic of what it quotes, and it would go to General.
         try
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(selected_group_messages.iterator().next())
                                                 .toList();
             return rows != null && !rows.isEmpty()
-                   && HelperGroup.group_may_reply(rows.get(0).group_identifier, rows.get(0).private_message != 0);
+                   && HelperGroup.group_may_reply(rows.get(0).group_identifier, rows.get(0).private_message != 0)
+                   && ForumTopicPlace.ofTopic(rows.get(0).forum_topic).writes();
         }
         catch (Exception e)
         {

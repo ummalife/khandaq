@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the list of the topics of a group (ForumTopicListActivity). The
+    header and the bottom bar of air_screen, and between them the rows of the topics, drawn as the rows of the list of
+    chats (air_row) edge to edge, in place of the scrolling column.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/air_screen_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/kqBg"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/air_screen_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqSurface"
+        android:minHeight="@dimen/kq_size_bar_android"
+        app:buttonGravity="center_vertical"
+        app:maxButtonHeight="@dimen/kq_size_target_android"
+        app:popupTheme="@style/KhandaqPopupOverlay"
+        app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/air_forum_topic_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/kq_space_32"
+        android:scrollbars="vertical" />
+
+    <LinearLayout
+        android:id="@+id/air_screen_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/air_bg_screen_bar"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/kq_space_16"
+        android:paddingTop="@dimen/kq_space_12"
+        android:paddingEnd="@dimen/kq_space_16"
+        android:paddingBottom="@dimen/kq_space_12"
+        android:visibility="gone" />
+</LinearLayout>

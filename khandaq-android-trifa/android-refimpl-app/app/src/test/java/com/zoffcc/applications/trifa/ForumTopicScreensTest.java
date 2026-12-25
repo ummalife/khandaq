@@ -1,0 +1,308 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.OrmaDatabase;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, §7 and 12.15): what the screens of a group with topics read and say
+ * on Android. A group with topics opens on its list, unless Show as messages is on for it on this device or a text is
+ * shared to it, which opens General; Show as messages is kept for the group and goes with it. The topics held are
+ * read once and kept until what is held changes. A topic's title is display-safe, Unnamed topic for none; the row of a
+ * group says the topic of its last message before its author; an event taken says its line in this device's words;
+ * the rows of the list key their places; a tile shows a topic's icon or the first letter of its title. A row that
+ * comes is read as it comes only where its place is on screen.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ForumTopicScreensTest
+{
+    private static final String GROUP = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+    private static final String OTHER = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
+    private static final String LESSONS = "91afa260d5159acd";
+    private static final String QUESTIONS = "71ff5caae09d3612";
+    private static final long NOW_S = 1_798_106_400L;
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    private SQLiteDatabase db;
+    private Connection sqldb;
+    private Context context;
+
+    @Before
+    public void setUp()
+    {
+        // The app's strings, as a phone in English shows them (unit tests have no resources of the app).
+        context = new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
+        db = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "main.db"), null);
+        db.execSQL(ForumTopicBook.SCHEMA_SQL);
+        sqldb = OrmaDatabase.sqldb;
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+        });
+        ForumTopicPlaces.everythingGone();
+        ForumTopicScreens.heldChanged(null);
+    }
+
+    @After
+    public void tearDown()
+    {
+        ForumTopicPlaces.everythingGone();
+        ForumTopicScreens.heldChanged(null);
+        MessagePins.prefs(context).edit().clear().commit();
+        OrmaDatabase.sqldb = sqldb;
+        db.close();
+    }
+
+    private static ForumTopicListRules.Topic topic(final String icon, final String title, final boolean closed)
+    {
+        final byte[] opener = new byte[32];
+        Arrays.fill(opener, (byte) 0x22);
+        return new ForumTopicListRules.Topic(NOW_S, opener, NOW_S, icon.getBytes(StandardCharsets.UTF_8),
+                                             title.getBytes(StandardCharsets.UTF_8), NOW_S, closed);
+    }
+
+    private static GroupMessage row(final String topic, final String text)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = GROUP;
+        m.forum_topic = topic;
+        m.text = text;
+        return m;
+    }
+
+    @Test
+    public void a_group_with_topics_opens_on_its_list_unless_show_as_messages_is_on_or_a_text_is_shared_to_it()
+    {
+        assertFalse(ForumTopicScreens.opensOnList(context, GROUP, null));
+        assertNull(ForumTopicScreens.sharedPlace(GROUP, "a text"));
+        ForumTopicPlaces.groupHasTopics(GROUP);
+        assertTrue(ForumTopicScreens.opensOnList(context, GROUP, null));
+        assertTrue(ForumTopicScreens.opensOnList(context, GROUP.toUpperCase(java.util.Locale.ROOT), ""));
+        assertFalse(ForumTopicScreens.opensOnList(context, OTHER, null));
+        assertFalse(ForumTopicScreens.opensOnList(context, null, null));
+        // A text shared to it opens General, where it goes (decision 6).
+        assertFalse(ForumTopicScreens.opensOnList(context, GROUP, "a text"));
+        assertEquals(ForumTopicRules.GENERAL, ForumTopicScreens.sharedPlace(GROUP, "a text"));
+        assertNull(ForumTopicScreens.sharedPlace(GROUP, null));
+        assertNull(ForumTopicScreens.sharedPlace(GROUP, ""));
+        // Show as messages, for the group on this device (decision 2).
+        ForumTopicScreens.setShowsAsMessages(context, GROUP, true);
+        assertTrue(ForumTopicScreens.showsAsMessages(context, GROUP));
+        assertFalse(ForumTopicScreens.showsAsMessages(context, OTHER));
+        assertFalse(ForumTopicScreens.opensOnList(context, GROUP, null));
+        ForumTopicScreens.setShowsAsMessages(context, GROUP, false);
+        assertFalse(ForumTopicScreens.showsAsMessages(context, GROUP));
+        assertTrue(ForumTopicScreens.opensOnList(context, GROUP, null));
+        // Off is kept as no key at all.
+        assertFalse(MessagePins.prefs(context).contains(ForumTopicScreens.FEED_KEY_PREFIX + GROUP));
+    }
+
+    @Test
+    public void a_row_that_comes_is_read_as_it_comes_only_where_its_place_is_on_screen()
+    {
+        final ForumTopicPlace lessons = ForumTopicPlace.ofTopic(LESSONS);
+        final GroupMessage ofGeneral = unread(row(null, "general"));
+        final GroupMessage ofLessons = unread(row(LESSONS, "lessons"));
+        final GroupMessage ofQuestions = unread(row(QUESTIONS, "questions"));
+        final GroupMessage ofAnother = unread(row(LESSONS, "another group"));
+        ofAnother.group_identifier = OTHER;
+        // General reads its own rows; a topic its own rows alone, those of another topic stay unread.
+        assertTrue(ForumTopicScreens.readAsItComes(ofGeneral, ForumTopicPlace.GENERAL, GROUP));
+        assertFalse(ForumTopicScreens.readAsItComes(ofLessons, ForumTopicPlace.GENERAL, GROUP));
+        assertTrue(ForumTopicScreens.readAsItComes(ofLessons, lessons, GROUP.toUpperCase(java.util.Locale.ROOT)));
+        assertFalse(ForumTopicScreens.readAsItComes(ofQuestions, lessons, GROUP));
+        assertFalse(ForumTopicScreens.readAsItComes(ofGeneral, lessons, GROUP));
+        assertFalse(ForumTopicScreens.readAsItComes(ofAnother, lessons, GROUP));
+        // A paused screen, and a row read already, read nothing.
+        assertFalse(ForumTopicScreens.readAsItComes(ofLessons, lessons, "-1"));
+        assertFalse(ForumTopicScreens.readAsItComes(ofLessons, lessons, null));
+        // The group and its feed read every row as before (GroupMessageListActivity.shows_every_row_of), not here.
+        assertFalse(ForumTopicScreens.readAsItComes(ofLessons, ForumTopicPlace.FEED, GROUP));
+        assertFalse(ForumTopicScreens.readAsItComes(ofGeneral, ForumTopicPlace.GROUP, GROUP));
+        ofLessons.is_new = false;
+        assertFalse(ForumTopicScreens.readAsItComes(ofLessons, lessons, GROUP));
+    }
+
+    private static GroupMessage unread(final GroupMessage m)
+    {
+        m.is_new = true;
+        return m;
+    }
+
+    @Test
+    public void show_as_messages_goes_with_its_group()
+    {
+        ForumTopicScreens.setShowsAsMessages(context, GROUP, true);
+        ForumTopicScreens.setShowsAsMessages(context, OTHER, true);
+        final SharedPreferences prefs = MessagePins.prefs(context);
+        ForumTopicScreens.groupGone(prefs, GROUP.toUpperCase(java.util.Locale.ROOT));
+        assertFalse(ForumTopicScreens.showsAsMessages(context, GROUP));
+        assertTrue(ForumTopicScreens.showsAsMessages(context, OTHER));
+    }
+
+    @Test
+    public void the_topics_held_are_read_once_and_again_after_what_is_held_changes()
+    {
+        assertNull(ForumTopicScreens.heldIfRead(GROUP));
+        assertTrue(ForumTopicScreens.held(GROUP).isEmpty());
+        ForumTopicBook.offer(GROUP, LESSONS, topic("\uD83D\uDCDA", "Lessons", false));
+        // The offer told the screens: what was kept is read again.
+        assertNull(ForumTopicScreens.heldIfRead(GROUP));
+        final Map<String, ForumTopicListRules.Topic> held = ForumTopicScreens.held(GROUP);
+        assertEquals(Collections.singleton(LESSONS), held.keySet());
+        assertSame(held, ForumTopicScreens.heldIfRead(GROUP.toUpperCase(java.util.Locale.ROOT)));
+        assertSame(held, ForumTopicScreens.held(GROUP));
+        ForumTopicBook.offer(GROUP, QUESTIONS, topic("", "Questions", false));
+        assertEquals(new HashSet<>(Arrays.asList(LESSONS, QUESTIONS)), ForumTopicScreens.held(GROUP).keySet());
+        ForumTopicBook.forget(GROUP);
+        assertNull(ForumTopicScreens.heldIfRead(GROUP));
+        assertTrue(ForumTopicScreens.held(GROUP).isEmpty());
+    }
+
+    @Test
+    public void a_title_is_display_safe_and_unnamed_topic_where_there_is_none()
+    {
+        final String unnamed = context.getString(R.string.forum_topic_unnamed);
+        assertEquals(unnamed, ForumTopicScreens.title(context, null));
+        assertEquals(unnamed, ForumTopicScreens.title(context, topic("", "   ", false)));
+        assertEquals("Lessons", ForumTopicScreens.title(context, topic("", "Lessons", false)));
+        assertEquals(HelperGroup.group_display_text("Les\u202Esons"),
+                     ForumTopicScreens.title(context, topic("", "Les\u202Esons", false)));
+        assertFalse(ForumTopicScreens.title(context, topic("", "Les\u202Esons", false)).contains("\u202E"));
+        // The title of a place on screen: General's word; a topic's once the topics are read; none for the rest.
+        assertEquals(context.getString(R.string.forum_topic_general),
+                     ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.GENERAL));
+        assertNull(ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.FEED));
+        assertNull(ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.GROUP));
+        ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", false));
+        assertNull(ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.ofTopic(LESSONS)));
+        ForumTopicScreens.held(GROUP);
+        assertEquals("Lessons", ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.ofTopic(LESSONS)));
+        assertEquals(unnamed, ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.ofTopic(QUESTIONS)));
+    }
+
+    @Test
+    public void the_row_of_a_group_says_the_topic_of_its_last_message_then_its_author()
+    {
+        ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", false));
+        assertEquals("Amina", ForumTopicScreens.previewAuthor(context, GROUP, row(null, "hi"), "Amina"));
+        assertEquals(NameRules.isolate("Lessons") + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Amina"),
+                     ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Amina"));
+        // No author shown (a line of this device): the topic alone.
+        assertEquals(NameRules.isolate("Lessons"), ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"),
+                                                                                  ""));
+        // A topic not held: Unnamed topic.
+        assertEquals(NameRules.isolate(context.getString(R.string.forum_topic_unnamed))
+                     + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Amina"),
+                     ForumTopicScreens.previewAuthor(context, GROUP, row(QUESTIONS, "hi"), "Amina"));
+    }
+
+    @Test
+    public void an_event_taken_says_its_line_in_the_words_of_this_device()
+    {
+        final GroupMessage created = row(LESSONS, ForumTopicRules.writeEvent(
+                LESSONS, ForumTopicRules.OP_NEW, NOW_S, "\uD83D\uDCDA", "Lessons", "Nouveau sujet : %1",
+                "Sujet sans nom", null));
+        assertEquals("New topic: «Lessons»", ForumTopicScreens.eventLine(context, created));
+        final GroupMessage renamed = row(LESSONS, ForumTopicRules.writeEvent(
+                LESSONS, ForumTopicRules.OP_EDIT, NOW_S, "\uD83D\uDCDA", "Les\u202Esons", "%1", "?", null));
+        assertEquals("Topic renamed: «" + HelperGroup.group_display_text("Les\u202Esons") + "»",
+                     ForumTopicScreens.eventLine(context, renamed));
+        // Close and open say the title held here, Unnamed topic before any is.
+        final GroupMessage closed = row(LESSONS, ForumTopicRules.writeEvent(
+                LESSONS, ForumTopicRules.OP_CLOSE, NOW_S, "", null, "%1", "?", "Old words"));
+        assertEquals("Topic closed: «Unnamed topic»", ForumTopicScreens.eventLine(context, closed));
+        ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", true));
+        ForumTopicScreens.held(GROUP);
+        assertEquals("Topic closed: «Lessons»", ForumTopicScreens.eventLine(context, closed));
+        final GroupMessage opened = row(LESSONS, ForumTopicRules.writeEvent(
+                LESSONS, ForumTopicRules.OP_OPEN, NOW_S, "", null, "%1", "?", null));
+        assertEquals("Topic reopened: «Lessons»", ForumTopicScreens.eventLine(context, opened));
+        // No event, no line.
+        assertNull(ForumTopicScreens.eventLine(context, row(LESSONS, "a message")));
+        assertNull(ForumTopicScreens.eventLine(null, created));
+    }
+
+    @Test
+    public void each_row_of_the_list_keys_its_place()
+    {
+        assertEquals(ForumTopicRules.GENERAL, ForumTopicScreens.placeKey(null));
+        assertEquals(ForumTopicRules.GENERAL, ForumTopicScreens.placeKey("not a topic"));
+        assertEquals(LESSONS, ForumTopicScreens.placeKey(LESSONS));
+        assertEquals("g:" + GROUP + "#" + LESSONS, ForumTopicScreens.entryId(GROUP, LESSONS));
+        assertEquals(ForumTopicPlace.ofTopic(LESSONS),
+                     ForumTopicScreens.placeOfEntry(ForumTopicScreens.entryId(GROUP, LESSONS)));
+        assertSame(ForumTopicPlace.GENERAL,
+                   ForumTopicScreens.placeOfEntry(ForumTopicScreens.entryId(GROUP, ForumTopicRules.GENERAL)));
+        assertNull(ForumTopicScreens.placeOfEntry("g:" + GROUP));
+        assertNull(ForumTopicScreens.placeOfEntry("f:" + GROUP + "#" + LESSONS));
+        assertNull(ForumTopicScreens.placeOfEntry("g:" + GROUP + "#*"));
+    }
+
+    @Test
+    public void a_tile_shows_the_icon_of_its_topic_or_the_first_letter_of_its_title()
+    {
+        assertEquals("\uD83D\uDCDA", ForumTopicScreens.glyph(topic("\uD83D\uDCDA", "Lessons", false), "Lessons"));
+        assertEquals("L", ForumTopicScreens.glyph(topic("", "lessons", false), "lessons"));
+        assertEquals("U", ForumTopicScreens.glyph(null, "Unnamed topic"));
+        assertEquals("", ForumTopicScreens.firstLetter(null));
+        assertEquals("", ForumTopicScreens.firstLetter("   "));
+        assertEquals("Ö", ForumTopicScreens.firstLetter("  ödev"));
+        assertEquals("\uD83D\uDE42", ForumTopicScreens.firstLetter("\uD83D\uDE42 smile"));
+        // A letter and its mark are one.
+        assertEquals("E\u0301", ForumTopicScreens.firstLetter("e\u0301cole"));
+        assertEquals(R.string.forum_topic_event_new, ForumTopicScreens.eventWords(ForumTopicRules.OP_NEW));
+        assertEquals(R.string.forum_topic_event_edit, ForumTopicScreens.eventWords(ForumTopicRules.OP_EDIT));
+        assertEquals(R.string.forum_topic_event_close, ForumTopicScreens.eventWords(ForumTopicRules.OP_CLOSE));
+        assertEquals(R.string.forum_topic_event_open, ForumTopicScreens.eventWords(ForumTopicRules.OP_OPEN));
+    }
+
+    @Test
+    public void the_newest_message_a_place_shows_is_the_latest_of_its_rows_shown()
+    {
+        final GroupMessage early = row(LESSONS, "early");
+        early.sent_timestamp = 1_000L;
+        early.rcvd_timestamp = 1_100L;
+        early.tox_group_peer_pubkey = "AA".repeat(32);
+        final GroupMessage late = row(LESSONS, "late");
+        late.sent_timestamp = 2_000L;
+        late.rcvd_timestamp = 2_100L;
+        late.tox_group_peer_pubkey = "bb".repeat(32);
+        assertSame(late, ForumTopicScreens.newestShown(Arrays.asList(late, early), Collections.emptySet()));
+        assertSame(late, ForumTopicScreens.newestShown(Arrays.asList(early, late), Collections.emptySet()));
+        // A member hidden here shows nothing (their key as the list of the hidden keeps it).
+        assertSame(early, ForumTopicScreens.newestShown(Arrays.asList(late, early),
+                                                        Collections.singleton("BB".repeat(32))));
+        assertNull(ForumTopicScreens.newestShown(Collections.emptyList(), Collections.emptySet()));
+        assertNull(ForumTopicScreens.newestShown(null, Collections.emptySet()));
+    }
+}

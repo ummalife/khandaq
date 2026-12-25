@@ -745,37 +745,92 @@ final class MediaAlbumUi
         }
         try
         {
-            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
-            final List<GroupMessage> files = TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newUnread()
-                    .msg_id_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList();
-            if (files.isEmpty())
-            {
-                return total;
-            }
-            final List<Object> rows = new ArrayList<Object>(files);
-            long first = Long.MAX_VALUE;
-            long last = Long.MIN_VALUE;
-            for (final GroupMessage g : files)
-            {
-                final long t = rowOf(g, 0L).timeMs;
-                first = Math.min(first, t);
-                last = Math.max(last, t);
-            }
-            // The texts that may be a caption: unread, at most 5 s after an item (assemble takes the right ones).
-            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newUnread()
-                    .TRIFA_MESSAGE_TYPEEq(TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
-                    .rcvd_timestampGe(first).rcvd_timestampLe(last + MediaAlbum.CAPTION_WINDOW_MS).toList())
-            {
-                rows.add(g);
-            }
-            return MediaAlbum.countedUnread(total, false, unreadRows(rows));
+            final List<Object> rows = unreadAlbumRowsOfGroup(groupIdentifierLower);
+            return rows.isEmpty() ? total : MediaAlbum.countedUnread(total, false, unreadRows(rows));
         }
         catch (Exception e)
         {
             return total;
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the same for each place of a group with topics, its unread
+     * rows counted in {@code totals} by place (ForumTopicRules.GENERAL, or a topic's id): an album and its caption
+     * stand in one place (rule 33), so each place counts its own; the group's rows are read once for all of them.
+     */
+    static Map<String, Integer> countedGroupUnreadByPlace(final String groupIdentifierLower,
+                                                           final Map<String, Integer> totals)
+    {
+        final Map<String, Integer> counted = new HashMap<>(totals);
+        boolean any = false;
+        for (final int total : totals.values())
+        {
+            any |= (total >= MediaAlbum.MIN_COUNT);
+        }
+        if (!any || (TrifaToxService.orma == null))
+        {
+            return counted;
+        }
+        try
+        {
+            final Map<String, List<Object>> byPlace = new HashMap<>();
+            for (final Object row : unreadAlbumRowsOfGroup(groupIdentifierLower))
+            {
+                final String place = ForumTopicScreens.placeKey(((GroupMessage) row).forum_topic);
+                List<Object> rows = byPlace.get(place);
+                if (rows == null)
+                {
+                    rows = new ArrayList<>();
+                    byPlace.put(place, rows);
+                }
+                rows.add(row);
+            }
+            for (final Map.Entry<String, List<Object>> place : byPlace.entrySet())
+            {
+                final Integer total = totals.get(place.getKey());
+                if ((total != null) && (total >= MediaAlbum.MIN_COUNT))
+                {
+                    counted.put(place.getKey(), MediaAlbum.countedUnread(total, false, unreadRows(place.getValue())));
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            return new HashMap<>(totals);
+        }
+        return counted;
+    }
+
+    /** The unread items of albums of a group, and the unread texts that may be their captions; none for no item. */
+    private static List<Object> unreadAlbumRowsOfGroup(final String groupIdentifierLower)
+    {
+        // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
+        final List<GroupMessage> files = TrifaToxService.orma.selectFromGroupMessage()
+                .group_identifierEq(groupIdentifierLower).is_newUnread()
+                .msg_id_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList();
+        if (files.isEmpty())
+        {
+            return new ArrayList<>();
+        }
+        final List<Object> rows = new ArrayList<Object>(files);
+        long first = Long.MAX_VALUE;
+        long last = Long.MIN_VALUE;
+        for (final GroupMessage g : files)
+        {
+            final long t = rowOf(g, 0L).timeMs;
+            first = Math.min(first, t);
+            last = Math.max(last, t);
+        }
+        // The texts that may be a caption: unread, at most 5 s after an item (assemble takes the right ones).
+        for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                .group_identifierEq(groupIdentifierLower).is_newUnread()
+                .TRIFA_MESSAGE_TYPEEq(TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+                .rcvd_timestampGe(first).rcvd_timestampLe(last + MediaAlbum.CAPTION_WINDOW_MS).toList())
+        {
+            rows.add(g);
+        }
+        return rows;
     }
 
     /** Unread rows as assemble reads them, every one here for good (no empty cells). */

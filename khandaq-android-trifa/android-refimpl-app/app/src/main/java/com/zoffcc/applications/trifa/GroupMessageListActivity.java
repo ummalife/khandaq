@@ -42,6 +42,7 @@ import android.media.ImageReader;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -196,6 +197,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     private static final String TAG = "trifa.GrpMsgLstActivity";
     static String group_id = "-1";
     String group_id_prev = "-1";
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place of the group this screen shows: the group as
+     * before, its feed, General or one topic (ForumTopicPlace). Set before the log's fragment is made; the paths that
+     * store a row read it from their threads (shows_every_row_of, ForumTopicScreens.readOnScreen).
+     */
+    volatile ForumTopicPlace forum_place = ForumTopicPlace.GROUP;
+    /** Where the saved state keeps the place, with the group ("saved_group_id"). */
+    static final String SAVED_PLACE = "saved_forum_place";
     //
     static com.vanniktech.emoji.EmojiEditText ml_new_group_message = null;
     private GroupMentionInputController groupMentionInputController = null;
@@ -408,16 +417,22 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
         Intent intent = getIntent();
         group_id = intent.getStringExtra("group_id");
+        String place_value = intent.getStringExtra(ForumTopicPlace.EXTRA);
         if (savedInstanceState != null)
         {
             final String saved_group_id = savedInstanceState.getString("saved_group_id");
             if ((saved_group_id != null) && (!saved_group_id.equals("-1")))
             {
                 group_id = saved_group_id;
+                // KHANDAQ (GRP-16): and the place of it the screen showed.
+                place_value = savedInstanceState.getString(SAVED_PLACE);
             }
         }
         // HelperGeneric.logI(TAG, "onCreate:003:conf_id=" + conf_id + " conf_id_prev=" + conf_id_prev);
         group_id_prev = group_id;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place the intent opens, or the one kept, before the
+        // log's fragment is made with the layout below; none opens the feed of a group with topics, every row of it.
+        forum_place = ForumTopicPlace.of(place_value, ForumTopicPlaces.knowsTopicsOf(group_id));
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         setContentView(R.layout.activity_group_message_list);
@@ -435,6 +450,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // KHANDAQ (redesign, E13): before the reply bar and the microphone are bound, both take the design's
         // colours from it.
         airPanel = new AirGroupPanel(this);
+        // KHANDAQ (GRP-16): the header of General or a topic says its title, the group's name under it.
+        airPanel.placeTitle = this::place_title;
+        // KHANDAQ (GRP-16): a topic takes no text yet (ForumTopicPlace.writes): the panel keeps its field away.
+        airPanel.placeWrites = () -> forum_place.writes();
+        read_place_title();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         final Drawable drawer_header_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_group).color(
@@ -671,7 +691,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             {
                 // KHANDAQ (ANR, 16.12.2026): from memory, or read on the drafts' writer while the main thread waits a
                 // moment at most; one read later comes in once it is (take_late_draft).
-                final ChatDraftHelper.Draft kept = ChatDraftHelper.open_group(group_id, this::take_late_draft);
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the draft of the place on screen (chat_id).
+                final ChatDraftHelper.Draft kept = ChatDraftHelper.open_group(chat_id(), this::take_late_draft);
                 if (kept != null)
                 {
                     final String draft = kept.text;
@@ -1297,9 +1318,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         {
             if ((group_id != null) && (!group_id.equals("-1")))
             {
-                ChatDraftHelper.save_group_draft(group_id, ml_new_group_message.getText().toString());
+                ChatDraftHelper.save_group_draft(chat_id(), ml_new_group_message.getText().toString());
                 // KHANDAQ (inbox #99): and the message the draft answers.
-                ChatDraftHelper.save_group_reply(group_id,
+                ChatDraftHelper.save_group_reply(chat_id(),
                                                  ChatReplyPreviewController.pendingReplyFor(ml_new_group_message));
             }
         }
@@ -1557,6 +1578,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         if ((id_to_save != null) && (!id_to_save.equals("-1")))
         {
             outState.putString("saved_group_id", id_to_save);
+            // KHANDAQ (GRP-16): and the place of it on screen.
+            outState.putString(SAVED_PLACE, forum_place.extra());
         }
     }
 
@@ -2107,6 +2130,103 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         return group_id;
     }
 
+    /** KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place of the group this screen shows. */
+    ForumTopicPlace get_current_place()
+    {
+        return forum_place;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): whether this screen, in front, shows every row of the
+     * group {@code group}: the group as before, or its feed. A row that comes is then read as it comes, as before;
+     * General and a topic read their own rows alone (ForumTopicScreens.readOnScreen).
+     */
+    boolean shows_every_row_of(@Nullable final String group)
+    {
+        final String shown = group_id;
+        return (group != null) && is_valid_group_id(shown) && shown.equalsIgnoreCase(group)
+               && forum_place.showsEveryRow();
+    }
+
+    /** The group this screen shows, paused too: onPause puts "-1" in group_id. */
+    String shown_group_id()
+    {
+        return "-1".equals(group_id) ? group_id_prev : group_id;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the id that the draft, the reply begun and the pins of the
+     * place on screen are kept by: a topic's own; the group's for General, the feed and a group without topics, as
+     * before.
+     */
+    String chat_id()
+    {
+        return forum_place.chatId(shown_group_id());
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the title of the place on screen for its header: General's
+     * word, a topic's title as rule 34 shows it; until the group's topics are read, the one its opener showed, else
+     * none yet. Null for the group and its feed, whose header says the group's name. Memory only.
+     */
+    @Nullable
+    String place_title()
+    {
+        final ForumTopicPlace place = forum_place;
+        if ((place.kind != ForumTopicPlace.Kind.GENERAL) && (place.kind != ForumTopicPlace.Kind.TOPIC))
+        {
+            return null;
+        }
+        final String read = ForumTopicScreens.titleIfRead(this, shown_group_id(), place);
+        if (read != null)
+        {
+            return read;
+        }
+        final Intent opened = getIntent();
+        return ((opened != null) && TextUtils.equals(place.extra(), opened.getStringExtra(ForumTopicPlace.EXTRA)))
+               ? opened.getStringExtra(ForumTopicScreens.EXTRA_TITLE) : null;
+    }
+
+    /**
+     * KHANDAQ (GRP-16): the topics of the group on screen read off the main thread, then the header of a topic and
+     * the titles over the runs of the feed say them.
+     */
+    void read_place_title()
+    {
+        if ((forum_place.kind != ForumTopicPlace.Kind.TOPIC) && (forum_place.kind != ForumTopicPlace.Kind.FEED))
+        {
+            return;
+        }
+        final String group = shown_group_id();
+        ForumTopicScreens.READS.execute(() -> {
+            ForumTopicScreens.held(group);
+            runOnUiThread(() -> {
+                if (isDestroyed())
+                {
+                    return;
+                }
+                if (airPanel != null)
+                {
+                    airPanel.placeChanged();
+                }
+                final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+                if ((log != null) && (log.getActivity() == this))
+                {
+                    log.topics_read();
+                }
+            });
+        });
+    }
+
+    /** KHANDAQ (GRP-16): what is held for the topics of {@code group} changed (ForumTopicScreens.heldChanged). */
+    void topics_changed(@Nullable final String group)
+    {
+        if ((group == null) || group.equalsIgnoreCase(shown_group_id()))
+        {
+            read_place_title();
+        }
+    }
+
     /** Restore chat context before gallery/preview callbacks (onActivityResult runs before onResume). */
     void prepareGroupMediaSendContext()
     {
@@ -2252,6 +2372,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     public void send_attatchment(View view)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): no file goes from a topic before this version writes the
+        // tag of its topic (ForumTopicPlace.writes): it would go to General.
+        if (!forum_place.writes())
+        {
+            return;
+        }
         // KHANDAQ (Figma attachments 2031:13703): mirror the 1:1 attach sheet — teal camera/video/gallery
         // chips + a grid of recent device media — but route everything to the GROUP send flow.
         final com.google.android.material.bottomsheet.BottomSheetDialog sheet = AttachSheet.create(this);
@@ -2509,8 +2635,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
      * stopped the text: the parts before it are in the chat, so the field keeps the text from the part refused on
      * (wire from unsent_start), not all of it.
      */
-    private void finish_group_text_send(final String send_group_id, final String wire, final int unsent_start,
-                                        final long message_id)
+    private void finish_group_text_send(final String send_group_id, final String send_chat_id, final String wire,
+                                        final int unsent_start, final long message_id)
     {
         if (PREF__X_battery_saving_mode)
         {
@@ -2530,7 +2656,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 final String restored = GroupMentionHelper.cleanForClipboard(wire.substring(unsent_start));
                 ml_new_group_message.setText(restored);
                 ml_new_group_message.setSelection(Math.min(restored.length(), ml_new_group_message.length()));
-                ChatDraftHelper.save_group_draft(send_group_id, restored);
+                ChatDraftHelper.save_group_draft(send_chat_id, restored);
             }
             catch (Exception ignored)
             {
@@ -2566,6 +2692,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     synchronized public void send_message_onclick(View view)
     {
         // HelperGeneric.logI(TAG,"send_message_onclick:---start");
+
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2): nothing written in a topic goes before this version
+        // writes its block (ForumTopicPlace.writes): it went to General, and stood there. The field of a topic is not
+        // there (AirGroupPanel); this holds whatever calls Send, Enter on a keyboard too.
+        if (!forum_place.writes())
+        {
+            return;
+        }
 
         // KHANDAQ (#9): edit mode — the send button SAVES the edit instead of sending a new message
         if (ChatReplyPreviewController.isEditActive())
@@ -2706,10 +2840,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     final int row_role = self_role;
                     final String wire = msg;
                     final String send_group_id = group_id;
+                    // KHANDAQ (GRP-16): the draft a text that did not go comes back to is its place's.
+                    final String send_chat_id = chat_id();
                     // KHANDAQ (sounds, 29.11): the text goes: message_out, once for all its parts.
                     KhandaqSounds.messageSent();
                     HelperGeneric.clear_chat_input_field(ml_new_group_message);
-                    ChatDraftHelper.clear_group_draft(group_id);
+                    ChatDraftHelper.clear_group_draft(chat_id());
                     if (emojiPopup != null)
                     {
                         emojiPopup.dismiss();
@@ -2726,7 +2862,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                                 (words, sent_timestamp, message_id_tox) -> own_group_text_row(
                                         send_group_id, self_pubkey, row_role, words, sent_timestamp, message_id_tox));
                         final int unsent_start = (stop.at < ranges.size()) ? ranges.get(stop.at)[0] : wire.length();
-                        runOnUiThread(() -> finish_group_text_send(send_group_id, wire, unsent_start, stop.result));
+                        runOnUiThread(() -> finish_group_text_send(send_group_id, send_chat_id, wire, unsent_start,
+                                                                   stop.result));
                     });
                 }
             }
@@ -3009,8 +3146,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
      */
     static boolean isServiceLine(@Nullable final GroupMessage m)
     {
+        // KHANDAQ (GRP-16): an event of a topic taken is one too (GroupMessageLayoutHelper.isServiceLine).
         return m != null && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value
-               && TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
+               && (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey) || m.forum_topic_taken);
     }
 
     static boolean onClick_message_helper(final View v, boolean is_selected, final GroupMessage message_)
@@ -3314,6 +3452,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     {
         getMenuInflater().inflate(R.menu.menu_group_chat_header, menu);
         GroupChatOverflow.prepare(menu, !searchInHeader(), true, !HelperGroup.is_group_we_left(group_id));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the feed of a group with topics turns Show as messages off
+        // from its header, back to the list of the topics, which turns it on.
+        if (forum_place.kind == ForumTopicPlace.Kind.FEED)
+        {
+            menu.add(android.view.Menu.NONE, R.id.forum_topic_show_as_messages, android.view.Menu.NONE,
+                     R.string.forum_topic_show_as_messages).setCheckable(true).setChecked(true);
+        }
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -3345,6 +3490,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     {
         if (GroupChatOverflow.select(item.getItemId(), overflowHost))
         {
+            return true;
+        }
+        if (item.getItemId() == R.id.forum_topic_show_as_messages)
+        {
+            // KHANDAQ (GRP-16, decision 2): kept for the group on this device; the list takes the place of the feed.
+            ForumTopicScreens.setShowsAsMessages(this, shown_group_id(), false);
+            ForumTopicScreens.openList(this, shown_group_id());
+            finish();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -5537,6 +5690,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     static void show_messagelist_for_id(Context c, String id, String fill_out_text)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, T4): a group with topics opens on its list, unless Show as
+        // messages is on for it; a text shared to it opens General (decision 6), where it goes.
+        if (ForumTopicScreens.opensOnList(c, id, fill_out_text))
+        {
+            ForumTopicScreens.openList(c, id);
+            return;
+        }
         Intent intent = new Intent(c, GroupMessageListActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (fill_out_text != null)
@@ -5544,6 +5704,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             intent.putExtra("fillouttext", fill_out_text);
         }
         intent.putExtra("group_id", id);
+        intent.putExtra(ForumTopicPlace.EXTRA, ForumTopicScreens.sharedPlace(id, fill_out_text));
         c.startActivity(intent);
     }
 
@@ -5553,7 +5714,16 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         super.onNewIntent(intent);
         setIntent(intent);
         final String new_group_id = intent.getStringExtra("group_id");
-        if ((new_group_id == null) || new_group_id.equalsIgnoreCase(group_id))
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the screen is paused as an intent comes (group_id is
+        // "-1"): the group it shows is the one it keeps. Another place of the group, General or a topic or the feed,
+        // builds it again for that place, as another group does; a text shared to it too, as before (onCreate).
+        final String shown = shown_group_id();
+        final ForumTopicPlace new_place = ForumTopicPlace.of(intent.getStringExtra(ForumTopicPlace.EXTRA),
+                                                             ForumTopicPlaces.knowsTopicsOf(
+                                                                     (new_group_id == null) ? shown : new_group_id));
+        final boolean shared = !TextUtils.isEmpty(intent.getStringExtra("fillouttext"));
+        if ((new_group_id == null)
+            || (!shared && new_group_id.equalsIgnoreCase(shown) && new_place.equals(forum_place)))
         {
             // KHANDAQ (task 19A, APP-09): Information of this group's row while its conversation is open. Another
             // group's is answered by the screen built again for it (onCreate).
@@ -5562,17 +5732,21 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
         try
         {
-            if ((group_id != null) && (ml_new_group_message != null))
+            if (is_valid_group_id(shown) && (ml_new_group_message != null))
             {
-                ChatDraftHelper.save_group_draft(group_id, ml_new_group_message.getText().toString());
+                ChatDraftHelper.save_group_draft(chat_id(), ml_new_group_message.getText().toString());
                 // KHANDAQ (inbox #99): and the message the draft answers.
-                ChatDraftHelper.save_group_reply(group_id,
+                ChatDraftHelper.save_group_reply(chat_id(),
                                                  ChatReplyPreviewController.pendingReplyFor(ml_new_group_message));
             }
         }
         catch (Exception ignored)
         {
         }
+        // KHANDAQ (GRP-16): what the screen built again keeps (onSaveInstanceState) is what it opens now: it kept the
+        // group of before, which opened again in place of the new one.
+        group_id_prev = new_group_id;
+        forum_place = new_place;
         recreate();
     }
 

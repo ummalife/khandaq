@@ -230,6 +230,8 @@ final class ForumTopics
             return;
         }
         ForumTopicBook.forget(g);
+        // KHANDAQ (GRP-16): and what this device kept for its screens (Show as messages).
+        ForumTopicScreens.groupGone(g);
         final ForumTopics topics = get();
         topics.platform.run(() -> topics.forgetHere(g));
     }

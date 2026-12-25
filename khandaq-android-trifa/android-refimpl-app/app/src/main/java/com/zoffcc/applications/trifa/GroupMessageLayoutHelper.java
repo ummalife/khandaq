@@ -145,6 +145,17 @@ public final class GroupMessageLayoutHelper
         return isRenderableMessage(null, message);
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and §7): a row the log shows as a service line: a line of this
+     * device, or an event of a topic this device took (rule 9), which reads in the words of this device's language
+     * (ForumTopicScreens.eventLine), never as the text its author sent.
+     */
+    static boolean isServiceLine(final GroupMessage message)
+    {
+        return (message != null)
+               && (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey) || message.forum_topic_taken);
+    }
+
     public static RowLayout layoutFor(final GroupMessage message, final int position)
     {
         return layoutFor(message, position, null);
@@ -170,7 +181,7 @@ public final class GroupMessageLayoutHelper
             return hiddenRowLayout();
         }
 
-        final boolean isSystem = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
+        final boolean isSystem = isServiceLine(message);
         if (isSystem && HelperGroup.isReconnectNoiseSystemMessage(message.text))
         {
             layout.hideEntireRow = true;
@@ -200,7 +211,7 @@ public final class GroupMessageLayoutHelper
                 return layout;
             }
 
-            final boolean prevSystem = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(previous.tox_group_peer_pubkey);
+            final boolean prevSystem = isServiceLine(previous);
             if (isSystem || prevSystem)
             {
                 layout.topMarginPx = marginPx(context, R.dimen.tg_message_margin_diff_sender);
@@ -287,6 +298,11 @@ public final class GroupMessageLayoutHelper
             return "";
         }
 
+        // KHANDAQ (GRP-16): an event of a topic taken, as its service line says it.
+        if (message.forum_topic_taken)
+        {
+            return systemLineForDisplay(context, message).text;
+        }
         if (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey))
         {
             return systemLineForDisplay(context, message).text;
@@ -302,6 +318,13 @@ public final class GroupMessageLayoutHelper
      */
     static GroupSystemLine.Rendered systemLineForDisplay(final Context context, final GroupMessage message)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and §7): an event of a topic taken, in the line of its op
+        // in this device's words, with the title display-safe (rule 34); never the words its author's client wrote.
+        final String event = message.forum_topic_taken ? ForumTopicScreens.eventLine(context, message) : null;
+        if (event != null)
+        {
+            return GroupSystemLine.Rendered.plain(GroupSystemLine.displaySafe(event));
+        }
         if (HelperGroup.isReconnectNoiseSystemMessage(message.text))
         {
             return GroupSystemLine.Rendered.plain("");
@@ -319,6 +342,11 @@ public final class GroupMessageLayoutHelper
      */
     static String plainTextForMessage(final Context context, final GroupMessage message)
     {
+        // KHANDAQ (GRP-16): an event of a topic taken, as its service line says it.
+        if (message != null && message.forum_topic_taken)
+        {
+            return systemLineForDisplay(context, message).text;
+        }
         if (message != null && TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey))
         {
             return systemLineForDisplay(context, message).text;

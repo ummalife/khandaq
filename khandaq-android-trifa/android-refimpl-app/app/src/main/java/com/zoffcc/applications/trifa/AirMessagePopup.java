@@ -59,7 +59,6 @@ import java.util.TimeZone;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 
 /**
  * KHANDAQ (wave 1, 30.11.2026): a message held down in a conversation or a group opens its menu next to it, as in
@@ -298,13 +297,16 @@ final class AirMessagePopup
         held.group = true;
         held.row = row;
         held.atEnd = AirTranscript.ours(m);
-        held.chatKey = MessagePins.groupKey(m.group_identifier);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): a message of a topic is pinned in its topic, one of General
+        // in the group, as its pinned bar reads them (GroupMessageListFragment.refresh_pinned_bar).
+        held.chatKey = MessagePins.groupKey(ForumTopicPlace.chatIdOfRow(m));
         if (isText)
         {
             // A service line in its words as the chat shows it, through no parser (#450, NAMES.md 6.1); a member's
             // text without its quote's header and mentions, as before.
             held.text = GroupMessageLayoutHelper.plainTextForMessage(context, m);
-            held.serviceLine = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
+            // KHANDAQ (GRP-16): an event of a topic taken too (GroupMessageLayoutHelper.isServiceLine).
+            held.serviceLine = GroupMessageLayoutHelper.isServiceLine(m);
         }
         else if (isFile)
         {

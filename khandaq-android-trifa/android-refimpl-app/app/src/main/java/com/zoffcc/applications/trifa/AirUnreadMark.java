@@ -121,6 +121,16 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
     /** The unread messages of a group, by id. Read before the chat clears them. */
     static Set<Long> unreadOfGroup(final String groupIdentifier)
     {
+        return unreadOfGroup(groupIdentifier, ForumTopicPlace.GROUP);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the same for one place of the group, General or a topic:
+     * the unread rows of the group read as above, those that stand in the place kept; every one for the group and its
+     * feed.
+     */
+    static Set<Long> unreadOfGroup(final String groupIdentifier, final ForumTopicPlace place)
+    {
         final Set<Long> ids = new HashSet<>();
         if ((orma == null) || (groupIdentifier == null))
         {
@@ -133,7 +143,7 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
             for (final GroupMessage m : orma.selectFromGroupMessage().
                     group_identifierEq(groupIdentifier.toLowerCase()).is_newUnread().directionEq(0).toList())
             {
-                if (m != null)
+                if ((m != null) && place.shows(m.forum_topic))
                 {
                     ids.add(m.id);
                 }

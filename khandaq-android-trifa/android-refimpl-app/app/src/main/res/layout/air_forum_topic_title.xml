@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, decision 3): the title of a topic, or General's word, over each run
+    of its messages in the feed of a group with topics (Show as messages); ForumTopicFeedTitles draws it above the first
+    row of the run, in the middle of the log. As the words of a day (air_unread_mark.xml): 12 medium in ink-2 with no
+    plate, on one line.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:paddingTop="@dimen/kq_space_4"
+    android:paddingBottom="@dimen/kq_space_2"
+    android:textAppearance="@style/TextAppearance.KQ.Air.TimeMedium"
+    android:textColor="?attr/kqInk2" />

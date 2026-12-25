@@ -1786,6 +1786,9 @@ final class AirRepository
             // KHANDAQ (redesign v2, C02): the sender apart from the words, drawn strong before them.
             parts = ChatListUiHelper.air_group_preview_parts(context, last);
             preview = parts.text;
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): "Topic › Author" of a message of a topic; General's
+            // without a word more (decision 4). A draft shows alone (decision 5).
+            parts = parts.by(ForumTopicScreens.previewAuthor(context, groupId, last, parts.author));
         }
 
         return new AirModel.Entry(GROUP_PREFIX + groupId, AirModel.EntryKind.GROUP, title, AirModel.Reach.group(online),
@@ -1922,14 +1925,24 @@ final class AirRepository
         final long timeMs;
         /** KHANDAQ (redesign v2, C02): who wrote a group's message, "" for our own and a person's. */
         final String author;
+        /** KHANDAQ (GRP-16): the topic a group's message stands in; null for General and a person's message. */
+        @Nullable
+        final String topic;
 
         Found(final String id, final String chatId, final String text, final long timeMs, final String author)
+        {
+            this(id, chatId, text, timeMs, author, null);
+        }
+
+        Found(final String id, final String chatId, final String text, final long timeMs, final String author,
+              @Nullable final String topic)
         {
             this.id = id;
             this.chatId = chatId;
             this.text = text;
             this.timeMs = timeMs;
             this.author = author;
+            this.topic = topic;
         }
     }
 
@@ -1980,7 +1993,8 @@ final class AirRepository
                 }
                 found.add(new Found("gm:" + message.id, GROUP_PREFIX + message.group_identifier, message.text,
                                     GroupMessageLayoutHelper.effectiveSortTimestampMs(message),
-                                    ChatListUiHelper.group_message_author(context, message)));
+                                    ChatListUiHelper.group_message_author(context, message),
+                                    ForumTopicRules.isTopicId(message.forum_topic) ? message.forum_topic : null));
             }
         }
         catch (Throwable e)
@@ -2015,7 +2029,7 @@ final class AirRepository
             }
             hits.add(new AirModel.MessageHit(item.id, chat.id, chat.title, snippet,
                                              ChatListUiHelper.format_chat_list_time(context, item.timeMs))
-                             .by(item.author));
+                             .inTopic(item.topic).by(item.author));
         }
         return hits;
     }

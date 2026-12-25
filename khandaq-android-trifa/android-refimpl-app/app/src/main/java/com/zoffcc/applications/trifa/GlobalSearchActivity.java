@@ -231,7 +231,10 @@ public class GlobalSearchActivity extends KqActivity
                         continue;
                     }
                     final String name = groupMessageTitle(this, groupNames.get(gm.group_identifier), gm);
-                    messageHits.add(Row.message(name, oneLine(gm.text), gm.group_identifier, true, gm.sent_timestamp));
+                    final Row hit = Row.message(name, oneLine(gm.text), gm.group_identifier, true, gm.sent_timestamp);
+                    // KHANDAQ (GRP-16): a tap opens the topic it stands in.
+                    hit.topic = ForumTopicRules.isTopicId(gm.forum_topic) ? gm.forum_topic : null;
+                    messageHits.add(hit);
                     added++;
                 }
             }
@@ -268,6 +271,20 @@ public class GlobalSearchActivity extends KqActivity
         {
             if (row.targetId == null || row.targetId.isEmpty())
             {
+                return;
+            }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and 12.15): a group with topics opens on its list, a
+            // message found in it on the place it stands in, the list under it.
+            if (ForumTopicPlaces.knowsTopicsOf(row.targetId) && (row.subtitle != null))
+            {
+                final ForumTopicPlace place = ForumTopicPlace.ofTopic(row.topic);
+                ForumTopicScreens.openPlace(this, row.targetId, place,
+                                            ForumTopicScreens.titleIfRead(this, row.targetId, place));
+                return;
+            }
+            if (ForumTopicScreens.opensOnList(this, row.targetId, null))
+            {
+                ForumTopicScreens.openList(this, row.targetId);
                 return;
             }
             final Intent intent = new Intent(this, GroupMessageListActivity.class);
@@ -327,6 +344,7 @@ public class GlobalSearchActivity extends KqActivity
         boolean isGroup;
         String targetId;   // friend pubkey or group_identifier
         long timestampMs;  // message rows only (0 for chat rows / headers)
+        String topic;      // KHANDAQ (GRP-16): the topic a group's message stands in; null for General and the rest
 
         static Row header(String title)
         {

@@ -330,6 +330,12 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the list of the topics of a group, which it opens on. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.ForumTopicListActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <activity
             android:name="com.zoffcc.applications.trifa.AirNewContactActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"

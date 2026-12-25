@@ -127,11 +127,30 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     private String query = "";
     /** KHANDAQ (CNT-07, 12.12.2026): the chats chosen in the list (AirFragment's); none while nothing is chosen. */
     private AirChatChoice choice;
+    /** KHANDAQ (GRP-16): what a list of its own draws on a row after the chat list's binding; none here. */
+    @Nullable
+    private RowDecor rowDecor = null;
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): a list of its own on these rows (the topics of a group) draws
+     * what is its own on each row, once the row is bound as a chat's: the tile, the mark after the preview (the bell
+     * of a muted chat), and what TalkBack hears of the row.
+     */
+    interface RowDecor
+    {
+        void decorate(View row, AirTileView tile, ImageView after, AirModel.Entry entry);
+    }
 
     AirAdapter(final Listener listener)
     {
         super(DIFF);
         this.listener = listener;
+    }
+
+    /** KHANDAQ (GRP-16): the rows bound from now on are drawn so too; null for none. */
+    void setRowDecor(@Nullable final RowDecor next)
+    {
+        rowDecor = next;
     }
 
     /** Call before {@link #submitList}: rows bound for the new list read these. */
@@ -871,6 +890,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             muted.setVisibility(next.muted ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));
+            if (rowDecor != null)
+            {
+                rowDecor.decorate(itemView, tile, muted, next);
+            }
             bindChoice();
         }
 

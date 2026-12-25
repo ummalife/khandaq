@@ -114,6 +114,8 @@ final class ForumTopicBook
         }
         // Task 48: the group holds a topic now, so it pays for the topics as its rows are stored and its peers join.
         ForumTopicPlaces.groupHasTopics(g);
+        // KHANDAQ (GRP-16, 12.15): the screens read what it holds again.
+        ForumTopicScreens.heldChanged(g);
         return out;
     }
 
@@ -125,6 +127,10 @@ final class ForumTopicBook
         {
             Log.i(TAG, "forget:EE");
         }
+        if (g != null)
+        {
+            ForumTopicScreens.heldChanged(g);
+        }
     }
 
     /** A profile imported over this one: every group's topics go with every row. */
@@ -134,6 +140,7 @@ final class ForumTopicBook
         {
             Log.i(TAG, "everythingGone:EE");
         }
+        ForumTopicScreens.heldChanged(null);
     }
 
     private static boolean put(final String g, final String id, final ForumTopicListRules.Topic t)

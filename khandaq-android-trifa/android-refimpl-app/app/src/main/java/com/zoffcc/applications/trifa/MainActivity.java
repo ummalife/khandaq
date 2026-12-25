@@ -2576,7 +2576,9 @@ public class MainActivity extends KqActivity
         // it is empty at the step. index_dated_on_GroupMessage reads the rows sent near the time a reply's head names,
         // as the reply is stored, for the place of the message it quotes (task 48: the few rows of those seconds, not
         // every row of the group). It holds each row's time of sending and its id, and is partial on
-        // "sent_timestamp + 0 IS NOT NULL", which only that query writes (GroupMessage.sent_timestampDatedBetween), so
+        // "sent_timestamp + 0 IS NOT NULL", which only two queries write (GroupMessage.sent_timestampDatedBetween):
+        // that one, and the one of the rows of the 512 ms before a row of ours whose edit waits, whether it is a row
+        // of a caption (GroupCaptionRows, task 50: those few rows, not every row of the group). So
         // no other query's plan changes with it either (ForumTopicMigrationTest). The step reads GroupMessage once for
         // each index: 186 to 202 ms for 200k rows on a computer, on a file. The topics held (ForumTopicBook) start
         // empty: they come from the managers of each group (rule 21), and a profile's backup carries none.

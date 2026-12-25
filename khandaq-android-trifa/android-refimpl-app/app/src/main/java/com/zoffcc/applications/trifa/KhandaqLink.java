@@ -832,7 +832,10 @@ final class KhandaqLink
 
     // ---- find in pasted text ----
 
-    /** Unicode White_Space (PropList.txt): what separates words when a link is looked for in pasted text. */
+    /**
+     * Unicode White_Space (PropList.txt): what separates words when a link is looked for in pasted text, and the
+     * spacing that the key field of Join a group, the ID field of New contact and the command line drop (GRP-30).
+     */
     static boolean isWhiteSpace(final int cp)
     {
         return (cp >= 0x09 && cp <= 0x0D) || cp == 0x20 || cp == 0x85 || cp == 0xA0 || cp == 0x1680

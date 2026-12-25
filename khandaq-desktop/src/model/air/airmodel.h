@@ -795,6 +795,11 @@ struct IdFieldState
      */
     static IdFieldState regroup(const QString& edited, int caret, int hexLength = toxAddressHexLength);
     /**
+     * KHANDAQ (GRP-30): regroup for the key of a group, whose full-width letters and digits (a
+     * Chinese or Japanese keyboard) go in as the ordinary ones, as GroupKeyText reads them.
+     */
+    static IdFieldState regroupKey(const QString& edited, int caret);
+    /**
      * Backspace, or Delete with forwards, at caret with nothing selected. The space between two
      * groups is never what goes: the character beyond it does, so the key does not stick on it.
      */

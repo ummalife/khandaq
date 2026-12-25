@@ -1160,6 +1160,12 @@ QString cleanHex(const QString& raw, int length)
 }
 
 namespace {
+/** Full-width letters and digits as the ordinary ones (NFKC), as both phones read a group's key. */
+QString ordinaryForms(const QString& text)
+{
+    return text.normalized(QString::NormalizationForm_KC);
+}
+
 /** The prefixes of a group's legacy link (the QR code of its dossier): the only ones taken off. */
 const QLatin1String groupLinkPrefixes[] = {QLatin1String("KHANDAQ:GROUP:"),
                                            QLatin1String("KHANDAQ://GROUP/")};
@@ -1172,7 +1178,7 @@ const QLatin1String groupLinkPrefixes[] = {QLatin1String("KHANDAQ:GROUP:"),
  */
 QString keyFieldText(const QString& raw)
 {
-    const QString upper = raw.normalized(QString::NormalizationForm_KC).toUpper();
+    const QString upper = ordinaryForms(raw).toUpper();
     QString text;
     text.reserve(upper.size());
     for (const QChar c : upper) {
@@ -1408,6 +1414,12 @@ IdFieldState IdFieldState::regroup(const QString& edited, int caret, int hexLeng
     }
     state.caret = std::min(position, state.text.size());
     return state;
+}
+
+IdFieldState IdFieldState::regroupKey(const QString& edited, int caret)
+{
+    const QString before = edited.left(qBound(0, caret, edited.size()));
+    return regroup(ordinaryForms(edited), ordinaryForms(before).size(), toxKeyHexLength);
 }
 
 IdFieldState IdFieldState::erase(const QString& text, int caret, bool forwards, int hexLength)

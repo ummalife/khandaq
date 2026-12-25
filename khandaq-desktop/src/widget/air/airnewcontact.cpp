@@ -222,9 +222,18 @@ private:
             return;
         }
         if (isHex() && !keptAsItCame(toPlainText())) {
-            apply(Air::IdFieldState::regroup(toPlainText(), textCursor().position(), hexLength()));
+            apply(regrouped(toPlainText(), textCursor().position()));
         }
         changedByUser();
+    }
+
+    /** KHANDAQ (GRP-30): a key takes full-width letters and digits as the ordinary ones. */
+    Air::IdFieldState regrouped(const QString& text, int caret) const
+    {
+        if (kind == AirTextField::Kind::Key) {
+            return Air::IdFieldState::regroupKey(text, caret);
+        }
+        return Air::IdFieldState::regroup(text, caret, hexLength());
     }
 
     void changedByUser()

@@ -228,8 +228,9 @@ check, which points here, and one taken away is taken off the list.
 - **The lock's gate** (`SpokenGate.say` and `later`, as Android's `ToastGate.say` and `later`), for what a screen says
   by itself: the messages in transit gone and a send that failed again (`ChatPrivateController`), "Saved" of the
   profile's name and status (`ProfileMainController`), the failure line of a group's settings (`GroupInfoController`),
-  of a private message in a group (`GroupPeerPrivateController`) and of a group's photo (`AirGroupDossier`), the next
-  voice or video message (`PlayNextChain`) and a video downloaded (`TheirVideosAskedFor`), these two only from what
+  of a private message in a group (`GroupPeerPrivateController`) and of a group's photo (`AirGroupDossier`), the line
+  under the field of the chat a share went to, a file of it not read (`AirComposeHintView`, SYS-01), the next voice or
+  video message (`PlayNextChain`) and a video downloaded (`TheirVideosAskedFor`), these two only from what
   `SpokenGate.later` says, where the check holds their callers. Under a lock the words wait, in memory only, and come
   once after the last lock goes, after what VoiceOver says there: within ten minutes, only if what says them still shows
   and they are still to the point (the line still shows them, the next one still plays); the same words once, three at

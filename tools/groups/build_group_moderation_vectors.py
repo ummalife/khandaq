@@ -1166,6 +1166,7 @@ def word_cases():
         ("observer", {"targetRole": "observer"}),
         ("moderator", {"targetRole": "moderator"}),
         ("founder", {"targetRole": "founder"}),
+        ("role-not-known", {"targetRole": "unknown"}),
         ("ourselves", {"targetRole": "moderator", "self": True}),
         ("not-listed", {"targetRole": "user", "listed": False}),
         ("no-answer", {"targetRole": "user", "proof": "none"}),
@@ -1318,8 +1319,8 @@ BY_HAND = {
     },
     "word": {
         "member": "makeModerator", "observer": "makeModerator", "moderator": "makeMember", "founder": None,
-        "ourselves": None, "not-listed": None, "no-answer": None, "answer-no": None, "not-admin-word": None,
-        "we-are-founder": None, "we-are-member": None, "we-are-observer": None,
+        "role-not-known": None, "ourselves": None, "not-listed": None, "no-answer": None, "answer-no": None,
+        "not-admin-word": None, "we-are-founder": None, "we-are-member": None, "we-are-observer": None,
     },
 }
 

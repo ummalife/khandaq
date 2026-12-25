@@ -681,7 +681,8 @@ The four levels are the owner's, exactly (F9):
   "Incoming call" at every level but off, and counts as no message. At normal a group's message, reaction or file
   is led by the name of who wrote, reacted or sent it, as today (`author` in the vectors). Off of a space is a level
   of its own: Notify about new messages stays the switch of the whole app, and the in-chat sounds keep to it alone.
-  A6 and I6, the levels of Android and iOS, follow every point of this item.
+  A6 and I6, the levels of Android and iOS, follow every point of this item. A call that rings shows by 9.4: its
+  screen, CallKit and Android's notification of it.
 - The persistent "Khandaq is running" notification is the same text whatever space is live.
 
 ### 9.3 Unread counts and badges
@@ -707,8 +708,14 @@ exist only inside it.
 - A call to the main space while the second space is open: the main space is offline (F2), so it is the same as
   above for the main space: its wake shows by the main level, and answering means locking the second space and
   opening the main one.
-- The main space, when it is the live space: as today, with its level for the name. A call over the lock screen shows
-  the call screen and nothing of the chats behind it. A call that rings while the app is away is no return to it.
+- The main space, when it is the live space: it rings as today at every level, and its level decides whether the
+  caller is named in what the system shows of a call and on the call screen over a lock (the lead, 25 December
+  2026): on iOS CallKit, and the app's own call screen while the app's lock is up; on Android the call's
+  notification, and the call screen over a lock, the phone's or the app's. At No sender name, and at Off, which never
+  shows more than No sender name, they say "Incoming call", without the name or the photo; at No text and Normal they
+  name the caller. Past the app's lock, the app's own call screen shows the caller as usual. A call over the lock
+  screen shows the call screen and nothing of the chats behind it. A call that rings while the app is away is no
+  return to it.
   Android since 23.12.2026: its screen comes without the PIN also past the interval, and the absence goes on under
   it from the app's first leave, so the next screen of the app asks the PIN once the interval has passed since then
   (`LockCallAwayTest`). Before, the call's screen took the absence: past the interval the PIN came over the call,
@@ -743,7 +750,9 @@ Items shared into Khandaq wait until unlock and then go to the chat picker of th
   key and a random file id), and writes as before when the group holds no key. The second space's notifications use a
   category whose hidden preview is "New message": iOS gives an app no way to mark one notification private, so where
   the phone always shows previews its lock screen shows them, and the second space's level is what limits them. The
-  extension's items of the second space (`master.2`, `allow.2`, `level.2`) are written once it registers push (R2).
+  extension's items of the second space (`master.2`, `allow.2`, `level.2`) are written by nothing since the lead's
+  decision of 17 December 2026 (section 10, I4): the extension knows nothing of a second space, its reading of them
+  finds nothing, and a wake of the second space shows as the main space's generic one (WAKE.md P9).
 
 ### 9.7 Recents and screenshots
 

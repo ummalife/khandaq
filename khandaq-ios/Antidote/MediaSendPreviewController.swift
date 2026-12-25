@@ -273,7 +273,8 @@ final class SharedMediaHandoff {
 }
 
 /// KHANDAQ (SYS-01, PWR-01): a view of no size, hidden, in the container of a presentation, that tells once when it
-/// leaves the window with that container: what stood over a chat closed. Nothing of it is seen, touched or read.
+/// leaves the window with that container: what stood over a chat closed. Then it takes itself out of that container.
+/// Nothing of it is seen, touched or read.
 final class PresentationEndWatch: UIView {
     private var ended: (() -> Void)?
 
@@ -301,8 +302,12 @@ final class PresentationEndWatch: UIView {
             return
         }
         self.ended = nil
-        // After the end of the presentation, which is still under way here.
-        DispatchQueue.main.async(execute: ended)
+        // After the end of the presentation, which is still under way here: out of the container first, so that it
+        // goes whether or not the look it tells takes it out.
+        DispatchQueue.main.async {
+            self.removeFromSuperview()
+            ended()
+        }
     }
 }
 

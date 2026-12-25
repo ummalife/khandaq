@@ -55,6 +55,7 @@ typedef struct {
 
 typedef struct {
     uint8_t self_key[KEY_SIZE];
+    bool self_key_fails;
     int self_role;
     World_Peer peers[WORLD_PEERS];
     size_t peer_count;
@@ -110,7 +111,7 @@ static bool world_self_key(void *ctx, uint8_t key[KEY_SIZE])
 {
     (void)ctx;
     memcpy(key, w.self_key, KEY_SIZE);
-    return true;
+    return !w.self_key_fails;
 }
 
 static bool world_peer(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role)
@@ -1910,6 +1911,79 @@ static void case_the_reply_of_bans_past_40(void)
     check(last && strcmp(last, "\nand 5 more") == 0, "the last line of /bans past 40: \"%s\"", last ? last : "");
 }
 
+/* --- the commands' own cases --- */
+
+static void case_nothing_while_the_founders_own_key_is_not_known(void)
+{
+    start();
+    w.self_key_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_NOT_CONNECTED && keeper_held(&keeper) == 0 && w.group_count == 0,
+          "an entry while toxcore did not give the founder's own key");
+}
+
+static void case_a_ban_that_toxcore_does_not_send_still_removes_the_member(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    w.group_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_DONE && !r.sent && r.removed && w.kick_count == 1,
+          "a ban that toxcore did not send to the group did not remove the member listed");
+}
+
+static void case_a_purge_and_an_unban_remove_nobody(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x31, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    add_peer(0x31, MOD_ROLE_USER); /* joins again: listed until its removal */
+    const Keeper_Act_Result purge = act(MOD_PURGE, 0x31);
+    const Keeper_Act_Result unban = act(MOD_UNBAN, 0x31);
+    check(purge.act == KEEPER_ACT_DONE && unban.act == KEEPER_ACT_DONE && w.kick_count == 0 && !purge.listed &&
+              !unban.listed,
+          "a purge or an unban removed the member listed");
+}
+
+static void case_a_prefix_names_no_key_that_is_only_unbanned_or_purged_here(void)
+{
+    const Mod_Entry held[] = {entry_of(MOD_UNBAN, 0x31, NOW - 5), entry_of(MOD_PURGE, 0x32, NOW - 5)};
+    file_of(held, 2);
+    start();
+    const Keeper_Command unbanned = command(MOD_PURGE, "31");
+    const Keeper_Command purged = command(MOD_BAN, "32");
+    check(unbanned.outcome == KEEPER_COMMAND_NONE && purged.outcome == KEEPER_COMMAND_NONE && w.group_count == 0,
+          "a prefix named a key that is not banned here");
+}
+
+static void case_the_hour_counts_a_prefix_of_more_than_one_key(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    add_peer(0x32, MOD_ROLE_USER);
+    check(command(MOD_BAN, "3").outcome == KEEPER_COMMAND_AMBIGUOUS, "a prefix of two members is not ambiguous");
+    keeper_hour(&keeper);
+    check(logged("entries made 0, not sent to the group 0, commands that made none 1,"),
+          "a prefix of more than one key was not counted");
+}
+
+static void case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty(void)
+{
+    const Mod_Entry bans[] = {
+        entry_of(MOD_BAN, 0x31, UINT64_C(1767225600)),  /* 2026-01-01 00:00:00 */
+        entry_of(MOD_BAN, 0x32, UINT64_C(1835438400)),  /* 2028-02-29 12:00:00 */
+        entry_of(MOD_BAN, 0x33, UINT64_C(4107542399)),  /* 2100-02-28 23:59:59 */
+        entry_of(MOD_BAN, 0x34, UINT64_C(4107542400)),  /* 2100-03-01 00:00:00 */
+        entry_of(MOD_BAN, 0x35, UINT64_C(13574563200)), /* 2400-02-29 00:00:00 */
+    };
+    file_of(bans, 5);
+    start();
+    add_peer(0x31, MOD_ROLE_USER); /* listed, with no nick */
+    check(strcmp(bans_reply(), "5 keys banned here, the newest first:\n35353535 2400-02-29\n34343434 2100-03-01\n"
+                               "33333333 2100-02-28\n32323232 2028-02-29\n31313131 2026-01-01 -") == 0,
+          "the days of /bans: \"%s\"", g_reply);
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -2000,6 +2074,15 @@ static const Case CASES[] = {
     {"the-replies-when-no-entry-is-made", case_the_replies_when_no_entry_is_made},
     {"the-reply-of-bans", case_the_reply_of_bans},
     {"the-reply-of-bans-past-40", case_the_reply_of_bans_past_40},
+    {"nothing-while-the-founders-own-key-is-not-known", case_nothing_while_the_founders_own_key_is_not_known},
+    {"a-ban-that-toxcore-does-not-send-still-removes-the-member",
+     case_a_ban_that_toxcore_does_not_send_still_removes_the_member},
+    {"a-purge-and-an-unban-remove-nobody", case_a_purge_and_an_unban_remove_nobody},
+    {"a-prefix-names-no-key-that-is-only-unbanned-or-purged-here",
+     case_a_prefix_names_no_key_that_is_only_unbanned_or_purged_here},
+    {"the-hour-counts-a-prefix-of-more-than-one-key", case_the_hour_counts_a_prefix_of_more_than_one_key},
+    {"the-days-of-bans-by-the-civil-calendar-and-a-nick-left-empty",
+     case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty},
 };
 
 int main(void)

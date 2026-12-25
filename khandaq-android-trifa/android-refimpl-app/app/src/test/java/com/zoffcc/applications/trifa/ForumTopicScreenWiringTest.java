@@ -450,12 +450,47 @@ public class ForumTopicScreenWiringTest
                                                        "protected void onCreate(Bundle savedInstanceState)"))
                                .contains("landing=(savedInstanceState==null)?intent.getLongExtra("
                                          + "ForumTopicScreens.EXTRA_LANDING,ChatGalleryReturn.NONE)"
-                                         + ":ChatGalleryReturn.NONE;"));
+                                         + ":savedInstanceState.getLong(SAVED_LANDING,ChatGalleryReturn.NONE);"));
         ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListFragment.java"),
                                                                        "public void onResume()")),
                                    "current_place=mla.get_current_place();", "finallonglanding=mla.take_landing();",
                                    "if(landing!=ChatGalleryReturn.NONE){land_gallery_message(landing);}",
                                    "open_log.resumed();");
+    }
+
+    /**
+     * KHANDAQ (MED-29, 12.15 rule 51): Files of the dossier over General or a topic opens the gallery of the whole
+     * group. A message chosen there that the log of the place on screen does not hold is read for the place it stands
+     * in, off the main thread: another place of the group opens at it on this screen, in place of the one shown, the
+     * list of topics under it as before; one of this place, or not on this device, is said not here, as before. The
+     * feed and a group without topics show every row: they bring it up, or say it, as before. The screen is singleTop,
+     * so the place opens in it (onNewIntent), built again with the message, which its saved state carries over.
+     */
+    @Test
+    public void a_message_of_another_place_chosen_in_the_gallery_over_general_or_a_topic_opens_that_place()
+    {
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListFragment.java"),
+                                                                       "private void land_gallery(")),
+                                   "finalActivityscreen=getActivity();", "finalForumTopicPlaceplace=current_place;",
+                                   "if((screen==null)||place.showsEveryRow()||(gallery_log.positionOf(id)>=0)){"
+                                   + "ChatGalleryReturn.land(id,gallery_log);return;}",
+                                   "ForumTopicScreens.openGalleryMessage(screen,current_group_id,place,id,"
+                                   + "gallery_log::notInChat);");
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("ForumTopicScreens.java"),
+                                                                       "static void openGalleryMessage(")),
+                                   "READS.execute(", "finalForumTopicPlacethere=elsewhere(shown,placeOfRowIfHere(id));",
+                                   "held(groupId);", "titleIfRead(screen,groupId,there)", "screen.runOnUiThread(",
+                                   "if(screen.isFinishing()||screen.isDestroyed()){return;}",
+                                   "if(there==null){notHere.run();return;}",
+                                   "screen.startActivity(landed(placeIntent(screen,groupId,there,title),id));");
+        final String screen = source("GroupMessageListActivity.java");
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onNewIntent(")),
+                                   "forum_place=new_place;",
+                                   "rebuilt_landing=intent.getLongExtra(ForumTopicScreens.EXTRA_LANDING,"
+                                   + "ChatGalleryReturn.NONE);", "recreate();");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onSaveInstanceState("))
+                               .contains("if(rebuilt_landing!=ChatGalleryReturn.NONE){outState.putLong(SAVED_LANDING,"
+                                         + "rebuilt_landing);}"));
     }
 
     /**

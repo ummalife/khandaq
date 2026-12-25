@@ -934,7 +934,31 @@ static void case_the_entries_that_go_past_the_limit_for_those_taken_are_logged_a
     check(logged("entries from 11111111: past the limit, 2 went for them: ban 31313131, unban 32323232"),
           "the entries that went were not logged by their kinds and tags");
     keeper_hour(&keeper);
-    check(logged("gone past the limit 2; held 512"), "the hour does not count the entries that went");
+    check(logged("gone past the limit 2, not taken past the limit 0; held 512"),
+          "the hour does not count the entries that went");
+}
+
+/* Rule 16 lets a manager's entry go itself, as it came, when every entry held of its kind is kept before it, as
+ * 512 entries at the clock's slack ahead are: the log gives each by its kind and tag, and the hour counts them. */
+static void case_the_entries_that_rule_16_lets_go_as_they_came_are_logged_and_counted(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    for (uint32_t i = 0; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW + MOD_CLOCK_SLACK_SECONDS);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry two[] = {entry_of(MOD_BAN, 0x44, NOW), entry_of(MOD_PURGE, 0x45, NOW)};
+    send_entries(m1, MOD_FLAG_CHANGE, two, 2);
+    check(keeper_held(&keeper) == MOD_LIMIT_REGISTERS && !mod_store_banned(&keeper.store, key_of(0x44)) &&
+              !mod_store_purge(&keeper.store, key_of(0x45)) && w.writes == 0,
+          "an entry that rule 16 let go as it came was kept");
+    check(logged("entries from 11111111: past the limit, 2 not taken: ban 44444444, purge 45454545"),
+          "the entries let go as they came were not logged by their kinds and tags");
+    keeper_hour(&keeper);
+    check(logged("gone past the limit 0, not taken past the limit 2; held 512"),
+          "the hour does not count the entries let go as they came");
 }
 
 static void case_the_role_kept_for_a_moderator_gone(void)
@@ -1764,11 +1788,13 @@ static void case_the_line_of_the_hour(void)
     at_ms(11000);
     keeper_hour(&keeper);
     check(logged("moderation, last hour: taken 1, not taken 0, packets dropped 1, states 1, asks 0, answers 1, "
-                 "removed at a join 1, removed after a change of role 0, gone past the limit 0; held 2"),
+                 "removed at a join 1, removed after a change of role 0, gone past the limit 0, not taken past the "
+                 "limit 0; held 2"),
           "the line of the hour does not give its counts");
     keeper_hour(&keeper);
     check(logged("moderation, last hour: taken 0, not taken 0, packets dropped 0, states 0, asks 0, answers 0, "
-                 "removed at a join 0, removed after a change of role 0, gone past the limit 0; held 2"),
+                 "removed at a join 0, removed after a change of role 0, gone past the limit 0, not taken past the "
+                 "limit 0; held 2"),
           "the counts were not new after the line of the hour");
 }
 
@@ -1855,7 +1881,8 @@ static void case_the_hour_counts_asks_drops_and_what_is_not_taken(void)
     keeper_packet(&keeper, m1->id, packet, len - 1);
     keeper_hour(&keeper);
     check(logged("moderation, last hour: taken 0, not taken 1, packets dropped 1, states 0, asks 1, answers 0, "
-                 "removed at a join 0, removed after a change of role 0, gone past the limit 0; held 0"),
+                 "removed at a join 0, removed after a change of role 0, gone past the limit 0, not taken past the "
+                 "limit 0; held 0"),
           "the line of the hour does not count the ask, the packet dropped and the entry not taken");
 }
 
@@ -2057,7 +2084,8 @@ static void case_past_the_limit_a_ban_takes_the_place_of_the_entry_kept_least(vo
     check(!mod_store_banned(&keeper.store, mod_entry_key(&full[0])), "the entry kept least is still held");
     check(logged("went for it: ban 7E000000"), "the entry that went was not logged by its kind and tag");
     keeper_hour(&keeper);
-    check(logged("gone past the limit 1; held 512"), "the hour does not count the entry that went");
+    check(logged("gone past the limit 1, not taken past the limit 0; held 512"),
+          "the hour does not count the entry that went");
 }
 
 static void case_an_entry_that_toxcore_does_not_send_to_the_group_stays_held(void)
@@ -2566,6 +2594,8 @@ static const Case CASES[] = {
     {"dropped-with-the-reasons-of-rule-14", case_dropped_with_the_reasons_of_rule_14},
     {"the-entries-that-go-past-the-limit-for-those-taken-are-logged-and-counted",
      case_the_entries_that_go_past_the_limit_for_those_taken_are_logged_and_counted},
+    {"the-entries-that-rule-16-lets-go-as-they-came-are-logged-and-counted",
+     case_the_entries_that_rule_16_lets_go_as_they_came_are_logged_and_counted},
     {"the-role-kept-for-a-moderator-gone", case_the_role_kept_for_a_moderator_gone},
     {"packets-that-do-not-read", case_packets_that_do_not_read},
     {"a-moderator-seen-before-a-restart-is-one-after-it", case_a_moderator_seen_before_a_restart_is_one_after_it},

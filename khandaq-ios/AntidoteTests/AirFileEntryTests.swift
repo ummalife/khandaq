@@ -2250,6 +2250,9 @@ class PickedFileConfirmationTests: XCTestCase {
     func testAnEmptyFilePickedInAGroupIsRefusedBeforeItsQuestion() throws {
         let (screen, groups, presenter) = try groupScreen()
         let file = try pickedFile(named: "empty.txt", bytes: 0)
+        guard nothingOverTheApp() else {
+            return
+        }
 
         screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
         // The question comes once the pace of the group is read (AirLongSend.weigh); a refusal comes before it.
@@ -2268,6 +2271,9 @@ class PickedFileConfirmationTests: XCTestCase {
     func testAnEmptyFilePickedInAChatIsRefusedBeforeItsQuestion() throws {
         let (screen, files, presenter) = try chatScreen()
         let file = try pickedFile(named: "empty.txt", bytes: 0)
+        guard nothingOverTheApp() else {
+            return
+        }
 
         screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
 
@@ -2283,6 +2289,9 @@ class PickedFileConfirmationTests: XCTestCase {
         let (screen, groups, _) = try groupScreen()
         let empty = try pickedFile(named: "empty.jpg", bytes: 0)
         let photo = try pickedFile(named: "photo.jpg", bytes: 1_200)
+        guard nothingOverTheApp() else {
+            return
+        }
 
         XCTAssertEqual(screen.stageFileAtPath(empty.path), .skipped)
         XCTAssertEqual(screen.stageFileAtPath(photo.path), .staged)
@@ -2562,6 +2571,20 @@ class PickedFileConfirmationTests: XCTestCase {
     private func refusalShown() -> UIAlertController? {
         let top = Self.topOfTheApp()
         return top === shownBefore ? nil : top as? UIAlertController
+    }
+
+    /// KHANDAQ (MED-14): the refusal of an empty file is looked for over the window of the app, so its test starts
+    /// with nothing shown there; what an earlier test left there fails it, named, and is neither waited for nor
+    /// taken down.
+    private func nothingOverTheApp(file: StaticString = #file, line: UInt = #line) -> Bool {
+        guard let shown = UIApplication.shared.delegate?.window??.rootViewController?.presentedViewController else {
+            return true
+        }
+        let what = (shown as? UIAlertController).map { "the alert \"\($0.title ?? "")\" (\($0.message ?? ""))" }
+            ?? "a \(type(of: shown))"
+        XCTFail("\(what) stood over the window of the app before the test: an earlier test left it there",
+                file: file, line: line)
+        return false
     }
 
     private func presenter() -> UIViewController {

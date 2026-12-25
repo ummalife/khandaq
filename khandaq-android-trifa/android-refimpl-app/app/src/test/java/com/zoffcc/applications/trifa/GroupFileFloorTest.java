@@ -253,7 +253,10 @@ public class GroupFileFloorTest
         final String stage = bare(body(read(JAVA + "OutgoingAttachmentQueue.java"),
                                        "private static void stageGroupBatch("));
         assertInOrder(stage,
-                      "GroupWholeSend.filesWithCaption(MediaSendPreviewHelper.groupCaptionRows(caption),()->{"
+                      // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): its rows with the block of the
+                      // topic of the batch, as its caption is written (ForumTopicFilesTest).
+                      "finalintcaptionRows=MediaSendPreviewHelper.groupCaptionRows(caption,"
+                      + "(reply==null)?null:reply.topic);GroupWholeSend.filesWithCaption(captionRows,()->{"
                       + "for(intindex=0;index<uris.size();index++){",
                       "MediaAlbumSend.writing(MediaAlbumSend.item(album,index),()->GroupMessageListActivity"
                       + ".add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply));",

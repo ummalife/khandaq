@@ -14,6 +14,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
@@ -254,5 +255,57 @@ public class ForumTopicFilesTest
                 "LargeFileOffer.noticeText(MainActivity.context_s,g,fileSize)"));
         assertTrue(body(bare(read(JAVA + "LargeFileOffer.java")), "privatestaticbyte[]fallbackNotice(").contains(
                 "LargeFileRules.noticeHash(noticeText(context,g,g.filesize))"));
+    }
+
+    /**
+     * 12.2 rules 2 and 3 (docs/LONG-TEXTS.md 7.1): the room each file of a batch keeps for its caption is the rows the
+     * caption is written in, every part with the block of the topic of the batch, in the room a part has after it: a
+     * caption that one message of General holds takes two in a topic. Counted without the block, a text of ours sent
+     * as the files copy stood 1 ms after the last row of such a caption, and was taken for one more row of it (7.6
+     * rule 2). The batch counts them with its topic (GroupFileFloorTest).
+     */
+    @Test
+    public void the_room_a_batch_keeps_for_its_caption_counts_its_rows_with_the_block_of_its_topic()
+    {
+        final String full = GroupWholeSendTest.repeat("a", AirGroupModel.COMPOSE_LIMIT_BYTES);
+        assertEquals(1, AirGroupModel.textParts(full, full).size());
+        assertEquals(2, AirGroupModel.textParts(full, full, TOPIC).size());
+        assertEquals(1, groupCaptionRows(full, null));
+        assertEquals(2, groupCaptionRows(full, TOPIC));
+        final String cyrillic = GroupWholeSendTest.repeat(
+                "\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ", 1200);
+        for (final String caption : new String[]{"With its photo", "  With its photo \n", full + "b", cyrillic})
+        {
+            final String trimmed = caption.trim();
+            assertEquals(caption.length() + " chars", AirGroupModel.textParts(trimmed, trimmed, TOPIC).size(),
+                         groupCaptionRows(caption, TOPIC));
+            assertEquals(caption.length() + " chars", AirGroupModel.textParts(trimmed, trimmed).size(),
+                         groupCaptionRows(caption, null));
+        }
+        assertEquals(0, groupCaptionRows(null, TOPIC));
+        assertEquals(0, groupCaptionRows(" \n ", TOPIC));
+    }
+
+    /** MediaSendPreviewHelper.groupCaptionRows with the topic of the batch, by reflection: this test came before it. */
+    static int groupCaptionRows(final String caption, final String topic)
+    {
+        final Method method;
+        try
+        {
+            method = MediaSendPreviewHelper.class.getDeclaredMethod("groupCaptionRows", String.class, String.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no MediaSendPreviewHelper.groupCaptionRows(caption, topic) (12.2 rule 2)");
+        }
+        method.setAccessible(true);
+        try
+        {
+            return (int) method.invoke(null, caption, topic);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 }

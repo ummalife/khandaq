@@ -4,7 +4,10 @@
 
 #import "OCTForumTopicListRules.h"
 
+#import <CommonCrypto/CommonDigest.h>
+
 #import "OCTForumTopicRules.h"
+#import "OCTToxConstants.h"
 
 const NSUInteger kOCTForumTopicLimitTopics = 100;
 const uint64_t kOCTForumTopicClockSlackSeconds = 300;
@@ -18,8 +21,7 @@ NSString *const kOCTForumTopicOutcomeLimit = @"limit";
 NSString *const kOCTForumTopicOutcomeDropped = @"dropped";
 NSString *const kOCTForumTopicOutcomeNotEvent = @"notEvent";
 
-/// What the rules below say for now, in place of an outcome or a reason of the vectors.
-static NSString *const kOCTFTLNotYet = @"rules 9 and 16 to 25 are not here yet";
+static const NSUInteger kOCTFTLIdBytes = 8;
 
 static NSData *OCTFTLNone(void)
 {
@@ -39,6 +41,113 @@ static NSData *OCTFTLZeroKey(void)
         zero = [[NSMutableData dataWithLength:kOCTForumTopicKeyBytes] copy];
     });
     return zero;
+}
+
+/// Unsigned, byte by byte; a run that begins the other is the smaller.
+static NSComparisonResult OCTFTLCompareBytes(NSData *a, NSData *b)
+{
+    const NSUInteger n = MIN(a.length, b.length);
+    const int c = n == 0 ? 0 : memcmp(a.bytes, b.bytes, n);
+    if (c != 0) {
+        return c < 0 ? NSOrderedAscending : NSOrderedDescending;
+    }
+    if (a.length == b.length) {
+        return NSOrderedSame;
+    }
+    return a.length < b.length ? NSOrderedAscending : NSOrderedDescending;
+}
+
+static NSComparisonResult OCTFTLCompareTimes(uint64_t a, uint64_t b)
+{
+    if (a == b) {
+        return NSOrderedSame;
+    }
+    return a < b ? NSOrderedAscending : NSOrderedDescending;
+}
+
+static void OCTFTLAppendU64(NSMutableData *out, uint64_t value)
+{
+    uint8_t bytes[8];
+    for (NSUInteger i = 0; i < 8; i++) {
+        bytes[i] = (uint8_t)(value >> (56 - 8 * i));
+    }
+    [out appendBytes:bytes length:sizeof(bytes)];
+}
+
+static uint64_t OCTFTLU64(const uint8_t *bytes)
+{
+    uint64_t value = 0;
+    for (NSUInteger i = 0; i < 8; i++) {
+        value = (value << 8) | bytes[i];
+    }
+    return value;
+}
+
+static BOOL OCTFTLAllZero(const uint8_t *bytes, NSUInteger length)
+{
+    for (NSUInteger i = 0; i < length; i++) {
+        if (bytes[i] != 0) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+/// The 8 bytes of a topic id; nil for one that is no topic id.
+static NSData *OCTFTLIdBytes(NSString *topicId)
+{
+    if (! [OCTForumTopicRules isTopicId:topicId]) {
+        return nil;
+    }
+    uint8_t bytes[kOCTFTLIdBytes];
+    for (NSUInteger i = 0; i < kOCTFTLIdBytes; i++) {
+        unsigned value = 0;
+        for (NSUInteger k = 0; k < 2; k++) {
+            const unichar c = [topicId characterAtIndex:2 * i + k];
+            value = (value << 4) | (unsigned)(c <= '9' ? c - '0' : c - 'a' + 10);
+        }
+        bytes[i] = (uint8_t)value;
+    }
+    return [NSData dataWithBytes:bytes length:sizeof(bytes)];
+}
+
+/// A topic id as a block writes it: 16 small hex digits.
+static NSString *OCTFTLIdHex(const uint8_t *bytes)
+{
+    static const char digits[] = "0123456789abcdef";
+    char out[2 * kOCTFTLIdBytes + 1];
+    for (NSUInteger i = 0; i < kOCTFTLIdBytes; i++) {
+        out[2 * i] = digits[(bytes[i] >> 4) & 0x0F];
+        out[2 * i + 1] = digits[bytes[i] & 0x0F];
+    }
+    out[2 * kOCTFTLIdBytes] = '\0';
+    return [NSString stringWithUTF8String:out];
+}
+
+/// The bytes the rules compare two names of one time by: icon length, icon, title length and title.
+static NSData *OCTFTLNamedBytes(OCTForumTopicHeld *topic)
+{
+    NSMutableData *out = [NSMutableData dataWithCapacity:2 + topic.icon.length + topic.title.length];
+    const uint8_t iconLength = (uint8_t)topic.icon.length;
+    const uint8_t titleLength = (uint8_t)topic.title.length;
+    [out appendBytes:&iconLength length:1];
+    [out appendData:topic.icon];
+    [out appendBytes:&titleLength length:1];
+    [out appendData:topic.title];
+    return out;
+}
+
+/// A title and an icon that rule 6 takes.
+static BOOL OCTFTLNameOk(NSData *icon, NSData *title)
+{
+    NSString *iconText = [OCTForumTopicRules textOfUtf8:icon];
+    return [OCTForumTopicRules titleOfBytes:title] != nil && iconText != nil && [OCTForumTopicRules iconOk:iconText];
+}
+
+/// A role of toxcore that manages the group: a founder's or a moderator's; -1, a role not known, is none.
+static BOOL OCTFTLIsManager(NSInteger role)
+{
+    return role == OCTToxGroupRoleFounder || role == OCTToxGroupRoleModerator;
 }
 
 #pragma mark - A topic held
@@ -184,46 +293,225 @@ static NSData *OCTFTLZeroKey(void)
 
 + (OCTForumTopicHeld *)topicOfEvent:(OCTForumTopicEvent *)event author:(NSData *)author
 {
-    return [[OCTForumTopicHeld alloc] initWithOpenedAt:0 opener:nil namedAt:0 icon:nil title:nil stateAt:0 closed:NO];
+    NSData *icon = [event.icon dataUsingEncoding:NSUTF8StringEncoding] ?: OCTFTLNone();
+    NSData *title = [event.title dataUsingEncoding:NSUTF8StringEncoding] ?: OCTFTLNone();
+    if ([event.op isEqualToString:kOCTForumTopicOpNew]) {
+        return [[OCTForumTopicHeld alloc] initWithOpenedAt:event.at
+                                                    opener:author
+                                                   namedAt:event.at
+                                                      icon:icon
+                                                     title:title
+                                                   stateAt:event.at
+                                                    closed:NO];
+    }
+    if ([event.op isEqualToString:kOCTForumTopicOpEdit]) {
+        return [[OCTForumTopicHeld alloc] initWithOpenedAt:0 opener:nil namedAt:event.at icon:icon title:title stateAt:0 closed:NO];
+    }
+    return [[OCTForumTopicHeld alloc] initWithOpenedAt:0
+                                                opener:nil
+                                               namedAt:0
+                                                  icon:nil
+                                                 title:nil
+                                               stateAt:event.at
+                                                closed:[event.op isEqualToString:kOCTForumTopicOpClose]];
+}
+
+/// The smaller openedAt; of two equal, the smaller key.
++ (BOOL)openedNewer:(OCTForumTopicHeld *)held came:(OCTForumTopicHeld *)came
+{
+    if (! came.opened || ! held.opened) {
+        return came.opened && ! held.opened;
+    }
+    const NSComparisonResult at = OCTFTLCompareTimes(came.openedAt, held.openedAt);
+    return at == NSOrderedAscending || (at == NSOrderedSame && OCTFTLCompareBytes(came.opener, held.opener) == NSOrderedAscending);
+}
+
+/// The greater namedAt; of two equal, the greater bytes of icon length, icon, title length and title.
++ (BOOL)namedNewer:(OCTForumTopicHeld *)held came:(OCTForumTopicHeld *)came
+{
+    if (! came.named || ! held.named) {
+        return came.named && ! held.named;
+    }
+    const NSComparisonResult at = OCTFTLCompareTimes(came.namedAt, held.namedAt);
+    return at == NSOrderedDescending
+           || (at == NSOrderedSame && OCTFTLCompareBytes(OCTFTLNamedBytes(came), OCTFTLNamedBytes(held)) == NSOrderedDescending);
+}
+
+/// The greater stateAt; of two equal, closed.
++ (BOOL)stateNewer:(OCTForumTopicHeld *)held came:(OCTForumTopicHeld *)came
+{
+    if (! came.stated || ! held.stated) {
+        return came.stated && ! held.stated;
+    }
+    const NSComparisonResult at = OCTFTLCompareTimes(came.stateAt, held.stateAt);
+    return at == NSOrderedDescending || (at == NSOrderedSame && came.closed && ! held.closed);
 }
 
 + (OCTForumTopicHeld *)merge:(nullable OCTForumTopicHeld *)held came:(OCTForumTopicHeld *)came
 {
-    return came;
+    if (held == nil) {
+        return came;
+    }
+    OCTForumTopicHeld *opened = [self openedNewer:held came:came] ? came : held;
+    OCTForumTopicHeld *named = [self namedNewer:held came:came] ? came : held;
+    OCTForumTopicHeld *state = [self stateNewer:held came:came] ? came : held;
+    return [[OCTForumTopicHeld alloc] initWithOpenedAt:opened.openedAt
+                                                opener:opened.opener
+                                               namedAt:named.namedAt
+                                                  icon:named.icon
+                                                 title:named.title
+                                               stateAt:state.stateAt
+                                                closed:state.closed];
+}
+
+/// Rule 19: of two topics held, whether `a` goes before `b` past the limit: one not opened before any opened, then the
+/// greater openedAt, then the greater id.
++ (BOOL)goesFirst:(NSString *)a than:(NSString *)b held:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
+{
+    OCTForumTopicHeld *ta = held[a];
+    OCTForumTopicHeld *tb = held[b];
+    if (ta.opened != tb.opened) {
+        return ! ta.opened;
+    }
+    const NSComparisonResult at = ta.opened ? OCTFTLCompareTimes(ta.openedAt, tb.openedAt) : NSOrderedSame;
+    if (at != NSOrderedSame) {
+        return at == NSOrderedDescending;
+    }
+    return [a compare:b options:NSLiteralSearch] == NSOrderedDescending;
 }
 
 + (OCTForumTopicOffer *)offer:(NSMutableDictionary<NSString *, OCTForumTopicHeld *> *)held
                       topicId:(NSString *)topicId
                          came:(OCTForumTopicHeld *)came
 {
-    return [[OCTForumTopicOffer alloc] initWithOutcome:kOCTFTLNotYet gone:nil];
+    OCTForumTopicHeld *was = held[topicId];
+    OCTForumTopicHeld *merged = [self merge:was came:came];
+    if (was != nil && [merged isEqual:was]) {
+        return [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil];
+    }
+    held[topicId] = merged;
+    if (was == nil && held.count > kOCTForumTopicLimitTopics) {
+        NSString *gone = nil;
+        for (NSString *one in held) {
+            if (gone == nil || [self goesFirst:one than:gone held:held]) {
+                gone = one;
+            }
+        }
+        [held removeObjectForKey:gone];
+        return [gone isEqualToString:topicId]
+            ? [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeLimit gone:nil]
+            : [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeTaken gone:gone];
+    }
+    return [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeTaken gone:nil];
 }
 
 + (uint64_t)writeAtForOp:(NSString *)op held:(nullable OCTForumTopicHeld *)held now:(uint64_t)nowSeconds
 {
-    return 0;
+    if ([op isEqualToString:kOCTForumTopicOpNew] || held == nil) {
+        return nowSeconds;
+    }
+    const uint64_t part = [op isEqualToString:kOCTForumTopicOpEdit] ? held.namedAt : held.stateAt;
+    const uint64_t next = part + 1;
+    return nowSeconds >= next ? nowSeconds : next;
 }
 
 #pragma mark - Records and the digest (rules 23 to 25)
 
 + (nullable NSData *)recordOfTopic:(OCTForumTopicHeld *)topic topicId:(NSString *)topicId
 {
-    return nil;
+    NSData *idBytes = OCTFTLIdBytes(topicId);
+    if (idBytes == nil) {
+        return nil;
+    }
+    NSMutableData *out = [NSMutableData dataWithCapacity:kOCTForumTopicRecordFixedSize + topic.icon.length + topic.title.length];
+    const uint8_t iconLength = (uint8_t)topic.icon.length;
+    const uint8_t titleLength = (uint8_t)topic.title.length;
+    const uint8_t closed = topic.closed ? 1 : 0;
+    [out appendData:idBytes];
+    OCTFTLAppendU64(out, topic.openedAt);
+    [out appendData:topic.opener];
+    OCTFTLAppendU64(out, topic.namedAt);
+    [out appendBytes:&iconLength length:1];
+    [out appendData:topic.icon];
+    [out appendBytes:&titleLength length:1];
+    [out appendData:topic.title];
+    OCTFTLAppendU64(out, topic.stateAt);
+    [out appendBytes:&closed length:1];
+    return out;
 }
 
 + (OCTForumTopicRecordRead *)readRecord:(NSData *)data from:(NSUInteger)from
 {
-    return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:kOCTFTLNotYet length:0];
+    // id 8, openedAt 8, opener 32, namedAt 8, then the icon's length.
+    const NSUInteger iconLengthAt = kOCTFTLIdBytes + 8 + kOCTForumTopicKeyBytes + 8;
+    if (from > data.length || data.length - from < kOCTForumTopicRecordFixedSize) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"length" length:0];
+    }
+    const uint8_t *b = (const uint8_t *)data.bytes + from;
+    const NSUInteger available = data.length - from;
+    const NSUInteger iconLength = b[iconLengthAt];
+    if (available < kOCTForumTopicRecordFixedSize + iconLength) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"length" length:0];
+    }
+    const NSUInteger titleLength = b[iconLengthAt + 1 + iconLength];
+    const NSUInteger length = kOCTForumTopicRecordFixedSize + iconLength + titleLength;
+    if (available < length) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"length" length:0];
+    }
+    const uint64_t openedAt = OCTFTLU64(b + kOCTFTLIdBytes);
+    NSData *opener = [NSData dataWithBytes:b + kOCTFTLIdBytes + 8 length:kOCTForumTopicKeyBytes];
+    const uint64_t namedAt = OCTFTLU64(b + kOCTFTLIdBytes + 8 + kOCTForumTopicKeyBytes);
+    NSData *icon = [NSData dataWithBytes:b + iconLengthAt + 1 length:iconLength];
+    NSData *title = [NSData dataWithBytes:b + iconLengthAt + 2 + iconLength length:titleLength];
+    const uint64_t stateAt = OCTFTLU64(b + iconLengthAt + 2 + iconLength + titleLength);
+    const uint8_t closed = b[length - 1];
+
+    if (OCTFTLAllZero(b, kOCTFTLIdBytes)) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"id" length:length];
+    }
+    if ((openedAt == 0) != OCTFTLAllZero(opener.bytes, kOCTForumTopicKeyBytes)) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"opened" length:length];
+    }
+    if (namedAt == 0 ? (iconLength > 0 || titleLength > 0) : ! OCTFTLNameOk(icon, title)) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"named" length:length];
+    }
+    if (closed > 1 || (stateAt == 0 && closed == 1)) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"state" length:length];
+    }
+    if (openedAt == 0 && namedAt == 0 && stateAt == 0) {
+        return [[OCTForumTopicRecordRead alloc] initWithTopicId:nil topic:nil reason:@"empty" length:length];
+    }
+    OCTForumTopicHeld *topic = [[OCTForumTopicHeld alloc] initWithOpenedAt:openedAt
+                                                                    opener:opener
+                                                                   namedAt:namedAt
+                                                                      icon:icon
+                                                                     title:title
+                                                                   stateAt:stateAt
+                                                                    closed:closed == 1];
+    return [[OCTForumTopicRecordRead alloc] initWithTopicId:OCTFTLIdHex(b) topic:topic reason:nil length:length];
 }
 
 + (NSData *)preimage:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
 {
-    return [NSData data];
+    NSMutableData *out = [[kOCTForumTopicDigestLabel dataUsingEncoding:NSASCIIStringEncoding] mutableCopy];
+    NSArray<NSString *> *ids = [held.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+        return [a compare:b options:NSLiteralSearch];
+    }];
+    for (NSString *topicId in ids) {
+        NSData *record = [self recordOfTopic:held[topicId] topicId:topicId];
+        if (record != nil) {
+            [out appendData:record];
+        }
+    }
+    return out;
 }
 
 + (NSData *)digest:(NSDictionary<NSString *, OCTForumTopicHeld *> *)held
 {
-    return [NSData data];
+    NSData *preimage = [self preimage:held];
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(preimage.bytes, (CC_LONG)preimage.length, digest);
+    return [NSData dataWithBytes:digest length:sizeof(digest)];
 }
 
 #pragma mark - What is taken (rule 9)
@@ -236,7 +524,26 @@ static NSData *OCTFTLZeroKey(void)
                               role:(NSInteger)role
                                now:(uint64_t)nowSeconds
 {
-    return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTFTLNotYet reason:nil];
+    if (read.event == nil) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeNotEvent reason:read.reason];
+    }
+    if (privateMessage) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"private"];
+    }
+    if (edit) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"edit"];
+    }
+    if (history && ! authorNamed) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"confirmed"];
+    }
+    if (! OCTFTLIsManager(role)) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"role"];
+    }
+    // Unsigned, as the reference compares: now + 300 wraps as a u64 does.
+    if (read.event.at > nowSeconds + kOCTForumTopicClockSlackSeconds) {
+        return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeDropped reason:@"future"];
+    }
+    return [[OCTForumTopicTaking alloc] initWithOutcome:kOCTForumTopicOutcomeTaken reason:nil];
 }
 
 @end

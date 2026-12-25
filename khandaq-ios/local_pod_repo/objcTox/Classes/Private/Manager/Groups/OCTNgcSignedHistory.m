@@ -701,6 +701,11 @@ static NSString *_Nullable liveCopyValue(NSString *_Nullable text)
         }
         self.setValueBlock(row, verdict);
         OCTLogInfo(@"signedHistory: verified a row in group %u", groupNumber);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): the row names its author now: an event in it is read again.
+        if (self.verdictStoredBlock) {
+            self.verdictStoredBlock(groupId, st.msgId, authorHex,
+                                    [[NSString alloc] initWithData:st.textUtf8 encoding:NSUTF8StringEncoding]);
+        }
         // The row this proves is already on screen wearing the unverified marker; nothing else will
         // tell the chat to look again, because the verdict is not part of the message object.
         [self scheduleVerdictRefreshForGroupId:groupId];

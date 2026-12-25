@@ -25,6 +25,8 @@
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTForumTopicPlaces.h"
+#import "OCTForumTopicBook.h"
+#import "OCTForumTopicRules.h"
 #import "OCTToxConstants.h"
 #import "OCTGroupPhoto.h"
 #import "OCTLogging.h"
@@ -2163,6 +2165,9 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
                         [self.realm deleteObject:row];
                     }
                 }
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and the topics the profile holds for it, whoever
+                // deletes it; a history cleared keeps them.
+                [OCTForumTopicBook forgetGroupId:chat.groupChatIdHex realm:self.realm];
             }
             [self.realm deleteObject:chat];
         }
@@ -5204,7 +5209,21 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
 
 - (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldOfGroupId:(NSString *)groupId
 {
-    return @{};
+    if ([OCTForumTopicBook keyOfGroupId:groupId] == nil) {
+        return @{};
+    }
+    __block NSDictionary<NSString *, OCTForumTopicHeld *> *held = @{};
+    void (^read)(void) = ^{
+        held = [OCTForumTopicBook heldOfGroupId:groupId realm:self.realm];
+    };
+    // On the queue already, the read goes on at once, as -ngcValueForKey: does.
+    if (dispatch_get_specific(&kOCTRealmManagerQueueKey) == (__bridge void *)self) {
+        read();
+    }
+    else {
+        dispatch_sync(self.queue, read);
+    }
+    return held;
 }
 
 - (OCTForumTopicOffer *)offerForumTopic:(OCTForumTopicHeld *)topic
@@ -5212,11 +5231,62 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
                                 groupId:(NSString *)groupId
                              markingRow:(OCTMessageAbstract *)row
 {
-    return nil;
+    if (topic == nil || [OCTForumTopicBook keyOfGroupId:groupId] == nil || ! [OCTForumTopicRules isTopicId:topicId]) {
+        return [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil];
+    }
+
+    __block OCTForumTopicOffer *offer = nil;
+
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+        offer = [OCTForumTopicBook offerTopic:topic topicId:topicId groupId:groupId realm:self.realm];
+        // Rule 9: the row of the event is kept as an event taken in the same write, unless its topic is past the limit
+        // (rule 19). A row of another profile, or one gone, is left as it is.
+        const BOOL marks = row != nil && ! row.isInvalidated && row.realm == self.realm && ! row.forumTopicTaken
+                           && ! [offer.outcome isEqualToString:kOCTForumTopicOutcomeLimit];
+        if (marks) {
+            row.forumTopicTaken = YES;
+        }
+        if (! marks && ! [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken]) {
+            // Nothing changed: no write, and nobody is told of one.
+            [self.realm cancelWriteTransaction];
+            return;
+        }
+
+        NSError *error = nil;
+        if (! [self.realm commitWriteTransaction:&error]) {
+            OCTLogWarn(@"forum topics: an offer not written: %@", error.localizedDescription);
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+            offer = nil;
+        }
+    });
+
+    return offer;
 }
 
 - (void)forgetForumTopicsOfGroupId:(NSString *)groupId
 {
+    NSString *key = [OCTForumTopicBook keyOfGroupId:groupId];
+    if (key == nil) {
+        return;
+    }
+
+    dispatch_sync(self.queue, ^{
+        if ([OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key] == nil) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        [OCTForumTopicBook forgetGroupId:groupId realm:self.realm];
+        NSError *error = nil;
+        if (! [self.realm commitWriteTransaction:&error]) {
+            OCTLogWarn(@"forum topics: the topics of a group left not forgotten: %@", error.localizedDescription);
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+        }
+    });
 }
 
 @end

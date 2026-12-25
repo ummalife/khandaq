@@ -430,7 +430,8 @@ awake. What iOS does is come back to the network fast once the app is in front a
     each link that went quiet for longer than toxcore gives it, so a contact's new handshake is taken from the first
     moment, and pings each relay whose ping came due in the sleep (every relay after 30 s), so a dead one goes about
     10 s later. A sleep shorter than toxcore's timeouts drops nothing, and what waited in the socket through the sleep
-    counts as heard at the wake. The bootstrap planner's handshakes and rests (rule 12) run on the same clock. ToxAV
+    counts as heard at the wake: an alive packet of a contact that waited there held a link the contact had dropped up
+    for 32 s more, until rule 70. The bootstrap planner's handshakes and rests (rule 12) run on the same clock. ToxAV
     keeps a clock of its own, toxcore's default. Android and the desktop are unchanged (C11 for the desktop's wake).
     **Tests:** `OCTToxSleepClockTests` (a phone and its friend on 127.0.0.1, on clocks of the test).
 66. **A return to the screen is recorded.** How fast the app comes back is seen only on the phones it runs on, so the
@@ -487,13 +488,13 @@ awake. What iOS does is come back to the network fast once the app is in front a
     rule 67) with toxcore still saying it is online, or until toxcore says it went offline; online after that is new.
     A friend toxcore lists online at the return reads connecting ("Connecting...", no dot) until a packet of theirs
     counts or toxcore drops their link (a link it brings up after that is new), 32 s at most; a friend not online then
-    reads as toxcore says. A friend whose link lived through the time away is heard within 9 s, by the alive packet
-    if nothing else. A friend who dropped the link on their side while the app was away, after 32 s with nothing of
-    ours, sends nothing on it, and their new handshake is refused while our side keeps the old link: they read
-    connecting until toxcore drops it, 32 s at most. It changes what shows, the marks of messages and the tray with
-    it; sending, files, calls and the passes go by the links as toxcore has them. A shorter time away, or one not
-    known, checks nothing. The iPad's status view, the connection pill and the band of no network read toxcore's
-    status as before. Android and the desktop keep their link in the background and are unchanged.
+    reads as toxcore says. A friend whose link lived through the time away is heard within 9 s, by the alive packet if
+    nothing else. A friend who dropped the link on their side while the app was away, after 32 s with nothing of ours,
+    has it dropped on our side too before the first `tox_iterate` of the return (rule 70), and reads as toxcore says.
+    It changes what shows, the marks of messages and the tray with it; sending, files, calls and the passes go by the
+    links as toxcore has them. A shorter time away, or one not known, checks nothing. The iPad's status view, the
+    connection pill and the band of no network read toxcore's status as before. Android and the desktop keep their
+    link in the background and are unchanged.
     **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
     friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
     toxcore, the same bytes:
@@ -508,6 +509,35 @@ awake. What iOS does is come back to the network fast once the app is in front a
 
     **Tests:** `khandaq_alive_received` (toxcore), `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
     `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`.
+70. **A link the friend dropped goes before the first pass after a pause.** A friend's toxcore drops our link once no
+    alive packet of ours came for 32 s (`FRIEND_CONNECTION_TIMEOUT`), and its drop does not always reach us: the
+    packet that ends the link goes once, on a way that may be gone. Back from a pause of the loop that long, the app
+    still held the link on its side: an alive packet of the friend that waited in the socket through the pause counted
+    at the first `tox_iterate` (rule 65) and held the link up for 32 s more, while toxcore turned away the friend's
+    new handshakes from the same DHT key; the friend read online to us, and we read offline to them, for 32 to 34 s.
+    Now, after a pause of 1 s or more on toxcore's clock, which counts the sleep (rule 65), `OCTTox` has toxcore drop,
+    right before that `tox_iterate`, each link that is up and that no alive packet of ours went to for 32 s or more on
+    toxcore's clock (`tox_khandaq_drop_quiet_friend_links`): the friend has dropped it by then, as our alive packet
+    goes every 8 to 9 s while the loop runs. The drop is toxcore's own timeout: the packet that ends the link, then
+    the friend offline through the callbacks, as in `tox_iterate`, whose clock it moves first. A link still being made
+    stays, and so does one an alive packet of ours went to less than 32 s before: the friend may still hold it. The
+    two then link again as fast as the way allows, within 1 s on loopback in the tests; a friend whose own timeout
+    comes a moment after ours (each side counts whole seconds) turns our handshake away until then, if the packet that
+    ends the link does not reach it. The links of the friends in conferences are the same links and go the same way.
+    The log says how many links went, with no key or number of a friend. Android does not call it, and its toxcore
+    does not get it: its service keeps toxcore running, and in the optional battery saving, where its loop sleeps, a
+    link a friend dropped meanwhile holds up as before. The desktop's copy of toxcore has it and nothing calls it (the
+    desktop's wake: C11).
+
+    | Where | Files |
+    |-------|-------|
+    | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `friend_connection.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_quiet_links_test.c` and `auto_test(khandaq_quiet_links)` in `auto_tests/CMakeLists.txt` |
+    | toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
+    | toxcore, Android | none: no Android code calls it, and its patches do not add it |
+    | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `quiet-links` |
+    | iOS | `objcTox/Classes/Private/Wrapper/OCTTox.m` (the drop after a pause of the loop) |
+
+    **Tests:** `khandaq_quiet_links` (toxcore), `OCTToxSleepClockTests`.
 
 ## Wave 2
 

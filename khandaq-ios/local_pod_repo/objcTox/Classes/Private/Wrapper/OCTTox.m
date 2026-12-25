@@ -455,6 +455,9 @@ NSString *const kOCTToxAfterReturnWatchKey = @"watch";
     /// (_aliveWatchEndMs) or until the first tox_iterate of the next watch ends.
     NSMutableData *_aliveMarks;
     uint64_t _aliveWatchEndMs;
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 70): when the last pass of the loop began, on toxcore's
+    /// clock (OCTToxCoreTimeMs); 0 before the first. The tox queue only.
+    uint64_t _lastPassCoreMs;
 }
 
 @property (assign, nonatomic) Tox *tox;
@@ -641,6 +644,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
             }
 
             [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
+            [strongSelf dropQuietFriendLinksAfterAPause];
             [strongSelf friendsWatchIterateBegins];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
             [strongSelf forgetTCPRelayStallsAgainIfDue];
@@ -740,6 +744,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     }
     [self performSyncBlockOnToxQueue:^{
         [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
+        [self dropQuietFriendLinksAfterAPause];
         [self friendsWatchIterateBegins];
         tox_iterate(self.tox, (__bridge void *)self);
         [self forgetTCPRelayStallsAgainIfDue];
@@ -755,10 +760,10 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
 /**
  * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): our keepalive, [185][0x01], to every friend whose link is up: as soon as it
- * comes up, then every kOCTFriendKeepaliveIntervalMs. Called by the timer of the loop right after its tox_iterate and by
- * nothing else, so that it goes while toxcore runs and only then: in front, in the background while iOS lets the app
- * run, during a push wake. Asleep, the phone sends neither this nor toxcore's pings, and its friends see its link go.
- * Nothing goes while our own node is offline. The tox queue only.
+ * comes up, then every kOCTFriendKeepaliveIntervalMs. Called by the timer of the loop, after its tox_iterate in the
+ * same block, and by nothing else, so that it goes while toxcore runs and only then: in front, in the background while
+ * iOS lets the app run, during a push wake. Asleep, the phone sends neither this nor toxcore's pings, and its friends
+ * see its link go. Nothing goes while our own node is offline. The tox queue only.
  */
 - (void)passKeepalives
 {
@@ -889,6 +894,29 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     if (atomic_exchange(&_stallsForgetAgainDue, false)) {
         tox_khandaq_forget_tcp_relay_stalls(self.tox);
     }
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 70): right before a tox_iterate. After a pause of the loop,
+ * kOCTToxIteratePause or more on toxcore's clock, which counts the device's sleep (rule 65), toxcore drops the link of
+ * each friend that no alive packet of ours went to for its time for a quiet link (tox_khandaq_drop_quiet_friend_links):
+ * the friend has dropped it on its side by then. It goes before the tox_iterate that takes what waited in the sockets
+ * through the pause: an alive packet of the friend among it would hold the link up on our side for 32 s more, and the
+ * friend's new handshakes would be turned away until then. The callbacks get this OCTTox, as in tox_iterate; the log
+ * says how many links went, nothing of whose. The tox queue only.
+ */
+- (void)dropQuietFriendLinksAfterAPause
+{
+    const uint64_t nowMs = OCTToxCoreTimeMs(self.deviceClock);
+    const uint64_t lastMs = _lastPassCoreMs;
+    _lastPassCoreMs = nowMs;
+
+    if (lastMs == 0 || nowMs < lastMs || (nowMs - lastMs) < (uint64_t)(kOCTToxIteratePause * 1000.0)) {
+        return;
+    }
+
+    const uint32_t dropped = tox_khandaq_drop_quiet_friend_links(self.tox, (__bridge void *)self);
+    OCTLogInfo(@"after a pause of the loop, links of friends dropped: %u", dropped);
 }
 
 - (NSUInteger)watchFriendsAfterReturn

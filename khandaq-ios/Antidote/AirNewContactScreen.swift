@@ -340,6 +340,10 @@ final class AirNewContactController: AirScrollController {
     static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
         UIAccessibilityPostNotification(notification, argument)
     }
+    /// KHANDAQ (APP-13 i19): whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
 
     /// The screens whose "Request accepted" a lock held back: each says it once the last lock goes, if it still shows.
     private static let waiting = NSHashTable<AirNewContactController>.weakObjects()
@@ -782,9 +786,16 @@ final class AirNewContactController: AirScrollController {
         else {
             verdictGlyph.isHidden = true
         }
+        // KHANDAQ (APP-13 i19, docs/SPOKEN.md section 5): the link goes, its offer now waiting: VoiceOver's focus on it
+        // goes to the line of the verdict above it, which says what became of the offer, as Android's does (APP-13
+        // a7); it went with the link.
+        let focusFromLink = link == nil && !verdictLink.isHidden && AirNewContactController.isFocused(verdictLink)
         verdictLink.isHidden = link == nil
         if let link = link {
             verdictLink.setTitle(link)
+        }
+        if focusFromLink {
+            AirNewContactController.post(UIAccessibilityLayoutChangedNotification, verdictLabel)
         }
 
         let tooLong = messageBytes > Int(kOCTToxMaxFriendRequestLength)
@@ -995,7 +1006,8 @@ final class AirNewContactController: AirScrollController {
         UIView.animate(withDuration: KQMotion.duration(KQMotion.reveal)) {
             self.column.alpha = 1
         }
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, hero.titleLabel)
+        // KHANDAQ (APP-13 i19): through the screen's own post, which the tests hear.
+        AirNewContactController.post(UIAccessibilityScreenChangedNotification, hero.titleLabel)
         watchFriend(key: key)
     }
 

@@ -408,14 +408,31 @@ final class ContactIdTests: XCTestCase {
         let ear = listenToNewContact()
         let world = try newContactWorld()
         let screen = newContact(world, key: vectorAddress)
-        // What the screen said as it opened, the verdict of the ID put in (APP-13 i12), is not this test's.
-        ear.clear()
+        // What the screen said as it opened, the verdict of the ID put in (APP-13 i12), and the screen its Send
+        // changes to (APP-13 i19), the person's own, are not this test's.
         (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
         let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        ear.clear()
         try connect(vectorKey, in: world)
         waitUntil("they accepted") { title.text == String(localized: "air_nc_accepted_title") }
         settle(0.2)
         XCTAssertEqual(ear.told, [UIAccessibilityAnnouncementNotification], "VoiceOver's focus was moved")
+    }
+
+    /// KHANDAQ (APP-13 i19, docs/SPOKEN.md section 5): Send changes the screen to "Request on its way", and VoiceOver's
+    /// focus goes to its title, once, by a change of the screen through AirNewContactController.post; nothing is
+    /// announced for it.
+    func testRequestOnItsWayTakesVoiceOversFocusToItsTitleOnce() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        ear.clear()
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        XCTAssertEqual(title.text, String(localized: "air_nc_sent_title"))
+        XCTAssertEqual(ear.told, [UIAccessibilityScreenChangedNotification])
+        XCTAssertEqual(ear.moved.map { $0 === title }, [true], "the focus did not go to the title")
+        XCTAssertEqual(ear.words, [])
     }
 
     /// KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): a verdict that turns into another kind as an ID is put in, and
@@ -652,6 +669,55 @@ final class ContactIdTests: XCTestCase {
         let again = newContact(world, key: bilalKey)
         XCTAssertEqual(again.verdict, waitingLine)
         XCTAssertNil(again.link)
+    }
+
+    /// KHANDAQ (APP-13 i19, docs/SPOKEN.md section 5): the link of the line goes as the offer it made waits, and
+    /// VoiceOver's focus on it goes to the line, which says the offer waits, as Android's does (APP-13 a7): one layout
+    /// change; the words of the toast are its own.
+    func testTheLinkOfAnOfferThatWaitsGivesVoiceOversFocusToTheLine() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: bilalKey)
+        let link = try XCTUnwrap(screen.element("air.newContact.verdictLink"))
+        let line = try XCTUnwrap(screen.element("air.newContact.verdict"))
+        XCTAssertNotNil(screen.link)
+        ear.focused = link
+        ear.clear()
+        screen.tapLink()
+        XCTAssertEqual(screen.verdict, bilalWaitingLine())
+        XCTAssertNil(screen.link)
+        XCTAssertEqual(ear.moved.map { $0 === line }, [true], "the focus on the link did not go to the line")
+        XCTAssertEqual(ear.told, [UIAccessibilityLayoutChangedNotification])
+    }
+
+    /// KHANDAQ (APP-13 i19): a focus elsewhere stays where it is as the link of an offer that waits goes.
+    func testAFocusElsewhereStaysAsTheLinkOfAnOfferThatWaitsGoes() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        let screen = newContact(world, key: bilalKey)
+        XCTAssertNotNil(screen.link)
+        ear.focused = UILabel()
+        ear.clear()
+        screen.tapLink()
+        XCTAssertEqual(screen.verdict, bilalWaitingLine())
+        XCTAssertNil(screen.link)
+        XCTAssertEqual(ear.told, [], "a focus elsewhere moved")
+    }
+
+    /// KHANDAQ (APP-13 i19): an offer that goes at once, its member online in the group, leaves the link where it is,
+    /// and VoiceOver's focus on it with it.
+    func testAnOfferThatGoesAtOnceLeavesTheLinkAndTheFocusOnIt() throws {
+        let ear = listenToNewContact()
+        let world = try newContactWorld()
+        world.groups.onlinePeers[world.chat.groupNumber] = [7]
+        let screen = newContact(world, key: bilalKey)
+        let link = try XCTUnwrap(screen.element("air.newContact.verdictLink"))
+        ear.focused = link
+        ear.clear()
+        screen.tapLink()
+        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat))
+        XCTAssertNotNil(screen.link, "the link went")
+        XCTAssertEqual(ear.told, [], "the focus on the link moved")
     }
 
     // MARK: - An offer to a member who is not online in the group
@@ -1310,30 +1376,47 @@ final class ContactIdTests: XCTestCase {
         var told: [UIAccessibilityNotifications] = []
         var words: [String] = []
         var queued: [Bool] = []
+        /// The views each change of the layout or of the screen named, in order.
+        var moved: [UIView?] = []
+        /// The view VoiceOver's focus stands on (AirNewContactController.isFocused); nil for none of the screen's.
+        var focused: UIView?
 
         /// Forgets what it heard: what a screen said as it opened, before the step a test listens to.
         func clear() {
             told = []
             words = []
             queued = []
+            moved = []
         }
+    }
+
+    /// The line of the verdict while the offer to Bilal waits.
+    private func bilalWaitingLine() -> String {
+        return String(localized: "air_group_contact_waiting_format", NameDisplay.isolate("Bilal"),
+                      NameDisplay.isolate("Book club"))
     }
 
     /// Listens to New contact through AirNewContactController.post until the test ends.
     private func listenToNewContact() -> NewContactEar {
         let ear = NewContactEar()
         let postBefore = AirNewContactController.post
+        let isFocusedBefore = AirNewContactController.isFocused
         AirNewContactController.post = { notification, argument in
             ear.told.append(notification)
             guard notification == UIAccessibilityAnnouncementNotification else {
+                ear.moved.append(argument as? UIView)
                 return
             }
             let words = argument as? NSAttributedString
             ear.words.append(words?.string ?? (argument as? String) ?? String(describing: argument))
             ear.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
         }
+        AirNewContactController.isFocused = { view in
+            return view === ear.focused
+        }
         addTeardownBlock {
             AirNewContactController.post = postBefore
+            AirNewContactController.isFocused = isFocusedBefore
         }
         return ear
     }

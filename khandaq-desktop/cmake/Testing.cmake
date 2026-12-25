@@ -351,6 +351,8 @@ auto_test(model grouphiddenlistservice "" "")
 auto_test(model airgroupmoderation "" "")
 target_compile_definitions(test_airgroupmoderation PRIVATE
   KHANDAQ_GROUP_MODERATION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_moderation_vectors.json")
+# KHANDAQ (task 51, GRP-33): what is taken, kept and sent of it over a fake toxcore.
+auto_test(model groupmoderationservice "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")

@@ -3590,6 +3590,21 @@ bool LocalStore::forgetGroupHiddenList(const QByteArray& chatId)
     return !key.isEmpty() && hiddenLists.remove(key) > 0;
 }
 
+GroupModeration::Store LocalStore::groupModerationHeld(const QByteArray&) const
+{
+    return GroupModeration::Store();
+}
+
+bool LocalStore::holdGroupModeration(const QByteArray&, const GroupModeration::Store&)
+{
+    return false;
+}
+
+bool LocalStore::forgetGroupModeration(const QByteArray&)
+{
+    return false;
+}
+
 bool LocalStore::isCirclePlayed(const QByteArray& fileId) const
 {
     return fileId.size() == 32 && playedCircleSet.contains(QString::fromLatin1(fileId.toHex()));

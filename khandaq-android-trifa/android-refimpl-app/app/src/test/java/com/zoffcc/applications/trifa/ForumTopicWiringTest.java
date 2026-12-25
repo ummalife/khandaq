@@ -156,6 +156,26 @@ public class ForumTopicWiringTest
         }
     }
 
+    /**
+     * Rule 10 (docs/CHAT-SEARCH.md section 2, rule 2, for both searches): the search of the chats finds no event of a
+     * topic taken, a line of the service, and one not taken by the sentence it shows alone, never by its head.
+     */
+    @Test
+    public void the_search_of_the_chats_finds_no_event_taken_and_one_not_taken_by_its_sentence()
+    {
+        final String find = ChatPinsTest.body(BubbleTokens.read(TRIFA + "AirRepository.java"),
+                                              "private static List<AirModel.MessageHit> findMessages(");
+        final int groups = find.indexOf("for (final GroupMessage message : TrifaToxService.orma");
+        assertTrue(find, groups > 0);
+        final String loop = find.substring(groups);
+        final Matcher skip = Pattern.compile("if \\(message\\.forum_topic_taken\\s*\\|\\|\\s*!ForumTopicRules"
+                                             + "\\.findsEventBySentence\\(message\\.text, needle\\)\\)\\s*\\{\\s*"
+                                             + "continue;\\s*\\}").matcher(loop);
+        assertTrue(loop, skip.find());
+        final int kept = loop.indexOf("found.add(");
+        assertTrue(loop, (kept > 0) && (skip.end() < kept));
+    }
+
     @Test
     public void the_run_of_an_author_reads_a_large_emoji_after_the_block()
     {

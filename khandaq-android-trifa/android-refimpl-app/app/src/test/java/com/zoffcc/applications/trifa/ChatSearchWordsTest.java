@@ -201,6 +201,21 @@ public class ChatSearchWordsTest
         assertNull(ChatSearchWords.ofGroup(null));
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 10; section 2, rule 2): an event of a topic taken is a line of
+     * the service in this device's words, found by nothing, not by the sentence its writer's client wrote either; one
+     * not taken is a text, found by the sentence it shows after its head, never by the head.
+     */
+    @Test
+    public void an_event_of_a_topic_is_found_by_the_line_it_shows()
+    {
+        final String wire = "[KQ|tc|91afa260d5159acd|new|1798106400||TGVzc29ucw]\nNew topic: \u00ABLessons\u00BB";
+        final GroupMessage taken = group(wire);
+        taken.forum_topic_taken = true;
+        assertNull("an event taken", ChatSearchWords.ofGroup(taken));
+        assertEquals("New topic: \u00ABLessons\u00BB", ChatSearchWords.ofGroup(group(wire)));
+    }
+
     private static Message direct(final int direction, final String text)
     {
         final Message m = new Message();

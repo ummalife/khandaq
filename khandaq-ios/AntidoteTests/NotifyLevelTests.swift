@@ -268,6 +268,28 @@ final class NotifyLevelTests: XCTestCase {
         XCTAssertNil(nameless.icon)
     }
 
+    /// A call's notification says "Incoming call" at every level but Off: under who calls, with their picture, at No
+    /// text and Normal, and under "Khandaq" without one at No sender name. At Off there is none.
+    func testACallsNotificationSaysIncomingCallAtEveryLevelButOff() throws {
+        let notifications = try coordinator()
+        let incoming = String(localized: "air_call_incoming")
+        keep(level: .off)
+        XCTAssertNil(notifications.callNotificationObject(caller: "Amina", userInfo: "no-such-call"))
+        for level in [NotifyLevel.noText, .normal] {
+            keep(level: level)
+            let named = try XCTUnwrap(notifications.callNotificationObject(caller: "Amina", userInfo: "no-such-call"),
+                                      "\(level)")
+            XCTAssertEqual(named.title, "Amina", "\(level)")
+            XCTAssertEqual(named.body, incoming, "\(level)")
+            XCTAssertNotNil(named.icon, "\(level)")
+        }
+        keep(level: .noSender)
+        let nameless = try XCTUnwrap(notifications.callNotificationObject(caller: "Amina", userInfo: "no-such-call"))
+        XCTAssertEqual(nameless.title, "Khandaq")
+        XCTAssertEqual(nameless.body, incoming)
+        XCTAssertNil(nameless.icon)
+    }
+
     /// Settings > Notifications offers the four levels in the order of every client, the one kept chosen.
     func testNotificationsOffersTheFourLevels() {
         keep(level: .noSender)

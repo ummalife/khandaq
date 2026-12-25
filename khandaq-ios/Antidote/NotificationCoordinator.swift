@@ -331,23 +331,32 @@ class NotificationCoordinator: NSObject {
 
     /// `ringtone`: what the notification rings with, where the app rings the call itself (CallCoordinator).
     func showCallNotificationWithCaller(_ caller: String, userInfo: String, ringtone: KhandaqSound?) {
-        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a call says "Incoming call" at every level but Off; at No
-        // sender name without who calls. The call itself rings as before (CallCoordinator).
-        let level = userDefaults.notificationLevel
-        guard let shown = level.shown(.call) else {
+        guard let object = callNotificationObject(caller: caller, userInfo: userInfo) else {
             return
         }
-        let named = shown.title != .khandaq
-        let object = NotificationObject(
-                title: named ? caller : "Khandaq",
-                body: String(localized: named ? "notification_is_calling" : "air_call_incoming"),
-                action: .answerIncomingCall(userInfo: userInfo),
-                icon: named ? avatarManager.avatarFromString(caller, diameter: 44, type: .Call) : nil,
-                tile: nil)
 
         // KHANDAQ (notification parity, 2026-11-20): it stands in for the wake banner of the caller alone.
         let call = submanagerObjects.object(withUniqueIdentifier: userInfo, for: .call) as? OCTCall
         showLocalNotificationObject(object, owner: call?.caller?.publicKey, sound: ChatSoundDecision(sound: ringtone))
+    }
+
+    /// What the notification of a call from `caller` shows at the level kept, nil at Off; the tests read the rule
+    /// of DESIGN-spaces.md 9.2 through it.
+    func callNotificationObject(caller: String, userInfo: String) -> NotificationObject? {
+        // KHANDAQ (task 18, I6; DESIGN-spaces.md 9.2): a call says "Incoming call" at every level but Off, under who
+        // calls with their picture at No text and Normal, under "Khandaq" at No sender name. The call itself rings
+        // as before (CallCoordinator).
+        let level = userDefaults.notificationLevel
+        guard let shown = level.shown(.call) else {
+            return nil
+        }
+        let named = shown.title != .khandaq
+        return NotificationObject(
+                title: named ? caller : "Khandaq",
+                body: String(localized: "air_call_incoming"),
+                action: .answerIncomingCall(userInfo: userInfo),
+                icon: named ? avatarManager.avatarFromString(caller, diameter: 44, type: .Call) : nil,
+                tile: nil)
     }
 
     func registerInAppNotificationAppId(_ appId: String, icon: UIImage? = nil) {

@@ -7,9 +7,9 @@
  *     its connection is asked again at the next one, and a no is kept until the founder restarts (rule 47);
  *   - a yes links the admin to the key, one line per admin in admin-keys.txt, and the founder makes the key
  *     a moderator while toxcore lists it as a member or an observer: at once, and at each of its joins, and
- *     takes it off its muted keys as /mod does (rule 48). A key of an admin that the founder makes a member
- *     or an observer by a command is a moderator again at its next join: the log says so, and
- *     links_admin_of tells whose key it is;
+ *     takes it off its muted keys as /mod does (rule 48), unless the key is banned here. A key of an admin
+ *     that the founder makes a member or an observer by a command is a moderator again at its next join: the
+ *     log says so, and links_admin_of tells whose key it is;
  *   - a yes about a new key of the admin takes the link to it, and the old key stays a moderator (rule 49);
  *   - the line of an admin who is no longer on admins.txt stays until toxcore lists its key: then the role
  *     moderator that the link gave the key is made member, and the line goes. A role that the link did not
@@ -82,6 +82,8 @@ typedef struct {
     bool (*is_admin)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* The key comes off the founder's muted keys, as /mod takes a key off them. */
     void (*unmute)(void *ctx, const uint8_t key[KEY_SIZE]);
+    /* Whether the key is banned here, by the entries that the founder keeps (rule 54). */
+    bool (*banned)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* Packet 162 to a contact, lossless, by the key of their Tox ID. */
     bool (*send_contact)(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len);
     /* A monotonic clock in ms. */
@@ -421,9 +423,9 @@ static inline bool links_kept_by_another(Links *l, const Links_Line *line)
     return false;
 }
 
-/* The key as toxcore lists it now: an admin's key a member or an observer is made a moderator (rule 48); the
- * key of an admin taken off the list is made member when the link made it a moderator, and the line goes
- * (rule 49). Not listed: nothing, until its next join. */
+/* The key as toxcore lists it now: an admin's key a member or an observer is made a moderator, unless it is
+ * banned here (rule 48); the key of an admin taken off the list is made member when the link made it a
+ * moderator, and the line goes (rule 49). Not listed: nothing, until its next join. */
 static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
 {
     uint32_t peer_id;
@@ -443,7 +445,10 @@ static inline void links_run_due(Links *l, const uint8_t key[KEY_SIZE])
         char admin[KEY_TAG_LEN + 1];
         key_tag(line->admin, admin);
         if (l->ops->is_admin(l->ops->ctx, line->admin)) {
-            if (role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) {
+            if ((role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) && l->ops->banned(l->ops->ctx, key)) {
+                /* Rule 48: the line stays, and gives the role once the key is unbanned. */
+                links_log(l, "%s, the key of admin %s, is banned here: not made a moderator", tag, admin);
+            } else if (role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) {
                 if (l->ops->set_role(l->ops->ctx, peer_id, MOD_ROLE_MODERATOR)) {
                     role = MOD_ROLE_MODERATOR;
                     line->gave = true;
@@ -924,6 +929,12 @@ static inline void links_run_role(Links *l, const Links_Role_Ask *r)
         target = MOD_ROLE_NONE;
     }
     uint8_t result = mod_role_ask(r->earlier, from_admin, our_group, r->role, target, false);
+    /* Rule 53: never making a key banned here a moderator, after the checks before it and before 03. */
+    const bool banned = (result == MOD_RESULT_DONE || result == MOD_RESULT_ALREADY) &&
+                        r->role == MOD_ROLE_MODERATOR && l->ops->banned(l->ops->ctx, r->member);
+    if (banned) {
+        result = MOD_RESULT_NOT_ALLOWED;
+    }
     if (result == MOD_RESULT_DONE) {
         if (l->ops->set_role(l->ops->ctx, peer_id, r->role)) {
             /* As a command sets a role: off the muted keys, as /mod and /unmute take a key off them, and the
@@ -938,7 +949,8 @@ static inline void links_run_role(Links *l, const Links_Role_Ask *r)
     }
     if (result != MOD_RESULT_DONE) {
         l->hour.roles_not_set++;
-        links_detail(l, "admin %s asked to make %s %s: %s", tag, key, what, links_result_name(result));
+        links_detail(l, "admin %s asked to make %s %s: %s%s", tag, key, what, links_result_name(result),
+                     banned ? ", banned here" : "");
     }
     uint8_t packet[MOD_RESULT_SIZE];
     mod_result_packet(packet, r->nonce, result);

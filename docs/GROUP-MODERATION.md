@@ -462,6 +462,7 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     own pass over `muted.txt` never makes it an observer again. A key that is a moderator already keeps its role,
     and its line says `other`; a role that the founder sets by a command, or by its pass over `muted.txt`, makes the
     line say `other` too.
+    - A key banned here is not made a moderator. Its line stays, and the log says so at each join, with tags only.
     - `/unmod`, `/mute` and `/unmute` of the key of an admin on the list hold until its next join, when this rule
       makes it a moderator again: only taking that admin off the list ends that. The reply goes in text to the admin
       who gave the command alone, as every reply to a command does, and says whose key it is by the admin's tag and
@@ -520,8 +521,8 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
 53. **The founder answers a why `07`** as rule 57 says, checked in this order: at most 10 a
     minute from each contact, every why `07` counted; only from a contact on its list of admins; only for its own
     group and a role of `01` or `02`; only for a member that toxcore lists; only as rule 3 of GROUP-SETTINGS.md
-    section 7 lets the founder: never on itself, and never giving the role founder. Then a role that is theirs
-    already is `03`, and a change that toxcore refuses `04`.
+    section 7 lets the founder: never on itself, and never giving the role founder; never making a key banned here
+    a moderator. Then a role that is theirs already is `03`, and a change that toxcore refuses `04`.
     - The founder sets the role from its main loop, never inside toxcore, as one that it sets by a command: a key
       made a moderator or a member comes off `muted.txt`, as `/mod` and `/unmute` take it off, and a line of rule
       48 of that key says `other`.
@@ -536,7 +537,34 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     place. It:
     - sends the state at joins (rule 24);
     - answers asks (rule 27);
-    - removes a banned peer that joins (rule 28).
+    - removes a banned peer that joins (rule 28), and a banned moderator too, unlike a device: the ban goes at once
+      and again right before the removal, 3 s after the join, and `gc_kick_peer` makes them a member first. A key
+      banned here that toxcore gives as a member or an observer while it is in the group, as after `/unmod`,
+      `/mute`, a link or a why `07`, is removed in the same way, 3 s after that change.
+
+    The role of an entry's key (rules 1 and 14) is, for the founder, in this order: its own for its own key;
+    moderator for a key that rule 48 links to an admin on the list, whatever toxcore gives; toxcore's while it
+    lists the key; moderator for a key in `moderators.txt`; the role it kept in memory; else member.
+    - The founder takes a peer for a moderator only when toxcore's list of moderators holds their key, made from an
+      entry of the list as the start below makes the keys of `moderators.txt`. A peer that toxcore gives as a
+      moderator while the list does not hold their key is a member to the founder, as the sender of an entry or a
+      state, as the key of an entry, for `moderators.txt`, which does not keep their key, in `/peers` and the
+      commands, which take the role that `/peers` gives, and in its pass over `muted.txt`, which makes their key
+      an observer again while it keeps them muted, as a member's. One line of the log says so, at most one an hour
+      about a key.
+    - `moderators.txt` in its state holds the keys that the founder knows as moderators, one a line in 64 hex
+      digits, written whole and then renamed into place at each change. A key goes in when toxcore gives it as a
+      moderator, at its join, at a change of role or with a packet, and goes out when toxcore gives it another
+      role. So a moderator's entry about a moderator who is not online is not taken, after a restart too.
+    - When `moderators.txt` is not there at its start, the founder writes it at once with the moderators of
+      toxcore's own list, which its save keeps: a moderator made before the founder kept the file is one from its
+      first start with it, before their next join. That list holds each moderator's signature key, and toxcore
+      makes a member's key from it (`create_extended_keypair`): the founder makes each key the same way. Its own
+      key and an entry that gives no key are left out, and one line of the log says how many keys it took and how
+      many it left out; a key that rule 48 links to an admin on the list is kept, as at a change of role. A file
+      that is there, read or not, is never filled from the list.
+    - A file that is there and cannot be read is never written. While it cannot be read, a key that toxcore does
+      not list counts as a moderator, and no moderator's entry about it is taken.
 55. **Four new commands** for its admins, in text as the others:
     - `/ban <prefix or key>`;
     - `/unban <prefix or key>`;
@@ -547,15 +575,23 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     shows; one that more than one of these keys has, a key online and a key banned as well, names none, and the
     reply asks for more digits. A whole key, 64 hex characters, names one who is not online. The entries go to the
     group by rule 23, and `/ban` removes the member while toxcore lists them.
+    - A tag, in `/peers`, in `/bans` and in every reply, is the first 16 hex digits of a key; the log keeps 8. The
+      replies of `/ban`, `/unban` and `/purge` name the key by its tag, and by its nick while toxcore lists it.
+    - `/ban` and `/mod` take a prefix of at least 16 digits, or a whole key: a shorter one is refused, and the reply
+      asks for 16. `/unban`, `/unmod`, `/kick`, `/mute` and `/unmute` take any prefix.
+    - `/purge` with a prefix deletes nothing: the reply names the key and gives it whole, to send `/purge` with.
+      Only `/purge` with a whole key makes the purge.
+    - `/mod` of a key banned here is refused: the reply says to `/unban` it first.
     - `/ban` of a key that is banned here already, and `/unban` of one that is not, say so and make no entry.
       `/purge` makes a new purge each time, at the `at` of rule 13.
-    - `/ban` and `/purge` of a key that rule 48 links to an admin on the list are refused, as rule 48 would make
-      the key a moderator again at its next join: the reply says that it is the group key of that admin, by their
-      tag and name, and that they come off `admins.txt` first. `/unban` is never refused for that.
+    - `/ban` and `/purge` of a key that rule 48 links to an admin on the list are refused, with a prefix as with a
+      whole key, as rule 48 would make the key a moderator again at its next join: the reply says that it is the
+      group key of that admin, by their tag and name, and that they come off `admins.txt` first. `/unban` is never
+      refused for that.
     - `/bans` lists the keys banned here, newest first as in rule 44: each by its tag, the day of the ban in UTC,
       and its nick while toxcore lists the key; at most 40 lines, then how many more.
-    - None of them makes an entry about the founder's own key (rule 14), and while the group is not connected on
-      the founder, `/ban`, `/unban` and `/purge` are refused (rule 3).
+    - None of them makes an entry about the founder's own key (rule 14), nor names it for a purge, and while the
+      group is not connected on the founder, `/ban`, `/unban` and `/purge` are refused, with a prefix too (rule 3).
 56. **Its code** (Q11): `infra/community-founder/` in master, merged on its own before the founder's series, whose
     changes follow it there. Its README and its code name no server, no path on one and no address, as the
     repository is public. Running the founder on the server is not part of the clients' work.

@@ -104,6 +104,8 @@ public class SharedSourcesTest
         static final Map<String, ParcelFileDescriptor> given = new ConcurrentHashMap<>();
         static final AtomicInteger openings = new AtomicInteger();
         static final AtomicInteger hangsEnded = new AtomicInteger();
+        /** The questions asked of it (query), a document's name among them, answered or refused. */
+        static final AtomicInteger queries = new AtomicInteger();
 
         static void reset(final File photos)
         {
@@ -116,6 +118,7 @@ public class SharedSourcesTest
             given.clear();
             openings.set(0);
             hangsEnded.set(0);
+            queries.set(0);
         }
 
         @Override
@@ -203,6 +206,7 @@ public class SharedSourcesTest
         public Cursor query(final Uri uri, final String[] projection, final String selection,
                             final String[] selectionArgs, final String sortOrder)
         {
+            queries.incrementAndGet();
             refuseWithoutTheRight(uri);
             final String[] columns = (projection != null) ? projection
                                      : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
@@ -325,6 +329,36 @@ public class SharedSourcesTest
         // Without them it went as "4", the gallery's number of the photo, and of a size not known.
         assertEquals(nameOf("4"), HelperFiletransfer.resolve_attachment_display_name(app, photo, null));
         assertEquals(5_000L, HelperFiletransfer.resolve_uri_file_size(app, photo));
+    }
+
+    @Test
+    public void the_files_held_are_named_as_their_provider_named_them_then_and_it_is_not_asked_again()
+    {
+        final List<Uri> photos = photos("n", 2);
+        hold(photos);
+        Gallery.revoked = true;
+        Gallery.queries.set(0);
+
+        // The names of an album, as the paths that send a file give them. They asked the provider first, which
+        // refuses once the share's right to read has ended, and its refusal went to the log for each file; the name
+        // kept was taken only after that.
+        final MediaAlbum.Plan album = MediaAlbumSend.planFor(app, photos, null, true);
+
+        assertNotNull(album);
+        assertEquals(Arrays.asList(nameOf("n0"), nameOf("n1")), album.names);
+        assertEquals("its provider was asked", 0, Gallery.queries.get());
+    }
+
+    @Test
+    public void the_files_not_held_are_named_by_their_provider()
+    {
+        final List<Uri> photos = photos("o", 2);
+
+        final MediaAlbum.Plan album = MediaAlbumSend.planFor(app, photos, null, true);
+
+        assertNotNull(album);
+        assertEquals(Arrays.asList(nameOf("o0"), nameOf("o1")), album.names);
+        assertTrue("its provider was not asked", Gallery.queries.get() > 0);
     }
 
     @Test

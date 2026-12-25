@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -137,6 +138,57 @@ public class SharedSourcesWiringTest
                 "public void toPerson(final String publicKey, final long friendNumber) { went = true;",
                 "public void done() { if (!went && (left != null)) { left.run(); } if (done != null) { done.run(); }"
                 + " }");
+    }
+
+    @Test
+    public void the_paths_that_send_a_file_name_it_in_one_place() throws Exception
+    {
+        final String person = flat(code("MessageListActivity.java"));
+        final String group = flat(code("GroupMessageListActivity.java"));
+        final String album = flat(code("MediaAlbumSend.java"));
+        final String[] paths = {
+                body(person, "static long add_attachment_and_get_message_id(final Context c, final Intent data, final"
+                             + " long friendnum_local, final boolean activity_friend_num, final boolean"
+                             + " startTransferImmediately)"),
+                body(person, "static void add_attachment(Context c, Intent data, Intent orig_intent, long"
+                             + " friendnum_local, boolean activity_friend_num)"),
+                body(group, "static GroupOutgoingFileHandle add_attachment_and_get_handle(final Context c, final Intent"
+                            + " data, final String groupid_local, final boolean activity_group_num, final boolean"
+                            + " startTransferImmediately, @Nullable final HelperFileReply.SendReply reply)"),
+                body(group, "static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String"
+                            + " groupid_local, boolean activity_group_num)")};
+        for (final String path : paths)
+        {
+            ChatPinsTest.assertInOrder(path, "final String fileName = HelperFiletransfer.provider_display_name(c,"
+                                             + " data.getData());",
+                                       "HelperFiletransfer.resolve_attachment_display_name(c, data.getData(),"
+                                       + " fileName)");
+            assertFalse(path, path.contains("DocumentFile.fromSingleUri("));
+            assertFalse(path, path.contains("COLUMN_DISPLAY_NAME"));
+        }
+        ChatPinsTest.assertInOrder(body(album, "private static String displayName(final Context context, final Uri"
+                                               + " uri)"),
+                                   "final String name = HelperFiletransfer.provider_display_name(context, uri);",
+                                   "HelperFiletransfer.resolve_attachment_display_name(context, uri, name);");
+        assertEquals(5, count(person + group + album, "HelperFiletransfer.provider_display_name("));
+        // The file of a person then goes with the name given, its provider asked only its size.
+        assertFalse(body(person, "static long add_outgoing_file(Context c, long friendnum, String filepath, String"
+                                 + " filename, Uri uri, long file_size_manual, boolean real_file_path, boolean"
+                                 + " update_message_view, boolean use_file_size_manual, final boolean"
+                                 + " startTransferImmediately)").contains(".getName()"));
+    }
+
+    @Test
+    public void a_file_a_share_held_is_named_as_it_was_held_before_its_provider_is_asked() throws Exception
+    {
+        ChatPinsTest.assertInOrder(
+                body(flat(code("HelperFiletransfer.java")), "static String provider_display_name(final Context context,"
+                                                            + " final Uri uri)"),
+                "final String held = SharedSources.nameOf(uri); if ((held != null) && (!held.isEmpty())) { return"
+                + " held; }",
+                "DocumentFile.fromSingleUri(context, uri)",
+                "final ContentResolver resolver = context.getApplicationContext().getContentResolver();",
+                "resolver.query(uri, null, null, null, null)");
     }
 
     private static int count(final String text, final String part)

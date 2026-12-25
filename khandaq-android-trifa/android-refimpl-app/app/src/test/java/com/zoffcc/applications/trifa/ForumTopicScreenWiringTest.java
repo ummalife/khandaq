@@ -256,8 +256,9 @@ public class ForumTopicScreenWiringTest
         assertFalse(finish, finish.contains("ChatDraftHelper.save_group_draft(send_group_id"));
         final String send = ChatPinsTest.bare(
                 ChatPinsTest.body(screen, "synchronized public void send_message_onclick("));
+        // What else it is given for a text of the feed: ForumTopicFeedDraftWiringTest.
         ChatPinsTest.assertInOrder(send, "finalStringsend_chat_id=chat_id();", "GROUP_TEXT_SENDER.execute(",
-                                   "finish_group_text_send(send_group_id,send_chat_id,wire,unsent_start,stop.result)");
+                                   "finish_group_text_send(send_group_id,send_chat_id,wire,unsent_start,stop.result");
     }
 
     /**

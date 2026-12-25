@@ -19,6 +19,7 @@
 
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airqr.h"
 #include "src/model/air/airyou.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
@@ -41,19 +42,25 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPainter>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTranslator>
 #include <QVBoxLayout>
@@ -71,6 +78,28 @@ namespace {
 
 const QString groupKey =
     QStringLiteral("8F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A1C3E5F7B9D1F3A5C7E9B1");
+/**
+ * KHANDAQ (GRP-30): the links of groupKey as tools/links/link_vectors_check.py builds them: with no
+ * name, with "Study circle", with its check broken, and of a version newer than this app's.
+ */
+const QString groupLink =
+    QStringLiteral("https://khandaq.org/g#1.") + groupKey + QStringLiteral(".AF2188");
+const QString namedGroupLink = QStringLiteral("https://khandaq.org/g#1.") + groupKey
+                               + QStringLiteral(".U3R1ZHkgY2lyY2xl.65C8CF");
+const QString damagedGroupLink =
+    QStringLiteral("https://khandaq.org/g#1.") + groupKey + QStringLiteral(".AF2180");
+const QString newerGroupLink =
+    QStringLiteral("https://khandaq.org/g#2.") + groupKey + QStringLiteral(".8AFC12");
+/**
+ * KHANDAQ (GRP-30): a person's whole ID with a correct check (test/model/airmodel_test.cpp), and
+ * their link with no name, in its web and its app form.
+ */
+const QString personId =
+    QStringLiteral("56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5");
+const QString personLink =
+    QStringLiteral("https://khandaq.org/u#1.") + personId + QStringLiteral(".6F5E43");
+const QString personAppLink =
+    QStringLiteral("khandaq://u/1.") + personId + QStringLiteral(".6F5E43");
 
 Air::InviteCandidate candidate(int friendId, const QString& name, bool online)
 {
@@ -257,6 +286,114 @@ bool showsText(const QWidget* parent, const QString& text)
     return false;
 }
 
+/** KHANDAQ (GRP-30): the words of every toast over the window of widget, the newest last. */
+QStringList toasts(const QWidget* widget)
+{
+    QStringList words;
+    for (const AirToast* const toast : widget->window()->findChildren<AirToast*>()) {
+        words.append(toast->text());
+    }
+    return words;
+}
+
+/**
+ * KHANDAQ (GRP-30): what the QR code of the dialog that open shows reads as, by the quirc of the
+ * app, which is then closed; empty when no dialog opens. The white the code is drawn on is narrower
+ * than the four modules a reader wants round it: the picture gets a margin of its own first.
+ */
+QStringList shownQr(const std::function<void()>& open)
+{
+    QStringList texts;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&texts, &poll] {
+        auto* const dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (!dialog) {
+            return;
+        }
+        poll.stop();
+        constexpr int margin = 64;
+        for (const QLabel* const label : dialog->findChildren<QLabel*>()) {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+            QImage drawn = label->pixmap(Qt::ReturnByValue).toImage();
+#else
+            QImage drawn = label->pixmap() ? label->pixmap()->toImage() : QImage();
+#endif
+            if (drawn.isNull()) {
+                continue;
+            }
+            drawn.setDevicePixelRatio(1);
+            QImage ground(drawn.width() + 2 * margin, drawn.height() + 2 * margin,
+                          QImage::Format_RGB32);
+            ground.fill(Qt::white);
+            QPainter painter(&ground);
+            painter.drawImage(QPoint(margin, margin), drawn);
+            painter.end();
+            const QImage gray = ground.convertToFormat(QImage::Format_Grayscale8);
+            for (const QByteArray& code : Air::qrDecode()(gray)) {
+                texts.append(QString::fromUtf8(code));
+            }
+        }
+        dialog->reject();
+    });
+    poll.start();
+    open();
+    return texts;
+}
+
+/**
+ * KHANDAQ (GRP-30): opens Share link of the dossier and takes one of its items, as a click on it
+ * does; false when the button, its menu or the item is not there.
+ */
+bool shareLink(QWidget* dossier, const char* item)
+{
+    auto* const button = dossier->findChild<AirButton*>(QStringLiteral("groupShareLink"));
+    if (!button) {
+        return false;
+    }
+    button->click();
+    // An item that opens a dialog runs its loop, in which the menu can go.
+    const QPointer<QMenu> menu = dossier->findChild<QMenu*>(QStringLiteral("groupShareMenu"));
+    if (!menu) {
+        return false;
+    }
+    QAction* const action = menu->findChild<QAction*>(QLatin1String(item));
+    if (!action) {
+        menu->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return false;
+    }
+    action->trigger();
+    if (menu) {
+        menu->close();
+    }
+    // The menu goes with its close: the next one is found, not this one.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return true;
+}
+
+/**
+ * KHANDAQ (GRP-30): the name of the file Save QR code of Share link suggests; the dialog is closed
+ * unanswered, so nothing is saved.
+ */
+QString suggestedQrFileName(QWidget* dossier)
+{
+    QString name;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&name, &poll] {
+        auto* const dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+        if (dialog) {
+            name = QFileInfo(dialog->selectedFiles().value(0)).fileName();
+            poll.stop();
+            dialog->reject();
+        }
+    });
+    poll.start();
+    shareLink(dossier, "groupSaveQr");
+    return name;
+}
+
 /**
  * KHANDAQ (inbox #81): whether the tile shows a photo of this one colour: the middle of a tile
  * with initials has the tone or the letters.
@@ -396,6 +533,9 @@ private slots:
     void newGroupStartsOpenToAnyoneWithTheKeyAndWaitsForAName();
     void newGroupCreatesWithTheChoiceAndOfflineContactsToo();
     void joiningTakesAWholeKeyAndKnowsTheGroupsInTheList();
+    void aPersonsIdInTheKeyFieldStaysAsItCame();
+    void aLinkOfOursThatDoesNotOpenSaysTheKeyIsBad();
+    void hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad();
     void joiningTakesAPasswordOfAtMost32Bytes();
     void aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother();
     void inviteListKeepsTheChoiceByKey();
@@ -428,6 +568,10 @@ private slots:
     void theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems();
     void leavingAsksWhetherTheHistoryStays();
     void aGroupWeLeftShowsItsKeyItsMembersAndDelete();
+    void anOpenGroupSharesItsLinkUnderItsKey();
+    void aGroupWeLeftSharesItsLinkAndItsQrCode();
+    void theLinkSaysUnderItThatThePasswordIsNotInIt();
+    void theLinkOfAGroupCarriesItsNameIntoItsInvitationAndItsFile();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void aContactsPrivateConversationShowsNoKeyInTheGroup();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
@@ -635,6 +779,143 @@ void TestAirGroupViews::joiningTakesAWholeKeyAndKnowsTheGroupsInTheList()
     part<AirButton>(window.panel.get(), "joinGroupOpen")->click();
     QCOMPARE(opens, QStringList{groupKey});
     QVERIFY(!window.panel->isOpen());
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): a person's whole ID, bare, in groups of four, after
+ * tox: or in their link, stays in the key field as it came, from any opening and from Paste, and
+ * Join waits: New contact reads it as theirs, never as the key of a group (the phones' PERSON_ID).
+ * A key typed over it goes into groups again.
+ */
+void TestAirGroupViews::aPersonsIdInTheKeyFieldStaysAsItCame()
+{
+    // The words of Android's air_join_key_person.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::JoinKeyPerson)),
+             QStringLiteral("This is a person's ID, not a group key. ")
+                 + QStringLiteral("A person is added with New contact."));
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& joined) { joins.append(joined); });
+    const QStringList people{personLink, personAppLink, QStringLiteral("tox:") + personId, personId,
+                             Air::groupedHex(personId)};
+    for (const QString& person : people) {
+        window.panel->openJoin(person);
+        QCOMPARE(key->text(), person);
+        QVERIFY(!join->isEnabled());
+        QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyPerson)));
+        QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+        join->click();
+        QTest::keyClick(key->edit(), Qt::Key_Return);
+        QVERIFY(joins.isEmpty());
+
+        // Pasted over the start of a key, it takes the place of what was there.
+        key->setText(groupKey.left(8));
+        QApplication::clipboard()->setText(person);
+        key->edit()->paste();
+        QCOMPARE(key->text(), person);
+        QVERIFY(!join->isEnabled());
+    }
+
+    // A key typed over it goes into groups of four again.
+    key->edit()->setFocus();
+    key->edit()->selectAll();
+    QTest::keyClicks(key->edit(), groupKey.left(9).toLower());
+    QCOMPARE(key->text(), Air::groupedHex(groupKey.left(9)));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 6): a link of ours that does not open, damaged, cut short
+ * or of a newer version, gives no key, though its body holds one: it stays as it came, and Join
+ * waits with the words of a key that is not one. The same group's link of today gives its key.
+ */
+void TestAirGroupViews::aLinkOfOursThatDoesNotOpenSaysTheKeyIsBad()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    // The group is in the list: a key taken out of these would offer to open it.
+    window.groups.append(groupKey);
+    const QStringList refused{damagedGroupLink,
+                              QStringLiteral("https://khandaq.org/g#1.") + groupKey, newerGroupLink,
+                              QStringLiteral("tox:") + groupKey + QStringLiteral("ABCD")};
+    for (const QString& link : refused) {
+        window.panel->openJoin(link);
+        QCOMPARE(key->text(), link);
+        QVERIFY(!join->isEnabled());
+        QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+        QVERIFY(!window.shows("joinGroupOpen"));
+    }
+
+    window.groups.clear();
+    window.panel->openJoin(namedGroupLink);
+    QCOMPARE(key->text(), Air::keyGroups(groupKey).join(QLatin1Char(' ')));
+    QVERIFY(join->isEnabled());
+    QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a key's 64 characters that is not a person's
+ * whole 76, opened, pasted or typed, stays in the key field as it came, and Join waits with the
+ * words of a key that is not one (Android's NOT_KEY); the field took its first 64 once. Taken
+ * back to 64, it is the key again.
+ */
+void TestAirGroupViews::hexPastAKeyStaysAsItCameAndSaysTheKeyIsBad()
+{
+    Window window;
+    window.panel->openJoin();
+    auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(key);
+    QVERIFY(join);
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& joined) { joins.append(joined); });
+    const QString more = groupKey + personId;
+    for (const int length : {65, 75, 77, 140}) {
+        const QString hex = more.left(length);
+        for (const QString& text : {hex, Air::groupedHex(hex)}) {
+            window.panel->openJoin(text);
+            QCOMPARE(key->text(), text);
+            QVERIFY(!join->isEnabled());
+            QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+            QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyPerson)));
+            join->click();
+            QTest::keyClick(key->edit(), Qt::Key_Return);
+            QVERIFY(joins.isEmpty());
+
+            // Pasted over the start of a key, it takes the place of what was there.
+            key->setText(groupKey.left(8));
+            QApplication::clipboard()->setText(text);
+            key->edit()->paste();
+            QCOMPARE(key->text(), text);
+            QVERIFY(!join->isEnabled());
+        }
+    }
+
+    // One more character typed after a whole key stays, and Join waits; taken back, the key joins.
+    window.panel->openJoin(groupKey);
+    const QString grouped = Air::keyGroups(groupKey).join(QLatin1Char(' '));
+    QCOMPARE(key->text(), grouped);
+    QVERIFY(join->isEnabled());
+    key->edit()->setFocus();
+    key->edit()->moveCursor(QTextCursor::End);
+    QTest::keyClicks(key->edit(), QStringLiteral("A"));
+    QCOMPARE(key->text(), grouped + QStringLiteral("A"));
+    QVERIFY(!join->isEnabled());
+    QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
+    QTest::keyClick(key->edit(), Qt::Key_Backspace);
+    QCOMPARE(key->text(), grouped);
+    QVERIFY(join->isEnabled());
+    QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
 }
 
 /** KHANDAQ (parity GRP-05): a group is joined with its password, which no later opening keeps. */
@@ -2567,6 +2848,259 @@ void TestAirGroupViews::aGroupWeLeftShowsItsKeyItsMembersAndDelete()
         dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
     QCOMPARE(back.size(), 1);
     QVERIFY(!back.first()->testAttribute(Qt::WA_TransparentForMouseEvents));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): the dossier of an open group has Copy link and Share
+ * link under Copy key and Invite, and its QR code is the link, named as GroupChatForm names it
+ * (AirGroupInfo::linkName: no name here). Share link offers what Share profile does, in its words:
+ * the invitation, the QR code as a picture and as a file. A group by invitation only, or one that
+ * never synced here, has none of it, however it is reached.
+ */
+void TestAirGroupViews::anOpenGroupSharesItsLinkUnderItsKey()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.members =
+        Air::sortedRoster({member(1, QStringLiteral("Amina"), Air::GroupRole::Member, true, true)});
+    info.reach = Air::GroupReach::make(1, 1, 0, true);
+    dossier->setInfo(info);
+    dossier->open();
+
+    auto* const copyLink = part<AirButton>(dossier, "groupCopyLink");
+    auto* const share = part<AirButton>(dossier, "groupShareLink");
+    auto* const qr = part<AirButton>(dossier, "groupQr");
+    QVERIFY(copyLink);
+    QVERIFY(share);
+    QVERIFY(qr);
+    QVERIFY(copyLink->isVisibleTo(dossier));
+    QVERIFY(share->isVisibleTo(dossier));
+    QVERIFY(qr->isVisibleTo(dossier));
+    QCOMPARE(copyLink->text(), AirStrings::text(Text::YouCopyLink));
+    // Under Copy key and Invite, side by side.
+    const auto top = [dossier](const QWidget* one) { return one->mapTo(dossier, QPoint()).y(); };
+    QVERIFY(top(part<QWidget>(dossier, "groupInvite")) < top(copyLink));
+    QCOMPARE(top(share), top(copyLink));
+
+    QApplication::clipboard()->setText(QStringLiteral("before"));
+    copyLink->click();
+    QCOMPARE(QApplication::clipboard()->text(), groupLink);
+    QVERIFY(toasts(dossier).contains(AirStrings::text(Text::YouLinkCopied)));
+    QCOMPARE(shownQr([qr] { qr->click(); }), QStringList{groupLink});
+
+    // Share link: the three ways of Share profile.
+    share->click();
+    QMenu* const menu = dossier->findChild<QMenu*>(QStringLiteral("groupShareMenu"));
+    QVERIFY(menu);
+    QStringList items;
+    for (const QAction* const action : menu->actions()) {
+        items.append(action->objectName() + QLatin1Char(' ') + action->text());
+    }
+    menu->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const QStringList offered{
+        QStringLiteral("groupCopyInvitation ") + AirStrings::text(Text::YouCopyInvitation),
+        QStringLiteral("groupCopyQr ") + AirStrings::text(Text::YouCopyQr),
+        QStringLiteral("groupSaveQr ") + AirStrings::text(Text::YouSaveQr)};
+    QCOMPARE(items, offered);
+    QVERIFY(shareLink(dossier, "groupCopyInvitation"));
+    QVERIFY(QApplication::clipboard()->text().endsWith(QLatin1Char(' ') + groupLink));
+    QVERIFY(toasts(dossier).contains(AirStrings::text(Text::YouInvitationCopied)));
+    QVERIFY(shareLink(dossier, "groupCopyQr"));
+    // Twelve pixels a module with the quiet zone, as the code of Share profile.
+    QCOMPARE(QApplication::clipboard()->image().convertToFormat(QImage::Format_RGB32),
+             Air::qrImage(Air::qrModules(groupLink), 12).convertToFormat(QImage::Format_RGB32));
+    QVERIFY(toasts(dossier).contains(AirStrings::text(Text::YouQrCopied)));
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Khandaq.png"));
+
+    // By invitation only, then before the group synced here.
+    for (const bool synced : {true, false}) {
+        info.privacy = synced ? Air::GroupPrivacy::InviteOnly : Air::GroupPrivacy::Open;
+        info.privacyKnown = synced;
+        dossier->setInfo(info);
+        const char* const where = synced ? "by invitation only" : "never synced";
+        QVERIFY2(!copyLink->isVisibleTo(dossier), where);
+        QVERIFY2(!share->isVisibleTo(dossier), where);
+        QVERIFY2(!qr->isVisibleTo(dossier), where);
+        QApplication::clipboard()->setText(QStringLiteral("before"));
+        copyLink->click();
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("before"));
+        QVERIFY2(shownQr([qr] { qr->click(); }).isEmpty(), where);
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): a group left with its history shares its link wherever
+ * it shows its key, as on the phones: Copy link, Share link and the QR code, which is the link; the
+ * line on its password is not said there. Left by invitation only, it shares neither.
+ */
+void TestAirGroupViews::aGroupWeLeftSharesItsLinkAndItsQrCode()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.left = true;
+    info.setup.hasPassword = true;
+    dossier->setInfo(info);
+    dossier->open();
+
+    const char* const shared[] = {"groupCopyKey", "groupCopyLink", "groupShareLink", "groupQr"};
+    for (const char* const name : shared) {
+        const QWidget* const one = part<QWidget>(dossier, name);
+        QVERIFY2(one && one->isVisibleTo(dossier), name);
+    }
+    const QWidget* const note = part<QWidget>(dossier, "groupLinkPasswordNote");
+    QVERIFY(note);
+    QVERIFY(!note->isVisibleTo(dossier));
+    part<AirButton>(dossier, "groupCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), groupLink);
+    auto* const qr = part<AirButton>(dossier, "groupQr");
+    QCOMPARE(shownQr([qr] { qr->click(); }), QStringList{groupLink});
+
+    info.privacy = Air::GroupPrivacy::InviteOnly;
+    dossier->setInfo(info);
+    for (const char* const name : shared) {
+        QVERIFY2(!part<QWidget>(dossier, name)->isVisibleTo(dossier), name);
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): under Share link, that the password is not in the
+ * link, while the group has one as its settings say it: to the founder who set it, and to a member
+ * told that one is set; never without one, in a group we left or in one by invitation only.
+ */
+void TestAirGroupViews::theLinkSaysUnderItThatThePasswordIsNotInIt()
+{
+    QWidget host;
+    host.resize(1100, 1400);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const note = part<QLabel>(dossier, "groupLinkPasswordNote");
+    QVERIFY(note);
+    QVERIFY(note->isVisibleTo(dossier));
+    // The words of Android's link_group_password_note.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupLinkNoPassword)),
+             QStringLiteral("The password is not in the link: send it separately."));
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupLinkNoPassword));
+    const auto top = [dossier](const QWidget* one) { return one->mapTo(dossier, QPoint()).y(); };
+    QVERIFY(top(part<QWidget>(dossier, "groupShareLink")) < top(note));
+
+    // A member is told only that there is one.
+    info.selfRole = Air::GroupRole::Member;
+    info.setup.password.clear();
+    info.setup.hasPassword = true;
+    dossier->setInfo(info);
+    QVERIFY(note->isVisibleTo(dossier));
+    info.setup.hasPassword = false;
+    dossier->setInfo(info);
+    QVERIFY(!note->isVisibleTo(dossier));
+
+    // Left, or by invitation only, though the settings said one.
+    info.setup.hasPassword = true;
+    for (const bool left : {true, false}) {
+        info.left = left;
+        info.privacy = left ? Air::GroupPrivacy::Open : Air::GroupPrivacy::InviteOnly;
+        dossier->setInfo(info);
+        QVERIFY2(!note->isVisibleTo(dossier), left ? "left" : "by invitation only");
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md sections 5 and 13): the link of an open group carries the name
+ * GroupChatForm gives it (AirGroupInfo::linkName) into Copy link, its QR code and its invitation,
+ * which says it as Android's GroupLink.shareText does; with no name, it invites to the group. Save
+ * QR code suggests that name for its file, one a file can carry, and writes the picture Copy QR
+ * code copies, or says that it could not.
+ */
+void TestAirGroupViews::theLinkOfAGroupCarriesItsNameIntoItsInvitationAndItsFile()
+{
+    // The words of Android's link_group_share, link_group_share_text_format and
+    // link_group_share_text_unnamed_format.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupShareLink)),
+             QStringLiteral("Share link"));
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupInvitationText)),
+             QStringLiteral("Join «%1» on Khandaq: %2"));
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupInvitationUnnamed)),
+             QStringLiteral("Join the group on Khandaq: %1"));
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.linkName = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.members =
+        Air::sortedRoster({member(1, QStringLiteral("Amina"), Air::GroupRole::Member, true, true)});
+    info.reach = Air::GroupReach::make(1, 1, 0, true);
+    dossier->setInfo(info);
+    dossier->open();
+    QCOMPARE(part<AirButton>(dossier, "groupShareLink")->text(),
+             AirStrings::text(Text::GroupShareLink));
+
+    part<AirButton>(dossier, "groupCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), namedGroupLink);
+    auto* const qr = part<AirButton>(dossier, "groupQr");
+    QCOMPARE(shownQr([qr] { qr->click(); }), QStringList{namedGroupLink});
+    QVERIFY(shareLink(dossier, "groupCopyInvitation"));
+    QCOMPARE(QApplication::clipboard()->text(),
+             AirStrings::text(Text::GroupInvitationText)
+                 .arg(Names::isolate(QStringLiteral("Study circle")), namedGroupLink));
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Study circle.png"));
+    // What a file cannot be named, and a name of nothing but dots.
+    info.linkName = QStringLiteral("Study/circle: 2025?");
+    dossier->setInfo(info);
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Study_circle_ 2025_.png"));
+    info.linkName = QStringLiteral("..");
+    dossier->setInfo(info);
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Khandaq.png"));
+
+    info.linkName.clear();
+    dossier->setInfo(info);
+    part<AirButton>(dossier, "groupCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), groupLink);
+    QVERIFY(shareLink(dossier, "groupCopyInvitation"));
+    QCOMPARE(QApplication::clipboard()->text(),
+             AirStrings::text(Text::GroupInvitationUnnamed).arg(groupLink));
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Khandaq.png"));
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("circle.png"));
+    dossier->applySaveQr(path);
+    QCOMPARE(QImage(path).convertToFormat(QImage::Format_RGB32),
+             Air::qrImage(Air::qrModules(groupLink), 12).convertToFormat(QImage::Format_RGB32));
+    QVERIFY(toasts(dossier).contains(AirStrings::text(Text::YouQrSaved)));
+    dossier->applySaveQr(folder.filePath(QStringLiteral("none/circle.png")));
+    AirDialog* notice = nullptr;
+    for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+        if (dialog->isVisible()) {
+            notice = dialog;
+        }
+    }
+    QVERIFY(notice);
+    QVERIFY(showsText(notice, AirStrings::text(Text::YouQrSaveFailedTitle)));
+    QVERIFY(showsText(notice, AirStrings::text(Text::YouNotWritable)));
+    QVERIFY(!QFileInfo::exists(folder.filePath(QStringLiteral("none/circle.png"))));
 }
 
 void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()

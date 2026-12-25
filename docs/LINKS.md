@@ -275,7 +275,13 @@ yourself" (opens an empty New contact) for `damaged`, the store page for `update
   §6); a group by invitation only shows no key and no link. Any member gives it, from the group's dossier,
   wherever its key is shown (a group left with its history included): Copy link and Share link under Copy key
   and Invite, and the QR code of the dossier is the link. Its name is the group's own, never the word that stands
-  in for none. A password is never in the link (GROUP-SETTINGS §2, rule 5): while the group has one, «Пароля в
+  in for none: its title as Android gives it (`get_effective_group_title`), the topic as it is shown (display
+  text, without the emoji the setting of living beings hides, spaces trimmed), else the name shown the same way,
+  else the name the device kept, Khandaq Community's its own; when none is left (a topic of hidden emoji or of
+  invisible characters alone gives way to the name), the link has no name and the words are those for a group
+  with no name. On a computer, which has no share sheet, Share link is a menu of three, as Share profile's:
+  Copy invitation (the words), Copy QR code and Save QR code. A password is never in the link (GROUP-SETTINGS
+  §2, rule 5): while the group has one, «Пароля в
   ссылке нет: отправьте его отдельно.» / “The password is not in the link: send it separately.” stands under Share
   link; a group we left says nothing of a password, as nothing here knows it any more.
 - The preview of the share sheet (task 46): what the phone shows over the apps of its sheet when Share profile or
@@ -368,13 +374,17 @@ group (the existing join-by-key flow: desktop `Widget::openGroupByKey` widget.cp
 phones the join goes through Join a group with the key in it, so that a password the founder set is
 asked before anything is sent (GROUP-SETTINGS.md section 4): iOS's card is that sheet; Android's Join
 the group opens it (task 46, 22.12.2026; it joined at once before, and asked the password after the
-refusal).
+refusal); so does the desktop's, which closes the card for it (25.12.2026; it joined at once before).
 
 A group's link (`g`, web or scheme form) is also read wherever a group's key is typed or pasted
 (task 46): the key field of Join a group (pasted whole, by Paste and by the scanner) reads it as its
 key, and a person's link there says it is a person's; the command line takes it as a group's key,
 which it offers alone (Android puts its web form on the line, iOS opens Join a group with it). The
-legacy forms are read there as before.
+legacy forms are read there as before. The desktop does the same since 25.12.2026 (`Air::GroupKeyText`):
+its key field keeps a person's ID or link as it came, with Android's line under Join, and another link of
+ours that does not open, or hex past a key's 64 characters that is not a person's 76 (Android's
+`NOT_KEY`; it took the first 64 before), with the line of what a group key is; its command line offers the
+group of a link, the group's row when it is in the list, else Join a group with its key.
 
 Every card shows the key label (`#A1B2C3`, NAMES §5.2) and "Show the whole ID". A hint is shown as
 `display_name` with «Имя указано в ссылке» / “Name given in the link” under it; an empty

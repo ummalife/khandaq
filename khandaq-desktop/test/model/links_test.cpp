@@ -178,6 +178,7 @@ private slots:
     void pendingVectors();
     void messagesAreTheContracts();
     void aTamperedCheckOrHostIsRefused();
+    void aGroupsKeyIsReadFromItsLinkOfToday();
 
     void theRouterShowsOnlyWhenReady();
     void theRouterKeepsWhatItCannotShowYet();
@@ -402,6 +403,42 @@ void TestLinks::aTamperedCheckOrHostIsRefused()
         other.replace(QStringLiteral("khandaq.org"), host);
         QVERIFY2(!Links::parseLink(other).ok, qPrintable(host));
         QVERIFY2(!Links::isOurs(other), qPrintable(host));
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30): the key of a group in its link of today, the web or the app form, in any text,
+ * as Android's KhandaqLink.groupKeyIn reads it (GroupLinkReadTest, with its links: build-g-name and
+ * build-g of the vectors); none from a person's link, a legacy form (read where it always was), a
+ * link that does not open, another site's, or no link.
+ */
+void TestLinks::aGroupsKeyIsReadFromItsLinkOfToday()
+{
+    const QString group =
+        QStringLiteral("C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604");
+    const QString name = QStringLiteral(".0KHQtdC80YzRjw.D9A2F0");
+    const QString web = QStringLiteral("https://khandaq.org/g#1.") + group + name;
+    const QString app = QStringLiteral("khandaq://g/1.") + group + name;
+    const QString unnamed =
+        QStringLiteral("https://khandaq.org/g#1.") + group + QStringLiteral(".6ABFC3");
+    const QStringList linked{
+        web, unnamed, app, QStringLiteral("  Join «Семья» on Khandaq: ") + web + QLatin1Char('\n'),
+        QLatin1Char('(') + web + QStringLiteral(").")};
+    for (const QString& text : linked) {
+        QCOMPARE(Links::groupKeyIn(text), group);
+    }
+    const QStringList none{
+        QString(),
+        QStringLiteral(""),
+        group,
+        QStringLiteral("https://khandaq.org/g#1.") + group + QStringLiteral(".6ABFC4"),
+        QStringLiteral("https://example.org/g#1.") + group + QStringLiteral(".6ABFC3"),
+        isaLink,
+        QStringLiteral("khandaq:group:") + group,
+        QStringLiteral("khandaq://group/") + group,
+        QStringLiteral("tox:") + group};
+    for (const QString& text : none) {
+        QVERIFY2(Links::groupKeyIn(text).isEmpty(), qPrintable(text));
     }
 }
 

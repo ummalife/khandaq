@@ -700,6 +700,14 @@ Link findLink(const QString& text, QString* foundWord)
     return anyRefused ? refused : fail(QStringLiteral("no_link"));
 }
 
+QString groupKeyIn(const QString& text)
+{
+    const Link found = findLink(text);
+    const bool today =
+        found.form == QLatin1String("web") || found.form == QLatin1String("scheme");
+    return found.isGroup() && today ? found.groupKey : QString();
+}
+
 bool isOurs(const QString& text)
 {
     const QString trimmed = trimAscii(text);

@@ -86,7 +86,8 @@ void alert(QWidget* widget)
 
 /**
  * The text edit inside AirTextField: Enter submits, the ID and key kinds keep their groups of four
- * and the line kind keeps to one line.
+ * and the line kind keeps to one line. KHANDAQ (GRP-30): the key kind keeps a text that holds no
+ * key of a group as it came (Air::GroupKeyText), and reads a group's link as its key.
  */
 class FieldEdit : public QTextEdit
 {
@@ -105,8 +106,10 @@ public:
     void put(const QString& text)
     {
         quiet = true;
-        if (isHex()) {
-            apply(Air::IdFieldState::regroup(text, text.size(), hexLength()));
+        if (keptAsItCame(text)) {
+            keep(text);
+        } else if (isHex()) {
+            apply(Air::IdFieldState::regroup(hexIn(text), text.size(), hexLength()));
         } else {
             setPlainText(kind == AirTextField::Kind::Line ? oneLine(text) : text);
             moveCursor(QTextCursor::End);
@@ -130,7 +133,7 @@ protected:
             event->accept();
             return;
         }
-        if (isHex()) {
+        if (isHex() && !keptAsItCame(toPlainText())) {
             const bool backwards = event->key() == Qt::Key_Backspace;
             const bool forwards = event->key() == Qt::Key_Delete;
             const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
@@ -148,7 +151,13 @@ protected:
     void insertFromMimeData(const QMimeData* source) override
     {
         if (isHex() && source->hasText()) {
-            const QString hex = Air::cleanHex(source->text(), hexLength());
+            if (keptAsItCame(source->text())) {
+                // A person's ID or a link of ours that does not open takes the place of all.
+                keep(source->text());
+                changedByUser();
+                return;
+            }
+            const QString hex = hexIn(source->text());
             if (hex.size() == hexLength()) {
                 // A whole ID or key takes the place of whatever was there.
                 apply(Air::IdFieldState::regroup(hex, hex.size(), hexLength()));
@@ -176,6 +185,28 @@ private:
         return kind == AirTextField::Kind::Key ? Air::toxKeyHexLength : Air::toxAddressHexLength;
     }
 
+    /** The hex text gives this field: of a key, the one Air::GroupKeyText takes from it. */
+    QString hexIn(const QString& text) const
+    {
+        return kind == AirTextField::Kind::Key ? Air::GroupKeyText::of(text).hex
+                                               : Air::cleanHex(text, hexLength());
+    }
+
+    /** KHANDAQ (GRP-30): a text of the key kind that gives no key of a group: kept as it came. */
+    bool keptAsItCame(const QString& text) const
+    {
+        return kind == AirTextField::Kind::Key && Air::GroupKeyText::of(text).refused();
+    }
+
+    /** Takes text as it came, on one line: what is wrong with it is said under the field. */
+    void keep(const QString& text)
+    {
+        regrouping = true;
+        setPlainText(oneLine(text));
+        moveCursor(QTextCursor::End);
+        regrouping = false;
+    }
+
     static QString oneLine(QString text)
     {
         text.replace(QLatin1String("\r\n"), QLatin1String(" "));
@@ -190,7 +221,7 @@ private:
         if (regrouping || quiet) {
             return;
         }
-        if (isHex()) {
+        if (isHex() && !keptAsItCame(toPlainText())) {
             apply(Air::IdFieldState::regroup(toPlainText(), textCursor().position(), hexLength()));
         }
         changedByUser();
@@ -260,7 +291,9 @@ AirTextField::AirTextField(Kind kind_, QWidget* parent)
         option.setTextDirection(Qt::LeftToRight);
         option.setAlignment(Qt::AlignLeft | Qt::AlignAbsolute);
         edit->document()->setDefaultTextOption(option);
-        edit->setWordWrapMode(QTextOption::WordWrap);
+        // KHANDAQ (GRP-30): a link the key kind keeps as it came has no space to break at.
+        edit->setWordWrapMode(kind == Kind::Key ? QTextOption::WrapAtWordBoundaryOrAnywhere
+                                                : QTextOption::WordWrap);
         edit->setInputMethodHints(Qt::ImhPreferUppercase | Qt::ImhNoPredictiveText | Qt::ImhLatinOnly);
     } else {
         edit->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);

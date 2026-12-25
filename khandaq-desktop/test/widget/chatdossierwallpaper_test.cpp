@@ -26,6 +26,7 @@
 #include "src/model/air/airwallpaper.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/links/links.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
@@ -45,6 +46,7 @@
 #include "src/widget/translator.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -60,8 +62,9 @@
  * draws now (design/DESIGN.md, "A wallpaper for one chat, in detail"): the chat's own, or Same as all chats, after
  * the chat's page is applied from the chat's menu, after a change of the wallpaper of every chat, after Reset for
  * this chat and after Restore default appearance. By hand on macOS the row kept "Same as all chats" for a chat whose
- * own entry was None until the dossier was opened again. The profile and its core never start: nothing goes to any
- * network.
+ * own entry was None until the dossier was opened again. KHANDAQ (GRP-30): the link the dossier of an open group
+ * copies carries the name the group shows, as the phones name it (Air::groupLinkName), from what toxcore holds. The
+ * profile and its core never start: nothing goes to any network.
  */
 namespace {
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
@@ -118,6 +121,7 @@ private slots:
 
     void anOpenDossierOfAPersonSaysWhatTheChatDrawsNow();
     void anOpenDossierOfAGroupSaysWhatTheGroupDrawsNow();
+    void theLinkOfAGroupGoesByTheNameItShows();
 
 private:
     /** The form takes the window's column, as Widget gives it to an open chat, and its dossier unfolds. */
@@ -281,6 +285,60 @@ void TestChatDossierWallpaper::anOpenDossierOfAGroupSaysWhatTheGroupDrawsNow()
     QCOMPARE(wallpaperRow(row), QStringLiteral("Khatam"));
     settings->restoreDefaultAppearance();
     QCOMPARE(wallpaperRow(row), QStringLiteral("Same as all chats"));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): Copy link of the dossier of an open group copies its
+ * link with the name the group shows, as the phones name it: its topic, else its name, as toxcore
+ * holds them, cleaned for showing; a topic with nothing to show, an emoji the app never draws or a
+ * joiner alone, names nothing. Of a group we left, the name this device kept: read in
+ * GroupChatForm::dossierInfo, since the test has no store that would show the key of one.
+ */
+void TestChatDossierWallpaper::theLinkOfAGroupGoesByTheNameItShows()
+{
+    Core& core = profile->getCore();
+    const int number = core.createGroup(QStringLiteral("Study circle"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(number >= 0);
+    friendList.reset(new FriendList());
+    group.reset(new Group(number, core.getGroupPersistentId(static_cast<uint32_t>(number)),
+                          QStringLiteral("Study circle"), false, QStringLiteral("Me"), core, core,
+                          *friendList));
+    log.reset(new SessionChatLog(core, *friendList, groupList));
+    dispatcher.reset(new NotesDispatcher(nullptr));
+    form.reset(new GroupChatForm(core, group.get(), *log, *dispatcher, *settings, *documents, *smileys, style,
+                                 messages, *friendList, groupList));
+    openWithDossier(*form);
+    ChatFormHeader* const head = column->findChild<ChatFormHeader*>();
+    QVERIFY(head);
+    const QString key = group->getPersistentId().toString();
+    const auto named = [&key](const QString& name) {
+        return Links::buildLink(QLatin1String(Links::groupKind), key, name);
+    };
+    // What Copy link copies, the dossier closed and opened again first: it reads the group as it opens.
+    const auto copied = [this, head](bool reopen) {
+        if (reopen) {
+            emit head->dossierToggled();
+            emit head->dossierToggled();
+            QCoreApplication::processEvents();
+        }
+        AirButton* const copy = column->findChild<AirButton*>(QStringLiteral("groupCopyLink"));
+        if (!copy || !copy->isVisibleTo(column.get())) {
+            return QStringLiteral("(no Copy link)");
+        }
+        QApplication::clipboard()->clear();
+        copy->click();
+        return QApplication::clipboard()->text();
+    };
+
+    QCOMPARE(copied(false), named(QStringLiteral("Study circle")));
+    core.changeGroupTitle(number, QStringLiteral("Reading"));
+    QCOMPARE(core.getGroupTopic(number), QStringLiteral("Reading"));
+    QCOMPARE(copied(true), named(QStringLiteral("Reading")));
+    for (const QString& nothing : {QStringLiteral("🍺"), QStringLiteral("\u200D")}) {
+        core.changeGroupTitle(number, nothing);
+        QCOMPARE(core.getGroupTopic(number), nothing);
+        QCOMPARE(copied(true), named(QStringLiteral("Study circle")));
+    }
 }
 
 int main(int argc, char* argv[])

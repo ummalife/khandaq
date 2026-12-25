@@ -19,9 +19,12 @@
 
 #include "airgroup.h"
 
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
+#include "src/persistence/emojirules.h"
+#include "src/persistence/emojishown.h"
 
 #include <QHash>
 #include <QRegularExpression>
@@ -621,6 +624,27 @@ QString cleanGroupName(const QString& text)
 {
     static const QRegularExpression space(QStringLiteral("\\s+"));
     return QString(text).replace(space, QStringLiteral(" ")).trimmed();
+}
+
+QString groupShownText(const QString& raw)
+{
+    const QString drawn = EmojiShown::drawn(Names::sanitizeDisplayText(raw));
+    return EmojiRules::isBlank(drawn) ? QString() : drawn.trimmed();
+}
+
+QString groupLinkName(const QByteArray& chatId, const QString& topic, const QString& name,
+                      const QString& kept)
+{
+    if (Community::isCommunity(chatId)) {
+        return QString::fromLatin1(Community::name);
+    }
+    for (const QString& text : {topic, name, kept}) {
+        const QString shown = groupShownText(text);
+        if (!shown.isEmpty()) {
+            return shown;
+        }
+    }
+    return QString();
 }
 
 int groupNameOverflow(const QString& text)

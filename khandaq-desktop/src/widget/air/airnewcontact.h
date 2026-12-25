@@ -50,8 +50,10 @@ class QVariantAnimation;
  * The ID kind takes only the hex of an ID, in groups of four and left to right in every language,
  * whatever is typed, pasted or dropped into it (Air::IdFieldState); a paste that holds a whole ID
  * replaces what was there. The key kind does the same for the 64 characters of a group key, from
- * one line on. The line kind holds one line of words: a name or a search, where a pasted line
- * break becomes a space.
+ * one line on, and takes a group's link as its key. KHANDAQ (GRP-30): a text that holds no key of a
+ * group, a person's whole ID or a link of ours that does not open (Air::GroupKeyText), it keeps as
+ * it came, so that what is said under it is about what is there. The line kind holds one line of
+ * words: a name or a search, where a pasted line break becomes a space.
  */
 class AirTextField : public QWidget
 {

@@ -528,6 +528,22 @@ constexpr int groupNameLimitBytes = 48;
 /** One line: a pasted line break or a run of spaces becomes one space, and the ends are trimmed. */
 QString cleanGroupName(const QString& text);
 
+/**
+ * KHANDAQ (GRP-30): a group's name or topic as it is shown (docs/NAMES.md section 8), display-safe
+ * and without the emoji the rules hide (docs/DESIGN-emoji.md); empty when nothing visible is left
+ * of it, an emoji the app never draws or invisible points alone (Android group_display_text).
+ */
+QString groupShownText(const QString& raw);
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): the name the link of a group carries, as Android
+ * names a group (HelperGroup.get_effective_group_title): its topic as toxcore holds it, else its
+ * name there, else the name this device kept, the first that groupShownText leaves something of;
+ * else none. Khandaq Community goes by its own name (Air::Community::name), whatever its topic.
+ */
+QString groupLinkName(const QByteArray& chatId, const QString& topic, const QString& name,
+                      const QString& kept);
+
 /** 0 while the cleaned name fits; otherwise the bytes over the limit. */
 int groupNameOverflow(const QString& text);
 

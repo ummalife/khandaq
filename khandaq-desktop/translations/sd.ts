@@ -1937,6 +1937,26 @@
         <translation>ميمبر دعوت سان شامل ٿين ٿا، تنهنڪري ڪنجي نه ڏيکاري وئي آهي.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>لنڪ ونڊيو</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Khandaq تي “%1” گروپ ۾ شامل ٿيو: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Khandaq تي گروپ ۾ شامل ٿيو: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>پاسورڊ لنڪ ۾ ناهي: اهو الڳ موڪليو.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>هن گروپ جي نون پيغامن لاءِ ڪوبه نوٽيفڪيشن نه؛ اڻ پڙهيلن جو ڳاڻاٽو لسٽ ۾ رهي ٿو.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>گروپ جي ڪنجي ۾ 64 اکر هوندا آهن: 0 کان 9 ۽ A کان F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>هي ڪنهن ماڻهوءَ جي ID آهي، گروپ جي ڪنجي نه. ماڻهو “نئون رابطو” سان شامل ڪيو ويندو آهي.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

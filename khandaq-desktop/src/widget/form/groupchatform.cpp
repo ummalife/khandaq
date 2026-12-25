@@ -36,6 +36,7 @@
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airgroup.h"
 #include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
@@ -1222,6 +1223,10 @@ AirGroupInfo GroupChatForm::dossierInfo() const
             }
         }
         info.privacy = sharesKey ? Air::GroupPrivacy::Open : Air::GroupPrivacy::InviteOnly;
+        // KHANDAQ (GRP-30, docs/LINKS.md section 5): its link by the name this device kept, all
+        // there is of a group we left, as on the phones.
+        info.linkName = Air::groupLinkName(group->getPersistentId().getByteArray(), QString(),
+                                           QString(), group->getName());
         info.systemMessages = chatLog.systemMessageCount();
         info.members = shownMembers();
         // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): as to an ordinary
@@ -1243,6 +1248,11 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.privacyKnown = synced;
     info.privacy = synced ? airPrivacy(core.getGroupPrivacyState(groupNumber))
                           : Air::GroupPrivacy::InviteOnly;
+    // KHANDAQ (GRP-30, docs/LINKS.md section 5): the name of its link as the phones name the group:
+    // the topic toxcore holds, else its name, else the name this device kept, each as it is shown.
+    info.linkName =
+        Air::groupLinkName(group->getPersistentId().getByteArray(), core.getGroupTopic(groupNumber),
+                           core.getGroupName(groupNumber), group->getName());
     // KHANDAQ (inbox #13, 27.11): with selfRole, whether the dossier offers Rename.
     info.topicLocked = core.getGroupTopicLock(groupNumber) == TOX_GROUP_TOPIC_LOCK_ENABLED;
     // KHANDAQ (parity GRP-05): toxcore takes a change while the group is connected or connects.

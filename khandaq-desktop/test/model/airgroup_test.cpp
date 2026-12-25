@@ -24,6 +24,7 @@
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/names/namerules.h"
 #include "src/model/systemmessage.h"
+#include "src/persistence/emojishown.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QFile>
@@ -100,6 +101,10 @@ private slots:
     void counterShowsTheLastTenthOfAGroupMessage();
     void aPrivateMessageHoldsOneByteLessThanAGroupMessage();
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
+    void theKeyFieldTakesAGroupsLinkAndNoPersonsId();
+    void hexPastAKeyAndShortOfAnIdIsNoKey();
+    void hexPastAPersonsIdIsNoKeyAndNoId();
+    void aGroupsLinkGoesByTheNameItShows();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void aPrivateMessageThatWaitsIsKeptUntilItGoes();
     void aPrivateMessageGoneAtItsEndLeavesItsConversation();
@@ -1712,6 +1717,174 @@ void TestAirGroup::groupKeyIsCleanedLikeAnIdOfItsOwnLength()
     const Air::IdFieldState whole =
         Air::IdFieldState::regroup(groupKey + QStringLiteral("FFFF"), 68, Air::toxKeyHexLength);
     QCOMPARE(whole.text, Air::keyGroups(groupKey).join(QLatin1Char(' ')));
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): what the key field of Join a group takes from a text:
+ * the key of a group's link of today, the web or the app form, alone or in its invitation, and a
+ * key or the start of one as cleanHex reads it. A person's whole ID gives none, bare, grouped,
+ * after tox: or in their link, nor does a link of ours that does not open, though its body holds a
+ * key: the field keeps such a text as it came and says why (the phones' AirGroupKeyVerdict).
+ */
+void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    // A person's whole ID with a correct check (test/model/airmodel_test.cpp).
+    const QString person = QStringLiteral("56A1ADE4B65B86BCD51CC73E2CD4E542179F4795")
+                           + QStringLiteral("9FE3E0E21B4B0ACDADE51855D34D34D37CB5");
+    // The links tools/links/link_vectors_check.py builds, with "Study circle" and with no name.
+    const QString web = QStringLiteral("https://khandaq.org/g#1.") + groupKey
+                        + QStringLiteral(".U3R1ZHkgY2lyY2xl.65C8CF");
+    const QStringList keys{web,
+                           QStringLiteral("khandaq://g/1.") + groupKey + QStringLiteral(".AF2188"),
+                           QStringLiteral("Join «Study circle» on Khandaq: ") + web,
+                           groupKey.toLower(),
+                           Air::keyLines(groupKey),
+                           QStringLiteral("khandaq:group:") + groupKey.toLower(),
+                           QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us"),
+                           // The legacy link of a group's QR code, its key in groups of four.
+                           QStringLiteral("khandaq:group:") + Air::groupedHex(groupKey),
+                           QStringLiteral("khandaq://group/") + Air::groupedHex(groupKey)};
+    for (const QString& text : keys) {
+        const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+        QCOMPARE(read.hex, groupKey);
+        QVERIFY2(read.refusal == Refusal::None, qPrintable(text));
+        QVERIFY(!read.refused());
+    }
+    QCOMPARE(Air::GroupKeyText::of(groupKey.left(10)).hex, groupKey.left(10));
+    QVERIFY(!Air::GroupKeyText::of(groupKey.left(10)).refused());
+    QVERIFY(Air::GroupKeyText::of(QString()).hex.isEmpty());
+    QVERIFY(!Air::GroupKeyText::of(QString()).refused());
+
+    const QStringList people{
+        QStringLiteral("https://khandaq.org/u#1.") + person + QStringLiteral(".6F5E43"),
+        QStringLiteral("khandaq://u/1.") + person + QStringLiteral(".6F5E43"),
+        QStringLiteral("tox:") + person,
+        person,
+        person.toLower(),
+        Air::groupedHex(person),
+        QStringLiteral("my ID: ") + person,
+        QStringLiteral("khandaq:group:") + Air::groupedHex(person)};
+    for (const QString& text : people) {
+        const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+        QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+        QVERIFY2(read.refusal == Refusal::Person, qPrintable(text));
+        QVERIFY(read.refused());
+    }
+
+    // Damaged, cut short, of a newer version, too long after tox:, a person's damaged.
+    const QStringList notOpening{
+        QStringLiteral("https://khandaq.org/g#1.") + groupKey + QStringLiteral(".AF2180"),
+        QStringLiteral("https://khandaq.org/g#1.") + groupKey,
+        QStringLiteral("https://khandaq.org/g#2.") + groupKey + QStringLiteral(".8AFC12"),
+        QStringLiteral("tox:") + groupKey + QStringLiteral("ABCD"),
+        QStringLiteral("https://khandaq.org/u#1.") + person + QStringLiteral(".6F5E44")};
+    for (const QString& text : notOpening) {
+        const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+        QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+        QVERIFY2(read.refusal == Refusal::Link, qPrintable(text));
+        QVERIFY(read.refused());
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a key's 64 characters and short of a
+ * person's 76 is no key, as Android reads it (AirGroupKeyVerdict NOT_KEY), and not its first 64,
+ * which the field took once: bare, in groups of four, after the legacy prefix, in a sentence.
+ */
+void TestAirGroup::hexPastAKeyAndShortOfAnIdIsNoKey()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    const QString more = groupKey + peerKey;
+    for (const int length : {65, 70, 75}) {
+        const QString hex = more.left(length);
+        const QStringList texts{hex, hex.toLower(), Air::groupedHex(hex),
+                                QStringLiteral("khandaq:group:") + Air::groupedHex(hex),
+                                QStringLiteral("the key: ") + hex + QStringLiteral(", join us")};
+        for (const QString& text : texts) {
+            const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+            QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+            QVERIFY2(read.refused(), qPrintable(text));
+            QVERIFY2(read.refusal != Refusal::Person, qPrintable(text));
+        }
+    }
+    // The key itself and a person's whole ID read as they did.
+    QCOMPARE(Air::GroupKeyText::of(more.left(64)).hex, groupKey);
+    QVERIFY(Air::GroupKeyText::of(more.left(76)).refusal == Refusal::Person);
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): hex past a person's 76 characters is neither a key
+ * nor an ID, as Android reads it (AirGroupKeyVerdict NOT_KEY): two keys or two IDs pasted
+ * together, an ID with more after it. Only a run of 76 is a person's.
+ */
+void TestAirGroup::hexPastAPersonsIdIsNoKeyAndNoId()
+{
+    using Refusal = Air::GroupKeyText::Refusal;
+    const QString more = groupKey + peerKey + otherPeerKey;
+    for (const int length : {77, 80, 128, 152}) {
+        const QString hex = more.left(length);
+        const QStringList texts{hex, Air::groupedHex(hex),
+                                QStringLiteral("khandaq:group:") + Air::groupedHex(hex),
+                                QStringLiteral("my ID: ") + hex};
+        for (const QString& text : texts) {
+            const Air::GroupKeyText read = Air::GroupKeyText::of(text);
+            QVERIFY2(read.hex.isEmpty(), qPrintable(text));
+            QVERIFY2(read.refused(), qPrintable(text));
+            QVERIFY2(read.refusal != Refusal::Person, qPrintable(text));
+        }
+    }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): the name the link of a group carries, as Android
+ * names it (HelperGroup.get_effective_group_title): its topic, display-safe and without the emoji
+ * the app hides; else its name, cleaned the same; else the name this device kept, all a group we
+ * left has; else none. A text with nothing left to show, such an emoji or invisible points alone,
+ * names nothing. Khandaq Community goes by its own name, whatever its topic says.
+ */
+void TestAirGroup::aGroupsLinkGoesByTheNameItShows()
+{
+    const QByteArray chatId = QByteArray::fromHex(groupKey.toLatin1());
+    const QString circle = QStringLiteral("Study circle");
+    const QString kept = QStringLiteral("Kept here");
+    QCOMPARE(Air::groupLinkName(chatId, QStringLiteral("Reading"), circle, kept),
+             QStringLiteral("Reading"));
+    QCOMPARE(Air::groupLinkName(chatId, QString(), circle, kept), circle);
+    QCOMPARE(Air::groupLinkName(chatId, QString(), QString(), kept), kept);
+    QCOMPARE(Air::groupLinkName(chatId, QString(), QString(), QString()), QString());
+    // Display-safe: no bidi control, one space between words, no space at the ends.
+    QCOMPARE(
+        Air::groupLinkName(chatId, QStringLiteral("  Study\u202E   circle \n"), QString(), kept),
+        circle);
+    QCOMPARE(Air::groupLinkName(chatId, QStringLiteral("Study \U0001F37A circle"), QString(), kept),
+             circle);
+
+    const QStringList nothing{QStringLiteral("\U0001F37A"), QStringLiteral("\u200D"),
+                              QStringLiteral("\u200B"), QStringLiteral(" \u2060 \uFE0F "),
+                              QStringLiteral("\U0001F37A\u200D\U0001F37A"), QStringLiteral("   ")};
+    for (const QString& empty : nothing) {
+        QCOMPARE(Air::groupShownText(empty), QString());
+        QCOMPARE(Air::groupLinkName(chatId, empty, circle, kept), circle);
+        QCOMPARE(Air::groupLinkName(chatId, empty, empty, kept), kept);
+        QCOMPARE(Air::groupLinkName(chatId, empty, empty, empty), QString());
+    }
+
+    // The emoji of living beings, while Settings hides them.
+    const bool hiding = EmojiShown::hidesLivingBeings();
+    EmojiShown::setHidesLivingBeings(false);
+    QCOMPARE(Air::groupLinkName(chatId, QStringLiteral("\U0001F602"), circle, kept),
+             QStringLiteral("\U0001F602"));
+    EmojiShown::setHidesLivingBeings(true);
+    QCOMPARE(Air::groupLinkName(chatId, QStringLiteral("\U0001F602"), circle, kept), circle);
+    EmojiShown::setHidesLivingBeings(hiding);
+
+    const QByteArray community = Air::Community::chatId();
+    QCOMPARE(
+        Air::groupLinkName(community, QStringLiteral("Official Khandaq community"), circle, kept),
+        QString::fromLatin1(Air::Community::name));
+    QCOMPARE(Air::groupLinkName(community, QString(), QString(), QString()),
+             QString::fromLatin1(Air::Community::name));
 }
 
 /**

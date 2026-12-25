@@ -106,6 +106,13 @@ class CallActiveController: CallBaseController {
         }
     }
 
+    /// KHANDAQ (SEC-05): and the name the screen shows.
+    override var callerName: String {
+        didSet {
+            updatePicture()
+        }
+    }
+
     var mute: Bool = false {
         didSet {
             bigMuteButton?.isSelected = mute

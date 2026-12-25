@@ -13,7 +13,17 @@ import SnapKit
 class CallBaseController: UIViewController {
     let theme: Theme
 
-    let callerName: String
+    /// The person's name on the screen. KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): "Incoming call" while the call keeps
+    /// who calls to itself (CallCoordinator.showCaller).
+    var callerName: String {
+        didSet {
+            guard isViewLoaded, callerName != oldValue else {
+                return
+            }
+            callerLabel.text = callerName
+            applyPerson()
+        }
+    }
 
     /// The head: the name, the state and the link; on a call without video the person's tile too.
     var topContainer: UIView!

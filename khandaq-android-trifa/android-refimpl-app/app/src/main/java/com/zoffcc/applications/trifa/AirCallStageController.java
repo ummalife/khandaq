@@ -186,6 +186,9 @@ final class AirCallStageController
     private AirTileView avatar = null;
     @Nullable
     private String avatarKey = null;
+    /** The name the tile was bound to last (setPerson). */
+    @Nullable
+    private String avatarName = null;
     private int avatarSide = 0;
     /** C07: the call rings (Decline, With video, Answer) or goes on; the row's circles and paddings follow. */
     private boolean ringing = false;
@@ -336,7 +339,11 @@ final class AirCallStageController
         requestRelayout();
     }
 
-    /** The person of the call, for the tile of the middle (R9): their name and their public key. */
+    /**
+     * The person of the call, for the tile of the middle (R9): their name and their public key. KHANDAQ (SEC-05;
+     * docs/DESIGN-spaces.md 9.4): no key for a person the call keeps to itself: no photo, and the one of the key
+     * before does not come in later; their key again loads their photo again. The same person again changes nothing.
+     */
     void setPerson(@Nullable final String title, @Nullable final String key)
     {
         final String name = (title == null) ? "" : title;
@@ -346,15 +353,20 @@ final class AirCallStageController
             avatarSlot.addView(avatar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                     ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        avatar.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(key));
-        requestRelayout();
-        if ((key == null) || key.equals(avatarKey))
+        else if (name.equals(avatarName) && ((key == null) ? (avatarKey == null) : key.equals(avatarKey)))
         {
             return;
         }
+        avatarName = name;
         avatarKey = key;
+        avatar.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(key));
+        requestRelayout();
+        if (key == null)
+        {
+            return;
+        }
         final AirTileView tile = avatar;
-        loadPersonPhoto(activity, tile, key, () -> tile == avatar);
+        loadPersonPhoto(activity, tile, key, () -> (tile == avatar) && key.equals(avatarKey));
     }
 
     /**

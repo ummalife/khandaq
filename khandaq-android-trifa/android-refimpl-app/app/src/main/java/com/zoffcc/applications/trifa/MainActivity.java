@@ -4890,9 +4890,10 @@ public class MainActivity extends KqActivity
 
         if (!inForeground || !activityLaunched)
         {
-            // KHANDAQ (task 18; 9.4): the second space at No sender name tells nobody's name.
-            final String caller = SpaceCalls.hidesCaller(context_s)
-                                  ? context_s.getString(R.string.notification_incoming_call_title)
+            // KHANDAQ (task 18; SEC-05; 9.4): at No sender name, and in the main space at Off too, the notification
+            // tells nobody's name: "Khandaq", "Incoming call", as the "notify" vectors have it.
+            final String caller = SpaceCalls.notificationHidesCaller(context_s)
+                                  ? context_s.getString(R.string.notification_app_title)
                                   : Callstate.friend_alias_name;
             org.khandaq.messenger.HelperCallNotification.show(context_s, caller, videoCall);
         }

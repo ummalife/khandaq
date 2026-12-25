@@ -99,6 +99,46 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertTrue(initials?.text?.isEmpty ?? true)
     }
 
+    /// SEC-05 (DESIGN-spaces.md 9.4): the screen tells the person again as the call keeps them to itself or shows them
+    /// (CallCoordinator.showCaller): "Incoming call" and a tile without their initials or photo, then them again.
+    func testTheCallScreenTellsThePersonAgainAsTheCallKeepsOrShowsThem() {
+        let friend = OCTFriend()
+        friend.publicKey = String(repeating: "C", count: 64)
+        friend.nickname = "Amina Karimova"
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format)
+        friend.avatarData = renderer.pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let screens: [CallBaseController] = [CallIncomingController(theme: theme, callerName: "Amina Karimova"),
+                                             CallActiveController(theme: theme, callerName: "Amina Karimova")]
+        for controller in screens {
+            controller.person = AirCallPerson(name: "Amina Karimova", friend: friend)
+            host(controller, size: CGSize(width: 390, height: 844))
+            guard let tile = controller.topContainer.subviews.first(where: { $0 is AirTileView }) else {
+                return XCTFail("no tile")
+            }
+            let photo = { tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden } }
+            let initials = tile.subviews.compactMap { $0 as? UILabel }.first
+            XCTAssertNotNil(photo())
+
+            controller.callerName = String(localized: "air_call_incoming")
+            controller.person = AirCallPerson(name: "", friend: nil)
+            controller.view.layoutIfNeeded()
+            XCTAssertEqual(controller.callerLabel.text, String(localized: "air_call_incoming"), "\(controller)")
+            XCTAssertNil(photo(), "their photo stays")
+            XCTAssertTrue(initials?.text?.isEmpty ?? true, "their initials stay")
+
+            controller.callerName = "Amina Karimova"
+            controller.person = AirCallPerson(name: "Amina Karimova", friend: friend)
+            controller.view.layoutIfNeeded()
+            XCTAssertEqual(controller.callerLabel.text, "Amina Karimova")
+            XCTAssertNotNil(photo(), "their photo is not back")
+        }
+    }
+
     func testACallThatIsOn() {
         let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
         controller.link = .relay

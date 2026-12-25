@@ -333,7 +333,7 @@ public class CallControlsLookTest
         assertTrue(activity.contains(
                 "AirCallStage.avatarDp(configuration.screenWidthDp, configuration.fontScale > 1f)"));
         assertTrue(activity.contains("AirCallStageController.sizePersonTile(person, side);"));
-        assertTrue(read(JAVA + "AirCallStageController.java")
-                           .contains("loadPersonPhoto(activity, tile, key, () -> tile == avatar);"));
+        assertTrue(read(JAVA + "AirCallStageController.java").contains(
+                "loadPersonPhoto(activity, tile, key, () -> (tile == avatar) && key.equals(avatarKey));"));
     }
 }

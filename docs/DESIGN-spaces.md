@@ -720,6 +720,9 @@ exist only inside it.
   it from the app's first leave, so the next screen of the app asks the PIN once the interval has passed since then
   (`LockCallAwayTest`). Before, the call's screen took the absence: past the interval the PIN came over the call,
   and the call's end started the absence again, so a call put the lock off by as long as it rang.
+- Our own calls of the main space, on both phones (the lead, 25 December 2026): its level hides who calls us and
+  never who we call. Our call names who we call at every level, ringing and under way: on its call screen, over a
+  lock too, on CallKit on iOS, and in the notification of a call under way on Android.
 - Desktop: a call that comes while the window is locked rings, and its system notification says who calls at the
   profile's level; until D4b the call itself shows only once the lock opens, so a call can end unanswered while the
   person types the PIN, where a phone answers it over its lock (the caller's app offers Wait and call, CALL-02). D4b

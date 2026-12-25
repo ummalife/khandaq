@@ -12,13 +12,23 @@ import XCTest
  before it left in the same group: 16 ms past each of its messages, so that what was written later never comes before
  it. The floor is the group's, by its chat id in any case. A part refused after the first says that the text was taken
  and then where it was refused. A location goes to a group the same way, and so do a shared text and a caption of the
- field whose file was refused for its size; one whose file the group refused on the spot goes nowhere.
+ field whose file was refused for its size; one whose file the group refused on the spot goes nowhere. The alert of a
+ file refused stands over the window of the app: each test takes down what it left there.
  */
 final class GroupWholeSendTests: XCTestCase {
     private var directories: [URL] = []
     private var kept: [AnyObject] = []
+    /// What stood over the window of the app when the test began.
+    private var shownBefore: UIViewController?
+
+    override func setUp() {
+        super.setUp()
+        shownBefore = Self.topOfTheApp()
+    }
 
     override func tearDown() {
+        takeDownWhatTheTestLeftOverTheApp()
+        shownBefore = nil
         GroupWholeSend.clock = GroupWholeSend.deviceClock
         kept = []
         directories.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -131,7 +141,8 @@ final class GroupWholeSendTests: XCTestCase {
     }
 
     /// A caption of the field whose photo the core refused on the spot for its size, the file's own cause, is a text of
-    /// ours with no file: it goes whole, in one hand-over of its messages, and not as the caption of a file (7.1).
+    /// ours with no file: it goes whole, in one hand-over of its messages, and not as the caption of a file (7.1). The
+    /// one alert of the file says it is too large.
     func testACaptionOfTheFieldWhosePhotoWasRefusedGoesInOneHandOver() throws {
         let t = Self.someTime()
         GroupWholeSend.clock = { t }
@@ -157,6 +168,10 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(groups.texts.map { $0.messages }, [expected], "the caption did not go whole")
         XCTAssertEqual(groups.texts.map { $0.writtenMs }, [t])
         XCTAssertEqual(groups.sentTexts, [], "the caption went as the caption of a file")
+        let shown = shownOverTheApp()
+        XCTAssertEqual(shown.count, 1, "not one alert of the photo the core refused")
+        let alert = try XCTUnwrap(shown.first as? UIAlertController, "no alert of the photo the core refused")
+        XCTAssertEqual(alert.title, String(localized: "group_file_too_large"), "the alert does not say why")
     }
 
     /// A caption of the field whose photo the group refused on the spot (we may not send there) goes nowhere: as a text
@@ -178,6 +193,11 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(groups.filesHanded, 1, "the photo was not handed to the core")
         XCTAssertEqual(groups.texts.count, 0, "the caption went as a text the group refuses")
         XCTAssertEqual(groups.sentTexts, [], "the caption went as the caption of a file")
+        let shown = shownOverTheApp()
+        XCTAssertEqual(shown.count, 1, "not one alert of the photo the group refused")
+        let alert = try XCTUnwrap(shown.first as? UIAlertController, "no alert of the photo the group refused")
+        XCTAssertEqual(alert.title, String(localized: "error_failed_send_file"))
+        XCTAssertEqual(alert.message, String(localized: "group_send_observer_role"), "the alert does not say why")
     }
 
     /// A text shared to a group from another app is a text of ours with no file: it goes whole, in one hand-over of
@@ -202,6 +222,57 @@ final class GroupWholeSendTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// What stands over the window of the app, the last controller shown there.
+    private static func topOfTheApp() -> UIViewController? {
+        var top = UIApplication.shared.delegate?.window??.rootViewController
+        while let shown = top?.presentedViewController {
+            top = shown
+        }
+        return top
+    }
+
+    /// What the app brought over the window of the app since the test began, the first first, once the first is up
+    /// and the main loop ran half a second more: the alert of a file refused comes on the main queue after it.
+    private func shownOverTheApp() -> [UIViewController] {
+        func shown() -> [UIViewController] {
+            var controllers: [UIViewController] = []
+            var next = shownBefore?.presentedViewController
+            while let controller = next {
+                controllers.append(controller)
+                next = controller.presentedViewController
+            }
+            return controllers
+        }
+        runMainLoop(seconds: 10) { shown().first.map { !$0.isBeingPresented } ?? false }
+        runMainLoop(seconds: 0.5) { false }
+        return shown()
+    }
+
+    /// KHANDAQ (MSG-44 I-A2): what the test left over the window of the app is taken down once it is up, and waited for
+    /// until it is gone, so that the next test finds the window as this one did. The app puts an alert over the first
+    /// controller over its window: the alerts of the two photos refused stood one over the other, and no alert of a
+    /// test after them came up.
+    private func takeDownWhatTheTestLeftOverTheApp() {
+        guard let before = shownBefore, let left = before.presentedViewController else {
+            return
+        }
+        runMainLoop {
+            before.transitionCoordinator == nil && !left.isBeingPresented
+                && Self.topOfTheApp()?.isBeingPresented != true
+        }
+        before.dismiss(animated: false, completion: nil)
+        runMainLoop { before.presentedViewController == nil }
+        XCTAssertNil(before.presentedViewController, "what the test left over the window of the app stayed")
+    }
+
+    /// Runs the main run loop until `done` holds, for at most `seconds`: presentations take their animated time.
+    private func runMainLoop(seconds: TimeInterval = 5, until done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+    }
 
     /// A photo of 8 by 8 points, all grey.
     private static func photo() -> UIImage {

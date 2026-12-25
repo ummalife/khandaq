@@ -558,9 +558,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
       toxcore's own list, which its save keeps: a moderator made before the founder kept the file is one from its
       first start with it, before their next join. That list holds each moderator's signature key, and toxcore
       makes a member's key from it (`create_extended_keypair`): the founder makes each key the same way. Its own
-      key, a key that rule 48 links to an admin on the list, and an entry that gives no key are left out, and one
-      line of the log says how many keys it took and how many it left out. A file that is there, read or not, is
-      never filled from the list.
+      key and an entry that gives no key are left out, and one line of the log says how many keys it took and how
+      many it left out; a key that rule 48 links to an admin on the list is kept, as at a change of role. A file
+      that is there, read or not, is never filled from the list.
     - A file that is there and cannot be read is never written. While it cannot be read, a key that toxcore does
       not list counts as a moderator, and no moderator's entry about it is taken.
 55. **Four new commands** for its admins, in text as the others:

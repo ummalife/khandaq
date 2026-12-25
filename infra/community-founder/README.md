@@ -180,10 +180,10 @@ that reads it: the links made meanwhile are kept in memory only, and a line that
 ignored. A `moderators.txt` that is there and cannot be read is not written either, and until a
 start that reads it every key that is not online counts as a moderator for the entries of the
 moderators; a line that is not a key is ignored. A `moderators.txt` that is not there is written at
-the start from toxcore's own list of moderators in the savedata: the bot's own key, the key of an
-admin on the list and an entry that gives no key are left out, and the log says how many keys it
-took and how many it left out. Deleting it while the bot is stopped, one that cannot be read too,
-writes it again from that list at the next start.
+the start from toxcore's own list of moderators in the savedata: the bot's own key and an entry
+that gives no key are left out, the key of an admin on the list is kept, and the log says how many
+keys it took and how many it left out. Deleting it while the bot is stopped, one that cannot be
+read too, writes it again from that list at the next start.
 
 ## Running it
 

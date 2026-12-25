@@ -2705,11 +2705,10 @@ int main(int argc, char **argv)
     admins_load();
     code_load();
     muted_load();
-    /* The links first: a start without moderators.txt leaves the key of an admin on the list out of it. */
-    links_init(&g_links, &g_links_ops);
-    links_load(&g_links);
     keeper_init(&g_keeper, &g_keeper_ops);
     keeper_load(&g_keeper);
+    links_init(&g_links, &g_links_ops);
+    links_load(&g_links);
     prune_friends();
 
     strcat(address_hex, "\n");

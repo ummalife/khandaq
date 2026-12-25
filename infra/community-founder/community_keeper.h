@@ -426,8 +426,9 @@ static inline void keeper_write_moderators(Keeper *k)
 }
 
 /* Rule 54: a moderators.txt that is not there is written at once with the moderators of toxcore's own list, which
- * its save keeps, in its order. The founder's own key, a key that rule 48 links to an admin on the list, an entry
- * that gives no key and a key again are left out, and one line says how many were taken and left out. */
+ * its save keeps, in its order. The founder's own key, an entry that gives no key and a key again are left out, and
+ * one line says how many were taken and left out. A key that rule 48 links to an admin on the list is kept, as a
+ * change of role keeps it (keeper_keep_moderator). */
 static inline void keeper_seed_moderators(Keeper *k)
 {
     size_t skipped = 0;
@@ -436,10 +437,7 @@ static inline void keeper_seed_moderators(Keeper *k)
     const bool have_self = k->ops->self_key(k->ops->ctx, self);
     k->moderator_count = 0;
     for (size_t i = 0; i < n; i++) {
-        uint8_t admin[KEY_SIZE];
-        char name[MEMBER_NICK_MAX + 1];
-        if ((have_self && memcmp(k->moderators[i], self, KEY_SIZE) == 0) ||
-            k->ops->admin_of(k->ops->ctx, k->moderators[i], admin, name) || keeper_is_moderator(k, k->moderators[i])) {
+        if ((have_self && memcmp(k->moderators[i], self, KEY_SIZE) == 0) || keeper_is_moderator(k, k->moderators[i])) {
             skipped++;
         } else {
             memmove(k->moderators[k->moderator_count++], k->moderators[i], KEY_SIZE);

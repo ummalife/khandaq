@@ -18,6 +18,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include <sodium.h>
 
@@ -88,7 +89,40 @@ static inline size_t toxcore_moderators(const Tox *tox, uint32_t group_number, u
 static inline bool toxcore_holds_moderator(Toxcore_Moderators *m, const Tox *tox, uint32_t group_number,
                                            const uint8_t key[KEY_SIZE])
 {
-    return true;
+    const GC_Chat *chat = group_number <= INT32_MAX ? gc_get_group(tox->m->group_handler, (int)group_number) : NULL;
+    if (chat == NULL) {
+        return false;
+    }
+    const Moderation *list = &chat->moderation;
+    /* Entries past TOXCORE_MODERATORS_MAX, which toxcore does not make, hold no key. */
+    const uint16_t count = list->num_mods < TOXCORE_MODERATORS_MAX ? list->num_mods : TOXCORE_MODERATORS_MAX;
+    bool same = m->made && m->count == count;
+    for (uint16_t i = 0; same && i < count; i++) {
+        same = list->mod_list[i] != NULL && memcmp(m->from[i], list->mod_list[i], MOD_LIST_ENTRY_SIZE) == 0;
+    }
+    if (!same) {
+        m->key_count = 0;
+        for (uint16_t i = 0; i < count; i++) {
+            const uint8_t *entry = list->mod_list[i];
+            if (entry == NULL) {
+                memset(m->from[i], 0, MOD_LIST_ENTRY_SIZE);
+                continue;
+            }
+            memcpy(m->from[i], entry, MOD_LIST_ENTRY_SIZE);
+            if (key_of_signature_key(entry, m->keys[m->key_count])) {
+                m->key_count++;
+            }
+        }
+        m->count = count;
+        m->made = true;
+        m->makes++;
+    }
+    for (size_t i = 0; i < m->key_count; i++) {
+        if (memcmp(m->keys[i], key, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* The key and the role that toxcore gives a peer of the group now, but moderator only while toxcore's list of
@@ -105,6 +139,11 @@ static inline bool toxcore_peer(Toxcore_Moderators *m, const Tox *tox, uint32_t 
     if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
         return false;
     }
+    if (r == TOX_GROUP_ROLE_MODERATOR && !toxcore_holds_moderator(m, tox, group_number, key)) {
+        *role = (int)TOX_GROUP_ROLE_USER;
+        *unheld = true;
+        return true;
+    }
     *role = (int)r;
     return true;
 }
@@ -115,6 +154,32 @@ static inline bool toxcore_tell_due(Toxcore_Moderators *m, const uint8_t key[KEY
                                     unsigned *not_told)
 {
     *not_told = 0;
+    Toxcore_Told *told = NULL;
+    Toxcore_Told *oldest = NULL;
+    for (size_t i = 0; i < m->told_count && told == NULL; i++) {
+        if (memcmp(m->told[i].key, key, KEY_SIZE) == 0) {
+            told = &m->told[i];
+        } else if (oldest == NULL || m->told[i].at_ms < oldest->at_ms) {
+            oldest = &m->told[i];
+        }
+    }
+    if (told == NULL) {
+        if (m->told_count < TOXCORE_TOLD_KEYS) {
+            told = &m->told[m->told_count++];
+        } else if (now_ms - oldest->at_ms >= TOXCORE_TOLD_MS) {
+            told = oldest; /* a line about its key is due again by now */
+        } else {
+            m->not_told++;
+            return false;
+        }
+        memcpy(told->key, key, KEY_SIZE);
+    } else if (now_ms - told->at_ms < TOXCORE_TOLD_MS) {
+        m->not_told++;
+        return false;
+    }
+    told->at_ms = now_ms;
+    *not_told = m->not_told;
+    m->not_told = 0;
     return true;
 }
 

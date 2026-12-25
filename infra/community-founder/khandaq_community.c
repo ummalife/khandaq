@@ -828,6 +828,8 @@ static unsigned g_joins, g_exits, g_requests_dropped, g_drops_logged;
 static Keeper g_keeper;
 /* The admins' keys in the group (community_links.h); about 700 KB, so not on the stack. */
 static Links g_links;
+/* toxcore's list of moderators of the group made into keys, for the role of a peer (community_toxcore.h). */
+static Toxcore_Moderators g_moderators;
 
 enum {
     SETTING_PRIVACY = 1u << 0,
@@ -1478,17 +1480,26 @@ static bool founder_self_key(void *ctx, uint8_t key[KEY_SIZE])
     return tox_group_self_get_public_key(g_tox, g_group, key, &err) && err == TOX_ERR_GROUP_SELF_QUERY_OK;
 }
 
+/* The key and the role of a peer for the keeper and the links: toxcore's, but a moderator only while toxcore's list
+ * of moderators holds their key (rule 54), else a member, of which the log says at most once an hour a key. */
 static bool founder_peer(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role)
 {
-    Tox_Err_Group_Peer_Query err;
-    if (!tox_group_peer_get_public_key(g_tox, g_group, peer_id, key, &err)) {
+    bool unheld = false;
+    if (!toxcore_peer(&g_moderators, g_tox, g_group, peer_id, key, role, &unheld)) {
         return false;
     }
-    const Tox_Group_Role r = tox_group_peer_get_role(g_tox, g_group, peer_id, &err);
-    if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
-        return false;
+    unsigned not_told = 0;
+    if (unheld && toxcore_tell_due(&g_moderators, key, mono_ms(), &not_told)) {
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(key, tag);
+        char more[64] = "";
+        if (not_told > 0) {
+            snprintf(more, sizeof more, "; %u line(s) like this not written since the last", not_told);
+        }
+        log_line("%s taken for a member: toxcore gives them as a moderator, and its list of moderators does not hold "
+                 "their key%s",
+                 tag, more);
     }
-    *role = (int)r;
     return true;
 }
 

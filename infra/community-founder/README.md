@@ -31,7 +31,9 @@ It never writes a message in the group.
   so that a moderator's entry about another moderator who is not online, or about the key of an
   admin, is not taken, after a restart too (`community_keeper.h`, section 10.3 of the contract). A
   start without `moderators.txt` writes it at once from toxcore's own list of moderators, which the
-  savedata keeps, so that the moderators made before it are known before they next join.
+  savedata keeps, so that the moderators made before it are known before they next join. The bot
+  takes a peer for a moderator only when that list holds their key: a peer that toxcore gives as a
+  moderator otherwise is a member to it (`community_toxcore.h`, rule 54 of the contract).
 - **Admins are moderators in the group by themselves.** Over the connection of the 1:1 chat, the
   bot asks each paired admin's client whether a member's key in the group is theirs: a question of
   member proof (`docs/DESIGN-group-member-proof.md`) every 3 s, the newest join first. A yes links
@@ -135,8 +137,8 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `community_common.h` | helpers shared by the bot and its tools |
 | `probe.c` | joins as a new member would and checks the group; exit 0 only when every check passes |
 | `community_admin_test.c` | local end-to-end test of pairing and every command; also `--mesh`, a private local DHT |
-| `community_unit_test.c` | unit tests of the shared helpers, and of `community_toxcore.h` on Tox instances with no network; `build.sh` runs it |
-| `community_toxcore.h` | what the founder reads of toxcore that `tox.h` does not give: toxcore's own list of the moderators of its group, which the savedata keeps, for a start without `moderators.txt` (`docs/GROUP-MODERATION.md` rule 54); review it with the patches when the pod's toxcore changes |
+| `community_unit_test.c` | unit tests of the shared helpers, and of `community_toxcore.h` on Tox instances with no network and with the keeper on a mesh of its own on 127.0.0.1 (UDP ports 35100 to 35199, no LAN discovery); `build.sh` runs it |
+| `community_toxcore.h` | what the founder reads of toxcore that `tox.h` does not give: toxcore's own list of the moderators of its group, which the savedata keeps, for a start without `moderators.txt` and for the role of a peer, a moderator only while that list holds their key (`docs/GROUP-MODERATION.md` rule 54); review it with the patches when the pod's toxcore changes |
 | `community_moderation.h` | the rules of a group's moderation (`docs/GROUP-MODERATION.md`) that the founder keeps, and the question of member proof and its answers (`docs/DESIGN-group-member-proof.md`), with no Tox instance, clock or file |
 | `community_moderation_test.c` | every founder family of `tools/groups/group_moderation_vectors.json` and `tools/group-contacts/member_proof_vectors.json` against those rules; `build.sh` runs it |
 | `community_keeper.h` | the founder keeping the entries (`docs/GROUP-MODERATION.md` section 10.3): `moderation.txt` and `moderators.txt`, the packets of its group, the state at a join, the asks and answers, a banned peer at its join or at a change of role; all it asks of toxcore, the clocks and the data dir goes through `Keeper_Ops` |
@@ -267,6 +269,9 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
   `/mute` or `/unmute` made it meanwhile: the reply to such a command says whose key it is, and only
   taking that admin off `admins.txt` ends it.
 - Replies to an admin who went offline before the answer arrived are lost; send the command again.
+- A peer that toxcore gives as a moderator while its list of moderators does not hold their key
+  is a member to the bot: their entries are not taken, and `moderators.txt` does not keep their
+  key. The log says so by their tag, at most once an hour a key.
 - A write of `moderators.txt` that fails goes again at most once a minute, with the keys kept in
   memory meanwhile: the log says so at the first failure, then at most once an hour, and again when
   a write goes.

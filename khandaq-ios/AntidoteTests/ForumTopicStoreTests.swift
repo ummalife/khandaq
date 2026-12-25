@@ -579,11 +579,15 @@ final class ForumTopicWalkScreenTests: ForumTopicTestCase {
 /// row of the other group; the CPU of the main thread and of the process over the walk; the highest footprint; the
 /// versions of the file and its size before the walk, at most during it and after it, against the size of a compacted
 /// copy before and after; what the screen's table was asked to do as the walk went. The lines "GRP16 walk sample" bound
-/// the walk for a sampler of the process outside it.
+/// the walk for a sampler of the process outside it. It runs only when asked (TEST_RUNNER_KQ_WALK_COST=1), as
+/// ChatLogLayoutTimeTests does: its limits of time mean something only on a machine that runs nothing else meanwhile.
 final class ForumTopicWalkCostTests: ForumTopicTestCase {
     private typealias Bed = ForumTopicBed
 
     func testWhatTheWalkOfAGroupOf120000RowsCostsWithItsScreenOpen() throws {
+        guard ProcessInfo.processInfo.environment["KQ_WALK_COST"] == "1" else {
+            throw XCTSkip("measured only when asked")
+        }
         XCTAssertTrue(Thread.isMainThread)
         let rows = 120_000
         let bed = try makeBed("walk-120k", key: Data((0..<64).map { _ in UInt8.random(in: 0...255) }))

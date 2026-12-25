@@ -2,8 +2,8 @@
  * Unit test of the pure helpers in community_common.h: everything the founder decides without a
  * Tox instance -- pairing codes, key prefixes, command parsing, the /peers listing, limits, topics,
  * msgV3 framing and reply chunking. Then what the founder reads of toxcore past tox.h
- * (community_toxcore.h), on Tox instances of its own with no network. build.sh runs it after every
- * build.
+ * (community_toxcore.h), on Tox instances of its own with no network, and on a mesh of its own on
+ * 127.0.0.1 with the founder's keeper (community_keeper.h). build.sh runs it after every build.
  *
  * Exit status 0 only when every check passed.
  */
@@ -16,7 +16,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <time.h>
+
 #include "community_common.h"
+#include "community_keeper.h"
 #include "community_toxcore.h"
 #include "toxcore/crypto_core.h"
 
@@ -429,6 +432,544 @@ static void test_toxcore_moderators(void)
     tox_kill(back);
 }
 
+/* community_toxcore.h: toxcore's list of moderators made into keys for the role of a peer, made again only when
+ * the list changes, its count the same or not. */
+static void test_toxcore_held_moderators(void)
+{
+    Tox *tox = offline_tox(NULL, 0);
+    Tox_Err_Group_New gerr = TOX_ERR_GROUP_NEW_INIT;
+    const uint32_t group = tox ? tox_group_new(tox, TOX_GROUP_PRIVACY_STATE_PUBLIC, (const uint8_t *)"test", 4,
+                                               (const uint8_t *)"founder", 7, &gerr)
+                               : UINT32_MAX;
+    GC_Chat *chat = gerr == TOX_ERR_GROUP_NEW_OK ? gc_get_group(tox->m->group_handler, (int)group) : NULL;
+    check(chat != NULL, "toxcore: a group of its own, for the moderators it holds");
+    if (!chat) {
+        if (tox) {
+            tox_kill(tox);
+        }
+        return;
+    }
+    static Toxcore_Moderators held;
+    memset(&held, 0, sizeof held);
+    uint8_t pk[3][EXT_PUBLIC_KEY_SIZE];
+    uint8_t sk[EXT_SECRET_KEY_SIZE];
+    bool made = true;
+    for (int i = 0; i < 3; i++) {
+        made = made && create_extended_keypair(pk[i], sk);
+    }
+    sodium_memzero(sk, sizeof sk);
+    check(made && !toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[0])) && held.makes == 1,
+          "toxcore: a list of no moderators holds no key, made into keys once");
+    const bool added = mod_list_add_entry(&chat->moderation, get_sig_pk(pk[0])) &&
+                       mod_list_add_entry(&chat->moderation, get_sig_pk(pk[1]));
+    check(added && toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[0])) &&
+              toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[1])) &&
+              !toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[2])) && held.makes == 2,
+          "toxcore: two moderators put on the list are held by their keys, and a third key is not, made once more");
+    check(!toxcore_holds_moderator(&held, tox, group, get_sig_pk(pk[0])) && held.makes == 2,
+          "toxcore: the signature key of a moderator is not the key held for them");
+    const bool swapped = mod_list_remove_entry(&chat->moderation, get_sig_pk(pk[1])) &&
+                         mod_list_add_entry(&chat->moderation, get_sig_pk(pk[2]));
+    check(swapped && !toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[1])) &&
+              toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[2])) && held.makes == 3,
+          "toxcore: a moderator taken off and another put on, the count the same, makes the keys once more");
+    uint8_t zero[KEY_SIZE];
+    memset(zero, 0, sizeof zero);
+    check(mod_list_add_entry(&chat->moderation, zero) && !toxcore_holds_moderator(&held, tox, group, zero) &&
+              toxcore_holds_moderator(&held, tox, group, get_enc_key(pk[0])) && held.makes == 4,
+          "toxcore: an entry that gives no key holds none, and the others still are");
+    check(!toxcore_holds_moderator(&held, tox, group + 1, get_enc_key(pk[0])),
+          "toxcore: a group that toxcore does not hold holds no moderator");
+    tox_kill(tox);
+}
+
+/* community_toxcore.h: the lines about the peers that toxcore gives as moderators while its list does not hold their
+ * key, at most one an hour about a key and about at most TOXCORE_TOLD_KEYS keys, with how many were not due. */
+static void test_toxcore_told(void)
+{
+    static Toxcore_Moderators held;
+    memset(&held, 0, sizeof held);
+    uint8_t x[KEY_SIZE];
+    uint8_t y[KEY_SIZE];
+    uint8_t z[KEY_SIZE];
+    fill_key(x, 0x51, 0x01);
+    fill_key(y, 0x52, 0x02);
+    fill_key(z, 0x53, 0x03);
+    const uint64_t t0 = UINT64_C(5000000);
+    unsigned not_told = 99;
+    check(toxcore_tell_due(&held, x, t0, &not_told) && not_told == 0, "toxcore: the first line about a key is due");
+    check(!toxcore_tell_due(&held, x, t0 + 60000, &not_told), "toxcore: a line about the same key in the hour is not");
+    check(toxcore_tell_due(&held, y, t0 + 120000, &not_told) && not_told == 1,
+          "toxcore: a line about another key is due, and says that one was not");
+    check(toxcore_tell_due(&held, x, t0 + TOXCORE_TOLD_MS, &not_told) && not_told == 0,
+          "toxcore: a line about the first key is due an hour after the last about it");
+    bool all = true;
+    for (int i = 2; i < TOXCORE_TOLD_KEYS; i++) {
+        uint8_t k[KEY_SIZE];
+        fill_key(k, 0x60, (uint8_t)i);
+        all = all && toxcore_tell_due(&held, k, t0 + TOXCORE_TOLD_MS + 1000, &not_told);
+    }
+    check(all && !toxcore_tell_due(&held, z, t0 + TOXCORE_TOLD_MS + 2000, &not_told),
+          "toxcore: with lines about TOXCORE_TOLD_KEYS keys in the hour, a line about one more is not due");
+    check(toxcore_tell_due(&held, z, t0 + 120000 + TOXCORE_TOLD_MS, &not_told) && not_told == 1,
+          "toxcore: once the oldest of them is an hour old, it is, and says that one was not");
+}
+
+/* ---- community_toxcore.h with the keeper, on a mesh of its own on 127.0.0.1 (rule 54) ------------------------ */
+
+#define MESH_NODES     6
+#define MESH_PORT_FROM 35100
+#define MESH_PORT_TO   35199
+#define MESH_LINES     32
+
+typedef struct {
+    bool got;
+    uint32_t friend_number;
+    uint8_t data[4096];
+    size_t len;
+} Mesh_Invite;
+
+/* The founder A with the keeper, as khandaq_community.c runs it; B, whom it makes a moderator; D, a member; and C,
+ * who joins with B's signature key put in its own state of the group and a key of its own. */
+typedef struct {
+    Tox *all[MESH_NODES + 4];
+    size_t count;
+    Tox *a, *b, *c, *d;
+    uint32_t group_a, group_b, group_c, group_d;
+    uint32_t peer_b, peer_c, peer_d; /* on A */
+    Mesh_Invite invite_b, invite_c, invite_d;
+    unsigned packets_b, packets_c; /* the custom packets of B and C on A */
+    Keeper keeper;
+    bool keeper_on;
+    Toxcore_Moderators moderators;
+    char lines[MESH_LINES][KEEPER_LOG_LINE];
+    size_t line_count;
+} Mesh;
+
+static Mesh g_mesh;
+
+static uint64_t mesh_now_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
+}
+
+static Tox *mesh_tox(void)
+{
+    struct Tox_Options *opts = tox_options_new(NULL);
+    if (!opts) {
+        return NULL;
+    }
+    tox_options_set_ipv6_enabled(opts, false);
+    tox_options_set_udp_enabled(opts, true);
+    tox_options_set_local_discovery_enabled(opts, false);
+    tox_options_set_start_port(opts, MESH_PORT_FROM);
+    tox_options_set_end_port(opts, MESH_PORT_TO);
+    tox_options_set_tcp_port(opts, 0);
+    Tox *tox = tox_new(opts, NULL);
+    tox_options_free(opts);
+    return tox;
+}
+
+/* The keeper's calls on A, as khandaq_community.c makes them; the peer's role by toxcore_peer. */
+static int mesh_self_role(void *ctx)
+{
+    Tox_Err_Group_Self_Query err;
+    const Tox_Group_Role role = tox_group_self_get_role(g_mesh.a, g_mesh.group_a, &err);
+    return err == TOX_ERR_GROUP_SELF_QUERY_OK ? (int)role : MOD_ROLE_NONE;
+}
+
+static bool mesh_self_key(void *ctx, uint8_t key[KEY_SIZE])
+{
+    Tox_Err_Group_Self_Query err;
+    return tox_group_self_get_public_key(g_mesh.a, g_mesh.group_a, key, &err) && err == TOX_ERR_GROUP_SELF_QUERY_OK;
+}
+
+static bool mesh_peer(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role)
+{
+    bool unheld;
+    return toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, peer_id, key, role, &unheld);
+}
+
+static bool mesh_find(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role)
+{
+    Tox_Err_Group_Peer_Query err;
+    const uint32_t n = tox_group_peer_count(g_mesh.a, g_mesh.group_a, &err);
+    uint32_t ids[16];
+    if (err != TOX_ERR_GROUP_PEER_QUERY_OK || n == 0 || n > 16) {
+        return false;
+    }
+    tox_group_get_peerlist(g_mesh.a, g_mesh.group_a, ids, &err);
+    if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return false;
+    }
+    const uint32_t self_id = tox_group_self_get_peer_id(g_mesh.a, g_mesh.group_a, NULL);
+    for (uint32_t i = 0; i < n; i++) {
+        uint8_t k[KEY_SIZE];
+        int r;
+        if (ids[i] != self_id && mesh_peer(ctx, ids[i], k, &r) && memcmp(k, key, KEY_SIZE) == 0) {
+            *peer_id = ids[i];
+            *role = r;
+            return true;
+        }
+    }
+    return false;
+}
+
+static size_t mesh_saved_moderators(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap, size_t *left_out)
+{
+    return toxcore_moderators(g_mesh.a, g_mesh.group_a, keys, cap, left_out);
+}
+
+static bool mesh_send_private(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len)
+{
+    return tox_group_send_custom_private_packet(g_mesh.a, g_mesh.group_a, peer_id, true, data, len, NULL);
+}
+
+static bool mesh_send_group(void *ctx, const uint8_t *data, size_t len)
+{
+    return tox_group_send_custom_packet(g_mesh.a, g_mesh.group_a, true, data, len, NULL);
+}
+
+static bool mesh_connected(void *ctx)
+{
+    return tox_group_is_connected(g_mesh.a, g_mesh.group_a, NULL);
+}
+
+static bool mesh_admin_of(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE],
+                          char name[MEMBER_NICK_MAX + 1])
+{
+    return false;
+}
+
+static Keeper_Kick mesh_kick(void *ctx, uint32_t peer_id)
+{
+    Tox_Err_Group_Mod_Kick_Peer err;
+    if (!tox_group_mod_kick_peer(g_mesh.a, g_mesh.group_a, peer_id, &err)) {
+        return err == TOX_ERR_GROUP_MOD_KICK_PEER_FAIL_SEND ? KEEPER_KICK_NOT_SENT : KEEPER_KICK_REFUSED;
+    }
+    return KEEPER_KICK_DONE;
+}
+
+static void mesh_keep_muted(void *ctx, const uint8_t key[KEY_SIZE])
+{
+}
+
+static uint64_t mesh_unix_now(void *ctx)
+{
+    return (uint64_t)time(NULL);
+}
+
+static uint64_t mesh_mono_ms(void *ctx)
+{
+    return mesh_now_ms();
+}
+
+static uint32_t mesh_random(void *ctx, uint32_t bound)
+{
+    return randombytes_uniform(bound);
+}
+
+static int mesh_read(void *ctx, const char *file, uint8_t **data, size_t *len)
+{
+    *data = NULL;
+    *len = 0;
+    return KEEPER_READ_MISSING;
+}
+
+static bool mesh_write(void *ctx, const char *file, const uint8_t *data, size_t len, int *error)
+{
+    return true;
+}
+
+static void mesh_log(void *ctx, const char *line)
+{
+    snprintf(g_mesh.lines[g_mesh.line_count % MESH_LINES], KEEPER_LOG_LINE, "%s", line);
+    g_mesh.line_count++;
+}
+
+static const Keeper_Ops g_mesh_ops = {
+    .self_role = mesh_self_role,
+    .self_key = mesh_self_key,
+    .peer = mesh_peer,
+    .find = mesh_find,
+    .saved_moderators = mesh_saved_moderators,
+    .send_private = mesh_send_private,
+    .send_group = mesh_send_group,
+    .connected = mesh_connected,
+    .admin_of = mesh_admin_of,
+    .kick = mesh_kick,
+    .keep_muted = mesh_keep_muted,
+    .unix_now = mesh_unix_now,
+    .mono_ms = mesh_mono_ms,
+    .random = mesh_random,
+    .read = mesh_read,
+    .write = mesh_write,
+    .log = mesh_log,
+};
+
+static void mesh_on_packet(Tox *tox, uint32_t group_number, uint32_t peer_id, const uint8_t *data, size_t length,
+                           void *user_data)
+{
+    if (tox != g_mesh.a || group_number != g_mesh.group_a || !g_mesh.keeper_on) {
+        return;
+    }
+    g_mesh.packets_b += peer_id == g_mesh.peer_b;
+    g_mesh.packets_c += peer_id == g_mesh.peer_c;
+    keeper_packet(&g_mesh.keeper, peer_id, data, length);
+}
+
+static void mesh_on_join(Tox *tox, uint32_t group_number, uint32_t peer_id, void *user_data)
+{
+    if (tox == g_mesh.a && group_number == g_mesh.group_a && g_mesh.keeper_on) {
+        keeper_peer_joined(&g_mesh.keeper, peer_id);
+    }
+}
+
+static void mesh_on_invite(Tox *tox, uint32_t friend_number, const uint8_t *data, size_t length,
+                           const uint8_t *group_name, size_t group_name_length, void *user_data)
+{
+    Mesh_Invite *invite = tox == g_mesh.b ? &g_mesh.invite_b : tox == g_mesh.c ? &g_mesh.invite_c : &g_mesh.invite_d;
+    if (length <= sizeof invite->data) {
+        memcpy(invite->data, data, length);
+        invite->len = length;
+        invite->friend_number = friend_number;
+        invite->got = true;
+    }
+}
+
+/* Every instance iterated, and the keeper's clock, for ms. */
+static void mesh_run_ms(unsigned ms)
+{
+    const uint64_t until = mesh_now_ms() + ms;
+    while (mesh_now_ms() < until) {
+        for (size_t i = 0; i < g_mesh.count; i++) {
+            tox_iterate(g_mesh.all[i], NULL);
+        }
+        if (g_mesh.keeper_on) {
+            keeper_tick(&g_mesh.keeper);
+        }
+        const struct timespec pause = {0, 5 * 1000 * 1000};
+        nanosleep(&pause, NULL);
+    }
+}
+
+static bool mesh_friends_online(void)
+{
+    for (uint32_t i = 0; i < 3; i++) {
+        if (tox_friend_get_connection_status(g_mesh.a, i, NULL) == TOX_CONNECTION_NONE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The peer id on A of the peer whose own key in the group this is, or UINT32_MAX. */
+static uint32_t mesh_peer_of(const uint8_t key[KEY_SIZE])
+{
+    uint32_t peer_id;
+    int role;
+    return mesh_find(NULL, key, &peer_id, &role) ? peer_id : UINT32_MAX;
+}
+
+/* t accepts A's invite, sent to A's contact friend_number; then A lists them, or UINT32_MAX. Before they go,
+ * change runs on t's new state of the group. */
+static uint32_t mesh_join(Tox *t, uint32_t friend_number, Mesh_Invite *invite, const char *nick, uint32_t *group,
+                          void (*change)(void))
+{
+    tox_group_invite_friend(g_mesh.a, g_mesh.group_a, friend_number, NULL);
+    for (int i = 0; i < 600 && !invite->got; i++) {
+        mesh_run_ms(100);
+    }
+    if (!invite->got) {
+        return UINT32_MAX;
+    }
+    Tox_Err_Group_Invite_Accept err;
+    *group = tox_group_invite_accept(t, invite->friend_number, invite->data, invite->len, (const uint8_t *)nick,
+                                     strlen(nick), NULL, 0, &err);
+    if (err != TOX_ERR_GROUP_INVITE_ACCEPT_OK) {
+        return UINT32_MAX;
+    }
+    if (change) {
+        change();
+    }
+    uint8_t key[KEY_SIZE];
+    tox_group_self_get_public_key(t, *group, key, NULL);
+    uint32_t peer_id = UINT32_MAX;
+    for (int i = 0; i < 1200 && peer_id == UINT32_MAX; i++) {
+        mesh_run_ms(100);
+        peer_id = mesh_peer_of(key);
+    }
+    return peer_id;
+}
+
+/* C shows B's signature key, with the key of its own: in its own key of the group and in its own peer. */
+static void mesh_show_signature_key_of_b(void)
+{
+    const GC_Chat *of_b = gc_get_group(g_mesh.b->m->group_handler, (int)g_mesh.group_b);
+    GC_Chat *of_c = gc_get_group(g_mesh.c->m->group_handler, (int)g_mesh.group_c);
+    if (of_b && of_c) {
+        memcpy(of_c->self_public_key + ENC_PUBLIC_KEY_SIZE, of_b->self_public_key + ENC_PUBLIC_KEY_SIZE,
+               SIG_PUBLIC_KEY_SIZE);
+        memcpy(of_c->group[0].gconn.addr.public_key + ENC_PUBLIC_KEY_SIZE,
+               of_b->self_public_key + ENC_PUBLIC_KEY_SIZE, SIG_PUBLIC_KEY_SIZE);
+    }
+}
+
+/* A ban of key, sent by t to the group as a manager's device sends it (rule 22). */
+static bool mesh_send_ban(Tox *t, uint32_t group, const uint8_t key[KEY_SIZE])
+{
+    Mod_Entry ban;
+    mod_entry_make(&ban, MOD_BAN, key, (uint64_t)time(NULL), MOD_ANCHOR_NONE, NULL);
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    const size_t n = mod_entries_packet(packet, MOD_FLAG_CHANGE, &ban, 1);
+    return tox_group_send_custom_packet(t, group, true, packet, n, NULL);
+}
+
+static void mesh_end(unsigned failed_before)
+{
+    if (g_fail > failed_before) {
+        const size_t from = g_mesh.line_count > MESH_LINES ? g_mesh.line_count - MESH_LINES : 0;
+        for (size_t i = from; i < g_mesh.line_count; i++) {
+            fprintf(stderr, "      keeper: %s\n", g_mesh.lines[i % MESH_LINES]);
+        }
+    }
+    for (size_t i = 0; i < g_mesh.count; i++) {
+        tox_kill(g_mesh.all[i]);
+    }
+    g_mesh.count = 0;
+}
+
+/* The founder A takes C, whom toxcore gives as a moderator by B's signature key, for a member: C's ban of D is not
+ * taken, C's key is not kept as a moderator's, and B is a moderator still, whose ban of D is taken (rule 54). */
+static void test_toxcore_moderator_on_a_mesh(void)
+{
+    const unsigned failed_before = g_fail;
+    memset(&g_mesh, 0, sizeof g_mesh);
+    g_mesh.peer_b = g_mesh.peer_c = g_mesh.peer_d = UINT32_MAX;
+    bool made = true;
+    for (size_t i = 0; i < MESH_NODES + 4; i++) {
+        Tox *tox = mesh_tox();
+        made = made && tox != NULL;
+        if (tox) {
+            g_mesh.all[g_mesh.count++] = tox;
+        }
+    }
+    check(made, "mesh: ten Tox instances on 127.0.0.1");
+    if (!made) {
+        mesh_end(failed_before);
+        return;
+    }
+    g_mesh.a = g_mesh.all[MESH_NODES];
+    g_mesh.b = g_mesh.all[MESH_NODES + 1];
+    g_mesh.c = g_mesh.all[MESH_NODES + 2];
+    g_mesh.d = g_mesh.all[MESH_NODES + 3];
+    for (size_t i = 0; i < g_mesh.count; i++) {
+        for (size_t j = 0; j < MESH_NODES; j++) {
+            if (i != j) {
+                uint8_t dht_id[TOX_PUBLIC_KEY_SIZE];
+                tox_self_get_dht_id(g_mesh.all[j], dht_id);
+                tox_bootstrap(g_mesh.all[i], "127.0.0.1", tox_self_get_udp_port(g_mesh.all[j], NULL), dht_id, NULL);
+            }
+        }
+    }
+    uint8_t key_a[TOX_PUBLIC_KEY_SIZE];
+    tox_self_get_public_key(g_mesh.a, key_a);
+    Tox *const contacts[3] = {g_mesh.b, g_mesh.c, g_mesh.d};
+    for (int i = 0; i < 3; i++) {
+        uint8_t key[TOX_PUBLIC_KEY_SIZE];
+        tox_self_get_public_key(contacts[i], key);
+        tox_friend_add_norequest(g_mesh.a, key, NULL);
+        tox_friend_add_norequest(contacts[i], key_a, NULL);
+        tox_callback_group_invite(contacts[i], mesh_on_invite);
+    }
+    for (int i = 0; i < 1200 && !mesh_friends_online(); i++) {
+        mesh_run_ms(100);
+    }
+    check(mesh_friends_online(), "mesh: the founder and its three contacts are online");
+    Tox_Err_Group_New gerr = TOX_ERR_GROUP_NEW_INIT;
+    if (mesh_friends_online()) {
+        g_mesh.group_a = tox_group_new(g_mesh.a, TOX_GROUP_PRIVACY_STATE_PUBLIC, (const uint8_t *)"mesh", 4,
+                                       (const uint8_t *)"founder", 7, &gerr);
+    }
+    if (gerr != TOX_ERR_GROUP_NEW_OK) {
+        mesh_end(failed_before);
+        return;
+    }
+    tox_callback_group_custom_packet(g_mesh.a, mesh_on_packet);
+    tox_callback_group_custom_private_packet(g_mesh.a, mesh_on_packet);
+    tox_callback_group_peer_join(g_mesh.a, mesh_on_join);
+    keeper_init(&g_mesh.keeper, &g_mesh_ops);
+    keeper_load(&g_mesh.keeper);
+    g_mesh.keeper_on = true;
+    mesh_run_ms(500);
+
+    g_mesh.peer_b = mesh_join(g_mesh.b, 0, &g_mesh.invite_b, "moderator", &g_mesh.group_b, NULL);
+    Tox_Err_Group_Mod_Set_Role serr = TOX_ERR_GROUP_MOD_SET_ROLE_GROUP_NOT_FOUND;
+    if (g_mesh.peer_b != UINT32_MAX) {
+        mesh_run_ms(2000);
+        tox_group_mod_set_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_b, TOX_GROUP_ROLE_MODERATOR, &serr);
+        keeper_role_changed(&g_mesh.keeper, g_mesh.peer_b, MOD_ROLE_MODERATOR); /* as the founder's set_role */
+        mesh_run_ms(2000);
+        g_mesh.peer_d = mesh_join(g_mesh.d, 2, &g_mesh.invite_d, "member", &g_mesh.group_d, NULL);
+    }
+    if (g_mesh.peer_d != UINT32_MAX) {
+        mesh_run_ms(2000);
+        g_mesh.peer_c = mesh_join(g_mesh.c, 1, &g_mesh.invite_c, "member", &g_mesh.group_c,
+                                  mesh_show_signature_key_of_b);
+    }
+    check(serr == TOX_ERR_GROUP_MOD_SET_ROLE_OK && g_mesh.peer_c != UINT32_MAX,
+          "mesh: B, D and C joined the founder's group, and B was made a moderator");
+    if (g_mesh.peer_c == UINT32_MAX) {
+        mesh_end(failed_before);
+        return;
+    }
+    mesh_run_ms(3000);
+    uint8_t key_b[KEY_SIZE];
+    uint8_t key_c[KEY_SIZE];
+    uint8_t key_d[KEY_SIZE];
+    tox_group_self_get_public_key(g_mesh.b, g_mesh.group_b, key_b, NULL);
+    tox_group_self_get_public_key(g_mesh.c, g_mesh.group_c, key_c, NULL);
+    tox_group_self_get_public_key(g_mesh.d, g_mesh.group_d, key_d, NULL);
+    check(tox_group_peer_get_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_b, NULL) == TOX_GROUP_ROLE_MODERATOR &&
+              tox_group_peer_get_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_c, NULL) == TOX_GROUP_ROLE_MODERATOR &&
+              memcmp(key_b, key_c, KEY_SIZE) != 0,
+          "mesh: toxcore on the founder gives B as a moderator, and C, with B's signature key and a key of its own");
+
+    uint8_t key[KEY_SIZE];
+    int role = MOD_ROLE_NONE;
+    bool unheld = true;
+    check(toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, g_mesh.peer_b, key, &role, &unheld) &&
+              role == MOD_ROLE_MODERATOR && !unheld,
+          "toxcore: the founder takes B for a moderator");
+    check(toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, g_mesh.peer_c, key, &role, &unheld) &&
+              role == MOD_ROLE_USER && unheld,
+          "toxcore: the founder takes C for a member, whom toxcore gives as a moderator");
+
+    const bool sent_c = mesh_send_ban(g_mesh.c, g_mesh.group_c, key_d);
+    for (int i = 0; i < 200 && g_mesh.packets_c == 0; i++) {
+        mesh_run_ms(100);
+    }
+    mesh_run_ms(1000);
+    check(sent_c && g_mesh.packets_c > 0, "mesh: the founder got C's packet with a ban of D");
+    check(!mod_store_banned(&g_mesh.keeper.store, key_d), "mesh: the founder took no ban of D from C");
+    check(!keeper_is_moderator(&g_mesh.keeper, key_c), "mesh: the founder keeps no key of C as a moderator's");
+    check(tox_group_peer_get_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_b, NULL) == TOX_GROUP_ROLE_MODERATOR &&
+              toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, g_mesh.peer_b, key, &role, &unheld) &&
+              role == MOD_ROLE_MODERATOR && keeper_is_moderator(&g_mesh.keeper, key_b),
+          "mesh: B is a moderator still, to toxcore and to the founder, and kept as one");
+
+    const bool sent_b = mesh_send_ban(g_mesh.b, g_mesh.group_b, key_d);
+    for (int i = 0; i < 200 && g_mesh.packets_b == 0; i++) {
+        mesh_run_ms(100);
+    }
+    mesh_run_ms(1000);
+    check(sent_b && g_mesh.packets_b > 0 && mod_store_banned(&g_mesh.keeper.store, key_d),
+          "mesh: the founder took B's ban of D");
+    mesh_end(failed_before);
+}
+
 int main(void)
 {
     test_hex();
@@ -442,6 +983,9 @@ int main(void)
     test_commands();
     test_toxcore_keys();
     test_toxcore_moderators();
+    test_toxcore_held_moderators();
+    test_toxcore_told();
+    test_toxcore_moderator_on_a_mesh();
     printf("community-unit-test: %u passed, %u failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

@@ -308,6 +308,10 @@ ms and the part `k` of that message, from 0, at `t + 16m + k`, 16 being the most
 least 16 ms for each message after the `t` of the text of ours to the group before it. So no row of another text
 stands among them, also when a message changed in place as it waits (7.6, rule 2) goes in more parts than before,
 and a queue that takes the oldest first sends them in their order.
+The row of a file of ours to the group is dated by the same rule, as a text of one message, at its `t`, and its
+`created` (docs/LARGE-FILES.md section 12) is the whole seconds of that `t`; the rows of a caption with it, `j`
+from 0, are at `t + 1 + j`, and the `t` of the next text or file of ours is also at least 1 ms after the last of
+them. So no file of ours stands among the messages of a text, nor a text of ours between a file and its caption.
 
 ### 7.2 The parts
 
@@ -559,3 +563,6 @@ Version 2:
     whole together; a text sent meanwhile waits for the next pass of the queue.
 19. **A message has 16 ms of the author's log** (7.1), the most parts a map names, so a message changed in place as
     it waits never dates a part past the next text.
+20. **A file of ours has the 16 ms of a message** (7.1), its caption the rows after it, so a file sent right after a
+    text of several messages stands after it in its author's log, and a text sent right after a file stands after its
+    caption.

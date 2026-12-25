@@ -16,6 +16,12 @@ FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageI
 @interface OCTSubmanagerChatsImpl : NSObject <OCTSubmanagerChats, OCTSubmanagerProtocol>
 
 /**
+ * KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the clock our texts to a person are dated by, in seconds since 1970:
+ * the device's; a test sets one of its own, and nil gives the device's back. Any thread.
+ */
+@property (class, nonatomic, copy, null_resettable) NSTimeInterval (^now)(void);
+
+/**
  * KHANDAQ (0.2.64), docs/PUSH_PREVIEWS.md: the fields every push preview starts from: the kind, our own
  * name and our clock.
  */

@@ -804,6 +804,39 @@ static BOOL OCTIsAlbumTag(NSString *idHex);
     }
 }
 
+/// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): what the clock of +now is read and set under.
+static NSObject *OCTOrderLock(void)
+{
+    static NSObject *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lock = [NSObject new];
+    });
+    return lock;
+}
+
+/// The clock a test set (+setNow:); nil for the device's.
+static NSTimeInterval (^OCTOrderClock)(void) = nil;
+
++ (NSTimeInterval (^)(void))now
+{
+    @synchronized(OCTOrderLock()) {
+        if (OCTOrderClock) {
+            return OCTOrderClock;
+        }
+    }
+    return ^NSTimeInterval {
+        return [[NSDate date] timeIntervalSince1970];
+    };
+}
+
++ (void)setNow:(NSTimeInterval (^)(void))now
+{
+    @synchronized(OCTOrderLock()) {
+        OCTOrderClock = [now copy];
+    }
+}
+
 - (void)dealloc
 {
     [self.dataSource.managerGetNotificationCenter removeObserver:self];
@@ -1962,7 +1995,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     [self sendMessageToChat:chat
                        text:text
                        type:type
-           sentDateInterval:[[NSDate date] timeIntervalSince1970]
+           sentDateInterval:OCTSubmanagerChatsImpl.now()
                  wakeFriend:YES
                msgv3HashHex:nil
                successBlock:userSuccessBlock
@@ -1983,7 +2016,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     [self sendMessageToChat:chat
                        text:text
                        type:OCTToxMessageTypeNormal
-           sentDateInterval:[[NSDate date] timeIntervalSince1970]
+           sentDateInterval:OCTSubmanagerChatsImpl.now()
                  wakeFriend:NO
                msgv3HashHex:(messageIdHex.length == TOX_MSGV3_MSGID_LENGTH * 2 ? messageIdHex.uppercaseString : nil)
                successBlock:userSuccessBlock
@@ -2071,7 +2104,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         successBlock:(void (^)(OCTMessageAbstract *message, NSInteger index))successBlock
         failureBlock:(void (^)(NSError *error, NSInteger index))failureBlock
 {
-    NSTimeInterval firstSentDateInterval = [[NSDate date] timeIntervalSince1970];
+    NSTimeInterval firstSentDateInterval = OCTSubmanagerChatsImpl.now();
 
     [messages enumerateObjectsUsingBlock:^(OCTTextMessagePlan *message, NSUInteger n, BOOL *stop) {
         const NSInteger index = message.index;

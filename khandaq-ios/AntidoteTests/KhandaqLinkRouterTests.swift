@@ -447,6 +447,48 @@ final class KhandaqLinkRouterTests: XCTestCase {
         XCTAssertEqual(reader.log, [])
     }
 
+    /// KHANDAQ (APP-13 i16, docs/SPOKEN.md section 4; Android's LinkCardActivity.renderCard, APP-13 a2): Show the whole
+    /// ID with VoiceOver's focus on it. The ID shows under the button, which takes the name Hide the ID under the
+    /// focus, which VoiceOver does not read: it is said again where the focus stands, by a layout change that names
+    /// the button, as Android's card drawn anew gives TalkBack's focus to Hide the ID. Hide the ID does the same back,
+    /// and nothing else is said: the ID is read where it shows. Both changed in silence.
+    func testShowTheIdSaysHideTheIdWhereTheFocusStoodAndBack() throws {
+        let reader = listenToTheCard()
+        let card = makeCard(relation: .friend, delegate: TapRecorder(friends: CountingFriends()))
+        let toggle = try XCTUnwrap(card.view.firstLinkSubview("link.card.showId") as? UIControl)
+        let id = try XCTUnwrap(card.view.firstLinkSubview("link.card.id"))
+        XCTAssertTrue(id.isHidden)
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "link_card_show_id"))
+        reader.focused = toggle
+        toggle.sendActions(for: .touchUpInside)
+        XCTAssertFalse(id.isHidden, "the ID did not show")
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "link_card_hide_id"))
+        XCTAssertEqual(reader.log, ["focus link.card.showId"])
+        toggle.sendActions(for: .touchUpInside)
+        XCTAssertTrue(id.isHidden, "the ID did not hide")
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "link_card_show_id"))
+        XCTAssertEqual(reader.log, ["focus link.card.showId", "focus link.card.showId"])
+    }
+
+    /// The same with VoiceOver's focus elsewhere, or nowhere, as a finger, Switch Control or a keyboard presses the
+    /// button: the focus stays where it stood and nothing is said; the ID still shows and hides, the name with it.
+    func testShowTheIdWithTheFocusElsewhereMovesNoFocus() throws {
+        let reader = listenToTheCard()
+        let card = makeCard(relation: .friend, delegate: TapRecorder(friends: CountingFriends()))
+        let toggle = try XCTUnwrap(card.view.firstLinkSubview("link.card.showId") as? UIControl)
+        let id = try XCTUnwrap(card.view.firstLinkSubview("link.card.id"))
+        let name = try XCTUnwrap(card.view.firstLinkSubview("link.card.name"))
+        reader.focused = name
+        toggle.sendActions(for: .touchUpInside)
+        XCTAssertFalse(id.isHidden, "the ID did not show")
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "link_card_hide_id"))
+        reader.focused = nil
+        toggle.sendActions(for: .touchUpInside)
+        XCTAssertTrue(id.isHidden, "the ID did not hide")
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "link_card_show_id"))
+        XCTAssertEqual(reader.log, [])
+    }
+
     // MARK: - The entry points (§7, §13)
 
     func testTheRouterTakesOurSchemesAndHttpsOnly() throws {

@@ -251,9 +251,17 @@ final class AirLinkCardController: AirScrollController {
         }
     }
 
+    /// KHANDAQ (APP-13 i16, docs/SPOKEN.md section 4, the third way; Android's LinkCardActivity.renderCard, APP-13 a2):
+    /// Show the whole ID shows it under the button, which takes the name Hide the ID, and back. VoiceOver says an
+    /// element's name as its focus comes to it, not as it changes under it: a focus on the button hears its new name by
+    /// a layout change that names the button, as Android's card drawn anew gives TalkBack's focus to Hide the ID in the
+    /// place of Show the whole ID. A focus elsewhere stays and hears nothing; the ID is read where it shows.
     @objc private func idTapped() {
         idLabel.isHidden = !idLabel.isHidden
         idButton.setTitle(String(localized: idLabel.isHidden ? "link_card_show_id" : "link_card_hide_id"))
+        if AirLinkCardController.isFocused(idButton) {
+            AirLinkCardController.post(UIAccessibilityLayoutChangedNotification, idButton)
+        }
     }
 
     @objc private func closeTapped() {

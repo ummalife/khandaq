@@ -684,25 +684,36 @@ def v1_cases() -> dict:
     data = ref.v1_seal(V1_PASSWORD, salt, iv, T0, 10_9000, "0123abcdEF_keyString_with_=symbols/and+stuff",
                        ME["bytes"], db, vfs)
     got = ref.v1_open(data, V1_PASSWORD, 10_9000)
-    assert got["ok"], got
+    assert got["ok"] and got["store"] == "kept", got
     cases = []
 
-    def case(name, blob, password, client, running, code):
+    def case(name, blob, password, client, running, code, store=None):
         result = ref.read_any(blob, password, client, running)
         assert (result["ok"] and code is None) or (not result["ok"] and result["code"] == code), (name, result)
-        cases.append({"case": name, "file": "the file" if blob is data else blob.hex(), "password": password,
-                      "client": client, "runningVersionCode": running, "code": code})
+        one = {"case": name, "file": "the file" if blob is data else blob.hex(), "password": password,
+               "client": client, "runningVersionCode": running, "code": code}
+        # Since 26.12.2026 (section 2.6): what comes of the media store when Android restores the file.
+        if code is None:
+            assert result["store"] == store, (name, result["store"])
+            one["store"] = store
+        cases.append(one)
 
-    case("Android restores it", data, V1_PASSWORD, "android", 10_9000, None)
+    case("Android restores it", data, V1_PASSWORD, "android", 10_9000, None, "kept")
     case("iOS does not read it", data, V1_PASSWORD, "ios", 0, "android_v1")
     case("the desktop does not read it", data, V1_PASSWORD, "desktop", 0, "android_v1")
     case("the password in NFC is another password in version 1", data,
          "Gülnar 2026", "android", 10_9000, "wrong_password")
     case("made by a newer Android", data, V1_PASSWORD, "android", 10_8999, "newer")
+    newer = ref.v1_seal(V1_PASSWORD, salt, iv, T0, 10_9000, "0123abcdEF_keyString_with_=symbols/and+stuff",
+                        ME["bytes"], db, vfs, version=2)
+    case("a manifest of another version", newer, V1_PASSWORD, "android", 10_9000, "newer")
     bad = bytearray(data)
     bad[-len(vfs) - 9 - 10] ^= 1
     case("a byte of the database changed", bytes(bad), V1_PASSWORD, "android", 10_9000, "damaged")
-    case("the media store cut short", data[:-1], V1_PASSWORD, "android", 10_9000, "damaged")
+    case("the media store cut short", data[:-1], V1_PASSWORD, "android", 10_9000, None, "empty")
+    changed = bytearray(data)
+    changed[-10] ^= 1
+    case("a byte of the media store changed", bytes(changed), V1_PASSWORD, "android", 10_9000, None, "empty")
     return {"file": data.hex(), "password": V1_PASSWORD, "passwordUtf8": V1_PASSWORD.encode("utf-8").hex(),
             "iterations": ref.V1_ITERS_WRITE, "salt": salt.hex(), "iv": iv.hex(),
             "key": ref.v1_key(V1_PASSWORD, salt, ref.V1_ITERS_WRITE).hex(),

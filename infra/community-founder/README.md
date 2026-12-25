@@ -49,9 +49,11 @@ It never writes a message in the group.
 - **Admins ban, unban and purge by command.** `/ban`, `/unban` and `/purge` make an entry of the
   bot's own, held and written to `moderation.txt` at once and sent to the whole group, so that the
   members' apps act on it; `/ban` then removes the member while they are online, a moderator too,
-  and the bot removes the key at each join after (rule 55 of the contract). Nothing is made while
-  the group is not connected, nor about the bot's own key; `/ban` and `/purge` of the key of an
-  admin on `admins.txt` are refused, as the link would make it a moderator again.
+  and the bot removes the key at each join after (rule 55 of the contract). A muted member stays
+  muted after `/unban`, as after `/kick`: the bot keeps their key in `muted.txt` before it removes
+  them. Nothing is made while the group is not connected, nor about the bot's own key; `/ban` and
+  `/purge` of the key of an admin on `admins.txt` are refused, as the link would make it a moderator
+  again.
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in

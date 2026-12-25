@@ -14,6 +14,8 @@
 // KHANDAQ (NET-02): the bytes Tox_Options points at for proxy_host, NUL-terminated, kept as long as these options live.
 @property (nonatomic, strong) NSData *proxyHostBytes;
 
+@property (nonatomic, strong) id<OCTToxDeviceClock> deviceClock;
+
 @end
 
 @implementation OCTToxOptions
@@ -211,6 +213,7 @@
     options.endPort = self.endPort;
     options.tcpPort = self.tcpPort;
     options.holePunchingEnabled = self.holePunchingEnabled;
+    options.deviceClock = self.deviceClock;
 
     return options;
 }

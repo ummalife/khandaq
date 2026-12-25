@@ -472,17 +472,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   /// KHANDAQ (RU wave 1): how a wake found our node, no address: its status, which chose the wake's path, the relays
-  /// toxcore lists for our own connections, and how tox_iterate ran. After a long sleep toxcore can still say online,
-  /// as its timeouts run on a clock that stops while the device sleeps: the wake then takes the online path, where 3
-  /// relays listed let no pass add one (docs/NETWORK.md rule 10). The loop runs again as the app thaws, before the
-  /// wake gets to look, so the pause it came out of tells the sleep, and how much of it toxcore's clock counted.
+  /// toxcore lists for our own connections, and how tox_iterate ran. After a long sleep toxcore can still say online:
+  /// its clock counts the sleep (docs/NETWORK.md rule 65), but a relay that died meanwhile goes only once its next ping
+  /// is unanswered. The wake then takes the online path, where 3 relays listed let no pass add one (rule 10). The loop
+  /// runs again as the app thaws, before the wake gets to look, so the pause it came out of tells the sleep, and how
+  /// much of it the device was awake.
   static func wakeDetail(status: OCTToxConnectionStatus, relays: Int, iterate: OCTToxIterateTimes) -> String {
     let duration = NetworkDiagnosticsReport.duration
     let sinceIterate = iterate.sinceLast < 0 ? "never" : duration(iterate.sinceLast)
     var detail = "status=\(NetworkDiagnosticsReport.connectionName(status)) relays=\(relays) since_iterate=\(sinceIterate)"
     if iterate.lastPause > 0 {
       detail += " last_pause=\(duration(iterate.lastPause))"
-        + " last_pause_toxcore=\(duration(iterate.lastPauseOnToxcoreClock))"
+        + " last_pause_awake=\(duration(iterate.lastPauseAwake))"
         + " last_pause_ago=\(duration(iterate.sinceLastPause))"
     } else {
       detail += " last_pause=none"
@@ -690,6 +691,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): every return to the screen, the first of a run
+        // too, with toxcore's status of our node as it comes.
+        let manager = ActiveSessionCoordinator.sharedToxManagerForReconnect()
+        ReturnMeter.shared.cameToFront(status: manager?.user.connectionStatus ?? OCTToxConnectionStatus.none)
         // KHANDAQ (task 15): the update check, after the launch's own work (docs/UPDATES.md section 6). When one is due
         // it is scheduled 60 to 180 s on the first time in a run, 3 to 10 s on after a return from the background.
         DispatchQueue.main.async {
@@ -706,6 +711,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         hasEnteredBackground = true
+        ReturnMeter.shared.wentToBackground()
         // KHANDAQ (10.12.2026, SYS-06): the next return is a new visit of the window of a new version.
         UpdateFlow.shared.background()
         AppDelegate.shared.applicationDidEnterBackground(UIApplication.shared)

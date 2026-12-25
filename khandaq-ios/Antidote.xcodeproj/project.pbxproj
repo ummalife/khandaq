@@ -233,6 +233,7 @@
 		KQPOWER0000000000000000E /* DeliveryWatchdogMsgV3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER0000000000000000D /* DeliveryWatchdogMsgV3Tests.swift */; };
 		KQPOWER00000000000000004 /* IdleIterationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000003 /* IdleIterationTests.swift */; };
 		KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000007 /* PushWakeRuleTests.swift */; };
+		KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRETURN0000000000000003 /* ReturnMeterTests.swift */; };
 		KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000009 /* BackgroundTimersTests.swift */; };
 		KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */; };
 		KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */; };
@@ -443,6 +444,7 @@
 		358FC42D04E29FF433F9D596 /* ReconnectBackoffCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB30B71A73F5F6307B09B04 /* ReconnectBackoffCoordinator.swift */; };
 		KQPOWER00000000000000002 /* BackgroundPower.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000001 /* BackgroundPower.swift */; };
 		KQPOWER00000000000000006 /* PushWake.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000005 /* PushWake.swift */; };
+		KQRETURN0000000000000002 /* ReturnMeter.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRETURN0000000000000001 /* ReturnMeter.swift */; };
 		3F9BB0F12C3981D227460419 /* KhandaqBackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0E87D6E7F9208C3C45EDD8D /* KhandaqBackButton.swift */; };
 		4719408187CA26904924A11E /* MediaGalleryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 386702E10852D20E950F3452 /* MediaGalleryViewController.swift */; };
 		4E3D0F9527C9751300D5A068 /* LinearProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E3D0F9427C9751300D5A068 /* LinearProgressBar.swift */; };
@@ -1063,6 +1065,7 @@
 		0EB30B71A73F5F6307B09B04 /* ReconnectBackoffCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReconnectBackoffCoordinator.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000001 /* BackgroundPower.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundPower.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000005 /* PushWake.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushWake.swift; sourceTree = "<group>"; };
+		KQRETURN0000000000000001 /* ReturnMeter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReturnMeter.swift; sourceTree = "<group>"; };
 		1109019A1D83417500BC5751 /* PinInputView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinInputView.swift; sourceTree = "<group>"; };
 		110E078E1EB0756C00B2CA9D /* ResultsExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResultsExtension.swift; sourceTree = "<group>"; };
 		110E425B1C00DC5E001A3CA2 /* StaticTableController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StaticTableController.swift; sourceTree = "<group>"; };
@@ -1213,6 +1216,7 @@
 		KQPOWER0000000000000000D /* DeliveryWatchdogMsgV3Tests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DeliveryWatchdogMsgV3Tests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000003 /* IdleIterationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IdleIterationTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000007 /* PushWakeRuleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeRuleTests.swift; sourceTree = "<group>"; };
+		KQRETURN0000000000000003 /* ReturnMeterTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReturnMeterTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000009 /* BackgroundTimersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundTimersTests.swift; sourceTree = "<group>"; };
 		KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BootstrapPassBackoffTests.swift; sourceTree = "<group>"; };
 		KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsReportTests.swift; sourceTree = "<group>"; };
@@ -1925,6 +1929,7 @@
 				0EB30B71A73F5F6307B09B04 /* ReconnectBackoffCoordinator.swift */,
 				KQPOWER00000000000000001 /* BackgroundPower.swift */,
 				KQPOWER00000000000000005 /* PushWake.swift */,
+				KQRETURN0000000000000001 /* ReturnMeter.swift */,
 				944EDDCE567FE077D7C49E6D /* OCTSubmanagerCallsSnapshotMock.swift */,
 			);
 			name = Mocks;
@@ -2465,6 +2470,7 @@
 				KQPOWER0000000000000000D /* DeliveryWatchdogMsgV3Tests.swift */,
 				KQPOWER00000000000000003 /* IdleIterationTests.swift */,
 				KQPOWER00000000000000007 /* PushWakeRuleTests.swift */,
+				KQRETURN0000000000000003 /* ReturnMeterTests.swift */,
 				KQPOWER00000000000000009 /* BackgroundTimersTests.swift */,
 				KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */,
 				KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */,
@@ -3948,6 +3954,7 @@
 				358FC42D04E29FF433F9D596 /* ReconnectBackoffCoordinator.swift in Sources */,
 				KQPOWER00000000000000002 /* BackgroundPower.swift in Sources */,
 				KQPOWER00000000000000006 /* PushWake.swift in Sources */,
+				KQRETURN0000000000000002 /* ReturnMeter.swift in Sources */,
 				8FF331E609E0EECC554FAC9B /* AttachmentMenuController.swift in Sources */,
 				3F9BB0F12C3981D227460419 /* KhandaqBackButton.swift in Sources */,
 				4719408187CA26904924A11E /* MediaGalleryViewController.swift in Sources */,
@@ -4065,6 +4072,7 @@
 				KQPOWER0000000000000000E /* DeliveryWatchdogMsgV3Tests.swift in Sources */,
 				KQPOWER00000000000000004 /* IdleIterationTests.swift in Sources */,
 				KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */,
+				KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */,
 				KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */,
 				KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */,
 				KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */,

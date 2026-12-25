@@ -157,7 +157,7 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *
  * @param nodes The nodes a caller added and those of nodesFromJSONData:, in list order.
  * @param report OCTTox connectedTCPRelaysReport; nil when toxcore could not say.
- * @param now Seconds on a clock that only goes forward and stops while the device sleeps, as toxcore's (rule 12).
+ * @param now Seconds on toxcore's clock (rule 12), which counts the device's sleep (rule 65).
  * @param fastOnly The fast set and the nodes a caller added only.
  * @param families The address families the network routes now.
  * @param online Our node's own connection status is not none (rules 10 and 11).

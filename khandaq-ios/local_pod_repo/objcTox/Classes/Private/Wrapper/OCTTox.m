@@ -4,6 +4,7 @@
 
 #import "OCTTox+Private.h"
 #import "OCTToxOptions+Private.h"
+#import "OCTToxReturnWatch.h"
 #import "OCTLogging.h"
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
@@ -17,7 +18,9 @@
 #import "OCTMessageChunks.h"
 #import "OCTEditSlices.h"
 #import "OCTFriendKeepalive.h"
+#import "OCTToxDeviceClock.h"
 
+#import <toxcore/tox_private.h>
 #import <objc/runtime.h>
 #import <os/lock.h>
 #import <stdatomic.h>
@@ -266,8 +269,8 @@ static const uint32_t kOCTToxReportedRelaysMax = 1000;
  */
 @interface OCTToxIterateClock : NSObject
 
-/// tox_iterate runs now: `clock` in seconds on a clock that counts the device's sleep, `uptime` on toxcore's own, which
-/// stops while the device sleeps.
+/// tox_iterate runs now: `clock` in seconds on a clock that counts the device's sleep, `uptime` on one that stops while
+/// the device sleeps.
 - (void)iterateAt:(NSTimeInterval)clock uptime:(NSTimeInterval)uptime;
 
 /// How tox_iterate has run, at `clock`.
@@ -307,7 +310,7 @@ static const uint32_t kOCTToxReportedRelaysMax = 1000;
 
     if (_pause > 0) {
         times.lastPause = _pause;
-        times.lastPauseOnToxcoreClock = _pauseOnUptime;
+        times.lastPauseAwake = _pauseOnUptime;
         times.sinceLastPause = MAX(0.0, clock - _pauseEnd);
     }
 
@@ -322,11 +325,19 @@ static NSTimeInterval OCTToxSleepCountingClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_MONOTONIC) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
-/// Seconds on toxcore's clock: mono_time.m reads the Mach SYSTEM_CLOCK, the same as CLOCK_UPTIME_RAW, which stops
-/// while the device sleeps.
-static NSTimeInterval OCTToxCoreClock(void)
+/// Seconds on a clock that stops while the device sleeps (CLOCK_UPTIME_RAW): of a pause of the loop, the time the
+/// device was awake.
+static NSTimeInterval OCTToxUptimeClock(void)
 {
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
+}
+
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): toxcore's clock in milliseconds (Tox_System
+/// mono_time_callback): OCTToxCoreTimeMs of the device clocks of the OCTTox whose Tox it is. On any thread toxcore
+/// reads its time on.
+static uint64_t OCTToxMonoTimeMs(void *userData)
+{
+    return OCTToxCoreTimeMs((__bridge id<OCTToxDeviceClock>)userData);
 }
 
 /// KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): the keepalives go over the friends once a second at most, or at once
@@ -403,6 +414,9 @@ static OCTToxLongTexts *OCTToxLongTextsOf(id tox)
 @property (assign, nonatomic) uint64_t previousIterate;
 /// KHANDAQ (RU wave 1): when tox_iterate ran, for iterateTimes. On the tox queue only.
 @property (strong, nonatomic) OCTToxIterateClock *iterateClock;
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): the device clocks toxcore runs on
+/// (OCTToxCoreTimeMs), kept as long as the Tox, whose clock reads them.
+@property (strong, nonatomic) id<OCTToxDeviceClock> deviceClock;
 
 - (void)noteSelfConnectionStatus:(TOX_CONNECTION)status;
 - (void)noteCoreEvent;
@@ -476,9 +490,20 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
     tox_options_set_log_callback(options.options, logCallback);
 
+    // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): toxcore reads its time from us, through its
+    // operating system, whose random numbers and network stay its own. tox_new copies what it needs of the system and
+    // keeps the callback and the clocks, not the system, so the options let go of it right after.
+    _deviceClock = options.deviceClock ?: [OCTToxSystemDeviceClock shared];
+    Tox_System toxSystem = tox_default_system();
+    toxSystem.mono_time_callback = OCTToxMonoTimeMs;
+    toxSystem.mono_time_user_data = (__bridge void *)_deviceClock;
+    tox_options_set_operating_system(options.options, &toxSystem);
+
     TOX_ERR_NEW cError;
 
     _tox = tox_new(options.options, &cError);
+
+    tox_options_set_operating_system(options.options, NULL);
 
     [self fillError:error withCErrorInit:cError];
 
@@ -560,7 +585,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
                 return;
             }
 
-            [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
+            [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs toxcore, and from nothing else.
             [strongSelf passKeepalives];
@@ -656,7 +681,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
         return;
     }
     [self performSyncBlockOnToxQueue:^{
-        [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
+        [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
         tox_iterate(self.tox, (__bridge void *)self);
     }];
 }
@@ -4604,6 +4629,13 @@ void logCallback(Tox *tox,
                  const char *message,
                  void *user_data)
 {
+    // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): toxcore failed to read its UDP socket.
+    int readError = 0;
+    if ((level == TOX_LOG_LEVEL_ERROR) &&
+        [OCTToxReturnWatch isUdpReadErrorOfFunction:func message:message error:&readError]) {
+        [OCTToxReturnWatch.shared udpReadFailedWithError:readError];
+    }
+
     switch (level) {
         case TOX_LOG_LEVEL_TRACE:
             OCTLogCCVerbose(@"TRACE: <toxcore: %s:%u, %s> %s", file, line, func, message);
@@ -4632,6 +4664,7 @@ void connectionStatusCallback(Tox *cTox, TOX_CONNECTION cStatus, void *userData)
     [tox noteSelfConnectionStatus:cStatus];
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
+    [OCTToxReturnWatch.shared selfStatusChanged:status];
 
     dispatch_async(dispatch_get_main_queue(), ^{
         OCTLogCInfo(@"connectionStatusCallback with status %lu", tox, (unsigned long)status);
@@ -4699,6 +4732,7 @@ void friendConnectionStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_CONNEC
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendLinkChanged:(cStatus != TOX_CONNECTION_NONE)];
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
 
@@ -4737,6 +4771,7 @@ void friendReadReceiptCallback(Tox *cTox, uint32_t friendNumber, uint32_t messag
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendPacketCame];
 
     OCTLogCInfo(@"readReceiptCallback with message id %d, friendNumber %d", tox, messageId, friendNumber);
 
@@ -4774,6 +4809,7 @@ void friendMessageCallback(
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendPacketCame];
 
     // HINT: invalid UTF-8 will make realm manager crash later, or if length is shorter than bytes in cMessage
     // so check at least for NULL bytes and shorten length accordingly
@@ -4985,6 +5021,8 @@ void friendLosslessPacketCallback(
     size_t length,
     void *userData)
 {
+    [OCTToxReturnWatch.shared friendPacketCame];
+
     // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): a keepalive, 185, read before the drop of a packet of one byte below: a
     // keepalive of one byte says no. It is no event of the core: a friend's keepalive every 30 s held toxcore's pace in the
     // background for as long as they were online.

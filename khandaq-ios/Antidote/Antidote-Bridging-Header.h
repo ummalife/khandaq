@@ -46,6 +46,7 @@
 #import <objcTox/OCTToxEncryptSave.h>
 #import <objcTox/OCTToxEncryptSaveConstants.h>
 #import <objcTox/OCTToxConstants.h>
+#import <objcTox/OCTToxReturnWatch.h>
 #import <objcTox/OCTView.h>
 #import <objcTox/OCTPushPreview.h>
 #import <objcTox/OCTPushRoutes.h>

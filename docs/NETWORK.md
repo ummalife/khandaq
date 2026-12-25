@@ -412,6 +412,44 @@ functions that take an instance once it has gone, each case in a process of its 
     3) are given back by the tox thread itself right before its close, once each, while toxcore still has their group
     and their sender; their 10 s then do nothing.
 
+## Return to the network after the background (iOS)
+
+Added 25.12.2026. iOS suspends the app soon after it leaves the screen (the app ends its background task within
+25 s), and the device sleeps: no Tox runs, and contacts see us offline once toxcore's 32 s go by without a word
+(`FRIEND_CONNECTION_TIMEOUT`). Android keeps toxcore running in its service, and the desktop while the computer is
+awake. What iOS does is come back to the network fast once the app is in front again.
+
+65. **toxcore's clock counts the sleep.** objcTox gives toxcore its time (`Tox_System`'s `mono_time_callback`, set by
+    `OCTTox` from `OCTToxCoreTimeMs`): `CLOCK_MONOTONIC`, which goes on while the device sleeps. By itself toxcore
+    reads the Mach `SYSTEM_CLOCK` on Apple, which stops while the device sleeps: after a sleep it took its friends,
+    relays, DHT nodes and onion paths for as fresh as before it, so it showed a contact online for up to 33 s after
+    the wake although the contact had dropped us long before, and turned away the contact's new handshakes until then;
+    a relay whose socket had died waited up to 40 s for its next ping. Now the first `tox_iterate` after a wake drops
+    each link that went quiet for longer than toxcore gives it, so a contact's new handshake is taken from the first
+    moment, and pings each relay whose ping came due in the sleep (every relay after 30 s), so a dead one goes about
+    10 s later. A sleep shorter than toxcore's timeouts drops nothing, and what waited in the socket through the sleep
+    counts as heard at the wake. The bootstrap planner's handshakes and rests (rule 12) run on the same clock. ToxAV
+    keeps a clock of its own, toxcore's default. Android and the desktop are unchanged (C11 for the desktop's wake).
+    **Tests:** `OCTToxSleepClockTests` (a phone and its friend on 127.0.0.1, on clocks of the test).
+66. **A return to the screen is recorded.** How fast the app comes back is seen only on the phones it runs on, so the
+    app records each return to the screen on the device, and Copy diagnostics ends with the last of them, for a user to
+    send if support asks. Each time the app comes to the screen, the first time of a run too, `ReturnMeter` notes
+    whether the process is new (`start=cold`: iOS ended the app in the background, or started it there), how long the
+    app was away and how much of that the device slept (from a clock that counts the sleep and one that does not, both
+    kept as the app left; after the device started again, the wall clock's time away, and the sleep is not known), and
+    toxcore's status of our node as the app came. objcTox's `OCTToxReturnWatch`, which `OCTTox` tells from its
+    callbacks, adds the milliseconds after the return at which toxcore first said our node was offline; said it was
+    online, once it was offline at the return or went offline since; first dropped and first brought up the link of a
+    friend; had the first packet of a friend (a message, a receipt or a lossless packet, keepalives among them); and how
+    often it failed to read its UDP socket (the error `receivepacket` logs), with the error of the first. A return is
+    watched for 3 minutes, or until the app leaves the screen again. The last 20 are kept in the app's settings on the
+    device. Copy diagnostics ends with `--- returns, the last N ---` and a line each: `return ago= start=warm|cold away=
+    slept= status=udp|tcp|none offline_ms= online_ms= friend_drop_ms= friend_up_ms= friend_packet_ms= udp_read_errors=`
+    and, after an error, `udp_read_errno=`, then `watched=`; `-` where there is nothing. Durations, flags and counts
+    only: no key, name or address, and how long ago, not when. Android and the desktop keep their link in the background
+    and record no returns.
+    **Tests:** `OCTToxReturnWatchTests`, `ReturnMeterTests`, `NetworkDiagnosticsReportTests`.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

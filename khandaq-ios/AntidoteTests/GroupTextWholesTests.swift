@@ -268,6 +268,31 @@ final class GroupTextWholesTests: XCTestCase {
         XCTAssertEqual(world.tox.maps.count, 1)
     }
 
+    // MARK: - One block of the tox queue
+
+    /// The map of a message and all of its parts go in one block of the tox queue, so that no other text of ours can go
+    /// among them (7.1): a message handed over, and a whole that waited and goes from the queue.
+    func testTheMapAndThePartsOfAMessageGoInOneBlockOfTheToxQueue() throws {
+        let world = try start()
+        _ = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+        world.tox.memberThere = false
+        let words = String(repeating: "a", count: 1000) + String(repeating: "b", count: 1000)
+        _ = send([[String(words.prefix(1000)), String(words.dropFirst(1000))]], at: Self.nowMs() + 3_016, in: world)
+        world.tox.memberThere = true
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+
+        let wire = world.tox.wire
+        let maps = wire.indices.filter { wire[$0] == "02 6E" }
+        XCTAssertEqual(maps.count, 2, "\(wire.map { String($0.prefix(12)) })")
+        for (map, parts) in zip(maps, [3, 2]) {
+            let message = map ..< min(wire.count, map + 1 + parts)
+            XCTAssertEqual(wire[message].filter { $0.hasPrefix("text ") }.count, parts,
+                           "the parts of the message do not follow its map")
+            XCTAssertTrue(world.tox.blocks.contains { $0.lowerBound <= map && message.upperBound <= $0.upperBound },
+                          "the map at \(map) and its parts went in more than one block: \(world.tox.blocks)")
+        }
+    }
+
     // MARK: - Helpers
 
     private struct World {
@@ -409,6 +434,7 @@ final class GroupTextWholesTests: XCTestCase {
 /// are there, and what goes to it: the texts toxcore takes, with the ids it gives them, and the packets 02 6E, 02 69,
 /// 02 51, 02 68 and 01 41, the first three kept for the test to read. A text of words the test names is refused with
 /// the code it names, and one longer than a message of the group as toxcore refuses it; a reconnect changes nothing.
+/// The blocks of the tox queue run on the real Tox, and where each began and ended on the wire is kept (`blocks`).
 /// Read from the tox queue: locked.
 private final class WholeTox: NSObject {
     let members: MembersTox
@@ -421,6 +447,7 @@ private final class WholeTox: NSObject {
     private var written: [Data] = []
     private var refusals: [String: Int] = [:]
     private var lastId: UInt32 = 0x0E6E_0000
+    private var spans: [Range<Int>] = []
 
     init(members: MembersTox) {
         self.members = members
@@ -465,6 +492,34 @@ private final class WholeTox: NSObject {
 
     var writtenTimes: [Data] {
         return locked { written }
+    }
+
+    /// Where on the wire each block of the tox queue began and ended, a block inside another counted in it.
+    var blocks: [Range<Int>] {
+        return locked { spans }
+    }
+
+    /// The block runs on the real Tox, as before; a block it runs inline, inside it, is counted in it (by the depth on
+    /// this thread).
+    @objc(performSyncBlockOnToxQueue:)
+    func performSyncBlock(onToxQueue block: @escaping () -> Void) {
+        let traced: @convention(block) () -> Void = { [weak self] in
+            guard let self = self else {
+                block()
+                return
+            }
+            let key = "GroupTextWholesTests.depth"
+            let depth = Thread.current.threadDictionary[key] as? Int ?? 0
+            Thread.current.threadDictionary[key] = depth + 1
+            let start = self.wire.count
+            block()
+            Thread.current.threadDictionary[key] = depth
+            if depth == 0 {
+                let end = self.wire.count
+                self.locked { self.spans.append(start ..< end) }
+            }
+        }
+        members.perform(NSSelectorFromString("performSyncBlockOnToxQueue:"), with: traced)
     }
 
     /// Texts of these words are refused with `code` until take(_:).

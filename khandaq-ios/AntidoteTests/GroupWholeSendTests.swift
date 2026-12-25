@@ -11,7 +11,8 @@ import XCTest
  dates message m t + 16m ms and its part k k ms after. The time is the device's, but never before the floor the text
  before it left in the same group: 16 ms past each of its messages, so that what was written later never comes before
  it. The floor is the group's, by its chat id in any case. A part refused after the first says that the text was taken
- and then where it was refused. A location goes to a group the same way.
+ and then where it was refused. A location goes to a group the same way, and so does a caption of the field whose file
+ the core refused on the spot.
  */
 final class GroupWholeSendTests: XCTestCase {
     private var directories: [URL] = []
@@ -129,6 +130,38 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(groups.sentTexts, [], "the location went past the hand-over of a text")
     }
 
+    /// A caption of the field whose photo the core refused on the spot is a text of ours with no file: it goes whole,
+    /// in one hand-over of its messages, and not as the caption of a file (7.1).
+    func testACaptionOfTheFieldWhosePhotoWasRefusedGoesInOneHandOver() throws {
+        let t = Self.someTime()
+        GroupWholeSend.clock = { t }
+        let groups = WholeRecorder()
+        groups.refusesFiles = true
+        let chat = try Self.group()
+        let manager = try inputManager(of: chat, over: groups)
+        let caption = String(repeating: "word ", count: 299) + "word"
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+
+        manager.sendConfirmedPreviewItems([.image(photo, fileName: nil)], caption: caption)
+        let deadline = Date().addingTimeInterval(10)
+        while groups.texts.isEmpty, groups.sentTexts.isEmpty, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+
+        let units = caption as NSString
+        let expected = AirTextLimit.groupMessages(of: caption, headUnits: 0, room: AirGroupComposeLimit.bytes).map {
+            $0.parts.map { units.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+        }
+        XCTAssertEqual(expected.map { $0.count }, [2])
+        XCTAssertEqual(groups.filesHanded, 1, "the photo was not handed to the core")
+        XCTAssertEqual(groups.texts.map { $0.messages }, [expected], "the caption did not go whole")
+        XCTAssertEqual(groups.texts.map { $0.writtenMs }, [t])
+        XCTAssertEqual(groups.sentTexts, [], "the caption went as the caption of a file")
+    }
+
     // MARK: - Helpers
 
     /// A time well ahead of now, the test's own: the floors other tests left are behind it.
@@ -175,10 +208,13 @@ final class GroupWholeSendTests: XCTestCase {
 
 /// The groups of the mock profile with what they were handed: each text, its messages and the time it was written,
 /// and any text handed over by itself. `refusing`: the part objcTox refuses, counted over all of the text's parts.
+/// `refusesFiles`: the core refuses each file on the spot; `filesHanded` counts the files handed to it.
 private final class WholeRecorder: OCTSubmanagerGroupsMock {
     private(set) var texts: [(messages: [[String]], writtenMs: Int64)] = []
     private(set) var sentTexts: [String] = []
+    private(set) var filesHanded = 0
     var refusing: UInt?
+    var refusesFiles = false
 
     override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
                            successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
@@ -195,5 +231,18 @@ private final class WholeRecorder: OCTSubmanagerGroupsMock {
                               successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sentTexts.append(text ?? "")
         successBlock?(nil)
+    }
+
+    override func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?,
+                           msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?,
+                           successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        filesHanded += 1
+        if refusesFiles {
+            failureBlock?(nil)
+            return
+        }
+        super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader,
+                       msgIdHex: msgIdHex, offeredBlock: offeredBlock, successBlock: successBlock,
+                       failureBlock: failureBlock)
     }
 }

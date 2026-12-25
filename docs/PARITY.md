@@ -1251,10 +1251,11 @@ release. Nothing is listed as tested without a run.
   not give, the bar over the presets). Not used by hand: no video of 300 or 500 MB in the simulator's library. By hand
   first: such videos from the library, the camera and Files into a chat and into a group, one in iCloud with the network
   off, several chosen with one of them not taken, a file over 200 MB into a group by File and by a share.
-- MED-14 on iOS, refusals one after another (25.12.2026): by its unit test in the simulator only
+- MED-14 on iOS, refusals one after another (25.12.2026): by its unit tests in the simulator only
   (PickedFileConfirmationTests: three empty files in a group, each alert over the one before it, OK down to
-  none), not by hand. The other alerts and sheets of the app over its window now go over the last controller
-  shown there as well; none of them was used by hand one over another.
+  none; AirErrorTests: a navigation or tab bar controller with no screen shown over a window is what an alert
+  comes over), not by hand. The other alerts and sheets of the app over its window now go over the last
+  controller shown there as well; none of them was used by hand one over another.
 - MED-16 on Android (task 14, part 2): unit tests on the JVM, the numbers of `tools/large-files` and the words in the
   four languages. By hand (17.12.2026, Practical testing) only a group file of 250 MB from this build to 0.2.111,
   up to the start of its transfer: not its end and its hash, over a relay an hour. By hand first: files of 300 MB,

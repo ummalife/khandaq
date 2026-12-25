@@ -192,11 +192,20 @@ Each message, and each part, says a second of its own: the first the second it w
 later, as Android's parts do today (`MessageSplitter.PART_GAP_MS`). A receiver stands them in that order, whether they
 came live or late (docs/MESSAGE-TIME-AND-EDITS.md 2.4.3).
 
+In the author's log a file of ours to the person stands after the text sent to them before it, and a text sent
+after the file stands after it: the row of a file is dated when it was sent, but at least 1 ms after the last
+message of the text before it, which may say a second to come, and the next text at least 1 ms after the file. So
+a file sent or forwarded right after a text of several messages stands after its last message, and a caption
+written right after the file stands right under it: the words a chat draws as its caption, which wait for its
+offer (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, rule 1). A file says no time to the person, who stands it where it
+came (2.4.3 there, rule 4).
+
 ## 5. Saved Messages
 
 A note follows section 2: one longer than 4096 is kept as several notes, in order, with the counter of section 3. A
 note kept before stays as it is. An edit of a note keeps no limit and no counter (docs/MESSAGE-TIME-AND-EDITS.md 3.1,
 rule 2): it changes this device only.
+A file kept right after a text of several notes stands after its last note, as a file of ours to a person (4.5).
 
 ## 6. An edit
 
@@ -572,3 +581,10 @@ Version 2:
 20. **A file of ours has the 16 ms of a message** (7.1), its caption the rows after it, so a file sent right after a
     text of several messages stands after it in its author's log, and a text sent right after a file stands after its
     caption.
+21. **A file of ours to a person stands at least 1 ms after the text before it** (4.5), and is not dated as a text
+    of one message as in a group (7.1): a text of one message to a person says a later second than the text
+    before it, which would put each file of a Send in a later second than the one before it. Android dates the
+    messages of a text a second apart, so a file sent within the seconds they say stood among them in its
+    author's log, and the caption of the file after the last of them; it dates the file no earlier than 101 ms
+    after that message, the least time between two of its texts to a person, by which the wake of the file
+    finds its own row.

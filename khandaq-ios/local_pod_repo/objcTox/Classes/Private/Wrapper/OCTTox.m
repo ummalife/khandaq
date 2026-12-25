@@ -4,6 +4,7 @@
 
 #import "OCTTox+Private.h"
 #import "OCTToxOptions+Private.h"
+#import "OCTToxReturnWatch.h"
 #import "OCTLogging.h"
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
@@ -4628,6 +4629,13 @@ void logCallback(Tox *tox,
                  const char *message,
                  void *user_data)
 {
+    // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): toxcore failed to read its UDP socket.
+    int readError = 0;
+    if ((level == TOX_LOG_LEVEL_ERROR) &&
+        [OCTToxReturnWatch isUdpReadErrorOfFunction:func message:message error:&readError]) {
+        [OCTToxReturnWatch.shared udpReadFailedWithError:readError];
+    }
+
     switch (level) {
         case TOX_LOG_LEVEL_TRACE:
             OCTLogCCVerbose(@"TRACE: <toxcore: %s:%u, %s> %s", file, line, func, message);
@@ -4656,6 +4664,7 @@ void connectionStatusCallback(Tox *cTox, TOX_CONNECTION cStatus, void *userData)
     [tox noteSelfConnectionStatus:cStatus];
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
+    [OCTToxReturnWatch.shared selfStatusChanged:status];
 
     dispatch_async(dispatch_get_main_queue(), ^{
         OCTLogCInfo(@"connectionStatusCallback with status %lu", tox, (unsigned long)status);
@@ -4723,6 +4732,7 @@ void friendConnectionStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_CONNEC
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendLinkChanged:(cStatus != TOX_CONNECTION_NONE)];
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
 
@@ -4761,6 +4771,7 @@ void friendReadReceiptCallback(Tox *cTox, uint32_t friendNumber, uint32_t messag
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendPacketCame];
 
     OCTLogCInfo(@"readReceiptCallback with message id %d, friendNumber %d", tox, messageId, friendNumber);
 
@@ -4798,6 +4809,7 @@ void friendMessageCallback(
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
     OCTToxNoteCoreEvent(tox);
+    [OCTToxReturnWatch.shared friendPacketCame];
 
     // HINT: invalid UTF-8 will make realm manager crash later, or if length is shorter than bytes in cMessage
     // so check at least for NULL bytes and shorten length accordingly
@@ -5009,6 +5021,8 @@ void friendLosslessPacketCallback(
     size_t length,
     void *userData)
 {
+    [OCTToxReturnWatch.shared friendPacketCame];
+
     // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): a keepalive, 185, read before the drop of a packet of one byte below: a
     // keepalive of one byte says no. It is no event of the core: a friend's keepalive every 30 s held toxcore's pace in the
     // background for as long as they were online.

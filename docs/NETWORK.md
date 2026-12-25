@@ -431,6 +431,24 @@ awake. What iOS does is come back to the network fast once the app is in front a
     counts as heard at the wake. The bootstrap planner's handshakes and rests (rule 12) run on the same clock. ToxAV
     keeps a clock of its own, toxcore's default. Android and the desktop are unchanged (C11 for the desktop's wake).
     **Tests:** `OCTToxSleepClockTests` (a phone and its friend on 127.0.0.1, on clocks of the test).
+66. **A return to the screen is recorded.** How fast the app comes back is seen only on the phones it runs on, so the
+    app records each return to the screen on the device, and Copy diagnostics ends with the last of them, for a user to
+    send if support asks. Each time the app comes to the screen, the first time of a run too, `ReturnMeter` notes
+    whether the process is new (`start=cold`: iOS ended the app in the background, or started it there), how long the
+    app was away and how much of that the device slept (from a clock that counts the sleep and one that does not, both
+    kept as the app left; after the device started again, the wall clock's time away, and the sleep is not known), and
+    toxcore's status of our node as the app came. objcTox's `OCTToxReturnWatch`, which `OCTTox` tells from its
+    callbacks, adds the milliseconds after the return at which toxcore first said our node was offline; said it was
+    online, once it was offline at the return or went offline since; first dropped and first brought up the link of a
+    friend; had the first packet of a friend (a message, a receipt or a lossless packet, keepalives among them); and how
+    often it failed to read its UDP socket (the error `receivepacket` logs), with the error of the first. A return is
+    watched for 3 minutes, or until the app leaves the screen again. The last 20 are kept in the app's settings on the
+    device. Copy diagnostics ends with `--- returns, the last N ---` and a line each: `return ago= start=warm|cold away=
+    slept= status=udp|tcp|none offline_ms= online_ms= friend_drop_ms= friend_up_ms= friend_packet_ms= udp_read_errors=`
+    and, after an error, `udp_read_errno=`, then `watched=`; `-` where there is nothing. Durations, flags and counts
+    only: no key, name or address, and how long ago, not when. Android and the desktop keep their link in the background
+    and record no returns.
+    **Tests:** `OCTToxReturnWatchTests`, `ReturnMeterTests`, `NetworkDiagnosticsReportTests`.
 
 ## Wave 2
 

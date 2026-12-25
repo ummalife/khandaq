@@ -691,6 +691,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): every return to the screen, the first of a run
+        // too, with toxcore's status of our node as it comes.
+        let manager = ActiveSessionCoordinator.sharedToxManagerForReconnect()
+        ReturnMeter.shared.cameToFront(status: manager?.user.connectionStatus ?? OCTToxConnectionStatus.none)
         // KHANDAQ (task 15): the update check, after the launch's own work (docs/UPDATES.md section 6). When one is due
         // it is scheduled 60 to 180 s on the first time in a run, 3 to 10 s on after a return from the background.
         DispatchQueue.main.async {
@@ -707,6 +711,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidEnterBackground(_ scene: UIScene) {
         hasEnteredBackground = true
+        ReturnMeter.shared.wentToBackground()
         // KHANDAQ (10.12.2026, SYS-06): the next return is a new visit of the window of a new version.
         UpdateFlow.shared.background()
         AppDelegate.shared.applicationDidEnterBackground(UIApplication.shared)

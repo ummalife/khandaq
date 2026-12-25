@@ -170,6 +170,8 @@ enum NetworkDiagnosticsReport {
         var reconnectAttempt = 0
         var relays: [Relay] = []
         var passes: [Pass] = []
+        /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): the last returns to the screen (ReturnMeter).
+        var returns: [ReturnRecord] = []
     }
 
     /// The report of the node and the app now; `completion` runs on the main queue.
@@ -198,6 +200,7 @@ enum NetworkDiagnosticsReport {
         snapshot.restricted = RestrictedNetworkMode.shared.summary()
         snapshot.reconnectAttempt = ReconnectBackoffCoordinator.shared.attempt
         snapshot.ownNodes = OwnNodesStore.app.load()
+        snapshot.returns = ReturnMeter.shared.records()
 
         guard let manager = ActiveSessionCoordinator.sharedToxManagerForReconnect() else {
             completion(format(snapshot))
@@ -265,7 +268,35 @@ enum NetworkDiagnosticsReport {
                 + dropped(pass) + "\n"
             previous = pass.clock
         }
+
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): iOS alone, and only once there is one.
+        if !snapshot.returns.isEmpty {
+            out += "--- returns, the last \(snapshot.returns.count) ---\n"
+            for record in snapshot.returns {
+                out += returnLine(record, now: snapshot.now) + "\n"
+            }
+        }
         return out
+    }
+
+    /// A return to the screen: how long ago, and its times in milliseconds after it, "-" for none.
+    static func returnLine(_ record: ReturnRecord, now: Date) -> String {
+        func ms(_ value: Int?) -> String {
+            return value.map { String($0) } ?? "-"
+        }
+        return "return ago=\(duration(now.timeIntervalSince(record.returnedAt)))"
+            + " start=\(record.cold ? "cold" : "warm")"
+            + " away=\(record.awaySeconds.map(duration) ?? "-")"
+            + " slept=\(record.sleptSeconds.map(duration) ?? "-")"
+            + " status=\(record.status)"
+            + " offline_ms=\(ms(record.offlineMs))"
+            + " online_ms=\(ms(record.onlineMs))"
+            + " friend_drop_ms=\(ms(record.friendDropMs))"
+            + " friend_up_ms=\(ms(record.friendUpMs))"
+            + " friend_packet_ms=\(ms(record.friendPacketMs))"
+            + " udp_read_errors=\(record.udpReadErrors)"
+            + (record.udpReadErrno != 0 ? " udp_read_errno=\(record.udpReadErrno)" : "")
+            + " watched=\(duration(record.watchedSeconds))"
     }
 
     /// KHANDAQ (wave 2, C2): " dropped=N dropped_keys=<8 digits>,…" as the desktop ends a pass line; nothing for a pass

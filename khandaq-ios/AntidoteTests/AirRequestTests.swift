@@ -1361,3 +1361,190 @@ private final class ShareTestKeychain: ShareInboxKeychain {
         return true
     }
 }
+
+/// SYS-01 (docs/DESIGN-forward-multi.md 7.1): a file of a share that was not read is said where the share went, in
+/// Android's words: under the field of the one chat it went to, as Android's AirComposerNotice says it, once nothing
+/// stands over that chat; in the toast of a share to several chats, which stays until it is closed.
+final class ShareNotSentTests: XCTestCase {
+    private let words = "The file was not sent. Try again"
+    private var said: [String] = []
+    private var windows: [UIWindow] = []
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var secondsBefore: TimeInterval = 0
+
+    override func setUp() {
+        super.setUp()
+        postBefore = SpokenGate.post
+        secondsBefore = AirComposeHintView.noticeSeconds
+        SpokenGate.post = { [weak self] notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            self?.said.append((argument as? NSAttributedString)?.string ?? (argument as? String) ?? "")
+        }
+        AirComposeHintView.noticeSeconds = 0.5
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            SpokenGate.post = post
+        }
+        AirComposeHintView.noticeSeconds = secondsBefore
+        windows.forEach { $0.isHidden = true }
+        windows = []
+        super.tearDown()
+    }
+
+    /// `controller` on the screen, in a window of the test's.
+    private func shown(_ controller: UIViewController) {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.windowScene = AppDelegate.shared.window?.windowScene
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.layoutIfNeeded()
+        windows.append(window)
+    }
+
+    /// `view` at the bottom of a screen of the test's, as the composer stands.
+    private func shownAtTheBottom(_ view: UIView) {
+        let screen = UIViewController()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        screen.view.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: screen.view.leadingAnchor, constant: KQSpace.x16),
+            view.trailingAnchor.constraint(equalTo: screen.view.trailingAnchor, constant: -KQSpace.x16),
+            view.bottomAnchor.constraint(equalTo: screen.view.safeAreaLayoutGuide.bottomAnchor),
+        ])
+        shown(screen)
+    }
+
+    /// Runs the main loop until `done` holds or `seconds` pass; whether it holds.
+    private func runLoop(for seconds: TimeInterval, until done: () -> Bool) -> Bool {
+        let deadline = Date(timeIntervalSinceNow: seconds)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        return done()
+    }
+
+    private func views(in view: UIView) -> [UIView] {
+        return [view] + view.subviews.flatMap { views(in: $0) }
+    }
+
+    /// The line under the field says a file not sent in place of its hint, in the colour of a failure, and says it to
+    /// VoiceOver once it shows; a hint that changes meanwhile waits, and comes back after the words' time.
+    func testTheLineUnderTheFieldSaysAFileNotSentThenGivesItsHintBack() throws {
+        let hint = AirComposeHintView()
+        shownAtTheBottom(hint)
+        hint.setHint(AirComposeHint(text: "Connecting to the network", dot: .transit), animated: false)
+
+        hint.showNotice(words)
+
+        XCTAssertEqual(hint.notice, words)
+        XCTAssertEqual(hint.accessibilityLabel, words, "the line does not read the words")
+        XCTAssertTrue(hint.saysSomething)
+        let line = try XCTUnwrap(views(in: hint).compactMap { $0 as? UILabel }.first { $0.text == words },
+                                 "the line does not show the words")
+        XCTAssertEqual(line.textColor, KQColor.danger, "the words are not in the colour of a failure")
+        XCTAssertTrue(runLoop(for: 2) { said == [words] }, "the words were not said once as they showed: \(said)")
+
+        hint.setHint(AirComposeHint.none, animated: true)
+        XCTAssertEqual(hint.accessibilityLabel, words, "a new hint took the place of the words")
+
+        XCTAssertTrue(runLoop(for: 3) { hint.notice == nil }, "the words stayed past their time")
+        XCTAssertEqual(hint.accessibilityLabel, "", "the line did not give its newest hint back")
+        XCTAssertFalse(hint.saysSomething, "the line kept the room of words it says no more")
+        XCTAssertEqual(line.textColor, KQColor.ink2, "the hint came back in the colour of a failure")
+        XCTAssertEqual(said, [words], "the words were said again")
+    }
+
+    /// Typing gives the line back to the conversation before the words' time, as on Android.
+    func testTypingInTheFieldGivesTheLineBack() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+        let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+        let input = ChatInputView(theme: theme)
+        input.useAirStyle()
+        shownAtTheBottom(input)
+        let hint = try XCTUnwrap(input.hintView, "the field has no line under it")
+        let field = try XCTUnwrap(views(in: input).compactMap { $0 as? UITextView }.first, "no field")
+        AirComposeHintView.noticeSeconds = 60
+        hint.showNotice(words)
+        XCTAssertEqual(hint.notice, words)
+
+        field.text = "Salam"
+        input.textViewDidChange(field)
+
+        XCTAssertNil(hint.notice, "the words stayed as the person typed")
+    }
+
+    /// The words wait for the chat the share went to, once: another chat does not take them, and another space's
+    /// opening forgets them.
+    func testTheWordsWaitForTheirChatOnce() {
+        let handoff = SharedMediaHandoff()
+        let came = expectation(forNotification: SharedMediaHandoff.didChange, object: handoff, handler: nil)
+        handoff.handNotice(words, toChat: "amina")
+        wait(for: [came], timeout: 1)
+        XCTAssertNil(handoff.takeNotice(forChat: "karim"), "another chat took the words")
+        XCTAssertEqual(handoff.takeNotice(forChat: "amina"), words)
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "the words came twice")
+
+        handoff.handNotice("", toChat: "amina")
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "no words waited")
+        handoff.handNotice(words, toChat: "amina")
+        handoff.forgetAll()
+        XCTAssertNil(handoff.takeNotice(forChat: "amina"), "the words waited past their space")
+    }
+
+    /// The words come under the field once nothing stands over the chat: the send preview of the same share, which
+    /// comes first, goes before them.
+    func testTheWordsComeOnceNothingStandsOverTheChat() {
+        let handoff = SharedMediaHandoff()
+        let chat = UIViewController()
+        shown(chat)
+        var shownWords: [String] = []
+        handoff.handNotice(words, toChat: "amina")
+        chat.present(UIViewController(), animated: false)
+        XCTAssertNotNil(chat.presentedViewController)
+
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [], "the words came under what stands over the chat")
+
+        chat.dismiss(animated: false)
+        XCTAssertTrue(runLoop(for: 2) { chat.presentedViewController == nil })
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        handoff.deliverNotice(toChat: "amina", over: chat) { shownWords.append($0) }
+        XCTAssertEqual(shownWords, [words], "the words did not come once")
+    }
+
+    /// A share to several chats opens none: the toast of the result says the file not sent once, and stays until it is
+    /// closed. A share read whole says nothing of it.
+    func testAShareToSeveralChatsSaysAFileNotSentInItsToast() {
+        let outcomes = [ForwardTargets.Outcome(id: "a", title: "Amina", went: true, refusal: ""),
+                        ForwardTargets.Outcome(id: "k", title: "Karim", went: true, refusal: "")]
+        let result = ForwardTargets.result(outcomes, deleted: 0, notRead: true)
+        XCTAssertEqual(result.lines.map { $0.kind }, [.forwarded, .notRead])
+        XCTAssertTrue(result.held, "the toast went by itself")
+        XCTAssertTrue(result.sound)
+        XCTAssertNil(result.open)
+        XCTAssertEqual(MessageForwarder.toastText(result), "Forwarded to chats: 2\n" + words)
+
+        let whole = ForwardTargets.result(outcomes, deleted: 0)
+        XCTAssertEqual(whole.lines.map { $0.kind }, [.forwarded], "a share read whole said a file not sent")
+        XCTAssertFalse(whole.held)
+    }
+
+    /// What can go of a share: a text, or a file with its copy in the inbox. A file without one is counted as not read,
+    /// and so is one sealed whose copy does not open.
+    func testTheFilesOfAShareWithoutACopyAreCountedAsNotRead() {
+        let text = ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil)
+        let notes = ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt")
+        let notRead = ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil)
+        let sealed = ShareInboxItem(type: .file, text: nil, fileName: "plan.txt", relativePath: "inbox/plan.txt")
+        XCTAssertEqual([text, notes, notRead, sealed].map { ShareInboxStorage.canGo($0) }, [true, true, false, true])
+        let path: (ShareInboxItem) -> String? = { item in
+            item.relativePath == "inbox/plan.txt" ? nil : item.relativePath.map { "/group/" + $0 }
+        }
+        XCTAssertEqual(ShareInboxStorage.filesNotRead([text, notes, notRead, sealed], at: path), 2)
+        XCTAssertEqual(ShareInboxStorage.filesNotRead([text, notes], at: path), 0)
+    }
+}

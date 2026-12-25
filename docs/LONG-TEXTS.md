@@ -417,11 +417,18 @@ a map gives back notify then, each as a message of its own. The checks that take
 without its id (iOS has two, of 15 and 45 s), pass a text that a waiting map takes as its next part: two parts of a
 whole may hold the same words. A copy by its id is dropped as before, and no map takes it.
 
+A whole notifies when any of its parts would have notified as a message of its own, so a mention of us in a later
+part counts as one in the first. It notifies with its words, as a mention of us when they mention us, and as the
+event of its first part, the one a push of its author woke for (docs/PUSH_PREVIEWS.md). A text whose row is gone
+when it would notify (deleted, its history cleared, its group left) notifies nothing, and a whole with a row gone
+is none: its texts that are there notify each as a message of its own.
+
 While a map waits, a text it took is shown as it came, a message of its own: in the log and the chat list, counted
 unread and marked for a mention of us as any text; only its notification waits. When the whole is made, its rows
 become one message where the first stands: the first shows the whole's words, the others leave the log, the chat list
-and the search, and they count as unread, or as a mention of us, no more, so that the whole is unread when its first
-part is. A map that ends with no whole leaves its texts shown as they are, each notifying then.
+and the search, and they count as unread, or as a mention of us, no more: the whole is unread when its first part
+is, and it is a mention of us when any of its parts was, its one mark moved to the first. A map that ends with no
+whole leaves its texts shown as they are, each notifying then.
 
 The maps that wait are kept in memory alone. When a client stops they end as at their 60 s, the texts they took
 notifying then; after a restart none waits, and a text one took before it stays a message of its own, its

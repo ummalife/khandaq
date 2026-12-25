@@ -472,8 +472,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         airPanel = new AirGroupPanel(this);
         // KHANDAQ (GRP-16): the header of General or a topic says its title, the group's name under it.
         airPanel.placeTitle = this::place_title;
-        // KHANDAQ (GRP-16): a topic takes no text yet (ForumTopicPlace.writes): the panel keeps its field away.
-        airPanel.placeWrites = () -> forum_place.writes();
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): a topic closed to us takes nothing of ours: the panel
+        // shows its bar in place of the field.
+        airPanel.placeClosed = () -> ForumTopicScreens.closedToUs(shown_group_id(), forum_place.topic);
         read_place_title();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
@@ -1707,6 +1708,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             {
                 return;
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): none goes into a topic closed to us.
+            if (ForumTopicScreens.closedToUs(groupid, HelperFileReply.topicForGroupSend(groupid)))
+            {
+                say(R.string.forum_topic_closed);
+                return;
+            }
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic it goes into, its tag carrying it.
             final HelperFileReply.SendReply reply = HelperFileReply.forGroupFile(groupid);
             final GroupOutgoingFileHandle handle = MediaAlbumSend.writing(new String[]{tagHex, name},
@@ -1756,6 +1763,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:add to FT queue");
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:file_size_in_bytes=" + f2.length());
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): none goes into a topic closed to us.
+            if (ForumTopicScreens.closedToUs(groupid, HelperFileReply.topicForGroupSend(groupid)))
+            {
+                AirComposerNotice.say(context.getString(R.string.forum_topic_closed), false);
+                return;
+            }
             // KHANDAQ (owner, 28.11): the note answers what the bar quotes; taken now, before its copy is made.
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic it goes into.
             final HelperFileReply.SendReply reply = HelperFileReply.forGroupFile(groupid);
@@ -2230,7 +2243,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
      */
     void read_place_title()
     {
-        if ((forum_place.kind != ForumTopicPlace.Kind.TOPIC) && (forum_place.kind != ForumTopicPlace.Kind.FEED))
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): General reads them too: a reply that its draft keeps
+        // goes into a topic, which may be closed since (ForumTopicScreens.closedToUs reads memory on this thread).
+        if (forum_place.kind == ForumTopicPlace.Kind.GROUP)
         {
             return;
         }
@@ -2413,10 +2428,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     public void send_attatchment(View view)
     {
-        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): no file goes from a topic before this version writes the
-        // tag of its topic (ForumTopicPlace.writes): it would go to General.
-        if (!forum_place.writes())
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): no file goes into a topic closed to us, where a reply
+        // begun before it closed would take it (HelperFileReply.forGroupFile).
+        if (ForumTopicScreens.closedToUs(group_id, forum_place.sendsInto(ChatReplyPreviewController.peekPending())))
         {
+            AirComposerNotice.say(getString(R.string.forum_topic_closed), false);
             return;
         }
         // KHANDAQ (Figma attachments 2031:13703): mirror the 1:1 attach sheet — teal camera/video/gallery
@@ -2740,14 +2756,6 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     {
         // HelperGeneric.logI(TAG,"send_message_onclick:---start");
 
-        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2): nothing written in a topic goes before this version
-        // writes its block (ForumTopicPlace.writes): it went to General, and stood there. The field of a topic is not
-        // there (AirGroupPanel); this holds whatever calls Send, Enter on a keyboard too.
-        if (!forum_place.writes())
-        {
-            return;
-        }
-
         // KHANDAQ (#9): edit mode — the send button SAVES the edit instead of sending a new message
         if (ChatReplyPreviewController.isEditActive())
         {
@@ -2803,8 +2811,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (egm != null))
                 {
                     // Nothing went, the edit ended: the field keeps the words, to send as a new message.
-                    AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
-                            HelperMessageEdit.groupEditFacts(egm, System.currentTimeMillis()))), false);
+                    // KHANDAQ (GRP-16, rule 53): a text of a topic closed since the edit began says so.
+                    AirComposerNotice.say(getString(ForumTopicScreens.closedToUs(egm.group_identifier, egm.forum_topic)
+                                                    ? R.string.forum_topic_closed
+                                                    : HelperMessageEdit.noWayReason(HelperMessageEdit.groupEditFacts(
+                                                            egm, System.currentTimeMillis()))), false);
                 }
                 else
                 {
@@ -2839,6 +2850,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             // reply answers, else the place's (none for General), read before the reply is taken into the text: its
             // block opens every part, which holds 1348 bytes after it (12.2 rules 2 and 3).
             final String topic = forum_place.sendsInto(ChatReplyPreviewController.peekPending());
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): nothing goes into a topic closed to us, a reply
+            // begun before it closed either: Send says so, and the text stays in the field with its reply. With the
+            // reply cancelled the text is one of the place on screen. This holds whatever calls Send, Enter too.
+            if (ForumTopicScreens.closedToUs(group_id, topic))
+            {
+                AirComposerNotice.say(getString(R.string.forum_topic_closed), false);
+                return;
+            }
             final java.util.List<GroupMentionHelper.MentionEntry> mentions =
                     GroupMentionHelper.collectMentionsForOutgoing(normalized, group_id);
             String withMentions = GroupMentionHelper.encodeMentionsBlock(normalized, mentions);

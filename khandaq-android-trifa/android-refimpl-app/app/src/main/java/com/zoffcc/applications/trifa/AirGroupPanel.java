@@ -102,11 +102,11 @@ final class AirGroupPanel
      */
     java.util.function.Supplier<String> placeTitle = () -> null;
     /**
-     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): whether the place of the group on screen takes what is
-     * written in it (ForumTopicPlace.writes), asked each time the field is drawn. A topic does not yet: where we may
-     * write in the group, its field and the line under it give way, with no bar.
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rule 53): whether the place of the group on screen is a topic
+     * closed to us (ForumTopicScreens.closedToUs), asked each time the field is drawn: where we may write in the group,
+     * the bar of a read-only group, The topic is closed, stands in place of its field.
      */
-    java.util.function.BooleanSupplier placeWrites = () -> true;
+    java.util.function.BooleanSupplier placeClosed = () -> false;
 
     /**
      * KHANDAQ (inbox #5, 27.11): what the last groups opened here showed, by group, main thread only. A group
@@ -708,9 +708,8 @@ final class AirGroupPanel
         {
             return;
         }
-        // KHANDAQ (GRP-16): the field of a place that takes nothing yet, a topic, is not there before the first read
-        // either (show).
-        if (!placeWrites.getAsBoolean())
+        // KHANDAQ (GRP-16): the field of a topic closed to us is not there before the first read either (show).
+        if (placeClosed.getAsBoolean())
         {
             composer.setVisibility(View.GONE);
             hintRow.setVisibility(View.GONE);
@@ -873,18 +872,21 @@ final class AirGroupPanel
             ask.setVisibility(View.GONE);
             readOnlyWhy.setVisibility(View.GONE);
         }
-        else if (writes && !placeWrites.getAsBoolean())
+        else if (writes && placeClosed.getAsBoolean())
         {
-            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): a topic takes no text before this version writes
-            // its block (ForumTopicPlace.writes): what was written in it went to General. Its field and the line
-            // under it give way, with no bar, and a reply begun goes with them, as when the group is read only.
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rule 53): a topic closed takes nothing of a member who
+            // is no manager: the bar of a read-only group stands in place of its field, and a reply begun goes with
+            // the field, as when the group is read only. A founder and a moderator still write in it.
             if ((composer.getVisibility() == View.VISIBLE) || searchHolds)
             {
                 ChatReplyPreviewController.clear();
             }
             composer.setVisibility(View.GONE);
             hintRow.setVisibility(View.GONE);
-            readOnly.setVisibility(View.GONE);
+            readOnly.setVisibility(View.VISIBLE);
+            setText(readOnlyText, activity.getString(R.string.forum_topic_closed));
+            ask.setVisibility(View.GONE);
+            readOnlyWhy.setVisibility(View.GONE);
         }
         else if (writes)
         {

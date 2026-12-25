@@ -24,7 +24,12 @@ import java.sql.Connection;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -104,6 +109,112 @@ public class ForumTopicScreensTest
         MessagePins.prefs(context).edit().clear().commit();
         OrmaDatabase.sqldb = sqldb;
         db.close();
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md section 5, rules 53 and 60): a topic takes nothing of ours only when
+     * it is held closed and toxcore gives us a role that manages none: a member and an observer; a founder and a
+     * moderator still write, and a role toxcore does not say yet writes as in a group. The role is asked only of a
+     * topic closed.
+     */
+    @Test
+    public void a_topic_closed_takes_nothing_of_a_member_and_all_of_a_manager()
+    {
+        final AtomicInteger asked = new AtomicInteger();
+        final java.util.function.IntSupplier member = () -> {
+            asked.incrementAndGet();
+            return AirGroupModel.ROLE_USER;
+        };
+        assertFalse(ForumTopicScreens.closedTo(null, member));
+        assertFalse(ForumTopicScreens.closedTo(topic("", "Lessons", false), member));
+        assertEquals("no role asked of a topic not closed", 0, asked.get());
+        final ForumTopicListRules.Topic closed = topic("", "Lessons", true);
+        assertTrue(ForumTopicScreens.closedTo(closed, member));
+        assertEquals(1, asked.get());
+        assertTrue(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_OBSERVER));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_FOUNDER));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_MODERATOR));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_UNKNOWN));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> 7));
+    }
+
+    /**
+     * closedToUs reads the topics held as the screens do: from memory on the main thread, nothing while they are not
+     * read; read off it. General, none and a topic not held are never closed; our role is the one the group's screens
+     * read (AirLiveOverride here).
+     */
+    @Test
+    public void a_topic_is_closed_to_us_by_what_is_held_and_the_role_we_have() throws Exception
+    {
+        final int[] role = {AirGroupModel.ROLE_USER};
+        final AirLiveOverride.Source before = AirLiveOverride.source;
+        AirLiveOverride.source = new AirLiveOverride.Source()
+        {
+            @Override
+            public boolean ownsFriend(final String publicKey)
+            {
+                return false;
+            }
+
+            @Override
+            public boolean ownsGroup(final String groupId)
+            {
+                return GROUP.equalsIgnoreCase(groupId);
+            }
+
+            @Override
+            public boolean groupConnected(final String groupId)
+            {
+                return true;
+            }
+
+            @Override
+            public int groupSelfRole(final String groupId)
+            {
+                return role[0];
+            }
+
+            @Override
+            public String groupSelfPublicKey(final String groupId)
+            {
+                return null;
+            }
+
+            @Override
+            public List<HelperGroup.GroupMemberDisplay> groupMembers(final String groupId)
+            {
+                return Collections.emptyList();
+            }
+
+            @Override
+            public long[] groupCounts(final String groupId)
+            {
+                return new long[]{1, 0};
+            }
+        };
+        final ExecutorService off = Executors.newSingleThreadExecutor();
+        try
+        {
+            ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", true));
+            // Not read yet: the main thread knows nothing of it; off it, it is read.
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            assertTrue(off.submit(() -> ForumTopicScreens.closedToUs(GROUP, LESSONS)).get(10, TimeUnit.SECONDS));
+            assertTrue(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            assertTrue(ForumTopicScreens.closedToUs(GROUP.toUpperCase(java.util.Locale.ROOT), LESSONS));
+            role[0] = AirGroupModel.ROLE_MODERATOR;
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            role[0] = AirGroupModel.ROLE_USER;
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, QUESTIONS));
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, ForumTopicRules.GENERAL));
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, null));
+            assertFalse(ForumTopicScreens.closedToUs(OTHER, LESSONS));
+            assertFalse(ForumTopicScreens.closedToUs(null, LESSONS));
+        }
+        finally
+        {
+            off.shutdownNow();
+            AirLiveOverride.source = before;
+        }
     }
 
     private static ForumTopicListRules.Topic topic(final String icon, final String title, final boolean closed)

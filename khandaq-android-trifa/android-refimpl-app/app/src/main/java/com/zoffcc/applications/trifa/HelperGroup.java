@@ -13270,6 +13270,29 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (task 50, MSG-44): toxcore synced the moderation list or the sanctions of the group, its event naming no
+     * peer (the moderation callback), after it set the roles anew: our role may have changed with it, as after a
+     * change made while we were away. Once our role writes, the pass runs, as at a change of our role named to us,
+     * and reads what waits; while we are an observer still, it does not run.
+     */
+    static void on_group_roles_synced(final long group_num)
+    {
+        try
+        {
+            final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
+            if (TextUtils.isEmpty(group_identifier) || group_we_observe(group_identifier, group_num))
+            {
+                return;
+            }
+            schedule_pending_group_message_flush(group_identifier);
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "on_group_roles_synced:EE:" + e.getMessage());
+        }
+    }
+
+    /**
      * KHANDAQ (power, task 10, P3): whether the delivery watchdog has group work it can do: a text of ours waiting, or
      * not confirmed yet, in a group where someone else is. Read with the watchdog's own queries
      * (MessageDeliveryWatchdog); member changes wake the outbox gate, so a group alone now is looked at again then.

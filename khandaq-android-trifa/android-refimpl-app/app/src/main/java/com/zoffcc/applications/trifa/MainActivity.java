@@ -9482,6 +9482,9 @@ public class MainActivity extends KqActivity
             if ((source_peer_id == UINT32_MAX_JAVA) || (target_peer_id == UINT32_MAX_JAVA))
             {
                 // HelperGeneric.logI(TAG, "group_moderation_cb:ERROR:group_number=" + group_number + " speer=" + source_peer_id + " tpeer=" + target_peer_id + " a_Tox_Group_Mod_Event=" + a_Tox_Group_Mod_Event);
+                // KHANDAQ (task 50, MSG-44): a sync of the moderation list or of the sanctions, which names no peer,
+                // may have made us a member again: our texts that waited go once our role writes.
+                HelperGroup.on_group_roles_synced(group_number);
                 return;
             }
 

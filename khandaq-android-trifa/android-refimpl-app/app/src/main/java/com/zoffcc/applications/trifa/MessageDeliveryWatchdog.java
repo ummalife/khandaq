@@ -516,6 +516,8 @@ final class MessageDeliveryWatchdog
             }
 
             final Set<Long> resynced_groups = new HashSet<>();
+            // KHANDAQ (task 50, MSG-44): the groups where we are an observer, asked our role once a look.
+            final Set<Long> observed_groups = new HashSet<>();
             int resync_count = 0;
 
             for (GroupMessage gm : stale)
@@ -531,8 +533,16 @@ final class MessageDeliveryWatchdog
                     continue;
                 }
 
-                if (resynced_groups.contains(group_num))
+                if (resynced_groups.contains(group_num) || observed_groups.contains(group_num))
                 {
+                    continue;
+                }
+
+                // KHANDAQ (task 50, MSG-44): toxcore takes no packet of a sync of history from an observer: a group
+                // where we are one, connected, is asked no sync (HelperGroup.group_we_observe).
+                if (HelperGroup.group_we_observe(gm.group_identifier, group_num))
+                {
+                    observed_groups.add(group_num);
                     continue;
                 }
 

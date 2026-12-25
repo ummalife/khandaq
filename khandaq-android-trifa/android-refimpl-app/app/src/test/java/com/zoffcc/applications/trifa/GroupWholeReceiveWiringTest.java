@@ -55,7 +55,7 @@ public class GroupWholeReceiveWiringTest
                       + ".insert_into_group_message_db(m,false);}}else{new_msg_id=HelperGroup"
                       + ".insert_into_group_message_db(m,false);",
                       "finalbooleannotifies_now=is_private_message||GroupWholeReceive.text(group_id,new_msg_id,"
-                      + "peer_pubkey,message_,do_notification,groupname,m.sent_timestamp,message_id);"
+                      + "peer_pubkey,message_,do_notification,groupname,m.forum_topic,m.sent_timestamp,message_id);"
                       + "ensure_group_peer_recorded(group_id,group_number,peer_pubkey,m.tox_group_peername);",
                       "if(do_notification&&notifies_now){");
         assertEquals(1, count(live, "GroupWholeReceive."));
@@ -84,8 +84,8 @@ public class GroupWholeReceiveWiringTest
                       + ".group_mention_notification_prefix)+shown;}",
                       "finalPushPreviewSeen.Eventevent=PushPreviewSeen.forGroupText(first.messageId,first.peerKey,"
                       + "PushPreviewSender.previewText(first.text),first.text);",
-                      "change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,groupId,first.title,shown,"
-                      + "first.sentAt,first.peerKey,event);");
+                      "change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,ForumTopicPlace.ofTopic(first"
+                      + ".topic).chatId(groupId),first.title,shown,first.sentAt,first.peerKey,event);");
     }
 
     private static int count(final String text, final String what)

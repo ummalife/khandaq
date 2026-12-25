@@ -162,7 +162,7 @@ public class GroupModerationFiltersWiringTest
                       "NgcGroupFileTransfer.dropIncoming(gm.group_identifier,gm.msg_id_hash,gm.filename_fullpath);",
                       "MainActivity.delete_files_of_group_message(gm);",
                       "HelperMsgNotification.change_msg_notification(TRIFAGlobals.NOTIFICATION_EDIT_ACTION."
-                      + "NOTIFICATION_EDIT_ACTION_REMOVE.value,gm.group_identifier,null,null);");
+                      + "NOTIFICATION_EDIT_ACTION_REMOVE.value,ForumTopicPlace.chatIdOfRow(gm),null,null);");
         // A deletion of the moderation (GroupModeration.AppPlatform.apply) and the end of an auto-delete.
         assertInOrder(bare(body(deletes, "static void deleteGroupMessageHere(final GroupMessage gm)")),
                       "AutoDeleteOpen.groupMessageGone(gm);dropFilesAndNotification(gm);",

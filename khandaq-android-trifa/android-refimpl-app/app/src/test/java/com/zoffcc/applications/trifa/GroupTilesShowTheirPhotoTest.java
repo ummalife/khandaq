@@ -42,7 +42,7 @@ public class GroupTilesShowTheirPhotoTest
         // What gives a row of the list the tile of a group: the two above draw it with its photo.
         places.put("AirUi.java", List.of("caseGROUP:returnAirTileView.Kind.GROUP;"));
         // The in-app band of a message of the group (AirBandView draws the content's photo).
-        places.put("AirBand.java", List.of("groupPhoto(groupId),Content.Opens.GROUP,groupId,"));
+        places.put("AirBand.java", List.of("groupPhoto(groupId),Content.Opens.GROUP,placeKey(groupId,topic),"));
         // The header of the chat.
         places.put("AirGroupPanel.java", List.of("ChatBubbleUiHelper.show_member_photo(tile,key==null?null:photo);"));
         // The head of the dossier and the card of the group's settings.

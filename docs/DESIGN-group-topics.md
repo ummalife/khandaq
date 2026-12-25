@@ -610,9 +610,8 @@ Android follows them first, then iOS and the desktop.
 43. **The list** has the rows of rule 35, each as a chat's row in the list of chats: the tile, the title, the newest
     message shown in it with its author, its time, its unread, the flags of task 19 B and its draft. General's tile is
     `#` in the tone of the group; a topic's is as §5 says, with a lock when it is closed. Show as messages is in its
-    header. Each row shows the mute of the group, the bell off, as the row of the group in the list of chats does,
-    until a topic has a mute of its own with the notifications of topics (decision 8). A topic closed, reopened,
-    renamed or given another icon draws its row again, with no new message in it.
+    header. Each row shows its mute as rule 67 says, the bell off, as the row of the group in the list of chats does. A
+    topic closed, reopened, renamed or given another icon draws its row again, with no new message in it.
 44. **General and each topic** are a conversation of their own. Their header shows the title of the place, and the
     name of the group under it in place of the line of its members; a reader of the screen hears the title, then the
     group. The feed's header is the group's, and Show as messages in it turns the feed off, back to the list. A
@@ -697,3 +696,45 @@ them first, then iOS and the desktop.
     draft of General too (rule 59), goes nowhere when a member who is no manager sends it: Send says The topic is
     closed, and the text stays in the field. With the reply cancelled, the text is one of the place on screen, and goes
     there.
+
+The notifications of topics, decided on 25.12.2026, are rules for every client too: Android follows them first, then iOS
+and the desktop.
+
+61. **One notification for each place** (decision 8). A message notifies in the notification of the place it stands in
+    (rule 33). A topic's has a tag of its own, made of the key of the topic (§5) as a chat's tag is made of its key;
+    General's is the group's of before, by the group's key, and a private message to us, which stands in no topic,
+    notifies there too. A reaction notifies in the place of the message it is on, and a whole (docs/LONG-TEXTS.md 7.4)
+    in the place of its first part. Each place keeps one notification, brought up to date as its messages come, as a
+    chat keeps one.
+62. **An event** taken (rule 9) is a service line and notifies nothing; an event not taken notifies as a text of the
+    topic that it names (rule 8). Our own event wakes nobody: no push preview goes for it (docs/PUSH_PREVIEWS.md), since
+    those who take it are not notified of it.
+63. **The title** of the notification of a place is "Group › Topic": the group's name, as the notification of the group
+    says it, then the title of the place as rule 34 shows it (Unnamed topic for a topic not held, or held with no name).
+    General's says "Group › General" in a group with topics here (rule 42); a group without topics says the group alone,
+    as before. A level of the content of notifications that names no group (docs/DESIGN-spaces.md 9.2, No sender name)
+    names no place either. The band of the app says the same title.
+64. **A tap** on the notification of a place, or on its band, opens that place over the list of topics, as a message
+    found in the list of chats does (rule 42): General's opens General; with Show as messages on, the feed. A group
+    without topics opens as before.
+65. **The group on screen.** While any place of the group is on screen, the group is the chat on screen for every place
+    of it, as before topics: a message of any place plays the short sound of a chat on screen, with no notification and
+    no band (rule 52), and stays unread in its place (rule 46). Opening a place takes its own notification away; the
+    feed takes away the notifications of every place of the group. A message deleted while it is unread takes away the
+    notification of its place. The push preview counts the group on screen the same way.
+66. **The mute of a topic** (§5). Each topic but General has a mute of its own on this device, with the choices of a
+    chat's mute (docs/SOUNDS.md, rule 11): Unmute while it holds, the fixed times, Until a date and time and Forever. It
+    has no sound of its own: every place of a group sounds as the group. It is offered to every member, in the menu of
+    the screen of the topic as Mute notifications, in place of the group's, and on a long press on the row of the topic
+    in the list, beside what a manager is offered there (rule 54). General's mute is the group's (§5), in the menus of
+    General, of the feed and of the row of the group, as before. A topic that went (rule 19) keeps its mute here;
+    leaving the group forgets it (rule 21).
+67. **What a mute holds back.** The mute of a topic holds back the notification, the band and the sound of a message of
+    the topic; the group's mute holds back those of every place. A mention of us gets through the mute of a topic as
+    through the group's, and in Khandaq Community through neither. A mute for a time ends by itself at its time. In the
+    list (rule 43) the row of a topic shows the bell off while its own mute or the group's holds, General's while the
+    group's holds.
+68. **The push preview** (rule 40) is posted in the notification of its place, by its `tid`, under the title of rule 63;
+    one without `tid` is General's, titled as General's while this device knows the group to have topics. The mute of a
+    topic holds back a preview of the topic as the group's mute holds back every preview of the group
+    (docs/PUSH_PREVIEWS.md, group message wakes); a mention gets through when its message comes (rule 67).

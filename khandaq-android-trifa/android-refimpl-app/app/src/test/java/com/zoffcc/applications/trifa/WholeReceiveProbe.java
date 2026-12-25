@@ -29,12 +29,15 @@ final class WholeReceiveProbe
         final long sentAt;
         final long messageId;
         final String words;
+        /** KHANDAQ (GRP-16, 12.15 rule 61): the topic its text stands in, the place of its notification, or null. */
+        final String topic;
 
         Alerted(final String groupId, final Object first, final String words)
         {
             this.groupId = groupId;
             notifies = (Boolean) field(first, "notifies");
             title = (String) field(first, "title");
+            topic = (String) field(first, "topic");
             peerKey = (String) field(first, "peerKey");
             text = (String) field(first, "text");
             sentAt = (Long) field(first, "sentAt");
@@ -118,9 +121,21 @@ final class WholeReceiveProbe
     boolean text(final String groupId, final long row, final String member, final String words,
                  final boolean notifies, final String title, final long sentAt, final long messageId)
     {
+        return textIn(groupId, row, member, words, notifies, title, null, sentAt, messageId);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): as {@link #text}, with the topic its row stands in
+     * (null for General), which the receive path hands over as the place of its notification.
+     */
+    boolean textIn(final String groupId, final long row, final String member, final String words,
+                   final boolean notifies, final String title, final String topic, final long sentAt,
+                   final long messageId)
+    {
         return (Boolean) call("text", new Class<?>[]{String.class, long.class, String.class, String.class,
-                                                     boolean.class, String.class, long.class, long.class},
-                              groupId, row, member, words, notifies, title, sentAt, messageId);
+                                                     boolean.class, String.class, String.class, long.class,
+                                                     long.class},
+                              groupId, row, member, words, notifies, title, topic, sentAt, messageId);
     }
 
     /** The session ends. */

@@ -44,7 +44,7 @@ public class VibrationWiringTest
     {
         final String notifications = flat(code("HelperMsgNotification.java"));
         assertTrue(notifications.contains("final boolean vibrate_now = KhandaqVibration.vibratesNow(context_s);"));
-        assertTrue(notifications.contains("PREF__notification_sound, vibrate_now, nf_key, nf_title, chat_sound));"));
+        assertTrue(notifications.contains("PREF__notification_sound, vibrate_now, chat_key, nf_title, chat_sound));"));
         assertTrue(notifications.contains("|| (vibrate_now && !ChatSound.NONE.equals(chat_sound))"));
         assertTrue(notifications.contains("KhandaqVibration.variants(KhandaqVibration.setting));"));
         assertFalse(notifications.contains("PREF__notification_vibrate"));

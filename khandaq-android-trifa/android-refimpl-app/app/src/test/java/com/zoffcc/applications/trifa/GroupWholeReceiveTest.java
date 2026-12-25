@@ -53,8 +53,9 @@ public class GroupWholeReceiveTest
     private static final String B = "BB".repeat(32);
     private static final String C = "CC".repeat(32);
     private static final String SELF = "5E".repeat(32);
-    /** The block of a topic (docs/DESIGN-group-topics.md 12.2) and its line feed. */
+    /** The block of a topic (docs/DESIGN-group-topics.md 12.2) and its line feed, and the topic it names. */
     private static final String BLOCK = "[KQ|t|91afa260d5159acd]\n";
+    private static final String TOPIC = "91afa260d5159acd";
     private static final long WAIT = 60_000L;
     private static final GroupLiveSignature.Keys NO_KEY = new GroupLiveSignature.Keys()
     {
@@ -230,6 +231,38 @@ public class GroupWholeReceiveTest
         assertEquals("[abcd as ab]", said());
         assertWhole(third, third, 1, true);
         assertWhole(fourth, third, 2, false);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): a text holds the topic its row stands in, the place
+     * of its notification. A whole notifies in the place of its first part, every part of it opening with the block of
+     * that topic; a text a map gives back notifies in its own place; a whole in General, in General's.
+     */
+    @Test
+    public void aWholeNotifiesInThePlaceOfItsFirstPartAndATextGivenBackInItsOwn()
+    {
+        probe.now = 1_000L;
+        map(B, "Peace be ", "upon you");
+        cameIn(TOPIC, B, BLOCK + "Peace be ", true);
+        cameIn(TOPIC, B, BLOCK + "upon you", true);
+        assertFalse("the whole notified", now);
+        assertEquals("[" + BLOCK + "Peace be upon you as " + BLOCK + "Peace be ]", said());
+        assertEquals(TOPIC, probe.alerted.get(0).topic);
+
+        map(B, "aaaa", "bb");
+        cameIn(TOPIC, B, BLOCK + "aaaa", true);
+        came(B, "zzzzz", true);
+        assertTrue("a message of its own", now);
+        assertEquals(2, probe.alerted.size());
+        assertEquals(BLOCK + "aaaa", probe.alerted.get(1).text);
+        assertEquals(TOPIC, probe.alerted.get(1).topic);
+
+        map(B, "ab", "cd");
+        came(B, "ab", true);
+        came(B, "cd", true);
+        assertEquals(3, probe.alerted.size());
+        assertEquals("abcd", probe.alerted.get(2).words);
+        assertNull("General's", probe.alerted.get(2).topic);
     }
 
     /**
@@ -514,6 +547,16 @@ public class GroupWholeReceiveTest
         TrifaToxService.orma.updateGroupMessage().idEq(row).message_id_tox(String.format(Locale.ROOT, "%08x", id(row)))
                             .execute();
         now = probe.text(GROUP, row, member, words, notifies, NAME, probe.now, id(row));
+        return row;
+    }
+
+    /** As {@link #came}, for a text whose row stands in topic (null for General), as the receive path placed it. */
+    private long cameIn(final String topic, final String member, final String words, final boolean notifies)
+    {
+        final long row = row(GROUP, member, words, probe.now, 0L);
+        TrifaToxService.orma.updateGroupMessage().idEq(row).message_id_tox(String.format(Locale.ROOT, "%08x", id(row)))
+                            .execute();
+        now = probe.textIn(GROUP, row, member, words, notifies, NAME, topic, probe.now, id(row));
         return row;
     }
 

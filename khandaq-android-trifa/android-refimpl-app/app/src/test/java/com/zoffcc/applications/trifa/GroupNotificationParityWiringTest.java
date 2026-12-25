@@ -25,7 +25,7 @@ public class GroupNotificationParityWiringTest
     {
         final String notifications = code("HelperMsgNotification.java");
         assertTrue(notifications.contains(
-                "member_name = HelperGroup.tox_group_peer_get_name__wrapper(nf_key, group_peer_key);"));
+                "member_name = HelperGroup.tox_group_peer_get_name__wrapper(chat_key, group_peer_key);"));
         // The text of a message and the label of a file, both.
         assertEquals(2, count(notifications, "with_group_member(context_s, group_member, "));
         assertTrue(body(notifications, "static String with_group_member(").contains(
@@ -90,8 +90,8 @@ public class GroupNotificationParityWiringTest
                 "MainActivity.group_message_list_activity.get_current_group_id()"));
         assertEquals(0, count(notifications, "is_viewing_friend_chat(nf_key)"));
         // KHANDAQ (sounds, 29.11): asked once, for the band's QUIET and for the sound of the chat on screen.
-        assertEquals(1, count(notifications, "is_viewing_chat(nf_key)"));
-        assertTrue(notifications.contains("final boolean chat_on_screen = is_viewing_chat(nf_key);"));
+        assertEquals(1, count(notifications, "is_viewing_chat(chat_key)"));
+        assertTrue(notifications.contains("final boolean chat_on_screen = is_viewing_chat(chat_key);"));
         assertTrue(notifications.contains("if (!chat_on_screen)"));
         assertTrue(notifications.contains("if (appInForeground || chat_on_screen)"));
     }

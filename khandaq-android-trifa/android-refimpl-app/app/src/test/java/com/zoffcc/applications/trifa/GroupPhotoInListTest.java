@@ -46,8 +46,10 @@ public class GroupPhotoInListTest
     public void the_band_of_a_group_s_message_shows_the_group_s_photo()
     {
         final String band = code("AirBand.java");
-        assertTrue(band.contains("returnnewContent(name,body,AirTileView.Kind.GROUP,name,AirModel.Tone.index(groupId),"
-                                 + "groupPhoto(groupId),Content.Opens.GROUP,groupId,R.string.air_band_hint_chat);"));
+        assertTrue(band.contains("returnnewContent(ForumTopicNotify.titled(name,ForumTopicNotify.placeTitle(context,"
+                                 + "safeKey)),body,AirTileView.Kind.GROUP,name,AirModel.Tone.index(groupId),"
+                                 + "groupPhoto(groupId),Content.Opens.GROUP,placeKey(groupId,topic),"
+                                 + "R.string.air_band_hint_chat);"));
         assertTrue(band.contains("finalChatBubbleUiHelper.AvatarMetaphoto=GroupPhotos.photo(groupId);"));
     }
 }

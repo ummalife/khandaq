@@ -7594,13 +7594,19 @@ public class HelperGroup
             log_group_mesh_summary_of_text(group_number, group_id);
         }
 
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 62): an event of the topics taken is a line of its
+        // topic and notifies nothing; one not taken stands in its topic as a text and notifies there.
+        if (m.forum_topic_taken)
+        {
+            do_notification = false;
+        }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a text a map of its author waits for is held, its
         // notification with it, until the map makes a whole of it, which notifies once, or gives it back; a private
-        // message is no part of a whole.
+        // message is no part of a whole. KHANDAQ (GRP-16, rule 61): each in the place it stands in.
         final boolean notifies_now = is_private_message
                                      || GroupWholeReceive.text(group_id, new_msg_id, peer_pubkey, message_,
-                                                               do_notification, groupname, m.sent_timestamp,
-                                                               message_id);
+                                                               do_notification, groupname, m.forum_topic,
+                                                               m.sent_timestamp, message_id);
         ensure_group_peer_recorded(group_id, group_number, peer_pubkey, m.tox_group_peername);
 
         if (!is_private_message && message_id_ != null && message_id_.length() >= 4)
@@ -7625,8 +7631,10 @@ public class HelperGroup
                                                 : PushPreviewSeen.forGroupText(message_id, peer_pubkey,
                                                                                PushPreviewSender.previewText(m.text),
                                                                                m.text);
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname, notificationText,
-                                    m.sent_timestamp, peer_pubkey, event);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): in the notification of its place; a private
+            // message in General's, the group's.
+            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
+                                    notificationText, m.sent_timestamp, peer_pubkey, event);
         }
     }
 
@@ -8333,6 +8341,12 @@ public class HelperGroup
         {
             return false;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 62): nor an event of the topics taken, a line of its
+        // topic; asked before the rate limit below, so that it spends none of it.
+        if (m.forum_topic_taken)
+        {
+            do_notification = false;
+        }
 
         // KHANDAQ (audit F-6): nothing in a sync packet is signed, so the author pubkey and the peer name
         // in it are whatever the syncing peer chose to put there. They may drive THIS row's display value
@@ -8404,8 +8418,9 @@ public class HelperGroup
         {
             // KHANDAQ (0.2.69, group message wakes): a contact a wake brought online often gets the text by history
             // sync while it is still fresh enough to notify (above): the push preview already alerted for it.
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname, m.text,
-                                    m.sent_timestamp, m.tox_group_peer_pubkey,
+            // KHANDAQ (GRP-16, rule 61): in the notification of its place.
+            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
+                                    m.text, m.sent_timestamp, m.tox_group_peer_pubkey,
                                     PushPreviewSeen.forGroupText(m.message_id_tox, m.tox_group_peer_pubkey,
                                                                  PushPreviewSender.previewText(m.text), m.text));
         }
@@ -10462,7 +10477,8 @@ public class HelperGroup
         // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
         // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
         // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
-        change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier,
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): in the notification of its place.
+        change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m),
                                 (groupDb != null) ? groupDb.name : null,
                                 HelperMsgNotification.media_label_for_filename(context_s, displayName),
                                 m.rcvd_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));
@@ -10724,7 +10740,8 @@ public class HelperGroup
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
                 // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
-                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname,
+                // KHANDAQ (GRP-16, rule 61): in the notification of its place.
+                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
                                         HelperMsgNotification.media_label_for_filename(context_s, displayName),
                                         m.rcvd_timestamp, m.tox_group_peer_pubkey,
                                         PushPreviewSeen.forGroupFile(m.msg_id_hash));
@@ -14550,7 +14567,8 @@ public class HelperGroup
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
                 // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
-                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname,
+                // KHANDAQ (GRP-16, rule 61): in the notification of its place.
+                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
                                         HelperMsgNotification.media_label_for_filename(context_s, filename_corrected),
                                         m.rcvd_timestamp, m.tox_group_peer_pubkey,
                                         PushPreviewSeen.forGroupFile(m.msg_id_hash));
@@ -16554,8 +16572,8 @@ public class HelperGroup
                 // KHANDAQ (QA live, F8): the file's kind in words, as for a file of one person
                 // (MainActivity), not its stored text "[name]\n[N] bytes".
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:), as for a
-                // synced text.
-                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname,
+                // synced text. KHANDAQ (GRP-16, rule 61): in the notification of its place.
+                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
                                         HelperMsgNotification.media_label_for_filename(context_s, filename_corrected),
                                         m.sent_timestamp, m.tox_group_peer_pubkey,
                                         PushPreviewSeen.forGroupFile(m.msg_id_hash));

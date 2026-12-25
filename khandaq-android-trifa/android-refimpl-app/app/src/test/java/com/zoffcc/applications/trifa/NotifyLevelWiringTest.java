@@ -50,7 +50,8 @@ public class NotifyLevelWiringTest
     {
         final String helper = java("HelperMsgNotification.java");
         assertTrue(helper.contains("final boolean names = PREF__notification_level != NotifyLevel.NO_SENDER;"));
-        assertTrue(helper.contains("final String senderLabel = names ? resolve_sender_label(nf_title, nf_key) : null;"));
+        assertTrue(helper.contains("final String senderLabel = names ? ForumTopicNotify.titled(resolve_sender_label("
+                                   + "nf_title, chat_key), place_title) : null;"));
         assertTrue(helper.contains("if (names) { try { final android.graphics.Bitmap largeIcon ="));
         // Who wrote in a group, only at Normal.
         assertTrue(helper.contains("if ((PREF__notification_level == NotifyLevel.NORMAL) &&"

@@ -545,7 +545,11 @@ final class AirBand
                     FriendListHolder.show_messagelist_acticvity_for_friend(host, content.chatKey);
                     break;
                 case GROUP:
-                    GroupListHolder.open_group_chat(host, content.chatKey);
+                    // KHANDAQ (GRP-16, rule 64): a place over the list of the topics; a group without, as before.
+                    if (!ForumTopicNotify.openPlace(host, content.chatKey))
+                    {
+                        GroupListHolder.open_group_chat(host, ForumTopicNotify.chatOf(content.chatKey));
+                    }
                     break;
                 case OTHER_CHAT:
                     HelperMsgNotification.open_chat_from_notification_key(host, content.chatKey);
@@ -586,6 +590,10 @@ final class AirBand
                               @Nullable final String text, @Nullable final String groupPeerKey)
     {
         final String safeKey = key == null ? "" : key;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 63 and 64): the band of a place of a group is the
+        // group's, titled with the place after the group, and opens the place: a topic's key, the group's for General.
+        final String chatKey = ForumTopicNotify.chatOf(safeKey);
+        final String topic = ForumTopicNotify.topicOf(safeKey);
         final String newMessage = context.getString(R.string.air_band_new_message);
         // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): No text names who and says only what came; No sender name
         // says the words in a band of the app's, without the contact, the group, who wrote or the photo.
@@ -596,10 +604,10 @@ final class AirBand
         if (level == NotifyLevel.NO_SENDER)
         {
             // It opens what the band of the chat would open.
-            final GroupDB inGroup = group(safeKey);
+            final GroupDB inGroup = group(chatKey);
             if (inGroup != null)
             {
-                return appContent(context, said, Content.Opens.GROUP, inGroup.group_identifier,
+                return appContent(context, said, Content.Opens.GROUP, placeKey(inGroup.group_identifier, topic),
                                   R.string.air_band_hint_chat);
             }
             final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(safeKey);
@@ -610,7 +618,7 @@ final class AirBand
         }
 
         // A group first: it is one query, where a miss of the friend lookup costs three.
-        final GroupDB group = group(safeKey);
+        final GroupDB group = group(chatKey);
         if (group == null)
         {
             final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(safeKey);
@@ -653,8 +661,9 @@ final class AirBand
                                                  : context.getString(R.string.air_band_sender_text_format, NameRules.isolate(member), said);
             }
             // KHANDAQ (GRP-25, rule 34): the group's photo in place of its initials, as its row in the list.
-            return new Content(name, body, AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId),
-                               groupPhoto(groupId), Content.Opens.GROUP, groupId, R.string.air_band_hint_chat);
+            return new Content(ForumTopicNotify.titled(name, ForumTopicNotify.placeTitle(context, safeKey)), body,
+                               AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId), groupPhoto(groupId),
+                               Content.Opens.GROUP, placeKey(groupId, topic), R.string.air_band_hint_chat);
         }
 
         // An old conference: its name as the notification gives it.
@@ -731,6 +740,12 @@ final class AirBand
     }
 
     @Nullable
+    /** The key of the place a band opens (rule 64): the topic's in its group, the group's for General. */
+    private static String placeKey(final String groupId, @Nullable final String topic)
+    {
+        return (topic == null) ? groupId : ForumTopicPlace.ofTopic(topic).chatId(groupId);
+    }
+
     private static GroupDB group(final String key)
     {
         if (key.isEmpty() || TrifaToxService.orma == null)

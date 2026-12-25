@@ -356,11 +356,12 @@ public class HelperMessageDelete
         }
         try
         {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): the notification of the place it stood in.
             if (gm.direction == 0 && gm.is_new)
             {
                 HelperMsgNotification.change_msg_notification(
-                        TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_REMOVE.value, gm.group_identifier,
-                        null, null);
+                        TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_REMOVE.value,
+                        ForumTopicPlace.chatIdOfRow(gm), null, null);
             }
         }
         catch (Exception e)

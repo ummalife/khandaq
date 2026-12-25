@@ -175,7 +175,8 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keep) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(group, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_group_message);",
-                                   "ChatDraftHelper.open_group(chat_id(),this::take_late_draft);",
+                                   "ChatDraftHelper.open_group((goes_on!=null)?goes_on.holds():chat_id(),"
+                                   + "this::take_late_draft);",
                                    "ml_new_group_message.setSelection(Math.min(draft.length(),ml_new_group_message.length()));}"
                                    + "draft_reply=kept.reply;",
                                    "if (!restored_shared_text &&");

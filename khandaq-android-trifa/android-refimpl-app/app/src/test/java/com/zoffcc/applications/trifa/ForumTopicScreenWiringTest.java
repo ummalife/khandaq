@@ -233,7 +233,8 @@ public class ForumTopicScreenWiringTest
     {
         final String screen = source("GroupMessageListActivity.java");
         assertFalse(screen, Pattern.compile("ChatDraftHelper\\.[a-z_]+\\((send_)?group_id").matcher(screen).find());
-        assertTrue(screen.contains("ChatDraftHelper.open_group(chat_id(), this::take_late_draft);"));
+        // The feed made again opens the draft that its opening holds (rule 47, ForumTopicFeedDraftWiringTest).
+        assertTrue(screen.contains("(goes_on != null) ? goes_on.holds() : chat_id(), this::take_late_draft);"));
         assertEquals(2, count(screen, "ChatDraftHelper.save_group_draft(chat_id(), "));
         assertEquals(2, count(screen, "ChatDraftHelper.save_group_reply(chat_id(),"));
         assertTrue(screen.contains("ChatDraftHelper.clear_group_draft(chat_id());"));

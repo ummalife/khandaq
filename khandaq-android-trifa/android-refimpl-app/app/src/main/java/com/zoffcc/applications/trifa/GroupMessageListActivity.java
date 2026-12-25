@@ -712,14 +712,20 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // Shared text takes the draft's place and its reply's; a reply begun over another chat never stays pending.
         MessageReplyHelper.ReplyMeta draft_reply = null;
         String opened_draft = null;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): the feed's screen made again while the app runs goes
+        // on with its opening, its field holding the draft it saved into last, a topic's too; a shared text opens anew.
+        final ForumTopicFeedDraft goes_on = ((forum_place.kind == ForumTopicPlace.Kind.FEED) && !restored_shared_text)
+                                            ? ForumTopicFeedDraft.goesOn(shown_group_id(), savedInstanceState) : null;
         try
         {
             if (!restored_shared_text && (group_id != null) && (!group_id.equals("-1")))
             {
                 // KHANDAQ (ANR, 16.12.2026): from memory, or read on the drafts' writer while the main thread waits a
                 // moment at most; one read later comes in once it is (take_late_draft).
-                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the draft of the place on screen (chat_id).
-                final ChatDraftHelper.Draft kept = ChatDraftHelper.open_group(chat_id(), this::take_late_draft);
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): the draft of the place on screen (chat_id), or
+                // the one that the feed going on holds.
+                final ChatDraftHelper.Draft kept = ChatDraftHelper.open_group(
+                        (goes_on != null) ? goes_on.holds() : chat_id(), this::take_late_draft);
                 if (kept != null)
                 {
                     final String draft = kept.text;
@@ -739,8 +745,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
         if (forum_place.kind == ForumTopicPlace.Kind.FEED)
         {
-            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 58): an opening of the feed starts from General's.
-            feed_draft = new ForumTopicFeedDraft(shown_group_id(), opened_draft);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 58): an opening of the feed starts from General's;
+            // one made again goes on (rule 47).
+            feed_draft = (goes_on != null) ? goes_on : new ForumTopicFeedDraft(shown_group_id(), opened_draft);
         }
         try
         {
@@ -1635,6 +1642,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             if (rebuilt_landing != ChatGalleryReturn.NONE)
             {
                 outState.putLong(SAVED_LANDING, rebuilt_landing);
+            }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): and the opening of the feed, which the screen made
+            // again goes on with.
+            if (feed_draft != null)
+            {
+                feed_draft.keep(outState);
             }
         }
     }
@@ -5922,6 +5935,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // group of before, which opened again in place of the new one.
         group_id_prev = new_group_id;
         forum_place = new_place;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): a place that an intent builds on this screen is no
+        // remake: it opens anew.
+        feed_draft = null;
         // KHANDAQ (MED-29, 12.15): and the message the place opens at (ForumTopicScreens.openGalleryMessage).
         rebuilt_landing = intent.getLongExtra(ForumTopicScreens.EXTRA_LANDING, ChatGalleryReturn.NONE);
         recreate();

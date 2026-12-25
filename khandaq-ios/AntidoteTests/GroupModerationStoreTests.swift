@@ -288,6 +288,47 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertTrue(try listed(bed).contains(away))
     }
 
+    /// KHANDAQ (GRP-33, rules 43, 44 and 52): the calls of the member's menu, of the settings and of the ban list reach
+    /// this runtime: the bans held, the newest first; whether a key of any case is banned here; and the founder's word,
+    /// which stands for no group of this bed, so that an ask of the founder fails, told on the main queue after the
+    /// call. A chat of no group id has none of it.
+    func testTheCallsOfTheMenuAndOfTheBanListReachTheRuntimeOfTheGroup() throws {
+        let (bed, tox, groups) = try start(selfRole: .moderator)
+        let api = try self.api()
+        let now = UInt64(Date().timeIntervalSince1970)
+        XCTAssertEqual(api.groupModerationBans(in: bed.chat).count, 0)
+        XCTAssertFalse(api.groupModerationBanned(member: Self.memberKey, in: bed.chat))
+
+        // The founder's bans: an older one of a key no member has, a newer one of a member.
+        let older = ModerationClasses.entry.ban(key: key(Self.strangerKey), at: now - 20)
+        let newer = ModerationClasses.entry.ban(key: key(Self.memberKey), at: now - 10)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 4, data: change([older, newer]))
+        XCTAssertEqual(api.groupModerationBans(in: bed.chat).map { $0.keyHex }, [Self.memberKey, Self.strangerKey],
+                       "not the newest first")
+        XCTAssertEqual(api.groupModerationBans(in: bed.chat).map { $0.at }, [now - 10, now - 20])
+        XCTAssertTrue(api.groupModerationBanned(member: Self.memberKey.lowercased(), in: bed.chat))
+        XCTAssertTrue(api.groupModerationBanned(member: Self.strangerKey, in: bed.chat))
+        XCTAssertFalse(api.groupModerationBanned(member: Self.observerKey, in: bed.chat))
+
+        XCTAssertFalse(api.groupFounderWordStands(in: bed.chat))
+        var outcomes: [OCTGroupFounderWordOutcome] = []
+        api.groupAskFounder(toGive: .moderator, member: Self.memberKey, in: bed.chat) { outcomes.append($0) }
+        XCTAssertEqual(outcomes, [], "the answer was told inside the call")
+        runMainQueue()
+        XCTAssertEqual(outcomes, [.failed])
+
+        // A chat of no group id.
+        let bare = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        bare.isGroup = true
+        bare.groupNumber = -1
+        XCTAssertEqual(api.groupModerationBans(in: bare).count, 0)
+        XCTAssertFalse(api.groupModerationBanned(member: Self.memberKey, in: bare))
+        XCTAssertFalse(api.groupFounderWordStands(in: bare))
+        api.groupAskFounder(toGive: .user, member: Self.memberKey, in: bare) { outcomes.append($0) }
+        runMainQueue()
+        XCTAssertEqual(outcomes, [.failed, .failed])
+    }
+
     // MARK: - A peer that joins (rules 24 and 28)
 
     func testABannedPeerThatJoinsGetsItsBanAtOnceAndIsRemoved() throws {
@@ -730,6 +771,15 @@ final class GroupModerationStoreTests: XCTestCase {
     /// The keys of the members the group's list shows here (AirGroupMembers, as the dossier reads them), in upper case.
     private func listed(_ bed: GroupTestBed) throws -> [String] {
         return AirGroupMembers.load(chat: bed.chat, submanagerGroups: try api()).map { $0.publicKey.uppercased() }
+    }
+
+    /// Runs what the main queue holds now: an answer told there.
+    private func runMainQueue() {
+        let ran = expectation(description: "the main queue ran what it held")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 2)
     }
 
     private func key(_ hex: String) -> Data {

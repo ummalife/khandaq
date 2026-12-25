@@ -891,6 +891,21 @@ public final class MediaSendPreviewHelper
     }
 
     /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rows a caption of a group's batch is written in, one message of
+     * the group each, as writeWaitingGroupCaption and sendGroupCaption cut it; 0 for none. Each file of its batch
+     * keeps their room after it (GroupWholeSend.filesWithCaption).
+     */
+    static int groupCaptionRows(@Nullable final String caption)
+    {
+        if ((caption == null) || caption.trim().isEmpty())
+        {
+            return 0;
+        }
+        final String trimmed = caption.trim();
+        return AirGroupModel.textParts(trimmed, trimmed).size();
+    }
+
+    /**
      * KHANDAQ (inbox #47): writes the caption of a group batch now, waiting to go with the batch's last file, dated as
      * {@link #sendGroupCaption} dates it after that file ({@code fileSentTimestamp}), and gives back the dates of the
      * rows written; none when they could not be. The rows are held (GroupCaptionHold) until the file's offer releases

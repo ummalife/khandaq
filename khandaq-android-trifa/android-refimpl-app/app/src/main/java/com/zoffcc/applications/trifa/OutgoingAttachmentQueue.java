@@ -243,27 +243,32 @@ public final class OutgoingAttachmentQueue
     {
         final List<GroupMessageListActivity.GroupOutgoingFileHandle> handles = new ArrayList<>();
 
-        for (int index = 0; index < uris.size(); index++)
-        {
-            final Uri uri = uris.get(index);
-            if (uri == null || !queueAcceptsUri(key, uri))
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): each file of the batch is dated with the room of its caption after
+        // it (GroupWholeSend.filesWithCaption): the caption goes with the last file written, and a text sent while the
+        // files copy stands after it.
+        GroupWholeSend.filesWithCaption(MediaSendPreviewHelper.groupCaptionRows(caption), () -> {
+            for (int index = 0; index < uris.size(); index++)
             {
-                continue;
-            }
+                final Uri uri = uris.get(index);
+                if (uri == null || !queueAcceptsUri(key, uri))
+                {
+                    continue;
+                }
 
-            // KHANDAQ (owner task 4): an album's item writes its row with its tagged id and its distinct name.
-            final GroupMessageListActivity.GroupOutgoingFileHandle handle = MediaAlbumSend.writing(
-                    MediaAlbumSend.item(album, index),
-                    () -> GroupMessageListActivity.add_attachment_from_uri(
-                            appContext, uri, groupId, activityPeer, false, reply));
-            if (handle == null)
-            {
-                queueReleaseUri(key, uri);
-                Log.w(TAG, "stageGroupBatch:skip groupId=" + groupId + " uri=" + uri);
-                continue;
+                // KHANDAQ (owner task 4): an album's item writes its row with its tagged id and its distinct name.
+                final GroupMessageListActivity.GroupOutgoingFileHandle handle = MediaAlbumSend.writing(
+                        MediaAlbumSend.item(album, index),
+                        () -> GroupMessageListActivity.add_attachment_from_uri(
+                                appContext, uri, groupId, activityPeer, false, reply));
+                if (handle == null)
+                {
+                    queueReleaseUri(key, uri);
+                    Log.w(TAG, "stageGroupBatch:skip groupId=" + groupId + " uri=" + uri);
+                    continue;
+                }
+                handles.add(handle);
             }
-            handles.add(handle);
-        }
+        });
 
         if (handles.isEmpty())
         {

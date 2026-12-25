@@ -2197,6 +2197,13 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                         chat:chat
                                                                   messageIds:tried.ids
                                                                      firstMs:messageMs];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9 and 55): an event of ours is taken as toxcore takes its
+        // text, with our key and our role in the group now: each part that went as its row is written, in their order,
+        // so an event cut in parts by the row of its first part, which it opens. A part that waits, as it goes
+        // (-flushPendingGroupTextMessage:...).
+        for (NSUInteger k = 0; k < went && k < made.count; k++) {
+            [self.forumTopics takeEventOfRow:made[k] inChat:chat own:YES];
+        }
         [self followOwnGroupParts:made went:went chat:chat groupNumber:tried.groupNumber];
         [self wakeAwayContactsForGroupTextWithMessageId:tried.ids.firstObject.unsignedIntValue
                                                    text:parts.firstObject
@@ -12909,6 +12916,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                        intoParts:parts
                                                                       messageIds:ids
                                                                             chat:chat];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9 and 55): each part that went is taken as its row is written,
+    // in their order, with our role in the group now: an event by the row of its first part, the row it waited in. A
+    // part that still waits, as it goes. No row when the text was deleted meanwhile, and nothing is taken.
+    for (NSUInteger k = 0; k < ids.count && k < rows.count; k++) {
+        [self.forumTopics takeEventOfRow:rows[k] inChat:chat own:YES];
+    }
     [self followOwnGroupParts:rows went:ids.count chat:chat groupNumber:groupNumber];
 
     if (ids.count < parts.count) {

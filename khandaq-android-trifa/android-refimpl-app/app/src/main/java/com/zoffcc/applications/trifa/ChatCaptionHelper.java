@@ -12,8 +12,10 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiPredicate;
 
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
@@ -53,6 +55,34 @@ public class ChatCaptionHelper
         }
         final long delta = text_ts - file_ts;
         return (delta >= 0) && (delta <= CAPTION_WINDOW_MS);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): of {@code ours}, rows of ours of one chat in the order of their sent
+     * times, the rows of the caption of the file at {@code at} and of the parts it goes on in: from the row after the
+     * file on, as long as each follows the one before it, the file first, by the rule of its chat ({@code follows}:
+     * DirectCaptionHold.captionRowsAfter with a person, GroupCaptionRows.captionRowsAfter in a group). Empty when
+     * {@code at} is no place in {@code ours}.
+     */
+    static <T> List<T> caption_rows_after(@Nullable final List<T> ours, final int at, final BiPredicate<T, T> follows)
+    {
+        final List<T> rows = new ArrayList<>();
+        if ((ours == null) || (at < 0) || (at >= ours.size()))
+        {
+            return rows;
+        }
+        T before = ours.get(at);
+        for (int next = at + 1; next < ours.size(); next++)
+        {
+            final T row = ours.get(next);
+            if (!follows.test(before, row))
+            {
+                break;
+            }
+            rows.add(row);
+            before = row;
+        }
+        return rows;
     }
 
     // ---------------------------------- 1:1 chats ----------------------------------

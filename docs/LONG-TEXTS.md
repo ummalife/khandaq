@@ -427,11 +427,15 @@ serve of the history that has it.
 
 1. A whole of more than one part that went has no Edit in this version (docs/MESSAGE-TIME-AND-EDITS.md 3.1, rule 5,
    its `whole` cases): the edit 0x41 names one message, so a client before this version would put the new words of
-   one part in place of its old ones. A later version may edit one as the same N parts cut again, a 0x41 for each and
-   a new map.
+   one part in place of its old ones. No row of it has one, its first part or a part after it, nor a part that
+   waits as its rest (7.1): its map went, with the bytes and the hash of its parts. A later version may edit one as
+   the same N parts cut again, a 0x41 for each and a new map.
 2. A text of one message that went is edited as before: 0x41, at most 1300 bytes. A text that waits for the group,
    of one message or of more, changes in place (rule 3 there), its words held to the 4096 units of a new message;
-   it goes as 7.1 says.
+   it goes as 7.1 says. A caption that waits, each row of it, changes in place within one message of the group, `r`
+   bytes with its head: it goes with its file in messages of its own and is never a whole (7.1). Android tells a
+   row of a caption by its date (7.1), 1 ms after the row of its file or after the row of the caption before it,
+   or by the edit opened on its picture; so a text of ours dated 1 ms after the last row of a caption is one too.
 3. **Delete for everyone** sends 0x42 for each part, which a client before this version takes part by part. A client
    of this version takes any delete of a part of a whole, 0x42, a moderator's or the end of its timer, as the delete of
    the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too.
@@ -443,7 +447,9 @@ serve of the history that has it.
 ### 7.7 The counter of a group
 
 As section 3: the units of the field's words, the head not in them (the mention block is made at Send), and "Goes as N
-messages" by section 2. An edit of a text of one message counts as before, against the 1300 bytes of 0x41.
+messages" by section 2. An edit of a text of one message counts as before, against the 1300 bytes of 0x41. One that
+changes a text in place as it waits counts the units of its words against 4096, and one of a caption that waits
+its bytes with its head against `r` (7.6, rule 2).
 
 ### 7.8 A client before this version
 

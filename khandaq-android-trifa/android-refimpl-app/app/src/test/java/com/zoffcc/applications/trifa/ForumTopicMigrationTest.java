@@ -312,18 +312,22 @@ public class ForumTopicMigrationTest
         return TrifaToxService.orma.selectFromGroupMessage();
     }
 
-    /** The statements of ForumTopicPlaces of the rows dated near a time: sent near it, and received near it. */
+    /**
+     * The statements of the rows dated near a time: of ForumTopicPlaces, sent near it and received near it; of
+     * GroupCaptionRows (task 50), the rows of a group sent in the 512 ms before a row of ours whose edit waits.
+     */
     private static List<String> near()
     {
         final List<String> near = new ArrayList<>();
         for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf("GroupMessage").entrySet())
         {
-            if (query.getValue().contains("ForumTopicPlaces.java:") && !query.getKey().contains(" id DESC "))
+            if ((query.getValue().contains("ForumTopicPlaces.java:") && !query.getKey().contains(" id DESC "))
+                || query.getValue().contains("GroupCaptionRows.java:"))
             {
                 near.add(query.getKey());
             }
         }
-        assertEquals(near.toString(), 2, near.size());
+        assertEquals(near.toString(), 3, near.size());
         return near;
     }
 
@@ -332,7 +336,8 @@ public class ForumTopicMigrationTest
      * time, the few rows of those seconds, never through index_group_identifier_on_GroupMessage, which would read
      * every row of the group (task 48): the ones sent by the new index, in their order, the ones received by the index
      * of the time of arrival, whose few rows alone are sorted. Without statistics and after ANALYZE, which knows groups
-     * of hundreds of rows.
+     * of hundreds of rows. KHANDAQ (task 50): so are the rows of the 512 ms before a row of ours whose edit waits,
+     * whether it is a row of a caption (GroupCaptionRows), by the new index too.
      */
     @Test
     public void the_rows_near_a_quoted_time_are_read_by_the_time_never_through_the_whole_group()
@@ -695,7 +700,8 @@ public class ForumTopicMigrationTest
             }
             assertEquals("analyzed " + analyzed + ", " + changed.size() + " changed:\n" + String.join("\n", changed),
                          0, changed.size());
-            assertEquals(1, sentNear);
+            // ForumTopicPlaces' rows sent near a time, and GroupCaptionRows' (task 50).
+            assertEquals(2, sentNear);
             assertEquals(1, topicRows);
             assertEquals(queries.size() - sentNear - topicRows, unchanged);
             takeStep(db);

@@ -87,6 +87,11 @@ final class AirGroupPanel
     private final GroupModeration.Listener moderationListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2, 7.7): whether the edit open in the field changes a row of a
+     * caption in place, read by a read of its own; until it answers, the counter counts the words of a text.
+     */
+    private final GroupCaptionRows.OfOpenEdit captionOfEdit = new GroupCaptionRows.OfOpenEdit(this::updateCounter);
     /** KHANDAQ (PRS-01): hears each read the header shows: the members "@" offers have their online dots from it. */
     @androidx.annotation.Nullable
     Consumer<Snapshot> onShown = null;
@@ -1178,14 +1183,33 @@ final class AirGroupPanel
      * the 4096 of one message, as a chat with a person does; the reply header is not counted and the mention block is
      * made at Send. Past them it says how many messages it goes as (section 2), whatever parts each of them takes
      * (AirGroupModel.textRows). A correction counts bytes against the 1300 of its packet, as before; one of a text
-     * that waits for the group, the characters of its words against the 4096 of a new message (editsInPlace).
+     * that waits for the group, the characters of its words against the 4096 of a new message (editsInPlace), and
+     * one of a caption that waits, its bytes with the markup it keeps against the 1372 of one message of the group
+     * (captionOfEdit).
      */
     void updateCounter()
     {
         String text = null;
         boolean over = false;
         final String body = HelperGeneric.normalize_chat_input_text(String.valueOf(field.getText()));
-        if (!body.isEmpty() && ChatReplyPreviewController.isEditActive() && editsInPlace())
+        if (!body.isEmpty() && ChatReplyPreviewController.isEditActive() && editsInPlace()
+            && captionOfEdit.keepsOneMessage())
+        {
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a caption that waits keeps one message of the group,
+            // its bytes with the markup it keeps, as the native layer counts them and as its Save holds it
+            // (HelperMessageEdit.isGroupCaptionInPlaceEditTooLong): it is never a whole (7.1).
+            final Integer remaining = AirConversationModel.composeRemaining(
+                    AirUtf8Limit.nativeLength(ChatReplyPreviewController.editedText(body)),
+                    AirGroupModel.COMPOSE_LIMIT_BYTES);
+            if (remaining != null)
+            {
+                final int left = remaining;
+                over = left < 0;
+                text = left >= 0 ? quantity(R.plurals.air_compose_bytes_left, left)
+                                 : quantity(R.plurals.air_compose_bytes_over_edit, -left);
+            }
+        }
+        else if (!body.isEmpty() && ChatReplyPreviewController.isEditActive() && editsInPlace())
         {
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a text that waits for the group changes where it
             // waits, its words held to the 4096 characters of a new message (HelperMessageEdit

@@ -1,7 +1,7 @@
 /*
- * The founder keeping the entries (community_keeper.h, docs/GROUP-MODERATION.md section 10.3): every
- * case runs the keeper on a world of its own, which plays toxcore, the two clocks and the data dir. No
- * Tox instance and no network.
+ * The founder keeping the entries (community_keeper.h, docs/GROUP-MODERATION.md section 10.3), and making
+ * those of its admins' commands (rule 55): every case runs the keeper on a world of its own, which plays
+ * toxcore, the two clocks and the data dir. No Tox instance and no network.
  *
  * Prints each case that fails, with its first check that fails and what the keeper logged, then
  * "N cases, F failed"; exits 1 when any fails.
@@ -21,6 +21,8 @@
 
 #define WORLD_PEERS   96
 #define WORLD_SENT    512
+#define WORLD_GROUP   64
+#define WORLD_LINKS   4
 #define WORLD_KICKS   16
 #define WORLD_RANDOMS 128
 #define WORLD_LINES   128
@@ -34,22 +36,40 @@ typedef struct {
     uint8_t key[KEY_SIZE];
     int role;
     bool here;
+    char nick[MEMBER_NICK_MAX + 1];
 } World_Peer;
+
+/* Rule 48: a key that a link gives an admin on the list. */
+typedef struct {
+    uint8_t key[KEY_SIZE];
+    uint8_t admin[KEY_SIZE];
+    char name[MEMBER_NICK_MAX + 1];
+} World_Link;
 
 typedef struct {
     uint32_t peer_id;
     size_t len;
     uint8_t data[MOD_ENTRIES_PACKET_MAX];
+    unsigned event; /* when it went, of every packet to the group and every removal */
 } World_Sent;
 
 typedef struct {
     uint8_t self_key[KEY_SIZE];
+    bool self_key_fails;
     int self_role;
     World_Peer peers[WORLD_PEERS];
     size_t peer_count;
     World_Sent sent[WORLD_SENT];
     size_t sent_count;
+    World_Sent group[WORLD_GROUP]; /* to the whole group */
+    size_t group_count;
+    bool group_fails;
+    bool disconnected;
+    World_Link links[WORLD_LINKS];
+    size_t link_count;
+    unsigned events;
     uint32_t kicks[WORLD_KICKS];
+    unsigned kick_events[WORLD_KICKS];
     size_t kick_count;
     bool kick_fails;
     uint64_t unix_s;
@@ -91,7 +111,7 @@ static bool world_self_key(void *ctx, uint8_t key[KEY_SIZE])
 {
     (void)ctx;
     memcpy(key, w.self_key, KEY_SIZE);
-    return true;
+    return !w.self_key_fails;
 }
 
 static bool world_peer(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role)
@@ -140,8 +160,43 @@ static bool world_kick(void *ctx, uint32_t peer_id)
         return false;
     }
     p->here = false;
+    w.kick_events[w.kick_count] = ++w.events;
     w.kicks[w.kick_count++] = peer_id;
     return true;
+}
+
+static bool world_send_group(void *ctx, const uint8_t *data, size_t len)
+{
+    (void)ctx;
+    if (w.group_fails || len > MOD_ENTRIES_PACKET_MAX || w.group_count == WORLD_GROUP) {
+        return false;
+    }
+    World_Sent *s = &w.group[w.group_count++];
+    s->peer_id = UINT32_MAX;
+    s->len = len;
+    memcpy(s->data, data, len);
+    s->event = ++w.events;
+    return true;
+}
+
+static bool world_connected(void *ctx)
+{
+    (void)ctx;
+    return !w.disconnected;
+}
+
+static bool world_admin_of(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE],
+                           char name[MEMBER_NICK_MAX + 1])
+{
+    (void)ctx;
+    for (size_t i = 0; i < w.link_count; i++) {
+        if (memcmp(w.links[i].key, key, KEY_SIZE) == 0) {
+            memcpy(admin, w.links[i].admin, KEY_SIZE);
+            snprintf(name, MEMBER_NICK_MAX + 1, "%s", w.links[i].name);
+            return true;
+        }
+    }
+    return false;
 }
 
 static uint64_t world_unix_now(void *ctx)
@@ -223,6 +278,9 @@ static const Keeper_Ops world_ops = {
     .peer = world_peer,
     .find = world_find,
     .send_private = world_send_private,
+    .send_group = world_send_group,
+    .connected = world_connected,
+    .admin_of = world_admin_of,
     .kick = world_kick,
     .unix_now = world_unix_now,
     .mono_ms = world_mono_ms,
@@ -409,6 +467,105 @@ static bool is_entries(const World_Sent *s, uint8_t flags, const Mod_Entry *entr
     uint8_t want[MOD_ENTRIES_PACKET_MAX];
     const size_t len = mod_entries_packet(want, flags, entries, n);
     return s && s->len == len && memcmp(s->data, want, len) == 0;
+}
+
+/* A command's ban, unban or purge of the key of seed. */
+static Keeper_Act_Result act(uint8_t kind, uint8_t seed)
+{
+    uint8_t key[KEY_SIZE];
+    memset(key, seed, KEY_SIZE);
+    Keeper_Act_Result r;
+    keeper_act(&keeper, kind, key, &r);
+    return r;
+}
+
+/* Rule 48 links the key of seed to the admin of admin_seed, whose contact calls itself name. */
+static void link_admin(uint8_t seed, uint8_t admin_seed, const char *name)
+{
+    World_Link *l = &w.links[w.link_count++];
+    memset(l->key, seed, KEY_SIZE);
+    memset(l->admin, admin_seed, KEY_SIZE);
+    snprintf(l->name, sizeof l->name, "%s", name);
+}
+
+/* What toxcore lists now, as the founder collects it for a command: the bot itself, then each peer here. */
+static size_t members_now(Member *out)
+{
+    size_t n = 0;
+    memset(&out[n], 0, sizeof out[n]);
+    memcpy(out[n].key, w.self_key, KEY_SIZE);
+    out[n].role = TOX_GROUP_ROLE_FOUNDER;
+    out[n].is_self = true;
+    n++;
+    for (size_t i = 0; i < w.peer_count; i++) {
+        const World_Peer *p = &w.peers[i];
+        if (!p->here) {
+            continue;
+        }
+        memset(&out[n], 0, sizeof out[n]);
+        out[n].peer_id = p->id;
+        memcpy(out[n].key, p->key, KEY_SIZE);
+        out[n].role = (Tox_Group_Role)p->role;
+        snprintf(out[n].nick, sizeof out[n].nick, "%s", p->nick);
+        n++;
+    }
+    return n;
+}
+
+static char g_reply[KEEPER_REPLY_MAX];
+
+/* An admin's command of kind with arg, on what toxcore lists now; its reply in g_reply. */
+static Keeper_Command command(uint8_t kind, const char *arg)
+{
+    static Member members[WORLD_PEERS + 1];
+    const size_t n = members_now(members);
+    Keeper_Command c;
+    keeper_command(&keeper, kind, arg, members, n, &c, g_reply, sizeof g_reply);
+    return c;
+}
+
+/* The reply of /bans, on what toxcore lists now, in g_reply. */
+static const char *bans_reply(void)
+{
+    static Member members[WORLD_PEERS + 1];
+    const size_t n = members_now(members);
+    keeper_bans_reply(&keeper, members, n, g_reply, sizeof g_reply);
+    return g_reply;
+}
+
+/* The key of seed, whole: 64 hex digits, in capitals or not. */
+static const char *whole_key(uint8_t seed, bool small)
+{
+    static char hex[KEY_HEX_LEN + 1];
+    uint8_t key[KEY_SIZE];
+    memset(key, seed, KEY_SIZE);
+    bin_to_hex(key, KEY_SIZE, hex);
+    for (size_t i = 0; small && i < KEY_HEX_LEN; i++) {
+        if (hex[i] >= 'A' && hex[i] <= 'F') {
+            hex[i] = (char)(hex[i] - 'A' + 'a');
+        }
+    }
+    return hex;
+}
+
+static bool reply_is(const char *want)
+{
+    return strcmp(g_reply, want) == 0;
+}
+
+static size_t reply_lines(void)
+{
+    size_t n = g_reply[0] != '\0';
+    for (const char *c = g_reply; *c != '\0'; c++) {
+        n += *c == '\n';
+    }
+    return n;
+}
+
+/* Whether the nth packet to the group is a change (rule 17) of this one entry. */
+static bool group_is(size_t nth, const Mod_Entry *entry)
+{
+    return nth < w.group_count && is_entries(&w.group[nth], MOD_FLAG_CHANGE, entry, 1);
 }
 
 static bool logged(const char *part)
@@ -1349,6 +1506,484 @@ static void case_a_banned_peer_that_joins_again_is_removed_3_s_after_the_first_j
     check(w.kick_count == 1 && sent_to(id) == 3, "a removal or a packet more for the join again");
 }
 
+/* --- the entries of the commands (rule 55) --- */
+
+static void case_a_ban_by_a_command_is_held_written_and_sent_to_the_group(void)
+{
+    start();
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x31, NOW);
+    check(r.act == KEEPER_ACT_DONE, "the ban was not done");
+    check(keeper_held(&keeper) == 1 && w.writes == 1 && w.file_len == KEEPER_LINE_LEN + 1, "the ban was not written");
+    char line[KEEPER_LINE_LEN + 1];
+    bin_to_hex(ban.raw, MOD_ENTRY_SIZE, line);
+    check(w.file && memcmp(w.file, line, KEEPER_LINE_LEN) == 0, "moderation.txt does not hold the ban at now");
+    check(r.sent && w.group_count == 1 && group_is(0, &ban), "the ban did not go to the group as a change");
+    check(!r.listed && w.kick_count == 0 && w.sent_count == 0, "a removal or a private packet for a key not listed");
+    check(logged("the ban of 31313131 by a command: 1 held"), "the ban was not logged");
+}
+
+static void case_a_ban_removes_a_member_that_toxcore_lists_after_the_entry_went(void)
+{
+    start();
+    const World_Peer *u = add_peer(0x31, MOD_ROLE_USER);
+    const World_Peer *o = add_peer(0x32, MOD_ROLE_OBSERVER);
+    const World_Peer *m = add_peer(0x33, MOD_ROLE_MODERATOR);
+    const Keeper_Act_Result ru = act(MOD_BAN, 0x31);
+    const Keeper_Act_Result ro = act(MOD_BAN, 0x32);
+    const Keeper_Act_Result rm = act(MOD_BAN, 0x33);
+    check(ru.listed && ru.removed && ro.removed && rm.removed, "a member listed was not removed");
+    check(w.kick_count == 3 && w.kicks[0] == u->id && w.kicks[1] == o->id && w.kicks[2] == m->id,
+          "not the members banned that were removed");
+    check(w.group_count == 3 && w.group[0].event < w.kick_events[0] && w.group[1].event < w.kick_events[1] &&
+              w.group[2].event < w.kick_events[2],
+          "a member was removed before its ban went to the group");
+    check(logged("removed 31313131: banned by a command") && logged("removed 33333333: banned by a command"),
+          "the removals were not logged");
+}
+
+/* Rule 8, step 3: toxcore made the moderator a member before it removed them, and rule 1 goes by the role kept. */
+static void case_a_moderator_banned_by_a_command_is_kept_as_a_member(void)
+{
+    start();
+    const World_Peer *m = add_peer(0x31, MOD_ROLE_MODERATOR);
+    const World_Peer *other = add_peer(0x41, MOD_ROLE_MODERATOR);
+    keeper_peer_joined(&keeper, m->id);
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.removed, "the moderator banned was not removed");
+    const Mod_Entry deletion = deletion_of_text(0x31, NOW, 7);
+    send_entries(other, MOD_FLAG_CHANGE, &deletion, 1);
+    check(keeper_held(&keeper) == 2,
+          "a moderator's deletion of a message of the moderator banned and removed was not taken: a member now");
+}
+
+static void case_a_ban_of_a_key_banned_here_already_makes_no_entry(void)
+{
+    start();
+    const Keeper_Act_Result first = act(MOD_BAN, 0x31);
+    w.unix_s = NOW + 60;
+    const Keeper_Act_Result again = act(MOD_BAN, 0x31);
+    check(first.act == KEEPER_ACT_DONE, "the first ban was not done");
+    check(again.act == KEEPER_ACT_ALREADY && !again.sent, "a ban of a key banned here already was made again");
+    check(w.group_count == 1 && w.writes == 1, "a second entry went or was written");
+}
+
+static void case_an_unban_is_newer_than_the_ban_and_one_of_a_key_not_banned_makes_no_entry(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x31, NOW + 100);
+    file_of(&ban, 1);
+    start();
+    const Keeper_Act_Result unban = act(MOD_UNBAN, 0x31);
+    const Keeper_Act_Result again = act(MOD_UNBAN, 0x31);
+    const Keeper_Act_Result never = act(MOD_UNBAN, 0x35);
+    const Mod_Entry want = entry_of(MOD_UNBAN, 0x31, NOW + 101);
+    check(unban.act == KEEPER_ACT_DONE && group_is(0, &want), "the unban was not done at the ban's at and 1");
+    check(!mod_store_banned(&keeper.store, key_of(0x31)), "the key is still banned here");
+    check(again.act == KEEPER_ACT_ALREADY && never.act == KEEPER_ACT_ALREADY && w.group_count == 1,
+          "an unban of a key not banned made an entry");
+    check(logged("the unban of 31313131 by a command"), "the unban was not logged");
+}
+
+static void case_a_purge_is_made_each_time_newer_than_the_one_held(void)
+{
+    start();
+    const Keeper_Act_Result first = act(MOD_PURGE, 0x31);
+    const Keeper_Act_Result second = act(MOD_PURGE, 0x31);
+    const Mod_Entry p1 = entry_of(MOD_PURGE, 0x31, NOW);
+    const Mod_Entry p2 = entry_of(MOD_PURGE, 0x31, NOW + 1);
+    check(first.act == KEEPER_ACT_DONE && second.act == KEEPER_ACT_DONE, "the purges were not done");
+    check(w.group_count == 2 && group_is(0, &p1) && group_is(1, &p2), "the second purge was not newer by 1 s");
+    check(keeper_held(&keeper) == 1, "the second purge did not take the first one's place");
+    check(w.kick_count == 0, "a purge removed a member");
+}
+
+static void case_nothing_while_the_group_is_not_connected(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    w.disconnected = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_NOT_CONNECTED, "not refused as not connected");
+    check(keeper_held(&keeper) == 0 && w.writes == 0 && w.group_count == 0 && w.kick_count == 0,
+          "an entry or a removal while the group is not connected");
+}
+
+static void case_nothing_about_the_founders_own_key(void)
+{
+    start();
+    const Keeper_Act_Result r = act(MOD_BAN, 0xF0);
+    check(r.act == KEEPER_ACT_OWN_KEY, "not refused as the founder's own key");
+    check(keeper_held(&keeper) == 0 && w.group_count == 0, "an entry about the founder's own key");
+}
+
+static void case_nothing_kept_when_moderation_txt_is_not_written_or_not_read(void)
+{
+    start();
+    const Keeper_Act_Result first = act(MOD_BAN, 0x31);
+    check(first.act == KEEPER_ACT_DONE, "the first ban was not done");
+    w.write_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x32);
+    check(r.act == KEEPER_ACT_NOT_KEPT && keeper_held(&keeper) == 1 && w.group_count == 1,
+          "a ban that was not written was held or sent");
+    check(logged("the ban of 32323232 by a command was not kept: moderation.txt was not written"),
+          "the ban not written was not logged");
+    w.write_fails = false;
+    w.read_result = KEEPER_READ_ERROR;
+    start();
+    const Keeper_Act_Result unread = act(MOD_BAN, 0x33);
+    check(unread.act == KEEPER_ACT_NOT_KEPT && w.group_count == 1 && w.writes == 1,
+          "a ban was made while moderation.txt could not be read");
+}
+
+static void case_an_entry_that_rule_16_lets_go_itself_is_not_kept(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    for (uint32_t i = 0; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW + 200);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_NOT_KEPT && keeper_held(&keeper) == MOD_LIMIT_REGISTERS && w.writes == 0 &&
+              w.group_count == 0,
+          "a ban that rule 16 let go itself was kept");
+    check(logged("the ban of 31313131 by a command was not kept: 512 bans, unbans and purges held"),
+          "the ban let go was not logged");
+}
+
+static void case_past_the_limit_a_ban_takes_the_place_of_the_entry_kept_least(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    for (uint32_t i = 0; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW - 1000 + i);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_DONE && keeper_held(&keeper) == MOD_LIMIT_REGISTERS, "the ban did not take a place");
+    check(!mod_store_banned(&keeper.store, mod_entry_key(&full[0])), "the entry kept least is still held");
+    check(logged("went for it: 7E000000"), "the entry that went was not logged");
+}
+
+static void case_an_entry_that_toxcore_does_not_send_to_the_group_stays_held(void)
+{
+    start();
+    w.group_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_DONE && !r.sent && keeper_held(&keeper) == 1 && w.writes == 1,
+          "a ban that toxcore did not send was not held");
+    check(logged("the ban of 31313131 did not go to the group: it goes with the state at each join"),
+          "the ban not sent was not logged");
+}
+
+static void case_a_removal_that_toxcore_refuses_after_a_ban_is_logged(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    w.kick_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_DONE && r.listed && !r.removed, "the ban or what toxcore refused is not as it was");
+    check(logged("could not remove 31313131 after its ban"), "the removal refused was not logged");
+    check(mod_store_banned(&keeper.store, key_of(0x31)), "the ban did not hold");
+}
+
+static void case_the_bans_newest_first(void)
+{
+    start();
+    act(MOD_BAN, 0x31);
+    w.unix_s = NOW + 5;
+    act(MOD_BAN, 0x33);
+    act(MOD_BAN, 0x32);
+    act(MOD_PURGE, 0x34);
+    static Mod_Entry bans[MOD_LIMIT_REGISTERS];
+    const size_t n = keeper_bans(&keeper, bans);
+    check(n == 3, "%zu bans listed of 3", n);
+    check(n == 3 && memcmp(mod_entry_key(&bans[0]), key_of(0x32), KEY_SIZE) == 0 &&
+              memcmp(mod_entry_key(&bans[1]), key_of(0x33), KEY_SIZE) == 0 &&
+              memcmp(mod_entry_key(&bans[2]), key_of(0x31), KEY_SIZE) == 0,
+          "the bans are not the newest first, the smaller key first at the same second");
+}
+
+static void case_the_line_of_the_hour_counts_the_entries_of_the_commands(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    act(MOD_BAN, 0x31);
+    w.group_fails = true;
+    act(MOD_PURGE, 0x32);
+    w.group_fails = false;
+    act(MOD_BAN, 0xF0);
+    keeper_hour(&keeper);
+    check(logged("moderation by commands, last hour: entries made 2, not sent to the group 1, commands that made "
+                 "none 1, removed after a ban 1"),
+          "the line of the hour does not count the entries of the commands");
+}
+
+/* --- the commands (rule 55) --- */
+
+static void case_an_unban_by_the_tag_that_bans_shows(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    const Keeper_Command ban = command(MOD_BAN, "3131");
+    check(ban.outcome == KEEPER_COMMAND_ACTED && ban.act.act == KEEPER_ACT_DONE && ban.act.removed,
+          "the ban of a member online by a prefix was not done");
+    check(strcmp(bans_reply(), "1 key banned here, the newest first:\n31313131 2025-12-22") == 0,
+          "/bans does not give the ban by its tag and its day: \"%s\"", g_reply);
+    const Keeper_Command unban = command(MOD_UNBAN, "31313131");
+    const Mod_Entry want = entry_of(MOD_UNBAN, 0x31, NOW + 1);
+    check(unban.outcome == KEEPER_COMMAND_ACTED && unban.act.act == KEEPER_ACT_DONE && group_is(1, &want),
+          "the unban by the tag that /bans shows was not done");
+    check(reply_is("31313131 is unbanned: they can join again"), "the reply of the unban: \"%s\"", g_reply);
+}
+
+static void case_a_purge_after_the_ban_by_the_same_prefix(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    command(MOD_BAN, "3131");
+    check(w.kick_count == 1, "the member banned was not removed");
+    const Keeper_Command purge = command(MOD_PURGE, "3131");
+    const Mod_Entry want = entry_of(MOD_PURGE, 0x31, NOW);
+    check(purge.outcome == KEEPER_COMMAND_ACTED && purge.act.act == KEEPER_ACT_DONE && group_is(1, &want),
+          "the purge after the ban did not find the key banned");
+    check(reply_is("31313131: their messages up to now are deleted"), "the reply of the purge: \"%s\"", g_reply);
+}
+
+static void case_a_prefix_of_a_key_online_and_of_a_key_banned_names_none(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x32, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    const Keeper_Command c = command(MOD_PURGE, "3");
+    check(c.outcome == KEEPER_COMMAND_AMBIGUOUS && c.matches == 2,
+          "a prefix of a key online and of a key banned is not ambiguous");
+    check(reply_is("3 matches 2 keys; give more digits"), "the reply: \"%s\"", g_reply);
+    check(w.group_count == 0 && w.writes == 0, "an entry for a prefix that names none");
+    const Keeper_Command online = command(MOD_PURGE, "31");
+    const Keeper_Command banned = command(MOD_PURGE, "32");
+    check(online.outcome == KEEPER_COMMAND_ACTED && memcmp(online.key, key_of(0x31), KEY_SIZE) == 0 &&
+              banned.outcome == KEEPER_COMMAND_ACTED && memcmp(banned.key, key_of(0x32), KEY_SIZE) == 0,
+          "more digits did not name the key online and the key banned");
+}
+
+static void case_a_ban_by_the_tag_of_a_key_banned_is_already_banned(void)
+{
+    start();
+    const Keeper_Command first = command(MOD_BAN, whole_key(0x33, false));
+    const Keeper_Command again = command(MOD_BAN, "33333333");
+    check(first.outcome == KEEPER_COMMAND_ACTED && first.act.act == KEEPER_ACT_DONE,
+          "the ban by a whole key was not done");
+    check(again.outcome == KEEPER_COMMAND_ACTED && again.act.act == KEEPER_ACT_ALREADY,
+          "the ban by the tag of a key banned was made again");
+    check(reply_is("33333333 is already banned"), "the reply: \"%s\"", g_reply);
+    check(w.group_count == 1 && w.writes == 1 && keeper_held(&keeper) == 1, "a new entry for a key banned already");
+}
+
+static void case_a_purge_of_a_key_banned_then_linked_to_an_admin_is_refused(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    command(MOD_BAN, "3131");
+    link_admin(0x31, 0xA1, "admin-a");
+    const Keeper_Command purge = command(MOD_PURGE, "31313131");
+    check(purge.outcome == KEEPER_COMMAND_ADMINS_KEY && memcmp(purge.key, key_of(0x31), KEY_SIZE) == 0,
+          "the purge of a key banned that is an admin's was not refused");
+    check(reply_is("not done: 31313131 is the group key of admin A1A1A1A1 (admin-a); take them off admins.txt first"),
+          "the reply: \"%s\"", g_reply);
+    const Keeper_Command ban = command(MOD_BAN, "31313131");
+    check(ban.outcome == KEEPER_COMMAND_ADMINS_KEY && w.group_count == 1,
+          "the ban of a key that is an admin's was made");
+    const Keeper_Command unban = command(MOD_UNBAN, "31313131");
+    check(unban.outcome == KEEPER_COMMAND_ACTED && unban.act.act == KEEPER_ACT_DONE && w.group_count == 2,
+          "the unban of a key that is an admin's was refused");
+}
+
+static void case_a_ban_of_an_admins_key_online_is_refused(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_MODERATOR);
+    link_admin(0x31, 0xA1, "admin-a");
+    const Keeper_Command c = command(MOD_BAN, "31");
+    check(c.outcome == KEEPER_COMMAND_ADMINS_KEY && w.kick_count == 0 && w.group_count == 0 && w.writes == 0,
+          "a ban of an admin's key online was not refused");
+    check(reply_is("not done: 31313131 is the group key of admin A1A1A1A1 (admin-a); take them off admins.txt first"),
+          "the reply: \"%s\"", g_reply);
+    keeper_hour(&keeper);
+    check(logged("commands that made none 1"), "the refusal was not counted");
+}
+
+static void case_the_replies_of_a_command_that_names_no_key(void)
+{
+    start();
+    const Keeper_Command usage = command(MOD_BAN, "");
+    check(usage.outcome == KEEPER_COMMAND_USAGE &&
+              reply_is("usage: /ban <key prefix from /peers or /bans, or a whole key>"),
+          "the reply of /ban with no argument: \"%s\"", g_reply);
+    const Keeper_Command invalid = command(MOD_UNBAN, "31g");
+    check(invalid.outcome == KEEPER_COMMAND_INVALID &&
+              reply_is("not a key prefix: use the hex digits /peers or /bans shows, or a whole key"),
+          "the reply of a prefix that is not one: \"%s\"", g_reply);
+    char longer[KEY_HEX_LEN + 2];
+    snprintf(longer, sizeof longer, "%s0", whole_key(0x31, false));
+    check(command(MOD_PURGE, longer).outcome == KEEPER_COMMAND_INVALID, "65 hex digits named a key");
+    const Keeper_Command none = command(MOD_PURGE, "ab");
+    check(none.outcome == KEEPER_COMMAND_NONE && reply_is("no member online and no key banned here starts with ab"),
+          "the reply of a prefix of no key: \"%s\"", g_reply);
+    const Keeper_Command small = command(MOD_BAN, whole_key(0xAB, true));
+    check(small.outcome == KEEPER_COMMAND_ACTED && reply_is("ABABABAB is banned"),
+          "a whole key in small letters: \"%s\"", g_reply);
+    keeper_hour(&keeper);
+    check(logged("entries made 1, not sent to the group 0, commands that made none 4,"),
+          "the commands that named no key were not counted");
+}
+
+static void case_the_replies_of_a_ban(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    command(MOD_BAN, "31");
+    check(reply_is("31313131 is banned and removed from the group"), "the reply of a ban that removed: \"%s\"",
+          g_reply);
+    command(MOD_BAN, whole_key(0x35, false));
+    check(reply_is("35353535 is banned"), "the reply of a ban of a key not online: \"%s\"", g_reply);
+    add_peer(0x36, MOD_ROLE_USER);
+    w.kick_fails = true;
+    command(MOD_BAN, "36");
+    check(reply_is("36363636 is banned; toxcore did not remove them, they are removed when they next join"),
+          "the reply of a ban that toxcore did not remove: \"%s\"", g_reply);
+    w.kick_fails = false;
+    w.group_fails = true;
+    command(MOD_BAN, whole_key(0x37, false));
+    check(reply_is("37373737 is banned; toxcore did not send it to the group now, members get it when they next join"),
+          "the reply of a ban that toxcore did not send: \"%s\"", g_reply);
+}
+
+static void case_the_replies_when_no_entry_is_made(void)
+{
+    start();
+    command(MOD_UNBAN, whole_key(0x35, false));
+    check(reply_is("35353535 is not banned"), "the reply of an unban of a key not banned: \"%s\"", g_reply);
+    command(MOD_BAN, "F0F0");
+    check(reply_is("F0F0F0F0 is the bot itself"), "the reply of a ban of the bot: \"%s\"", g_reply);
+    w.write_fails = true;
+    command(MOD_BAN, whole_key(0x35, false));
+    check(reply_is("not done: the bot could not keep the entry"), "the reply of a ban not kept: \"%s\"", g_reply);
+    w.write_fails = false;
+    w.disconnected = true;
+    command(MOD_BAN, whole_key(0x35, false));
+    check(reply_is("the group is not connected now: try again in a moment"),
+          "the reply while the group is not connected: \"%s\"", g_reply);
+}
+
+static void case_the_reply_of_bans(void)
+{
+    start();
+    check(strcmp(bans_reply(), "nobody is banned here") == 0, "the reply of /bans with none: \"%s\"", g_reply);
+    w.unix_s = NOW - 1;
+    command(MOD_BAN, whole_key(0x31, false));
+    w.unix_s = NOW + 86400;
+    command(MOD_BAN, whole_key(0x33, false));
+    command(MOD_BAN, whole_key(0x32, false));
+    World_Peer *again = add_peer(0x32, MOD_ROLE_USER); /* joins again: listed until its removal */
+    snprintf(again->nick, sizeof again->nick, "%s", "night owl");
+    check(strcmp(bans_reply(), "3 keys banned here, the newest first:\n32323232 2025-12-23 night owl\n"
+                               "33333333 2025-12-23\n31313131 2025-12-21") == 0,
+          "the reply of /bans: \"%s\"", g_reply);
+    const Keeper_Command purge = command(MOD_PURGE, "32");
+    check(purge.outcome == KEEPER_COMMAND_ACTED, "a key online and banned as well named more than one key");
+}
+
+static void case_the_reply_of_bans_past_40(void)
+{
+    static Mod_Entry bans[45];
+    for (uint32_t i = 0; i < 45; i++) {
+        bans[i] = entry_indexed(MOD_BAN, i, NOW + i);
+    }
+    file_of(bans, 45);
+    start();
+    bans_reply();
+    check(strncmp(g_reply, "45 keys banned here, the newest first:\n7E000000 2025-12-22\n", 59) == 0,
+          "the reply of /bans past 40: \"%s\"", g_reply);
+    check(reply_lines() == 42, "%zu lines of /bans past 40, not 42", reply_lines());
+    const char *last = strrchr(g_reply, '\n');
+    check(last && strcmp(last, "\nand 5 more") == 0, "the last line of /bans past 40: \"%s\"", last ? last : "");
+}
+
+/* --- the commands' own cases --- */
+
+static void case_nothing_while_the_founders_own_key_is_not_known(void)
+{
+    start();
+    w.self_key_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_NOT_CONNECTED && keeper_held(&keeper) == 0 && w.group_count == 0,
+          "an entry while toxcore did not give the founder's own key");
+}
+
+static void case_a_ban_that_toxcore_does_not_send_still_removes_the_member(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    w.group_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.act == KEEPER_ACT_DONE && !r.sent && r.removed && w.kick_count == 1,
+          "a ban that toxcore did not send to the group did not remove the member listed");
+}
+
+static void case_a_purge_and_an_unban_remove_nobody(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x31, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    add_peer(0x31, MOD_ROLE_USER); /* joins again: listed until its removal */
+    const Keeper_Act_Result purge = act(MOD_PURGE, 0x31);
+    const Keeper_Act_Result unban = act(MOD_UNBAN, 0x31);
+    check(purge.act == KEEPER_ACT_DONE && unban.act == KEEPER_ACT_DONE && w.kick_count == 0 && !purge.listed &&
+              !unban.listed,
+          "a purge or an unban removed the member listed");
+}
+
+static void case_a_prefix_names_no_key_that_is_only_unbanned_or_purged_here(void)
+{
+    const Mod_Entry held[] = {entry_of(MOD_UNBAN, 0x31, NOW - 5), entry_of(MOD_PURGE, 0x32, NOW - 5)};
+    file_of(held, 2);
+    start();
+    const Keeper_Command unbanned = command(MOD_PURGE, "31");
+    const Keeper_Command purged = command(MOD_BAN, "32");
+    check(unbanned.outcome == KEEPER_COMMAND_NONE && purged.outcome == KEEPER_COMMAND_NONE && w.group_count == 0,
+          "a prefix named a key that is not banned here");
+}
+
+static void case_the_hour_counts_a_prefix_of_more_than_one_key(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    add_peer(0x32, MOD_ROLE_USER);
+    check(command(MOD_BAN, "3").outcome == KEEPER_COMMAND_AMBIGUOUS, "a prefix of two members is not ambiguous");
+    keeper_hour(&keeper);
+    check(logged("entries made 0, not sent to the group 0, commands that made none 1,"),
+          "a prefix of more than one key was not counted");
+}
+
+static void case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty(void)
+{
+    const Mod_Entry bans[] = {
+        entry_of(MOD_BAN, 0x31, UINT64_C(1767225600)),  /* 2026-01-01 00:00:00 */
+        entry_of(MOD_BAN, 0x32, UINT64_C(1835438400)),  /* 2028-02-29 12:00:00 */
+        entry_of(MOD_BAN, 0x33, UINT64_C(4107542399)),  /* 2100-02-28 23:59:59 */
+        entry_of(MOD_BAN, 0x34, UINT64_C(4107542400)),  /* 2100-03-01 00:00:00 */
+        entry_of(MOD_BAN, 0x35, UINT64_C(13574563200)), /* 2400-02-29 00:00:00 */
+    };
+    file_of(bans, 5);
+    start();
+    add_peer(0x31, MOD_ROLE_USER); /* listed, with no nick */
+    check(strcmp(bans_reply(), "5 keys banned here, the newest first:\n35353535 2400-02-29\n34343434 2100-03-01\n"
+                               "33333333 2100-02-28\n32323232 2028-02-29\n31313131 2026-01-01 -") == 0,
+          "the days of /bans: \"%s\"", g_reply);
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -1403,6 +2038,51 @@ static const Case CASES[] = {
     {"a-join-again-moves-the-state-to-its-own-time", case_a_join_again_moves_the_state_to_its_own_time},
     {"a-banned-peer-that-joins-again-is-removed-3-s-after-the-first-join",
      case_a_banned_peer_that_joins_again_is_removed_3_s_after_the_first_join},
+    {"a-ban-by-a-command-is-held-written-and-sent-to-the-group",
+     case_a_ban_by_a_command_is_held_written_and_sent_to_the_group},
+    {"a-ban-removes-a-member-that-toxcore-lists-after-the-entry-went",
+     case_a_ban_removes_a_member_that_toxcore_lists_after_the_entry_went},
+    {"a-ban-of-a-key-banned-here-already-makes-no-entry", case_a_ban_of_a_key_banned_here_already_makes_no_entry},
+    {"a-moderator-banned-by-a-command-is-kept-as-a-member", case_a_moderator_banned_by_a_command_is_kept_as_a_member},
+    {"an-unban-is-newer-than-the-ban-and-one-of-a-key-not-banned-makes-no-entry",
+     case_an_unban_is_newer_than_the_ban_and_one_of_a_key_not_banned_makes_no_entry},
+    {"a-purge-is-made-each-time-newer-than-the-one-held", case_a_purge_is_made_each_time_newer_than_the_one_held},
+    {"nothing-while-the-group-is-not-connected", case_nothing_while_the_group_is_not_connected},
+    {"nothing-about-the-founders-own-key", case_nothing_about_the_founders_own_key},
+    {"nothing-kept-when-moderation-txt-is-not-written-or-not-read",
+     case_nothing_kept_when_moderation_txt_is_not_written_or_not_read},
+    {"an-entry-that-rule-16-lets-go-itself-is-not-kept", case_an_entry_that_rule_16_lets_go_itself_is_not_kept},
+    {"past-the-limit-a-ban-takes-the-place-of-the-entry-kept-least",
+     case_past_the_limit_a_ban_takes_the_place_of_the_entry_kept_least},
+    {"an-entry-that-toxcore-does-not-send-to-the-group-stays-held",
+     case_an_entry_that_toxcore_does_not_send_to_the_group_stays_held},
+    {"a-removal-that-toxcore-refuses-after-a-ban-is-logged",
+     case_a_removal_that_toxcore_refuses_after_a_ban_is_logged},
+    {"the-bans-newest-first", case_the_bans_newest_first},
+    {"the-line-of-the-hour-counts-the-entries-of-the-commands",
+     case_the_line_of_the_hour_counts_the_entries_of_the_commands},
+    {"an-unban-by-the-tag-that-bans-shows", case_an_unban_by_the_tag_that_bans_shows},
+    {"a-purge-after-the-ban-by-the-same-prefix", case_a_purge_after_the_ban_by_the_same_prefix},
+    {"a-prefix-of-a-key-online-and-of-a-key-banned-names-none",
+     case_a_prefix_of_a_key_online_and_of_a_key_banned_names_none},
+    {"a-ban-by-the-tag-of-a-key-banned-is-already-banned", case_a_ban_by_the_tag_of_a_key_banned_is_already_banned},
+    {"a-purge-of-a-key-banned-then-linked-to-an-admin-is-refused",
+     case_a_purge_of_a_key_banned_then_linked_to_an_admin_is_refused},
+    {"a-ban-of-an-admins-key-online-is-refused", case_a_ban_of_an_admins_key_online_is_refused},
+    {"the-replies-of-a-command-that-names-no-key", case_the_replies_of_a_command_that_names_no_key},
+    {"the-replies-of-a-ban", case_the_replies_of_a_ban},
+    {"the-replies-when-no-entry-is-made", case_the_replies_when_no_entry_is_made},
+    {"the-reply-of-bans", case_the_reply_of_bans},
+    {"the-reply-of-bans-past-40", case_the_reply_of_bans_past_40},
+    {"nothing-while-the-founders-own-key-is-not-known", case_nothing_while_the_founders_own_key_is_not_known},
+    {"a-ban-that-toxcore-does-not-send-still-removes-the-member",
+     case_a_ban_that_toxcore_does_not_send_still_removes_the_member},
+    {"a-purge-and-an-unban-remove-nobody", case_a_purge_and_an_unban_remove_nobody},
+    {"a-prefix-names-no-key-that-is-only-unbanned-or-purged-here",
+     case_a_prefix_names_no_key_that_is_only_unbanned_or_purged_here},
+    {"the-hour-counts-a-prefix-of-more-than-one-key", case_the_hour_counts_a_prefix_of_more_than_one_key},
+    {"the-days-of-bans-by-the-civil-calendar-and-a-nick-left-empty",
+     case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty},
 };
 
 int main(void)

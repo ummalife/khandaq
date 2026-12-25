@@ -543,9 +543,19 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     - `/purge <prefix or key>` (Delete all from);
     - `/bans`, the list.
 
-    A prefix names a member that toxcore lists, as `/kick` does. A whole key, 64 hex characters, names one who is
-    not online. The entries go to the group by rule 23, and `/ban` removes the member while toxcore
-    lists them.
+    A prefix names a member that toxcore lists, as `/kick` does, or a key banned here, by the tag that `/bans`
+    shows; one that more than one of these keys has, a key online and a key banned as well, names none, and the
+    reply asks for more digits. A whole key, 64 hex characters, names one who is not online. The entries go to the
+    group by rule 23, and `/ban` removes the member while toxcore lists them.
+    - `/ban` of a key that is banned here already, and `/unban` of one that is not, say so and make no entry.
+      `/purge` makes a new purge each time, at the `at` of rule 13.
+    - `/ban` and `/purge` of a key that rule 48 links to an admin on the list are refused, as rule 48 would make
+      the key a moderator again at its next join: the reply says that it is the group key of that admin, by their
+      tag and name, and that they come off `admins.txt` first. `/unban` is never refused for that.
+    - `/bans` lists the keys banned here, newest first as in rule 44: each by its tag, the day of the ban in UTC,
+      and its nick while toxcore lists the key; at most 40 lines, then how many more.
+    - None of them makes an entry about the founder's own key (rule 14), and while the group is not connected on
+      the founder, `/ban`, `/unban` and `/purge` are refused (rule 3).
 56. **Its code** (Q11): `infra/community-founder/` in master, merged on its own before the founder's series, whose
     changes follow it there. Its README and its code name no server, no path on one and no address, as the
     repository is public. Running the founder on the server is not part of the clients' work.

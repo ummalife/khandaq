@@ -46,6 +46,12 @@ It never writes a message in the group.
   allowed, the role is theirs already, toxcore refused, not an admin, or too many asks, past 10 a
   minute from a contact. Make member of the key of an admin on `admins.txt` is done, as `/unmod` is,
   and the key is a moderator again at its next join (section 10.2 of the contract, rules 50 and 53).
+- **Admins ban, unban and purge by command.** `/ban`, `/unban` and `/purge` make an entry of the
+  bot's own, held and written to `moderation.txt` at once and sent to the whole group, so that the
+  members' apps act on it; `/ban` then removes the member while they are online, a moderator too,
+  and the bot removes the key at each join after (rule 55 of the contract). Nothing is made while
+  the group is not connected, nor about the bot's own key; `/ban` and `/purge` of the key of an
+  admin on `admins.txt` are refused, as the link would make it a moderator again.
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in
@@ -60,11 +66,17 @@ It never writes a message in the group.
 | `/mod <prefix>`, `/unmod <prefix>` | make a moderator, make a moderator a user again |
 | `/mute <prefix>`, `/unmute <prefix>` | observer (reads, cannot write), user again |
 | `/kick <prefix>` | removes from the group; they can rejoin, and a muted member stays muted |
+| `/ban <prefix or key>` | bans: removes them, and every join after; a key banned already says so |
+| `/unban <prefix or key>` | lifts a ban; they can join again |
+| `/purge <prefix or key>` | deletes all that the key wrote in the group, on the members' apps |
+| `/bans` | the keys banned, newest first: 8-hex key tag, day in UTC, nick while online (at most 40) |
 | `/topic <text>` | sets the topic (at most 512 bytes) |
 | `/limit <n>` | peer limit, 10 to 1000; nobody online is removed by a lower limit |
 
 `<prefix>` is the start of a member's group key as `/peers` shows it, in either case; a prefix that
-matches several members gets "give more digits". Commands are case-insensitive, a swipe-reply that
+matches several members gets "give more digits". For `/ban`, `/unban` and `/purge` it may also be the
+start of a key banned here, as `/bans` shows it, and a whole key of 64 hex digits names one who is
+not online. Commands are case-insensitive, a swipe-reply that
 carries a command works, and anything else gets a one-line error. Every message is acknowledged
 (msgV3), and a resent message is acknowledged again but answered once.
 
@@ -205,6 +217,12 @@ sees; a role theirs already, another group, the role observer, the founder's own
 in the group get their answers; past 10 in a minute the eleventh is too many; and Make member of the
 second admin's key is done, logged with tags only, and the key is a moderator again when it next
 joins.
+Then the first admin bans the member online by its tag: the entry reaches the group, the member is
+removed, and `/bans` lists it by its tag and day. A ban again by the tag is banned already, and a
+purge by the same tag finds the key banned; a prefix of a key online and of the key banned asks for
+more digits; `/ban` and `/purge` of the second admin's key are refused, by its tag and name. The
+member that comes back gets its ban alone and is removed at its join; after `/unban` by the tag it
+comes back and stays.
 `--make-identity FILE` and `--preauth FILE` check
 a key added to `admins.txt` by hand. `--restart-mute` mutes a member, prints "restart the founder
 now" and checks that the member is still muted after the restart, for the founder, for the members
@@ -217,8 +235,8 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
   code. Every 10 minutes the members online; every hour the traffic.
 - Limits: 64 admins, 1 000 muted keys (the oldest is dropped when full), 20 logged dropped contact
   requests an hour. 768 MB of memory covers a full group at the highest limit.
-- A mute follows the member's group key. A member who leaves the group for good and joins again
-  gets a new key, and with it no mute; mute them again.
+- A mute follows the member's group key, and so does a ban. A member who leaves the group for good
+  and joins again gets a new key, and with it no mute and no ban; mute or ban them again.
 - The key of an admin on `admins.txt` is a moderator again at its next join, whatever `/unmod`,
   `/mute` or `/unmute` made it meanwhile: the reply to such a command says whose key it is, and only
   taking that admin off `admins.txt` ends it.

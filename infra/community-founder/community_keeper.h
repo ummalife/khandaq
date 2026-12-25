@@ -6,13 +6,15 @@
  *   - it sends its state to a peer that joins (rule 24);
  *   - at a join of its own it asks the managers whose states differ (rule 25);
  *   - it answers asks (rule 27);
- *   - it removes a banned peer that joins (rule 28).
+ *   - it removes a banned peer that joins (rule 28);
+ *   - it makes the entries of its admins' /ban, /unban and /purge (rule 55): held and written at once, sent
+ *     to the group (rule 23), and a member banned removed while toxcore lists them (rule 8, step 3).
  *
  * The rules are those of community_moderation.h; this is when they run and what they act on. All it
  * asks of toxcore, of the clocks and of the data dir goes through Keeper_Ops, so community_keeper_test.c
  * runs it with no Tox instance and no network, on a world of its own. Single-threaded: the founder
  * calls it from toxcore's callbacks and from its main loop, one at a time. A removal is made only from
- * keeper_tick, in the main loop, never inside toxcore.
+ * the main loop, by keeper_tick or keeper_act, never inside toxcore.
  *
  * The log holds counts, reasons and 8-hex key tags only. What is passed over or dropped is logged at
  * most KEEPER_LOG_PER_HOUR times an hour; entries taken and members removed are always logged.
@@ -54,6 +56,13 @@ typedef struct {
     bool (*find)(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role);
     /* Lossless, to one peer (rule 22). */
     bool (*send_private)(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len);
+    /* Lossless, to the whole group (rule 22). */
+    bool (*send_group)(void *ctx, const uint8_t *data, size_t len);
+    /* Whether the group is connected on the founder (rule 3). */
+    bool (*connected)(void *ctx);
+    /* Rule 48: whether key is the group key that a link gives an admin on the list; then admin is that admin's
+     * key, and name the name that their contact gives itself, made fit for one line. */
+    bool (*admin_of)(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE], char name[MEMBER_NICK_MAX + 1]);
     bool (*kick)(void *ctx, uint32_t peer_id);
     /* Unix seconds, and a monotonic clock in ms. */
     uint64_t (*unix_now)(void *ctx);
@@ -93,7 +102,49 @@ typedef struct {
     unsigned asks;
     unsigned answers;
     unsigned removed;
+    unsigned made;          /* entries of the commands (rule 55) */
+    unsigned made_not_sent; /* of those, the ones that toxcore did not send to the group */
+    unsigned not_made;      /* commands that made no entry */
+    unsigned banned_out;    /* members removed by a ban of a command */
 } Keeper_Counts;
+
+/* What a command's ban, unban or purge did (rule 55). */
+typedef enum {
+    KEEPER_ACT_DONE,
+    KEEPER_ACT_ALREADY,       /* a ban of a key banned here, an unban of a key that is not */
+    KEEPER_ACT_NOT_CONNECTED, /* rule 3 */
+    KEEPER_ACT_OWN_KEY,       /* rule 14: never about the founder's own key */
+    KEEPER_ACT_NOT_KEPT,      /* moderation.txt not read or not written, or rule 16 let the entry itself go */
+} Keeper_Act;
+
+typedef struct {
+    Keeper_Act act;
+    bool sent;    /* the entry went to the group (rule 23) */
+    bool listed;  /* a ban: toxcore listed the member */
+    bool removed; /* a ban: that member was removed (rule 8, step 3) */
+} Keeper_Act_Result;
+
+/* What an admin's /ban, /unban or /purge came to (rule 55). */
+typedef enum {
+    KEEPER_COMMAND_ACTED,      /* keeper_act ran, and act says what it did */
+    KEEPER_COMMAND_USAGE,      /* no argument */
+    KEEPER_COMMAND_INVALID,    /* not 1 to 64 hex digits */
+    KEEPER_COMMAND_NONE,       /* no member that toxcore lists, and no key banned here, has the prefix */
+    KEEPER_COMMAND_AMBIGUOUS,  /* more than one of those keys has it */
+    KEEPER_COMMAND_ADMINS_KEY, /* a ban or a purge of a key that rule 48 links to an admin on the list */
+} Keeper_Command_Outcome;
+
+typedef struct {
+    Keeper_Command_Outcome outcome;
+    uint8_t key[KEY_SIZE]; /* the key named, for ACTED and ADMINS_KEY */
+    size_t matches;        /* for AMBIGUOUS: how many keys have the prefix */
+    Keeper_Act_Result act; /* for ACTED */
+} Keeper_Command;
+
+/* At most this many bans in the reply of /bans, then how many more (rule 55). */
+#define KEEPER_BANS_LINES 40
+/* Room for a reply of the commands: that of /bans has a line, KEEPER_BANS_LINES bans and one line more. */
+#define KEEPER_REPLY_MAX 4096
 
 /* About 400 KB: keep it off the stack. */
 typedef struct {
@@ -615,6 +666,306 @@ static inline void keeper_tick(Keeper *k)
     }
 }
 
+/* ---------------------------------------------------------------------------------------------- */
+/* the entries of the commands (rule 55)                                                           */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline const char *keeper_kind_name(uint8_t kind)
+{
+    return kind == MOD_BAN ? "ban" : kind == MOD_UNBAN ? "unban" : "purge";
+}
+
+/* What keeper_act did not do, counted and kept in out. */
+static inline void keeper_act_not(Keeper *k, Keeper_Act_Result *out, Keeper_Act act)
+{
+    out->act = act;
+    k->hour.not_made++;
+}
+
+/* A ban, an unban or a purge of key that an admin's command makes, from the main loop (rule 55): not while
+ * the group is not connected (rule 3), nor about the founder's own key (rule 14). A ban of a key banned here,
+ * and an unban of one that is not, make no entry. The entry has the at of rule 13, is held and written at once
+ * within the limits of rule 16, and goes to the whole group as a change (rule 23); one that toxcore does not
+ * send goes with the state at each join. A ban then removes the member while toxcore lists them (rule 8, step
+ * 3), a moderator too, whom toxcore makes a member first. */
+static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
+{
+    memset(out, 0, sizeof *out);
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(key, tag);
+    const char *what = keeper_kind_name(kind);
+    /* Without its own key the founder could not tell rule 14's case: as not connected. */
+    uint8_t self[KEY_SIZE];
+    if (!k->ops->connected(k->ops->ctx) || !k->ops->self_key(k->ops->ctx, self)) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_CONNECTED);
+        return;
+    }
+    if (memcmp(self, key, KEY_SIZE) == 0) {
+        keeper_act_not(k, out, KEEPER_ACT_OWN_KEY);
+        return;
+    }
+    if (!k->readable) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %s could not be read", what, tag, KEEPER_FILE);
+        return;
+    }
+    const bool banned = mod_store_banned(&k->store, key);
+    if ((kind == MOD_BAN && banned) || (kind == MOD_UNBAN && !banned)) {
+        keeper_act_not(k, out, KEEPER_ACT_ALREADY);
+        return;
+    }
+    const Mod_Entry *held = kind == MOD_PURGE ? mod_store_purge(&k->store, key) : mod_store_register(&k->store, key);
+    Mod_Entry entry;
+    mod_entry_make(&entry, kind, key, mod_write_at(kind, held ? mod_entry_at(held) : 0, k->ops->unix_now(k->ops->ctx)),
+                   MOD_ANCHOR_NONE, NULL);
+    k->working = k->store;
+    Mod_Entry gone;
+    bool has_gone = false;
+    if (mod_store_offer(&k->working, &entry, &gone, &has_gone) != MOD_OFFER_TAKEN) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %d bans, unbans and purges held", what, tag,
+                   MOD_LIMIT_REGISTERS);
+        return;
+    }
+    if (!keeper_write(k, &k->working)) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %s was not written", what, tag, KEEPER_FILE);
+        return;
+    }
+    k->store = k->working;
+    keeper_refresh(k);
+    k->hour.made++;
+    if (has_gone) {
+        char gone_tag[KEY_TAG_LEN + 1];
+        key_tag(mod_entry_key(&gone), gone_tag);
+        keeper_log(k, "the %s of %s by a command: %zu held; an entry went for it: %s", what, tag, k->held, gone_tag);
+    } else {
+        keeper_log(k, "the %s of %s by a command: %zu held", what, tag, k->held);
+    }
+    uint8_t packet[MOD_ENTRIES_PACKET_MAX];
+    const size_t n = mod_entries_packet(packet, MOD_FLAG_CHANGE, &entry, 1);
+    out->sent = k->ops->send_group(k->ops->ctx, packet, n);
+    if (!out->sent) {
+        k->hour.made_not_sent++;
+        keeper_log(k, "the %s of %s did not go to the group: it goes with the state at each join", what, tag);
+    }
+    out->act = KEEPER_ACT_DONE;
+    uint32_t peer_id;
+    int role;
+    if (kind != MOD_BAN || !k->ops->find(k->ops->ctx, key, &peer_id, &role)) {
+        return;
+    }
+    out->listed = true;
+    if (k->ops->kick(k->ops->ctx, peer_id)) {
+        out->removed = true;
+        k->hour.banned_out++;
+        /* toxcore made a moderator a member before it removed them (rule 8, step 3): kept so (rule 1). */
+        if (role == MOD_ROLE_MODERATOR) {
+            keeper_keep_role(k, key, MOD_ROLE_USER);
+        }
+        keeper_log(k, "removed %s: banned by a command", tag);
+    } else {
+        keeper_log(k, "could not remove %s after its ban", tag);
+    }
+}
+
+/* The bans held, newest first as in rule 44; out holds MOD_LIMIT_REGISTERS. */
+static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
+{
+    return mod_store_bans(&k->store, out);
+}
+
+static inline bool keeper_listed(const Member *members, size_t count, const uint8_t key[KEY_SIZE])
+{
+    for (size_t i = 0; i < count; i++) {
+        if (memcmp(members[i].key, key, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Rule 55: the key that the argument of a command names. A whole key is that key; a prefix names the one key that
+ * a member toxcore lists, or a key banned here, has, a key both online and banned being one key. */
+static inline Prefix_Match keeper_named(const Keeper *k, const char *arg, const Member *members, size_t count,
+                                        uint8_t key[KEY_SIZE], size_t *matches)
+{
+    *matches = 0;
+    if (!key_prefix_valid(arg)) {
+        return PREFIX_INVALID;
+    }
+    if (strlen(arg) == KEY_HEX_LEN) {
+        hex_to_bin(arg, key, KEY_SIZE);
+        *matches = 1;
+        return PREFIX_ONE;
+    }
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (key_has_prefix(members[i].key, arg) && n++ == 0) {
+            memcpy(key, members[i].key, KEY_SIZE);
+        }
+    }
+    for (size_t i = 0; i < k->store.register_count; i++) {
+        const Mod_Entry *e = &k->store.registers[i];
+        if (mod_entry_kind(e) != MOD_BAN || !key_has_prefix(mod_entry_key(e), arg) ||
+            keeper_listed(members, count, mod_entry_key(e))) {
+            continue;
+        }
+        if (n++ == 0) {
+            memcpy(key, mod_entry_key(e), KEY_SIZE);
+        }
+    }
+    *matches = n;
+    return n == 0 ? PREFIX_NONE : n == 1 ? PREFIX_ONE : PREFIX_AMBIGUOUS;
+}
+
+/* The reply of what keeper_act did with the key of tag. */
+static inline void keeper_act_reply(uint8_t kind, const char *tag, const Keeper_Act_Result *r, char *reply,
+                                    size_t cap, size_t *off)
+{
+    switch (r->act) {
+        case KEEPER_ACT_NOT_CONNECTED:
+            buf_append(reply, cap, off, "the group is not connected now: try again in a moment");
+            return;
+        case KEEPER_ACT_OWN_KEY:
+            buf_append(reply, cap, off, "%s is the bot itself", tag);
+            return;
+        case KEEPER_ACT_NOT_KEPT:
+            buf_append(reply, cap, off, "not done: the bot could not keep the entry");
+            return;
+        case KEEPER_ACT_ALREADY:
+            if (kind == MOD_BAN) {
+                buf_append(reply, cap, off, "%s is already banned", tag);
+            } else {
+                buf_append(reply, cap, off, "%s is not banned", tag);
+            }
+            return;
+        case KEEPER_ACT_DONE:
+            break;
+    }
+    if (kind == MOD_BAN) {
+        buf_append(reply, cap, off, "%s is banned", tag);
+        if (r->removed) {
+            buf_append(reply, cap, off, " and removed from the group");
+        } else if (r->listed) {
+            buf_append(reply, cap, off, "; toxcore did not remove them, they are removed when they next join");
+        }
+    } else if (kind == MOD_UNBAN) {
+        buf_append(reply, cap, off, "%s is unbanned: they can join again", tag);
+    } else {
+        buf_append(reply, cap, off, "%s: their messages up to now are deleted", tag);
+    }
+    if (!r->sent) {
+        buf_append(reply, cap, off, "; toxcore did not send it to the group now, members get it when they next join");
+    }
+}
+
+/* An admin's /ban, /unban or /purge with its argument, from the main loop (rule 55); members are those that
+ * toxcore lists now, the bot among them. A ban or a purge of a key that rule 48 links to an admin on the list is
+ * refused, as the link would make that key a moderator again at its next join; an unban never is. The reply for
+ * the admin goes into reply, of cap bytes. */
+static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, const Member *members, size_t count,
+                                  Keeper_Command *out, char *reply, size_t cap)
+{
+    memset(out, 0, sizeof *out);
+    size_t off = 0;
+    if (cap > 0) {
+        reply[0] = '\0';
+    }
+    if (arg[0] == '\0') {
+        out->outcome = KEEPER_COMMAND_USAGE;
+        k->hour.not_made++;
+        buf_append(reply, cap, &off, "usage: /%s <key prefix from /peers or /bans, or a whole key>",
+                   keeper_kind_name(kind));
+        return;
+    }
+    switch (keeper_named(k, arg, members, count, out->key, &out->matches)) {
+        case PREFIX_INVALID:
+            out->outcome = KEEPER_COMMAND_INVALID;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "not a key prefix: use the hex digits /peers or /bans shows, or a whole key");
+            return;
+        case PREFIX_NONE:
+            out->outcome = KEEPER_COMMAND_NONE;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "no member online and no key banned here starts with %s", arg);
+            return;
+        case PREFIX_AMBIGUOUS:
+            out->outcome = KEEPER_COMMAND_AMBIGUOUS;
+            k->hour.not_made++;
+            buf_append(reply, cap, &off, "%s matches %zu keys; give more digits", arg, out->matches);
+            return;
+        case PREFIX_ONE:
+            break;
+    }
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(out->key, tag);
+    uint8_t admin[KEY_SIZE];
+    char name[MEMBER_NICK_MAX + 1];
+    if (kind != MOD_UNBAN && k->ops->admin_of(k->ops->ctx, out->key, admin, name)) {
+        out->outcome = KEEPER_COMMAND_ADMINS_KEY;
+        k->hour.not_made++;
+        char admin_tag[KEY_TAG_LEN + 1];
+        key_tag(admin, admin_tag);
+        buf_append(reply, cap, &off, "not done: %s is the group key of admin %s (%s); take them off admins.txt first",
+                   tag, admin_tag, name);
+        return;
+    }
+    out->outcome = KEEPER_COMMAND_ACTED;
+    keeper_act(k, kind, out->key, &out->act);
+    keeper_act_reply(kind, tag, &out->act, reply, cap, &off);
+}
+
+/* The day in UTC of a unix time, as 2025-12-22: the civil calendar counted from 1970-01-01. */
+static inline void keeper_utc_day(uint64_t unix_s, char *out, size_t cap)
+{
+    const uint64_t z = unix_s / 86400 + 719468;
+    const uint64_t era = z / 146097;
+    const uint64_t doe = z - era * 146097;
+    const uint64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const uint64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const uint64_t mp = (5 * doy + 2) / 153;
+    const uint64_t day = doy - (153 * mp + 2) / 5 + 1;
+    const uint64_t month = mp < 10 ? mp + 3 : mp - 9;
+    const uint64_t year = yoe + era * 400 + (month <= 2);
+    snprintf(out, cap, "%04" PRIu64 "-%02" PRIu64 "-%02" PRIu64, year, month, day);
+}
+
+/* The reply of /bans (rule 55); members are those that toxcore lists now. Each ban by its tag and its day in UTC,
+ * the newest first as in rule 44, with the nick while toxcore lists the key; at most KEEPER_BANS_LINES of them,
+ * then how many more. */
+static inline void keeper_bans_reply(Keeper *k, const Member *members, size_t count, char *out, size_t cap)
+{
+    size_t off = 0;
+    if (cap > 0) {
+        out[0] = '\0';
+    }
+    const size_t n = keeper_bans(k, k->spare);
+    if (n == 0) {
+        buf_append(out, cap, &off, "nobody is banned here");
+        return;
+    }
+    buf_append(out, cap, &off, "%zu key%s banned here, the newest first:", n, n == 1 ? "" : "s");
+    const size_t shown = n < KEEPER_BANS_LINES ? n : KEEPER_BANS_LINES;
+    for (size_t i = 0; i < shown; i++) {
+        const Mod_Entry *b = &k->spare[i];
+        char tag[KEY_TAG_LEN + 1];
+        char day[64]; /* room for any u64: a year of 20 digits, a month and a day of as many to the compiler */
+        key_tag(mod_entry_key(b), tag);
+        keeper_utc_day(mod_entry_at(b), day, sizeof day);
+        buf_append(out, cap, &off, "\n%s %s", tag, day);
+        for (size_t j = 0; j < count; j++) {
+            if (memcmp(members[j].key, mod_entry_key(b), KEY_SIZE) == 0) {
+                buf_append(out, cap, &off, " %s", members[j].nick[0] != '\0' ? members[j].nick : "-");
+                break;
+            }
+        }
+    }
+    if (shown < n) {
+        buf_append(out, cap, &off, "\nand %zu more", n - shown);
+    }
+}
+
 /* The hour's counts in one line, then new counts and lines again. */
 static inline void keeper_hour(Keeper *k)
 {
@@ -623,6 +974,10 @@ static inline void keeper_hour(Keeper *k)
                "moderation, last hour: taken %u, not taken %u, packets dropped %u, states %u, asks %u, answers %u, "
                "removed at a join %u; held %zu",
                c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed, k->held);
+    keeper_log(k,
+               "moderation by commands, last hour: entries made %u, not sent to the group %u, commands that made "
+               "none %u, removed after a ban %u",
+               c->made, c->made_not_sent, c->not_made, c->banned_out);
     memset(&k->hour, 0, sizeof k->hour);
     k->logged = 0;
 }

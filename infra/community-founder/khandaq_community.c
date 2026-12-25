@@ -9,7 +9,8 @@
  * It also keeps the group's entries of moderation (docs/GROUP-MODERATION.md section 10.3,
  * community_keeper.h): it takes the entries of a manager as a manager's device does, holds them in
  * moderation.txt, tells a peer that joins what it holds, asks the managers at a join of its own,
- * answers an ask, and removes a banned peer that joins.
+ * answers an ask, and removes a banned peer that joins. Its admins' /ban, /unban and /purge make entries
+ * of its own, which go to the group at once, and /bans lists the keys banned (rule 55).
  *
  * And it links its paired admins to their keys in the group (docs/GROUP-MODERATION.md section 10.1,
  * community_links.h): it asks each admin's client, over the connection of the 1:1 chat, which key in the
@@ -1400,9 +1401,14 @@ static const char HELP_TEXT[] =
     "/mute <prefix>  let read but not write (observer)\n"
     "/unmute <prefix>  let write again\n"
     "/kick <prefix>  remove from the group; they can rejoin\n"
+    "/ban <prefix or key>  remove from the group for good\n"
+    "/unban <prefix or key>  lift a ban\n"
+    "/purge <prefix or key>  delete all their messages in the group\n"
+    "/bans  who is banned: key prefix, day, nick\n"
     "/topic <text>  set the group topic\n"
     "/limit <n>  peer limit, 10 to 1000\n"
-    "<prefix> is the start of a key as /peers shows it; a few hex digits are enough.";
+    "<prefix> is the start of a key as /peers shows it; a few hex digits are enough. /ban, /unban and /purge "
+    "also take a prefix that /bans shows, or a whole key of 64 hex digits.";
 
 typedef enum {
     ACT_MOD,
@@ -1525,7 +1531,7 @@ static bool founder_send_private(void *ctx, uint32_t peer_id, const uint8_t *dat
     return tox_group_send_custom_private_packet(g_tox, g_group, peer_id, true, data, len, &err);
 }
 
-/* Only from keeper_tick, in the main loop: never inside toxcore. */
+/* Only from keeper_tick and keeper_act, in the main loop: never inside toxcore. */
 static bool founder_kick(void *ctx, uint32_t peer_id)
 {
     Tox_Err_Group_Mod_Kick_Peer err;
@@ -1584,6 +1590,33 @@ static void founder_log(void *ctx, const char *line)
     log_line("%s", line);
 }
 
+/* Lossless, to the whole group (rule 22). */
+static bool founder_send_group(void *ctx, const uint8_t *data, size_t len)
+{
+    Tox_Err_Group_Send_Custom_Packet err;
+    return tox_group_send_custom_packet(g_tox, g_group, true, data, len, &err);
+}
+
+static bool founder_connected(void *ctx)
+{
+    Tox_Err_Group_Is_Connected err;
+    const int32_t state = tox_group_is_connected(g_tox, g_group, &err);
+    return err == TOX_ERR_GROUP_IS_CONNECTED_OK && state == 1;
+}
+
+static void admin_name(const uint8_t admin[KEY_SIZE], char out[MEMBER_NICK_MAX + 1]);
+
+/* Rule 48: the admin on admins.txt whose group key the links give as key. */
+static bool founder_admin_of(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE],
+                             char name[MEMBER_NICK_MAX + 1])
+{
+    if (!links_admin_of(&g_links, key, admin)) {
+        return false;
+    }
+    admin_name(admin, name);
+    return true;
+}
+
 static const Keeper_Ops g_keeper_ops = {
     .ctx = NULL,
     .self_role = founder_self_role,
@@ -1591,6 +1624,9 @@ static const Keeper_Ops g_keeper_ops = {
     .peer = founder_peer,
     .find = founder_find,
     .send_private = founder_send_private,
+    .send_group = founder_send_group,
+    .connected = founder_connected,
+    .admin_of = founder_admin_of,
     .kick = founder_kick,
     .unix_now = founder_unix_now,
     .mono_ms = founder_mono_ms,
@@ -1954,6 +1990,70 @@ static void cmd_peers(uint32_t fn)
     send_reply(fn, out);
 }
 
+/* What a command of rule 55 came to, for the log: no key and no name. */
+static const char *command_outcome(const Keeper_Command *c, uint8_t kind)
+{
+    switch (c->outcome) {
+        case KEEPER_COMMAND_USAGE:
+            return "no argument";
+        case KEEPER_COMMAND_INVALID:
+            return "not a key prefix";
+        case KEEPER_COMMAND_NONE:
+            return "no key has the prefix";
+        case KEEPER_COMMAND_AMBIGUOUS:
+            return "more than one key has the prefix";
+        case KEEPER_COMMAND_ADMINS_KEY:
+            return "refused, the group key of an admin";
+        case KEEPER_COMMAND_ACTED:
+            break;
+    }
+    switch (c->act.act) {
+        case KEEPER_ACT_DONE:
+            if (!c->act.sent) {
+                return "done, not sent to the group";
+            }
+            return c->act.removed ? "done, removed" : c->act.listed ? "done, not removed" : "done";
+        case KEEPER_ACT_ALREADY:
+            return kind == MOD_BAN ? "banned already" : "not banned";
+        case KEEPER_ACT_NOT_CONNECTED:
+            return "the group is not connected";
+        case KEEPER_ACT_OWN_KEY:
+            return "the bot itself";
+        case KEEPER_ACT_NOT_KEPT:
+            return "not kept";
+    }
+    return "unknown";
+}
+
+/* /ban, /unban and /purge (rule 55): the keeper names the key, makes the entry and words the reply. */
+static void cmd_moderation(uint32_t fn, const char *admin, uint8_t kind, const char *arg)
+{
+    size_t count = 0;
+    Member *members = collect_members(&count, true);
+    Keeper_Command c;
+    char reply[KEEPER_REPLY_MAX];
+    keeper_command(&g_keeper, kind, arg, members, count, &c, reply, sizeof reply);
+    free(members);
+    send_reply(fn, reply);
+    if (c.outcome == KEEPER_COMMAND_ACTED || c.outcome == KEEPER_COMMAND_ADMINS_KEY) {
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(c.key, tag);
+        log_line("admin %s: /%s %s: %s", admin, keeper_kind_name(kind), tag, command_outcome(&c, kind));
+    } else {
+        log_line("admin %s: /%s: %s", admin, keeper_kind_name(kind), command_outcome(&c, kind));
+    }
+}
+
+static void cmd_bans(uint32_t fn)
+{
+    size_t count = 0;
+    Member *members = collect_members(&count, false);
+    char reply[KEEPER_REPLY_MAX];
+    keeper_bans_reply(&g_keeper, members, count, reply, sizeof reply);
+    free(members);
+    send_reply(fn, reply);
+}
+
 static void run_command(uint32_t fn, char *text)
 {
     uint8_t pk[KEY_SIZE];
@@ -1991,6 +2091,15 @@ static void run_command(uint32_t fn, char *text)
         cmd_member(fn, admin, ACT_UNMUTE, cmd, arg);
     } else if (strcmp(cmd, "kick") == 0) {
         cmd_member(fn, admin, ACT_KICK, cmd, arg);
+    } else if (strcmp(cmd, "ban") == 0) {
+        cmd_moderation(fn, admin, MOD_BAN, arg);
+    } else if (strcmp(cmd, "unban") == 0) {
+        cmd_moderation(fn, admin, MOD_UNBAN, arg);
+    } else if (strcmp(cmd, "purge") == 0) {
+        cmd_moderation(fn, admin, MOD_PURGE, arg);
+    } else if (strcmp(cmd, "bans") == 0) {
+        cmd_bans(fn);
+        log_line("admin %s: /bans", admin);
     } else if (strcmp(cmd, "topic") == 0) {
         cmd_topic(fn, admin, arg);
     } else if (strcmp(cmd, "limit") == 0) {

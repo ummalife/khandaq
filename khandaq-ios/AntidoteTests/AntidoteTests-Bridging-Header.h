@@ -743,6 +743,8 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @end
 
 @interface OCTSubmanagerGroupsImpl : NSObject
+// GRP-33 (rule 43): the refresh of a group's members that the screens ask of objcTox (GroupModerationStoreTests).
+- (void)refreshPeersForChat:(OCTChat *)chat;
 // 16.12.2026: whether the file of a row at its end may be removed (AutoDeleteGroupTests).
 + (BOOL)removableFileAtPath:(nullable NSString *)path home:(nonnull NSString *)home
     NS_SWIFT_NAME(removableFile(atPath:home:));

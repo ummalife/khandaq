@@ -13,7 +13,8 @@ import XCTest
  with the line of the ban, and refuses a join by its ID and an invitation until the group is deleted (rule 40);
  toxcore's removal of us leaves it with the line of the removal, which a join again takes (rule 39). Our ban is kept and
  sent, and its member removed in a step of its own (rule 8), refused to an ordinary member and while the group is not
- connected; a banned peer that joins gets its ban and is removed (rule 28); a peer made member gets the state (rule 24).
+ connected; a ban takes a member toxcore lists out of the list here at once, and removes nobody who is not online (rule
+ 43); a banned peer that joins gets its ban and is removed (rule 28); a peer made member gets the state (rule 24).
  The entries stay with a cleared history and with a group left keeping its history, and go with a group deleted (rule
  74); a group whose id is no chat id keeps nothing. What a deletion and a purge take goes from this device with the
  copy of a file and the notifications, at the moment of the action and in an answer up to the purge's time, ours too
@@ -243,6 +244,48 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertFalse(api.groupModerationLists(member: Self.memberKey, in: bare))
         XCTAssertEqual(api.groupModerate(try action().ban(author: Self.memberKey), in: bare), .notAllowed)
         XCTAssertEqual(tox.group.count, 1)
+    }
+
+    /// KHANDAQ (GRP-33, rule 43): a ban of a member that toxcore lists removes them: toxcore's removal, and they are
+    /// out of the group's list here at once and after a refresh, as a removal from their menu takes them out.
+    func testABanOfAMemberToxcoreListsTakesThemOutOfTheListAtOnceAndAfterARefresh() throws {
+        let (bed, _, groups) = try start(selfRole: .moderator)
+        let members = try XCTUnwrap(self.members)
+        let api = try self.api()
+        groups.refreshPeers(for: bed.chat)
+        XCTAssertTrue(try listed(bed).contains(Self.memberKey), "the member was not in the list before the ban")
+
+        let ban = try action().ban(author: Self.memberKey)
+        XCTAssertEqual(api.groupModerate(ban, in: bed.chat), .done)
+        api.groupModerationRemoveBanned(ban, in: bed.chat)
+        XCTAssertEqual(members.kicked, [2])
+        XCTAssertFalse(try listed(bed).contains(Self.memberKey), "the member banned was still in the list")
+        groups.refreshPeers(for: bed.chat)
+        XCTAssertFalse(try listed(bed).contains(Self.memberKey), "a refresh brought back the member banned")
+    }
+
+    /// KHANDAQ (GRP-33, rule 43): a ban removes a member only while toxcore lists them. A member who is not online has
+    /// no peer number: nobody is removed, and they stay in the list here, offline, with their ban held.
+    func testABanOfAMemberWhoIsNotOnlineRemovesNobody() throws {
+        let (bed, _, groups) = try start(selfRole: .moderator)
+        let members = try XCTUnwrap(self.members)
+        let api = try self.api()
+        let chatIdHex = try XCTUnwrap(bed.chat.groupChatIdHex)
+        let away = String(repeating: "B1", count: 32)
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        bed.realmManager.rememberGroupMembers([["publicKeyHex": away, "name": "Bilal", "role": role, "online": true]],
+                                              for: bed.chat, at: Date().timeIntervalSince1970 - 3600)
+        groups.refreshPeers(for: bed.chat)
+        XCTAssertTrue(try listed(bed).contains(away), "the member who is not online was not in the list")
+
+        let ban = try action().ban(author: away)
+        XCTAssertEqual(api.groupModerate(ban, in: bed.chat), .done)
+        api.groupModerationRemoveBanned(ban, in: bed.chat)
+        XCTAssertEqual(members.kicked, [], "a member toxcore does not list was removed")
+        XCTAssertTrue(groups.groupModerations.isBanned(key: away, chatId: chatIdHex))
+        XCTAssertTrue(try listed(bed).contains(away), "the ban took a member who is not online out of the list")
+        groups.refreshPeers(for: bed.chat)
+        XCTAssertTrue(try listed(bed).contains(away))
     }
 
     // MARK: - A peer that joins (rules 24 and 28)
@@ -682,6 +725,11 @@ final class GroupModerationStoreTests: XCTestCase {
     /// An action as the app's copy of the class makes it.
     private func action() throws -> OCTGroupModerationAction {
         return try GroupTestBed.appClass("OCTGroupModerationAction", as: OCTGroupModerationAction.Type.self).init()
+    }
+
+    /// The keys of the members the group's list shows here (AirGroupMembers, as the dossier reads them), in upper case.
+    private func listed(_ bed: GroupTestBed) throws -> [String] {
+        return AirGroupMembers.load(chat: bed.chat, submanagerGroups: try api()).map { $0.publicKey.uppercased() }
     }
 
     private func key(_ hex: String) -> Data {

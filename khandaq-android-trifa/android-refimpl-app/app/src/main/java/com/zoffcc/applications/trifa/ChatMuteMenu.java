@@ -169,14 +169,20 @@ final class ChatMuteMenu
         {
             item(menu, ID_UNMUTE, order++, R.string.air_mute_unmute, () -> set(chat, 0L, changed));
         }
-        item(menu, ID_CHOOSE_SOUND, order++, R.string.air_chat_sound_choose, () -> pickers.sound(context, chat, changed));
-        final boolean off = ChatSound.NONE.equals(chat.chatSound);
-        item(menu, ID_SOUND_OFF, order++, off ? R.string.air_chat_sound_on : R.string.air_chat_sound_off,
-             () -> setSound(chat, off ? ChatSound.DEFAULT : ChatSound.NONE, changed));
-        final boolean vibrateOnly = ChatSound.VIBRATE.equals(chat.chatSound);
-        item(menu, ID_VIBRATE_ONLY, order++, R.string.air_chat_sound_vibrate,
-             () -> setSound(chat, vibrateOnly ? ChatSound.DEFAULT : ChatSound.VIBRATE, changed))
-                .setCheckable(true).setChecked(vibrateOnly);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 66): a topic has no sound of its own; every place of
+        // a group sounds as the group.
+        if (chat.kind != ChatMuteStore.Kind.TOPIC)
+        {
+            item(menu, ID_CHOOSE_SOUND, order++, R.string.air_chat_sound_choose,
+                 () -> pickers.sound(context, chat, changed));
+            final boolean off = ChatSound.NONE.equals(chat.chatSound);
+            item(menu, ID_SOUND_OFF, order++, off ? R.string.air_chat_sound_on : R.string.air_chat_sound_off,
+                 () -> setSound(chat, off ? ChatSound.DEFAULT : ChatSound.NONE, changed));
+            final boolean vibrateOnly = ChatSound.VIBRATE.equals(chat.chatSound);
+            item(menu, ID_VIBRATE_ONLY, order++, R.string.air_chat_sound_vibrate,
+                 () -> setSound(chat, vibrateOnly ? ChatSound.DEFAULT : ChatSound.VIBRATE, changed))
+                    .setCheckable(true).setChecked(vibrateOnly);
+        }
         for (int i = 0; i < ChatMute.FOR_SECONDS.length; i++)
         {
             final long seconds = ChatMute.FOR_SECONDS[i];

@@ -19,7 +19,9 @@ import java.util.concurrent.Executors;
  * downgrade and the paths that only know "muted for good" (the wake sets of group pushes) keep working. Every change
  * of a mute comes through here, with what follows it: the copy the push preview handler reads, the wake sets, Khandaq
  * Community's remembered choice and the screens. KHANDAQ (sounds v2, 30.11): and a chat's own sound (rule 10),
- * {@code chat_sound} of its row, with the chat's channel that follows it (rule 13).
+ * {@code chat_sound} of its row, with the chat's channel that follows it (rule 13). KHANDAQ (GRP-16,
+ * docs/DESIGN-group-topics.md 12.15, rule 66): and a topic's own mute, by the key of its place (ForumTopicBook), with
+ * no switch of before and no sound of its own.
  */
 final class ChatMuteStore
 {
@@ -30,7 +32,9 @@ final class ChatMuteStore
     {
         CONTACT,
         GROUP,
-        CONFERENCE
+        CONFERENCE,
+        /** A topic of a group but General, by the key of its place (ForumTopicPlace.chatId), on this device alone. */
+        TOPIC
     }
 
     /** One writer, so that two quick choices land in the order they were made. */
@@ -82,6 +86,12 @@ final class ChatMuteStore
                 case CONFERENCE:
                     TrifaToxService.orma.updateConferenceDB().conference_identifierEq(key).muted_until(until).
                             notification_silent(forever).execute();
+                    break;
+                case TOPIC:
+                    if (!ForumTopicBook.mute(ForumTopicNotify.chatOf(key), ForumTopicNotify.topicOf(key), until))
+                    {
+                        return;
+                    }
                     break;
                 default:
                     return;
@@ -275,6 +285,8 @@ final class ChatMuteStore
                             conference_identifierEq(key).toList();
                     return ((rows == null) || rows.isEmpty()) ? 0L : rows.get(0).muted_until;
                 }
+                case TOPIC:
+                    return ForumTopicNotify.mutedUntil(key);
                 default:
                     return 0L;
             }

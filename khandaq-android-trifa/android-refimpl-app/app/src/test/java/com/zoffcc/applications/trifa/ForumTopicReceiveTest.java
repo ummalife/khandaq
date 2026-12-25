@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.zoffcc.applications.sorm.GroupDB;
@@ -12,6 +13,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
@@ -21,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -239,6 +242,91 @@ public class ForumTopicReceiveTest
         assertEquals(ForumTopicRules.writeBlock(QUESTIONS, "Peace be upon you all"), probe.alerted.get(0).words);
     }
 
+    /**
+     * Rule 67: a mention of us gets through the mute of a topic, as through the group's: a text of a topic muted here
+     * that names us notifies, in the place it stands in; one that names nobody stays quiet.
+     */
+    @Test
+    public void a_mention_of_us_gets_through_the_mute_of_a_topic_as_through_the_groups()
+    {
+        final Context before = MainActivity.context_s;
+        // The notification of a mention opens with the app's words for it (group_mention_notification_prefix).
+        MainActivity.context_s = new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
+        try
+        {
+            muteHere(LESSONS, ChatMute.FOREVER);
+            final Map.Entry<String, String> us = ourHandle();
+            comesLive(MEMBER, 0x0E000031, ForumTopicRules.writeBlock(LESSONS, "Nobody named here"));
+            assertTrue(HelperMsgNotification.global_active_notifications.toString(),
+                       HelperMsgNotification.global_active_notifications.isEmpty());
+
+            comesLive(MEMBER, 0x0E000032, ForumTopicRules.writeBlock(LESSONS, mentions(us) + "Look at this"));
+            assertEquals(LESSONS, only(0x0E000032).forum_topic);
+            assertEquals("[" + group + "#" + LESSONS + "]",
+                         HelperMsgNotification.global_active_notifications.toString());
+        }
+        finally
+        {
+            MainActivity.context_s = before;
+        }
+    }
+
+    /**
+     * Rule 67: a text the history brings of a topic muted here notifies nothing, as the group's mute holds back one of
+     * the group; a fresh one of another topic notifies, in its place (rule 61).
+     */
+    @Test
+    public void a_text_from_the_history_of_a_topic_muted_here_notifies_nothing_and_one_of_another_topic_does()
+    {
+        muteHere(LESSONS, ChatMute.FOREVER);
+        assertTrue(comesFromHistory(0x0E000041, ForumTopicRules.writeBlock(LESSONS, "From the history")));
+        assertEquals(LESSONS, only(0x0E000041).forum_topic);
+        assertTrue(HelperMsgNotification.global_active_notifications.toString(),
+                   HelperMsgNotification.global_active_notifications.isEmpty());
+
+        assertTrue(comesFromHistory(0x0E000042, ForumTopicRules.writeBlock(QUESTIONS, "From the history too")));
+        assertEquals("[" + group + "#" + QUESTIONS + "]",
+                     HelperMsgNotification.global_active_notifications.toString());
+    }
+
+    /**
+     * Rule 67: a file of a member whose row appears as it begins to come, in a topic muted here by its id (12.4 rule
+     * 12), notifies nothing; one of another topic notifies, in its place.
+     */
+    @Test
+    public void a_file_whose_row_appears_in_a_topic_muted_here_notifies_nothing_and_one_of_another_topic_does()
+    {
+        muteHere(LESSONS, ChatMute.FOREVER);
+        final String muted = fileId(0x51, LESSONS);
+        begins(muted);
+        assertEquals(LESSONS, fileRow(muted).forum_topic);
+        assertTrue(HelperMsgNotification.global_active_notifications.toString(),
+                   HelperMsgNotification.global_active_notifications.isEmpty());
+
+        begins(fileId(0x52, QUESTIONS));
+        assertEquals("[" + group + "#" + QUESTIONS + "]",
+                     HelperMsgNotification.global_active_notifications.toString());
+    }
+
+    /**
+     * Rule 67: a file of a member that comes whole with no row before it, in a topic muted here by its id, notifies
+     * nothing as its row is stored; one of another topic notifies, in its place.
+     */
+    @Test
+    public void a_file_that_comes_whole_in_a_topic_muted_here_notifies_nothing_and_one_of_another_topic_does()
+    {
+        muteHere(LESSONS, ChatMute.FOREVER);
+        final String muted = fileId(0x61, LESSONS);
+        completes(muted);
+        assertEquals(LESSONS, fileRow(muted).forum_topic);
+        assertTrue(HelperMsgNotification.global_active_notifications.toString(),
+                   HelperMsgNotification.global_active_notifications.isEmpty());
+
+        completes(fileId(0x62, QUESTIONS));
+        assertEquals("[" + group + "#" + QUESTIONS + "]",
+                     HelperMsgNotification.global_active_notifications.toString());
+    }
+
     // ---- what comes ----
 
     /** A text that comes live (toxcore's group message callback) from the member toxcore names. */
@@ -247,6 +335,71 @@ public class ForumTopicReceiveTest
         HelperGroup.android_tox_callback_group_message_cb_method_wrapper(GroupHistoryPrivacyTest.Tox.group, fromPeer, 0,
                                                                          text, text.length(), msgId & 0xffffffffL,
                                                                          false);
+    }
+
+    /**
+     * A text the member wrote just now, that the history brings from the member itself, so that its author is the
+     * one who sent it (HelperGroup.group_message_add_from_sync). Whether it was stored.
+     */
+    private boolean comesFromHistory(final int msgId, final String text)
+    {
+        return HelperGroup.group_message_add_from_sync(group, MEMBER_KEY, -1L, MEMBER_KEY, 0, text, text.length(),
+                                                       System.currentTimeMillis(),
+                                                       String.format(Locale.ROOT, "%08x", msgId),
+                                                       TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value,
+                                                       "Member");
+    }
+
+    /** The first chunk of the member's file came: its row appears (HelperGroup.handle_incoming_group_file_begin). */
+    private void begins(final String idHex)
+    {
+        final NgcGroupFileTransfer.IncomingAssembly asm = assembly(idHex);
+        HelperGroup.handle_incoming_group_file_begin(asm.groupNumber, MEMBER, group, asm.msgId, asm);
+    }
+
+    /** The member's file came whole, no row of it here before (HelperGroup.handle_incoming_group_file_complete). */
+    private void completes(final String idHex)
+    {
+        HelperGroup.handle_incoming_group_file_complete(GroupHistoryPrivacyTest.Tox.group, MEMBER, assembly(idHex));
+    }
+
+    /** The assembly of a photo of the member with this id, none of its bytes kept (no path). */
+    private NgcGroupFileTransfer.IncomingAssembly assembly(final String idHex)
+    {
+        final NgcGroupFileTransfer.IncomingAssembly asm = new NgcGroupFileTransfer.IncomingAssembly();
+        asm.msgId = HelperGeneric.hex_to_bytes(idHex);
+        asm.groupId = group;
+        asm.groupNumber = GroupHistoryPrivacyTest.Tox.group;
+        asm.peerId = MEMBER;
+        asm.senderPubkey = MEMBER_KEY;
+        asm.filename = "photo.jpg";
+        asm.displayFilename = "photo.jpg";
+        asm.totalSize = 4_096L;
+        return asm;
+    }
+
+    /** Our key as the handles of the members of the group have it, with our handle (GroupMentionHelper). */
+    private Map.Entry<String, String> ourHandle()
+    {
+        final Map<String, String> handles = GroupMentionHelper.mentionHandles(
+                HelperGroup.dedupe_group_members_for_display(HelperGroup.collect_group_members_for_display(group)));
+        for (final Map.Entry<String, String> entry : handles.entrySet())
+        {
+            if (entry.getKey().equalsIgnoreCase(self))
+            {
+                return entry;
+            }
+        }
+        throw new AssertionError("no handle of ours among " + handles.keySet());
+    }
+
+    /** The block of mentions that names a member by key and handle, as a client writes it before the words. */
+    private static String mentions(final Map.Entry<String, String> member)
+    {
+        final GroupMentionHelper.MentionEntry entry = new GroupMentionHelper.MentionEntry();
+        entry.pubkey = member.getKey();
+        entry.handle = member.getValue();
+        return GroupMentionHelper.encodeMentionsBlock("", Arrays.asList(entry));
     }
 
     /** The map of these parts from member, as toxcore hands it over, its signature none. */
@@ -286,7 +439,21 @@ public class ForumTopicReceiveTest
         return rows.get(0);
     }
 
+    private static GroupMessage fileRow(final String idHex)
+    {
+        final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage()
+                                                            .msg_id_hashEq(idHex.toUpperCase(Locale.ROOT)).toList();
+        assertEquals(1, rows.size());
+        return rows.get(0);
+    }
+
     // ---- values ----
+
+    /** The id of a new file of the member, n its last bytes, in the topic (ForumTopicRules.fileIdIn). */
+    private static String fileId(final int n, final String topic)
+    {
+        return ForumTopicRules.fileIdIn(String.format(Locale.ROOT, "%064X", n), topic);
+    }
 
     private static String key(final String twoHex)
     {

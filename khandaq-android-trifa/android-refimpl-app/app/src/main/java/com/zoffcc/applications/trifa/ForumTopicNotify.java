@@ -8,12 +8,13 @@ import org.khandaq.messenger.R;
 import androidx.annotation.Nullable;
 
 /**
- * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 61 to 65): the notification of each place of a group with
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 61 to 67): the notification of each place of a group with
  * topics. A message notifies under the key of the place its row stands in (ForumTopicPlace.chatIdOfRow): a topic's,
  * the group's id and the topic's joined; General's, the group's id, as the notification of the group before topics. The
  * chat of a topic's key is its group: the sound, the member who wrote, the photo, the channel and whether the chat is
  * on screen are the group's (HelperMsgNotification.show_msg_notification). The title names the place after the group,
- * and a tap opens the place over the list of the topics. Pure but for the topics held and the screens it opens.
+ * and a tap opens the place over the list of the topics. A topic's own mute holds back its messages, as the group's
+ * holds back the group's. Pure but for the topics held, their mutes and the screens it opens.
  */
 final class ForumTopicNotify
 {
@@ -42,6 +43,39 @@ final class ForumTopicNotify
     static String chatOf(@Nullable final String key)
     {
         return (topicOf(key) == null) ? key : key.substring(0, key.indexOf(ForumTopicPlace.SEPARATOR));
+    }
+
+    /**
+     * Rule 66: this device's own mute of the topic of a topic's key, its end as a chat's (ChatMute), 0 for none and for
+     * every other key: General's mute is the group's. It may read the mutes of the group, once (ForumTopicScreens).
+     */
+    static long mutedUntil(@Nullable final String key)
+    {
+        final String topic = topicOf(key);
+        return (topic == null) ? 0L : mutedUntil(chatOf(key), topic);
+    }
+
+    /** {@link #mutedUntil(String)} of the topic {@code topic} of the group: 0 for General (null) and for no group. */
+    static long mutedUntil(@Nullable final String groupId, @Nullable final String topic)
+    {
+        if (!ForumTopicRules.isTopicId(topic))
+        {
+            return 0L;
+        }
+        final Long until = ForumTopicScreens.mutes(groupId).get(topic);
+        return (until == null) ? 0L : until;
+    }
+
+    /**
+     * Rule 67: whether a message that stands in the topic {@code topic} of the group is held back by the topic's own
+     * mute, as a group's mute holds back the group's (ChatMute.holdsBack): a mention of us gets through it, but not in
+     * Khandaq Community. General (null) has no mute of its own.
+     */
+    static boolean holdsBack(@Nullable final String groupId, @Nullable final String topic, final boolean mentionsUs)
+    {
+        final long until = mutedUntil(groupId, topic);
+        return (until != 0L) && ChatMute.holdsBack(until, ChatMute.nowSec(), mentionsUs,
+                                                   KhandaqCommunity.isCommunity(groupId));
     }
 
     /**

@@ -26,7 +26,8 @@ import java.util.Map;
  * The topics held stand apart from the messages: clearing the history, deleting an event and a purge leave them, and
  * leaving the group forgets them (rule 21). The profile's backup carries none: they come from a manager of the group
  * at the next join. What changes them goes through {@link #offer}, one at a time on this class's lock, whichever
- * thread it comes on: an event as its row is stored, a topic of a packet on ForumTopics' thread.
+ * thread it comes on: an event as its row is stored, a topic of a packet on ForumTopics' thread; a mute goes through
+ * {@link #mute}, on the same lock (rule 66).
  */
 final class ForumTopicBook
 {
@@ -59,6 +60,20 @@ final class ForumTopicBook
                                               + " `closed` = 0 WHERE `group_identifier` = ? AND `topic_id` = ?";
     private static final String FORGET_SQL = "DELETE FROM `" + TABLE + "` WHERE `group_identifier` = ?";
     private static final String ALL_GONE_SQL = "DELETE FROM `" + TABLE + "`";
+    /** Rule 66: a topic's own mute, on its row. */
+    private static final String MUTE_SQL = "UPDATE `" + TABLE + "` SET `muted_until` = ? WHERE `group_identifier` = ?"
+                                           + " AND `topic_id` = ?";
+    /** Rule 66: the mute of a topic with no row, in a row of the mute alone. */
+    private static final String MUTE_ROW_SQL = "INSERT INTO `" + TABLE + "` (`muted_until`, `group_identifier`,"
+                                               + " `topic_id`) VALUES (?, ?, ?)";
+    /** A row with no part known and no mute holds nothing. */
+    private static final String NOTHING_SQL = "DELETE FROM `" + TABLE + "` WHERE `group_identifier` = ?"
+                                              + " AND `topic_id` = ? AND `opened_at` = 0 AND `named_at` = 0"
+                                              + " AND `state_at` = 0 AND `muted_until` = 0";
+    private static final String MUTES_SQL = "SELECT `topic_id`, `muted_until` FROM `" + TABLE + "`"
+                                            + " WHERE `group_identifier` = ? AND `muted_until` <> 0";
+    private static final String ALL_MUTES_SQL = "SELECT `group_identifier`, `topic_id`, `muted_until` FROM `" + TABLE
+                                                + "` WHERE `muted_until` <> 0";
 
     private ForumTopicBook()
     {
@@ -141,6 +156,76 @@ final class ForumTopicBook
             Log.i(TAG, "everythingGone:EE");
         }
         ForumTopicScreens.heldChanged(null);
+    }
+
+    /**
+     * Rule 66: this device's own mute of the topic {@code topicId} of the group, until {@code mutedUntil} as a chat's
+     * (ChatMute), 0 for none. A topic not held keeps it in a row of the mute alone, and an unmute takes such a row
+     * away; a topic held keeps its row. Whether it was kept; the screens read it again.
+     */
+    static synchronized boolean mute(@Nullable final String groupId, @Nullable final String topicId,
+                                     final long mutedUntil)
+    {
+        final String g = GroupPhotoBook.id(groupId);
+        if ((g == null) || !ForumTopicRules.isTopicId(topicId))
+        {
+            return false;
+        }
+        final long until = Math.max(0L, mutedUntil);
+        final int updated = OrmaDatabase.run_update_with_args(MUTE_SQL, until, g, topicId);
+        if ((updated < 0) || ((updated == 0) && (until != 0L)
+                              && (OrmaDatabase.run_update_with_args(MUTE_ROW_SQL, until, g, topicId) != 1)))
+        {
+            Log.i(TAG, "mute:EE:" + topicId);
+            return false;
+        }
+        if ((until == 0L) && (OrmaDatabase.run_update_with_args(NOTHING_SQL, g, topicId) < 0))
+        {
+            Log.i(TAG, "mute:EE:row:" + topicId);
+        }
+        ForumTopicScreens.heldChanged(g);
+        return true;
+    }
+
+    /** Rule 66: this device's own mutes of the topics of a group, each one's end by the topic; none for no group. */
+    static synchronized Map<String, Long> mutes(@Nullable final String groupId)
+    {
+        final Map<String, Long> out = new HashMap<>();
+        final String g = GroupPhotoBook.id(groupId);
+        if (g == null)
+        {
+            return out;
+        }
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(MUTES_SQL, 2, g))
+        {
+            final String id = (row[0] instanceof String) ? (String) row[0] : null;
+            final long until = number(row[1]);
+            if (ForumTopicRules.isTopicId(id) && (until > 0L))
+            {
+                out.put(id, until);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Rules 67 and 68: the mutes of the topics of every group, each one's end by the key of its place
+     * (ForumTopicPlace.chatId), for the copy the push preview handler reads (PushPreviewPeers).
+     */
+    static synchronized Map<String, Long> allMutes()
+    {
+        final Map<String, Long> out = new HashMap<>();
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(ALL_MUTES_SQL, 3))
+        {
+            final String g = GroupPhotoBook.id((row[0] instanceof String) ? (String) row[0] : null);
+            final String id = (row[1] instanceof String) ? (String) row[1] : null;
+            final long until = number(row[2]);
+            if ((g != null) && ForumTopicRules.isTopicId(id) && (until > 0L))
+            {
+                out.put(ForumTopicPlace.ofTopic(id).chatId(g), until);
+            }
+        }
+        return out;
     }
 
     private static boolean put(final String g, final String id, final ForumTopicListRules.Topic t)

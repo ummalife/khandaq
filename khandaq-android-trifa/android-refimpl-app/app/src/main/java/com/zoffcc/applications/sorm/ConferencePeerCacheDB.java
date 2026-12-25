@@ -67,12 +67,13 @@ public class ConferencePeerCacheDB
     public List<ConferencePeerCacheDB> toList()
     {
         List<ConferencePeerCacheDB> list = new ArrayList<>();
+        PreparedStatement statement = null;
         try
         {
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
             final long t1 = System.currentTimeMillis();
-            PreparedStatement statement = prepare_read(sql);
+            statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try
@@ -125,6 +126,20 @@ public class ConferencePeerCacheDB
         catch (Exception e)
         {
             e.printStackTrace();
+        }
+        finally
+        {
+            // KHANDAQ (task 50): a read that failed closes its statement too, its result set with it.
+            if (statement != null)
+            {
+                try
+                {
+                    statement.close();
+                }
+                catch (Exception ignored)
+                {
+                }
+            }
         }
 
         return list;
@@ -269,13 +284,14 @@ public class ConferencePeerCacheDB
     {
         int ret = 0;
 
+        PreparedStatement statement = null;
         try
         {
             this.sql_start = "SELECT count(*) as count FROM " + this.getClass().getSimpleName();
 
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
-            PreparedStatement statement = prepare_read(sql);
+            statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try
@@ -304,6 +320,20 @@ public class ConferencePeerCacheDB
         catch (Exception e)
         {
             e.printStackTrace();
+        }
+        finally
+        {
+            // KHANDAQ (task 50): a read that failed closes its statement too, its result set with it.
+            if (statement != null)
+            {
+                try
+                {
+                    statement.close();
+                }
+                catch (Exception ignored)
+                {
+                }
+            }
         }
 
         return ret;

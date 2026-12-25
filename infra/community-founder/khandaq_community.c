@@ -67,6 +67,7 @@
 #include "community_common.h"
 #include "community_keeper.h"
 #include "community_links.h"
+#include "community_toxcore.h"
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -1525,6 +1526,12 @@ static bool founder_find(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_
     return found;
 }
 
+/* Rule 54: toxcore's own list of the moderators of the group, as its save kept it, read at the start. */
+static size_t founder_saved_moderators(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap, size_t *left_out)
+{
+    return toxcore_moderators(g_tox, g_group, keys, cap, left_out);
+}
+
 static bool founder_send_private(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len)
 {
     Tox_Err_Group_Send_Custom_Private_Packet err;
@@ -1647,6 +1654,7 @@ static const Keeper_Ops g_keeper_ops = {
     .self_key = founder_self_key,
     .peer = founder_peer,
     .find = founder_find,
+    .saved_moderators = founder_saved_moderators,
     .send_private = founder_send_private,
     .send_group = founder_send_group,
     .connected = founder_connected,
@@ -2686,10 +2694,11 @@ int main(int argc, char **argv)
     admins_load();
     code_load();
     muted_load();
-    keeper_init(&g_keeper, &g_keeper_ops);
-    keeper_load(&g_keeper);
+    /* The links first: a start without moderators.txt leaves the key of an admin on the list out of it. */
     links_init(&g_links, &g_links_ops);
     links_load(&g_links);
+    keeper_init(&g_keeper, &g_keeper_ops);
+    keeper_load(&g_keeper);
     prune_friends();
 
     strcat(address_hex, "\n");

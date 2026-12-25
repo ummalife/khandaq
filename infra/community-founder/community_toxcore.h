@@ -31,7 +31,7 @@ _Static_assert(MOD_LIST_ENTRY_SIZE == KEY_SIZE && ENC_PUBLIC_KEY_SIZE == KEY_SIZ
 /* The key that toxcore gives the member of this signature key; false for one that gives none. */
 static inline bool key_of_signature_key(const uint8_t signature_key[KEY_SIZE], uint8_t key[KEY_SIZE])
 {
-    return false;
+    return crypto_sign_ed25519_pk_to_curve25519(key, signature_key) == 0;
 }
 
 /* The moderators of the group in toxcore's own list, in its order, as keys: at most cap of them, and in *left_out
@@ -41,7 +41,19 @@ static inline size_t toxcore_moderators(const Tox *tox, uint32_t group_number, u
                                         size_t *left_out)
 {
     *left_out = 0;
-    return 0;
+    const GC_Chat *chat = group_number <= INT32_MAX ? gc_get_group(tox->m->group_handler, (int)group_number) : NULL;
+    if (chat == NULL) {
+        return 0;
+    }
+    size_t n = 0;
+    for (uint16_t i = 0; i < chat->moderation.num_mods; i++) {
+        if (n < cap && key_of_signature_key(chat->moderation.mod_list[i], keys[n])) {
+            n++;
+        } else {
+            (*left_out)++;
+        }
+    }
+    return n;
 }
 
 #endif

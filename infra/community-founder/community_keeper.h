@@ -9,7 +9,8 @@
  *   - it removes a banned peer that joins (rule 28), and, as the founder, a banned moderator that joins and a
  *     banned key that toxcore makes a member or an observer while it is in the group (rule 54);
  *   - it keeps the keys that toxcore gives as moderators in moderators.txt, so that a moderator's entry about one
- *     of them who is not online is not taken, after a restart too (rule 54);
+ *     of them who is not online is not taken, after a restart too, and a start without the file writes it from
+ *     toxcore's own list of moderators, which the save keeps (rule 54);
  *   - it makes the entries of its admins' /ban, /unban and /purge (rule 55): held and written at once, sent
  *     to the group (rule 23), and a member banned removed while toxcore lists them (rule 8, step 3).
  *
@@ -424,9 +425,33 @@ static inline void keeper_write_moderators(Keeper *k)
     }
 }
 
+/* Rule 54: a moderators.txt that is not there is written at once with the moderators of toxcore's own list, which
+ * its save keeps, in its order. The founder's own key, a key that rule 48 links to an admin on the list, an entry
+ * that gives no key and a key again are left out, and one line says how many were taken and left out. */
+static inline void keeper_seed_moderators(Keeper *k)
+{
+    size_t skipped = 0;
+    const size_t n = k->ops->saved_moderators(k->ops->ctx, k->moderators, KEEPER_MODERATORS, &skipped);
+    uint8_t self[KEY_SIZE];
+    const bool have_self = k->ops->self_key(k->ops->ctx, self);
+    k->moderator_count = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint8_t admin[KEY_SIZE];
+        char name[MEMBER_NICK_MAX + 1];
+        if ((have_self && memcmp(k->moderators[i], self, KEY_SIZE) == 0) ||
+            k->ops->admin_of(k->ops->ctx, k->moderators[i], admin, name) || keeper_is_moderator(k, k->moderators[i])) {
+            skipped++;
+        } else {
+            memmove(k->moderators[k->moderator_count++], k->moderators[i], KEY_SIZE);
+        }
+    }
+    keeper_log(k, "%s: seeded %zu from the save, %zu skipped", KEEPER_MODERATORS_FILE, k->moderator_count, skipped);
+    keeper_write_moderators(k);
+}
+
 /* Each line of 64 hex digits is a key, in the order of the lines; any other line is ignored, and so is a key past
  * KEEPER_MODERATORS. A file that is there and cannot be read is never written, and while it cannot be read a key
- * that toxcore does not list counts as a moderator. */
+ * that toxcore does not list counts as a moderator. A file that is not there is seeded from the save. */
 static inline void keeper_load_moderators(Keeper *k)
 {
     uint8_t *data = NULL;
@@ -434,6 +459,7 @@ static inline void keeper_load_moderators(Keeper *k)
     const int r = k->ops->read(k->ops->ctx, KEEPER_MODERATORS_FILE, &data, &len);
     if (r == KEEPER_READ_MISSING) {
         free(data);
+        keeper_seed_moderators(k);
         return;
     }
     if (r != KEEPER_READ_OK) {

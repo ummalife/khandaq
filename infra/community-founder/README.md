@@ -135,7 +135,8 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `community_common.h` | helpers shared by the bot and its tools |
 | `probe.c` | joins as a new member would and checks the group; exit 0 only when every check passes |
 | `community_admin_test.c` | local end-to-end test of pairing and every command; also `--mesh`, a private local DHT |
-| `community_unit_test.c` | unit tests of the shared helpers; `build.sh` runs it |
+| `community_unit_test.c` | unit tests of the shared helpers, and of `community_toxcore.h` on Tox instances with no network; `build.sh` runs it |
+| `community_toxcore.h` | what the founder reads of toxcore that `tox.h` does not give: toxcore's own list of the moderators of its group, which the savedata keeps, for a start without `moderators.txt` (`docs/GROUP-MODERATION.md` rule 54); review it with the patches when the pod's toxcore changes |
 | `community_moderation.h` | the rules of a group's moderation (`docs/GROUP-MODERATION.md`) that the founder keeps, and the question of member proof and its answers (`docs/DESIGN-group-member-proof.md`), with no Tox instance, clock or file |
 | `community_moderation_test.c` | every founder family of `tools/groups/group_moderation_vectors.json` and `tools/group-contacts/member_proof_vectors.json` against those rules; `build.sh` runs it |
 | `community_keeper.h` | the founder keeping the entries (`docs/GROUP-MODERATION.md` section 10.3): `moderation.txt` and `moderators.txt`, the packets of its group, the state at a join, the asks and answers, a banned peer at its join or at a change of role; all it asks of toxcore, the clocks and the data dir goes through `Keeper_Ops` |

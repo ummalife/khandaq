@@ -73,7 +73,11 @@ final class ReplyReturn
         tapping = new Tap(quote, meta);
         try
         {
-            jump.onReplyQuoteClicked(meta);
+            // KHANDAQ (APP-13 a11): TalkBack's focus on the quote goes to the message it brings up (ReplyTargetJump).
+            ReplyTargetJump.follow(quote, () -> {
+                jump.onReplyQuoteClicked(meta);
+                return true;
+            });
         }
         finally
         {

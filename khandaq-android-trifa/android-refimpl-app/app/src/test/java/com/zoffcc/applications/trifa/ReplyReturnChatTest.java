@@ -284,8 +284,9 @@ public class ReplyReturnChatTest
         for (final String[] chat : chats)
         {
             final String down = body(source(chat[0]), "public void scroll_to_bottom(View v)");
+            // The way back, with TalkBack's focus on the button following it to the reply (APP-13 a11).
             final int ask = down.indexOf("final " + chat[1] + " shown = " + chat[3] + "; if ((shown != null) && "
-                                         + "shown.back_to_reply()) { return; }");
+                                         + "ReplyTargetJump.follow(v, shown::back_to_reply)) { return; }");
             assertTrue(chat[0], ask >= 0);
             assertTrue(chat[0], down.indexOf("scrollToPosition(") > ask);
 

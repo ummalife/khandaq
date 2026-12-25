@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,12 +13,18 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * KHANDAQ (inbox #46): the tap on a reply's quote brings the quoted message to the middle of the chat and lights it,
  * as Telegram does and iOS (ChatReplyController.scrollToReplyTarget). smoothScrollToPosition moved the list only until
  * the message touched its edge, and not at all when the message was on screen already, with nothing to show which one
  * it was: the tap seemed to do nothing. A quote whose message the chat does not hold says so under the field. Since the
  * bubbles (01.12.2026, #102) the light is the bubble's own selected fill (AirBubbleLayout.light).
+ * <p>
+ * KHANDAQ (APP-13 a11, docs/SPOKEN.md section 4, "The message the person went to"): a message brought up by a press
+ * whose control held TalkBack's focus (follow) takes that focus once it glows. The quote went with its row, and the
+ * focus with it to nowhere; Up, Down and the down button stayed, with the message the person asked for unheard.
  */
 final class ReplyTargetJump
 {
@@ -26,11 +33,50 @@ final class ReplyTargetJump
     /** How long the message is lit. */
     static final long FLASH_MS = 1200L;
 
+    /** KHANDAQ (APP-13 a11): whether TalkBack's focus stood on the control whose press runs now (follow). */
+    private static boolean following = false;
+    /**
+     * The jump whose message is to take TalkBack's focus once it glows: a later jump, followed or not, takes its place,
+     * so the glide it stops gives none. Main thread.
+     */
+    @Nullable
+    private static Object giving = null;
+
     private ReplyTargetJump()
     {
     }
 
-    /** Brings the row at {@code position} of {@code list} to its middle and lights it. */
+    /**
+     * KHANDAQ (APP-13 a11, docs/SPOKEN.md section 4): runs {@code press}, a press of {@code control} that may bring a
+     * message up: a quote (ReplyReturn.tap), the down button on the way back to a reply, Up and Down of a search and a
+     * row of the list of what it found. Where TalkBack's focus stands on the control, or on a view in it, the message
+     * the press brings up (show) takes the focus once it glows. A press with no TalkBack's focus there, a finger's or a
+     * keyboard's, moves none; a keyboard's focus is not followed, and nothing is announced. What {@code press} answers.
+     */
+    static boolean follow(@Nullable final View control, @NonNull final BooleanSupplier press)
+    {
+        final boolean outer = following;
+        following = (control != null) && AirFocusKeep.spokenWithin(control);
+        try
+        {
+            return press.getAsBoolean();
+        }
+        finally
+        {
+            following = outer;
+        }
+    }
+
+    /** KHANDAQ (APP-13 a11): whether a message brought up now takes TalkBack's focus once it glows (follow). */
+    static boolean follows()
+    {
+        return following;
+    }
+
+    /**
+     * Brings the row at {@code position} of {@code list} to its middle and lights it; within a press that holds
+     * TalkBack's focus (follow), the message takes that focus as it lights.
+     */
     static void show(@Nullable final RecyclerView list, final int position)
     {
         if ((list == null) || !(list.getLayoutManager() instanceof LinearLayoutManager)
@@ -39,6 +85,9 @@ final class ReplyTargetJump
             return;
         }
         final LinearLayoutManager layout = (LinearLayoutManager) list.getLayoutManager();
+        // KHANDAQ (APP-13 a11): this jump takes the place of an earlier one, whose glide it stops.
+        final Object focus = following ? new Object() : null;
+        giving = focus;
         list.stopScroll();
         final int first = layout.findFirstVisibleItemPosition();
         final int last = layout.findLastVisibleItemPosition();
@@ -48,10 +97,10 @@ final class ReplyTargetJump
             final int count = list.getAdapter().getItemCount();
             layout.scrollToPosition(position < first ? Math.min(position + GLIDE_ROWS, count - 1)
                                                      : Math.max(position - GLIDE_ROWS, 0));
-            list.post(() -> glide(list, layout, position));
+            list.post(() -> glide(list, layout, position, focus));
             return;
         }
-        glide(list, layout, position);
+        glide(list, layout, position, focus);
     }
 
     /**
@@ -119,7 +168,8 @@ final class ReplyTargetJump
         }
     }
 
-    private static void glide(final RecyclerView list, final LinearLayoutManager layout, final int position)
+    private static void glide(final RecyclerView list, final LinearLayoutManager layout, final int position,
+                              @Nullable final Object focus)
     {
         final Runnable settled = keepFromSpringing(list);
         final LinearSmoothScroller scroller = new LinearSmoothScroller(list.getContext())
@@ -145,7 +195,7 @@ final class ReplyTargetJump
                     settled.run();
                 }
                 // The message is laid out once the scroller stops on it (the last stretch eases out from here).
-                list.post(() -> flash(list, position));
+                list.post(() -> flash(list, position, focus));
             }
         };
         scroller.setTargetPosition(position);
@@ -219,9 +269,11 @@ final class ReplyTargetJump
     /**
      * The message there is lit in the shape of its bubble; one that is folded into the row before it (a caption, an
      * item of an album) in that row's, which shows it. A row scrolled away is used again for another message: its bubble
-     * lets go of the light as it goes, so it never falls onto that message.
+     * lets go of the light as it goes, so it never falls onto that message. KHANDAQ (APP-13 a11): the jump of a press
+     * that held TalkBack's focus ({@code focus}, still the latest) gives it to the entry of the row lit, which speaks
+     * for the message (not the date over it), with the chat in front and its log shown.
      */
-    private static void flash(final RecyclerView list, final int position)
+    private static void flash(final RecyclerView list, final int position, @Nullable final Object focus)
     {
         RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
         for (int at = position - 1; (holder != null) && (holder.itemView.getHeight() <= 0); at--)
@@ -232,6 +284,17 @@ final class ReplyTargetJump
         if ((bubble != null) && (bubble.getWidth() > 0) && (bubble.getHeight() > 0))
         {
             bubble.light(FLASH_MS);
+        }
+        if ((focus == null) || (focus != giving))
+        {
+            return;
+        }
+        giving = null;
+        final AirBubbleRow entry = (holder == null) ? null : AirBubbleRow.of(holder.itemView);
+        final View speaks = (holder == null) ? null : AirFocusKeep.firstRead((entry != null) ? entry : holder.itemView);
+        if ((speaks != null) && list.isShown() && AirChatSpeech.open(list))
+        {
+            speaks.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
         }
     }
 }

@@ -98,6 +98,11 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var newBelowBadge: AirCountBadge?
     /// KHANDAQ (02.12.2026, inbox #104): the band again once the conversation was off the screen and is back.
     fileprivate lazy var absenceMark = AirAbsenceMark(host: self)
+    /// KHANDAQ (APP-13 i14): what VoiceOver is told of a message of the person's that comes while the conversation is
+    /// in front (sayWhatCame).
+    fileprivate lazy var speech = AirChatSpeech { [weak self] in
+        return self?.speechInFront ?? false
+    }
     // KHANDAQ: message search in 1:1 chats (parity with groups) — filters the list to matches.
     fileprivate var messageSearchQuery = "" {
         didSet {
@@ -774,6 +779,8 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
         isConversationOnScreen = false
+        // KHANDAQ (APP-13 i14): a message that waits to be told is not, now or once the conversation is back.
+        speech.stop()
         // KHANDAQ (task 29): leaving ends a wait for the next voice note or circle.
         playNext?.stop()
         // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
@@ -3430,6 +3437,10 @@ private extension ChatPrivateController {
                     defer {
                         self.absenceMark.messagesChanged()
                     }
+                    // KHANDAQ (APP-13 i14): and before that, a message of the person's that came is told to VoiceOver.
+                    defer {
+                        self.sayWhatCame(insertions: insertions)
+                    }
                     // KHANDAQ (media albums): an album whose rows came, went or changed is drawn again.
                     self.noteAlbumMotion(insertions: insertions, modifications: modifications)
                     // KHANDAQ (task 48 A): its albums and lines are read again only when the change may have changed
@@ -5598,6 +5609,35 @@ extension ChatPrivateController {
                        still: { AirFailedSends.shared.items(forChat: chatId).contains { $0.id == item.id } })
     }
 
+    /// KHANDAQ (APP-13 i14): the conversation is in front for what VoiceOver is told of it by itself: on the screen in
+    /// its window, its dossier closed and no other screen over it (absenceCovered).
+    fileprivate var speechInFront: Bool {
+        return managersAreThere && isConversationOnScreen && isViewLoaded && view.window != nil && !absenceCovered
+    }
+
+    /**
+     KHANDAQ (APP-13 i14, docs/SPOKEN.md section 6; Android's MessageListFragment.add_message and AirChatSpeech, A-10):
+     a message of the person's that came into the conversation in front is told to VoiceOver, the newest of the change
+     that speaks, after what VoiceOver says: their name and the start of its words, as the row of the chat in the list
+     says them. What was missed is told by its line ("Unread messages"), and the words are read only while VoiceOver
+     runs. It came in silence.
+     */
+    fileprivate func sayWhatCame(insertions: [Int]) {
+        guard !insertions.isEmpty, AirChatSpeech.listening(), let tableView = tableView, speech.isOpen(tableView),
+              !absenceMark.holdsWhatComes else {
+            return
+        }
+        for index in insertions {
+            guard let message = messages.object(at: index), AirChatSpeech.speaks(message, in: chat) else {
+                continue
+            }
+            let author = friend.map { $0.isInvalidated ? "" : personName($0) } ?? ""
+            speech.came(AirChatSpeech.words(author: author, line: ChatListContent.line(of: message, in: chat)),
+                        from: tableView)
+            return
+        }
+    }
+
     /// "Retry": the same text through the same call as the send button.
     fileprivate func retryFailedSend(id: String) {
         let chatId: String = chat.uniqueIdentifier
@@ -5790,6 +5830,8 @@ extension ChatPrivateController {
         // KHANDAQ (02.12.2026, inbox #104): the dossier stands over the whole log, another screen over the
         // conversation.
         absenceMark.coverChanged()
+        // KHANDAQ (APP-13 i14): a message that waits to be told is not.
+        speech.stop()
         // KHANDAQ (redesign v2, C08 `contact`): the kit's contact profile, a page over the conversation that takes the
         // chat's bar while it stands (AirDossierView.takeBar); closing gives the bar back.
         dossier.takeBar(of: navigationItem)
@@ -6191,6 +6233,7 @@ extension ChatPrivateController {
         airObservers = []
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.UIApplicationDidBecomeActive, object: nil)
         absenceMark.stop()
+        speech.stop()
         if isActiveLocationSharingChat {
             AppDelegate.location_sharing_contact_pubkey = "-1"
             stopLocationSharing()

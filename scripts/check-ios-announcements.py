@@ -50,6 +50,7 @@ CALLER = "its callers ask the gate first (SpokenGate.later)"
 TOUCH = "the answer to a touch of the person's, which no lock comes between"
 LOCK = "a lock's own words, said with the lock up"
 CALL = "the call screen, which comes over the lock (docs/DESIGN-spaces.md 9.4)"
+QUIET = "nothing under a lock, nor after it: what waits as one comes or goes is not said (Android's AirChatSpeech)"
 
 # Every announcement kept: the file, the type and the function (or the property its closure is kept in), how many it
 # has, and what it does under a lock.
@@ -81,6 +82,7 @@ KEPT = {
     ("PinAuthorizationCoordinator.swift", "PinAuthorizationCoordinator.eraseAfterTen"): (1, LOCK),
     ("AirLockRecovery.swift", "AirEraseController.pressedWithoutHold"): (1, LOCK),
     ("CallBaseController.swift", "CallBaseController.prepareForRemoval"): (1, CALL),
+    ("AirChatSpeech.swift", "AirChatSpeech.tellNow"): (1, QUIET),
 }
 
 

@@ -581,6 +581,42 @@ final class LockQuietTests: XCTestCase {
         XCTAssertEqual(ear.queued, [true], "the busy words were said over what VoiceOver says there")
     }
 
+    /// KHANDAQ (APP-13 i14): what a conversation in front tells of a message of theirs (AirChatSpeech) is not told
+    /// under a lock, nor after it, as Android's under the app's PIN: a conversation under a lock is not open to tell
+    /// anything, and what waits as the lock goes is not told either. Once the lock went, what comes is told.
+    func testAMessageOfTheirsUnderALockIsNotToldThenNorAfterIt() throws {
+        let ear = listenToTheChat()
+        var waits: [() -> Void] = []
+        AirChatSpeech.runAfter = { _, block in
+            waits.append(block)
+        }
+        func runTheWaits() {
+            let due = waits
+            waits = []
+            due.forEach { $0() }
+        }
+        let line = lineOnAScreen()
+        let speech = AirChatSpeech { true }
+        held.append(speech)
+        XCTAssertTrue(speech.isOpen(line), "a conversation in front with no lock up may not tell")
+        let lock = try makeLock("chat-speech", format: LockVault.formatSix)
+        try show(lock)
+        XCTAssertFalse(speech.isOpen(line), "a conversation under a lock may tell")
+        speech.came("Amina: Salam", from: line)
+        runTheWaits()
+        XCTAssertEqual(ear.said, [], "a message was told under the lock")
+
+        speech.came("Amina: are you there?", from: line)
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        runTheWaits()
+        XCTAssertEqual(ear.said, [], "what waited under the lock was told after it")
+        speech.came("Amina: one more", from: line)
+        runTheWaits()
+        XCTAssertEqual(ear.said, ["Amina: one more"])
+        XCTAssertEqual(ear.queued, [true], "it was told over what VoiceOver says")
+    }
+
     /// Words held under a lock longer than ten minutes are not said after it; those of the last ten minutes are.
     func testWordsHeldLongerThanTenMinutesAreNotSaidAfterTheLock() throws {
         let ear = listenToTheGate()
@@ -1055,6 +1091,30 @@ final class LockQuietTests: XCTestCase {
         addTeardownBlock {
             SpokenGate.post = postBefore
             SpokenGate.now = nowBefore
+        }
+        return ear
+    }
+
+    /// Listens to what a conversation tells of a message (AirChatSpeech.post) for the test, the app taken for active;
+    /// its post, its clock of the waits and its app are put back at the end.
+    private func listenToTheChat() -> GateEar {
+        let ear = GateEar()
+        let postBefore = AirChatSpeech.post
+        let runAfterBefore = AirChatSpeech.runAfter
+        let appActiveBefore = AirChatSpeech.appActive
+        AirChatSpeech.post = { notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            let words = argument as? NSAttributedString
+            ear.said.append(LockQuietTests.words(of: argument))
+            ear.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
+        }
+        AirChatSpeech.appActive = { true }
+        addTeardownBlock {
+            AirChatSpeech.post = postBefore
+            AirChatSpeech.runAfter = runAfterBefore
+            AirChatSpeech.appActive = appActiveBefore
         }
         return ear
     }

@@ -1305,18 +1305,11 @@ final class AirFailedSends {
         NotificationCenter.default.post(name: .airFailedSendsDidChange, object: self, userInfo: ["chatId": chatId])
     }
 
-    /// The length of the start of a text said with "not sent", as the list of chats starts a text
-    /// (Android's ChatListUiHelper.PREVIEW_MAX_CHARS).
-    static let spokenStart = 120
-
     /// KHANDAQ (APP-13 i13, Android's AirChatSpeech.notSentWords): what is said of a text of ours that was not sent:
-    /// "not sent" and the start of its words, on one line, `spokenStart` characters at most, whole characters, the
-    /// last three "..." when it is longer (ChatListUiHelper.clip_preview).
+    /// "not sent" and the start of its words, as the list of chats starts a text (ChatListContent.spokenStart).
     static func notSentWords(_ text: String, join: SpokenJoin = .current) -> String {
         let failed = String(localized: "air_delivery_failed")
-        let single = text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let start = single.count <= spokenStart ? single : String(single.prefix(spokenStart - 3)) + "..."
+        let start = ChatListContent.spokenStart(text)
         return start.isEmpty ? failed : failed + join.parts + start
     }
 

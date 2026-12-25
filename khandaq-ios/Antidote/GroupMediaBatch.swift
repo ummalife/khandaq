@@ -52,6 +52,9 @@ final class GroupMediaBatch {
         /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): sends the caption as a text of ours with no file, whole
         /// (GroupWholeSend), when no file of the send went; nil sends it as sendCaption does.
         var sendText: ((_ text: String) -> Void)? = nil
+        /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the send ended, its caption written, held, sent or let
+        /// wait for its last file, or none; once, on the main queue.
+        var ended: (() -> Void)? = nil
     }
 
     private enum CaptionState {
@@ -150,6 +153,9 @@ final class GroupMediaBatch {
 
     private func finish() {
         keptSelf = nil
+        defer {
+            steps.ended?()
+        }
         guard !caption.isEmpty, case .none = captionState else {
             return
         }

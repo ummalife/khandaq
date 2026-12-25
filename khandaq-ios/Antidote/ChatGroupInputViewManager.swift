@@ -613,6 +613,15 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
                                                                room: AirGroupComposeLimit.bytes))
         }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): until the Send ends, each of its files keeps the room of
+        // the rows of its caption after it (GroupWholeSend.datedFile), as the caption goes under the last file handed
+        // over: a text of ours sent while a later item of the Send is prepared stands after the whole caption.
+        if !trimmedCaption.isEmpty, let chat = chat, !chat.isInvalidated,
+           let room = GroupWholeSend.filesWithCaption(rows: captionParts(trimmedCaption).count, in: chat) {
+            steps.ended = {
+                GroupWholeSend.endRoom(room)
+            }
+        }
         GroupMediaBatch(count: items.count, caption: caption, replyHeader: replyHeader, steps: steps).start()
     }
 
@@ -636,9 +645,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         guard submanagerGroups != nil, let chat = chat, !chat.isInvalidated else {
             return nil
         }
+        return submanagerGroups.addHeldGroupCaption(withParts: captionParts(text), to: chat)
+    }
+
+    /// The rows of a caption under its file: its parts of up to 1372 bytes, with the block of the members it mentions
+    /// (captionTextComposer).
+    private func captionParts(_ text: String) -> [String] {
         let outgoing = captionTextComposer?(text) ?? text
-        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes)
-        return submanagerGroups.addHeldGroupCaption(withParts: parts, to: chat)
+        return AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes)
     }
 
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.

@@ -164,8 +164,10 @@ public class ReplyDraftKeepsTargetTest
     public void the_group_keeps_and_brings_back_the_reply_with_its_words() throws IOException
     {
         final String group = AntispamOnRequestTest.code(source("GroupMessageListActivity.java"));
-        final String keep = "ChatDraftHelper.save_group_draft(group_id,ml_new_group_message.getText().toString());"
-                            + "ChatDraftHelper.save_group_reply(group_id,"
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): those of the place on screen, General's the group's of
+        // before (ForumTopicScreenWiringTest).
+        final String keep = "ChatDraftHelper.save_group_draft(chat_id(),ml_new_group_message.getText().toString());"
+                            + "ChatDraftHelper.save_group_reply(chat_id(),"
                             + "ChatReplyPreviewController.pendingReplyFor(ml_new_group_message));";
         assertTrue(bare(body(group, "protected void onPause()")).contains(keep));
         final String switched = bare(body(group, "protected void onNewIntent(Intent intent)"));
@@ -173,7 +175,7 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keep) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(group, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_group_message);",
-                                   "ChatDraftHelper.open_group(group_id,this::take_late_draft);",
+                                   "ChatDraftHelper.open_group(chat_id(),this::take_late_draft);",
                                    "ml_new_group_message.setSelection(Math.min(draft.length(),ml_new_group_message.length()));}"
                                    + "draft_reply=kept.reply;",
                                    "if (!restored_shared_text &&");

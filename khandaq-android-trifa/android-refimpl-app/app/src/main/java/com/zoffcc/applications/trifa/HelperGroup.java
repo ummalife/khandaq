@@ -550,6 +550,8 @@ public class HelperGroup
         ForumTopicPlaces.beforeInsert(m);
         // KHANDAQ (GRP-16, rule 9): an event taken, by the role toxcore gives its author now, is stored as one.
         ForumTopics.beforeInsert(m);
+        // KHANDAQ (GRP-16, 12.15): read as it comes where its place is on screen, unread in another place of the group.
+        ForumTopicScreens.readOnScreen(m);
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
         // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
         final boolean hidden_author = GroupHiddenMembers.hides(m);
@@ -650,8 +652,12 @@ public class HelperGroup
 
                                     if (MainActivity.group_message_list_fragment != null)
                                     {
+                                        // KHANDAQ (GRP-16): the log of a place of a group takes the rows of that
+                                        // place alone (General's, a topic's); the group and its feed take every one.
                                         if (MainActivity.group_message_list_fragment.current_group_id.toLowerCase().equals(
-                                                m.group_identifier.toLowerCase()))
+                                                m.group_identifier.toLowerCase())
+                                            && MainActivity.group_message_list_fragment.current_place.shows(
+                                                    m.forum_topic))
                                         {
                                             MainActivity.update_all_messages_global_timestamp = System.currentTimeMillis();
                                             MainActivity.group_message_list_fragment.add_message(m);
@@ -1261,6 +1267,8 @@ public class HelperGroup
         OnlineAsks.groupGone(group_identifier);
         // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
         forget_group_peer_files_asked_in_group(group_identifier);
+        // KHANDAQ (GRP-16, rule 42): and it is no group with topics any more, however it was left.
+        ForumTopicPlaces.groupGone(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -7381,7 +7389,13 @@ public class HelperGroup
                 // silence either. A message of a contact whose chat is open plays the short message sound and
                 // posts nothing (show_msg_notification); a group was quiet altogether. do_notification keeps
                 // what the mutes decided above, so a muted group stays quiet.
-                do_badge_update = false;
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): read as it comes only where the screen shows
+                // every row of the group; on General or a topic, insert_into_group_message_db reads a row of that
+                // place alone (ForumTopicScreens.readOnScreen), and one of another place counts for it.
+                if (group_message_list_activity.shows_every_row_of(group_id))
+                {
+                    do_badge_update = false;
+                }
             }
         }
 
@@ -7393,9 +7407,11 @@ public class HelperGroup
         }
         // KHANDAQ (parity GRP-08, section 2): with Only when someone mentions you, a text to the group that does not
         // mention us is counted without a notification or its sound; a message private to us gets through, and the
-        // group on screen keeps its message_in (show_msg_notification).
+        // group on screen keeps its message_in (show_msg_notification). KHANDAQ (GRP-16, 12.15): whatever place of it
+        // the screen shows: General or a topic counts the rows of the other places, which kept do_badge_update.
         else if (do_badge_update && GroupAttention.switchQuietsNow(
-                is_private_message ? GroupAttention.Kind.PRIVATE : GroupAttention.Kind.TEXT, self_mentioned))
+                is_private_message ? GroupAttention.Kind.PRIVATE : GroupAttention.Kind.TEXT, self_mentioned)
+                 && !HelperMsgNotification.is_viewing_group_chat(group_id))
         {
             do_notification = false;
         }
@@ -8179,7 +8195,11 @@ public class HelperGroup
                 // HelperGeneric.logI(TAG, "noti_and_badge:003:");
                 // no notifcation and no badge update
                 do_notification = false;
-                do_badge_update = false;
+                // KHANDAQ (GRP-16): no badge only where the screen shows every row of the group (as for a text).
+                if (group_message_list_activity.shows_every_row_of(group_identifier))
+                {
+                    do_badge_update = false;
+                }
             }
         }
 
@@ -14328,17 +14348,22 @@ public class HelperGroup
                 {
                     // KHANDAQ (2026-11-20, notification parity): as for a text (the live callback above), the chat
                     // on screen gets no badge and the short message sound from show_msg_notification.
-                    do_badge_update = false;
+                    // KHANDAQ (GRP-16): where the screen shows every row of the group, as for a text.
+                    if (group_message_list_activity.shows_every_row_of(group_id))
+                    {
+                        do_badge_update = false;
+                    }
                 }
             }
 
             // KHANDAQ (parity GRP-09, GRP-08; docs/DESIGN-group-mentions-hidden.md): as for a text of the member, and a
-            // file mentions nobody.
+            // file mentions nobody. KHANDAQ (GRP-16, 12.15): the group on screen keeps its sound, whatever its place.
             if (GroupHiddenMembers.isHidden(group_id, peer_pubkey))
             {
                 do_notification = false;
             }
-            else if (do_badge_update && GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false))
+            else if (do_badge_update && GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false)
+                     && !HelperMsgNotification.is_viewing_group_chat(group_id))
             {
                 do_notification = false;
             }
@@ -16360,7 +16385,11 @@ public class HelperGroup
                 {
                     // no notifcation and no badge update
                     do_notification = false;
-                    do_badge_update = false;
+                    // KHANDAQ (GRP-16): no badge only where the screen shows every row of the group (as for a text).
+                    if (group_message_list_activity.shows_every_row_of(group_id))
+                    {
+                        do_badge_update = false;
+                    }
                 }
             }
 

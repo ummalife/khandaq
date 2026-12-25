@@ -61,6 +61,9 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     final ForwardLineUi.Index line_index;
     /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
     final AirMenuHighlightUi.Rows menu_highlight;
+    /** KHANDAQ (GRP-16, decision 3): the titles of the topics the feed draws over their runs; null elsewhere. */
+    @Nullable
+    ForumTopicFeedTitles feed_titles = null;
     /**
      * KHANDAQ (search highlight, 29.11): the group's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (GroupMessageListFragment.group_search_messages_text); null while no query is on.
@@ -188,6 +191,12 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             return Message_model.ERROR_UNKNOWN;
         }
 
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3): an event of a topic taken is a service line, drawn as
+        // this device's lines are, whoever sent it.
+        if (my_msg.forum_topic_taken)
+        {
+            return Message_model.TEXT_INCOMING_HAVE_READ;
+        }
         if (my_msg.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
             // FILE -------------
@@ -250,6 +259,9 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         ForwardLineUi.afterBind(line_index, position, holder);
         // KHANDAQ (01.12.2026, #102): its place in its run, its author and their tile with it, and whether it is chosen.
         AirBubbles.boundGroup(this, holder.itemView, m2, position);
+        // KHANDAQ (GRP-16, decision 3): in the feed of a group with topics, the row a run begins at speaks the title
+        // drawn over it first.
+        ForumTopicFeedTitles.spoken(feed_titles, holder.itemView, position);
         // KHANDAQ (01.12.2026, inbox #102): last, once the row says which message its bubble is.
         menu_highlight.bound(holder, position);
     }
@@ -652,6 +664,9 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 // Its place in its run, its author and their tile with it, and whether it is chosen (the selection
                 // payload asks for nothing else).
                 AirBubbles.boundGroup(this, holder.itemView, m, position);
+                // KHANDAQ (GRP-16, decision 3): a file or an album that spoke its sentence again starts it with the
+                // title over it, as the full bind does.
+                ForumTopicFeedTitles.spoken(feed_titles, holder.itemView, position);
                 menu_highlight.bound(holder, position);
                 return;
             }

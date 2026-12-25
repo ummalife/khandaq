@@ -257,8 +257,9 @@ public class ChatOpenOffMainTest
         assertEquals(1, count(bare(chat), ".is_new(false)"));
         assertTrue(bare(method(chat, "private Set<Long> read_front()")).contains(".is_new(false)"));
         final String group = code(read("GroupMessageListFragment.java"));
-        assertEquals(1, count(bare(group), ".is_new(false)"));
-        assertTrue(bare(method(group, "LogRead read_log(final boolean unread)")).contains(".is_new(false)"));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the group's, General's or a topic's, one of the three.
+        assertEquals(3, count(bare(group), ".is_new(false)"));
+        assertEquals(3, count(bare(method(group, "LogRead read_log(final boolean unread)")), ".is_new(false)"));
         for (final String screen : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java",
                                                 "MessageListHolder_paging.java", "HelperGeneric.java"})
         {

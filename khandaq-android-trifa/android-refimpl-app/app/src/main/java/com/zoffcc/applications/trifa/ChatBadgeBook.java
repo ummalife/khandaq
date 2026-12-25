@@ -138,6 +138,12 @@ final class ChatBadgeBook
     private final Store store;
     private final Executor writer;
     private final Map<String, ChatBadges> chats = new HashMap<>();
+    /**
+     * KHANDAQ (GRP-16): the order the marks came in, over every chat (a mark's chat and key, as byKey keys it): the
+     * marks of the places of a group, read together for its row and its feed, keep it ({@link #placesTogether}).
+     */
+    private final Map<String, Long> stamps = new HashMap<>();
+    private long stamped = 0L;
     private boolean loaded = false;
 
     ChatBadgeBook(final Store store, final Executor writer)
@@ -203,11 +209,19 @@ final class ChatBadgeBook
         LISTENERS.remove(listener);
     }
 
-    /** What the row of the chat with this id of the list shows; none for a chat without marks. Memory only. */
+    /**
+     * What the row of the chat with this id of the list shows; none for a chat without marks. Memory only. KHANDAQ
+     * (GRP-16, docs/DESIGN-group-topics.md §5): the row of a group shows the marks of every place of it together.
+     */
     static ChatBadges.Summary summaryOf(@Nullable final String entryId)
     {
         final ChatBadgeBook book = get();
-        return (book == null || entryId == null) ? ChatBadges.Summary.NONE : book.summary(chatOfEntry(entryId));
+        if (book == null || entryId == null)
+        {
+            return ChatBadges.Summary.NONE;
+        }
+        final String chat = chatOfEntry(entryId);
+        return book.summary(isGroupChat(chat) ? everyPlaceOf(chat) : chat);
     }
 
     /** The chat of a row of the list, by its id, as the book keys it. */
@@ -241,6 +255,48 @@ final class ChatBadgeBook
         return Long.toString(rowId);
     }
 
+    // ---- the places of a group (KHANDAQ, GRP-16, docs/DESIGN-group-topics.md §5 and 12.15) ----
+
+    /**
+     * What stands after a group's chat in the chat of all its places together (ForumTopicPlace.viewId of its feed): its
+     * row in the list and its feed read them so; no mark is kept under it.
+     */
+    static final String EVERY_PLACE = ForumTopicPlace.SEPARATOR + ForumTopicPlace.EVERY_TOPIC;
+
+    /**
+     * The chat the marks of a message of a group are kept by: the place it stands in, a topic's own (the group's chat,
+     * '#' and the topic's id), or the group's for General as before.
+     */
+    static String groupChatOf(final GroupMessage gm)
+    {
+        return groupChat(ForumTopicPlace.chatIdOfRow(gm));
+    }
+
+    /** Whether {@code chat} is a group's chat itself: General's and that of a group without topics. */
+    static boolean isGroupChat(@Nullable final String chat)
+    {
+        return (chat != null) && chat.startsWith(AirRepository.GROUP_PREFIX)
+               && (chat.indexOf(ForumTopicPlace.SEPARATOR) < 0);
+    }
+
+    /** The chat of all the places of the group of {@code chat} together. */
+    static String everyPlaceOf(final String chat)
+    {
+        return groupOf(chat) + EVERY_PLACE;
+    }
+
+    /** The group's chat of a place's chat, or of the chat of all its places; any other chat is its own. */
+    static String groupOf(final String chat)
+    {
+        final int at = chat.indexOf(ForumTopicPlace.SEPARATOR);
+        return (chat.startsWith(AirRepository.GROUP_PREFIX) && (at >= 0)) ? chat.substring(0, at) : chat;
+    }
+
+    private static boolean isEveryPlace(final String chat)
+    {
+        return chat.startsWith(AirRepository.GROUP_PREFIX) && chat.endsWith(EVERY_PLACE);
+    }
+
     // ---- the hooks of the app ----
 
     /**
@@ -268,8 +324,8 @@ final class ChatBadgeBook
         {
             return;
         }
-        book.reactionChanged(groupChat(gm.group_identifier), gm.id, gm.sent_timestamp, ours, actor,
-                             blocked.is(actor), emoji);
+        // KHANDAQ (GRP-16): kept by the place the message stands in.
+        book.reactionChanged(groupChatOf(gm), gm.id, gm.sent_timestamp, ours, actor, blocked.is(actor), emoji);
     }
 
     /** A message of a group was stored at {@code rowId}, by whatever way it came (live, a relay, the history sync). */
@@ -288,7 +344,8 @@ final class ChatBadgeBook
         final String self = selfKeys.ofGroup(m.group_identifier);
         if (mentionsUs(m, self))
         {
-            book.addMention(groupChat(m.group_identifier), rowId, m.sent_timestamp, m.tox_group_peer_pubkey);
+            // KHANDAQ (GRP-16): kept by the place the message stands in (its place is known as it is stored).
+            book.addMention(groupChatOf(m), rowId, m.sent_timestamp, m.tox_group_peer_pubkey);
         }
     }
 
@@ -300,7 +357,7 @@ final class ChatBadgeBook
         {
             return;
         }
-        final String chat = groupChat(m.group_identifier);
+        final String chat = groupChatOf(m);
         final String entry = entryOf(m.id);
         // Unseen: still new here, as the chat list counts it; a message that came while its chat was open is taken
         // as seen (the edit does not know whether it was on the screen).
@@ -329,13 +386,13 @@ final class ChatBadgeBook
         }
     }
 
-    /** A message of a group went, for us or for everyone. */
+    /** A message of a group went, for us or for everyone: from whichever place of the group it stood in. */
     static void groupMessageGone(@Nullable final String groupIdentifier, final long rowId)
     {
         final ChatBadgeBook book = get();
         if (book != null && groupIdentifier != null)
         {
-            book.drop(groupChat(groupIdentifier), entryOf(rowId));
+            book.drop(everyPlaceOf(groupChat(groupIdentifier)), entryOf(rowId));
         }
     }
 
@@ -404,21 +461,21 @@ final class ChatBadgeBook
     synchronized ChatBadges.Summary summary(final String chat)
     {
         ensureLoaded();
-        final ChatBadges badges = chats.get(chat);
+        final ChatBadges badges = isEveryPlace(chat) ? placesTogether(chat) : chats.get(chat);
         return badges == null ? ChatBadges.Summary.NONE : badges.summary();
     }
 
     synchronized boolean holds(final String chat, final String entry)
     {
         ensureLoaded();
-        final ChatBadges badges = chats.get(chat);
+        final ChatBadges badges = isEveryPlace(chat) ? placesTogether(chat) : chats.get(chat);
         return badges != null && badges.holds(entry);
     }
 
     synchronized boolean holdsMention(final String chat, final String entry)
     {
         ensureLoaded();
-        final ChatBadges badges = chats.get(chat);
+        final ChatBadges badges = isEveryPlace(chat) ? placesTogether(chat) : chats.get(chat);
         return badges != null && badges.holdsMention(entry);
     }
 
@@ -426,8 +483,72 @@ final class ChatBadgeBook
     synchronized List<ChatBadges.Mark> marks(final String chat)
     {
         ensureLoaded();
-        final ChatBadges badges = chats.get(chat);
+        final ChatBadges badges = isEveryPlace(chat) ? placesTogether(chat) : chats.get(chat);
         return badges == null ? new ArrayList<>() : new ArrayList<>(badges.marks());
+    }
+
+    /**
+     * KHANDAQ (GRP-16): the chats of the places of the group of {@code chat} that hold marks: General's (the group's)
+     * and its topics'. Under the lock.
+     */
+    private List<String> placesOf(final String chat)
+    {
+        final String group = groupOf(chat);
+        final List<String> places = new ArrayList<>();
+        for (final String held : chats.keySet())
+        {
+            if (held.equals(group) || held.startsWith(group + ForumTopicPlace.SEPARATOR))
+            {
+                places.add(held);
+            }
+        }
+        return places;
+    }
+
+    /**
+     * KHANDAQ (GRP-16): the marks of every place of a group as one chat's, in the order they came; the group's own
+     * when no topic of it holds one; null for none. Under the lock.
+     */
+    @Nullable
+    private ChatBadges placesTogether(final String chat)
+    {
+        final List<String> places = placesOf(chat);
+        if (places.size() <= 1)
+        {
+            return places.isEmpty() ? null : chats.get(places.get(0));
+        }
+        final List<Object[]> stamped_marks = new ArrayList<>();
+        for (final String place : places)
+        {
+            for (final ChatBadges.Mark mark : chats.get(place).marks())
+            {
+                final Long stamp = stamps.get(stampKey(place, mark));
+                stamped_marks.add(new Object[]{(stamp == null) ? 0L : stamp, mark});
+            }
+        }
+        java.util.Collections.sort(stamped_marks, (a, b) -> Long.compare((Long) a[0], (Long) b[0]));
+        final List<ChatBadges.Mark> marks = new ArrayList<>(stamped_marks.size());
+        for (final Object[] one : stamped_marks)
+        {
+            marks.add((ChatBadges.Mark) one[1]);
+        }
+        return new ChatBadges(marks);
+    }
+
+    /** KHANDAQ (GRP-16): the chats a change of {@code chat} is made in: each place of a group for all of them. */
+    private synchronized List<String> chatsOf(final String chat)
+    {
+        if (!isEveryPlace(chat))
+        {
+            return java.util.Collections.singletonList(chat);
+        }
+        ensureLoaded();
+        return placesOf(chat);
+    }
+
+    private static String stampKey(final String chat, final ChatBadges.Mark mark)
+    {
+        return chat + "\n" + mark.kind.code + "|" + mark.entry + "|" + mark.actor;
     }
 
     void reactionChanged(final String chat, final long rowId, final long messageMs, final boolean ours,
@@ -467,40 +588,76 @@ final class ChatBadgeBook
     /** The messages at {@code entries} were seen in {@code chat}: their marks go, in one write. */
     void seen(final String chat, final Collection<String> entries)
     {
-        change(chat, badges -> {
-            boolean any = false;
-            for (final String entry : entries)
-            {
-                any |= badges.seen(entry);
-            }
-            return any;
-        });
+        for (final String place : chatsOf(chat))
+        {
+            change(place, badges -> {
+                boolean any = false;
+                for (final String entry : entries)
+                {
+                    any |= badges.seen(entry);
+                }
+                return any;
+            });
+        }
     }
 
     void drop(final String chat, final String entry)
     {
-        change(chat, badges -> badges.drop(entry));
+        for (final String place : chatsOf(chat))
+        {
+            change(place, badges -> badges.drop(entry));
+        }
     }
 
     /** Mark all as read of a jump button: the marks of that kind go from {@code chat}. */
     void clear(final String chat, final ChatBadges.Kind kind)
     {
-        change(chat, badges -> badges.clear(kind));
+        for (final String place : chatsOf(chat))
+        {
+            change(place, badges -> badges.clear(kind));
+        }
     }
 
+    /**
+     * Every mark of {@code chat} goes. KHANDAQ (GRP-16): a group's chat takes those of its topics with it (its history
+     * cleared, the group deleted, left).
+     */
     void clear(final String chat)
     {
-        final boolean had;
+        final List<String> had = new ArrayList<>();
         synchronized (this)
         {
             ensureLoaded();
-            final ChatBadges badges = chats.remove(chat);
-            had = badges != null && !badges.marks().isEmpty();
-            writer.execute(() -> store.clearChat(chat));
+            final List<String> gone = new ArrayList<>();
+            if (isGroupChat(chat) || isEveryPlace(chat))
+            {
+                gone.add(groupOf(chat));
+                for (final String held : placesOf(chat))
+                {
+                    if (!gone.contains(held))
+                    {
+                        gone.add(held);
+                    }
+                }
+            }
+            else
+            {
+                gone.add(chat);
+            }
+            for (final String one : gone)
+            {
+                final ChatBadges badges = chats.remove(one);
+                if (badges != null && !badges.marks().isEmpty())
+                {
+                    had.add(one);
+                }
+                unstamp(one);
+                writer.execute(() -> store.clearChat(one));
+            }
         }
-        if (had)
+        for (final String one : had)
         {
-            changed(chat);
+            changed(one);
         }
     }
 
@@ -512,6 +669,7 @@ final class ChatBadgeBook
             ensureLoaded();
             had = new HashSet<>(chats.keySet());
             chats.clear();
+            stamps.clear();
             writer.execute(store::clearAll);
         }
         for (final String chat : had)
@@ -576,6 +734,7 @@ final class ChatBadgeBook
                 if (!one.getValue().equals(after.get(one.getKey())))
                 {
                     gone.add(one.getValue());
+                    stamps.remove(stampKey(chat, one.getValue()));
                 }
             }
             for (final Map.Entry<String, ChatBadges.Mark> one : after.entrySet())
@@ -583,6 +742,7 @@ final class ChatBadgeBook
                 if (!one.getValue().equals(before.get(one.getKey())))
                 {
                     added.add(one.getValue());
+                    stamps.put(stampKey(chat, one.getValue()), ++stamped);
                 }
             }
             writer.execute(() -> store.write(chat, gone, added));
@@ -617,6 +777,8 @@ final class ChatBadgeBook
                 byChat.put(kept.chat, marks);
             }
             marks.add(kept.mark);
+            // KHANDAQ (GRP-16): the order of the table is the order they came in, over every chat.
+            stamps.put(stampKey(kept.chat, kept.mark), ++stamped);
         }
         for (final Map.Entry<String, List<ChatBadges.Mark>> one : byChat.entrySet())
         {
@@ -640,6 +802,19 @@ final class ChatBadgeBook
         }
     }
 
+    /** KHANDAQ (GRP-16): the stamps of a chat's marks go with them. Under the lock. */
+    private void unstamp(final String chat)
+    {
+        final String prefix = chat + "\n";
+        for (final java.util.Iterator<String> it = stamps.keySet().iterator(); it.hasNext(); )
+        {
+            if (it.next().startsWith(prefix))
+            {
+                it.remove();
+            }
+        }
+    }
+
     private static void changed(final String chat)
     {
         AirRepository.requestRefresh();
@@ -647,10 +822,17 @@ final class ChatBadgeBook
         {
             return;
         }
+        // KHANDAQ (GRP-16): a place of a group changed all its places together too (its feed).
+        final String every = (chat.startsWith(AirRepository.GROUP_PREFIX) && !isEveryPlace(chat)) ? everyPlaceOf(chat)
+                                                                                                 : null;
         final Runnable tell = () -> {
             for (final Listener listener : LISTENERS)
             {
                 listener.onChatBadgesChanged(chat);
+                if (every != null)
+                {
+                    listener.onChatBadgesChanged(every);
+                }
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper())

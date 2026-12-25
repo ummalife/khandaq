@@ -230,6 +230,10 @@ final class ForumTopics
             return;
         }
         ForumTopicBook.forget(g);
+        // KHANDAQ (GRP-16): and what this device kept for its screens (Show as messages).
+        ForumTopicScreens.groupGone(g);
+        // KHANDAQ (rule 42, 12.15): and it is no group with topics any more.
+        ForumTopicPlaces.groupGone(g);
         final ForumTopics topics = get();
         topics.platform.run(() -> topics.forgetHere(g));
     }

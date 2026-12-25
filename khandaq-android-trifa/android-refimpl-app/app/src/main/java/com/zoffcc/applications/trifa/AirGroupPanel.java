@@ -90,6 +90,18 @@ final class AirGroupPanel
     /** KHANDAQ (PRS-01): hears each read the header shows: the members "@" offers have their online dots from it. */
     @androidx.annotation.Nullable
     Consumer<Snapshot> onShown = null;
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the title of the place of the group on screen, General's or
+     * a topic's, asked each time the header is drawn (memory only); null for the group and its feed. It stands where
+     * the group's name stands, and the group's name under it in place of the counts.
+     */
+    java.util.function.Supplier<String> placeTitle = () -> null;
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): whether the place of the group on screen takes what is
+     * written in it (ForumTopicPlace.writes), asked each time the field is drawn. A topic does not yet: where we may
+     * write in the group, its field and the line under it give way, with no bar.
+     */
+    java.util.function.BooleanSupplier placeWrites = () -> true;
 
     /**
      * KHANDAQ (inbox #5, 27.11): what the last groups opened here showed, by group, main thread only. A group
@@ -691,6 +703,13 @@ final class AirGroupPanel
         {
             return;
         }
+        // KHANDAQ (GRP-16): the field of a place that takes nothing yet, a topic, is not there before the first read
+        // either (show).
+        if (!placeWrites.getAsBoolean())
+        {
+            composer.setVisibility(View.GONE);
+            hintRow.setVisibility(View.GONE);
+        }
         final Snapshot last = LAST_SHOWN.get(groupId.toLowerCase(Locale.ROOT));
         if (last != null)
         {
@@ -701,6 +720,43 @@ final class AirGroupPanel
         final String title = title(groupId, HelperGroup.tox_group_by_groupid__wrapper(groupId));
         setText(name, title);
         bindTile(groupId, title, null);
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): General or a topic says its title, the group's name
+        // under it.
+        final String place = placeTitle.get();
+        if (place != null)
+        {
+            setText(name, place);
+            setText(counts, title);
+        }
+    }
+
+    /** KHANDAQ (GRP-16): the title of the place changed (the topics of the group were read): the header follows. */
+    void placeChanged()
+    {
+        if (shown != null)
+        {
+            show(shown);
+        }
+        else
+        {
+            final String place = placeTitle.get();
+            if (place != null)
+            {
+                setText(name, place);
+            }
+        }
+    }
+
+    /** KHANDAQ (GRP-16): the title of the place on screen, General's or a topic's, said before {@code spoken}. */
+    private void placeFirst(final StringBuilder spoken, @androidx.annotation.Nullable final String place)
+    {
+        if (place == null)
+        {
+            return;
+        }
+        final StringBuilder first = new StringBuilder(NameRules.isolate(place));
+        appendSentence(first, spoken.toString(), SpokenJoin.of(activity));
+        spoken.replace(0, spoken.length(), first.toString());
     }
 
     /**
@@ -756,7 +812,9 @@ final class AirGroupPanel
         {
             onShown.accept(s);
         }
-        setText(name, s.title);
+        // KHANDAQ (GRP-16): General or a topic says its title, the group's name under it.
+        final String place = placeTitle.get();
+        setText(name, (place != null) ? place : s.title);
         bindTile(s.groupId, s.title, s.photo);
         // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34, Q7): the group's face in its call takes the same photo, the call
         // going on or not (main, 22.12.2026).
@@ -775,12 +833,22 @@ final class AirGroupPanel
                                      : nodeOnline ? headerText(activity, s.reach)
                                                   : activity.getString(AirNetworkActivity.titleOf(own));
         // KHANDAQ (redesign v2, group head): who is online now in live, as the list's dot; the rest in ink-2.
-        setText(counts, s.left || !nodeOnline ? header
-                                              : liveCounts(s.reach.header(), membersText(activity, s.reach), header,
-                                                           AirUi.color(activity, R.color.kq_live)));
+        if (place != null)
+        {
+            // KHANDAQ (GRP-16): the group's name under the title of its place.
+            setText(counts, s.title);
+        }
+        else
+        {
+            setText(counts, s.left || !nodeOnline ? header
+                                                  : liveCounts(s.reach.header(), membersText(activity, s.reach), header,
+                                                               AirUi.color(activity, R.color.kq_live)));
+        }
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
+        // KHANDAQ (GRP-16): General or a topic is said first, then the group it is of.
+        placeFirst(title, place);
         appendSentence(title, header, SpokenJoin.of(activity));
         setDescription(infoTap, title.toString());
 
@@ -799,6 +867,19 @@ final class AirGroupPanel
             setText(readOnlyText, activity.getString(s.leftWords));
             ask.setVisibility(View.GONE);
             readOnlyWhy.setVisibility(View.GONE);
+        }
+        else if (writes && !placeWrites.getAsBoolean())
+        {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): a topic takes no text before this version writes
+            // its block (ForumTopicPlace.writes): what was written in it went to General. Its field and the line
+            // under it give way, with no bar, and a reply begun goes with them, as when the group is read only.
+            if ((composer.getVisibility() == View.VISIBLE) || searchHolds)
+            {
+                ChatReplyPreviewController.clear();
+            }
+            composer.setVisibility(View.GONE);
+            hintRow.setVisibility(View.GONE);
+            readOnly.setVisibility(View.GONE);
         }
         else if (writes)
         {

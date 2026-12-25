@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GRP-16 (docs/DESIGN-group-topics.md §5): Show as messages, in the menu of the list of a group's topics and of
+         its feed. -->
+    <item name="forum_topic_show_as_messages" type="id" />
+</resources>

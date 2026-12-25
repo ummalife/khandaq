@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forum_topic_topics">المواضيع</string>
+    <string name="forum_topic_general">عام</string>
+    <string name="forum_topic_unnamed">موضوع بلا اسم</string>
+    <string name="forum_topic_show_as_messages">عرض كرسائل</string>
+    <string name="forum_topic_event_new">موضوع جديد: «%1$s»</string>
+    <string name="forum_topic_event_edit">تمت إعادة تسمية الموضوع: «%1$s»</string>
+    <string name="forum_topic_event_close">تم إغلاق الموضوع: «%1$s»</string>
+    <string name="forum_topic_event_open">تمت إعادة فتح الموضوع: «%1$s»</string>
+    <string name="forum_topic_closed">الموضوع مغلق</string>
+</resources>

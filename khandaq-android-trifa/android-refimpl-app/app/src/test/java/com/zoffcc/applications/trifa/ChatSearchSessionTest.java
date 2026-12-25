@@ -501,8 +501,9 @@ public class ChatSearchSessionTest
             assertTrue(view, last.contains(view + ".setVisibility(View.GONE);"));
         }
         assertFalse(last, last.contains("View.VISIBLE"));
-        // A reply begun in a field the search held goes with the field when the group can no longer take it.
-        assertEquals(2, count(show, "if ((composer.getVisibility() == View.VISIBLE) || searchHolds)"));
+        // A reply begun in a field the search held goes with the field when the group can no longer take it, or when
+        // the place on screen, a topic, takes nothing yet (GRP-16).
+        assertEquals(3, count(show, "if ((composer.getVisibility() == View.VISIBLE) || searchHolds)"));
 
         final String screen = read(main + "GroupMessageListActivity.java");
         assertTrue(screen.contains("messageSearchView.setIconifiedByDefault(true);"));

@@ -70,6 +70,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     static final String EXTRA_MEMBERS = "air_group_dossier_members";
     /** KHANDAQ (W4): Members opened from the group settings: its Group settings goes back to them. */
     static final String EXTRA_FROM_SETTINGS = "air_group_dossier_from_settings";
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the dossier of a group with topics opened alone, over the
+     * list of chats ({@link #openAlone}): it opens the gallery of its Files itself.
+     */
+    static final String EXTRA_ALONE = "air_group_dossier_alone";
 
     private static final String TAG = "trifa.AirGroupDossier";
     /**
@@ -128,6 +133,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private boolean destroyed = false;
     /** KHANDAQ (redesign v2, W4): this screen is the group's Members, not its dossier (EXTRA_MEMBERS). */
     private boolean membersOnly = false;
+    /** KHANDAQ (GRP-16): opened alone, with no conversation under it (EXTRA_ALONE). */
+    private boolean alone = false;
     /** KHANDAQ (W4): the dossier's row Members, which says how many there are and opens them. */
     @Nullable
     private AirSettingRow membersRow = null;
@@ -283,6 +290,20 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the dossier of a group with topics alone, from the row of
+     * the group in the list of chats: no conversation of the group under it, which would read its places. Its Files
+     * opens the gallery over it, and a message chosen there the place it stands in, at the message
+     * (ForumTopicScreens.openMessage); a Leave or a Delete closes it with the group's list of topics.
+     */
+    static void openAlone(final Context context, final String groupId)
+    {
+        final Intent intent = new Intent(context, AirGroupDossierActivity.class);
+        intent.putExtra(EXTRA_GROUP_ID, groupId);
+        intent.putExtra(EXTRA_ALONE, true);
+        context.startActivity(intent);
+    }
+
+    /**
      * KHANDAQ (redesign v2, W4): the group's Members over {@code activity}, the kit's screen of its own; a Leave from
      * its Group settings comes back as the dossier's ({@link #ACTION_LEFT}). {@code fromSettings}: Members opened from
      * the group settings, whose Group settings in the bar goes back to them.
@@ -315,6 +336,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         groupId = id;
         membersOnly = getIntent().getBooleanExtra(EXTRA_MEMBERS, false);
+        alone = getIntent().getBooleanExtra(EXTRA_ALONE, false);
         if (membersOnly)
         {
             barOfMembers();
@@ -443,6 +465,17 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             && data != null && ACTION_LEFT.equals(data.getStringExtra(EXTRA_ACTION)))
         {
             finishWith(ACTION_LEFT);
+            return;
+        }
+        // KHANDAQ (GRP-16, 12.15; MED-29): alone, the message the gallery went to opens in the place it stands in, at
+        // the message, the list of topics under it; the dossier goes then. Back without one, the dossier stays.
+        if (requestCode == ChatGalleryReturn.REQUEST_CODE)
+        {
+            final long id = ChatGalleryReturn.messageFor(resultCode, data, groupId, true);
+            if (id != ChatGalleryReturn.NONE)
+            {
+                ForumTopicScreens.openMessage(this, groupId, id, this::finish);
+            }
             return;
         }
         GroupInvite.picked(requestCode, resultCode, data, groupId, worker(), main, this::sayAtInvite, this::refresh);
@@ -1588,6 +1621,19 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
     private void finishWith(final String action)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): alone, the dossier opens the gallery itself: there is no
+        // conversation under it to show the files.
+        if (alone && ACTION_FILES.equals(action))
+        {
+            ChatGalleryReturn.open(this, groupId, true);
+            return;
+        }
+        // KHANDAQ (GRP-16, 12.15): a Leave or a Delete closes the list of the group's topics too, wherever the dossier
+        // stands, so that the list of chats comes back, as before the topics.
+        if (ACTION_LEFT.equals(action))
+        {
+            ForumTopicListActivity.closeFor(groupId);
+        }
         setResult(RESULT_OK, new Intent().putExtra(EXTRA_ACTION, action).putExtra(EXTRA_GROUP_ID, groupId));
         finish();
     }

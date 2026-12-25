@@ -199,6 +199,45 @@ public class ChatResumeChatTest
         assertEquals("120", ChatResumeStore.read(prefs, key).anchor);
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): each place of a group keeps its own, General the group's of
+     * before; the group gone takes the places of its topics and of its feed along, and none of them is written until a
+     * place of the group opens again. Another group's stay.
+     */
+    @Test
+    public void a_group_gone_takes_the_places_of_its_topics_and_its_feed_along()
+    {
+        final String group = MessagePins.groupKey(GROUP);
+        final String lessons = MessagePins.groupKey(GROUP + "#91afa260d5159acd");
+        final String feed = MessagePins.groupKey(GROUP + "#*");
+        final String other = MessagePins.groupKey("ffff".repeat(16) + "#91afa260d5159acd");
+        ChatResumeStore.opened(lessons);
+        ChatResumeStore.opened(feed);
+        ChatResumeStore.opened(other);
+        ChatResumeStore.write(prefs, group, AirResume.Place.anchor("71", -12, T));
+        ChatResumeStore.write(prefs, lessons, AirResume.Place.anchor("80", -6, T + MINUTE));
+        ChatResumeStore.write(prefs, feed, AirResume.Place.anchor("90", 0, T + 2 * MINUTE));
+        ChatResumeStore.write(prefs, other, AirResume.Place.anchor("5", 0, T));
+        assertEquals("71", ChatResumeStore.read(prefs, group).anchor);
+        assertEquals("80", ChatResumeStore.read(prefs, lessons).anchor);
+        assertEquals("90", ChatResumeStore.read(prefs, feed).anchor);
+
+        ChatResumeStore.chatGone(prefs, group);
+        assertTrue(ChatResumeStore.read(prefs, group).atEnd);
+        assertTrue(ChatResumeStore.read(prefs, lessons).atEnd);
+        assertTrue(ChatResumeStore.read(prefs, feed).atEnd);
+        assertEquals("5", ChatResumeStore.read(prefs, other).anchor);
+        // A topic of it, closing after, writes nothing while it is gone ...
+        ChatResumeStore.write(prefs, lessons, AirResume.Place.anchor("81", 0, T));
+        assertTrue(ChatResumeStore.read(prefs, lessons).atEnd);
+        // ... until it opens again, which is its group open again.
+        ChatResumeStore.opened(lessons);
+        ChatResumeStore.write(prefs, lessons, AirResume.Place.anchor("81", 0, T));
+        assertEquals("81", ChatResumeStore.read(prefs, lessons).anchor);
+        ChatResumeStore.write(prefs, group, AirResume.Place.anchor("72", 0, T));
+        assertEquals("72", ChatResumeStore.read(prefs, group).anchor);
+    }
+
     /** The store keeps a place across a restart of the app (decision R1) and reads nothing damaged. */
     @Test
     public void a_place_is_kept_across_a_restart()

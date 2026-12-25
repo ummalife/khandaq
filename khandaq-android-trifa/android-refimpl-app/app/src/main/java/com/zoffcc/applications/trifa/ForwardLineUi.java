@@ -138,13 +138,15 @@ final class ForwardLineUi
 
     /**
      * The words a caption row stands for: the words of a line, without its header ("" for none), any other text as it
-     * is. An ordinary caption never opens with the header of a forward (ChatCaptionHelper).
+     * is. An ordinary caption never opens with the header of a forward (ChatCaptionHelper). KHANDAQ (GRP-16,
+     * docs/DESIGN-group-topics.md 12.2 rule 4): either without the block of a topic it opens with.
      */
     @Nullable
     static String captionWords(@Nullable final String text)
     {
-        final AirForward line = AirForward.ofLine(text);
-        return (line == null) ? text : line.words;
+        final String words = ForumTopicRules.withoutBlock(text);
+        final AirForward line = AirForward.ofLine(words);
+        return (line == null) ? words : line.words;
     }
 
     /** As above, null for no words: what a reply names a picture by (ReplyTargetMatcher). */
@@ -300,43 +302,107 @@ final class ForwardLineUi
         }
         try
         {
-            final List<ForwardLine.Row> rows = new ArrayList<>();
-            long first = Long.MAX_VALUE;
-            long last = Long.MIN_VALUE;
-            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
-            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newUnread()
-                    .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
-            {
-                final ForwardLine.Row row = rowOf(g);
-                if ((row != null) && ForwardLineAlerts.saysALineFollows(ForwardLine.read(row.id)))
-                {
-                    rows.add(row);
-                    first = Math.min(first, row.ms);
-                    last = Math.max(last, row.ms);
-                }
-            }
-            if (rows.isEmpty())
-            {
-                return total;
-            }
-            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newUnread()
-                    .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).toList())
-            {
-                final ForwardLine.Row row = rowOf(g);
-                if ((row != null) && (row.ms >= first) && (row.ms <= last + ForwardLine.LINE_MS))
-                {
-                    rows.add(row);
-                }
-            }
-            Collections.sort(rows, (a, b) -> Long.compare(a.ms, b.ms));
-            return Math.max(0, total - ForwardLine.linesCountedWithTheirFiles(rows, true));
+            final Map<String, List<ForwardLine.Row>> byPlace = unreadLineRowsOfGroup(groupIdentifierLower, false);
+            final List<ForwardLine.Row> rows = byPlace.isEmpty() ? null : byPlace.values().iterator().next();
+            return (rows == null) ? total : Math.max(0, total - ForwardLine.linesCountedWithTheirFiles(rows, true));
         }
         catch (Exception e)
         {
             return total;
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the same for each place of a group with topics, its unread
+     * rows counted in {@code totals} by place (ForumTopicRules.GENERAL, or a topic's id): a file and its line stand in
+     * one place (rule 33), so each place counts its own; the group's rows are read once for all of them.
+     */
+    static Map<String, Integer> countedGroupUnreadByPlace(final String groupIdentifierLower,
+                                                           final Map<String, Integer> totals)
+    {
+        final Map<String, Integer> counted = new HashMap<>(totals);
+        boolean any = false;
+        for (final int total : totals.values())
+        {
+            any |= (total >= 2);
+        }
+        if (!any || (TrifaToxService.orma == null))
+        {
+            return counted;
+        }
+        try
+        {
+            for (final Map.Entry<String, List<ForwardLine.Row>> place
+                    : unreadLineRowsOfGroup(groupIdentifierLower, true).entrySet())
+            {
+                final Integer total = totals.get(place.getKey());
+                if ((total != null) && (total >= 2))
+                {
+                    counted.put(place.getKey(),
+                                Math.max(0, total - ForwardLine.linesCountedWithTheirFiles(place.getValue(), true)));
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            return new HashMap<>(totals);
+        }
+        return counted;
+    }
+
+    /**
+     * The unread files of a group that say a line follows, and the unread texts that may be their lines, in their
+     * order: in one list, or by place ({@code byPlace}, ForumTopicScreens.placeKey); none for no such file.
+     */
+    private static Map<String, List<ForwardLine.Row>> unreadLineRowsOfGroup(final String groupIdentifierLower,
+                                                                            final boolean byPlace)
+    {
+        final Map<String, List<ForwardLine.Row>> rows = new HashMap<>();
+        long first = Long.MAX_VALUE;
+        long last = Long.MIN_VALUE;
+        // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
+        for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                .group_identifierEq(groupIdentifierLower).is_newUnread()
+                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+        {
+            final ForwardLine.Row row = rowOf(g);
+            if ((row != null) && ForwardLineAlerts.saysALineFollows(ForwardLine.read(row.id)))
+            {
+                rowsOf(rows, byPlace ? ForumTopicScreens.placeKey(g.forum_topic) : "").add(row);
+                first = Math.min(first, row.ms);
+                last = Math.max(last, row.ms);
+            }
+        }
+        if (rows.isEmpty())
+        {
+            return rows;
+        }
+        for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                .group_identifierEq(groupIdentifierLower).is_newUnread()
+                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).toList())
+        {
+            final ForwardLine.Row row = rowOf(g);
+            if ((row != null) && (row.ms >= first) && (row.ms <= last + ForwardLine.LINE_MS))
+            {
+                rowsOf(rows, byPlace ? ForumTopicScreens.placeKey(g.forum_topic) : "").add(row);
+            }
+        }
+        for (final List<ForwardLine.Row> place : rows.values())
+        {
+            Collections.sort(place, (a, b) -> Long.compare(a.ms, b.ms));
+        }
+        return rows;
+    }
+
+    private static List<ForwardLine.Row> rowsOf(final Map<String, List<ForwardLine.Row>> rows, final String place)
+    {
+        List<ForwardLine.Row> of = rows.get(place);
+        if (of == null)
+        {
+            of = new ArrayList<>();
+            rows.put(place, of);
+        }
+        return of;
     }
 
     /** The row id of the line of the file {@code id} of the chat or the group on screen, -1 for none. */

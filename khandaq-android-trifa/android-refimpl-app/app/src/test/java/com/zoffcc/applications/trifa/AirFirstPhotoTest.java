@@ -161,9 +161,10 @@ public class AirFirstPhotoTest
         final int add = tile.indexOf("case ADD_PHOTO:");
         assertTrue(add > 0);
         assertTrue(tile.indexOf("icon.setImageResource(R.drawable.kq_ic_plus);", add) > add);
-        // KHANDAQ (tester 21.11, 8255): the plain tile of an unconfirmed group author is glyph-only too.
-        assertTrue(tile.contains("return pending() || kind == Kind.SAVED || kind == Kind.ADD_PHOTO"
-                                 + " || kind == Kind.UNCONFIRMED;"));
+        // KHANDAQ (tester 21.11, 8255): the plain tile of an unconfirmed group author is glyph-only too. KHANDAQ (GRP-16,
+        // docs/DESIGN-group-topics.md §5): and the tile of a topic in the list of its group's topics.
+        assertTrue(ChatPinsTest.bare(tile).contains("returnpending()||kind==Kind.SAVED||kind==Kind.ADD_PHOTO"
+                                                    + "||kind==Kind.UNCONFIRMED||kind==Kind.TOPIC;"));
         assertTrue(method(tile, "void showPhoto(final boolean shown)").contains("photoShown = shown && !glyphOnly();"));
     }
 

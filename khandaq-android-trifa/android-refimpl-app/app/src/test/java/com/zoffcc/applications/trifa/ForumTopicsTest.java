@@ -385,4 +385,33 @@ public class ForumTopicsTest
         assertTrue(ForumTopicBook.held(OTHER_GROUP).isEmpty());
         assertFalse(ForumTopicPlaces.knowsTopicsOf(OTHER_GROUP));
     }
+
+    /** Rule 42 (12.15): a group left or deleted here is no group with topics any more, whatever case its id came in. */
+    @Test
+    public void a_group_left_or_deleted_here_is_no_group_with_topics_any_more()
+    {
+        ForumTopicBook.offer(GROUP, LESSONS, lessons());
+        ForumTopicBook.offer(OTHER_GROUP, LESSONS, lessons());
+        assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
+        ForumTopics.groupLeft(GROUP);
+        assertFalse(ForumTopicPlaces.knowsTopicsOf(GROUP));
+        assertTrue(ForumTopicPlaces.knowsTopicsOf(OTHER_GROUP));
+        ForumTopics.groupLeft(OTHER_GROUP.toUpperCase(java.util.Locale.ROOT));
+        assertFalse(ForumTopicPlaces.knowsTopicsOf(OTHER_GROUP));
+    }
+
+    /**
+     * Rule 42 (12.15): and so is a group marked left here, however it was left (HelperGroup.set_group_group_we_left:
+     * the row's menu, the old public community, a group toxcore no longer holds), whatever case its id came in.
+     */
+    @Test
+    public void a_group_marked_left_here_is_no_group_with_topics_any_more()
+    {
+        ForumTopicBook.offer(GROUP, LESSONS, lessons());
+        ForumTopicBook.offer(OTHER_GROUP, LESSONS, lessons());
+        assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
+        HelperGroup.set_group_group_we_left(GROUP.toUpperCase(java.util.Locale.ROOT));
+        assertFalse(ForumTopicPlaces.knowsTopicsOf(GROUP));
+        assertTrue(ForumTopicPlaces.knowsTopicsOf(OTHER_GROUP));
+    }
 }

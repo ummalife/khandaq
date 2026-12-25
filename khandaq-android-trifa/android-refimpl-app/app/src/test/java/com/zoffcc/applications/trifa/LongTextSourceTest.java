@@ -81,7 +81,8 @@ public class LongTextSourceTest
     {
         final String activity = read("GroupMessageListActivity.java");
         final int shared = activity.indexOf("intent.getStringExtra(\"fillouttext\")");
-        final int draft = activity.indexOf("ChatDraftHelper.open_group(group_id,");
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the draft of the place on screen.
+        final int draft = activity.indexOf("ChatDraftHelper.open_group(chat_id(),");
         assertTrue(shared > 0 && draft > shared);
         assertTrue(activity.indexOf("if (!restored_shared_text && (group_id != null)") > shared);
     }

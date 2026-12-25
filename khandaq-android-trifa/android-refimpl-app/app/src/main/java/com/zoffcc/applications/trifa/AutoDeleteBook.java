@@ -424,6 +424,16 @@ final class AutoDeleteBook
 
         /** How many unread messages of a chat ended and are here still; key: the person's key or the group's id. */
         int endedUnread(String chat, String key, long nowMs);
+
+        /**
+         * KHANDAQ (GRP-16, 12.15): as {@link #endedUnread} of a group, by the place each message stands in (its
+         * forum_topic as kept, null for General). A store that cannot tell the places apart tells none.
+         */
+        default java.util.Map<String, Integer> endedUnreadByPlace(final String chat, final String key,
+                                                                  final long nowMs)
+        {
+            return java.util.Collections.emptyMap();
+        }
     }
 
     static final String ALL_SQL = "SELECT `chat_key`, `message_id`, `expires_ms` FROM `" + TABLE + "`";
@@ -433,6 +443,12 @@ final class AutoDeleteBook
     static final String ENDED_UNREAD_GROUP_SQL = "SELECT COUNT(*) FROM `GroupMessage` WHERE `group_identifier` = ? AND"
                                                  + " `is_new` IN (1, 'true') AND `id` IN (SELECT `message_id` FROM `"
                                                  + TABLE + "` WHERE `chat_key` = ? AND `expires_ms` <= ?)";
+    /** KHANDAQ (GRP-16, 12.15): the same rows, counted by the place they stand in. */
+    static final String ENDED_UNREAD_GROUP_BY_PLACE_SQL = "SELECT `forum_topic`, COUNT(*) FROM `GroupMessage` WHERE"
+                                                          + " `group_identifier` = ? AND `is_new` IN (1, 'true') AND"
+                                                          + " `id` IN (SELECT `message_id` FROM `" + TABLE
+                                                          + "` WHERE `chat_key` = ? AND `expires_ms` <= ?)"
+                                                          + " GROUP BY `forum_topic`";
 
     static final class DatabaseStore implements Store
     {
@@ -510,6 +526,27 @@ final class AutoDeleteBook
                 }
             }
             return 0;
+        }
+
+        @Override
+        public java.util.Map<String, Integer> endedUnreadByPlace(final String chat, final String key,
+                                                                 final long nowMs)
+        {
+            final java.util.Map<String, Integer> ended = new java.util.HashMap<>();
+            if (!chat.startsWith(GROUP))
+            {
+                return ended;
+            }
+            for (final Object[] row : OrmaDatabase.run_query_rows_with_args(ENDED_UNREAD_GROUP_BY_PLACE_SQL, 2, key,
+                                                                            chat, nowMs))
+            {
+                if ((row[1] instanceof Number) && (((Number) row[1]).intValue() > 0))
+                {
+                    ended.merge((row[0] instanceof String) ? (String) row[0] : null, ((Number) row[1]).intValue(),
+                                Integer::sum);
+                }
+            }
+            return ended;
         }
 
         @Override

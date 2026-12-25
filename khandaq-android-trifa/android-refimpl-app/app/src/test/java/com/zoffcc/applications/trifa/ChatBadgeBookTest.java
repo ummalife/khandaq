@@ -266,6 +266,113 @@ public class ChatBadgeBookTest
         assertEquals(ChatBadgeBook.PRUNE_SQL.length + 1, statements);
     }
 
+    // ---- the places of a group (KHANDAQ, GRP-16, docs/DESIGN-group-topics.md §5 and 12.15) ----
+
+    private static final String LESSONS = "91afa260d5159acd";
+    private static final String QUESTIONS = "71ff5caae09d3612";
+
+    /**
+     * Each place of a group keeps its own marks, General the group's of before; the row of the group and its feed show
+     * those of every place together: the counts summed, the target the first in the log, the emoji the newest that
+     * came, after a restart too.
+     */
+    @Test
+    public void theRowOfAGroupShowsTheMarksOfEveryPlaceOfItTogether()
+    {
+        messages("GroupMessage", 11, 12, 13, 14, 15);
+        final String group = ChatBadgeBook.groupChat(GROUP);
+        final String lessons = ChatBadgeBook.groupChat(GROUP + "#" + LESSONS);
+        final String questions = ChatBadgeBook.groupChat(GROUP + "#" + QUESTIONS);
+        final String every = group + "#*";
+        final ChatBadgeBook book = bookOnTheDatabase();
+        book.addMention(lessons, 12, 1200L, MEMBER);
+        book.addMention(group, 13, 1300L, MEMBER);
+        book.reactionChanged(questions, 11, 1100L, true, MEMBER, false, "👍");
+        book.reactionChanged(group, 14, 1400L, true, MEMBER, false, "❤️");
+        assertEquals(1, book.summary(group).mentions);
+        assertEquals(1, book.summary(group).reactions);
+        assertEquals(1, book.summary(lessons).mentions);
+        assertEquals(0, book.summary(lessons).reactions);
+        final ChatBadges.Summary all = book.summary(every);
+        assertEquals(2, all.mentions);
+        assertEquals(2, all.reactions);
+        assertEquals(ChatBadgeBook.entryOf(12), all.mentionTarget);
+        assertEquals(ChatBadgeBook.entryOf(11), all.reactionTarget);
+        assertEquals("the newest that came", "❤️", all.emoji);
+        // A mark of a topic that comes last is the newest of them all.
+        book.reactionChanged(questions, 15, 1500L, true, MEMBER, false, "🔥");
+        final ChatBadges.Summary later = book.summary(every);
+        assertEquals("🔥", later.emoji);
+        assertEquals(3, later.reactions);
+
+        restart();
+        final ChatBadgeBook after = bookOnTheDatabase();
+        assertEquals(later, after.summary(every));
+        assertEquals(1, after.summary(lessons).mentions);
+        assertEquals(1, after.summary(group).reactions);
+    }
+
+    /**
+     * What is done to every place of a group is done to each one: a mark seen or gone in its feed; and the group's
+     * chat cleared (its history cleared, the group deleted or left) takes the marks of its topics and their rows along.
+     */
+    @Test
+    public void whatIsDoneToEveryPlaceOfAGroupIsDoneToEachOne()
+    {
+        messages("GroupMessage", 11, 12, 13, 14);
+        messages("Message", 21);
+        final String group = ChatBadgeBook.groupChat(GROUP);
+        final String lessons = ChatBadgeBook.groupChat(GROUP + "#" + LESSONS);
+        final String questions = ChatBadgeBook.groupChat(GROUP + "#" + QUESTIONS);
+        final String every = group + "#*";
+        final String person = ChatBadgeBook.friendChat(PERSON);
+        final ChatBadgeBook book = bookOnTheDatabase();
+        book.addMention(lessons, 11, 1100L, MEMBER);
+        book.addMention(questions, 12, 1200L, MEMBER);
+        book.reactionChanged(lessons, 13, 1300L, true, MEMBER, false, "👍");
+        book.addMention(group, 14, 1400L, MEMBER);
+        book.reactionChanged(person, 21, 2100L, true, PERSON, false, "❤️");
+        // Seen in the feed: seen in its topic.
+        book.seen(every, Collections.singletonList(ChatBadgeBook.entryOf(11)));
+        assertEquals(0, book.summary(lessons).mentions);
+        assertEquals(2, book.summary(every).mentions);
+        // Gone from the feed: gone from its topic.
+        book.drop(every, ChatBadgeBook.entryOf(13));
+        assertTrue(book.summary(lessons).isEmpty());
+        assertEquals(3, rowsOfMarks());
+        // The group's chat cleared: the marks of its topics go with it, and their rows; a person's stay.
+        book.clear(group);
+        assertTrue(book.summary(every).isEmpty());
+        assertTrue(book.summary(questions).isEmpty());
+        assertEquals(1, rowsOfMarks());
+        restart();
+        final ChatBadgeBook after = bookOnTheDatabase();
+        assertTrue(after.summary(every).isEmpty());
+        assertEquals(1, after.summary(person).reactions);
+    }
+
+    /** The row of a group in the list of chats (AirRepository) asks for every place of it together. */
+    @Test
+    public void theRowOfAGroupInTheListOfChatsShowsTheMarksOfItsTopicsToo()
+    {
+        ChatBadgeBook.useStoreForTest(new ChatBadgesTest.MemoryStore());
+        try
+        {
+            final ChatBadgeBook book = ChatBadgeBook.get();
+            book.addMention(ChatBadgeBook.groupChat(GROUP + "#" + LESSONS), 12, 1200L, MEMBER);
+            book.reactionChanged(ChatBadgeBook.friendChat(PERSON), 21, 2100L, true, PERSON, false, "👍");
+            final ChatBadges.Summary row = ChatBadgeBook.summaryOf(AirRepository.GROUP_PREFIX + GROUP);
+            assertEquals(1, row.mentions);
+            assertEquals(ChatBadgeBook.entryOf(12), row.mentionTarget);
+            assertEquals(0, row.reactions);
+            assertEquals(1, ChatBadgeBook.summaryOf(AirRepository.FRIEND_PREFIX + PERSON).reactions);
+        }
+        finally
+        {
+            ChatBadgeBook.useStoreForTest(null);
+        }
+    }
+
     // ---- where the app tells the book ----
 
     private static String source(final String name) throws Exception

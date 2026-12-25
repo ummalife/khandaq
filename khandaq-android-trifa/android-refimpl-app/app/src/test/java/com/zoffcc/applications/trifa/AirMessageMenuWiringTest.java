@@ -395,15 +395,18 @@ public class AirMessageMenuWiringTest
         assertTrue(direct.contains("AirPinnedMessageBar.forget(pinned_refresh);"));
         final String group = bare(read(JAVA + "GroupMessageListFragment.java"));
         assertTrue(group.contains("adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));"));
+        // KHANDAQ (GRP-16, decision 7): of the place on screen: a topic's own; the group's over General, the group and
+        // its feed.
         assertTrue(group.contains("AirPinnedMessageBar.bind(getView(),listingsView,"
-                                  + "MessagePins.groupKey(current_group_id),"));
+                                  + "MessagePins.groupKey(current_place.chatId(current_group_id)),"));
         assertTrue(group.contains("AirPinnedMessageBar.soon(pinned_refresh);"));
         assertTrue(group.contains("AirPinnedMessageBar.forget(pinned_refresh);"));
 
         // The menu pins under the same keys, and the plate follows at once.
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
         assertTrue(popup.contains("held.chatKey=MessagePins.directKey(m.tox_friendpubkey);"));
-        assertTrue(popup.contains("held.chatKey=MessagePins.groupKey(m.group_identifier);"));
+        // KHANDAQ (GRP-16, decision 7): a group's under the place of the message: its topic's, or the group's.
+        assertTrue(popup.contains("held.chatKey=MessagePins.groupKey(ForumTopicPlace.chatIdOfRow(m));"));
         assertTrue(popup.contains("casePIN:MessagePins.pin(MessagePins.prefs(activity),held.chatKey,held.id);end.run();"
                                   + "AirPinnedMessageBar.refreshShown();break;"));
         // KHANDAQ (inbox #110): Unpin takes only the pin of the message held down.
@@ -517,8 +520,13 @@ public class AirMessageMenuWiringTest
                                   + "pressedLink(held.row));"));
         assertInOrder(bare(body(source, "static boolean openGroup(")), "if(isText){",
                       "held.text=GroupMessageLayoutHelper.plainTextForMessage(context,m);",
-                      "held.serviceLine=TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);}",
+                      "held.serviceLine=GroupMessageLayoutHelper.isServiceLine(m);}",
                       "held.facts=facts(context,");
+        // A text of the app's own key; KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3): an event of a topic too.
+        assertTrue(bare(body(read(JAVA + "GroupMessageLayoutHelper.java"),
+                             "static boolean isServiceLine(final GroupMessage message)"))
+                           .contains("(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey)"
+                                     + "||message.forum_topic_taken);"));
         assertTrue(facts.contains("facts.hasLink=held.link!=null;"));
         assertTrue(bare(body(read(JAVA + "AirMessageMenu.java"), "static List<Item> items(")).contains(
                 "items.add(facts.album?Item.COPY_CAPTION:Item.COPY_TEXT);"

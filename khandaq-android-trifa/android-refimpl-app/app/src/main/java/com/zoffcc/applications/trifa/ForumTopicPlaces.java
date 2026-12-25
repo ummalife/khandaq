@@ -72,6 +72,10 @@ final class ForumTopicPlaces
     static final String GROUPS_HOLDING_TOPICS_SQL = "SELECT DISTINCT `group_identifier` FROM `" + ForumTopicBook.TABLE
                                                     + "`";
 
+    /** KHANDAQ (rule 42, 12.15): the groups we left, whose rows and topics held put none into topics. */
+    static final String GROUPS_WE_LEFT_SQL = "SELECT `group_identifier` FROM `GroupDB` WHERE `group_we_left` IN (1, "
+                                             + "'true')";
+
     /** The rows of a group that a place is looked for among. */
     interface Rows
     {
@@ -162,11 +166,19 @@ final class ForumTopicPlaces
     /**
      * As a profile opens (MainActivity.open_profile_database), before a row of it is stored: the groups a row of which
      * stands in a topic, each by one step of their index, and those alone; then the groups with a row of the topics
-     * held, in one statement.
+     * held, in one statement. KHANDAQ (rule 42, 12.15): but no group we left, read first in one statement.
      */
     static void readGroupsWithTopics()
     {
         WITH_TOPICS.clear();
+        final Set<String> left = new java.util.HashSet<>();
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(GROUPS_WE_LEFT_SQL, 1))
+        {
+            if (row[0] instanceof String)
+            {
+                left.add(((String) row[0]).toLowerCase(Locale.ROOT));
+            }
+        }
         String after = "";
         while (true)
         {
@@ -177,11 +189,14 @@ final class ForumTopicPlaces
                 break;
             }
             after = (String) group;
-            groupHasTopics(after);
+            if (!left.contains(after.toLowerCase(Locale.ROOT)))
+            {
+                groupHasTopics(after);
+            }
         }
         for (final Object[] row : OrmaDatabase.run_query_rows_with_args(GROUPS_HOLDING_TOPICS_SQL, 1))
         {
-            if (row[0] instanceof String)
+            if ((row[0] instanceof String) && !left.contains(((String) row[0]).toLowerCase(Locale.ROOT)))
             {
                 groupHasTopics((String) row[0]);
             }
@@ -206,6 +221,19 @@ final class ForumTopicPlaces
         return (groupId != null) && WITH_TOPICS.contains(groupId.toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * KHANDAQ (rule 42, 12.15): the group {@code groupId} was left or deleted here (ForumTopics.groupLeft,
+     * HelperGroup.set_group_group_we_left): it is no group with topics any more, until a row of it in a topic or a
+     * topic held for it comes again.
+     */
+    static void groupGone(@Nullable final String groupId)
+    {
+        if (groupId != null)
+        {
+            WITH_TOPICS.remove(groupId.toLowerCase(Locale.ROOT));
+        }
+    }
+
     /** A profile imported over this one (ForumTopics.everythingGone), and tests: no group is known to have topics. */
     static void everythingGone()
     {
@@ -219,14 +247,18 @@ final class ForumTopicPlaces
         {
             return;
         }
+        // KHANDAQ (rule 42, 12.15): a row of a member hidden here puts no group into topics: in a group not known to
+        // have topics it stands in General, its block, the id of its file or the topic of its event read for nothing.
+        // An event of theirs is still taken by the role of its author (rule 9, ForumTopics.beforeInsert).
+        final boolean placed = knowsTopicsOf(m.group_identifier) || !GroupHiddenMembers.hides(m);
         try
         {
-            m.forum_topic = placeOf(m, rows);
+            m.forum_topic = placed ? placeOf(m, rows) : null;
         }
         catch (Throwable e)
         {
             // No database at hand: where the message puts itself.
-            m.forum_topic = placeOf(m, NONE);
+            m.forum_topic = placed ? placeOf(m, NONE) : null;
             Log.i(TAG, "beforeInsert:EE:" + e.getMessage());
         }
         if (m.forum_topic != null)

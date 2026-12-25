@@ -570,6 +570,12 @@ final class ChatReplyPreviewController
         {
             return;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §6): nor to a message of a topic while a topic takes nothing
+        // (ForumTopicPlace.writes), as Reply in the menu (HelperReply.canReplyToCurrentSelection).
+        if (!ForumTopicPlace.ofTopic(message.forum_topic).writes())
+        {
+            return;
+        }
         if (message.private_message != 0)
         {
             answerPrivately(context, message);

@@ -525,16 +525,18 @@ public class NewestIndexTest
             }
             assertEquals("analyzed " + analyzed + ", " + changed.size() + " changed:\n" + String.join("\n", changed), 0,
                          changed.size());
-            // The two reads of a group's row and the person's row of ChatListUiHelper, the four of lastDirectMessage.
+            // The two reads of a group's row and the person's row of ChatListUiHelper, the four of lastDirectMessage;
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the two of the newest of General's own rows, one
+            // statement (ForumTopicScreens.newestOfGeneral).
             final TreeSet<String> files = new TreeSet<>();
             for (final String at : newest)
             {
                 files.add(at.replaceFirst(":\\d+$", ""));
             }
-            assertEquals(newest.toString(), new TreeSet<>(List.of("AirRepository.java", "ChatListUiHelper.java")),
-                         files);
-            assertEquals(newest.toString(), 7, newest.size());
-            assertEquals(groupQueries.size() + personQueries.size() - 3, unchanged);
+            assertEquals(newest.toString(), new TreeSet<>(List.of("AirRepository.java", "ChatListUiHelper.java",
+                                                                  "ForumTopicScreens.java")), files);
+            assertEquals(newest.toString(), 9, newest.size());
+            assertEquals(groupQueries.size() + personQueries.size() - 4, unchanged);
         }
     }
 

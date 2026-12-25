@@ -329,6 +329,13 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     /** KHANDAQ (redesign): opens a group's conversation; the old list and Air share it. */
     static void open_group_chat(final Context c, final String group_identifier)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, T4): a group with topics opens on its list of them, unless
+        // Show as messages is on for it here.
+        if (ForumTopicScreens.opensOnList(c, group_identifier, null))
+        {
+            ForumTopicScreens.openList(c, group_identifier);
+            return;
+        }
         final Intent intent = new Intent(c, GroupMessageListActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra("group_id", group_identifier);
@@ -391,6 +398,14 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                 switch (id)
                 {
                     case R.id.item_info:
+                        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): a group with topics has no one
+                        // conversation to open under its dossier, whose feed would read every place: its dossier
+                        // alone, which reads nothing.
+                        if (ForumTopicPlaces.knowsTopicsOf(f2.group_identifier))
+                        {
+                            AirGroupDossierActivity.openAlone(v.getContext(), f2.group_identifier);
+                            break;
+                        }
                         // KHANDAQ (task 19A, APP-09): as a contact's, Information of a group opens its conversation
                         // with the group dossier over it; the old info screen is the dossier's "Group settings".
                         Intent intent = new Intent(v.getContext(), GroupMessageListActivity.class);

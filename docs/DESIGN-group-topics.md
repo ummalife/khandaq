@@ -316,7 +316,9 @@ three things of §3 (decided on 24.12.2026):
 7. **Reading.** A text is an event when it starts with `[KQ|tc|` and what stands between its `[KQ|` and its first
    `]` is 6 fields split by `|`, each as rule 6 says. What follows the `]` is not read. Any other text that starts
    with `[KQ|tc|` is no event, and a text that opens with a block is never one.
-8. **Where it stands.** An event writes no block: it stands in the topic that it names, taken or not (12.8).
+8. **Where it stands.** An event writes no block: it stands in the topic that it names, taken or not (12.8). An event of
+   a member hidden here (docs/DESIGN-group-mentions-hidden.md) in a group with no topics here stands in General, as
+   every message of theirs there (rule 33), and is taken or not all the same (rule 9).
 9. **Taking it** (T2): an event is taken only when all of these hold, checked in this order:
    - it reads (rule 7), and it is a message of the group;
    - it is the first text of its message, never the text of an edit (`0x41`);
@@ -326,9 +328,10 @@ three things of §3 (decided on 24.12.2026):
      moderator at that moment, which needs the author online in the group now;
    - its `at` is at most `now + 300`, compared unsigned.
 
-   A device reads an event when its message comes, and again when a row of the history that holds it comes to name
-   its author; our own when we send it. To take one twice changes nothing (rule 18). Rows stored before the update
-   that brought topics are not read again for their events: the topics come from a manager online (12.13, rule 21).
+   A device reads an event when its message comes, and again when a row of the history that holds it comes to name its
+   author; our own when we send it. To take one twice changes nothing (rule 18). Rows stored before the update that
+   brought topics are not read again for their events: the topics come from a manager online (12.13, rule 21). A member
+   hidden here is read as any other: their event is taken by these checks alone, wherever it stands (rule 8).
 10. **What a reader shows.** An event taken is a service line in the reader's language (§7), with the title that it
     carries (`new`, `edit`) or the title held (`close`, `open`; Unnamed topic with none). An event not taken shows as
     its writer's words: the sentence, as an older client shows it.
@@ -460,6 +463,10 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
 
 33. A message of the group stands in a topic, in General or in none, by the first of these that applies:
     - a private message: none (§6: the private conversation, and General's feed);
+    - a message of a member hidden here (docs/DESIGN-group-mentions-hidden.md) in a group with no topics here, no topic
+      held (12.5) and no message here standing in one: General, whatever it carries (12.15, rule 42). An event of theirs
+      is taken or not by rule 9 alone, as any other: one taken holds its topic, and a topic held gives the group topics;
+      one of a member with no role is not taken, so a member hidden here with no role gives no group topics;
     - an edit, a deletion, a reaction: where the message that they name stands. The block of an edit moves nothing;
     - a file: in the topic of its id (12.4), else in General;
     - the caption of a photo or an album, and the line of a forwarded file: where their file stands. They are the texts
@@ -566,3 +573,70 @@ A reason names the first check that fails: in `blocks` `prefix`, `length`, `hex`
 The security checks run `python3 -I tools/topics/build_topic_vectors.py --check`, and `--self-test`, which makes the
 reference wrong in each of 44 ways and fails unless `--check` catches every one. The glue tests of §8 stay each
 client's.
+
+### 12.15 The screens
+
+What the screens of a group with topics show. The eight decisions of 25.12.2026 below are rules for every client:
+Android follows them first, then iOS and the desktop.
+
+| | Question | Decided |
+|---|---|---|
+| 1 | The list of topics | a screen of its own, its rows drawn as the rows of the list of chats |
+| 2 | Where Show as messages is kept | for the group, on this device |
+| 3 | The title of a topic in the feed | over each run of its messages |
+| 4 | A message of General in the row of the group | as today, with no word before its author |
+| 5 | The draft in the row of the group | General's; the draft of a topic shows in the topic's row of the list |
+| 6 | Forward and Share into a group with topics | into General; a choice of the topic comes later (docs/PARITY.md, GRP-16) |
+| 7 | The pins of the feed | General's; a message pinned from the feed is pinned in the topic it stands in |
+| 8 | Notifications | one for each topic, each with a tag of its own |
+
+42. **Where a group opens.** A group with topics here, held (12.5) or named by a message here (12.8), opens on its list
+    of topics; with Show as messages on, on its feed; with a text shared to it, on General (decision 6). A group without
+    topics opens as before. A message found in the list of chats opens the place it stands in, with the list under it,
+    so that back leads to the list; with Show as messages on, the feed. Where a message of a member hidden here stands
+    makes no group one with topics: in a group not known to have topics it stands in General, out of sight, whatever its
+    block, the id of its file or, for an event, the topic it names (rules 8 and 33); an event of theirs taken by the
+    role of its author (rule 9) still opens or changes its topic, and a topic so held gives the group topics as any
+    topic held. A group left or deleted here is no group with topics any more, as the profile opens too, and opens as a
+    group without topics; joined again, it is one again when a message of a topic or a topic held comes, or as the
+    profile opens next.
+43. **The list** has the rows of rule 35, each as a chat's row in the list of chats: the tile, the title, the newest
+    message shown in it with its author, its time, its unread, the flags of task 19 B and its draft. General's tile is
+    `#` in the tone of the group; a topic's is as §5 says, with a lock when it is closed. Show as messages is in its
+    header. Each row shows the mute of the group, the bell off, as the row of the group in the list of chats does,
+    until a topic has a mute of its own with the notifications of topics (decision 8). A topic closed, reopened,
+    renamed or given another icon draws its row again, with no new message in it.
+44. **General and each topic** are a conversation of their own. Their header shows the title of the place, and the
+    name of the group under it in place of the line of its members; a reader of the screen hears the title, then the
+    group. The feed's header is the group's, and Show as messages in it turns the feed off, back to the list. A
+    screen that comes back reads the title of its place again: a topic renamed while it was away shows its new title.
+45. **The feed** shows every message of the group. Over each run of messages that stand in one place, one after another
+    as the chat shows them, stands the title of the place: a topic's title, or General (decision 3). A reader of the
+    screen hears the title with the first message of the run.
+46. **Unread.** General or a topic reads its own messages as it shows them, and those that come into it while it is on
+    screen; a message that comes into another place of the group stays unread there. The feed reads every message of
+    the group, as the screen of a group without topics does. A message past its auto-delete end is unread in no place,
+    as it is not in the count of the group (AUTO-DELETE.md section 7, rule 4): the unread of the places add up to the
+    group's.
+47. **What is kept by the place** (its key, §5): the unread line, where the log was left, the badges, the pins, the
+    draft and the reply begun. The feed keeps its unread line and where it was left by a key of its own; its pins and
+    its draft are General's (decision 7). A text that did not go comes back to the draft of the place it was written
+    in, and into the field only on a screen of that place.
+48. **The row of the group** in the list of chats shows the newest message of any place, a topic's as "Topic › Author:
+    words", General's as today (decision 4), and General's draft (decision 5). Its count, `@` and reaction are those of
+    every place together, the reaction the one that came last; so are the feed's. A mark seen in the feed is seen in
+    its place, and the chat of the group cleared clears the marks of every place. The row of a group this device knows
+    no topics of, a group left here among them, says the author of its last message alone, wherever it stood.
+49. **An event taken** is a service line as rule 10 says, in the place of its topic and, in the feed, in the run of
+    that topic.
+50. **A group gone** (left or deleted) takes along what this device kept for its places: where each was left, their
+    marks and Show as messages. A Leave or a Delete from the dossier, over a topic, General, the feed or alone (rule
+    51), closes the list of topics of the group too: the list of chats comes back, as for a group without topics.
+51. **Information** in the menu of the row of a group with topics opens its dossier alone, over the list of chats, and
+    reads nothing: no conversation of the group under it, whose feed would read every place. Its Files opens the
+    gallery over it; a message chosen there opens the place it stands in, at the message, with the list of topics
+    under it, and the dossier closes. A group without topics opens its conversation with the dossier over it, as
+    before.
+52. **Only when someone mentions you.** A group on screen keeps the short sound of a chat on screen for a text and a
+    file that do not mention us, whatever place of it the screen shows, as a group without topics does; a message of
+    another place stays unread there (rule 46).

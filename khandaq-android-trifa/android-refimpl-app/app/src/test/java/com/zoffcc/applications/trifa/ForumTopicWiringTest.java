@@ -82,7 +82,9 @@ public class ForumTopicWiringTest
                 final int placed = text.lastIndexOf(PLACE, insert.start());
                 assertTrue(where + " puts the place first", placed >= 0);
                 final String between = text.substring(placed + PLACE.length(), insert.start());
-                assertTrue(where + ": " + between, lineAt(text, insert.start()) - lineAt(text, placed) <= 10);
+                // KHANDAQ (GRP-16, 12.15): with the read of a row of the place on screen between them, which sets no
+                // more than whether it is new (ForumTopicScreenWiringTest).
+                assertTrue(where + ": " + between, lineAt(text, insert.start()) - lineAt(text, placed) <= 12);
                 assertFalse(where + ": " + between, between.contains("insertIntoGroupMessage("));
                 final Matcher decides = DECIDES.matcher(between);
                 assertFalse(where + " sets what decides the place after it: " + (decides.find() ? decides.group()

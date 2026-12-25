@@ -660,6 +660,12 @@ public class HelperMessageEdit
             {
                 return R.string.group_send_left_group;
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): nor an edit of a text of a topic, which
+            // carries its block again, until a topic takes text (ForumTopicPlace.writes).
+            if (!ForumTopicPlace.ofTopic(gm.forum_topic).writes())
+            {
+                return R.string.chat_edit_failed;
+            }
             final EditFacts f = groupEditFacts(gm, now);
             return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         }
@@ -808,11 +814,13 @@ public class HelperMessageEdit
     /**
      * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): the way of an edit in the chat of its group: none in a
      * group we left, where nothing goes; else the rule's ({@link #groupEditWay}, the vectors' rule, which knows no group).
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): none of a text of a topic until a topic takes text:
+     * its edit carries its block again, which the writing of a topic writes (ForumTopicPlace.writes).
      */
     static EditWay groupEditWayHere(final GroupMessage gm, final long nowMs)
     {
-        return (gm == null || !HelperGroup.group_takes_our_messages(gm.group_identifier)) ? EditWay.NONE
-                                                                                           : groupEditWay(gm, nowMs);
+        return (gm == null || !HelperGroup.group_takes_our_messages(gm.group_identifier)
+                || !ForumTopicPlace.ofTopic(gm.forum_topic).writes()) ? EditWay.NONE : groupEditWay(gm, nowMs);
     }
 
     /**

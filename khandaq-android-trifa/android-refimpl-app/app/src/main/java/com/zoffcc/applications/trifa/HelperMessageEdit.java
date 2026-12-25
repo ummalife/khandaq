@@ -717,6 +717,11 @@ public class HelperMessageEdit
         boolean addressed = true;
         /** The network refused it: it has Retry. */
         boolean failed;
+        /**
+         * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 1): a row of a whole of a group whose map went (GroupWholeBook,
+         * GroupMessage.whole_first): its first part, a part after it or a part that waits as its rest.
+         */
+        boolean whole;
         long ageMs;
     }
 
@@ -738,6 +743,13 @@ public class HelperMessageEdit
         }
         // Nor a forwarded one: its words are those of whom its line names, ours and a note's too (inbox #154).
         if (f.forwarded)
+        {
+            return EditWay.NONE;
+        }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 1): nor any row of a whole of a group whose map went, its
+        // first part, a part after it, or one that waits as its rest: 0x41 names one message, and the map that went
+        // names the bytes and the hash of the parts.
+        if (f.whole)
         {
             return EditWay.NONE;
         }
@@ -797,6 +809,7 @@ public class HelperMessageEdit
         f.failed = !f.queued && MessageDeliveryRetryHelper.isGroupFailed(gm);
         f.reached = identified;
         f.addressed = identified;
+        f.whole = gm.whole_first > 0L;
         f.ageMs = nowMs - gm.sent_timestamp;
         return f;
     }
@@ -911,12 +924,22 @@ public class HelperMessageEdit
         return sendOwnFriendEdit(friendNumber, m, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
     }
 
+    /** {@link #saveGroupEdit(long, GroupMessage, String, boolean)} of an edit not opened on a picture. */
+    static SaveOutcome saveGroupEdit(final long groupNumber, @Nullable final GroupMessage edited,
+                                     @Nullable final String newText)
+    {
+        return saveGroupEdit(groupNumber, edited, newText, false);
+    }
+
     /**
      * As {@link #saveDirectEdit}, in a group: a text that never left changes between two passes of the group's queue
      * (HelperGroup.run_with_pending_flush), asked again for a moment while a pass runs; one that went, by the packet.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a caption that waits, each row of it, within one message of
+     * the group; {@code caption}, the edit was opened on its picture (ChatReplyPreviewController.isCaptionEditActive),
+     * else its row is read as the database dates it (GroupCaptionRows).
      */
     static SaveOutcome saveGroupEdit(final long groupNumber, @Nullable final GroupMessage edited,
-                                     @Nullable final String newText)
+                                     @Nullable final String newText, final boolean caption)
     {
         if ((edited == null) || (newText == null))
         {
@@ -927,6 +950,13 @@ public class HelperMessageEdit
         {
             case IN_PLACE:
             {
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a caption goes with its file in messages of its
+                // own and is never a whole (7.1): each row of it within one message of the group. Its rows are read
+                // only for words past one message.
+                if (isGroupCaptionInPlaceEditTooLong(newText) && (caption || GroupCaptionRows.isCaptionRow(now)))
+                {
+                    return SaveOutcome.TOO_LONG;
+                }
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): its words held to the 4096 units of a new message,
                 // the markup it keeps not counted; it goes whole or as its parts, as a new one does (GroupWholeSend).
                 if (isGroupInPlaceEditTooLong(newText))
@@ -1043,8 +1073,11 @@ public class HelperMessageEdit
                                       @Nullable final String newText, final SaveDone done)
     {
         final long row = (edited == null) ? -1L : edited.id;
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): whether it was opened on the caption of a picture, taken
+        // here, on the main thread, where the edit is.
+        final boolean caption = ChatReplyPreviewController.isCaptionEditActive();
         return saveLater(screen, "g" + row, newText,
-                         () -> saveGroupEdit(groupNumberOf(edited), edited, newText), () -> {
+                         () -> saveGroupEdit(groupNumberOf(edited), edited, newText, caption), () -> {
                     final GroupMessage open = ChatReplyPreviewController.peekEditGroup();
                     return (open != null) && (open.id == row);
                 }, done);
@@ -1117,7 +1150,8 @@ public class HelperMessageEdit
     /** Why a text has no way of an edit now, in the words Android said for it before (3.2). */
     static int noWayReason(final EditFacts f)
     {
-        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.forwarded)
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 1): a row of a whole that went is never edited, whatever comes.
+        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.forwarded || f.whole)
         {
             return R.string.chat_edit_failed;
         }
@@ -1179,6 +1213,16 @@ public class HelperMessageEdit
     static boolean isGroupInPlaceEditTooLong(@Nullable final String newText)
     {
         return (newText != null) && (groupEditBody(newText).length() > MAX_EDIT_TEXT_CHARS);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): whether {@code newText}, the words of a caption that waits for
+     * its group with the markup it keeps, holds more than one message of the group: its bytes as the native layer
+     * hands them to toxcore (AirUtf8Limit.nativeLength), as the queue cuts it (GroupWholeSend.partsOf), against 1372.
+     */
+    static boolean isGroupCaptionInPlaceEditTooLong(@Nullable final String newText)
+    {
+        return (newText != null) && (AirUtf8Limit.nativeLength(newText) > AirGroupModel.COMPOSE_LIMIT_BYTES);
     }
 
     /**

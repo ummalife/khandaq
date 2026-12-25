@@ -62,31 +62,20 @@ final class DirectCaptionHold
      */
     static List<Message> captionRowsAfter(final List<Message> ours, final int at)
     {
-        final List<Message> rows = new ArrayList<>();
         final Message file = ((ours != null) && (at >= 0) && (at < ours.size())) ? ours.get(at) : null;
         if ((file == null) || (file.direction != 1) || (file.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value))
         {
-            return rows;
+            return new ArrayList<>();
         }
-        Message before = file;
-        for (int next = at + 1; next < ours.size(); next++)
-        {
-            final Message row = ours.get(next);
+        return ChatCaptionHelper.caption_rows_after(ours, at, (before, row) -> {
             final boolean waits = (row != null) && (row.direction == 1) && (row.TRIFA_MESSAGE_TYPE
                                                                              == TRIFA_MSG_TYPE_TEXT.value)
                                   && (row.message_id == -1) && !row.read
                                   && !ForwardLine.isChosenTextId(row.msg_idv3_hash);
-            final boolean follows = waits && ((before == file) ? ChatCaptionHelper.is_caption_pair(file, row)
-                                                               : (row.sent_timestamp - before.sent_timestamp
-                                                                  == MessageSplitter.PART_GAP_MS));
-            if (!follows)
-            {
-                break;
-            }
-            rows.add(row);
-            before = row;
-        }
-        return rows;
+            return waits && ((before == file) ? ChatCaptionHelper.is_caption_pair(file, row)
+                                              : (row.sent_timestamp - before.sent_timestamp
+                                                 == MessageSplitter.PART_GAP_MS));
+        });
     }
 
     // ---------------------------------- database ----------------------------------

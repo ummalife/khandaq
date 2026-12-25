@@ -584,10 +584,12 @@ final class AirBand
     /**
      * A message: the person's tile and name, or the group's with the member before the text, as the Air
      * list shows them. {@code title} and {@code text} are those of the system notification;
-     * {@code groupPeerKey} is the member who wrote in a group, or null.
+     * {@code groupPeerKey} is the member who wrote in a group, or null; {@code event} is what came, as the
+     * notification has it (null when unknown).
      */
     static Content forMessage(final Context context, @Nullable final String key, @Nullable final String title,
-                              @Nullable final String text, @Nullable final String groupPeerKey)
+                              @Nullable final String text, @Nullable final String groupPeerKey,
+                              @Nullable final PushPreviewSeen.Event event)
     {
         final String safeKey = key == null ? "" : key;
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 63 and 64): the band of a place of a group is the

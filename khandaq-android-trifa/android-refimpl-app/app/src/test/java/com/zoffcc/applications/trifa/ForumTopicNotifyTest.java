@@ -188,7 +188,7 @@ public class ForumTopicNotifyTest
         ForumTopicPlaces.groupHasTopics(GROUP);
         final String lessons = GROUP + "#" + LESSONS;
 
-        final AirBand.Content topic = AirBand.forMessage(context, lessons, HALAQA, "hello", null);
+        final AirBand.Content topic = AirBand.forMessage(context, lessons, HALAQA, "hello", null, null);
         assertEquals(NameRules.isolate(HALAQA) + " \u203A " + NameRules.isolate("Lessons"), topic.title);
         assertEquals(AirBand.Content.Opens.GROUP, topic.opens);
         assertEquals(lessons, topic.chatKey);
@@ -196,16 +196,16 @@ public class ForumTopicNotifyTest
         assertEquals(AirModel.Tone.index(GROUP), topic.tone);
         assertEquals("hello", topic.body);
 
-        final AirBand.Content general = AirBand.forMessage(context, GROUP, HALAQA, "hello", null);
+        final AirBand.Content general = AirBand.forMessage(context, GROUP, HALAQA, "hello", null, null);
         assertEquals(NameRules.isolate(HALAQA) + " \u203A " + NameRules.isolate("General"), general.title);
         assertEquals(GROUP, general.chatKey);
 
-        final AirBand.Content before = AirBand.forMessage(context, OTHER, "Circle", "hello", null);
+        final AirBand.Content before = AirBand.forMessage(context, OTHER, "Circle", "hello", null, null);
         assertEquals("Circle", before.title);
         assertEquals(OTHER, before.chatKey);
 
         MainActivity.PREF__notification_level = NotifyLevel.NO_SENDER;
-        final AirBand.Content nameless = AirBand.forMessage(context, lessons, HALAQA, "hello", null);
+        final AirBand.Content nameless = AirBand.forMessage(context, lessons, HALAQA, "hello", null, null);
         assertEquals(context.getString(org.khandaq.messenger.R.string.notification_app_title), nameless.title);
         assertEquals(AirBand.Content.Opens.GROUP, nameless.opens);
         assertEquals(lessons, nameless.chatKey);

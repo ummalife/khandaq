@@ -41,6 +41,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
 
 import com.zoffcc.applications.sorm.FriendList;
@@ -865,6 +866,17 @@ public class HelperMsgNotification
     }
 
     /**
+     * KHANDAQ (SEC-05, A1; DESIGN-spaces.md 9.2): what the notification of a message and the band say at No text, by
+     * what came as {@code event} tells it (null when unknown): the words a push preview of it has for a reaction and
+     * for a file (PushPreviewText.selectAt), else the caller's own "New message", {@code newMessage}.
+     */
+    @StringRes
+    static int no_text_words(@Nullable final PushPreviewSeen.Event event, @StringRes final int newMessage)
+    {
+        return ((event != null) && event.reaction) ? R.string.push_preview_new_reaction : newMessage;
+    }
+
+    /**
      * The notification sound, played by the app: with the in-app band, or for a message the app tells without a
      * notification. KHANDAQ (sounds, 29.11): KhandaqSounds.messageArrived decides first (docs/SOUNDS.md), the burst
      * limit included, which replaced the 1.2 s debounce that was here. KHANDAQ (sounds v2, 30.11): it plays the file
@@ -1031,7 +1043,7 @@ public class HelperMsgNotification
         {
             try
             {
-                band_content = AirBand.forMessage(context_s, nf_key, nf_title, nf_text, group_peer_key);
+                band_content = AirBand.forMessage(context_s, nf_key, nf_title, nf_text, group_peer_key, event);
             }
             catch (Exception e)
             {

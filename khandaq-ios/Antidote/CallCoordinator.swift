@@ -44,6 +44,11 @@ private class ActiveCall {
     fileprivate var ourCallKit: OurCallKitCall?
     /// KHANDAQ (redesign v2, C07; W6): the screen of the call hidden behind picture in picture, and back.
     fileprivate var minimiser = AirCallMinimiser(hideScreen: {}, showScreen: {})
+    /// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): the person the call is with, as the screen names them where nothing is
+    /// kept, and where the call keeps who calls to itself (CallCoordinator.showCaller).
+    fileprivate var callerName = ""
+    fileprivate var callerFriend: OCTFriend?
+    fileprivate var kept = CallerKept.nowhere
 
     init(call: OCTCall, navigation: UINavigationController) {
         self.call = call
@@ -121,6 +126,10 @@ class CallCoordinator: NSObject {
         submanagerCalls.delegate = self
 
         NotificationCenter.default.addObserver(self, selector: #selector(CallCoordinator.applicationDidBecomeActive), name: NSNotification.Name.UIApplicationDidBecomeActive, object: nil)
+        // KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): the call screen names who calls again as the app's lock comes or
+        // goes.
+        NotificationCenter.default.addObserver(self, selector: #selector(CallCoordinator.lockCoverDidChange),
+                                               name: .khandaqLockCoverDidChange, object: nil)
     }
 
     deinit {
@@ -241,17 +250,17 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
             return
         }
 
-        var nickname = call.caller?.displayName ?? ""
+        let name = call.caller?.displayName ?? ""
         let callerKey = call.caller?.publicKey
 
-        // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.4): a call of the open second space shows what its level allows; at
-        // Off it does not ring and stays a missed call in its log.
-        if OpenSpace.current != nil {
-            guard let shown = SpaceCalls.callerShown(name: nickname, level: UserDefaultsManager().notificationLevel) else {
-                return
-            }
-            nickname = shown
+        // KHANDAQ (task 18, I10; SEC-05; DESIGN-spaces.md 9.4): what CallKit and the call screen show of who calls
+        // follows the level of the space the call comes to (CallerKept). The main space rings at every level; a call
+        // of the open second space at Off does not ring and stays a missed call in its log.
+        guard let kept = SpaceCalls.kept(level: UserDefaultsManager().notificationLevel,
+                                         secondSpace: OpenSpace.current != nil) else {
+            return
         }
+        let nickname = kept.callKitNames ? name : String(localized: "air_call_incoming")
 
         // CALL: start incoming call
         print("cc:controler:incoming_call:01")
@@ -276,13 +285,14 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
             }
         }
 
-        let controller = CallIncomingController(theme: theme, callerName: nickname)
+        // KHANDAQ (SEC-05): the screen is given the person; it shows them as the call keeps them (showCaller).
+        let controller = CallIncomingController(theme: theme, callerName: name)
         controller.delegate = self
         controller.link = AirLinkState(friend: call.caller)
         // KHANDAQ (redesign v2, C07): their photo or initials in the middle, as the call shows them once answered.
-        controller.person = AirCallPerson(name: nickname, friend: call.caller)
+        controller.person = AirCallPerson(name: name, friend: call.caller)
 
-        startActiveCallWithCall(call, controller: controller)
+        startActiveCallWithCall(call, controller: controller, kept: kept)
 
         print("cc:controler:incoming_call:99")
     }
@@ -455,8 +465,10 @@ extension CallCoordinator {
         return preferredAnswerVideo
     }
 
-    /// `ourCallKit`: our call as CallKit carries it (CALL-04).
-    func startActiveCallWithCall(_ call: OCTCall, controller: CallBaseController, ourCallKit: OurCallKitCall? = nil) {
+    /// `ourCallKit`: our call as CallKit carries it (CALL-04). `kept`: where a call that came in keeps who calls to
+    /// itself (SEC-05); our own call keeps nobody.
+    func startActiveCallWithCall(_ call: OCTCall, controller: CallBaseController, ourCallKit: OurCallKitCall? = nil,
+                                 kept: CallerKept = .nowhere) {
         guard activeCall == nil else {
             assert(false, "This method should be called only if there is no active call")
             return
@@ -476,6 +488,11 @@ extension CallCoordinator {
 
         activeCall = ActiveCall(call: call, navigation: navigation)
         activeCall!.ourCallKit = ourCallKit
+        // KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): the person the screen was given, and where the call keeps them.
+        activeCall!.callerName = controller.callerName
+        activeCall!.callerFriend = call.caller ?? call.chat.friends.firstObject() as? OCTFriend
+        activeCall!.kept = kept
+        showCaller(on: controller, of: activeCall!)
         // KHANDAQ (redesign v2, C07; W6): minimised, the screen goes from over the app and comes back over whatever
         // the app shows then.
         activeCall!.minimiser = AirCallMinimiser(hideScreen: { [weak navigation] in
@@ -747,6 +764,8 @@ extension CallCoordinator {
             // KHANDAQ (calls stage, 26.11): once per screen; the photo is not decoded again each update.
             activeController!.person = AirCallPerson(name: nickname,
                                                      friend: activeCall.call.caller ?? activeCall.call.chat.friends.firstObject() as? OCTFriend)
+            // KHANDAQ (SEC-05): who calls kept to the call once answered, as on the screen that rang.
+            showCaller(on: activeController!, of: activeCall)
 
             activeCall.navigation.setViewControllers([activeController!], animated: false)
         }
@@ -821,6 +840,32 @@ extension CallCoordinator {
         else {
             activeController!.debugVideoInfo = ""
         }
+    }
+}
+
+// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): who calls, as the call screen shows them.
+extension CallCoordinator {
+    /// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): the person on the call screen as the call allows now: their name and
+    /// photo, or "Incoming call" without either where the call keeps who calls to itself (CallerKept), in the main
+    /// space while the app's lock is up. The same person again changes nothing.
+    fileprivate func showCaller(on controller: CallBaseController, of activeCall: ActiveCall) {
+        let named = activeCall.kept.screenNames(lockUp: PinAuthorizationCoordinator.isLockScreenShown)
+        let name = named ? activeCall.callerName : String(localized: "air_call_incoming")
+        guard controller.callerName != name else {
+            return
+        }
+        controller.callerName = name
+        controller.person = named ? AirCallPerson(name: name, friend: activeCall.callerFriend)
+                                  : AirCallPerson(name: "", friend: nil)
+    }
+
+    /// KHANDAQ (SEC-05): the app's lock came up or went: the call screen names who calls as the call allows now.
+    @objc func lockCoverDidChange() {
+        guard let activeCall = activeCall,
+              let controller = activeCall.navigation.topViewController as? CallBaseController else {
+            return
+        }
+        showCaller(on: controller, of: activeCall)
     }
 }
 

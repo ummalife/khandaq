@@ -89,23 +89,31 @@ enum SpaceNotifications {
     }
 }
 
-/// Where a call that came in keeps who calls to itself.
+/// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): where a call that came in keeps who calls to itself (SpaceCalls.kept).
 enum CallerKept: Equatable {
-    /// Named on CallKit and on the call screen.
+    /// Named on CallKit and on the call screen: No text and Normal.
     case nowhere
-    /// "Incoming call" on CallKit, and on the call screen while the app's lock is up.
+    /// "Incoming call" on CallKit, and on the call screen while the app's lock is up; named past the lock: the main
+    /// space at No sender name, and at Off, which never shows more.
     case overLock
-    /// "Incoming call" on CallKit and on the call screen, lock or not.
+    /// "Incoming call" on CallKit and on the call screen, lock or not: the second space at No sender name.
     case everywhere
 
     /// Whether CallKit names who calls.
     var callKitNames: Bool {
-        return self != .everywhere
+        return self == .nowhere
     }
 
     /// Whether the call screen names who calls, `lockUp` whether the app's lock is up over it.
     func screenNames(lockUp: Bool) -> Bool {
-        return self != .everywhere
+        switch self {
+            case .nowhere:
+                return true
+            case .overLock:
+                return !lockUp
+            case .everywhere:
+                return false
+        }
     }
 }
 
@@ -113,7 +121,9 @@ enum CallerKept: Equatable {
  KHANDAQ (task 18, I10; DESIGN-spaces.md 9.4): calls of the second space while it is open. CallKit keeps them out of
  the phone's Recents; what CallKit and the call screen show of a caller follows its level: at Off no ring (a missed call
  in its log), at No text the name, at No sender name "Incoming call" without a name, at Normal the name. The main
- space's calls ring as before.
+ space's calls ring as before. KHANDAQ (SEC-05): at its No sender name, and at Off, which never shows more, CallKit
+ says "Incoming call", and so does the call screen while the app's lock is up; past the lock it names the caller as
+ before.
  */
 enum SpaceCalls {
     /// CallKit set for the space open now.
@@ -121,11 +131,14 @@ enum SpaceCalls {
         AppDelegate.shared.providerDelegate.configure(inRecents: OpenSpace.current == nil)
     }
 
-    /// Where a call that comes now keeps who calls to itself, at `level`, the level of the space it comes to,
-    /// `secondSpace` whether that is the open second space; nil where it does not ring.
+    /// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): where a call that comes now keeps who calls to itself, at `level`, the
+    /// level of the space it comes to, `secondSpace` whether that is the open second space; nil where it does not
+    /// ring: the second space at Off. The main space rings at every level, and its Off shows no more than its No
+    /// sender name.
     static func kept(level: NotifyLevel, secondSpace: Bool) -> CallerKept? {
         guard secondSpace else {
-            return .nowhere
+            let shown = (level == .off ? NotifyLevel.noSender : level).shown(.call)
+            return shown?.title == .khandaq ? .overLock : .nowhere
         }
         guard let shown = level.shown(.call, secondSpace: true) else {
             return nil
@@ -135,10 +148,10 @@ enum SpaceCalls {
 
     /// What a call of the open second space shows of its caller at `level`; nil at Off: it does not ring.
     static func callerShown(name: String, level: NotifyLevel) -> String? {
-        guard let shown = level.shown(.call, secondSpace: true) else {
+        guard let kept = kept(level: level, secondSpace: true) else {
             return nil
         }
-        return shown.title == .khandaq ? String(localized: "air_call_incoming") : name
+        return kept.callKitNames ? name : String(localized: "air_call_incoming")
     }
 
     /// KHANDAQ (CALL-04): what CallKit shows of the person our call goes to: their name, but in the open second space

@@ -197,6 +197,46 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(try kept(row, in: bed).count, 1)
     }
 
+    /// KHANDAQ (GRP-33, section 2): the calls of the moderation sheet reach this runtime: the role of a member by rule
+    /// 1 and whether toxcore lists them, the action of Continue, and the removal of its bans in a step of its own. A
+    /// chat of no group id has none of it.
+    func testTheCallsOfTheSheetReachTheRuntimeOfTheGroup() throws {
+        let (bed, tox, groups) = try start(selfRole: .moderator)
+        let members = try XCTUnwrap(self.members)
+        let api = try self.api()
+        let chatIdHex = try XCTUnwrap(bed.chat.groupChatIdHex)
+        let moderatorKey = String(repeating: "22", count: 32)
+
+        XCTAssertEqual(api.groupModerationRole(ofMember: Self.memberKey, in: bed.chat), OCTToxGroupRole.user.rawValue)
+        XCTAssertEqual(api.groupModerationRole(ofMember: moderatorKey.lowercased(), in: bed.chat),
+                       OCTToxGroupRole.moderator.rawValue)
+        XCTAssertEqual(api.groupModerationRole(ofMember: Self.strangerKey, in: bed.chat), OCTToxGroupRole.user.rawValue,
+                       "one toxcore does not list, with no row kept, is a member")
+        XCTAssertTrue(api.groupModerationLists(member: Self.memberKey.lowercased(), in: bed.chat))
+        XCTAssertFalse(api.groupModerationLists(member: Self.strangerKey, in: bed.chat))
+
+        let ban = try action().ban(author: Self.memberKey)
+        XCTAssertEqual(api.groupModerate(ban, in: bed.chat), .done)
+        XCTAssertTrue(groups.groupModerations.isBanned(key: Self.memberKey, chatId: chatIdHex))
+        XCTAssertEqual(tox.group.count, 1, "the entry did not go to the group")
+        XCTAssertEqual(members.kicked, [], "the removal is a step of its own")
+        api.groupModerationRemoveBanned(ban, in: bed.chat)
+        XCTAssertEqual(members.kicked, [2])
+
+        // A moderator may not moderate a moderator (rule 1).
+        XCTAssertEqual(api.groupModerate(try action().purge(author: moderatorKey), in: bed.chat), .notAllowed)
+        XCTAssertEqual(tox.group.count, 1)
+
+        // A chat of no group id: a member's role, nobody listed, nothing made.
+        let bare = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        bare.isGroup = true
+        bare.groupNumber = -1
+        XCTAssertEqual(api.groupModerationRole(ofMember: Self.memberKey, in: bare), OCTToxGroupRole.user.rawValue)
+        XCTAssertFalse(api.groupModerationLists(member: Self.memberKey, in: bare))
+        XCTAssertEqual(api.groupModerate(try action().ban(author: Self.memberKey), in: bare), .notAllowed)
+        XCTAssertEqual(tox.group.count, 1)
+    }
+
     // MARK: - A peer that joins (rules 24 and 28)
 
     func testABannedPeerThatJoinsGetsItsBanAtOnceAndIsRemoved() throws {

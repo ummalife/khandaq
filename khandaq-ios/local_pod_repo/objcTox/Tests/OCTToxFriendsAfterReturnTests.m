@@ -93,7 +93,7 @@ static uint64_t OCTReturnTestFriendTimeMs(void *userData)
  * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): a phone (an OCTTox) and its friend (a Tox), on
  * 127.0.0.1, with clocks of the test. Back on the screen after a time away, the phone watches what its friend sends
  * (watchFriendsAfterReturn): a message, a read receipt and a lossless packet of the friend, the keepalive among them,
- * count, once each friend, as does toxcore dropping the friend's link.
+ * and toxcore's alive packet of the friend count, once each friend, as does toxcore dropping the friend's link.
  */
 @interface OCTToxFriendsAfterReturnTests : XCTestCase {
     OCTReturnTestWay _friendWay;
@@ -143,14 +143,18 @@ static uint64_t OCTReturnTestFriendTimeMs(void *userData)
 {
     [self meet];
 
-    // Away: the phone does not iterate, and the friend's keepalive waits in its socket.
+    // Away: the phone does not iterate, and the friend's keepalive waits in its socket, with toxcore's alive packet of
+    // the friend, which goes every 8 to 9 s.
     [self friendSendsKeepalive];
-    [self runWithPhoneAwake:NO for:2000 until:nil];
+    const uint32_t alive = [self aliveOfFriend];
+    [self runWithPhoneAwake:NO for:10000 until:nil];
 
     const NSUInteger watch = [self.phone watchFriendsAfterReturn];
     [self.phone iterateOnce];
     XCTAssertEqualObjects([self.phone.keepalive liveOfFriendNumber:0], @YES,
                           @"the keepalive did not wait in the socket for the first tox_iterate after the return");
+    XCTAssertNotEqual([self aliveOfFriend], alive,
+                      @"no alive packet of the friend waited in the socket for the first tox_iterate after the return");
     XCTAssertFalse([self.phone heardFriendAfterReturn:0],
                    @"a packet that waited in the socket through the time away counted");
 
@@ -170,29 +174,66 @@ static uint64_t OCTReturnTestFriendTimeMs(void *userData)
     XCTAssertFalse([self.phone droppedFriendAfterReturn:0]);
 }
 
-/// A message of the friend counts, and so does the read receipt of a message of ours; a new watch, of the next number,
-/// forgets the old.
-- (void)testAMessageOrAReceiptAfterTheReturnCounts
+/// A message of the friend counts, and so do the read receipt of a message of ours and the friend's keepalive; a new
+/// watch, of the next number, forgets the old. Each watch begins right after toxcore's alive packet of the friend came,
+/// and what the friend sends counts within 2 s, long before the next alive packet, 8 s later at the earliest.
+- (void)testAMessageAReceiptOrAKeepaliveAfterTheReturnCounts
 {
     [self meet];
 
+    [self runUntilTheFriendsAlivePacketComes];
     const NSUInteger first = [self.phone watchFriendsAfterReturn];
     [self.phone iterateOnce];
     [self friendSendsMessage];
-    const uint64_t message = [self runWithPhoneAwake:YES for:10000 until:^BOOL {
+    const uint64_t message = [self runWithPhoneAwake:YES for:2000 until:^BOOL {
         return [self.phone heardFriendAfterReturn:0];
     }];
-    XCTAssertLessThan(message, (uint64_t)10000, @"the friend's message after the return did not count");
+    XCTAssertLessThan(message, (uint64_t)2000, @"the friend's message after the return did not count");
 
+    [self runUntilTheFriendsAlivePacketComes];
     XCTAssertEqual([self.phone watchFriendsAfterReturn], first + 1, @"a new watch did not have the next number");
     [self.phone iterateOnce];
     XCTAssertFalse([self.phone heardFriendAfterReturn:0], @"a new watch kept what the one before heard");
-
     const uint32_t messageId = [self phoneSendsMessage];
-    const uint64_t receipt = [self runWithPhoneAwake:YES for:10000 until:^BOOL {
+    const uint64_t receipt = [self runWithPhoneAwake:YES for:2000 until:^BOOL {
         return [self.phone heardFriendAfterReturn:0];
     }];
-    XCTAssertLessThan(receipt, (uint64_t)10000, @"the read receipt of our message %u did not count", messageId);
+    XCTAssertLessThan(receipt, (uint64_t)2000, @"the read receipt of our message %u did not count", messageId);
+
+    [self runUntilTheFriendsAlivePacketComes];
+    [self.phone watchFriendsAfterReturn];
+    [self.phone iterateOnce];
+    [self friendSendsKeepalive];
+    const uint64_t keepalive = [self runWithPhoneAwake:YES for:2000 until:^BOOL {
+        return [self.phone heardFriendAfterReturn:0];
+    }];
+    XCTAssertLessThan(keepalive, (uint64_t)2000, @"the friend's keepalive after the return did not count");
+}
+
+/// A friend who sends nothing of their own, as a client with no keepalive, is heard by toxcore's alive packet, which
+/// the toxcore of every client sends each friend it is linked with every 8 to 9 s.
+- (void)testToxcoresAlivePacketOfAFriendAfterTheReturnCounts
+{
+    [self meet];
+
+    const NSUInteger watch = [self.phone watchFriendsAfterReturn];
+    [self.phone iterateOnce];
+    const uint32_t alive = [self aliveOfFriend];
+    const uint64_t heard = [self runWithPhoneAwake:YES for:12000 until:^BOOL {
+        return [self.phone heardFriendAfterReturn:0];
+    }];
+    XCTAssertLessThan(heard, (uint64_t)12000, @"toxcore's alive packet of the friend after the return did not count");
+    XCTAssertNotEqual([self aliveOfFriend], alive, @"the friend counted as heard with no alive packet of theirs");
+
+    [self expectationForNotification:kOCTToxFriendAfterReturnNotification
+                              object:self.phone
+                             handler:^BOOL (NSNotification *notification) {
+        return [notification.userInfo[kOCTToxAfterReturnFriendNumberKey] isEqual:@0]
+               && [notification.userInfo[kOCTToxAfterReturnDroppedKey] isEqual:@NO]
+               && [notification.userInfo[kOCTToxAfterReturnWatchKey] isEqual:@(watch)];
+    }];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertFalse([self.phone droppedFriendAfterReturn:0]);
 }
 
 /// A friend who went while the phone was away goes quiet: toxcore drops the link after its 32 s, and the drop counts.
@@ -313,6 +354,26 @@ static uint64_t OCTReturnTestFriendTimeMs(void *userData)
 - (BOOL)friendSeesPhone
 {
     return tox_friend_get_connection_status(self.friendTox, 0, NULL) != TOX_CONNECTION_NONE;
+}
+
+/// How many of toxcore's alive packets of the friend came to the phone.
+- (uint32_t)aliveOfFriend
+{
+    Tox_Err_Friend_Query error;
+    const uint32_t alive = tox_khandaq_friend_get_alive_received(self.phone.tox, 0, &error);
+    XCTAssertEqual(error, TOX_ERR_FRIEND_QUERY_OK);
+
+    return alive;
+}
+
+/// The phone awake, both run until toxcore's alive packet of the friend comes to the phone.
+- (void)runUntilTheFriendsAlivePacketComes
+{
+    const uint32_t alive = [self aliveOfFriend];
+    const uint64_t took = [self runWithPhoneAwake:YES for:12000 until:^BOOL {
+        return [self aliveOfFriend] != alive;
+    }];
+    XCTAssertLessThan(took, (uint64_t)12000, @"no alive packet of the friend came within 12 s");
 }
 
 /// The friend sends the keepalive of a Khandaq client, [185][0x01].

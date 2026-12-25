@@ -2,6 +2,11 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -14,6 +19,10 @@ import static org.junit.Assert.assertNull;
 public class AirGroupKeyVerdictTest
 {
     private static final String KEY = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+    /** The key and the person's ID of the desktop's rows: airgroup_test's key, airmodel_test's ID with its check. */
+    private static final String DESKTOP_KEY = "8F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A1C3E5F7B9D1F3A5C7E9B1";
+    private static final String PERSON_ID = "56A1ADE4B65B86BCD51CC73E2CD4E542179F4795"
+                                            + "9FE3E0E21B4B0ACDADE51855D34D34D37CB5";
 
     private static AirGroupKeyVerdict of(final String raw)
     {
@@ -91,5 +100,128 @@ public class AirGroupKeyVerdictTest
                         + "DB16A.AE7226").kind);
         assertEquals(AirGroupKeyVerdict.Kind.NOT_KEY, of("https://khandaq.org/g#1." + group + ".6ABFC4").kind);
         assertEquals(AirGroupKeyVerdict.Kind.NOT_KEY, of("https://example.org/g#1." + group + ".6ABFC3").kind);
+    }
+
+    /** {@code hex} as a Chinese or Japanese keyboard types it: U+FF10 for 0, U+FF21 (U+FF41 in lower case) for A. */
+    private static String fullWidth(final String hex, final boolean lower)
+    {
+        final StringBuilder wide = new StringBuilder(hex.length());
+        for (final char c : hex.toCharArray())
+        {
+            wide.append(c <= '9' ? (char) (0xFF10 + (c - '0')) : (char) ((lower ? 0xFF41 : 0xFF21) + (c - 'A')));
+        }
+        return wide.toString();
+    }
+
+    /** {@code text} in groups of four characters with {@code between} between them. */
+    private static String groups(final String text, final String between)
+    {
+        final StringBuilder grouped = new StringBuilder();
+        for (int i = 0; i < text.length(); i += 4)
+        {
+            grouped.append(i == 0 ? "" : between).append(text, i, Math.min(i + 4, text.length()));
+        }
+        return grouped.toString();
+    }
+
+    /** {@code text} in lines of four groups, a space between the groups and {@code lineBreak} between the lines. */
+    private static String lines(final String text, final String lineBreak)
+    {
+        final StringBuilder lined = new StringBuilder();
+        for (int i = 0; i < text.length(); i += 16)
+        {
+            final String line = text.substring(i, Math.min(i + 16, text.length()));
+            lined.append(i == 0 ? "" : lineBreak).append(groups(line, " "));
+        }
+        return lined.toString();
+    }
+
+    private static String inserted(final String text, final int at, final char character)
+    {
+        return text.substring(0, at) + character + text.substring(at);
+    }
+
+    /** A row read otherwise, said with what it gave; null when it gave what it must. */
+    private static String readOtherwise(final String tag, final String text, final AirGroupKeyVerdict.Kind kind,
+                                        final String key, final int typed)
+    {
+        final AirGroupKeyVerdict verdict = of(text);
+        if (verdict.kind == kind && (key == null ? verdict.key == null : key.equals(verdict.key))
+            && verdict.typed == typed)
+        {
+            return null;
+        }
+        return tag + ": " + verdict.kind + " " + verdict.key + " " + verdict.typed;
+    }
+
+    /**
+     * KHANDAQ (GRP-30): the texts the desktop read otherwise until it read the key field by the branches of
+     * {@link AirGroupKeyVerdict#of} (its 34 rows "desktop: ..." of airgroup_test theKeyFieldReadsATextAsBothPhonesDo,
+     * the same texts here and in iOS's AirGroupModelTests), each with its verdict here: a text with more than hex in
+     * it and no link of a group of today or of a person is not a key, nor is a key with an invisible character in it
+     * or before it, and only the two prefixes of a group's legacy link come off; a person's link is a person's
+     * wherever it stands, and one with a wrong check is not a key; full-width letters and digits are the ordinary ones
+     * and spaces of every kind come off. Every row is read before the test says which gave what they must not.
+     */
+    @Test
+    public void the_texts_the_desktop_read_otherwise_have_the_verdicts_of_the_phones()
+    {
+        final AirGroupKeyVerdict.Kind notKey = AirGroupKeyVerdict.Kind.NOT_KEY;
+        final AirGroupKeyVerdict.Kind person = AirGroupKeyVerdict.Kind.PERSON_ID;
+        final AirGroupKeyVerdict.Kind ok = AirGroupKeyVerdict.Kind.OK;
+        final String key = DESKTOP_KEY;
+        final String wrongCheck = PERSON_ID.substring(0, 75) + "6";
+        final List<String> wrong = new ArrayList<>();
+        final List<String> tags = new ArrayList<>();
+        final Object[][] rows = {
+            {"a key in a sentence", "the key: " + key + ", join us", notKey, null, 0},
+            {"a key in groups in a sentence", "the key: " + groups(key, " ") + ", join us", notKey, null, 0},
+            {"a key and a full stop", key + ".", notKey, null, 0},
+            {"an ID in a sentence", "my ID: " + PERSON_ID, notKey, null, 0},
+            {"an ID in groups in a sentence", "my ID: " + groups(PERSON_ID, " "), notKey, null, 0},
+            {"a zero-width non-joiner in a key", inserted(key, 32, '\u200C'), notKey, null, 0},
+            {"a zero-width joiner in a key", inserted(key, 32, '\u200D'), notKey, null, 0},
+            {"a word joiner in a key", inserted(key, 32, '\u2060'), notKey, null, 0},
+            {"a byte order mark in a key", inserted(key, 32, '\uFEFF'), notKey, null, 0},
+            {"a soft hyphen in a key", inserted(key, 32, '\u00AD'), notKey, null, 0},
+            {"a byte order mark before a key", inserted(key, 0, '\uFEFF'), notKey, null, 0},
+            {"tox: and a key", "tox:" + key, notKey, null, 0},
+            {"TOX:// and a key", "TOX://" + key, notKey, null, 0},
+            {"khandaq: and a key", "khandaq:" + key, notKey, null, 0},
+            {"KHANDAQ:// and a key", "KHANDAQ://" + key, notKey, null, 0},
+            {"tox-id: and a key", "tox-id:" + key, notKey, null, 0},
+            {"toxid: and a key", "toxid:" + key, notKey, null, 0},
+            {"tox-id: and an ID", "tox-id:" + PERSON_ID, notKey, null, 0},
+            {"toxid: and an ID", "toxid:" + PERSON_ID, notKey, null, 0},
+            {"khandaq: and an ID", "khandaq:" + PERSON_ID, notKey, null, 0},
+            {"tox: and an ID in a sentence", "my id tox:" + PERSON_ID + " thanks", person, null, 0},
+            {"TOX:// and an ID", "TOX://" + PERSON_ID, person, null, 0},
+            {"tox: and an ID of a wrong check", "tox:" + wrongCheck, notKey, null, 0},
+            {"full width in lower case", fullWidth(key, true), ok, key, 0},
+            {"full width in groups of ideographic spaces", groups(fullWidth(key, false), "\u3000"), ok, key, 0},
+            {"the start of a key in full width", fullWidth(key.substring(0, 9), false), AirGroupKeyVerdict.Kind.PARTIAL,
+             null, 9},
+            {"groups of no-break spaces", groups(key, "\u00A0"), ok, key, 0},
+            {"groups of narrow no-break spaces", groups(key, "\u202F"), ok, key, 0},
+            {"groups of tabs", groups(key, "\t"), ok, key, 0},
+            {"lines of CR LF", lines(key, "\r\n"), ok, key, 0},
+            {"groups of line separators", groups(key, "\u2028"), ok, key, 0},
+            {"groups of paragraph separators", groups(key, "\u2029"), ok, key, 0},
+            {"xyz", "xyz", notKey, null, 0},
+            {"x after the start of a key", groups(key.substring(0, 8), " ") + "x", notKey, null, 0},
+        };
+        for (final Object[] row : rows)
+        {
+            tags.add((String) row[0]);
+            final String said = readOtherwise((String) row[0], (String) row[1], (AirGroupKeyVerdict.Kind) row[2],
+                                              (String) row[3], (Integer) row[4]);
+            if (said != null)
+            {
+                wrong.add(said);
+            }
+        }
+        assertEquals(34, tags.size());
+        assertEquals(34, new HashSet<>(tags).size());
+        assertEquals(Collections.emptyList(), wrong);
     }
 }

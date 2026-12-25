@@ -1778,6 +1778,98 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupKey.linked(web), group)
     }
 
+    /// KHANDAQ (GRP-30): the texts the desktop read otherwise until it read the key field by the branches of
+    /// `AirGroupKeyVerdict.of` (its 34 rows "desktop: ..." of airgroup_test theKeyFieldReadsATextAsBothPhonesDo, the
+    /// same texts here and in Android's AirGroupKeyVerdictTest), each with its verdict here: a text with more than hex
+    /// in it and no link of a group of today or of a person is not a key, nor is a key with an invisible character in
+    /// it or before it, and only the two prefixes of a group's legacy link come off; a person's link is a person's
+    /// wherever it stands, and one with a wrong check is not a key; full-width letters and digits are the ordinary
+    /// ones and spaces of every kind come off.
+    func testJoinKeyFieldGivesTheTextsTheDesktopReadOtherwiseTheirVerdicts() {
+        // airgroup_test's key, and airmodel_test's ID with its check and with a wrong one.
+        let key = "8F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A1C3E5F7B9D1F3A5C7E9B1"
+        let id = "56A1ADE4B65B86BCD51CC73E2CD4E542179F4795" + "9FE3E0E21B4B0ACDADE51855D34D34D37CB5"
+        let wrongCheck = String(id.prefix(75)) + "6"
+        let stranger: (String) -> Bool = { _ in false }
+        // Hex as a Chinese or Japanese keyboard types it: U+FF10 for 0, U+FF21 (U+FF41 in lower case) for A.
+        func fullWidth(_ hex: String, lower: Bool = false) -> String {
+            var wide = String.UnicodeScalarView()
+            for scalar in hex.unicodeScalars {
+                let digit = scalar.value <= 0x39
+                let first: UInt32 = digit ? 0xFF10 : (lower ? 0xFF41 : 0xFF21)
+                wide.append(Unicode.Scalar(first + scalar.value - (digit ? 0x30 : 0x41))!)
+            }
+            return String(wide)
+        }
+        // `text` in groups of four characters with `between` between them.
+        func groups(_ text: String, _ between: String) -> String {
+            var parts: [String] = []
+            var rest = Substring(text)
+            while !rest.isEmpty {
+                parts.append(String(rest.prefix(4)))
+                rest = rest.dropFirst(4)
+            }
+            return parts.joined(separator: between)
+        }
+        // `text` in lines of four groups, a space between the groups and `lineBreak` between the lines.
+        func lines(_ text: String, _ lineBreak: String) -> String {
+            var parts: [String] = []
+            var rest = Substring(text)
+            while !rest.isEmpty {
+                parts.append(groups(String(rest.prefix(16)), " "))
+                rest = rest.dropFirst(16)
+            }
+            return parts.joined(separator: lineBreak)
+        }
+        func inserted(_ text: String, at offset: Int, _ character: String) -> String {
+            return String(text.prefix(offset)) + character + String(text.dropFirst(offset))
+        }
+        // One statement a row: the type checker reads each alone.
+        var rows: [(tag: String, text: String, verdict: AirGroupKeyVerdict)] = []
+        func row(_ tag: String, _ text: String, _ verdict: AirGroupKeyVerdict) {
+            rows.append((tag, text, verdict))
+        }
+        row("a key in a sentence", "the key: " + key + ", join us", .notKey)
+        row("a key in groups in a sentence", "the key: " + groups(key, " ") + ", join us", .notKey)
+        row("a key and a full stop", key + ".", .notKey)
+        row("an ID in a sentence", "my ID: " + id, .notKey)
+        row("an ID in groups in a sentence", "my ID: " + groups(id, " "), .notKey)
+        row("a zero-width non-joiner in a key", inserted(key, at: 32, "\u{200C}"), .notKey)
+        row("a zero-width joiner in a key", inserted(key, at: 32, "\u{200D}"), .notKey)
+        row("a word joiner in a key", inserted(key, at: 32, "\u{2060}"), .notKey)
+        row("a byte order mark in a key", inserted(key, at: 32, "\u{FEFF}"), .notKey)
+        row("a soft hyphen in a key", inserted(key, at: 32, "\u{00AD}"), .notKey)
+        row("a byte order mark before a key", inserted(key, at: 0, "\u{FEFF}"), .notKey)
+        row("tox: and a key", "tox:" + key, .notKey)
+        row("TOX:// and a key", "TOX://" + key, .notKey)
+        row("khandaq: and a key", "khandaq:" + key, .notKey)
+        row("KHANDAQ:// and a key", "KHANDAQ://" + key, .notKey)
+        row("tox-id: and a key", "tox-id:" + key, .notKey)
+        row("toxid: and a key", "toxid:" + key, .notKey)
+        row("tox-id: and an ID", "tox-id:" + id, .notKey)
+        row("toxid: and an ID", "toxid:" + id, .notKey)
+        row("khandaq: and an ID", "khandaq:" + id, .notKey)
+        row("tox: and an ID in a sentence", "my id tox:" + id + " thanks", .personId)
+        row("TOX:// and an ID", "TOX://" + id, .personId)
+        row("tox: and an ID of a wrong check", "tox:" + wrongCheck, .notKey)
+        row("full width in lower case", fullWidth(key, lower: true), .ok(key))
+        row("full width in groups of ideographic spaces", groups(fullWidth(key), "\u{3000}"), .ok(key))
+        row("the start of a key in full width", fullWidth(String(key.prefix(9))), .partial(9))
+        row("groups of no-break spaces", groups(key, "\u{00A0}"), .ok(key))
+        row("groups of narrow no-break spaces", groups(key, "\u{202F}"), .ok(key))
+        row("groups of tabs", groups(key, "\t"), .ok(key))
+        row("lines of CR LF", lines(key, "\r\n"), .ok(key))
+        row("groups of line separators", groups(key, "\u{2028}"), .ok(key))
+        row("groups of paragraph separators", groups(key, "\u{2029}"), .ok(key))
+        row("xyz", "xyz", .notKey)
+        row("x after the start of a key", groups(String(key.prefix(8)), " ") + "x", .notKey)
+        XCTAssertEqual(rows.count, 34)
+        XCTAssertEqual(Set(rows.map { $0.tag }).count, 34)
+        for (tag, text, verdict) in rows {
+            XCTAssertEqual(AirGroupKeyVerdict.of(text, isMember: stranger), verdict, tag)
+        }
+    }
+
     func testJoinRefusalsAreWords() {
         let badKey = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.badChatId.rawValue)
         let longPassword = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.password.rawValue)

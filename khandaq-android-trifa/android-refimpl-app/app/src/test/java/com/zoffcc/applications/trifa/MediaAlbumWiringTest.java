@@ -88,7 +88,7 @@ public class MediaAlbumWiringTest
         // In a group: each item is a group file under its tagged id, the caption a text after the last.
         assertTrue(java("GroupMessageListActivity.java").contains(
                 "finalStringalbum_item_id=MediaAlbumSend.writingItemId();if(album_item_id!=null){"
-                + "m.msg_id_hash=album_item_id.toUpperCase(java.util.Locale.ROOT);}"));
+                + "m.msg_id_hash=ForumTopicRules.fileIdIn(album_item_id,topic).toUpperCase(java.util.Locale.ROOT);}"));
         assertTrue(java("OutgoingAttachmentQueue.java").contains(
                 "MediaAlbumSend.writing(MediaAlbumSend.item(album,index),()->GroupMessageListActivity"
                 + ".add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply));"));

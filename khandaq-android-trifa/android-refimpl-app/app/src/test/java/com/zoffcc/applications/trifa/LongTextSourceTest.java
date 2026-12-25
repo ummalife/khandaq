@@ -73,7 +73,8 @@ public class LongTextSourceTest
     public void a_group_caption_goes_in_parts_not_cut() throws Exception
     {
         final String caption = method(read("MediaSendPreviewHelper.java"), "static void sendGroupCaption(");
-        assertTrue(caption.contains("AirGroupModel.textParts(trimmed, trimmed)"));
+        // KHANDAQ (GRP-16): in the room a part has after the block of the topic it goes into.
+        assertTrue(caption.contains("AirGroupModel.textParts(trimmed, trimmed, topic)"));
         assertFalse(caption.contains("Math.min(MainActivity.tox_max_message_length()"));
         assertFalse(caption.contains("trimmed.substring(0,"));
     }

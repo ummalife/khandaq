@@ -456,31 +456,36 @@ public class GroupWholeSendTest
                 + "text));"));
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
                 "finalStringpin=HelperLocationMessage.encode(latitude,longitude);"));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the pin goes into the place on screen, with the
+        // block of its topic; a caption whose files were all refused into the topic the files would have gone into; a
+        // caption with its file into the topic its file stands in; a forwarded text into General (decision 6).
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
-                "newThread(()->MediaSendPreviewHelper.sendGroupCaption(app,gid,pin),\"grp-location-send\");"));
+                "finalStringtopic=forum_place.sendsInto(null);"));
+        assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
+                "newThread(()->MediaSendPreviewHelper.sendGroupCaption(app,gid,pin,0L,topic),\"grp-location-send\");"));
         final String preview = read(JAVA + "MediaSendPreviewHelper.java");
-        assertTrue(bare(preview).contains("elseif(captionText!=null){sendGroupCaption(context,groupId,captionText);"
-                                          + "return;}"));
+        assertTrue(bare(preview).contains("elseif(captionText!=null){sendGroupCaption(context,groupId,captionText,0L,"
+                                          + "activityPeer?HelperFileReply.topicForGroupSend(groupId):null);return;}"));
         assertTrue(bare(body(read(JAVA + "OutgoingAttachmentQueue.java"), "private static void stageGroupBatch("))
-                           .contains("MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,caption);"));
+                           .contains("MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,caption,0L,"
+                                     + "(reply==null)?null:reply.topic);"));
         assertTrue(bare(body(read(JAVA + "OutgoingAttachmentQueue.java"), "void send()")).contains(
                 "MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,text,"
-                + "fileSentTimestamp(groupId,msgIdHash));"));
+                + "fileSentTimestamp(groupId,msgIdHash),ForumTopicRules.fileTopic(msgIdHash,true));"));
 
         assertTrue(bare(body(preview, "static void sendGroupCaption(final Context context, final String groupId, "
                                       + "final String caption)"))
-                           .contains("sendGroupCaption(context,groupId,caption,0L);"));
+                           .contains("sendGroupCaption(context,groupId,caption,0L,null);"));
         final String caption = bare(body(preview, "static void sendGroupCaption(final Context context, final String "
                                                   + "groupId, final String caption,\n"));
         assertInOrder(caption, "if(GroupWholeSend.onMainThread()){GroupWholeSend.offMain().execute(",
-                      "if(fileSentTimestamp<=0L){sendGroupText(groupId,trimmed);return;}",
-                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed);",
+                      "if(fileSentTimestamp<=0L){sendGroupText(groupId,trimmed,topic);return;}",
+                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed,topic);",
                       "GroupWholeSend.inLane(groupId,()->sendCaptionParts(groupId,group_num,trimmed,parts,");
         final String text = bare(body(preview, "private static void sendGroupText("));
-        assertInOrder(text, "MessageSplitter.groupMessages(text,GroupWholeSend.headOf(text),"
-                            + "AirGroupModel.COMPOSE_LIMIT_BYTES);",
+        assertInOrder(text, "finalList<MessageSplitter.GroupCut>messages=AirGroupModel.textMessages(text,topic);",
                       "GroupWholeSend.sendText(groupId,group_num,text,messages,GroupWholeSend.dated(groupId,"
-                      + "messages.size()),");
+                      + "messages.size()),", "message_id_tox),topic);");
         assertFalse(text.contains("send_group_text_message_resilient("));
         assertFalse(text.contains("AirGroupModel.textParts("));
     }

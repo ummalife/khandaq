@@ -77,6 +77,9 @@ typedef struct {
     bool (*peer)(void *ctx, uint32_t peer_id, uint8_t key[KEY_SIZE], int *role);
     /* The peer that toxcore lists now with this key, and its role. */
     bool (*find)(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id, int *role);
+    /* Rule 54: the moderators of toxcore's own list, which its save keeps, as keys (community_toxcore.h): at most
+     * cap of them, and in *left_out how many of its entries it gives no key for. */
+    size_t (*saved_moderators)(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap, size_t *left_out);
     /* Lossless, to one peer (rule 22). */
     bool (*send_private)(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len);
     /* Lossless, to the whole group (rule 22). */

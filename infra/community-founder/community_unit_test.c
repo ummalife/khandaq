@@ -1,7 +1,9 @@
 /*
  * Unit test of the pure helpers in community_common.h: everything the founder decides without a
  * Tox instance -- pairing codes, key prefixes, command parsing, the /peers listing, limits, topics,
- * msgV3 framing and reply chunking. build.sh runs it after every build.
+ * msgV3 framing and reply chunking. Then what the founder reads of toxcore past tox.h
+ * (community_toxcore.h), on Tox instances of its own with no network. build.sh runs it after every
+ * build.
  *
  * Exit status 0 only when every check passed.
  */
@@ -15,6 +17,8 @@
 #include <string.h>
 
 #include "community_common.h"
+#include "community_toxcore.h"
+#include "toxcore/crypto_core.h"
 
 static unsigned g_pass, g_fail;
 
@@ -329,6 +333,102 @@ static void test_commands(void)
     check(strcmp(reply_body("[KQ|v1 no end"), "[KQ|v1 no end") == 0, "a broken wrapper is left alone");
 }
 
+/* community_toxcore.h: toxcore makes a member's key from their signature key, and the founder the same way. */
+static void test_toxcore_keys(void)
+{
+    bool same = true;
+    for (int i = 0; i < 16; i++) {
+        uint8_t pk[EXT_PUBLIC_KEY_SIZE];
+        uint8_t sk[EXT_SECRET_KEY_SIZE];
+        uint8_t key[KEY_SIZE];
+        same = same && create_extended_keypair(pk, sk) && key_of_signature_key(get_sig_pk(pk), key) &&
+               memcmp(key, get_enc_key(pk), KEY_SIZE) == 0;
+        sodium_memzero(sk, sizeof sk);
+    }
+    check(same, "toxcore: the key of each of 16 pairs of create_extended_keypair is made from its signature key");
+    uint8_t zero[KEY_SIZE];
+    memset(zero, 0, sizeof zero);
+    uint8_t key[KEY_SIZE];
+    check(!key_of_signature_key(zero, key), "toxcore: a signature key of 32 zero bytes gives no key");
+}
+
+/* A Tox instance with no network: no UDP, no LAN discovery, no TCP port; from a save when one is given. */
+static Tox *offline_tox(const uint8_t *save, size_t save_len)
+{
+    struct Tox_Options *opts = tox_options_new(NULL);
+    if (!opts) {
+        return NULL;
+    }
+    tox_options_set_udp_enabled(opts, false);
+    tox_options_set_local_discovery_enabled(opts, false);
+    tox_options_set_ipv6_enabled(opts, false);
+    tox_options_set_tcp_port(opts, 0);
+    if (save) {
+        tox_options_set_savedata_type(opts, TOX_SAVEDATA_TYPE_TOX_SAVE);
+        tox_options_set_savedata_data(opts, save, save_len);
+    }
+    Tox *tox = tox_new(opts, NULL);
+    tox_options_free(opts);
+    return tox;
+}
+
+/* community_toxcore.h on toxcore's own list of the moderators of a group: three moderators and an entry of 32
+ * zero bytes put in it, then the save loaded on a new instance. */
+static void test_toxcore_moderators(void)
+{
+    Tox *tox = offline_tox(NULL, 0);
+    check(tox != NULL, "toxcore: a Tox instance with no network");
+    if (!tox) {
+        return;
+    }
+    Tox_Err_Group_New gerr;
+    const uint32_t group = tox_group_new(tox, TOX_GROUP_PRIVACY_STATE_PUBLIC, (const uint8_t *)"test", 4,
+                                         (const uint8_t *)"founder", 7, &gerr);
+    GC_Chat *chat = gerr == TOX_ERR_GROUP_NEW_OK ? gc_get_group(tox->m->group_handler, (int)group) : NULL;
+    check(chat != NULL, "toxcore: a group of its own");
+    if (!chat) {
+        tox_kill(tox);
+        return;
+    }
+    uint8_t pk[3][EXT_PUBLIC_KEY_SIZE];
+    uint8_t sk[EXT_SECRET_KEY_SIZE];
+    bool added = true;
+    for (int i = 0; i < 3; i++) {
+        added = added && create_extended_keypair(pk[i], sk) &&
+                mod_list_add_entry(&chat->moderation, get_sig_pk(pk[i]));
+        if (i == 1) {
+            uint8_t zero[KEY_SIZE];
+            memset(zero, 0, sizeof zero);
+            added = added && mod_list_add_entry(&chat->moderation, zero);
+        }
+    }
+    sodium_memzero(sk, sizeof sk);
+    const size_t save_len = tox_get_savedata_size(tox);
+    uint8_t *save = malloc(save_len);
+    if (save) {
+        tox_get_savedata(tox, save);
+    }
+    tox_kill(tox);
+    Tox *back = save ? offline_tox(save, save_len) : NULL;
+    free(save);
+    check(added && back != NULL && tox_group_get_number_groups(back) == 1, "toxcore: the save of the group loaded");
+    if (!back) {
+        return;
+    }
+    uint8_t keys[4][KEY_SIZE];
+    size_t left_out = 99;
+    size_t n = toxcore_moderators(back, group, keys, 4, &left_out);
+    check(n == 3 && left_out == 1 && memcmp(keys[0], get_enc_key(pk[0]), KEY_SIZE) == 0 &&
+              memcmp(keys[1], get_enc_key(pk[1]), KEY_SIZE) == 0 && memcmp(keys[2], get_enc_key(pk[2]), KEY_SIZE) == 0,
+          "toxcore: the moderators of the save are their keys in their order, the entry that gives none left out");
+    n = toxcore_moderators(back, group, keys, 2, &left_out);
+    check(n == 2 && left_out == 2 && memcmp(keys[1], get_enc_key(pk[1]), KEY_SIZE) == 0,
+          "toxcore: past cap, the entries are left out");
+    n = toxcore_moderators(back, group + 1, keys, 4, &left_out);
+    check(n == 0 && left_out == 0, "toxcore: a group that toxcore does not hold gives none");
+    tox_kill(back);
+}
+
 int main(void)
 {
     test_hex();
@@ -340,6 +440,8 @@ int main(void)
     test_chunks();
     test_peers();
     test_commands();
+    test_toxcore_keys();
+    test_toxcore_moderators();
     printf("community-unit-test: %u passed, %u failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

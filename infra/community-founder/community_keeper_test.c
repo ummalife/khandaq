@@ -27,6 +27,7 @@
 #define WORLD_KICKS   16
 #define WORLD_RANDOMS 128
 #define WORLD_LINES   128
+#define WORLD_SAVED   8
 
 /* ---------------------------------------------------------------------------------------------- */
 /* the world                                                                                       */
@@ -90,11 +91,16 @@ typedef struct {
     unsigned writes;
     bool write_fails;
     int mods_read_result;
-    char *mods_file; /* moderators.txt, as file */
+    char *mods_file; /* moderators.txt, as file; until it is written, there with no key unless mods_missing */
     size_t mods_file_len;
+    bool mods_missing; /* moderators.txt is not there, as before a first start */
     unsigned mods_writes;
     unsigned mods_tries; /* writes of moderators.txt, whether they went or not */
     bool mods_write_fails;
+    uint8_t saved[WORLD_SAVED][KEY_SIZE]; /* toxcore's own list of moderators in its save, as keys */
+    size_t saved_count;
+    size_t saved_left_out; /* the entries of it that give no key */
+    unsigned saved_asks;
     char lines[WORLD_LINES][KEEPER_LOG_LINE];
     size_t line_count;
 } World;
@@ -148,6 +154,16 @@ static bool world_find(void *ctx, const uint8_t key[KEY_SIZE], uint32_t *peer_id
         }
     }
     return false;
+}
+
+static size_t world_saved_moderators(void *ctx, uint8_t (*keys)[KEY_SIZE], size_t cap, size_t *left_out)
+{
+    (void)ctx;
+    w.saved_asks++;
+    const size_t n = w.saved_count < cap ? w.saved_count : cap;
+    memcpy(keys, w.saved, n * sizeof w.saved[0]);
+    *left_out = w.saved_left_out + (w.saved_count - n);
+    return n;
 }
 
 static bool world_send_private(void *ctx, uint32_t peer_id, const uint8_t *data, size_t len)
@@ -277,6 +293,9 @@ static int world_read(void *ctx, const char *file, uint8_t **data, size_t *len)
         return world_read_text(w.read_result, w.file, w.file_len, data, len);
     }
     if (strcmp(file, KEEPER_MODERATORS_FILE) == 0) {
+        if (!w.mods_file && !w.mods_missing) {
+            return world_read_text(w.mods_read_result, "", 0, data, len);
+        }
         return world_read_text(w.mods_read_result, w.mods_file, w.mods_file_len, data, len);
     }
     return KEEPER_READ_MISSING;
@@ -327,6 +346,7 @@ static const Keeper_Ops world_ops = {
     .self_key = world_self_key,
     .peer = world_peer,
     .find = world_find,
+    .saved_moderators = world_saved_moderators,
     .send_private = world_send_private,
     .send_group = world_send_group,
     .connected = world_connected,
@@ -364,6 +384,14 @@ static World_Peer *add_peer(uint8_t seed, int role)
     p->role = role;
     p->here = true;
     return p;
+}
+
+/* toxcore's own list of moderators in its save: the keys of these seeds, in this order. */
+static void saved_of(const uint8_t *seeds, size_t n)
+{
+    for (size_t i = 0; i < n && w.saved_count < WORLD_SAVED; i++) {
+        memset(w.saved[w.saved_count++], seeds[i], KEY_SIZE);
+    }
 }
 
 static void randoms(size_t n, const uint32_t *values)
@@ -1204,6 +1232,84 @@ static void case_a_write_of_moderators_txt_that_fails_goes_again_once_a_minute_a
           "no line of the write that went again");
     at_ms(62 * 60000);
     check(w.mods_tries == 62 && lines_with("moderators.txt written again") == 1, "written again with nothing new");
+}
+
+/* Rule 54: a start without moderators.txt writes it at once from toxcore's own list of moderators in its save, in
+ * its order, with one line: the founder's own key, the key of an admin on the list, an entry that gives no key and
+ * a key again are left out. The moderators of the save are moderators for the entries before they next join. */
+static void case_a_start_without_moderators_txt_writes_it_from_the_moderators_of_the_save(void)
+{
+    w.mods_missing = true;
+    link_admin(0x14, 0xA1, "admin-a");
+    saved_of((const uint8_t[]){0x12, 0xF0, 0x13, 0x14, 0x12}, 5);
+    w.saved_left_out = 1;
+    start();
+    check(w.saved_asks == 1, "the moderators of the save were asked %u times at a start without moderators.txt",
+          w.saved_asks);
+    check(w.mods_writes == 1 && mods_are((const uint8_t[]){0x12, 0x13}, 2),
+          "moderators.txt is not the moderators of the save in their order, the founder's own key, the key of an "
+          "admin and a key again left out");
+    check(logged("moderators.txt: seeded 2 from the save, 4 skipped") && lines_with(" seeded ") == 1,
+          "not one line of the 2 keys seeded and the 4 entries skipped");
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry bans[] = {entry_of(MOD_BAN, 0x12, NOW), entry_of(MOD_BAN, 0x13, NOW),
+                              entry_of(MOD_BAN, 0x15, NOW)};
+    send_entries(m1, MOD_FLAG_CHANGE, bans, 3);
+    check(keeper_held(&keeper) == 1 && mod_store_banned(&keeper.store, key_of(0x15)),
+          "a moderator's ban of a moderator of the save not online was taken, or that of a member was not");
+    start(); /* a restart: moderators.txt is there now */
+    check(w.saved_asks == 1 && lines_with(" seeded ") == 1,
+          "the moderators of the save were asked again at a start with moderators.txt there");
+}
+
+/* Rule 54: a moderators.txt that is there is never filled from the save, one with no key either. */
+static void case_a_moderators_txt_that_is_there_is_never_filled_from_the_save(void)
+{
+    saved_of((const uint8_t[]){0x12}, 1);
+    start();
+    check(w.saved_asks == 0 && w.mods_tries == 0, "a moderators.txt with no key was filled from the save");
+    char text[KEY_HEX_LEN + 2];
+    snprintf(text, sizeof text, "%s\n", whole_key(0x13, false));
+    mods_text(text);
+    start();
+    check(w.saved_asks == 0 && w.mods_tries == 0 && !logged(" seeded "),
+          "a moderators.txt with a key was filled from the save");
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry bans[] = {entry_of(MOD_BAN, 0x12, NOW), entry_of(MOD_BAN, 0x13, NOW)};
+    send_entries(m1, MOD_FLAG_CHANGE, bans, 2);
+    check(keeper_held(&keeper) == 1 && mod_store_banned(&keeper.store, key_of(0x12)),
+          "the ban of a key of the save alone was not taken, or that of the key of moderators.txt was");
+}
+
+/* Rule 54: nor is a moderators.txt that cannot be read. */
+static void case_a_moderators_txt_that_cannot_be_read_is_never_filled_from_the_save(void)
+{
+    w.mods_read_result = KEEPER_READ_ERROR;
+    saved_of((const uint8_t[]){0x12}, 1);
+    start();
+    check(w.saved_asks == 0 && w.mods_tries == 0 && !logged(" seeded "),
+          "a moderators.txt that cannot be read was filled from the save");
+}
+
+/* Rule 54: the keys of a seed that cannot be written are kept in memory, and the write goes again a minute after. */
+static void case_a_seed_of_moderators_txt_that_cannot_be_written_is_kept_and_goes_again(void)
+{
+    w.mods_missing = true;
+    w.mods_write_fails = true;
+    saved_of((const uint8_t[]){0x12}, 1);
+    start();
+    check(w.mods_tries == 1 && lines_with("cannot write moderators.txt") == 1 &&
+              logged("moderators.txt: seeded 1 from the save, 0 skipped"),
+          "%u writes of the seed that failed, and %zu lines of them, not 1 and 1 after the line of the seed",
+          w.mods_tries, lines_with("cannot write moderators.txt"));
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x12, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    check(keeper_held(&keeper) == 0, "a moderator of the seed that was not written was not kept as one in memory");
+    w.mods_write_fails = false;
+    at_ms(60000);
+    check(w.mods_writes == 1 && mods_are((const uint8_t[]){0x12, 0x11}, 2),
+          "moderators.txt was not written a minute after the seed that could not be");
 }
 
 /* --- the state at a join (rule 24) --- */
@@ -2668,6 +2774,14 @@ static const Case CASES[] = {
      case_a_write_of_moderators_txt_that_fails_keeps_the_moderator_and_goes_again},
     {"a-write-of-moderators-txt-that-fails-goes-again-once-a-minute-and-is-logged-once-an-hour",
      case_a_write_of_moderators_txt_that_fails_goes_again_once_a_minute_and_is_logged_once_an_hour},
+    {"a-start-without-moderators-txt-writes-it-from-the-moderators-of-the-save",
+     case_a_start_without_moderators_txt_writes_it_from_the_moderators_of_the_save},
+    {"a-moderators-txt-that-is-there-is-never-filled-from-the-save",
+     case_a_moderators_txt_that_is_there_is_never_filled_from_the_save},
+    {"a-moderators-txt-that-cannot-be-read-is-never-filled-from-the-save",
+     case_a_moderators_txt_that_cannot_be_read_is_never_filled_from_the_save},
+    {"a-seed-of-moderators-txt-that-cannot-be-written-is-kept-and-goes-again",
+     case_a_seed_of_moderators_txt_that_cannot_be_written_is_kept_and_goes_again},
     {"the-state-to-a-peer-that-joins", case_the_state_to_a_peer_that_joins},
     {"no-state-to-an-observer", case_no_state_to_an_observer},
     {"no-state-with-nothing-held", case_no_state_with_nothing_held},

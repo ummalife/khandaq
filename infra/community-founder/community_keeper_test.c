@@ -997,6 +997,65 @@ static void case_the_entries_that_rule_16_lets_go_as_they_came_are_logged_and_co
           "the hour does not count the entries let go as they came");
 }
 
+/* Rule 16's lines of the entries that went for those taken, as the one of a write of moderators.txt that fails:
+ * the first, then at most one an hour, which says how many were not written since the last; the hour counts each
+ * entry that went. */
+static void case_the_lines_of_the_entries_that_go_past_the_limit_are_one_then_one_an_hour(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    for (uint32_t i = 0; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW - 1000 + i);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    for (uint8_t i = 0; i < 3; i++) {
+        const Mod_Entry ban = entry_of(MOD_BAN, (uint8_t)(0x21 + i), NOW);
+        send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    }
+    check(lines_with("past the limit, 1 went for them") == 1 && keeper.hour.gone == 3,
+          "%zu lines of 3 packets whose entries went past the limit in a minute, not 1; the hour counts %u, not 3",
+          lines_with("past the limit, 1 went for them"), keeper.hour.gone);
+    at_ms(3599999);
+    const Mod_Entry fourth = entry_of(MOD_BAN, 0x24, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &fourth, 1);
+    check(lines_with("past the limit, 1 went for them") == 1, "a line of entries that went, within the hour");
+    at_ms(3600000);
+    const Mod_Entry fifth = entry_of(MOD_BAN, 0x25, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &fifth, 1);
+    check(lines_with("past the limit, 1 went for them") == 2 &&
+              lines_with("; 3 line(s) like this not written since the last") == 1,
+          "not one line an hour after the first, with the 3 lines not written");
+}
+
+/* Rule 16's lines of the entries that it lets go as they came, the same way. */
+static void case_the_lines_of_the_entries_that_rule_16_lets_go_as_they_came_are_one_then_one_an_hour(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    for (uint32_t i = 0; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW + MOD_CLOCK_SLACK_SECONDS);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x44, NOW);
+    for (int i = 0; i < 10; i++) {
+        send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    }
+    check(lines_with("past the limit, 1 not taken") == 1 && keeper.hour.not_taken_at_limit == 10,
+          "%zu lines of 10 packets whose entry rule 16 let go as it came, not 1; the hour counts %u, not 10",
+          lines_with("past the limit, 1 not taken"), keeper.hour.not_taken_at_limit);
+    at_ms(3599999);
+    send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    check(lines_with("past the limit, 1 not taken") == 1, "a line of an entry let go as it came, within the hour");
+    at_ms(3600000);
+    send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    check(lines_with("past the limit, 1 not taken") == 2 &&
+              logged("entries from 11111111: past the limit, 1 not taken: ban 44444444; 10 line(s) like this not "
+                     "written since the last"),
+          "not one line an hour after the first, with the 10 lines not written");
+}
+
 static void case_the_role_kept_for_a_moderator_gone(void)
 {
     start();
@@ -2764,6 +2823,10 @@ static const Case CASES[] = {
      case_the_entries_that_go_past_the_limit_for_those_taken_are_logged_and_counted},
     {"the-entries-that-rule-16-lets-go-as-they-came-are-logged-and-counted",
      case_the_entries_that_rule_16_lets_go_as_they_came_are_logged_and_counted},
+    {"the-lines-of-the-entries-that-go-past-the-limit-are-one-then-one-an-hour",
+     case_the_lines_of_the_entries_that_go_past_the_limit_are_one_then_one_an_hour},
+    {"the-lines-of-the-entries-that-rule-16-lets-go-as-they-came-are-one-then-one-an-hour",
+     case_the_lines_of_the_entries_that_rule_16_lets_go_as_they_came_are_one_then_one_an_hour},
     {"the-role-kept-for-a-moderator-gone", case_the_role_kept_for_a_moderator_gone},
     {"packets-that-do-not-read", case_packets_that_do_not_read},
     {"a-moderator-seen-before-a-restart-is-one-after-it", case_a_moderator_seen_before_a_restart_is_one_after_it},

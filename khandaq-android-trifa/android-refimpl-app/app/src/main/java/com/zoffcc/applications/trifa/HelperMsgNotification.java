@@ -873,7 +873,16 @@ public class HelperMsgNotification
     @StringRes
     static int no_text_words(@Nullable final PushPreviewSeen.Event event, @StringRes final int newMessage)
     {
-        return ((event != null) && event.reaction) ? R.string.push_preview_new_reaction : newMessage;
+        if ((event != null) && event.reaction)
+        {
+            return R.string.push_preview_new_reaction;
+        }
+        // A file, a voice message, a video or a photo; a row of a media album keeps where it was read.
+        if ((event != null) && (event.where == MediaAlbum.Where.FILE))
+        {
+            return R.string.air_notify_new_file;
+        }
+        return newMessage;
     }
 
     /**
@@ -1205,9 +1214,10 @@ public class HelperMsgNotification
                             final boolean names = PREF__notification_level != NotifyLevel.NO_SENDER;
                             final String senderLabel = names ? ForumTopicNotify.titled(resolve_sender_label(nf_title,
                                     chat_key), place_title) : null;
+                            // KHANDAQ (SEC-05, A1): what came, by its event: "New file", "New reaction" or
+                            // "New message".
                             final String genericBody = context_s.getString(
-                                    reaction ? R.string.push_preview_new_reaction
-                                             : R.string.MainActivity_notification_new_message2);
+                                    no_text_words(event, R.string.MainActivity_notification_new_message2));
                             b.setContentTitle(senderLabel != null
                                     ? senderLabel
                                     : context_s.getString(R.string.notification_app_title));

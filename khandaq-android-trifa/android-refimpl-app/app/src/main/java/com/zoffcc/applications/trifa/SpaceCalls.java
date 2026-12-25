@@ -40,4 +40,22 @@ final class SpaceCalls
         return Spaces.secondLive()
                && level(PreferenceManager.getDefaultSharedPreferences(context)) == NotifyLevel.NO_SENDER;
     }
+
+    /** Whether the call's notification keeps who calls to itself. */
+    static boolean notificationHidesCaller(@NonNull final Context context)
+    {
+        return hidesCaller(context);
+    }
+
+    /** Whether the call screen keeps who calls to itself, {@code overLock} whether it stands over a lock. */
+    static boolean screenHidesCaller(@NonNull final Context context, final boolean overLock)
+    {
+        return hidesCaller(context);
+    }
+
+    /** Whether the call screen stands over a lock. */
+    static boolean overLock(@NonNull final Context context)
+    {
+        return false;
+    }
 }

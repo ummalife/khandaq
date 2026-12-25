@@ -219,6 +219,12 @@ public final class HelperCall
         }
     }
 
+    /** Whether the call under way came in. */
+    static boolean callCameIn()
+    {
+        return false;
+    }
+
     /**
      * The call ends. Every one-to-one call ends in Callstate.reset_values (CallAudioService.stop_me,
      * CallingActivity.stop_active_call, on_call_ended_actions), which calls this first, while

@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteCursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteStatement;
 
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
@@ -10,7 +11,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -18,7 +21,10 @@ import java.util.function.Consumer;
 /**
  * A JDBC connection over the SQLite of a Robolectric test, for the stores that talk to the database through
  * OrmaDatabase (ChatBadgeBook, AutoDeleteBook): set {@code OrmaDatabase.sqldb} to {@link #connection}. Taken out of
- * ChatBadgeBookTest as it was (task 31).
+ * ChatBadgeBookTest as it was (task 31). KHANDAQ (task 50): a statement closed closes the result sets it made, as
+ * JDBC's Statement.close does, and a result set closed fails when it is read. sorm closes its statement after a read
+ * and never its result set (GroupMessage.toList): a cursor left open was closed by the GC on the Finalizer thread,
+ * CursorWindow's native dispose with it, while a test ran the native SQLite on its own thread.
  */
 final class SqliteJdbcForTest
 {
@@ -139,13 +145,17 @@ final class SqliteJdbcForTest
                                                final Runnable onStatement, final Consumer<String> beforeWrite)
     {
         final Map<Integer, Object> bound = new HashMap<>();
+        // The cursors of the result sets this statement made, closed with it or when it runs again.
+        final List<Cursor> made = new ArrayList<>();
         return (PreparedStatement) Proxy.newProxyInstance(SqliteJdbcForTest.class.getClassLoader(),
                                                           new Class<?>[]{PreparedStatement.class},
                                                           (proxy, method, args) -> {
             switch (method.getName())
             {
                 case "setQueryTimeout":
+                    return null;
                 case "close":
+                    closeAll(made);
                     return null;
                 case "setLong":
                 case "setString":
@@ -166,6 +176,8 @@ final class SqliteJdbcForTest
                     return null;
                 case "executeUpdate":
                 {
+                    // As JDBC's: a statement run again closes the result sets it made before.
+                    closeAll(made);
                     beforeWrite.accept(sql);
                     onStatement.run();
                     target.execSQL(sql, values(bound));
@@ -173,13 +185,14 @@ final class SqliteJdbcForTest
                 }
                 case "executeQuery":
                 {
+                    closeAll(made);
                     onStatement.run();
                     // KHANDAQ (task 48, PWR-03): each value at its number, a number as a number and a text as a text,
                     // as executeUpdate binds them; sorm's numbers start at 400, and the numbers below them, bound to
                     // nothing, stay NULL. rawQuery bound every value as a text and takes no NULL: a number compared
                     // with a column without its affinity ("+direction=?") matched no row.
                     final Map<Integer, Object> values = new HashMap<>(bound);
-                    return results(counted(target.rawQueryWithFactory((database, driver, table, query) -> {
+                    final Cursor cursor = counted(target.rawQueryWithFactory((database, driver, table, query) -> {
                         for (final Map.Entry<Integer, Object> value : values.entrySet())
                         {
                             if (value.getValue() == null)
@@ -196,7 +209,12 @@ final class SqliteJdbcForTest
                             }
                         }
                         return new SQLiteCursor(driver, table, query);
-                    }, sql, null, null)));
+                    }, sql, null, null));
+                    synchronized (made)
+                    {
+                        made.add(cursor);
+                    }
+                    return results(cursor);
                 }
                 default:
                     throw new UnsupportedOperationException(method.getName());
@@ -210,12 +228,40 @@ final class SqliteJdbcForTest
         return cursor;
     }
 
+    /** As JDBC's Statement.close: the result sets the statement made are closed with it, or when it runs again. */
+    private static void closeAll(final List<Cursor> made)
+    {
+        synchronized (made)
+        {
+            for (final Cursor cursor : made)
+            {
+                close(cursor);
+            }
+            made.clear();
+        }
+    }
+
+    private static void close(final Cursor cursor)
+    {
+        synchronized (cursor)
+        {
+            if (!cursor.isClosed())
+            {
+                cursor.close();
+                OPEN_CURSORS.decrementAndGet();
+            }
+        }
+    }
+
+    /**
+     * The rows changed by the statement that just ran. KHANDAQ (task 50): read with no cursor, so with no
+     * CursorWindow, after each statement that writes.
+     */
     private static int changes(final SQLiteDatabase target)
     {
-        try (Cursor c = target.rawQuery("SELECT changes()", null))
+        try (SQLiteStatement statement = target.compileStatement("SELECT changes()"))
         {
-            c.moveToFirst();
-            return c.getInt(0);
+            return (int) statement.simpleQueryForLong();
         }
     }
 
@@ -240,7 +286,13 @@ final class SqliteJdbcForTest
         return (ResultSet) Proxy.newProxyInstance(SqliteJdbcForTest.class.getClassLoader(),
                                                   new Class<?>[]{ResultSet.class},
                                                   (proxy, method, args) -> {
-            switch (method.getName())
+            final String name = method.getName();
+            if (!"close".equals(name) && !"isClosed".equals(name) && cursor.isClosed())
+            {
+                // As JDBC has it: closed with its statement, or by itself.
+                throw new SQLException("a result set read after it was closed: " + name);
+            }
+            switch (name)
             {
                 case "next":
                     return cursor.moveToNext();
@@ -266,12 +318,10 @@ final class SqliteJdbcForTest
                     }
                 }
                 case "close":
-                    if (!cursor.isClosed())
-                    {
-                        OPEN_CURSORS.decrementAndGet();
-                    }
-                    cursor.close();
+                    close(cursor);
                     return null;
+                case "isClosed":
+                    return cursor.isClosed();
                 default:
                     throw new UnsupportedOperationException(method.getName());
             }

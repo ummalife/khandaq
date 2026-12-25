@@ -19,6 +19,8 @@
 
 #include "airgroupmoderation.h"
 
+#include <QCryptographicHash>
+
 #include <algorithm>
 
 namespace Air {
@@ -65,6 +67,73 @@ QString deletionSlot(const QString& keyHex, quint8 anchorKind, const QByteArray&
 {
     return keyHex.toUpper() + QStringLiteral(":") + QString::number(anchorKind)
            + QStringLiteral(":") + upperHex(anchor.left(keySize));
+}
+
+/** The bytes, cut or filled with zeros to so many. */
+QByteArray fixed(const QByteArray& bytes, int size)
+{
+    QByteArray out = bytes.left(size);
+    if (out.size() < size) {
+        out.append(QByteArray(size - out.size(), '\0'));
+    }
+    return out;
+}
+
+void appendU32(QByteArray* out, quint32 value)
+{
+    for (int shift = 24; shift >= 0; shift -= 8) {
+        out->append(static_cast<char>((value >> shift) & 0xFF));
+    }
+}
+
+quint32 u32At(const QByteArray& bytes, int at)
+{
+    quint32 value = 0;
+    for (int i = 0; i < 4; ++i) {
+        value = (value << 8) | byteAt(bytes, at + i);
+    }
+    return value;
+}
+
+/** The magic, the version and the id of a packet of this contract (rule 17). */
+QByteArray packetHead(quint8 id)
+{
+    QByteArray out(reinterpret_cast<const char*>(magic), magicSize);
+    out.append(static_cast<char>(version));
+    out.append(static_cast<char>(id));
+    return out;
+}
+
+/** The prefix of the founder's packet 162 and why (section 10.4). */
+QByteArray proofHead(quint8 why)
+{
+    QByteArray out(reinterpret_cast<const char*>(proofPrefix), proofPrefixSize);
+    out.append(static_cast<char>(why));
+    return out;
+}
+
+bool isPacket(const QByteArray& packet, quint8 id)
+{
+    return isOurs(packet) && byteAt(packet, magicSize + 1) == id;
+}
+
+bool isZero(const QByteArray& bytes)
+{
+    for (int i = 0; i < bytes.size(); ++i) {
+        if (bytes.at(i) != '\0') {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** The slot of an entry in its store: its key's register or purge, or its key's anchor. */
+QString slotOf(const Entry& entry)
+{
+    if (entry.kind() == kindDeletion) {
+        return deletionSlot(entry.keyHex(), entry.anchorKind(), entry.anchor());
+    }
+    return registerSlot(entry.kind(), entry.keyHex());
 }
 } // namespace
 
@@ -234,9 +303,12 @@ bool isManager(Role role)
 
 bool mayModerate(Role actor, Role target)
 {
-    // Not here yet: rule 1.
-    Q_UNUSED(actor)
-    Q_UNUSED(target)
+    if (actor == Role::Founder) {
+        return target != Role::Founder;
+    }
+    if (actor == Role::Moderator) {
+        return target == Role::Member || target == Role::Observer;
+    }
     return false;
 }
 
@@ -411,10 +483,38 @@ bool EntryRead::ok() const
 
 EntryRead readEntry(const QByteArray& data, int offset)
 {
-    // Not here yet: rule 20.
-    Q_UNUSED(data)
-    Q_UNUSED(offset)
-    return EntryRead();
+    // Bytes past the data read as zeros, which no check lets through.
+    const Entry e = Entry::fromBytes(fixed(offset >= 0 ? data.mid(offset, entrySize) : QByteArray(),
+                                           entrySize));
+    EntryRead out;
+    const quint8 kind = e.kind();
+    if (kind < kindBan || kind > kindDeletion) {
+        out.reason = Reason::Kind;
+        return out;
+    }
+    if (isZero(e.key())) {
+        out.reason = Reason::Key;
+        return out;
+    }
+    if (e.at() == 0) {
+        out.reason = Reason::Time;
+        return out;
+    }
+    const QByteArray anchor = e.anchor();
+    bool good = false;
+    if (kind != kindDeletion) {
+        good = e.anchorKind() == anchorNone && isZero(anchor);
+    } else if (e.anchorKind() == anchorText) {
+        good = !isZero(anchor.left(4)) && isZero(anchor.mid(4));
+    } else if (e.anchorKind() == anchorFile) {
+        good = !isZero(anchor);
+    }
+    if (!good) {
+        out.reason = Reason::Anchor;
+        return out;
+    }
+    out.entry = e;
+    return out;
 }
 
 bool isOurs(const QByteArray& packet)
@@ -433,10 +533,17 @@ bool isOurs(const QByteArray& packet)
 
 QByteArray entriesPacket(quint8 flags, const QVector<Entry>& entries)
 {
-    // Not here yet: rule 17.
-    Q_UNUSED(flags)
-    Q_UNUSED(entries)
-    return QByteArray();
+    if (entries.size() > entriesPerPacket) {
+        return QByteArray();
+    }
+    QByteArray out = packetHead(pktEntries);
+    out.reserve(entriesHeadSize + entrySize * entries.size());
+    out.append(static_cast<char>(flags));
+    out.append(static_cast<char>(entries.size()));
+    for (const Entry& entry : entries) {
+        out.append(fixed(entry.bytes(), entrySize));
+    }
+    return out;
 }
 
 bool EntriesRead::dropped() const
@@ -446,18 +553,42 @@ bool EntriesRead::dropped() const
 
 EntriesRead readEntries(const QByteArray& packet)
 {
-    // Not here yet: rule 20.
-    Q_UNUSED(packet)
-    return EntriesRead();
+    EntriesRead out;
+    if (!isPacket(packet, pktEntries)) {
+        out.reason = Reason::NotThisPacket;
+        return out;
+    }
+    if (packet.size() < entriesHeadSize) {
+        out.reason = Reason::Length;
+        return out;
+    }
+    const quint8 flags = byteAt(packet, headSize);
+    const int count = byteAt(packet, headSize + 1);
+    if (count > entriesPerPacket) {
+        out.reason = Reason::Count;
+        return out;
+    }
+    if (packet.size() != entriesHeadSize + entrySize * count) {
+        out.reason = Reason::Length;
+        return out;
+    }
+    out.change = (flags & flagChange) != 0;
+    out.last = (flags & flagLast) != 0;
+    out.entries.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        out.entries.append(readEntry(packet, entriesHeadSize + entrySize * i));
+    }
+    return out;
 }
 
 QByteArray statePacket(quint8 kind, int count, const QByteArray& digest)
 {
-    // Not here yet: rule 21.
-    Q_UNUSED(kind)
-    Q_UNUSED(count)
-    Q_UNUSED(digest)
-    return QByteArray();
+    QByteArray out = packetHead(pktState);
+    out.append(static_cast<char>(kind));
+    out.append(static_cast<char>((count >> 8) & 0xFF));
+    out.append(static_cast<char>(count & 0xFF));
+    out.append(fixed(digest, keySize));
+    return out;
 }
 
 bool StateRead::dropped() const
@@ -467,9 +598,24 @@ bool StateRead::dropped() const
 
 StateRead readState(const QByteArray& packet)
 {
-    // Not here yet: rule 20.
-    Q_UNUSED(packet)
-    return StateRead();
+    StateRead out;
+    if (!isPacket(packet, pktState)) {
+        out.reason = Reason::NotThisPacket;
+        return out;
+    }
+    if (packet.size() != stateSize) {
+        out.reason = Reason::Length;
+        return out;
+    }
+    const quint8 kind = byteAt(packet, headSize);
+    if (kind != stateKindState && kind != stateKindAsk) {
+        out.reason = Reason::Kind;
+        return out;
+    }
+    out.kind = kind;
+    out.count = (byteAt(packet, headSize + 1) << 8) | byteAt(packet, headSize + 2);
+    out.digest = packet.mid(headSize + 3, keySize);
+    return out;
 }
 
 bool isFounderPacket(const QByteArray& packet)
@@ -488,29 +634,29 @@ bool isFounderPacket(const QByteArray& packet)
 
 QByteArray wordPacket(const QByteArray& chatId, quint8 admin)
 {
-    // Not here yet: rule 57.
-    Q_UNUSED(chatId)
-    Q_UNUSED(admin)
-    return QByteArray();
+    QByteArray out = proofHead(whyWord);
+    out.append(fixed(chatId, keySize));
+    out.append(static_cast<char>(admin));
+    return out;
 }
 
 QByteArray roleAskPacket(const QByteArray& chatId, const QByteArray& member, quint8 role,
                          quint32 nonce)
 {
-    // Not here yet: rule 57.
-    Q_UNUSED(chatId)
-    Q_UNUSED(member)
-    Q_UNUSED(role)
-    Q_UNUSED(nonce)
-    return QByteArray();
+    QByteArray out = proofHead(whyRoleAsk);
+    out.append(fixed(chatId, keySize));
+    out.append(fixed(member, keySize));
+    out.append(static_cast<char>(role));
+    appendU32(&out, nonce);
+    return out;
 }
 
 QByteArray resultPacket(quint32 nonce, quint8 result)
 {
-    // Not here yet: rule 57.
-    Q_UNUSED(nonce)
-    Q_UNUSED(result)
-    return QByteArray();
+    QByteArray out = proofHead(whyResult);
+    appendU32(&out, nonce);
+    out.append(static_cast<char>(result));
+    return out;
 }
 
 bool ProofRead::dropped() const
@@ -525,32 +671,69 @@ QString ProofRead::result() const
 
 ProofRead readProof(const QByteArray& packet)
 {
-    // Not here yet: rule 58.
-    Q_UNUSED(packet)
-    return ProofRead();
+    ProofRead out;
+    if (!isFounderPacket(packet)) {
+        out.reason = Reason::NotThisPacket;
+        return out;
+    }
+    const quint8 why = byteAt(packet, proofPrefixSize);
+    const int size = why == whyWord ? wordSize : why == whyRoleAsk ? roleAskSize : resultSize;
+    if (packet.size() != size) {
+        out.reason = Reason::Length;
+        return out;
+    }
+    const int fields = proofPrefixSize + 1;
+    if (why == whyWord) {
+        const quint8 admin = byteAt(packet, fields + keySize);
+        if (admin > 1) {
+            out.reason = Reason::Admin;
+            return out;
+        }
+        out.why = why;
+        out.chatId = packet.mid(fields, keySize);
+        out.admin = admin;
+        return out;
+    }
+    out.why = why;
+    if (why == whyRoleAsk) {
+        out.chatId = packet.mid(fields, keySize);
+        out.member = packet.mid(fields + keySize, keySize);
+        out.role = byteAt(packet, fields + 2 * keySize);
+        out.nonce = u32At(packet, fields + 2 * keySize + 1);
+        return out;
+    }
+    out.nonce = u32At(packet, fields);
+    out.value = byteAt(packet, fields + 4);
+    return out;
 }
 
 bool newer(const Entry& entry, const Entry& held)
 {
-    // Not here yet: rule 12.
-    Q_UNUSED(entry)
-    Q_UNUSED(held)
-    return false;
+    if (entry.at() != held.at()) {
+        return entry.at() > held.at();
+    }
+    return entry.kind() == kindBan && held.kind() == kindUnban;
 }
 
 bool goesBefore(const Entry& a, const Entry& b)
 {
-    // Not here yet: rule 16.
-    Q_UNUSED(a)
-    Q_UNUSED(b)
-    return false;
+    if (a.at() != b.at()) {
+        return a.at() < b.at();
+    }
+    return b < a;
 }
 
 QByteArray digest(const QVector<Entry>& entries)
 {
-    // Not here yet: rule 19.
-    Q_UNUSED(entries)
-    return QByteArray();
+    QVector<Entry> sorted = entries;
+    std::sort(sorted.begin(), sorted.end());
+    QCryptographicHash sha(QCryptographicHash::Sha256);
+    sha.addData(digestLabel, digestLabelSize);
+    const QVector<Entry>& inOrder = sorted;
+    for (const Entry& entry : inOrder) {
+        sha.addData(entry.bytes());
+    }
+    return sha.result();
 }
 
 bool Offer::taken() const
@@ -569,17 +752,59 @@ Store::Store(int registers, int deletions)
 
 Offer Store::offer(const Entry& entry)
 {
-    // Not here yet: rules 12 and 16.
-    Q_UNUSED(entry)
-    Q_UNUSED(registersLimit)
-    Q_UNUSED(deletionsLimit)
-    return Offer();
+    Offer out;
+    if (entry.isNull()) {
+        return out;
+    }
+    const bool deletion = entry.kind() == kindDeletion;
+    QHash<QString, Entry>& pool = deletion ? deletionsHeld : registersHeld;
+    const int limit = deletion ? deletionsLimit : registersLimit;
+    const QString slot = slotOf(entry);
+    if (pool.contains(slot)) {
+        const Entry held = pool.value(slot);
+        if (newer(entry, held)) {
+            pool.insert(slot, entry);
+            out.outcome = Outcome::Taken;
+            return out;
+        }
+        out.outcome = entry == held ? Outcome::Same : Outcome::Older;
+        return out;
+    }
+    pool.insert(slot, entry);
+    if (pool.size() <= limit) {
+        out.outcome = Outcome::Taken;
+        return out;
+    }
+    // Past the limit the entry that goes first goes, which may be the one that came (rule 16).
+    Entry gone;
+    const QHash<QString, Entry>& all = pool;
+    for (const Entry& one : all) {
+        if (gone.isNull() || goesBefore(one, gone)) {
+            gone = one;
+        }
+    }
+    pool.remove(slotOf(gone));
+    if (gone == entry) {
+        out.outcome = Outcome::Limit;
+        return out;
+    }
+    out.outcome = Outcome::Taken;
+    out.gone = gone;
+    return out;
 }
 
 QVector<Entry> Store::entries() const
 {
-    // Not here yet: rule 19.
-    return QVector<Entry>();
+    QVector<Entry> all;
+    all.reserve(count());
+    for (const Entry& held : registersHeld) {
+        all.append(held);
+    }
+    for (const Entry& held : deletionsHeld) {
+        all.append(held);
+    }
+    std::sort(all.begin(), all.end());
+    return all;
 }
 
 int Store::count() const
@@ -650,60 +875,94 @@ bool Taken::taken() const
 Taken take(Role senderRole, const QString& senderKey, Role targetRole, const QByteArray& data,
            int offset, quint64 nowS, Store* store)
 {
-    // Not here yet: rule 14.
-    Q_UNUSED(senderRole)
-    Q_UNUSED(senderKey)
-    Q_UNUSED(targetRole)
-    Q_UNUSED(data)
-    Q_UNUSED(offset)
-    Q_UNUSED(nowS)
-    Q_UNUSED(store)
-    return Taken();
+    Taken out;
+    if (!isManager(senderRole)) {
+        out.reason = Reason::Role;
+        return out;
+    }
+    const EntryRead read = readEntry(data, offset);
+    if (!read.ok()) {
+        out.outcome = Outcome::PassedOver;
+        out.reason = read.reason;
+        return out;
+    }
+    const Entry& e = read.entry;
+    out.entry = e;
+    if (e.at() > nowS + clockSlackSeconds) {
+        out.reason = Reason::Future;
+        return out;
+    }
+    if (!senderKey.isEmpty() && e.keyHex() == senderKey.toUpper()) {
+        out.reason = Reason::Self;
+        return out;
+    }
+    if (targetRole == Role::Founder) {
+        out.reason = Reason::Founder;
+        return out;
+    }
+    if (senderRole == Role::Moderator && targetRole == Role::Moderator) {
+        out.reason = Reason::Moderator;
+        return out;
+    }
+    // Every caller gives the store of the group; without one nothing is offered.
+    if (store == nullptr) {
+        return out;
+    }
+    const Offer offer = store->offer(e);
+    out.outcome = offer.outcome;
+    out.gone = offer.gone;
+    return out;
 }
 
 quint64 writeAt(quint8 kind, quint64 heldAt, quint64 nowS)
 {
-    // Not here yet: rule 13.
-    Q_UNUSED(kind)
-    Q_UNUSED(heldAt)
-    Q_UNUSED(nowS)
-    return 0;
+    if (kind == kindDeletion || heldAt == 0) {
+        return nowS;
+    }
+    const quint64 after = heldAt + 1;
+    return after > nowS ? after : nowS;
 }
 
 bool purgeTakes(const QString& purgeKey, quint64 at, bool moment, const QString& author,
                 quint64 timeS)
 {
-    // Not here yet: rule 31.
-    Q_UNUSED(purgeKey)
-    Q_UNUSED(at)
-    Q_UNUSED(moment)
-    Q_UNUSED(author)
-    Q_UNUSED(timeS)
-    return false;
+    if (purgeKey.toUpper() != author.toUpper()) {
+        return false;
+    }
+    return moment || timeS <= at;
 }
 
 Admit admits(const Store& store, const QString& author, quint8 anchorKind, const QByteArray& anchor,
              Way way, What what, quint64 timeS, quint64 nowS)
 {
-    // Not here yet: rules 32, 36 and 37.
-    Q_UNUSED(store)
-    Q_UNUSED(author)
-    Q_UNUSED(anchorKind)
-    Q_UNUSED(anchor)
-    Q_UNUSED(way)
-    Q_UNUSED(what)
-    Q_UNUSED(timeS)
-    Q_UNUSED(nowS)
-    return Admit();
+    Admit out;
+    if (what == What::Delete) {
+        return out;
+    }
+    if (!anchor.isEmpty() && !store.deletionFor(author, anchorKind, anchor).isNull()) {
+        out.admitted = false;
+        out.keptOut = KeptOut::Deletion;
+        return out;
+    }
+    const bool live = way == Way::Live;
+    const quint64 time = live ? nowS : timeS;
+    const Entry purge = store.purgeFor(author);
+    if (!purge.isNull() && purge.at() >= time) {
+        out.admitted = false;
+        out.keptOut = KeptOut::Purge;
+        return out;
+    }
+    const Entry held = store.registerFor(author);
+    if (held.kind() == kindBan && (live || held.at() < time)) {
+        out.admitted = false;
+        out.keptOut = KeptOut::Ban;
+    }
+    return out;
 }
 
 bool sendsState(Role ourRole, int held, Role peerRole)
 {
-    // Not here yet: rule 24.
-    Q_UNUSED(ourRole)
-    Q_UNUSED(held)
-    Q_UNUSED(peerRole)
-    return false;
+    return isManager(ourRole) && held > 0 && peerRole != Role::Observer && peerRole != Role::None;
 }
 
 qint64 stateDelayMs(qint64 drawMs)
@@ -713,30 +972,46 @@ qint64 stateDelayMs(qint64 drawMs)
 
 void Asks::joined()
 {
-    // Not here yet: rule 25.
+    queue.clear();
+    left = asksPerJoin;
+    waitingPeer.clear();
 }
 
 void Asks::stateCame(const QString& peer, Role role, const QString& theirs)
 {
-    // Not here yet: rule 25.
-    Q_UNUSED(peer)
-    Q_UNUSED(role)
-    Q_UNUSED(theirs)
+    if (!isManager(role)) {
+        return;
+    }
+    for (int i = queue.size() - 1; i >= 0; --i) {
+        if (queue.at(i).first == peer) {
+            queue.removeAt(i);
+        }
+    }
+    queue.append(qMakePair(peer, theirs));
 }
 
 QString Asks::next(const QString& current)
 {
-    // Not here yet: rule 25.
-    Q_UNUSED(current)
-    Q_UNUSED(queue)
-    Q_UNUSED(left)
+    if (!waitingPeer.isEmpty() || left == 0) {
+        return QString();
+    }
+    while (!queue.isEmpty()) {
+        const QPair<QString, QString> state = queue.takeFirst();
+        if (state.second == current) {
+            continue;
+        }
+        waitingPeer = state.first;
+        --left;
+        return waitingPeer;
+    }
     return QString();
 }
 
 void Asks::ended(const QString& peer)
 {
-    // Not here yet: rule 25.
-    Q_UNUSED(peer)
+    if (peer == waitingPeer) {
+        waitingPeer.clear();
+    }
 }
 
 QString Asks::waiting() const
@@ -746,9 +1021,17 @@ QString Asks::waiting() const
 
 QVector<QByteArray> answerPackets(const QVector<Entry>& held)
 {
-    // Not here yet: rule 27.
-    Q_UNUSED(held)
-    return QVector<QByteArray>();
+    QVector<Entry> sorted = held;
+    std::sort(sorted.begin(), sorted.end());
+    QVector<QByteArray> out;
+    int start = 0;
+    do {
+        const int end = qMin(sorted.size(), start + entriesPerPacket);
+        const quint8 flags = end == sorted.size() ? flagLast : 0;
+        out.append(entriesPacket(flags, sorted.mid(start, end - start)));
+        start = end;
+    } while (start < sorted.size());
+    return out;
 }
 
 AnswerPace::AnswerPace(bool communityFounder)
@@ -757,14 +1040,24 @@ AnswerPace::AnswerPace(bool communityFounder)
 
 bool AnswerPace::answer(Role ourRole, const QString& peer, qint64 nowMs, bool same)
 {
-    // Not here yet: rule 27.
-    Q_UNUSED(ourRole)
-    Q_UNUSED(peer)
-    Q_UNUSED(nowMs)
-    Q_UNUSED(same)
-    Q_UNUSED(limit)
-    Q_UNUSED(answered)
-    return false;
+    if (!isManager(ourRole) || same) {
+        return false;
+    }
+    const qint64 span = answerPeerSeconds * 1000;
+    while (!answered.isEmpty() && nowMs - answered.first().second >= span) {
+        answered.removeFirst();
+    }
+    if (answered.size() >= limit) {
+        return false;
+    }
+    const QVector<QPair<QString, qint64>>& within = answered;
+    for (const QPair<QString, qint64>& one : within) {
+        if (one.first == peer) {
+            return false;
+        }
+    }
+    answered.append(qMakePair(peer, nowMs));
+    return true;
 }
 
 qint64 BanJoin::removeDelayMs(qint64 drawMs) const
@@ -774,29 +1067,49 @@ qint64 BanJoin::removeDelayMs(qint64 drawMs) const
 
 BanJoin banJoin(Role ourRole, bool banned, Role peerRole)
 {
-    // Not here yet: rule 28.
-    Q_UNUSED(ourRole)
-    Q_UNUSED(banned)
-    Q_UNUSED(peerRole)
-    return BanJoin();
+    BanJoin out;
+    const bool joinerMayBeRemoved = peerRole == Role::Member || peerRole == Role::Observer;
+    if (!isManager(ourRole) || !banned || !joinerMayBeRemoved) {
+        return out;
+    }
+    out.acts = true;
+    out.sends.append(Send::AtJoin);
+    out.sends.append(Send::BeforeRemoval);
+    if (ourRole == Role::Founder) {
+        out.afterSeconds = founderRemoveSeconds;
+        out.jitterSeconds = 0;
+    } else {
+        out.afterSeconds = removeDelaySeconds;
+        out.jitterSeconds = removeJitterSeconds;
+    }
+    return out;
 }
 
 SelfOutcome selfOutcome(bool ourKey, bool kick, Role senderRole, Role ourRole, bool deleted)
 {
-    // Not here yet: rules 39 to 41.
-    Q_UNUSED(ourKey)
-    Q_UNUSED(kick)
-    Q_UNUSED(senderRole)
-    Q_UNUSED(ourRole)
-    Q_UNUSED(deleted)
-    return SelfOutcome();
+    SelfOutcome out;
+    if (!ourKey) {
+        return out;
+    }
+    Line line = Line::Removed;
+    if (!kick) {
+        if (!isManager(senderRole) || ourRole == Role::Founder
+            || (senderRole == Role::Moderator && ourRole == Role::Moderator)) {
+            return out;
+        }
+        line = Line::Banned;
+    }
+    out.leave = true;
+    out.line = line;
+    out.joinAgain = refusesJoin(deleted ? Line::None : line) ? JoinAgain::Refused
+                                                             : JoinAgain::Allowed;
+    out.byItself = false;
+    return out;
 }
 
 bool refusesJoin(Line line)
 {
-    // Not here yet: rule 40.
-    Q_UNUSED(line)
-    return false;
+    return line == Line::Banned;
 }
 
 SheetMessage SheetMessage::ours(bool canBeNamed)
@@ -808,43 +1121,78 @@ SheetMessage SheetMessage::ours(bool canBeNamed)
 
 Sheet sheet(bool connected, Role ourRole, const QVector<SheetMessage>& messages)
 {
-    // Not here yet: rules 6 to 10.
-    Q_UNUSED(connected)
-    Q_UNUSED(ourRole)
-    Q_UNUSED(messages)
-    return Sheet();
+    if (!isManager(ourRole) || !connected || messages.isEmpty()) {
+        return Sheet();
+    }
+    QVector<SheetMessage> members;
+    for (const SheetMessage& message : messages) {
+        if (message.isPrivate || !message.named) {
+            return Sheet();
+        }
+        if (message.author.isEmpty()) {
+            continue;
+        }
+        if (!mayModerate(ourRole, message.role)) {
+            return Sheet();
+        }
+        members.append(message);
+    }
+    if (members.isEmpty()) {
+        return Sheet();
+    }
+    QStringList authors;
+    for (const SheetMessage& member : members) {
+        const QString key = member.author.toUpper();
+        if (!authors.contains(key)) {
+            authors.append(key);
+        }
+    }
+    const bool one = messages.size() == 1;
+    Sheet out;
+    out.shown = true;
+    out.several = !one;
+    if (authors.size() == 1) {
+        if (one) {
+            out.boxes.append(Box::Report);
+        }
+        out.boxes.append(Box::DeleteAll);
+        out.boxes.append(Box::Ban);
+        const SheetMessage& first = members.first();
+        if (one && first.listed && first.role == Role::Member) {
+            out.boxes.append(Box::MakeObserver);
+        }
+        out.authors = authors;
+    }
+    out.deletions = members.size();
+    out.own = messages.size() - members.size();
+    return out;
 }
 
 Item menu(bool self, bool banned, bool connected, bool keyKnown, Role ourRole, Role targetRole)
 {
-    // Not here yet: rule 43.
-    Q_UNUSED(self)
-    Q_UNUSED(banned)
-    Q_UNUSED(connected)
-    Q_UNUSED(keyKnown)
-    Q_UNUSED(ourRole)
-    Q_UNUSED(targetRole)
-    return Item::None;
+    if (self || !isManager(ourRole) || !connected || !keyKnown) {
+        return Item::None;
+    }
+    if (!mayModerate(ourRole, targetRole)) {
+        return Item::None;
+    }
+    return banned ? Item::Unban : Item::Ban;
 }
 
 int banListRow(Role ourRole, int banned)
 {
-    // Not here yet: rules 44 and 45.
-    Q_UNUSED(ourRole)
-    Q_UNUSED(banned)
-    return 0;
+    return isManager(ourRole) && banned > 0 ? banned : 0;
 }
 
 Item founderItem(bool admin, bool checked, Role ourRole, bool self, bool listed, Role targetRole)
 {
-    // Not here yet: rule 52.
-    Q_UNUSED(admin)
-    Q_UNUSED(checked)
-    Q_UNUSED(ourRole)
-    Q_UNUSED(self)
-    Q_UNUSED(listed)
-    Q_UNUSED(targetRole)
-    return Item::None;
+    if (!admin || !checked || ourRole != Role::Moderator) {
+        return Item::None;
+    }
+    if (self || !listed || targetRole == Role::Founder || targetRole == Role::None) {
+        return Item::None;
+    }
+    return targetRole == Role::Moderator ? Item::MakeMember : Item::MakeModerator;
 }
 
 } // namespace GroupModeration

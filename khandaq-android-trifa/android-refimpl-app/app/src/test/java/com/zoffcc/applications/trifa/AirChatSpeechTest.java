@@ -434,7 +434,7 @@ public class AirChatSpeechTest
                       "finalbooleannotSent=turnsNotSent(views.mark.getTag(R.id.air_entry_status),m.id,status);",
                       "showMark(views.mark,status,m.id,views.metaFill);",
                       "views.retry.setOnClickListener(failed?v->{retried(views.mark,m.id);"
-                      + "AirChatPanel.retryEntry(v.getContext(),m);}:null);",
+                      + "AirRetryFocus.pressed(v,m.id);AirChatPanel.retryEntry(v.getContext(),m);}:null);",
                       "finalCharSequenceshown=views.text.getText();",
                       "if(notSent){AirChatSpeech.notSent(views.mark,AirChatSpeech.notSentWords(context,shown));}");
     }

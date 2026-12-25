@@ -31,11 +31,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
+import com.luseen.autolinklibrary.EmojiTextViewLinks;
+import com.zoffcc.applications.sorm.Message;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -57,6 +60,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -135,6 +139,8 @@ public class SpokenPlacesDeviceTest
         final boolean visible;
         final String id;
         final String words;
+        /** The description the event carries, as the view had it when the event was sent; "" for none. */
+        final String described;
 
         Seen(final long at, final String state, final AccessibilityEvent event,
              @Nullable final AccessibilityNodeInfo node)
@@ -147,6 +153,8 @@ public class SpokenPlacesDeviceTest
             this.visible = (node != null) && node.isVisibleToUser();
             final String name = (node == null) ? null : node.getViewIdResourceName();
             this.id = (name == null) ? "" : name.substring(name.indexOf('/') + 1);
+            this.described = (event.getContentDescription() == null) ? ""
+                                                                     : event.getContentDescription().toString();
             if ((type == AccessibilityEvent.TYPE_ANNOUNCEMENT)
                 || (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED))
             {
@@ -596,6 +604,144 @@ public class SpokenPlacesDeviceTest
     }
 
     @Test
+    public void retry_of_a_text_not_sent_gives_talkbacks_focus_to_its_entry_as_the_text_goes_again()
+    {
+        final View entry = putEntry(notSent());
+        spoken(true);
+        final View retry = onMain(() -> entry.findViewById(R.id.air_entry_retry));
+        final View container = onMain(() -> entry.findViewById(R.id.layout_message_container));
+        assertEquals("Retry under the words of a text not sent", View.VISIBLE, (int) onMain(retry::getVisibility));
+        onMain(() -> retry.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Retry; the service has it on " + serviceFocusWords(),
+                   onMain(retry::isAccessibilityFocused));
+        // Retry pressed with the person online: the entry drawn again in its place as the text goes again
+        // (MessageDeliveryRetryHelper.retryDirectMessage).
+        final Message again = inTransit();
+        final List<Seen> went = during(() -> AirTranscript.refreshState(entry, again), () -> "", AFTER_MS);
+        log("Retry of a text not sent with TalkBack's focus on it, the text going again", went);
+        final String state = onMain(() -> AirTranscript.statusWord(app, AirTranscript.statusOf(again)));
+        final String words = onMain(() -> String.valueOf(container.getContentDescription()));
+        assertEquals("Retry gone", View.GONE, (int) onMain(retry::getVisibility));
+        assertTrue("the entry says its new state, " + state + ": " + words, words.endsWith(state));
+        assertTrue("TalkBack's focus given to the entry with its new words: " + went,
+                   first(went, s -> s.focused() && words.equals(s.words)) >= 0);
+        assertTrue("which its event says as it comes: " + went,
+                   first(went, s -> s.focused() && words.equals(s.described)) >= 0);
+        assertEquals("the focus stays on the entry", words, serviceFocusWords());
+        assertTrue("nothing said: " + went, told(went, s -> true).isEmpty());
+    }
+
+    @Test
+    public void retry_of_a_text_not_sent_gives_a_keyboards_focus_to_its_entry_as_the_text_goes_again()
+    {
+        instr.setInTouchMode(false);
+        try
+        {
+            final View entry = putEntry(notSent());
+            final View retry = onMain(() -> entry.findViewById(R.id.air_entry_retry));
+            final View container = onMain(() -> entry.findViewById(R.id.layout_message_container));
+            assertFalse("a keyboard's window", onMain(retry::isInTouchMode));
+            onMain(retry::requestFocus);
+            settle();
+            assertTrue("a keyboard's focus on Retry", onMain(retry::isFocused));
+            instr.runOnMainSync(() -> AirTranscript.refreshState(entry, inTransit()));
+            settle();
+            assertEquals("Retry gone", View.GONE, (int) onMain(retry::getVisibility));
+            assertTrue("a keyboard's focus on the entry, not on the top of the screen",
+                       onMain(container::isFocused));
+        }
+        finally
+        {
+            instr.setInTouchMode(true);
+        }
+    }
+
+    /**
+     * The person away, Retry's press takes the text out of the log into the tray (AirChatPanel.retryEntry): the focus
+     * that stood on Retry follows it to its place there (AirRetryFocus), given by the tray once it stands still
+     * (AirChatPanel.followRetry). Retry is not pressed here, which would send a text: the press and the tray are the
+     * calls they make, on a place of the tray's look.
+     */
+    @Test
+    public void retry_of_a_text_not_sent_whose_text_goes_to_the_tray_gives_talkbacks_focus_to_its_place_there()
+    {
+        final View entry = putEntry(notSent());
+        spoken(true);
+        final View retry = onMain(() -> entry.findViewById(R.id.air_entry_retry));
+        onMain(() -> retry.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Retry; the service has it on " + serviceFocusWords(),
+                   onMain(retry::isAccessibilityFocused));
+        instr.runOnMainSync(() -> AirRetryFocus.pressed(retry, 41L));
+        assertEquals("the text waited for", 41L, (long) onMain(AirRetryFocus::followed));
+        final String words = "9:41 PM, See you at six";
+        final List<Seen> went = during(() -> {
+            // The log takes the entry away; the tray shows the text in its place.
+            final ViewGroup parent = (ViewGroup) entry.getParent();
+            takeAway(entry);
+            final TextView row = new TextView(entry.getContext());
+            row.setText(words);
+            AirUi.markAsButton(row);
+            row.setOnClickListener(v -> {
+            });
+            put = row;
+            parent.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            OneShotPreDrawListener.add(row, () -> AirRetryFocus.cameTo(41L, row));
+        }, () -> "", AFTER_MS);
+        log("Retry of a text not sent with TalkBack's focus on it, the text gone to the tray", went);
+        assertTrue("TalkBack's focus given to the text's place in the tray: " + went,
+                   first(went, s -> s.focused() && words.equals(s.words)) >= 0);
+        assertEquals("the focus stays there", words, serviceFocusWords());
+        assertEquals("nothing waits any more", -1L, (long) onMain(AirRetryFocus::followed));
+        assertTrue("nothing said: " + went, told(went, s -> true).isEmpty());
+    }
+
+    @Test
+    public void retry_of_a_text_refused_again_stays_with_talkbacks_focus()
+    {
+        final View entry = putEntry(notSent());
+        spoken(true);
+        final View retry = onMain(() -> entry.findViewById(R.id.air_entry_retry));
+        onMain(() -> retry.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Retry; the service has it on " + serviceFocusWords(),
+                   onMain(retry::isAccessibilityFocused));
+        final String retryWords = serviceFocusWords();
+        // Pressed, and refused again: the entry drawn again, Not sent still.
+        instr.runOnMainSync(() -> AirTranscript.retried(entry.findViewById(R.id.m_icon), 41L));
+        final List<Seen> drawn = during(() -> AirTranscript.refreshState(entry, notSent()), () -> "", AFTER_MS);
+        log("Retry of a text not sent with TalkBack's focus on it, the text refused again", drawn);
+        assertEquals("Retry stays", View.VISIBLE, (int) onMain(retry::getVisibility));
+        assertTrue("TalkBack's focus stays on it", onMain(retry::isAccessibilityFocused));
+        assertEquals(retryWords, serviceFocusWords());
+        assertEquals("no focus given to another element: " + drawn, -1, first(drawn, Seen::focused));
+    }
+
+    @Test
+    public void an_entry_drawn_for_another_message_takes_no_focus_from_the_retry_that_goes()
+    {
+        final View entry = putEntry(notSent());
+        spoken(true);
+        final View retry = onMain(() -> entry.findViewById(R.id.air_entry_retry));
+        final View container = onMain(() -> entry.findViewById(R.id.layout_message_container));
+        onMain(() -> retry.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Retry; the service has it on " + serviceFocusWords(),
+                   onMain(retry::isAccessibilityFocused));
+        // The holder drawn for another message as the log goes on: Retry went with the message it was for.
+        final Message other = inTransit();
+        other.id = 42L;
+        final List<Seen> drawn = during(() -> AirTranscript.refreshState(entry, other), () -> "", AFTER_MS);
+        log("an entry with Retry under TalkBack's focus drawn for another message", drawn);
+        assertEquals("Retry gone", View.GONE, (int) onMain(retry::getVisibility));
+        assertEquals("no focus given to the entry of another message: " + drawn, -1,
+                     first(drawn, s -> s.focused() && "layout_message_container".equals(s.id)));
+        assertFalse(onMain(container::isAccessibilityFocused));
+    }
+
+    @Test
     public void the_verdict_of_new_contact_says_a_change_of_its_kind_once_by_its_line_and_not_each_key()
     {
         final AirNewContactActivity contact = openNewContact();
@@ -683,6 +829,66 @@ public class SpokenPlacesDeviceTest
     }
 
     // ---- the places ----
+
+    /**
+     * An entry of ours as the log draws it (air_entry_text, AirTranscript.prepare and bindText, its holder's
+     * listeners), over the app's first screen: no list, no profile, the message the test's alone.
+     */
+    private View putEntry(final Message m)
+    {
+        final Activity screen = firstScreen();
+        final View entry = onMain(() -> {
+            final View made = LayoutInflater.from(screen).inflate(R.layout.air_entry_text, null, false);
+            final EmojiTextViewLinks text = made.findViewById(R.id.m_text);
+            AirTranscript.prepare(made, text);
+            final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(m.text);
+            AirTranscript.beforeText(text, m, parsed);
+            text.setAutoLinkText(parsed.bodyText);
+            AirTranscript.bindText(made, m, parsed, false);
+            // As its holder hangs them (MessageListHolder_text_outgoing_not_read): a tap and a long press open it.
+            final View container = made.findViewById(R.id.layout_message_container);
+            container.setOnClickListener(v -> {
+            });
+            container.setOnLongClickListener(v -> true);
+            takeAway(put);
+            put = made;
+            screen.addContentView(made, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                     ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                     Gravity.CENTER));
+            return made;
+        });
+        settle();
+        return entry;
+    }
+
+    /**
+     * A text of ours that left (toxcore gave it an id) and was never delivered, which the watchdog gave up on, to the
+     * key of a person who is no contact (KEY): Not sent, with Retry. Never stored: Retry is not pressed here.
+     */
+    private static Message notSent()
+    {
+        final Message m = new Message();
+        m.id = 41L;
+        m.direction = 1;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.tox_friendpubkey = KEY;
+        m.message_id = 7L;
+        m.read = false;
+        m.send_retries = MessageDeliveryWatchdog.MAX_SEND_RETRIES;
+        m.text = "See you at six";
+        m.sent_timestamp = System.currentTimeMillis();
+        m.rcvd_timestamp = m.sent_timestamp;
+        return m;
+    }
+
+    /** The same text as it goes again: a fresh budget, on its way (MessageDeliveryRetryHelper.retryDirectMessage). */
+    private static Message inTransit()
+    {
+        final Message m = notSent();
+        m.send_retries = 0;
+        m.resend_count = 1;
+        return m;
+    }
 
     /** The app's first screen, opened for the test: the runner finishes every screen as a test starts. */
     private Activity firstScreen()

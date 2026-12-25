@@ -1739,7 +1739,10 @@ void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
                            groupKey.toLower(),
                            Air::keyLines(groupKey),
                            QStringLiteral("khandaq:group:") + groupKey.toLower(),
-                           QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us")};
+                           QStringLiteral("the key: ") + groupKey + QStringLiteral(", join us"),
+                           // The legacy link of a group's QR code, its key in groups of four.
+                           QStringLiteral("khandaq:group:") + Air::groupedHex(groupKey),
+                           QStringLiteral("khandaq://group/") + Air::groupedHex(groupKey)};
     for (const QString& text : keys) {
         const Air::GroupKeyText read = Air::GroupKeyText::of(text);
         QCOMPARE(read.hex, groupKey);
@@ -1758,7 +1761,8 @@ void TestAirGroup::theKeyFieldTakesAGroupsLinkAndNoPersonsId()
         person,
         person.toLower(),
         Air::groupedHex(person),
-        QStringLiteral("my ID: ") + person};
+        QStringLiteral("my ID: ") + person,
+        QStringLiteral("khandaq:group:") + Air::groupedHex(person)};
     for (const QString& text : people) {
         const Air::GroupKeyText read = Air::GroupKeyText::of(text);
         QVERIFY2(read.hex.isEmpty(), qPrintable(text));

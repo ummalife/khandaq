@@ -26,26 +26,31 @@ It never writes a message in the group.
   makes in a client goes to the group as entries (`docs/GROUP-MODERATION.md`). The bot takes them
   as a manager's device does and keeps them in `moderation.txt`; it tells a member who joins what
   it holds, answers a member who asks for them, asks the managers at a join of its own, and removes
-  a banned member who joins (`community_keeper.h`, section 10.3 of the contract).
+  a banned member who joins, a moderator too, and a banned key that becomes a member or an observer
+  while it is in the group. The keys that toxcore gives as moderators are kept in `moderators.txt`,
+  so that a moderator's entry about another moderator who is not online, or about the key of an
+  admin, is not taken, after a restart too (`community_keeper.h`, section 10.3 of the contract).
 - **Admins are moderators in the group by themselves.** Over the connection of the 1:1 chat, the
   bot asks each paired admin's client whether a member's key in the group is theirs: a question of
   member proof (`docs/DESIGN-group-member-proof.md`) every 3 s, the newest join first. A yes links
   the admin to that key in `admin-keys.txt`, and the bot makes the key a moderator, at once and
-  whenever it joins, and takes it off `muted.txt` as `/mod` does; a yes about a newer key moves the
-  link to it, and the older key keeps its role. A question still waiting when the admin goes offline
-  is asked again at the next connection; a no is kept until the bot restarts. An admin taken off
-  `admins.txt` leaves their key the role it has, except a moderator that the link gave, which
-  becomes a user when the key is next in the group. The bot answers the same question about its own
-  key, at most 30 times a minute to a contact (`community_links.h`, section 10.1 of the contract).
+  whenever it joins, unless it is banned here, and takes it off `muted.txt` as `/mod` does; a yes
+  about a newer key moves the link to it, and the older key keeps its role. A question still
+  waiting when the admin goes offline is asked again at the next connection; a no is kept until the
+  bot restarts. An admin taken off `admins.txt` leaves their key the role it has, except a moderator
+  that the link gave, which becomes a user when the key is next in the group. The bot answers the
+  same question about its own key, at most 30 times a minute to a contact (`community_links.h`,
+  section 10.1 of the contract).
 - **Admins name moderators from the app.** At each connection of the 1:1 chat the bot gives the
   admin's client its word that it is the founder of the group and they are its admin (packet 162 why
   `06`), again 3 s later while toxcore does not send it; the app checks it by member proof and then
   offers Make moderator and Make member in the group's member menu, while the admin is a moderator
   there. A role that the app asks (why `07`) is set by the bot from its main loop as `/mod` and
   `/unmod` set one, off `muted.txt` too, and answered with why `08`: done, not in the group now, not
-  allowed, the role is theirs already, toxcore refused, not an admin, or too many asks, past 10 a
-  minute from a contact. Make member of the key of an admin on `admins.txt` is done, as `/unmod` is,
-  and the key is a moderator again at its next join (section 10.2 of the contract, rules 50 and 53).
+  allowed (Make moderator of a key banned here too), the role is theirs already, toxcore refused,
+  not an admin, or too many asks, past 10 a minute from a contact. Make member of the key of an
+  admin on `admins.txt` is done, as `/unmod` is, and the key is a moderator again at its next join
+  (section 10.2 of the contract, rules 50 and 53).
 - **Admins ban, unban and purge by command.** `/ban`, `/unban` and `/purge` make an entry of the
   bot's own, held and written to `moderation.txt` at once and sent to the whole group, so that the
   members' apps act on it; `/ban` then removes the member while they are online, a moderator too,
@@ -53,7 +58,9 @@ It never writes a message in the group.
   muted after `/unban`, as after `/kick`: the bot keeps their key in `muted.txt` before it removes
   them. Nothing is made while the group is not connected, nor about the bot's own key; `/ban` and
   `/purge` of the key of an admin on `admins.txt` are refused, as the link would make it a moderator
-  again.
+  again. `/ban` takes 16 hex digits or more, or a whole key. `/purge` with a prefix deletes nothing:
+  the reply names the key and gives it whole, and only `/purge` with that whole key makes the purge.
+  The replies name the key by its 16-hex tag, and by its nick while it is online.
 - **Admin channel:** a 1:1 chat. The bot accepts a contact request only when its message is the
   pairing code from `admin-code.txt` (10 characters, Crockford base32: case, surrounding spaces and
   the look-alikes `O`, `I` and `L` do not matter), or when the sender's key is already in
@@ -64,22 +71,22 @@ It never writes a message in the group.
 | --- | --- |
 | `/help` | the list below |
 | `/stats` | members online, peer limit, uptime |
-| `/peers` | who is online: 8-hex key tag, role, nick (at most 40 lines) |
-| `/mod <prefix>`, `/unmod <prefix>` | make a moderator, make a moderator a user again |
+| `/peers` | who is online: 16-hex key tag, role, nick (at most 40 lines) |
+| `/mod <prefix>`, `/unmod <prefix>` | make a moderator (not a key banned here), make a moderator a user again |
 | `/mute <prefix>`, `/unmute <prefix>` | observer (reads, cannot write), user again |
 | `/kick <prefix>` | removes from the group; they can rejoin, and a muted member stays muted |
 | `/ban <prefix or key>` | bans: removes them, and every join after; a key banned already says so |
 | `/unban <prefix or key>` | lifts a ban; they can join again |
-| `/purge <prefix or key>` | deletes all that the key wrote in the group, on the members' apps |
-| `/bans` | the keys banned, newest first: 8-hex key tag, day in UTC, nick while online (at most 40) |
+| `/purge <key>` | deletes all that the key wrote in the group, on the apps; a prefix gets the whole key to send |
+| `/bans` | the keys banned, newest first: 16-hex key tag, day in UTC, nick while online (at most 40) |
 | `/topic <text>` | sets the topic (at most 512 bytes) |
 | `/limit <n>` | peer limit, 10 to 1000; nobody online is removed by a lower limit |
 
-`<prefix>` is the start of a member's group key as `/peers` shows it, in either case; a prefix that
-matches several members gets "give more digits". For `/ban`, `/unban` and `/purge` it may also be the
-start of a key banned here, as `/bans` shows it, and a whole key of 64 hex digits names one who is
-not online. Commands are case-insensitive, a swipe-reply that
-carries a command works, and anything else gets a one-line error. Every message is acknowledged
+`<prefix>` is the start of a member's group key as `/peers` shows it, in either case, of 16 digits
+or more for `/mod` and `/ban`; a prefix that matches several members gets "give more digits". For
+`/ban`, `/unban` and `/purge` it may also be the start of a key banned here, as `/bans` shows it,
+and a whole key of 64 hex digits names one who is not online. Commands are case-insensitive, a
+swipe-reply that carries a command works, and anything else gets a one-line error. Every message is acknowledged
 (msgV3), and a resent message is acknowledged again but answered once.
 
 ## The two changes to toxcore in the founder build
@@ -127,7 +134,7 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `community_unit_test.c` | unit tests of the shared helpers; `build.sh` runs it |
 | `community_moderation.h` | the rules of a group's moderation (`docs/GROUP-MODERATION.md`) that the founder keeps, and the question of member proof and its answers (`docs/DESIGN-group-member-proof.md`), with no Tox instance, clock or file |
 | `community_moderation_test.c` | every founder family of `tools/groups/group_moderation_vectors.json` and `tools/group-contacts/member_proof_vectors.json` against those rules; `build.sh` runs it |
-| `community_keeper.h` | the founder keeping the entries (`docs/GROUP-MODERATION.md` section 10.3): `moderation.txt`, the packets of its group, the state at a join, the asks and answers, a banned peer at its join; all it asks of toxcore, the clocks and the data dir goes through `Keeper_Ops` |
+| `community_keeper.h` | the founder keeping the entries (`docs/GROUP-MODERATION.md` section 10.3): `moderation.txt` and `moderators.txt`, the packets of its group, the state at a join, the asks and answers, a banned peer at its join or at a change of role; all it asks of toxcore, the clocks and the data dir goes through `Keeper_Ops` |
 | `community_keeper_test.c` | the keeper on a world of its own that plays toxcore, the clocks and the data dir; `build.sh` runs it |
 | `community_links.h` | the founder linking its admins to their keys in its group (`docs/GROUP-MODERATION.md` section 10.1): the questions of member proof to its admins, `admin-keys.txt`, the role moderator a link gives and takes back, and its own answers; all it asks of toxcore, the clock and the data dir goes through `Links_Ops` |
 | `community_links_test.c` | the links on a world of its own that plays toxcore, the founder's contacts, the clock and the data dir; `build.sh` runs it |
@@ -150,6 +157,7 @@ every client has the chat id compiled in: a new state founds a different group t
 | `limit.txt`, `topic.txt` | the peer limit and the topic the bot keeps in force |
 | `muted.txt` | group keys of muted members |
 | `moderation.txt` | the group's entries of moderation, one entry of 74 bytes in hex a line, in ascending order |
+| `moderators.txt` | the keys that toxcore gave as moderators, one 64-hex key a line, until another role |
 | `admin-keys.txt` | an admin's key in the group, a line per admin: the admin's public key, their key in the group, and `link` when the link made that key a moderator (`other` when it did not) |
 
 The bot refuses to start (exit 3) rather than guess when the state does not add up: `group.txt`
@@ -162,7 +170,9 @@ new admin without the code, add their public key to `admins.txt` and restart. De
 read leaves the bot taking and writing no entry until a start that reads it; a line that is not an
 entry is ignored. An `admin-keys.txt` that is there and cannot be read is not written until a start
 that reads it: the links made meanwhile are kept in memory only, and a line that is not a link is
-ignored.
+ignored. A `moderators.txt` that is there and cannot be read is not written either, and until a
+start that reads it every key that is not online counts as a moderator for the entries of the
+moderators; a line that is not a key is ignored.
 
 ## Running it
 
@@ -212,19 +222,23 @@ limit 260 with a test topic, for a restart check. A second admin pairs with the 
 answers the bot's questions of member proof about its own key, which the bot makes a moderator; the
 first admin's `/unmod`, `/mute` and `/unmute` of that key are answered to the first admin alone,
 with the second admin's tag and name, never in the group nor in the founder's log, and back in the
-group the key is a moderator again and off `muted.txt`.
+group the key is a moderator again and off `muted.txt`. `/mod` by 8 digits is refused, by 16 it
+makes the member a moderator, and `moderators.txt` holds the key until `/unmod`.
 Each admin gets the founder's word once a connection. The first admin then asks roles as the app
 does (packet 162 why `07`): Make moderator and Make member of the member are done, as the admin then
 sees; a role theirs already, another group, the role observer, the founder's own key and a key not
 in the group get their answers; past 10 in a minute the eleventh is too many; and Make member of the
 second admin's key is done, logged with tags only, and the key is a moderator again when it next
 joins.
-Then the first admin bans the member online by its tag: the entry reaches the group, the member is
-removed, and `/bans` lists it by its tag and day. A ban again by the tag is banned already, and a
-purge by the same tag finds the key banned; a prefix of a key online and of the key banned asks for
-more digits; `/ban` and `/purge` of the second admin's key are refused, by its tag and name. The
-member that comes back gets its ban alone and is removed at its join; after `/unban` by the tag it
-comes back and stays.
+Then the first admin bans the member online by its tag, after a ban by 15 digits is refused: the
+entry reaches the group, the member is removed, and `/bans` lists it by its tag and day. A ban
+again by the tag is banned already, and a purge by the same tag deletes nothing and gives the whole
+key, by which the purge is then made; a prefix of a key online and of the key banned asks for more
+digits; `/ban` and `/purge` of the second admin's key are refused, by its tag and name. The member
+that comes back gets its ban alone and is removed at its join; after `/unban` by the tag it comes
+back and stays. Made a moderator, it leaves the group and is banned by its whole key; back, it gets
+its ban alone and is removed at its join, `moderators.txt` no longer holds it, and after `/unban`
+it comes back a member and stays.
 `--make-identity FILE` and `--preauth FILE` check
 a key added to `admins.txt` by hand. `--restart-mute` mutes a member, prints "restart the founder
 now" and checks that the member is still muted after the restart, for the founder, for the members
@@ -234,7 +248,8 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
 ## Operating it
 
 - Logs: counts and 8-hex key tags only: never a nick, a message, the topic text or the pairing
-  code. Every 10 minutes the members online; every hour the traffic.
+  code. Every 10 minutes the members online; every hour the traffic. The replies to the admins give
+  16-hex tags.
 - Limits: 64 admins, 1 000 muted keys (the oldest is dropped when full), 20 logged dropped contact
   requests an hour. 768 MB of memory covers a full group at the highest limit.
 - A mute follows the member's group key, and so does a ban. A member who leaves the group for good

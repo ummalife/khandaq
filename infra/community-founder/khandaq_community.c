@@ -1403,12 +1403,12 @@ static const char HELP_TEXT[] =
     "/kick <prefix>  remove from the group; they can rejoin\n"
     "/ban <prefix or key>  remove from the group for good\n"
     "/unban <prefix or key>  lift a ban\n"
-    "/purge <prefix or key>  delete all their messages in the group\n"
+    "/purge <key>  delete all their messages in the group; with a prefix, it gives the whole key first\n"
     "/bans  who is banned: key prefix, day, nick\n"
     "/topic <text>  set the group topic\n"
     "/limit <n>  peer limit, 10 to 1000\n"
-    "<prefix> is the start of a key as /peers shows it; a few hex digits are enough. /ban, /unban and /purge "
-    "also take a prefix that /bans shows, or a whole key of 64 hex digits.";
+    "<prefix> is the start of a key as /peers shows it; a few hex digits are enough, and 16 or more for /mod and "
+    "/ban. /ban, /unban and /purge also take a prefix that /bans shows, or a whole key of 64 hex digits.";
 
 typedef enum {
     ACT_MOD,
@@ -1706,6 +1706,12 @@ static bool founder_send_contact(void *ctx, const uint8_t key[KEY_SIZE], const u
     return tox_friend_send_lossless_packet(g_tox, fn, data, len, &err);
 }
 
+/* Rules 48 and 53: neither a link nor a role asked makes a key banned here a moderator. */
+static bool founder_banned(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    return keeper_banned(&g_keeper, key);
+}
+
 static int founder_read_links(void *ctx, const char *file, uint8_t **data, size_t *len)
 {
     char path[PATH_MAX];
@@ -1731,6 +1737,7 @@ static const Links_Ops g_links_ops = {
     .set_role = founder_link_role,
     .is_admin = founder_is_admin,
     .unmute = founder_unmute,
+    .banned = founder_banned,
     .send_contact = founder_send_contact,
     .mono_ms = founder_mono_ms,
     .read = founder_read_links,
@@ -1775,9 +1782,9 @@ static const char *linked_admin_note(const uint8_t key[KEY_SIZE], char *out, siz
     if (!links_admin_of(&g_links, key, admin)) {
         return "";
     }
-    char tag[KEY_TAG_LEN + 1];
+    char tag[SHOWN_TAG_LEN + 1];
     char name[MEMBER_NICK_MAX + 1];
-    key_tag(admin, tag);
+    key_shown_tag(admin, tag);
     admin_name(admin, name);
     snprintf(out, cap,
              ". It is the group key of admin %s (%s): it becomes a moderator again when it next joins, and only "
@@ -1789,7 +1796,17 @@ static const char *linked_admin_note(const uint8_t key[KEY_SIZE], char *out, siz
 static void cmd_member(uint32_t fn, const char *admin, Member_Action action, const char *name, const char *arg)
 {
     if (arg[0] == '\0') {
-        send_replyf(fn, "usage: /%s <key prefix from /peers>", name);
+        if (action == ACT_MOD) {
+            send_replyf(fn, "usage: /%s <%d or more hex digits from /peers>", name, SHOWN_TAG_LEN);
+        } else {
+            send_replyf(fn, "usage: /%s <key prefix from /peers>", name);
+        }
+        return;
+    }
+    /* Rule 55: /mod takes as many digits as /peers shows, as /ban does. */
+    if (action == ACT_MOD && key_prefix_valid(arg) && strlen(arg) < SHOWN_TAG_LEN) {
+        send_replyf(fn, "not done: /mod takes %d or more hex digits, as /peers shows them", SHOWN_TAG_LEN);
+        log_line("admin %s: /mod refused, fewer than %d digits", admin, SHOWN_TAG_LEN);
         return;
     }
     size_t count = 0;
@@ -1814,10 +1831,12 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
     }
     const Member target = members[first];
     free(members);
-    char tag[KEY_TAG_LEN + 1];
+    char tag[KEY_TAG_LEN + 1];     /* the log's */
+    char shown[SHOWN_TAG_LEN + 1]; /* the replies' (rule 55) */
     key_tag(target.key, tag);
+    key_shown_tag(target.key, shown);
     if (target.is_self) {
-        send_replyf(fn, "%s is the bot itself", tag);
+        send_replyf(fn, "%s is the bot itself", shown);
         return;
     }
 
@@ -1826,46 +1845,52 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
     char note[256];
     switch (action) {
         case ACT_MOD:
+            /* Rule 55: never a key banned here, which the founder would remove at its next join (rule 54). */
+            if (keeper_banned(&g_keeper, target.key)) {
+                send_replyf(fn, "not done: %s is banned here; /unban them first", shown);
+                log_line("admin %s: /mod %s refused, banned here", admin, tag);
+                return;
+            }
             if (target.role == TOX_GROUP_ROLE_MODERATOR) {
-                send_replyf(fn, "%s is already a moderator", tag);
+                send_replyf(fn, "%s is already a moderator", shown);
                 return;
             }
             ok = set_role(&target, TOX_GROUP_ROLE_MODERATOR, &err);
             if (ok) {
                 muted_remove(target.key);
-                send_replyf(fn, "%s is now a moderator", tag);
+                send_replyf(fn, "%s is now a moderator", shown);
             }
             break;
         case ACT_UNMOD:
             if (target.role != TOX_GROUP_ROLE_MODERATOR) {
-                send_replyf(fn, "%s is not a moderator", tag);
+                send_replyf(fn, "%s is not a moderator", shown);
                 return;
             }
             ok = set_role(&target, TOX_GROUP_ROLE_USER, &err);
             if (ok) {
-                send_replyf(fn, "%s is now a user%s", tag, linked_admin_note(target.key, note, sizeof note));
+                send_replyf(fn, "%s is now a user%s", shown, linked_admin_note(target.key, note, sizeof note));
             }
             break;
         case ACT_MUTE:
             if (target.role == TOX_GROUP_ROLE_OBSERVER) {
                 muted_add(target.key);
-                send_replyf(fn, "%s is already muted", tag);
+                send_replyf(fn, "%s is already muted", shown);
                 return;
             }
             ok = set_role(&target, TOX_GROUP_ROLE_OBSERVER, &err);
             if (ok) {
                 pending_unmute_cancel(target.key);
                 muted_add(target.key);
-                send_replyf(fn, "%s is muted: they can read but not write%s", tag,
+                send_replyf(fn, "%s is muted: they can read but not write%s", shown,
                             linked_admin_note(target.key, note, sizeof note));
             }
             break;
         case ACT_UNMUTE:
             if (target.role != TOX_GROUP_ROLE_OBSERVER) {
                 if (muted_remove(target.key)) {
-                    send_replyf(fn, "%s is unmuted: they can write again", tag);
+                    send_replyf(fn, "%s is unmuted: they can write again", shown);
                 } else {
-                    send_replyf(fn, "%s is not muted", tag);
+                    send_replyf(fn, "%s is not muted", shown);
                     return;
                 }
                 break;
@@ -1873,7 +1898,7 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
             ok = set_role(&target, TOX_GROUP_ROLE_USER, &err);
             if (ok) {
                 muted_remove(target.key);
-                send_replyf(fn, "%s is unmuted: they can write again%s", tag,
+                send_replyf(fn, "%s is unmuted: they can write again%s", shown,
                             linked_admin_note(target.key, note, sizeof note));
             }
             break;
@@ -1884,23 +1909,30 @@ static void cmd_member(uint32_t fn, const char *admin, Member_Action action, con
                 muted_add(target.key);
             }
             Tox_Err_Group_Mod_Kick_Peer kerr;
-            if (!tox_group_mod_kick_peer(g_tox, g_group, target.peer_id, &kerr)) {
-                send_replyf(fn, "%s: failed, %s", tag, kick_error(kerr));
+            const bool kicked = tox_group_mod_kick_peer(g_tox, g_group, target.peer_id, &kerr);
+            /* gc_kick_peer makes a moderator a member before it sends the kick, and tells no one: the keeper keeps
+             * that (rules 1 and 54), also when the kick could not be sent after it. */
+            if (target.role == TOX_GROUP_ROLE_MODERATOR && (kicked || kerr == TOX_ERR_GROUP_MOD_KICK_PEER_FAIL_SEND)) {
+                keeper_keep_role(&g_keeper, target.key, MOD_ROLE_USER);
+                g_dirty = true; /* the moderator list is part of the savedata */
+            }
+            if (!kicked) {
+                send_replyf(fn, "%s: failed, %s", shown, kick_error(kerr));
                 log_line("admin %s: /kick %s failed (%d)", admin, tag, (int)kerr);
                 return;
             }
             g_exits++; /* toxcore reports no exit for a peer the bot kicks itself */
             g_dirty = true;
-            send_replyf(fn, "%s is kicked; they can rejoin%s", tag, stay_muted ? ", and stay muted" : "");
+            send_replyf(fn, "%s is kicked; they can rejoin%s", shown, stay_muted ? ", and stay muted" : "");
             break;
         }
     }
     if (!ok) {
         if (action == ACT_MUTE && err == TOX_ERR_GROUP_MOD_SET_ROLE_FAIL_ACTION) {
-            send_replyf(fn, "%s: failed, %s (toxcore holds at most %d mutes of members online)", tag,
+            send_replyf(fn, "%s: failed, %s (toxcore holds at most %d mutes of members online)", shown,
                         set_role_error(err), TOXCORE_MAX_MUTED_ONLINE);
         } else {
-            send_replyf(fn, "%s: failed, %s", tag, set_role_error(err));
+            send_replyf(fn, "%s: failed, %s", shown, set_role_error(err));
         }
         log_line("admin %s: /%s %s failed (%d)", admin, name, tag, (int)err);
         return;
@@ -1992,7 +2024,7 @@ static void cmd_peers(uint32_t fn)
     size_t count = 0;
     Member *members = collect_members(&count, false);
     /* header + PEERS_MAX_LINES lines of tag, role and nick + the "more" line */
-    char out[128 + PEERS_MAX_LINES * (KEY_TAG_LEN + 12 + MEMBER_NICK_MAX + 2)];
+    char out[128 + PEERS_MAX_LINES * (SHOWN_TAG_LEN + 12 + MEMBER_NICK_MAX + 2)];
     format_peers(members, count, out, sizeof out);
     free(members);
     send_reply(fn, out);

@@ -18,9 +18,17 @@ final class NameDisplaySafetyTests: XCTestCase {
     private let fsi = "\u{2068}"
     private let pdi = "\u{2069}"
     private let callerKey = String(repeating: "CA11", count: 16)
+    private let groupKey = String(repeating: "C4", count: 32)
     private var directories: [URL] = []
+    private var hidingBefore = false
+
+    override func setUp() {
+        super.setUp()
+        hidingBefore = UserDefaultsManager().hideLivingEmoji
+    }
 
     override func tearDown() {
+        UserDefaultsManager().hideLivingEmoji = hidingBefore
         for directory in directories {
             try? FileManager.default.removeItem(at: directory)
         }
@@ -69,6 +77,64 @@ final class NameDisplaySafetyTests: XCTestCase {
         chat.groupName = "\u{202E}\u{200B}\n"
         XCTAssertEqual(ChatListContent.groupTitle(for: chat), String(localized: "group_chat_default_title"),
                        "a name with nothing left to show is the default label")
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §8; task 27): a group goes by the first of its topic and its name that shows
+    /// something once the emoji the rules hide are left out, as on Android (HelperGroup.get_effective_group_title).
+    /// A topic of hidden emoji alone gave no title at all, nor a name to the group's link. U+2648 and U+2649 are
+    /// removed whatever the setting.
+    func testATopicOfRemovedEmojiAloneGivesWayToTheName() throws {
+        let chat = try groupChat(topic: "\u{2648}\u{2649}", name: "Study circle")
+        for hiding in [false, true] {
+            UserDefaultsManager().hideLivingEmoji = hiding
+            XCTAssertEqual(ChatListContent.namedGroupTitle(for: chat), "Study circle", "hiding: \(hiding)")
+            XCTAssertEqual(ChatListContent.groupTitle(for: chat), "Study circle", "hiding: \(hiding)")
+            XCTAssertEqual(link(of: chat), KhandaqLink.groupLink(chatId: groupKey, name: "Study circle"),
+                           "hiding: \(hiding)")
+        }
+
+        let worded = try groupChat(topic: "\u{2648} Study circle", name: "Evening class")
+        XCTAssertEqual(ChatListContent.namedGroupTitle(for: worded), "Study circle", "the topic, its emoji left out")
+        XCTAssertEqual(ChatListContent.groupTitle(for: worded), "Study circle")
+    }
+
+    /// The emoji of living beings are hidden only while Settings > Chats > Hide emoji of living beings is on: a topic
+    /// of them alone is the title while they show, and gives way to the name while they do not.
+    func testATopicOfLivingBeingsGivesWayToTheNameOnlyWhileTheyAreHidden() throws {
+        let topic = "\u{1F431}\u{1F436}"
+        let chat = try groupChat(topic: topic, name: "Study circle")
+
+        UserDefaultsManager().hideLivingEmoji = false
+        XCTAssertEqual(ChatListContent.namedGroupTitle(for: chat), topic)
+        XCTAssertEqual(ChatListContent.groupTitle(for: chat), topic)
+
+        UserDefaultsManager().hideLivingEmoji = true
+        XCTAssertEqual(ChatListContent.namedGroupTitle(for: chat), "Study circle")
+        XCTAssertEqual(ChatListContent.groupTitle(for: chat), "Study circle")
+        XCTAssertEqual(link(of: chat), KhandaqLink.groupLink(chatId: groupKey, name: "Study circle"))
+    }
+
+    /// Nothing left of the topic nor of the name: no title, the word that stands in for one, and a link without a
+    /// name (LINKS §5: never that word).
+    func testAGroupWithNothingLeftToShowHasNoTitleAndItsLinkNoName() throws {
+        let chat = try groupChat(topic: "\u{2648}", name: "\u{2649}\u{200B}")
+
+        XCTAssertNil(ChatListContent.namedGroupTitle(for: chat))
+        XCTAssertEqual(ChatListContent.groupTitle(for: chat), String(localized: "group_chat_default_title"))
+        XCTAssertEqual(link(of: chat), KhandaqLink.groupLink(chatId: groupKey, name: nil))
+    }
+
+    private func groupChat(topic: String?, name: String?) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupTopic = topic
+        chat.groupName = name
+        return chat
+    }
+
+    /// The group's link as its dossier copies, shares and shows it (AirGroupDossier groupLink).
+    private func link(of chat: OCTChat) -> String? {
+        return KhandaqLink.groupLink(chatId: groupKey, name: ChatListContent.namedGroupTitle(for: chat))
     }
 
     func testAFileIsShownAndTypedByItsDisplaySafeName() throws {

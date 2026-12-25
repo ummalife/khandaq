@@ -31,6 +31,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,6 +92,13 @@ public class ReplyTargetFocusTest
     private final List<String> focused = new ArrayList<>();
     /** Every announcement of the screen. */
     private final List<String> announced = new ArrayList<>();
+    /**
+     * The list of the test before, on this SDK. A list on a window is held by the GapWorker of its thread (a
+     * ThreadLocal of RecyclerView) till its window lets it go, and Robolectric runs every test of an SDK on one thread
+     * of its own, which lives as long as the JVM: a screen left open kept its list, and through it its whole test
+     * (the activity, the application, their resources and themes), in the heap.
+     */
+    private static WeakReference<RecyclerView> listBefore = new WeakReference<>(null);
 
     @Before
     public void setUp()
@@ -98,6 +106,8 @@ public class ReplyTargetFocusTest
         final Context app = ApplicationProvider.getApplicationContext();
         accessibility = (AccessibilityManager) app.getSystemService(Context.ACCESSIBILITY_SERVICE);
         AppLockHelper.markProcessUnlocked();
+        final RecyclerView before = listBefore.get();
+        assertTrue("the list of the test before is still attached", (before == null) || !before.isAttachedToWindow());
     }
 
     @After
@@ -105,6 +115,11 @@ public class ReplyTargetFocusTest
     {
         shadowOf(accessibility).setTouchExplorationEnabled(false);
         shadowOf(accessibility).setEnabled(false);
+        // Closed, the screen takes its window away, and the list goes out of the GapWorker of the thread (listBefore).
+        if (screen != null)
+        {
+            screen.pause().stop().destroy();
+        }
     }
 
     // A window of Robolectric is not shown, and ViewRootImpl takes TalkBack's focus off a window not shown at its next
@@ -396,6 +411,7 @@ public class ReplyTargetFocusTest
         screen = Robolectric.buildActivity(Chat.class).setup();
         final Context context = screen.get();
         list = new RecyclerView(context);
+        listBefore = new WeakReference<>(list);
         list.setLayoutManager(new LinearLayoutManager(context));
         list.setAdapter(new Rows(BubbleTokens.context(context, 1f)));
         down = new Button(context);

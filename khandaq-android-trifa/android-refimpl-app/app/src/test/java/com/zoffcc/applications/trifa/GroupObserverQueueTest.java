@@ -38,7 +38,9 @@ import static org.junit.Assert.assertTrue;
  * role to one that writes runs the pass at once. The delivery watchdog and the gate read the groups that wait in
  * rounds of 20 rows past the groups found, so the texts of one group hide no other; with fewer than 20 waiting, they
  * read them once. Tox below stands in for toxcore, as GroupOwnOldTextsTest.Tox does, with our role in the group, its
- * connection and its reconnects; another group is one toxcore does not know.
+ * connection and its reconnects; another group is one toxcore does not know. The watchdog asks no sync of the history
+ * of a group where we are an observer, and a sync of the moderation list or of the sanctions, toxcore's event that
+ * names no peer, runs the pass once our role writes again.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupObserverQueueTest.Tox.class})
@@ -119,6 +121,7 @@ public class GroupObserverQueueTest
     @After
     public void tearDown() throws Exception
     {
+        stopTheResyncs();
         waitForThePasses();
         TrifaToxService.is_tox_started = appStarted;
         GroupWholeSend.useForTest(null, null, null);
@@ -277,6 +280,66 @@ public class GroupObserverQueueTest
         assertEquals("no reconnection", 0, Tox.reconnects.get());
     }
 
+    /**
+     * A text of ours waits in a group where we are an observer, and toxcore syncs the moderation list, which made us a
+     * member again: its event names no peer. The text goes at once, as at an event about us.
+     */
+    @Test(timeout = 30_000L)
+    public void an_observer_made_member_again_by_a_sync_of_the_moderation_list_sends_what_waited() throws Exception
+    {
+        final GroupMessage waited = insertOwn(group, "Salam", start);
+        // toxcore updated the roles before its event (update_gc_peer_roles): we are a member.
+        Tox.role = AirGroupModel.ROLE_USER;
+        MainActivity.android_tox_callback_group_moderation_cb_method(
+                Tox.group, TRIFAGlobals.UINT32_MAX_JAVA, TRIFAGlobals.UINT32_MAX_JAVA,
+                ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_MODERATOR.value);
+        waitForThePasses();
+        assertEquals(Collections.singletonList("family Salam"), wire.events);
+        assertNotEquals(PENDING, row(waited.id).message_id_tox);
+        assertEquals("no reconnection", 0, Tox.reconnects.get());
+    }
+
+    /** A sync of the sanctions while we are an observer still: no pass, not even a read of what waits. */
+    @Test(timeout = 30_000L)
+    public void a_sync_of_the_sanctions_while_we_are_an_observer_runs_no_pass() throws Exception
+    {
+        insertOwn(group, "Muted", start);
+        Tox.role = AirGroupModel.ROLE_OBSERVER;
+        wire.waits.add("family");
+        db.groupMessageReads.clear();
+        MainActivity.android_tox_callback_group_moderation_cb_method(
+                Tox.group, TRIFAGlobals.UINT32_MAX_JAVA, TRIFAGlobals.UINT32_MAX_JAVA,
+                ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_OBSERVER.value);
+        waitForThePasses();
+        assertEquals(Collections.emptyList(), wire.events);
+        assertEquals(Collections.emptyList(), db.groupMessageReads);
+    }
+
+    // ---- the watchdog's syncs of history ----
+
+    /**
+     * Texts of ours not confirmed in a group where we are an observer, one that went and one that waits: the watchdog
+     * asks no sync of the group's history, as toxcore takes no packet of it from an observer.
+     */
+    @Test(timeout = 30_000L)
+    public void the_watchdog_asks_no_history_sync_of_a_group_where_we_are_an_observer() throws Exception
+    {
+        insertSent(group, "Sent before", start);
+        insertOwn(group, "Muted", start + 1L);
+        Tox.role = AirGroupModel.ROLE_OBSERVER;
+        watchTheUnconfirmed();
+        assertEquals(Collections.emptyList(), resyncs());
+    }
+
+    /** As before: for a text of ours not confirmed in a group where we are a member, the watchdog asks that sync. */
+    @Test(timeout = 30_000L)
+    public void the_watchdog_asks_a_history_sync_of_a_group_where_we_are_a_member_as_before() throws Exception
+    {
+        insertSent(group, "Sent before", start);
+        watchTheUnconfirmed();
+        assertEquals(Collections.singletonList("grp-msg-resync-" + Tox.group), resyncs());
+    }
+
     // ---- helpers ----
 
     /** One look of the delivery watchdog at the groups' texts that wait (its tick, the part of the groups' queues). */
@@ -285,6 +348,41 @@ public class GroupObserverQueueTest
         final Method flush = MessageDeliveryWatchdog.class.getDeclaredMethod("flush_all_pending_group_messages");
         flush.setAccessible(true);
         flush.invoke(null);
+    }
+
+    /** One look of the delivery watchdog at our texts not confirmed in the groups, which asks the syncs of history. */
+    private static void watchTheUnconfirmed() throws Exception
+    {
+        final Method watch = MessageDeliveryWatchdog.class.getDeclaredMethod("watch_undelivered_group_messages");
+        watch.setAccessible(true);
+        watch.invoke(null);
+    }
+
+    /** The syncs of the history of the test's group that run (HelperGroup's threads "grp-msg-resync-"). */
+    private static List<String> resyncs()
+    {
+        final List<String> names = new java.util.ArrayList<>();
+        for (final Thread t : Thread.getAllStackTraces().keySet())
+        {
+            if (t.isAlive() && t.getName().equals("grp-msg-resync-" + Tox.group))
+            {
+                names.add(t.getName());
+            }
+        }
+        return names;
+    }
+
+    /** The syncs of history asked end now: their threads sleep before each serve, and a wake ends them. */
+    private static void stopTheResyncs() throws InterruptedException
+    {
+        for (final Thread t : Thread.getAllStackTraces().keySet())
+        {
+            if (t.getName().startsWith("grp-msg-resync-"))
+            {
+                t.interrupt();
+                t.join(5_000L);
+            }
+        }
     }
 
     /** The reads of the 20 oldest rows of ours that wait, of any group, as the watchdog and the gate read them. */

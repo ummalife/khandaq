@@ -9,9 +9,10 @@ import XCTest
  KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): where objcTox hands a group's moderation to OCTGroupModerations and asks
  it, read in its sources: both packet paths after the hidden list and before the block check (rule 22), the join of
  another peer and a member made member (rules 24 and 28), the join of our own (rule 25), toxcore's removal of us before
- anything else of its event (rules 39 and 42), the joins that a ban refuses (rule 40), the line gone with a join again
- and with the chat, the entries gone with a group deleted and kept with one left keeping its history (rule 74), none of
- it in a backup (rule 75), and what the submanager does for the moderation: the removal, the leave and a member's role.
+ anything else of its event (rules 39 and 42), the joins that a ban refuses, and the question of an invitation from
+ someone who is not a contact, which says a ban by a toast (rule 40), the line gone with a join again and with the
+ chat, the entries gone with a group deleted and kept with one left keeping its history (rule 74), none of it in a
+ backup (rule 75), and what the submanager does for the moderation: the removal, the leave and a member's role.
  What the entries take and keep out (rules 30, 32 and 36, Q16): a text, a file, an edit and a reaction that come live
  asked of before anything tells of them, the author's own 01 42 not, and the rows that a deletion, a purge or that
  01 42 takes going as a message whose end came goes. And the founder's word (section 10.2): a friend's packet 162 of
@@ -29,6 +30,7 @@ final class GroupModerationWiringTests: XCTestCase {
     private static let fileTransferHeader = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.h"
     private static let histSync = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupHistSync.m"
     private static let memberHistoryServer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.m"
+    private static let session = "Antidote/ActiveSessionCoordinator.swift"
 
     func testBothPacketPathsHandTheModerationOnAfterTheHiddenListAndBeforeTheBlockCheck() throws {
         let impl = try Self.source(Self.groups)
@@ -132,6 +134,25 @@ final class GroupModerationWiringTests: XCTestCase {
         XCTAssertTrue(impl.contains("- (void)moderationLeaveChatId:(NSString *)chatId\n{\n"))
         let leave = try XCTUnwrap(Self.body(of: "- (void)moderationLeaveChatId:(NSString *)chatId\n", in: impl))
         XCTAssertTrue(leave.contains("if (! [self leaveGroupKeepingHistoryInChat:chat error:&error]) {"), leave)
+    }
+
+    /// Rule 40: the question of an invitation from someone who is not a contact (only a contact invites in toxcore, so
+    /// no test brings one) says the line of a ban by a toast, as the card of an invitation does, and any other refusal
+    /// by its alert, as before.
+    func testTheQuestionOfAnInvitationFromSomeoneNotAContactSaysABanByAToast() throws {
+        let session = try Self.source(Self.session)
+        let question = try XCTUnwrap(Self.body(of: "func showGroupInviteAlert(friendNumber: OCTToxFriendNumber, "
+                                               + "inviteData: Data, groupName: String?) {\n", in: session))
+        Self.assertBareInOrder(question, ["catch let error as NSError {",
+                                          """
+                                          if let line = AirGroupJoinError.invitationBanned(error) {
+                                              AirToast.show(line, in: self.window)
+                                          }
+                                          else {
+                                              handleErrorWithType(.acceptGroupInvite, error: error)
+                                          }
+                                          """], "the question of an invitation")
+        XCTAssertEqual(Self.count("handleErrorWithType(", in: question), 1, "the question tells a refusal twice")
     }
 
     /// The line goes with the mark of a group left: in the group again (getOrCreateGroupChat) and with the chat's row, each

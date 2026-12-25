@@ -93,8 +93,9 @@ protocol ChatSearchStepperHost: AnyObject {
     /// The row that shows the message at `storageIndex`; nil when the log leaves it out.
     func displayIndex(forStorageIndex storageIndex: Int) -> Int?
     /// Brings `message`, at `storageIndex` of the messages, to the middle of the log, loading the history down to it,
-    /// and it glows (ChatReplyController.bringUp).
-    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int)
+    /// and it glows (ChatReplyController.bringUp). KHANDAQ (APP-13 i20, docs/SPOKEN.md section 4): VoiceOver's focus
+    /// goes to it only at the person's step (`movesFocus`): Up, Down or a row of the list, not as the query is typed.
+    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int, movesFocus: Bool)
     /// KHANDAQ (inbox #181): who wrote `message`, as its row in the list of what the search found shows them.
     func searchAuthor(of message: OCTMessageAbstract) -> ChatSearchAuthor
     /// KHANDAQ (inbox #181): the list of what the search found shows in the place of the log, or goes. While it shows,
@@ -465,7 +466,9 @@ final class ChatSearchStepper {
             return
         }
         if let newest = result.indices.first, let message = host.searchMessages.object(at: newest) {
-            go(to: message, at: newest, of: host)
+            // KHANDAQ (APP-13 i20): the query as typed brings its newest match up, and VoiceOver's focus stays in the
+            // field, where the person types.
+            go(to: message, at: newest, of: host, movesFocus: false)
         }
         else {
             refresh()
@@ -682,12 +685,13 @@ final class ChatSearchStepper {
         }
         // KHANDAQ (inbox #181): a step shows its message in the log: the list goes.
         takeListAway()
-        go(to: message, at: indices[place], of: host)
+        go(to: message, at: indices[place], of: host, movesFocus: true)
     }
 
-    private func go(to message: OCTMessageAbstract, at storageIndex: Int, of host: ChatSearchStepperHost) {
+    private func go(to message: OCTMessageAbstract, at storageIndex: Int, of host: ChatSearchStepperHost,
+                    movesFocus: Bool) {
         stepped = message
-        host.bringUpSearchMatch(message, at: storageIndex)
+        host.bringUpSearchMatch(message, at: storageIndex, movesFocus: movesFocus)
         refresh()
     }
 
@@ -797,7 +801,7 @@ final class ChatSearchStepper {
             return
         }
         takeListAway()
-        go(to: message, at: listed.indices[place], of: host)
+        go(to: message, at: listed.indices[place], of: host, movesFocus: true)
     }
 
     /// Gives the bar the place of `field`, the views of the field of the message, or gives the place back: `pinLog`

@@ -97,6 +97,21 @@ public class SqliteJdbcForTestCloseTest
         }
     }
 
+    /** A statement run again closes the result set it made before, as JDBC has it, and its own at its close. */
+    @Test
+    public void a_statement_run_again_closes_the_result_set_it_made_before() throws Exception
+    {
+        final int before = SqliteJdbcForTest.openCursors();
+        final PreparedStatement statement = connection.prepareStatement("SELECT 1");
+        final ResultSet first = statement.executeQuery();
+        final ResultSet second = statement.executeQuery();
+        assertTrue("the result set made before", first.isClosed());
+        assertEquals("cursors open with the statement run twice", before + 1, SqliteJdbcForTest.openCursors());
+        assertTrue(second.next());
+        statement.close();
+        assertEquals("cursors open after the statement's close", before, SqliteJdbcForTest.openCursors());
+    }
+
     /** A read of sorm, which closes its statement and never its result set, leaves no cursor open. */
     @Test
     public void a_read_of_sorm_leaves_no_cursor_open()

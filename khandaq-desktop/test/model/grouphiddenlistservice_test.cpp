@@ -77,6 +77,7 @@ public:
     }
     bool hiddenListSelfManages(int) const override
     {
+        ++roleAsks;
         return manages;
     }
     bool hiddenListConnected(int) const override
@@ -108,6 +109,8 @@ public:
 
     QByteArray chatId = chatIdOf('\x5A');
     bool manages = true;
+    /** How many times our role was asked: at a join, and again at its second send. */
+    mutable int roleAsks = 0;
     bool connected = true;
     QSet<QString> gone;
     QVector<SentPacket> sent;
@@ -300,17 +303,20 @@ void TestGroupHiddenListService::theSecondSendFollowsTheStateHeldThenAndOurRoleT
     QTRY_COMPARE(net->sent.size(), 2);
     QCOMPARE(net->sent.at(1).packet, Hidden::packet(stateOf(now - 10, false), false));
 
-    // Made a member meanwhile: nothing more goes; nor to a member who left.
+    // Made a member meanwhile: nothing more goes; nor to a member who left. Each time the test
+    // waits until the second send asked our role, however late its timer is handled.
     net->sent.clear();
     service->onPeerCameOnline(groupNumber, memberOf('\x42'));
     net->manages = false;
-    QTest::qWait(60);
+    const int asked = net->roleAsks;
+    QTRY_COMPARE(net->roleAsks, asked + 1);
     QCOMPARE(net->sent.size(), 1);
     net->manages = true;
     net->sent.clear();
     service->onPeerCameOnline(groupNumber, memberOf('\x43'));
     net->gone.insert(memberOf('\x43').toString());
-    QTest::qWait(60);
+    const int askedAgain = net->roleAsks;
+    QTRY_COMPARE(net->roleAsks, askedAgain + 1);
     QCOMPARE(net->sent.size(), 1);
 }
 

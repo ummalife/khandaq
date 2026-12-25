@@ -618,7 +618,7 @@ public class AirYouScreenTest
                                               "addPart(parts, R.string.air_you_part_antispam)",
                                               "addPart(parts, R.string.air_you_part_check)",
                                               "R.string.air_you_security", "actions.openSecurity()",
-                                              "actions.logOut()", "logoutMeaning(passwordSet)",
+                                              "actions.logOut()", "logoutMeaning(passwordSet, lockFormat)",
                                               "actions.deleteProfile()", "R.string.air_you_photo_hint"})
         {
             assertTrue(kept, screen.contains(kept));
@@ -652,7 +652,7 @@ public class AirYouScreenTest
                                   + "AirScreenKit.plateOf(context, detailsRow, parts, security));"));
         assertTrue(build.contains("R.string.air_you_security), true) .icon(R.drawable.kq_ic_key_round);"));
         assertTrue(build.contains("R.string.air_you_logout), true) .icon(R.drawable.kq_ic_log_out) "
-                                  + ".detail(context.getString(logoutMeaning(passwordSet)));"));
+                                  + ".detail(context.getString(logoutMeaning(passwordSet, lockFormat)));"));
         assertTrue(build.contains("R.string.air_you_delete), true) .icon(R.drawable.kq_ic_trash) .danger();"));
         assertTrue(build.indexOf("logout.setOnClickListener(v -> actions.logOut());")
                    < build.indexOf("delete.setOnClickListener(v -> actions.deleteProfile());"));
@@ -678,7 +678,7 @@ public class AirYouScreenTest
         final int leave = logOut.indexOf("AirQuestion.confirm(requireContext(), "
                                          + "AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_log_out), "
                                          + "getString(R.string.air_you_logout_title), "
-                                         + "getString(AirYouScreen.logoutMeaning(passwordSet)), "
+                                         + "getString(AirYouScreen.logoutMeaning(passwordSet, lockFormat)), "
                                          + "getString(R.string.air_you_logout), 0, false, () -> performLogout());");
         assertTrue(leave > logOut.indexOf("SpaceKeeper.close(requireActivity(), true);"));
         final String delete = body(fragment, "public void deleteProfile()");

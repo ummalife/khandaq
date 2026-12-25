@@ -30,7 +30,8 @@ import androidx.appcompat.widget.PopupMenu;
  * offered to a founder and a moderator while they are online in the group. Each writes its event (rule 6) with the at
  * of rule 20, its sentence in the writer's language (WireWords), and sends it as a text of ours with no file goes
  * (MediaSendPreviewHelper.sendGroupCaption): it is taken as toxcore takes its text, by the role toxcore gives us then,
- * at once or from the queue of the group (ForumTopics.ownTextWent), never as it waits there.
+ * at once or from the queue of the group (ForumTopics.ownTextWent), never as it waits there. The menu of a topic's row
+ * offers every member the topic's own mute too (12.15, rule 66).
  */
 final class ForumTopicManage
 {
@@ -124,22 +125,50 @@ final class ForumTopicManage
     }
 
     /**
-     * Rule 54: the menu of a topic's row in the list, on a long press: Rename topic, and Close topic or Reopen topic
-     * as it is held, while we manage the topics of the group; none for General. Whether a menu opened.
+     * Rules 54 and 66: the menu of a topic's row in the list, on a long press, with the items {@link #rowItems} gives;
+     * none for General. Whether a menu opened.
      */
     static boolean rowMenu(final Activity activity, final View anchor, @Nullable final String groupId,
                            @Nullable final ForumTopicPlace place)
     {
-        if ((place == null) || (place.kind != ForumTopicPlace.Kind.TOPIC) || !weManage(groupId))
+        final PopupMenu menu = new PopupMenu(activity, anchor);
+        if (!rowItems(activity, menu.getMenu(), groupId, place))
         {
             return false;
         }
-        final PopupMenu menu = new PopupMenu(activity, anchor);
-        menu.getMenu().add(Menu.NONE, R.id.forum_topic_rename, Menu.NONE, R.string.forum_topic_rename);
-        menu.getMenu().add(Menu.NONE, R.id.forum_topic_close, Menu.NONE, closeWords(groupId, place.topic));
         menu.setOnMenuItemClickListener(item -> selected(activity, item.getItemId(), groupId, place));
         menu.show();
         return true;
+    }
+
+    /**
+     * Rules 54 and 66: the items of the menu of a topic's row: Rename topic, and Close topic or Reopen topic as it is
+     * held, while we manage the topics of the group; then Mute notifications of the topic, for every member of a group
+     * not left. None for General, whose mute is the group's. Whether there is any.
+     */
+    static boolean rowItems(final Context context, final Menu menu, @Nullable final String groupId,
+                            @Nullable final ForumTopicPlace place)
+    {
+        if ((groupId == null) || (place == null) || (place.kind != ForumTopicPlace.Kind.TOPIC))
+        {
+            return false;
+        }
+        boolean any = false;
+        if (weManage(groupId))
+        {
+            menu.add(Menu.NONE, R.id.forum_topic_rename, Menu.NONE, R.string.forum_topic_rename);
+            menu.add(Menu.NONE, R.id.forum_topic_close, Menu.NONE, closeWords(groupId, place.topic));
+            any = true;
+        }
+        if (!HelperGroup.is_group_we_left(groupId))
+        {
+            final String key = place.chatId(groupId);
+            ChatMuteMenu.add(context, menu, new ChatMuteMenu.Chat(ChatMuteStore.Kind.TOPIC, key,
+                                                                  ChatMuteStore.read(ChatMuteStore.Kind.TOPIC, key),
+                                                                  ChatSound.DEFAULT), null);
+            any = true;
+        }
+        return any;
     }
 
     /** Rule 54: the items of the menu of a topic's screen, Rename topic and Close topic or Reopen topic. */

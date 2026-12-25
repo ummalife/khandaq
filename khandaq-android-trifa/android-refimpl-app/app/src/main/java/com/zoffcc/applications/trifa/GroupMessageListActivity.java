@@ -3630,9 +3630,16 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     {
         // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rules 2 and 7): a group left has no notifications any more,
         // its mute went with it, as its row's menu and its dossier offer none.
+        final ForumTopicPlace place = forum_place;
         if (HelperGroup.is_group_we_left(group_id))
         {
             menu.removeGroup(ChatMuteMenu.GROUP);
+        }
+        else if (place.kind == ForumTopicPlace.Kind.TOPIC)
+        {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 66): a topic's own mute, in place of the
+            // group's; General's and the feed's is the group's.
+            ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.TOPIC, place.chatId(group_id));
         }
         else
         {

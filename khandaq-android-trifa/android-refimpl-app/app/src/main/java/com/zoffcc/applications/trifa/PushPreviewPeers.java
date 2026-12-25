@@ -463,6 +463,9 @@ final class PushPreviewPeers
                     muted.put(g.group_identifier, g.muted_until);
                 }
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 67 and 68): and each topic's own mute, by the
+            // key of its place, for a preview of the topic.
+            muted.putAll(ForumTopicBook.allMutes());
             PushPreviewStore.storeMutedUntil(context, muted);
             // KHANDAQ (sounds v2, 30.11): and each chat's own sound (rule 10), for the channel a push posts on.
             final Map<String, String> sounds = new HashMap<>();

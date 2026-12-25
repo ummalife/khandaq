@@ -7600,6 +7600,12 @@ public class HelperGroup
         {
             do_notification = false;
         }
+        // KHANDAQ (GRP-16, rule 67): nor a text of a topic muted here, but for a mention of us, which gets through as
+        // through the group's mute (not in Khandaq Community); a part of a whole too, so the whole notifies nothing.
+        if (ForumTopicNotify.holdsBack(group_id, m.forum_topic, self_mentioned))
+        {
+            do_notification = false;
+        }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a text a map of its author waits for is held, its
         // notification with it, until the map makes a whole of it, which notifies once, or gives it back; a private
         // message is no part of a whole. KHANDAQ (GRP-16, rule 61): each in the place it stands in.
@@ -8344,6 +8350,12 @@ public class HelperGroup
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 62): nor an event of the topics taken, a line of its
         // topic; asked before the rate limit below, so that it spends none of it.
         if (m.forum_topic_taken)
+        {
+            do_notification = false;
+        }
+        // KHANDAQ (GRP-16, rule 67): nor a text of a topic muted here, as the group's mute holds back the history's (no
+        // mention gets through here, as through neither); before the rate limit too.
+        if (ForumTopicNotify.holdsBack(group_identifier, m.forum_topic, false))
         {
             do_notification = false;
         }
@@ -10474,6 +10486,12 @@ public class HelperGroup
         {
             return;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor a file of a topic muted here; a file
+        // mentions nobody.
+        if (ForumTopicNotify.holdsBack(groupId, m.forum_topic, false))
+        {
+            return;
+        }
         // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
         // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
         // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
@@ -10740,11 +10758,16 @@ public class HelperGroup
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
                 // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
-                // KHANDAQ (GRP-16, rule 61): in the notification of its place.
-                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
-                                        HelperMsgNotification.media_label_for_filename(context_s, displayName),
-                                        m.rcvd_timestamp, m.tox_group_peer_pubkey,
-                                        PushPreviewSeen.forGroupFile(m.msg_id_hash));
+                // KHANDAQ (GRP-16, rule 61): in the notification of its place; rule 67: none for a file of a topic
+                // muted here, as a file mentions nobody.
+                if (!ForumTopicNotify.holdsBack(group_id, m.forum_topic, false))
+                {
+                    change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m),
+                                            groupname,
+                                            HelperMsgNotification.media_label_for_filename(context_s, displayName),
+                                            m.rcvd_timestamp, m.tox_group_peer_pubkey,
+                                            PushPreviewSeen.forGroupFile(m.msg_id_hash));
+                }
             }
 
             HelperFriend.refresh_chat_list_group_row_wrapper(group_id);
@@ -14561,6 +14584,12 @@ public class HelperGroup
             HelperFriend.refresh_chat_list_group_row_wrapper(group_id);
         HelperFriend.add_all_friends_clear_wrapper(0);
 
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor a file of a topic muted here; a file
+            // mentions nobody.
+            if (ForumTopicNotify.holdsBack(group_id, m.forum_topic, false))
+            {
+                do_notification = false;
+            }
             // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
             if (do_notification && AutoDeleteGroup.fileTold(group_id, new_msg_id))
             {
@@ -16542,6 +16571,12 @@ public class HelperGroup
             // KHANDAQ (task 31; the audit of MSG-34, 3c): a file not stored, or one that came after its end (whose end
             // the serve sent before it), tells of nothing; the sweep takes it.
             if (!AutoDeleteGroup.fileTold(group_id, new_msg_id))
+            {
+                do_notification = false;
+            }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor a file of a topic muted here, before
+            // the budget below; a file mentions nobody.
+            if (ForumTopicNotify.holdsBack(group_id, m.forum_topic, false))
             {
                 do_notification = false;
             }

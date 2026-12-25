@@ -136,8 +136,9 @@ public final class ForumTopicListActivity extends AirScreenActivity
             @Override
             public boolean onMenu(final View anchor, final AirModel.Entry entry)
             {
-                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): Rename topic, and Close topic or
-                // Reopen topic, while we manage the topics of the group.
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54, 55 and 66): Rename topic, and Close topic or
+                // Reopen topic, while we manage the topics of the group; Mute notifications of the topic for every
+                // member.
                 return ForumTopicManage.rowMenu(ForumTopicListActivity.this, anchor, groupId,
                                                 ForumTopicScreens.placeOfEntry(entry.id));
             }
@@ -311,7 +312,8 @@ public final class ForumTopicListActivity extends AirScreenActivity
                 {
                     show(answer);
                 }
-                pace.allRead(false, 0L);
+                // KHANDAQ (rule 67): read again as a mute that a row shows ends by itself.
+                pace.allRead(false, answer.nextMuteEndMs);
             });
         });
     }

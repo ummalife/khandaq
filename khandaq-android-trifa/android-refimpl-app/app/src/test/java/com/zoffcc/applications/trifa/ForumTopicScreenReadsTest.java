@@ -351,8 +351,8 @@ public class ForumTopicScreenReadsTest
     }
 
     /**
-     * KHANDAQ (12.15): every row of the list of topics shows the mute of its group, as the row of the group in the list
-     * of chats does, until a topic has a mute of its own (3c): its notifications are the group's.
+     * KHANDAQ (12.15, rule 67): every row of the list of topics shows the mute of its group, as the row of the group in
+     * the list of chats does: the group's mute holds back the notifications of every place of it.
      */
     @Test
     public void every_row_of_the_list_of_topics_shows_the_mute_of_its_group()
@@ -378,6 +378,70 @@ public class ForumTopicScreenReadsTest
             ForumTopicPlaces.everythingGone();
             ForumTopicScreens.heldChanged(null);
         }
+    }
+
+    /**
+     * KHANDAQ (rule 67): the row of a topic shows the mute of its own while it holds, as it shows the group's;
+     * General's row has none of its own, only the group's. A mute for a time ends by itself: the list says when to
+     * read itself again, at the earliest end still ahead of a mute it shows, and at none for a mute for good.
+     */
+    @Test
+    public void a_topic_shows_its_own_mute_until_it_ends_and_general_the_groups_alone() throws Exception
+    {
+        listed(0L);
+        try
+        {
+            final long nowS = ChatMute.nowSec();
+            ForumTopicMuteTest.muteHere(db, GROUP, LESSONS, nowS + 3600L);
+            ForumTopicMuteTest.muteHere(db, GROUP, QUESTIONS, ChatMute.FOREVER);
+            final ForumTopicScreens.ListRead own = list();
+            assertEquals(3, own.entries.size());
+            assertFalse("General", entry(own, ForumTopicRules.GENERAL).muted);
+            assertTrue("Lessons", entry(own, LESSONS).muted);
+            assertTrue("a topic not held", entry(own, QUESTIONS).muted);
+            assertEquals((nowS + 3600L) * 1000L, nextMuteEndMs(own));
+
+            ForumTopicMuteTest.muteHere(db, GROUP, LESSONS, nowS - 1L);
+            final ForumTopicScreens.ListRead ended = list();
+            assertFalse("its time is over", entry(ended, LESSONS).muted);
+            assertTrue(entry(ended, QUESTIONS).muted);
+            assertEquals("nothing ends by itself", 0L, nextMuteEndMs(ended));
+
+            db.execSQL("UPDATE GroupDB SET muted_until = ? WHERE group_identifier = ?",
+                       new Object[]{nowS + 600L, GROUP});
+            final ForumTopicScreens.ListRead group = list();
+            for (final AirModel.Entry entry : group.entries)
+            {
+                assertTrue(entry.id, entry.muted);
+            }
+            assertEquals((nowS + 600L) * 1000L, nextMuteEndMs(group));
+        }
+        finally
+        {
+            ForumTopicBook.forget(GROUP);
+            ForumTopicPlaces.everythingGone();
+            ForumTopicScreens.heldChanged(null);
+        }
+    }
+
+    private static AirModel.Entry entry(final ForumTopicScreens.ListRead read, final String placeKey)
+    {
+        for (final AirModel.Entry entry : read.entries)
+        {
+            if (entry.id.equals(ForumTopicScreens.entryId(GROUP, placeKey)))
+            {
+                return entry;
+            }
+        }
+        throw new AssertionError("no row of " + placeKey + " in " + read.entries);
+    }
+
+    /** When the list reads itself again for a mute that ends, in ms; 0 for never. */
+    private static long nextMuteEndMs(final ForumTopicScreens.ListRead read) throws Exception
+    {
+        final java.lang.reflect.Field field = ForumTopicScreens.ListRead.class.getDeclaredField("nextMuteEndMs");
+        field.setAccessible(true);
+        return field.getLong(read);
     }
 
     /**

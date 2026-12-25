@@ -89,6 +89,8 @@ final class ForumTopicScreens
 
     /** The topics held, by the group's id in lower case, as read last; a group's goes when what it holds changes. */
     private static final Map<String, Map<String, ForumTopicListRules.Topic>> HELD = new ConcurrentHashMap<>();
+    /** KHANDAQ (rule 66): this device's own mutes of the topics, by the group's id in lower case, kept as HELD is. */
+    private static final Map<String, Map<String, Long>> MUTES = new ConcurrentHashMap<>();
     /** Each change of what is held: a read that a change overtook is not kept (it may hold what was before). */
     private static final java.util.concurrent.atomic.AtomicLong CHANGES = new java.util.concurrent.atomic.AtomicLong();
     /** A change and the keeping of a read, one at a time: a read kept as a change comes is gone with it. */
@@ -386,6 +388,35 @@ final class ForumTopicScreens
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 66): this device's own mutes of the topics of the group,
+     * each one's end by the topic, held or not, read once and kept as {@link #held} is; off the main thread the first
+     * time. A mute that ended stays until it changes: ChatMute says whether it holds.
+     */
+    static Map<String, Long> mutes(@Nullable final String groupId)
+    {
+        final String key = key(groupId);
+        if (key == null)
+        {
+            return Collections.emptyMap();
+        }
+        final Map<String, Long> kept = MUTES.get(key);
+        if (kept != null)
+        {
+            return kept;
+        }
+        final long before = CHANGES.get();
+        final Map<String, Long> read = Collections.unmodifiableMap(new HashMap<>(ForumTopicBook.mutes(key)));
+        synchronized (KEEPING)
+        {
+            if (CHANGES.get() == before)
+            {
+                MUTES.put(key, read);
+            }
+        }
+        return read;
+    }
+
+    /**
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether the topic {@code topicId} of the group
      * takes nothing of ours: it is held closed, and the role toxcore gives us now manages none (12.1); a founder and a
      * moderator still write in it. General, a topic not held or held open, and a role toxcore does not say yet take
@@ -415,9 +446,9 @@ final class ForumTopicScreens
     }
 
     /**
-     * What is held for the group changed (ForumTopicBook), or for every group with null: it is read again when next
-     * asked; the list of chats, the list of topics that hears it (AirRepository.chatWatcher) and the header of a topic
-     * on screen read theirs again.
+     * What is held for the group changed, or a mute of its topics (ForumTopicBook), or for every group with null: it is
+     * read again when next asked; the list of chats, the list of topics that hears it (AirRepository.chatWatcher) and
+     * the header of a topic on screen read theirs again.
      */
     static void heldChanged(@Nullable final String groupId)
     {
@@ -428,10 +459,12 @@ final class ForumTopicScreens
             if (key == null)
             {
                 HELD.clear();
+                MUTES.clear();
             }
             else
             {
                 HELD.remove(key);
+                MUTES.remove(key);
             }
         }
         try
@@ -655,18 +688,22 @@ final class ForumTopicScreens
     static final class ListRead
     {
         static final ListRead EMPTY = new ListRead(Collections.<AirModel.Entry>emptyList(),
-                                                   Collections.<String, Tile>emptyMap(), "");
+                                                   Collections.<String, Tile>emptyMap(), "", 0L);
 
         final List<AirModel.Entry> entries;
         final Map<String, Tile> tiles;
         /** The group's name, as the list of chats shows it. */
         final String groupTitle;
+        /** KHANDAQ (rule 67): when a mute a row shows ends by itself, in ms; 0 for none, a mute for good ends never. */
+        final long nextMuteEndMs;
 
-        ListRead(final List<AirModel.Entry> entries, final Map<String, Tile> tiles, final String groupTitle)
+        ListRead(final List<AirModel.Entry> entries, final Map<String, Tile> tiles, final String groupTitle,
+                 final long nextMuteEndMs)
         {
             this.entries = Collections.unmodifiableList(entries);
             this.tiles = Collections.unmodifiableMap(tiles);
             this.groupTitle = groupTitle;
+            this.nextMuteEndMs = nextMuteEndMs;
         }
     }
 
@@ -715,9 +752,14 @@ final class ForumTopicScreens
         final Map<String, Integer> unread = unreadByPlace(g);
         final Set<String> hidden = GroupHiddenMembers.keysIn(g);
         final ChatBadgeBook book = ChatBadgeBook.get();
-        // KHANDAQ (12.15): the mute of the group on every row, as on its row in the list of chats; a topic has none of
-        // its own yet (3c).
-        final boolean muted = ChatMute.isMutedNow(groupMutedUntil(g));
+        // KHANDAQ (12.15, rule 67): the mute of the group on every row, as on its row in the list of chats, and a
+        // topic's own on its row; General has none of its own. A mute for a time ends by itself: the list says when.
+        final long nowS = ChatMute.nowSec();
+        final long groupUntil = groupMutedUntil(g);
+        final boolean groupMuted = ChatMute.isMuted(groupUntil, nowS);
+        final Map<String, Long> mutes = mutes(g);
+        final List<Long> mutesShown = new ArrayList<>();
+        mutesShown.add(groupUntil);
         final List<AirModel.Entry> entries = new ArrayList<>(order.size());
         final Map<String, Tile> tiles = new HashMap<>();
         for (final String id : order)
@@ -744,6 +786,12 @@ final class ForumTopicScreens
                 preview = parts.text;
             }
             final int tone = AirModel.Tone.index(general ? g : id);
+            final Long own = general ? null : mutes.get(id);
+            if (own != null)
+            {
+                mutesShown.add(own);
+            }
+            final boolean muted = groupMuted || ((own != null) && ChatMute.isMuted(own, nowS));
             final Integer count = unread.get(id);
             final String entryId = entryId(g, id);
             final Tile tile = new Tile(general ? GENERAL_GLYPH : glyph(topic, title), tone,
@@ -759,7 +807,7 @@ final class ForumTopicScreens
                                 .withMuted(muted).withDecor(tile.key()));
             tiles.put(entryId, tile);
         }
-        return new ListRead(entries, tiles, groupTitle);
+        return new ListRead(entries, tiles, groupTitle, ChatMute.nextChange(nowS, mutesShown) * 1000L);
     }
 
     /** The muted_until of the group's row, 0 for none. Off the main thread. */

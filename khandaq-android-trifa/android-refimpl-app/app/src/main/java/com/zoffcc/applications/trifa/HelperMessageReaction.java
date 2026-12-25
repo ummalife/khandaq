@@ -1096,6 +1096,11 @@ public class HelperMessageReaction
             catch (Exception ignored)
             {
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor one on a message of a topic muted here.
+            if (ForumTopicNotify.holdsBack(groupIdentifier, gm.forum_topic, false))
+            {
+                return;
+            }
             if (HelperGroup.group_notification_silent_peer_get(groupIdentifier, senderPubkey))
             {
                 return;

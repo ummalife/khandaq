@@ -557,7 +557,8 @@ elif not (0 <= unless.find("reader_of_this_thread() != null") < unless.find("ret
 # log; a group's filter) called the synchronous update_all_messages, which cleared the chat's "new" flags on the main
 # thread: a write, which a long write of another thread held 1.6 s on an emulator, reader or not. Every load is the
 # worker's now (update_all_messages_async: read_front, read_log); the synchronous loads are gone. The old Tox
-# conferences (Conference*) keep theirs.
+# conferences (Conference*) keep theirs. GRP-16 (docs/DESIGN-group-topics.md 12.15, rule 46): the screen of a group
+# clears the flags of its own place, by one chain for each kind of place, all in read_log.
 
 
 def code_lines(text: str) -> str:
@@ -565,17 +566,24 @@ def code_lines(text: str) -> str:
     return "\n".join(l for l in text.splitlines() if not l.strip().startswith(("//", "/*", "*")))
 
 
-for name, worker, read_on_worker in (("MessageListFragment.java", "read_front", r"private Set<Long> read_front\(\)"),
-                                     ("GroupMessageListFragment.java", "read_log",
-                                      r"LogRead read_log\(final boolean unread\)")):
+RESET_NEW = r"\.\s*is_new\(\s*false\s*\)"
+for name, worker, read_on_worker, just_one in (
+        ("MessageListFragment.java", "read_front", r"private Set<Long> read_front\(\)", True),
+        ("GroupMessageListFragment.java", "read_log", r"LogRead read_log\(final boolean unread\)", False)):
     code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
     if re.search(r"void update_all_messages\(", code):
         failures.append(f"{name}: the synchronous update_all_messages is back; a reload clears the flags on the "
                         "main thread: update_all_messages_async")
-    resets = len(re.findall(r"\.\s*is_new\(\s*false\s*\)", code))
-    if resets != 1 or not re.search(r"\.\s*is_new\(\s*false\s*\)", body(code, read_on_worker)):
+    resets = len(re.findall(RESET_NEW, code))
+    on_worker = len(re.findall(RESET_NEW, body(code, read_on_worker)))
+    if resets != on_worker:
         failures.append(f"{name}: the chat's \"new\" flags are cleared outside {worker}, "
                         "on the load's worker - re-aim check 15")
+    elif on_worker < 1:
+        failures.append(f"{name}: {worker} no longer clears the chat's \"new\" flags - re-aim check 15")
+    elif just_one and on_worker != 1:
+        failures.append(f"{name}: {worker} clears the chat's \"new\" flags {on_worker} times, once is its rule "
+                        "- re-aim check 15")
 for src in sorted(TRIFA.glob("*.java")):
     if src.name.startswith("Conference"):
         continue

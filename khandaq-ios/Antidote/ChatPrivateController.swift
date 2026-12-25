@@ -1466,7 +1466,7 @@ extension ChatPrivateController {
         model.dateString = timeFormatter.string(from: album.anchor.date())
         markTranscriptEntry(model, message: album.anchor, row: row)
         cell.setupWithTheme(theme, model: model)
-        quickReactionRowDrawn(cell)
+        quickReactionRowDrawn(cell, drawn: album.anchor)
         UIView.performWithoutAnimation {
             tableView.performBatchUpdates(nil)
         }
@@ -1782,7 +1782,7 @@ extension ChatPrivateController: UITableViewDataSource {
         cell.transform = tableView.transform;
         // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
         noteDrawn(cell, as: message.uniqueIdentifier)
-        quickReactionRowDrawn(cell)
+        quickReactionRowDrawn(cell, drawn: message)
 
         return cell
     }
@@ -2748,7 +2748,12 @@ extension ChatPrivateController: QuickReactionScreen {
         guard let shown = drawnEntry(of: cell)?.message else {
             return nil
         }
-        // An album's reaction anchors on its item 0 (DESIGN-media-albums.md 5.4).
+        return quickReactionTarget(drawn: shown, in: cell)
+    }
+
+    /// The message a reaction on the row of `cell`, drawn with `shown`, goes to: an album's on its item 0
+    /// (DESIGN-media-albums.md 5.4).
+    fileprivate func quickReactionTarget(drawn shown: OCTMessageAbstract, in cell: ChatMovableDateCell) -> OCTMessageAbstract {
         return (cell is ChatAlbumCell ? album(anchoredAt: shown)?.replyTarget : nil) ?? shown
     }
 
@@ -2761,10 +2766,12 @@ extension ChatPrivateController: QuickReactionScreen {
         submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
     }
 
-    /// The row of `cell` is drawn again: its action of a screen reader, and the chip of a double tap coming in.
-    fileprivate func quickReactionRowDrawn(_ cell: ChatMovableDateCell) {
-        quickReactionTaps?.offerAction(on: cell)
-        QuickReactionFeedback.arrive(in: cell, messageId: quickReactionMessage(of: cell)?.uniqueIdentifier)
+    /// The row of `cell` is drawn again with `shown`: its action of a screen reader, and the chip of a double tap coming
+    /// in, for the message a reaction on the row goes to, which the row keeps; nothing of the log is looked up for it.
+    fileprivate func quickReactionRowDrawn(_ cell: ChatMovableDateCell, drawn shown: OCTMessageAbstract) {
+        let target = quickReactionTarget(drawn: shown, in: cell)
+        quickReactionTaps?.offerAction(on: cell, target: target)
+        QuickReactionFeedback.arrive(in: cell, messageId: target.isInvalidated ? nil : target.uniqueIdentifier)
     }
 }
 
@@ -3713,7 +3720,7 @@ private extension ChatPrivateController {
             model.dateString = timeFormatter.string(from: message.date())
             markTranscriptEntry(model, message: message, row: row)
             cell.setupWithTheme(theme, model: model)
-            quickReactionRowDrawn(cell)
+            quickReactionRowDrawn(cell, drawn: message)
 
             maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
 

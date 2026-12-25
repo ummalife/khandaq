@@ -264,10 +264,14 @@ the commit that adds the row.
   the words take the tap; "edited" by its mark; else the words and the bubble around them. The double tap calls the
   same `toggleReaction` a pick in the bar calls, with the value of 4.2, and chooses no word. The waiting taps of 2.4;
   the tick and the chip's motion (`QuickReactionFeedback`, `KQQuickReactionFeedback` to the tests); the custom action
-  first, before Who reacted (`ChatMovableDateCell.quickReactionAction`); the row in `AirChatsController` with the bar
-  of `ChatReactionPopup.presentMenu` and Off under it; the full list (`EmojiKeyboardView(theme:forReaction:)`) without
-  the emoji of more than 16 bytes, its recents too (D13); the bar says to VoiceOver which reaction is ours and names
-  the button of the full list (`air_emoji_all`, D8); the words in the 37 languages the app ships.
+  first, before Who reacted (`ChatMovableDateCell.quickReactionAction`). A row keeps the message a reaction on it goes
+  to as it is drawn (`ChatMovableDateCell.quickReactionTarget`, an album's item 0): a touch, the action and the chip's
+  motion read it, and only a double tap and the action find the message again in the log by its id, once each; a group
+  reads whether ours can go once in a turn of the main loop (`quickReactionRight`). The row in `AirChatsController`
+  with the bar of `ChatReactionPopup.presentMenu` and Off under it; the full list
+  (`EmojiKeyboardView(theme:forReaction:)`) without the emoji of more than 16 bytes, its recents too (D13); the bar says
+  to VoiceOver which reaction is ours and names the button of the full list (`air_emoji_all`, D8); the words in the 37
+  languages the app ships.
 - **The desktop:** `Air::QuickReaction`, the rules: the value of 4.2, the choices of 4.3, the one function of the
   lines (2.2) that `canReactTo` of each form asks, the bar of the menu with it, and the parts of 2.3 a click reacts
   on. `ChatWidget::mouseDoubleClickEvent` finds the part under the pointer (`quickReactionPartAt`): the name of the
@@ -354,3 +358,10 @@ is what the owner asked), with the additions under the table.
 - **The iOS bar tells VoiceOver less than it shows** (`BubbleView.swift`, `ChatReactionBar`): an emoji's button is
   named by its emoji, but the one that holds ours is not said to be chosen, and the button of the full list is a glyph
   without a name. The setting's choice reuses the bar; the iOS series of this contract mends both (D8).
+- **iOS looked the message of a row up in the log as it drew the row** (found after the series, 25.12.2026): the
+  action of a screen reader and the chip's motion found the message of each row drawn again by its id, a query of the
+  log and a search of the row in it, three to five times a row, and every touch once; a group asked for each row too
+  whether we left it, which objcTox reads on the queue of its database and waits for. A row keeps its message as it is
+  drawn since (section 7), checked by `QuickReactionLookupTests`, and a message is found again by its key, with no
+  query of the log run (`PortraitChatController.loggedEntry`, `LogEntryByKeyTests`). Android looks nothing up as it
+  binds a row (`AirQuickReaction.attachGroup` keeps what to ask, and asks it at a touch); the desktop draws no action.

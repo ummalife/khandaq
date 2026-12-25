@@ -185,6 +185,8 @@
 		KQ52QUICKREACT000000B004 /* QuickReactionVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */; };
 		KQ52QUICKREACT000000B005 /* QuickReactionDoubleTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */; };
 		KQ52QUICKREACT000000B006 /* QuickReactionSettingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */; };
+		KQ52QUICKREACT000000B007 /* QuickReactionLookupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R007 /* QuickReactionLookupTests.swift */; };
+		KQ52QUICKREACT000000B008 /* LogEntryByKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ52QUICKREACT000000R008 /* LogEntryByKeyTests.swift */; };
 		KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */; };
 		KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */; };
 		KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */; };
@@ -1160,6 +1162,8 @@
 		KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionVectorsTests.swift; sourceTree = "<group>"; };
 		KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionDoubleTapTests.swift; sourceTree = "<group>"; };
 		KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionSettingTests.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R007 /* QuickReactionLookupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickReactionLookupTests.swift; sourceTree = "<group>"; };
+		KQ52QUICKREACT000000R008 /* LogEntryByKeyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LogEntryByKeyTests.swift; sourceTree = "<group>"; };
 		KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRouteTests.swift; sourceTree = "<group>"; };
 		KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkSwitchesTests.swift; sourceTree = "<group>"; };
 		KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodesVectorsTests.swift; sourceTree = "<group>"; };
@@ -2405,6 +2409,8 @@
 				KQ52QUICKREACT000000R004 /* QuickReactionVectorsTests.swift */,
 				KQ52QUICKREACT000000R005 /* QuickReactionDoubleTapTests.swift */,
 				KQ52QUICKREACT000000R006 /* QuickReactionSettingTests.swift */,
+				KQ52QUICKREACT000000R007 /* QuickReactionLookupTests.swift */,
+				KQ52QUICKREACT000000R008 /* LogEntryByKeyTests.swift */,
 				KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */,
 				KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */,
 				KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */,
@@ -4001,6 +4007,8 @@
 				KQ52QUICKREACT000000B004 /* QuickReactionVectorsTests.swift in Sources */,
 				KQ52QUICKREACT000000B005 /* QuickReactionDoubleTapTests.swift in Sources */,
 				KQ52QUICKREACT000000B006 /* QuickReactionSettingTests.swift in Sources */,
+				KQ52QUICKREACT000000B007 /* QuickReactionLookupTests.swift in Sources */,
+				KQ52QUICKREACT000000B008 /* LogEntryByKeyTests.swift in Sources */,
 				KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */,
 				KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */,
 				KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */,

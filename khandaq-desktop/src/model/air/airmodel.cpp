@@ -1159,6 +1159,36 @@ QString cleanHex(const QString& raw, int length)
     return hex;
 }
 
+namespace {
+/** The prefixes of a group's legacy link (the QR code of its dossier): the only ones taken off. */
+const QLatin1String groupLinkPrefixes[] = {QLatin1String("KHANDAQ:GROUP:"),
+                                           QLatin1String("KHANDAQ://GROUP/")};
+
+/**
+ * KHANDAQ (GRP-30): the text of the key field as both phones clean it (Android
+ * AirGroupKeyVerdict.clean, iOS AirGroupKey.clean): full-width letters and digits as the ordinary
+ * ones, upper case, without spaces and line breaks of any kind, and without the prefix of a
+ * group's legacy link. An invisible character stays, and so does any other prefix.
+ */
+QString keyFieldText(const QString& raw)
+{
+    const QString upper = raw.normalized(QString::NormalizationForm_KC).toUpper();
+    QString text;
+    text.reserve(upper.size());
+    for (const QChar c : upper) {
+        if (!c.isSpace()) {
+            text.append(c);
+        }
+    }
+    for (const QLatin1String prefix : groupLinkPrefixes) {
+        if (text.startsWith(prefix)) {
+            return text.mid(prefix.size());
+        }
+    }
+    return text;
+}
+} // namespace
+
 bool GroupKeyText::refused() const
 {
     return refusal != Refusal::None;
@@ -1166,34 +1196,38 @@ bool GroupKeyText::refused() const
 
 GroupKeyText GroupKeyText::of(const QString& raw)
 {
+    // KHANDAQ (GRP-30): the branches of both phones' AirGroupKeyVerdict.of, in their order.
     GroupKeyText read;
-    read.hex = Links::groupKeyIn(raw);
-    if (!read.hex.isEmpty()) {
+    const QString text = keyFieldText(raw);
+    if (text.isEmpty()) {
         return read;
     }
-    const QString compact = compactAddress(raw);
-    // The legacy link of a group's QR code: compactAddress has taken "khandaq:" off. With its key
-    // in groups of four, the word the link reader sees is a damaged link; the phones take the
-    // prefix off before they read the key.
-    const bool legacy = (compact.startsWith(QLatin1String("GROUP:"))
-                         || compact.startsWith(QLatin1String("GROUP/")))
-                        && isAllHex(compact.mid(6));
-    if (!legacy && Links::isOursRefused(Links::findLink(raw).code)) {
-        read.refusal = Refusal::Link;
+    if (!isAllHex(text)) {
+        // A link of today pasted whole: a group's reads as its key, a person's says it is a
+        // person's. Any other text with more than hex in it is no key, though a key or an ID
+        // stands in it.
+        read.hex = Links::groupKeyIn(raw);
+        if (!read.hex.isEmpty()) {
+            return read;
+        }
+        const Links::Link found = Links::findLink(raw);
+        if (found.isPerson()) {
+            read.refusal = Refusal::Person;
+        } else {
+            read.refusal = Links::isOursRefused(found.code) ? Refusal::Link : Refusal::NotKey;
+        }
         return read;
     }
-    // A run of 76 is a person's ID. Any other run past a key's 64 is no key, as Android reads it
-    // (NOT_KEY): not its first 64, which the field took before.
-    const int run = longestHexRun(compact);
-    if (run == toxAddressHexLength) {
+    // Hex alone: a person's ID at 76, no key at another length past 64, else a key or its start.
+    if (text.size() == toxAddressHexLength) {
         read.refusal = Refusal::Person;
         return read;
     }
-    if (run > toxKeyHexLength) {
+    if (text.size() > toxKeyHexLength) {
         read.refusal = Refusal::NotKey;
         return read;
     }
-    read.hex = cleanHex(raw, toxKeyHexLength);
+    read.hex = text;
     return read;
 }
 

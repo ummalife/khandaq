@@ -640,25 +640,26 @@ QString cleanHex(const QString& raw, int length);
 
 /**
  * KHANDAQ (GRP-30, docs/LINKS.md section 7): what the key field of Join a group takes from a text,
- * as both phones read it (Android AirGroupKeyVerdict): the key of a group's link of today, the web
- * or the app form (Links::groupKeyIn), else a key or the start of one as cleanHex reads it, the
- * legacy link of a group's QR code too. A person's whole ID gives no key, bare, grouped, after tox:
- * or in their link: a run of 76 hex characters is one, and its first 64 would be that person's
- * key. Nor does any other run past a key's 64, as Android reads it (NOT_KEY), and not its first
- * 64; nor a link of ours that does not open (Links::isOursRefused), though its body holds a key:
- * a damaged one, or one of a newer Khandaq. The field keeps such a text as it came, and Join says
- * why it waits.
+ * by the branches of both phones' AirGroupKeyVerdict.of in their order. The text is cleaned as
+ * theirs: full-width letters and digits as the ordinary ones, upper case, no spaces or line breaks
+ * of any kind, the prefix of a group's legacy link (khandaq:group:, khandaq://group/) taken off.
+ * Hex alone is a key or the start of one, a person's whole ID at 76 characters and no key at any
+ * other length past 64. A text with more than hex in it gives the key of a group's link of today
+ * in it, the web or the app form (Links::groupKeyIn), or is a person's when it holds their link;
+ * else it is no key, though a key or an ID stands in it: a sentence, an invisible character, a
+ * prefix that is not a group's, another site's address. The field keeps a refused text as it came,
+ * and Join says why it waits.
  */
 struct GroupKeyText
 {
     enum class Refusal
     {
         None,
-        /** A person's whole ID: a person is added with New contact. */
+        /** A person's whole ID or link: a person is added with New contact. */
         Person,
-        /** A link of ours that does not open. */
+        /** A link of ours that does not open: no key, as any other (the phones' NOT_KEY). */
         Link,
-        /** More hex than a key has that is not a person's 76: no key (Android's NOT_KEY). */
+        /** No key: more than hex, or hex past 64 but not a person's 76 (the phones' NOT_KEY). */
         NotKey,
     };
 

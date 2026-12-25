@@ -152,7 +152,7 @@ protected:
     {
         if (isHex() && source->hasText()) {
             if (keptAsItCame(source->text())) {
-                // A person's ID or a link of ours that does not open takes the place of all.
+                // A text that gives no key, a person's ID or link too, takes the place of all.
                 keep(source->text());
                 changedByUser();
                 return;

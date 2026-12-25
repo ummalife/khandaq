@@ -322,11 +322,15 @@ final class ChatListUiHelper
             // the first read is whole, so its size says whether there is more to read.
             final int read = messages.size();
             messages = AutoDeleteGroup.shown(messages);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole stands at its first, with its words; its other parts
+            // nowhere, so that a first read of them alone reads on.
+            messages = GroupWholeShown.shown(messages);
             if (messages.isEmpty() && (!hidden.isEmpty() || read == 20))
             {
                 messages = AutoDeleteGroup.shown(GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                         group_identifierNewestEq(lower).
                         orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden));
+                messages = GroupWholeShown.shown(messages);
             }
             if (!messages.isEmpty())
             {

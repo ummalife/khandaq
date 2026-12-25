@@ -659,8 +659,22 @@ public class HelperGroup
                                             && MainActivity.group_message_list_fragment.current_place.shows(
                                                     m.forum_topic))
                                         {
+                                            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a part of a whole stands at
+                                            // its first alone, which shows the whole's words: read here, off the
+                                            // log's lock, which its main thread takes (modify_message).
+                                            if (GroupWholeShown.one(m) == null)
+                                            {
+                                                return;
+                                            }
                                             MainActivity.update_all_messages_global_timestamp = System.currentTimeMillis();
                                             MainActivity.group_message_list_fragment.add_message(m);
+                                            // KHANDAQ (task 50, 7.1): a part of a whole of ours that waits shows the
+                                            // whole as its parts again.
+                                            if (GroupWholeShown.waits(m))
+                                            {
+                                                MainActivity.group_message_list_fragment.whole_shown_again(
+                                                        m.whole_first);
+                                            }
                                         }
                                     }
                                 }
@@ -676,6 +690,22 @@ public class HelperGroup
         catch (Exception e)
         {
             // e.printStackTrace();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): task on the worker that hands the rows stored to the open log, after
+     * the rows handed to it before (add_single_group_message_from_messge_id): a whole drawn again comes after its rows.
+     */
+    static void after_group_row_adds(final Runnable task)
+    {
+        try
+        {
+            GROUP_ROW_ADDS.execute(task);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "after_group_row_adds:EE:" + e.getMessage());
         }
     }
 

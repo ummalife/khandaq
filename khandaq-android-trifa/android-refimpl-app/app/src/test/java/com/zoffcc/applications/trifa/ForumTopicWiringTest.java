@@ -28,6 +28,14 @@ public class ForumTopicWiringTest
     private static final Pattern DECIDES = Pattern.compile(
             "\\bm\\.(text|msg_id_hash|TRIFA_MESSAGE_TYPE|private_message|group_identifier|tox_group_peer_pubkey"
             + "|sent_timestamp|rcvd_timestamp|TRIFA_SYNC_TYPE|direction)\\s*=[^=]");
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): the loop of the search of the chats over the rows of groups as each
+     * whole stands among them, that query alone in GroupWholeShown.found; a line may break where a call begins.
+     */
+    private static final String WHOLES_FOUND = "for \\(final GroupMessage message : GroupWholeShown\\.found\\("
+            + "TrifaToxService\\.orma\\.selectFromGroupMessage\\(\\)\\s*\\.textLike\\(pattern\\)\\s*"
+            + "\\.orderBySent_timestampDesc\\(\\)\\s*\\.limit\\(MESSAGE_HITS_MAX\\)\\s*\\.toList\\(\\),"
+            + "\\s*pattern\\)\\)";
 
     private static List<File> mainSources()
     {
@@ -135,7 +143,8 @@ public class ForumTopicWiringTest
         final String find = ChatPinsTest.body(BubbleTokens.read(TRIFA + "AirRepository.java"),
                                               "private static List<AirModel.MessageHit> findMessages(final String needle)");
         final Matcher loops = Pattern.compile("for \\(final (Message|GroupMessage) message : TrifaToxService\\.orma"
-                                              + "\\.selectFrom(Message|GroupMessage)\\(\\)\\.textLike\\(pattern\\)")
+                                              + "\\.selectFrom(Message|GroupMessage)\\(\\)\\.textLike\\(pattern\\)|"
+                                              + WHOLES_FOUND)
                 .matcher(find);
         final List<Integer> starts = new ArrayList<>();
         while (loops.find())
@@ -165,9 +174,10 @@ public class ForumTopicWiringTest
     {
         final String find = ChatPinsTest.body(BubbleTokens.read(TRIFA + "AirRepository.java"),
                                               "private static List<AirModel.MessageHit> findMessages(");
-        final int groups = find.indexOf("for (final GroupMessage message : TrifaToxService.orma");
-        assertTrue(find, groups > 0);
-        final String loop = find.substring(groups);
+        final Matcher groups = Pattern.compile("for \\(final GroupMessage message : TrifaToxService\\.orma|"
+                                               + WHOLES_FOUND).matcher(find);
+        assertTrue(find, groups.find() && (groups.start() > 0));
+        final String loop = find.substring(groups.start());
         final Matcher skip = Pattern.compile("if \\(message\\.forum_topic_taken\\s*\\|\\|\\s*!ForumTopicRules"
                                              + "\\.findsEventBySentence\\(message\\.text, needle\\)\\)\\s*\\{\\s*"
                                              + "continue;\\s*\\}").matcher(loop);

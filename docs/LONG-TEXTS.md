@@ -314,6 +314,9 @@ clock: the queue goes past it to the texts after it, and no text waits behind it
 alone, its passes then going past it without trying it, or keep nothing and try it at each pass, going past it when
 it is refused again. After a restart the first pass of the queue tries it once more, a refusal again stopping a whole
 at that same part; until then it holds texts back as any text that waits.
+While a part of a whole of ours waits as its rest, for the group or refused, the author's log shows the whole as
+its parts, each a message of its own and those that wait with their clock; once its rest went, it is one message
+again (7.4).
 
 In the author's log the rows of a text are dated by when it was written, `t`: its message `m`, from 0, at `t + 16m`
 ms and the part `k` of that message, from 0, at `t + 16m + k`, 16 being the most parts a map names; and `t` is at

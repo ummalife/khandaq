@@ -22,7 +22,7 @@ import androidx.annotation.Nullable;
  * the database. A trigger of the database deletes an entry with its row, whichever way the row goes; the step sets it,
  * each start sets it again where it is missing (a table a later step rebuilds loses its own) and sweeps the entries of
  * rows gone without it, as GroupFileTailBook does. Never sent, and not in the profile backup, which carries the parts
- * as lines of their own.
+ * as lines of their own. Each whole it binds or unbinds is shown again where it stands (GroupWholeShown.changed).
  */
 final class GroupWholeBook
 {
@@ -104,6 +104,7 @@ final class GroupWholeBook
         {
             Log.i(TAG, "keep:EE:" + first.id);
         }
+        GroupWholeShown.changed(first.group_identifier, first.id, true);
     }
 
     /**
@@ -149,6 +150,7 @@ final class GroupWholeBook
             Log.i(TAG, "keep:EE:" + rows[0]);
         }
         oneMention(parts);
+        GroupWholeShown.changed(group, rows[0], true);
         return true;
     }
 
@@ -201,6 +203,7 @@ final class GroupWholeBook
         TrifaToxService.orma.updateGroupMessage().idGe(firstId).group_identifierEq(groupId.toLowerCase(Locale.ROOT))
                             .whole_firstEq(firstId).whole_first(0).whole_index(0).execute();
         OrmaDatabase.run_update_with_args(FORGET_SQL, firstId);
+        GroupWholeShown.changed(groupId, firstId, false);
     }
 
     /** What the book keeps of the whole whose first part's row is firstId, or null. */

@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -21,8 +22,20 @@ import java.util.function.Consumer;
  */
 final class SqliteJdbcForTest
 {
+    /**
+     * KHANDAQ (task 50): the cursors executeQuery made and nothing closed yet, of every connection here
+     * (SqliteJdbcForTestCloseTest); one the GC closes is not counted down.
+     */
+    private static final AtomicInteger OPEN_CURSORS = new AtomicInteger();
+
     private SqliteJdbcForTest()
     {
+    }
+
+    /** The cursors executeQuery made that are open now. */
+    static int openCursors()
+    {
+        return OPEN_CURSORS.get();
     }
 
     /**
@@ -166,7 +179,7 @@ final class SqliteJdbcForTest
                     // nothing, stay NULL. rawQuery bound every value as a text and takes no NULL: a number compared
                     // with a column without its affinity ("+direction=?") matched no row.
                     final Map<Integer, Object> values = new HashMap<>(bound);
-                    return results(target.rawQueryWithFactory((database, driver, table, query) -> {
+                    return results(counted(target.rawQueryWithFactory((database, driver, table, query) -> {
                         for (final Map.Entry<Integer, Object> value : values.entrySet())
                         {
                             if (value.getValue() == null)
@@ -183,12 +196,18 @@ final class SqliteJdbcForTest
                             }
                         }
                         return new SQLiteCursor(driver, table, query);
-                    }, sql, null, null));
+                    }, sql, null, null)));
                 }
                 default:
                     throw new UnsupportedOperationException(method.getName());
             }
         });
+    }
+
+    private static Cursor counted(final Cursor cursor)
+    {
+        OPEN_CURSORS.incrementAndGet();
+        return cursor;
     }
 
     private static int changes(final SQLiteDatabase target)
@@ -247,6 +266,10 @@ final class SqliteJdbcForTest
                     }
                 }
                 case "close":
+                    if (!cursor.isClosed())
+                    {
+                        OPEN_CURSORS.decrementAndGet();
+                    }
                     cursor.close();
                     return null;
                 default:

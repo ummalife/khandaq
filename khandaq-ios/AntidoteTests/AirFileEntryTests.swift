@@ -2325,6 +2325,23 @@ class PickedFileConfirmationTests: XCTestCase {
         assertOneAlbum(files.sentFileIds.map { $0.fileIdHex }, "to a person")
     }
 
+    /// KHANDAQ (task 50, MSG-44 I-A2): a photo of a group handed over with no batch to tell what became of it (no
+    /// `staged`) goes to the core all the same: the batch hears of the file once it was handed over, and whether it
+    /// goes never hangs on there being one. No send takes this way now; Retry of a video does, its test above.
+    func testAPhotoHandedOverWithNoBatchToTellGoesToTheCore() throws {
+        let (screen, groups, _) = try groupScreen()
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+
+        screen.sendImageData(picture)
+        runMainLoop(seconds: 10) { !groups.sentFilePaths.isEmpty }
+        directories += groups.sentFilePaths.map { URL(fileURLWithPath: $0) }
+
+        XCTAssertEqual(groups.sentFilePaths.count, 1, "a photo with no batch to tell was never handed to the core")
+    }
+
     /// The two items of `ids` went as the items of one album, in its order.
     private func assertOneAlbum(_ ids: [String?], _ what: String, file: StaticString = #file, line: UInt = #line) {
         let tags = ids.map { MediaAlbum.readTag($0, at: .file) }

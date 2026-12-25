@@ -784,7 +784,11 @@ private extension ChatGroupInputViewManager {
             return .stopped
         }
     }
+}
 
+// KHANDAQ (task 50, MSG-44 I-A2): a photo of a send of picked media, encoded for the group and handed to the core;
+// internal, as stageFileAtPath is, so that a test hands one over with no batch to tell.
+extension ChatGroupInputViewManager {
     /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says.
     func sendImageData(_ image: UIImage, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
                        staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
@@ -817,7 +821,9 @@ private extension ChatGroupInputViewManager {
             }
         }
     }
+}
 
+private extension ChatGroupInputViewManager {
     func sendMovie(imagePickerInfo: [String: Any]) {
         if let url = imagePickerInfo[UIImagePickerControllerMediaURL] as? URL {
             // KHANDAQ (ideas 1): to the preview as in a chat with one person (ChatInputViewManager

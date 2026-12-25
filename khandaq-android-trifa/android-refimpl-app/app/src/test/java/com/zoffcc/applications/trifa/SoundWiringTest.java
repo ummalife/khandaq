@@ -193,8 +193,9 @@ public class SoundWiringTest
         assertTrue(flat.contains("if (AirBand.show(band)) { if (KhandaqSounds.messageArrived(sent_at_ms, reaction, "
                                  + "false, false, chat_sound) == SoundPolicy.Sound.NOTIFICATION) { "
                                  + "play_message_sound_only(chat_sound); } return; }"));
+        // KHANDAQ (SEC-05, A2): at Off the chat on screen keeps message_in and no notification sound plays.
         assertTrue(flat.contains("&& (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false, "
-                                 + "chat_sound) == SoundPolicy.Sound.NOTIFICATION)) { "
+                                 + "chat_sound) == SoundPolicy.Sound.NOTIFICATION) && !off) { "
                                  + "play_message_sound_only(chat_sound); } return; }"));
         // A system notification sounds with its channel, or shows without a sound.
         assertTrue(flat.contains("else if (PREF__notification_sound && (KhandaqSounds.messageArrived(sent_at_ms, "

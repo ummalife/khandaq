@@ -1134,10 +1134,15 @@ public class HelperMsgNotification
                         // KHANDAQ (sounds, 29.11): the chat on screen plays message_in (KhandaqSounds), the
                         // main screen the notification sound.
                         // KHANDAQ (task 18, A6): at Off no notification sound; the chat on screen keeps its own.
-                        if (!already_alerted && (PREF__notification_level != NotifyLevel.OFF)
+                        // KHANDAQ (SEC-05, A2; DESIGN-spaces.md 9.2): so at Off the policy is asked for the chat on
+                        // screen only, where it plays message_in itself, and a notification sound it gives there, the
+                        // app not in front, is not played; the in-chat sounds keep to their own settings.
+                        final boolean off = PREF__notification_level == NotifyLevel.OFF;
+                        if (!already_alerted && (!off || chat_on_screen)
                             && (System.currentTimeMillis() - MainActivity.main_activity_resumed_ts) >= 3000L
                             && (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false,
-                                                             chat_sound) == SoundPolicy.Sound.NOTIFICATION))
+                                                             chat_sound) == SoundPolicy.Sound.NOTIFICATION)
+                            && !off)
                         {
                             play_message_sound_only(chat_sound);
                         }

@@ -5502,9 +5502,12 @@ final class GroupScreenWithoutProfileTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
- KHANDAQ (30.11.2026): the field of a group still counts the room of a group message, 1372 bytes: a message of 1372
- bytes to the whole group arrives. Only a private message to one member has a byte less
- (GroupPrivateScreenRecipientTests).
+ KHANDAQ (30.11.2026): a message of 1372 bytes to the whole group arrives; only a private message to one member has a
+ byte less (GroupPrivateScreenRecipientTests). KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.7): the field of a
+ group counts characters, as the field of a chat with a person does, the head before the words counted in none. A text
+ goes as messages of 4096 characters, each in the parts of up to 1372 bytes that 7.2 cuts, which Send hands to the group
+ in their order; a part refused puts the words from it on back into the field. A block of mentions with which the head
+ would hold 1372 bytes or more is left out. An edit still counts the bytes of its packet.
  */
 final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead: TimeInterval = 1_800_000_000
@@ -5512,24 +5515,217 @@ final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
     fileprivate var window: UIWindow?
     fileprivate var screen: ChatGroupController?
     fileprivate var kept: [AnyObject] = []
+    /// What the app's window showed over it as the test began: a part refused says so over it.
+    private var shownBefore: UIViewController?
+
+    override func setUp() {
+        super.setUp()
+        shownBefore = Self.appRoot()?.presentedViewController
+    }
 
     override func tearDown() {
+        takeDownWhatTheTestShowed()
         closeGroupScreen()
         super.tearDown()
     }
 
-    func testTheCounterOfTheGroupFieldCountsTheRoomOfAGroupMessage() throws {
+    func testTheCounterOfTheGroupFieldCountsTheCharactersOfAMessage() throws {
         let (chat, realmManager) = try group()
         let screen = try open(chat, realmManager)
         let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
         let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
 
-        field.text = String(repeating: "a", count: 1372)
-        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
-        field.text = String(repeating: "\u{1F600}", count: 343)
-        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0), "1372 bytes of emoji")
         field.text = String(repeating: "a", count: 1373)
-        XCTAssertEqual(hint.spokenCounter, String(localized: "air_compose_parts_format", 2))
+        XCTAssertNil(hint.spokenCounter, "the counter counts the bytes of a part")
+        field.text = String(repeating: "a", count: 3686)
+        XCTAssertNil(hint.spokenCounter, "the counter shows before a tenth of a message is left")
+        field.text = String(repeating: "a", count: 3687)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .left(409)))
+        field.text = String(repeating: "a", count: AirTextLimit.units)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .left(0)))
+        field.text = String(repeating: "\u{1F600}", count: AirTextLimit.units / 2)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .left(0)),
+                       "an emoji counts the two units of its pair")
+        field.text = String(repeating: "a", count: AirTextLimit.units + 1)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .messages(2)))
+    }
+
+    /// The block of the members a text mentions goes before its words in the first message and is counted in none.
+    func testTheBlockOfTheMembersATextMentionsIsNotCounted() throws {
+        let (chat, realmManager) = try group()
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+        screen.groupMembers = Self.members(3)
+        let words = "@Member01 @Member02 @Member03 "
+        XCTAssertFalse(screen.mentionBlock(for: words).isEmpty, "the words mention nobody")
+
+        field.text = words + String(repeating: "a", count: AirTextLimit.units - words.utf16.count)
+        XCTAssertEqual(hint.spokenCounter, AirTextLimit.words(of: .left(0)))
+    }
+
+    /// An edit goes whole in one packet with the markup it keeps: it still counts bytes, against the 1300 of 0x41.
+    func testTheCounterOfAnEditInTheGroupFieldCountsTheBytesOfItsPacket() throws {
+        let (chat, realmManager) = try group()
+        let message = try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 41)
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+        screen.messageEditor.begin(message, parts: GroupMentionHelper.editableParts("See you at six"), isSaved: false)
+        XCTAssertTrue(screen.messageEditor.isEditing)
+
+        field.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes))
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
+        field.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 1)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: -1))
+    }
+
+    /// t04 of the vectors: a paragraph before a later space wins, and its line break ends the first part.
+    func testSendHandsTheGroupThePartsOfTheReferenceInTheirOrder() throws {
+        let (field, groups) = try openToSend()
+        let first = String(repeating: "a", count: 1100) + "\n"
+        let second = String(repeating: "b ", count: 199) + "b"
+
+        send(first + second, from: field, groups, expecting: 2)
+
+        XCTAssertEqual(groups.sentTexts, [first, second])
+        XCTAssertEqual(field.text, "", "the field kept words that went")
+    }
+
+    /// t14 of the vectors: 4096 letters of 3 bytes go as one message in nine parts of whole letters.
+    func testLettersOfThreeBytesGoInPartsOfWholeLetters() throws {
+        let (field, groups) = try openToSend()
+        let text = String(repeating: "\u{4E00}", count: AirTextLimit.units)
+
+        send(text, from: field, groups, expecting: 9)
+
+        XCTAssertEqual(groups.sentTexts.map { $0.utf16.count }, Array(repeating: 457, count: 8) + [440])
+        XCTAssertEqual(groups.sentTexts.joined(), text)
+    }
+
+    /// 4999 characters of words go as two messages, the space between them dropped (section 2), the first in three
+    /// parts that each end with the space after their last word.
+    func testALongTextGoesAsThePartsOfItsMessagesOf4096Characters() throws {
+        let (field, groups) = try openToSend()
+        let text = String(repeating: "word ", count: 999) + "word"
+        let units = text as NSString
+
+        send(text, from: field, groups, expecting: 4)
+
+        let rows = [0 ..< 1370, 1370 ..< 2740, 2740 ..< 4094, 4095 ..< 4999]
+        XCTAssertEqual(groups.sentTexts,
+                       rows.map { units.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) })
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): when the group refuses a part, the parts that went stay sent, and the
+    /// field takes the words from the refused part on, as they were typed: nothing is joined in between.
+    func testAPartRefusedPutsTheWordsFromItOnBackIntoTheField() throws {
+        let (field, groups) = try openToSend()
+        groups.refusing = 1
+        let text = String(repeating: "word ", count: 599) + "word"
+        let units = text as NSString
+
+        send(text, from: field, groups, expecting: 2)
+        waitOnTheState("the words did not come back into the field", within: 5) { !field.text.isEmpty }
+
+        XCTAssertEqual(groups.sentTexts,
+                       [units.substring(to: 1370), units.substring(with: NSRange(location: 1370, length: 1370))])
+        XCTAssertEqual(field.text, units.substring(from: 1370),
+                       "the field did not take the words from the refused part on")
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): Send leaves out a block of mentions with which the head would hold
+    /// 1372 bytes or more, which would be cut through and show as markup; a shorter one goes before the words.
+    func testABlockOfMentionsThatWouldFillTheFirstPartIsLeftOut() throws {
+        let (chat, realmManager) = try group()
+        let groups = GroupPartsRecorder()
+        groups.keepsSentTexts = true
+        let screen = try open(chat, realmManager, groups: groups)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let members = Self.members(20)
+        let few = members.prefix(3).map { "@" + $0.name }.joined(separator: " ") + " peace"
+        let all = members.map { "@" + $0.name }.joined(separator: " ") + " peace"
+
+        screen.groupMembers = members
+        let block = screen.mentionBlock(for: few)
+        XCTAssertFalse(block.isEmpty, "the words mention nobody")
+        XCTAssertGreaterThanOrEqual(screen.mentionBlock(for: all).utf8.count, AirGroupComposeLimit.bytes)
+        send(few, from: field, groups, expecting: 1)
+        XCTAssertEqual(groups.sentTexts, [block + few], "the block of three members did not go before the words")
+
+        // What the screen wrote may have read the members anew.
+        screen.groupMembers = members
+        send(all, from: field, groups, expecting: 1)
+        XCTAssertEqual(groups.sentTexts.dropFirst(), [all], "a block of 1372 bytes and more went before the words")
+    }
+
+    // MARK: - Helpers
+
+    /// The group's screen over groups that keep what they are handed, and its field.
+    private func openToSend() throws -> (ChatInputView, GroupPartsRecorder) {
+        let (chat, realmManager) = try group()
+        let groups = GroupPartsRecorder()
+        groups.keepsSentTexts = true
+        let screen = try open(chat, realmManager, groups: groups)
+        return (try XCTUnwrap(screen.chatInputView, "the group has no field"), groups)
+    }
+
+    /// `text` in the field and Send pressed; back once `count` texts more went (each part after the first goes on the
+    /// main queue once the one before it was taken), and any that went a moment after.
+    private func send(_ text: String, from field: ChatInputView, _ groups: GroupPartsRecorder, expecting count: Int,
+                      file: StaticString = #file, line: UInt = #line) {
+        let before = groups.sentTexts.count
+        field.text = text
+        field.delegate?.chatInputViewSendButtonPressed(field)
+        waitOnTheState("\(count) parts did not go", within: 5, { groups.sentTexts.count >= before + count },
+                       file: file, line: line)
+        settle(for: 0.3)
+    }
+
+    /// Members of the group named Member01 and on, whose handles are their names, each with a key of their own.
+    private static func members(_ count: Int) -> [AirGroupMember] {
+        return (1 ... count).map { n in
+            AirGroupMember(peerId: UInt32(n), name: String(format: "Member%02d", n),
+                           publicKey: String(repeating: String(format: "%02X", n), count: 32), role: .user,
+                           isOnline: true, lastSeen: 0, isSelf: false)
+        }
+    }
+
+    private static func appRoot() -> UIViewController? {
+        return UIApplication.shared.delegate?.window??.rootViewController
+    }
+
+    /// Takes down what the screen put over the app's window since the test began, and lets UIKit be done with it, 5 s
+    /// at the most, so that the next test finds the window as it was (GroupFileFromDesktopTests).
+    private func takeDownWhatTheTestShowed() {
+        guard let base = shownBefore ?? Self.appRoot() else {
+            return
+        }
+        let deadline = Date().addingTimeInterval(5)
+        while let shown = base.presentedViewController, Date() < deadline {
+            if shown.transitionCoordinator == nil {
+                shown.dismiss(animated: false)
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+}
+
+/// The groups of the mock profile with the texts the screen handed them, in order. `refusing`: the index of the one
+/// refused, as toxcore refuses a part once the link to the group is down; it is not kept.
+private final class GroupPartsRecorder: OCTSubmanagerGroupsMock {
+    private(set) var sentTexts: [String] = []
+    var refusing: Int?
+
+    override func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType,
+                              successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        sentTexts.append(text ?? "")
+        if sentTexts.count - 1 == refusing {
+            failureBlock?(NSError(domain: kOCTToxErrorDomain, code: OCTToxErrorGroupSendMessage.disconnected.rawValue,
+                                  userInfo: nil))
+            return
+        }
+        super.sendMessage(to: chat, text: text, type: type, successBlock: successBlock, failureBlock: failureBlock)
     }
 }
 

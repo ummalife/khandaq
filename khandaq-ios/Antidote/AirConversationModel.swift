@@ -630,7 +630,8 @@ enum AirComposeLimit {
 /// paragraph, else right after its last sentence, else at its last space in the second half of its room, else between
 /// its last two whole characters. tools/long-texts/build_long_text_vectors.py is the same rule; LongTextVectorsTests
 /// holds the two together. To a person objcTox sends a message longer than one Tox message whole in chunks, or in the
-/// parts of AirComposeLimit.parts(ofMessage:); a group keeps AirComposeLimit.
+/// parts of AirComposeLimit.parts(ofMessage:). The field of a group sends each message in the parts of section 7.2
+/// (groupMessages); the group's other texts keep AirComposeLimit for now.
 enum AirTextLimit {
     static let units = 4096
 
@@ -748,6 +749,178 @@ enum AirTextLimit {
             case .over(let n):
                 return String(localized: "air_compose_chars_over_edit", n)
         }
+    }
+
+    // MARK: - A text to a group (docs/LONG-TEXTS.md 7.1 and 7.2)
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): a part of a message of a group that starts at the byte a ends past
+    /// a + groupPartFloor: it is never cut shorter than 1030 bytes for a better place.
+    static let groupPartFloor = 1029
+
+    /// One message of a text to a group and its parts, in UTF-16 code units of the text: one part when the message fits
+    /// one message of the group.
+    struct GroupCut: Equatable {
+        let range: Range<Int>
+        let parts: [Range<Int>]
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages a text to a group goes as, by section 2 (`ranges`: 4096
+    /// units each, the first `headUnits` units, its head, in the first and counted in none), each in parts of at most
+    /// `room` bytes (groupPartRanges), the head in the first part of the first. `room` is what one message of the group
+    /// holds: 1372 bytes, and 1348 in a topic, whose block opens every part. The field passes 1372 while iOS sends in
+    /// no topic, and must pass 1348 in a topic once it does (GRP-16). tools/long-texts/build_long_text_vectors.py
+    /// (group_messages) is the same rule; LongTextVectorsTests holds the two together.
+    static func groupMessages(of text: String, headUnits: Int, room: Int) -> [GroupCut] {
+        let whole = text as NSString
+        return ranges(of: text, headUnits: headUnits).enumerated().map { index, range in
+            let message = whole.substring(with: NSRange(location: range.lowerBound, length: range.count))
+            let parts = groupPartRanges(of: message, headUnits: index == 0 ? headUnits : 0, room: room)
+            return GroupCut(range: range,
+                            parts: parts.map { range.lowerBound + $0.lowerBound ..< range.lowerBound + $0.upperBound })
+        }
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): where the parts of a text the field of a group put together lie in
+    /// `composed`, in UTF-16 code units, in the order they go, each one message of the group of at most `room` bytes.
+    /// `composed` is `body` with what opens it before the words, the header of a reply and the block of the members it
+    /// mentions, in front of it, or `body` itself; that head is in the first part and counted in none. A `composed`
+    /// that does not end with `body` has its head read from it (headUnits(of:)), as messages(ofComposed:body:) does.
+    static func groupRows(ofComposed composed: String, body: String, room: Int) -> [Range<Int>] {
+        let length = composed.utf16.count
+        let bodyLength = body.utf16.count
+        let endsWithBody = bodyLength > 0 && bodyLength <= length
+            && composed.utf16.suffix(bodyLength).elementsEqual(body.utf16)
+        let head = endsWithBody ? length - bodyLength : headUnits(of: composed)
+        return groupMessages(of: composed, headUnits: head, room: room).flatMap { $0.parts }
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): where each part of one message of a group lies in it, in UTF-16 code
+    /// units. The message is one part while it holds at most `room` bytes. Else a part that starts at the byte a ends
+    /// at the last place q between two code points with a + groupPartFloor < q <= a + room, past the head in the first
+    /// part, of the first kind that has one: the end of a run of white space with a line break in it, the end of a run
+    /// of white space, a place between two whole characters, any place; with none, the first part is the head alone.
+    /// The white space of a cut ends the part before it, so the parts put together are the message. The first
+    /// `headUnits` units, the head, stay whole in the first part when they hold fewer than `room` bytes; a longer head
+    /// is cut as the words are. The bytes are those toxcore gets: objcTox hands it the UTF-8 of the text (OCTTox
+    /// groupSendMessage); a lone surrogate, which no text of the field holds, counts three.
+    static func groupPartRanges(of message: String, headUnits: Int, room: Int) -> [Range<Int>] {
+        precondition(room > groupPartFloor + 4, "a room of \(room) bytes leaves a part no place to end")
+        let codeUnits = Array(message.utf16)
+        let length = codeUnits.count
+        guard length > 0 else {
+            return []
+        }
+        // The byte where each code point starts, at its first unit; -1 at the second unit of a surrogate pair.
+        var byteAt = [Int](repeating: 0, count: length + 1)
+        var bytes = 0
+        var i = 0
+        while i < length {
+            byteAt[i] = bytes
+            let unit = codeUnits[i]
+            if UTF16.isLeadSurrogate(unit), i + 1 < length, UTF16.isTrailSurrogate(codeUnits[i + 1]) {
+                byteAt[i + 1] = -1
+                bytes += 4
+                i += 2
+            }
+            else {
+                bytes += unit < 0x80 ? 1 : (unit < 0x800 ? 2 : 3)
+                i += 1
+            }
+        }
+        byteAt[length] = bytes
+        guard bytes > room else {
+            return [0 ..< length]
+        }
+        var head = max(0, min(headUnits, length))
+        while head > 0 && byteAt[head] < 0 {
+            head -= 1
+        }
+        if byteAt[head] >= room {
+            // A head that leaves the first part no room is cut as the words are (7.1).
+            head = 0
+        }
+        let clusters = Clusters(message)
+        return codeUnits.withUnsafeBufferPointer { u -> [Range<Int>] in
+            var parts: [Range<Int>] = []
+            var start = 0
+            while bytes - byteAt[start] > room {
+                let end = groupPartEnd(u, byteAt, from: start, head: start == 0 ? head : 0, room: room,
+                                       clusters: clusters)
+                parts.append(start ..< end)
+                start = end
+            }
+            parts.append(start ..< length)
+            return parts
+        }
+    }
+
+    /// Where the part of a group's message that starts at the unit `a` ends (docs/LONG-TEXTS.md 7.2): `head` is the
+    /// units of the head the part holds whole, 0 for none, and `byteAt` the byte of each place (groupPartRanges).
+    private static func groupPartEnd(_ u: UnsafeBufferPointer<UInt16>, _ byteAt: [Int], from a: Int, head: Int,
+                                     room: Int, clusters: Clusters) -> Int {
+        let low = max(byteAt[a] + groupPartFloor, byteAt[head])
+        let high = byteAt[a] + room
+        // The last place of the window, low < byte <= high: the message goes on past it.
+        var top = a
+        var next = a
+        while next < u.count {
+            next += byteAt[next + 1] < 0 ? 2 : 1
+            if byteAt[next] > high {
+                break
+            }
+            top = next
+        }
+        for paragraph in [true, false] {
+            var q = top
+            while q > a && byteAt[q] > low {
+                if endsWhiteRun(u, from: a, at: q, paragraph: paragraph) {
+                    return q
+                }
+                q = placeBefore(q, byteAt)
+            }
+        }
+        var q = top
+        while q > a && byteAt[q] > low {
+            if !holdsTogether(u, at: q) && clusters.isBoundary(q) {
+                return q
+            }
+            q = placeBefore(q, byteAt)
+        }
+        if top > a && byteAt[top] > low {
+            return top
+        }
+        if a == 0 && head > 0 {
+            // No place between the head and the end of its room: the head goes alone.
+            return head
+        }
+        // Never: the window of any other part is at least five bytes wide, and no code point is longer than four.
+        return a + (byteAt[a + 1] < 0 ? 2 : 1)
+    }
+
+    /// The place between two code points before `q`: `byteAt` holds -1 at the second unit of a surrogate pair.
+    private static func placeBefore(_ q: Int, _ byteAt: [Int]) -> Int {
+        return q >= 2 && byteAt[q - 1] < 0 ? q - 2 : q - 1
+    }
+
+    /// Whether a run of white space of the part that starts at the unit `start` ends at the unit `q`
+    /// (docs/LONG-TEXTS.md 7.2): the unit before `q` is white space (2.1), the code point at `q` is neither white space
+    /// nor one that belongs to the one before it, and, for a paragraph, a line break is in the run, within the part.
+    private static func endsWhiteRun(_ u: UnsafeBufferPointer<UInt16>, from start: Int, at q: Int,
+                                     paragraph: Bool) -> Bool {
+        guard q > start, q < u.count, isWhiteSpace(u[q - 1]), !isWhiteSpace(u[q]), startsWell(u, at: q) else {
+            return false
+        }
+        guard paragraph else {
+            return true
+        }
+        var j = q - 1
+        while j >= start && isWhiteSpace(u[j]) {
+            if isLineBreak(u[j]) {
+                return true
+            }
+            j -= 1
+        }
+        return false
     }
 
     // MARK: - The cut of 2.1

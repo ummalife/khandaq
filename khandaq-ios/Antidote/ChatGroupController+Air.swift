@@ -307,6 +307,9 @@ extension ChatGroupController {
 
     /// The counter once a tenth of the room is left, then how many messages a longer text goes as:
     /// ChatGroupInputViewManager sends it in parts. The reply header travels in the first one.
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.7): it counts the characters of the words against the 4096 of one
+    /// message, as the field of a chat with a person does; an edit counts its bytes against the 1300 of the packet
+    /// 0x41.
     func updateGroupComposeLimit() {
         guard let hintView = chatInputView?.hintView else {
             return
@@ -324,8 +327,9 @@ extension ChatGroupController {
             return
         }
         // KHANDAQ (26.11.2026): the block of the members it mentions travels in the first part with the reply's header.
-        let head = MessageReplyHelper.encode(replyController.pendingMeta, bodyText: "") + mentionBlock(for: text)
-        hintView.setCounter(text: AirComposeLimit.counterText(for: text, head: head, maxBytes: AirGroupComposeLimit.bytes))
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.7): that head is in the first message and counted in none.
+        let head = MessageReplyHelper.encode(replyController.pendingMeta, bodyText: "") + sentMentionBlock(for: text)
+        hintView.setCounter(text: AirTextLimit.counterText(of: head + text, headUnits: head.utf16.count))
         chatInputView.sendBlocked = false
     }
 

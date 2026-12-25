@@ -46,6 +46,7 @@ FOUNDATION_EXPORT const int64_t kOCTGroupWholeReceiverMapWaitMs;
 @property (nonatomic, assign, readonly) int64_t at;
 /// The rows as the app named them when it gave their texts, in the order of the parts.
 @property (nonatomic, copy, readonly) NSArray<NSString *> *rows;
+/// The words of a whole, every character as its UTF-8 came, a U+FEFF they open with too; nil for a text of its own.
 @property (nonatomic, copy, readonly, nullable) NSString *words;
 @property (nonatomic, copy, readonly, nullable) NSData *map;
 

@@ -43,13 +43,17 @@ static NSUInteger OCTGroupWholeBlockBytes(NSData *words)
     return (close + 1 < words.length && bytes[close + 1] == '\n') ? close + 2 : close + 1;
 }
 
-/// The words of a whole, its UTF-8 as it came: a U+FEFF that opens it stays a character (no mark of an order of bytes
-/// is read off it, as Android's UTF-8 reads none); nil for bytes that are no UTF-8.
+/**
+ * The words of a whole, every character as its UTF-8 came; nil for bytes that are no UTF-8. CoreFoundation's UTF-8
+ * drops EF BB BF that opens the bytes it reads, as a mark of their order, whatever it is asked; one ASCII byte before
+ * them keeps the U+FEFF they open with a character of the words, as Android's UTF-8 keeps it.
+ */
 static NSString *_Nullable OCTGroupWholeWords(NSData *utf8)
 {
-    CFStringRef words = CFStringCreateWithBytes(kCFAllocatorDefault, utf8.bytes, (CFIndex)utf8.length,
-                                                kCFStringEncodingUTF8, false);
-    return (__bridge_transfer NSString *)words;
+    NSMutableData *bytes = [NSMutableData dataWithBytes:"." length:1];
+    [bytes appendData:utf8];
+    NSString *words = [[NSString alloc] initWithData:bytes encoding:NSUTF8StringEncoding];
+    return [words substringFromIndex:1];
 }
 
 @interface OCTGroupWholeNotice ()

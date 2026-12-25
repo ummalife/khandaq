@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -482,12 +483,13 @@ final class ChatBadges
     }
 
     /**
-     * Whether the mention block of a text lists {@code ourKey}, by the key alone: an {@code @word}, our name or our
-     * handle without our key is none (rule 2.2.1). Keys in any case.
+     * Whether the mention block of a text lists one of {@code ourKeys} (our keys in the group, KHANDAQ parity GRP-15),
+     * by the key alone: an {@code @word}, our name or our handle without one of our keys is none (rule 2.2.1). Keys in
+     * any case.
      */
-    static boolean keyListed(@Nullable final String rawText, @Nullable final String ourKey)
+    static boolean keyListed(@Nullable final String rawText, @Nullable final Collection<String> ourKeys)
     {
-        if (rawText == null || ourKey == null || ourKey.trim().isEmpty())
+        if (rawText == null || ourKeys == null || ourKeys.isEmpty())
         {
             return false;
         }
@@ -496,10 +498,31 @@ final class ChatBadges
         {
             return false;
         }
-        final String wanted = ourKey.trim();
         for (final GroupMentionHelper.MentionEntry entry : parsed.mentions)
         {
-            if (entry != null && entry.pubkey != null && entry.pubkey.trim().equalsIgnoreCase(wanted))
+            if (entry != null && isOneOf(entry.pubkey, ourKeys))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code key} is one of {@code keys}, each trimmed, in any case; a blank key is none. */
+    static boolean isOneOf(@Nullable final String key, @Nullable final Collection<String> keys)
+    {
+        if (key == null || keys == null)
+        {
+            return false;
+        }
+        final String wanted = key.trim();
+        if (wanted.isEmpty())
+        {
+            return false;
+        }
+        for (final String one : keys)
+        {
+            if (one != null && one.trim().equalsIgnoreCase(wanted))
             {
                 return true;
             }

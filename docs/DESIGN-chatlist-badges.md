@@ -101,6 +101,10 @@ until that message is seen. Per message and person there is at most one, as on t
 
 An **unread mention** is a message of someone else in a group that lists **our key in this group** in its mention block
 (`DESIGN-group-contacts-private-mentions.md` §3), from the moment it comes until it is seen.
+Our key in this group is the one we have there now and, on Android and iOS, each key this profile had there
+before a rejoin too (NGC gives a new key at every join, and the history sync hands the texts of before over
+again): a message under any of them is ours (rule 3), and one that lists any of them, or replies to a message
+under any of them (rule 2), names us. The desktop counts the key it has now only (PARITY GRP-15).
 
 1. Only the key counts: an `@word` in the text, our name or our handle without our key in the block is no mention here
    (`m2`). The highlight of such a message stays as each client draws it today (Android and iOS still match a message

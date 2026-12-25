@@ -97,6 +97,9 @@ auto_test(lossless_packet)
 auto_test(lossy_packet)
 auto_test(network)
 auto_test(onion)
+# KHANDAQ (onion self): a node does not announce itself to its own DHT node and is no hop of its own paths; two
+# nodes alone still find each other over the onion, and a relay alone still goes online.
+auto_test(onion_self)
 auto_test(overflow_recvq)
 auto_test(overflow_sendq)
 auto_test(reconnect)

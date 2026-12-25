@@ -54066,6 +54066,14 @@ static int onion_add_path_node(Onion_Client *onion_c, const IP_Port *ip_port, co
         return -1;
     }
 
+    /* KHANDAQ (onion self): our own DHT node, which a search of ours for a friend may ask and hear from, is a node
+     * of our paths only while we hold no path node yet: so we are no hop of a path of our own, and send no announce
+     * to ourselves through the path nodes, while a node whose only node is itself, as a relay alone with clients
+     * over TCP only, still takes itself and goes online. */
+    if (onion_c->path_nodes_index != 0 && pk_equal(public_key, dht_get_self_public_key(onion_c->dht))) {
+        return -1;
+    }
+
     for (unsigned int i = 0; i < MAX_PATH_NODES; ++i) {
         if (pk_equal(public_key, onion_c->path_nodes[i].public_key)) {
             return -1;
@@ -54704,6 +54712,18 @@ static int client_ping_nodes(Onion_Client *onion_c, uint32_t num, const Node_for
     const bool lan_ips_accepted = ip_is_lan(&source->ip);
 
     for (uint32_t i = 0; i < num_nodes; ++i) {
+        /* KHANDAQ (onion self): a response may list our own DHT node. We do not announce ourselves to it: the other
+         * nodes close to our key hold our announce, and our answer would make us a node of our own announce list. A
+         * search for a friend may still ask it: in a network of two nodes, our node alone holds the friend's
+         * announce. */
+        if (num == 0 && pk_equal(nodes[i].public_key, dht_get_self_public_key(onion_c->dht))) {
+            // A text with no effect at run time, by which scripts/check-onion-self.py --binary tells a library built
+            // with the change; read here, so that no linker drops it.
+            __attribute__((used)) static const char kq_onion_self_marker[] = "khandaq-onion-self-1";
+            (void)*(const volatile char *)kq_onion_self_marker;
+            continue;
+        }
+
         if (!lan_ips_accepted) {
             if (ip_is_lan(&nodes[i].ip_port.ip)) {
                 continue;

@@ -192,6 +192,9 @@ Each message, and each part, says a second of its own: the first the second it w
 later, as Android's parts do today (`MessageSplitter.PART_GAP_MS`). A receiver stands them in that order, whether they
 came live or late (docs/MESSAGE-TIME-AND-EDITS.md 2.4.3).
 
+In the author's log a text or a file of ours sent to the person right after a text of ours of several messages
+stands after its last message.
+
 In the author's log a file of ours to the person stands after the text sent to them before it, and a text sent
 after the file stands after it: the row of a file is dated when it was sent, but at least 1 ms after the last
 message of the text before it, which may say a second to come, and the next text at least 1 ms after the file. So

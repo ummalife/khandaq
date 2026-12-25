@@ -68,7 +68,9 @@ typedef enum {
     /* The removal could not be sent, and the peer is still in the group: gc_kick_peer made a moderator or an
      * observer a member before it sent it. */
     KEEPER_KICK_NOT_SENT,
-    KEEPER_KICK_REFUSED, /* not made, and no role changed */
+    /* Not made. When toxcore failed to make a moderator or an observer a member first (FAIL_ACTION), it may still
+     * have changed that role in part: its own list of moderators, or the role it gives the peer. */
+    KEEPER_KICK_REFUSED,
 } Keeper_Kick;
 
 /* What the keeper asks of toxcore (about the founder's group), of the clocks and of the data dir. Roles

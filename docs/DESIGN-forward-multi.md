@@ -322,13 +322,17 @@ log of the copy said only that no file of its name was there.
   copy and under the name it had (`ShareInboxCollector`); a sealed share (spaces on) keeps it so too. It does not go,
   and the question of where the share goes does not name it; the others go in their order. In the one chat the share
   goes to, "The file was not sent. Try again" stands under the field, in the colour of a failure, once nothing stands
-  over the chat (the preview of the share's photos and videos, an alert of a file refused), for 6 s or until the person
-  types, as Android's line under the field (`AirComposeHintView.showNotice`); VoiceOver hears it once it shows, after
-  what it says ([SPOKEN.md](SPOKEN.md) section 5). A share to several chats says it once, as the last line of the toast
-  of the result, which then stays until OK. Files none of which could be read, with nothing else, are not kept: the
-  sheet of the extension says those words at once. A share with nothing at all the extension can read says "This could
-  not be passed to Khandaq.", as before; a text that did not come says nothing of its own, as before. A provider that
-  never answers keeps the sheet on "Preparing to send"; next, 30 s, as on Android.
+  over the chat (the preview of the share's photos and videos, an alert of a file refused) and no lock is up, for 6 s or
+  until the person types, as Android's line under the field (`AirComposeHintView.showNotice`); VoiceOver hears it once
+  it shows, after what it says ([SPOKEN.md](SPOKEN.md) section 5). While something stands over the chat, the words look
+  again every half second, only while the app is in front and for a minute at most (PWR-01); then they wait in memory
+  for the chat to come on screen, the app to come to the front, a lock to go or what stood over the chat to close. A
+  share to several chats says it once, as the last line of the toast of the result, which then stays until OK. Files
+  none of which could be read, with nothing else, are not kept: the sheet of the extension says those words at once. A
+  share with nothing at all the extension can read says "This could not be passed to Khandaq.", as before; a text that
+  did not come says nothing of its own, as before. Every provider is read at once, each within 30 s, as Android opens
+  its files: one that has not answered by then is a file not read, and the sheet goes on. The load is cancelled where
+  the system gives its progress, and what comes after is not kept (`ShareInboxCollector.Reading`).
 - **The desktop.** It gets paths, which no right of a share limits, and reads them at Send; a file it cannot read is
   said with its name. A group file of more than one packet that passes that check and then cannot be opened in its
   send is said as a group not connected; next, the words of a file not read.

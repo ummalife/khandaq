@@ -661,7 +661,9 @@ The four levels are the owner's, exactly (F9):
 - "No sender name" shows the text and hides who wrote it: the name of the sender and of the group, and the avatar.
   Its setting says in one sentence that a text can itself tell who wrote it.
 - On the device's lock screen (Android visibility, iOS "show previews" of the system) the second space's
-  notifications are private at every level, with the public version "Khandaq", "New message". The main space keeps
+  notifications are private at every level, with the public version "Khandaq", "New message"; on Android the
+  notification of a call under way, and of a group's audio, says "Khandaq", "Call in progress" or "Group video in
+  progress" there, on the service's own channel (SEC-05 A4, 25.12.2026). The main space keeps
   today's visibility, except the notifications of messages on Android, which take the same public version (redesign
   v2, C12, 17.12.2026: no name, photo, text or count; calls and requests as before; at Off nothing is posted).
 - The main space's level comes from today's setting: Android `notification_show_content` on → normal, off → no text;
@@ -704,7 +706,9 @@ exist only inside it.
   back.
 - A call to the second space while it is open: the call screen and CallKit show what its level allows (off: no ring,
   a missed call in its log; no text: the name; no sender name: "Incoming call" without name or avatar). iOS
-  `includesCallsInRecents = false` for the second space.
+  `includesCallsInRecents = false` for the second space. On Android the notification of a call under way names
+  nobody at no sender name and at off, neither who calls nor who we call nor the group of a group call, and shows no
+  photo (SEC-05 A4, 25.12.2026).
 - A call to the main space while the second space is open: the main space is offline (F2), so it is the same as
   above for the main space: its wake shows by the main level, and answering means locking the second space and
   opening the main one.

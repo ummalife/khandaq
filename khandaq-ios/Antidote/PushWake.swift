@@ -15,8 +15,8 @@ enum PushWakeRule {
     static let cap: TimeInterval = 25
     /// Once the sender's message is in: how long nothing comes in and nothing waits to go before the wake ends.
     static let quiet: TimeInterval = 3
-    /// A wake after a sleep longer than this reconnects even when toxcore still says online: its timeouts run on a
-    /// clock that stops while the device sleeps, so the connections can be dead without its knowing.
+    /// A wake after a sleep longer than this reconnects even when toxcore still says online: a relay that died while
+    /// the device slept stays connected for toxcore until its next ping goes unanswered.
     static let longSleep: TimeInterval = 2 * 60
     /// tox_iterate runs again as the app thaws, before the wake gets to look: a pause that ended this recently is the
     /// sleep the wake came out of.

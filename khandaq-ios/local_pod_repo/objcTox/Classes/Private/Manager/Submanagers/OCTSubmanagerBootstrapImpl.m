@@ -7,6 +7,7 @@
 #import "OCTBootstrapPlanner.h"
 #import "OCTNode.h"
 #import "OCTTox.h"
+#import "OCTToxDeviceClock.h"
 #import "OCTLogging.h"
 #import "OCTRealmManager.h"
 #import "OCTSettingsStorageObject.h"
@@ -30,12 +31,12 @@ static NSTimeInterval OCTBootstrapClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_MONOTONIC) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
-/// KHANDAQ (RU wave 1, docs/NETWORK.md rule 12): seconds on toxcore's clock, which stops while the device sleeps
-/// (mono_time.m reads the Mach SYSTEM_CLOCK, the same as CLOCK_UPTIME_RAW): the planner's handshakes and rests. On a
-/// clock that counts the sleep, a handshake toxcore still waits for looked failed, and the add after it was dropped.
-static NSTimeInterval OCTBootstrapUptime(void)
+/// KHANDAQ (RU wave 1, docs/NETWORK.md rule 12): seconds on toxcore's own clock (OCTToxCoreTimeMs, which counts the
+/// device's sleep, rule 65): the planner's handshakes and rests. On another clock a handshake toxcore still waits for
+/// would look failed, or one it dropped would look pending.
+static NSTimeInterval OCTBootstrapToxcoreClock(void)
 {
-    return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
+    return (NSTimeInterval)OCTToxCoreTimeMs([OCTToxSystemDeviceClock shared]) / 1000.0;
 }
 
 /// Whether an interface that is up has a global IPv6 address (2000::/3), so that IPv6 nodes can be reached.
@@ -705,7 +706,7 @@ static NSArray<NSString *> *OCTBootstrapResolveHost(NSString *host)
     }
 
     NSArray<OCTNode *> *nodes = [self passNodesLookingUp:YES];
-    const NSTimeInterval now = OCTBootstrapUptime();
+    const NSTimeInterval now = OCTBootstrapToxcoreClock();
     const BOOL online = (tox.connectionStatus != OCTToxConnectionStatusNone);
     // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 and 17): offline, a pass that runs, a slow one of the
     // restricted-network mode too, first has toxcore drop the relays that keep stalling, and only then reads the report

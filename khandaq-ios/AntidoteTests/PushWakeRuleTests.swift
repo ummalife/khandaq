@@ -92,7 +92,7 @@ final class PushWakeRuleTests: XCTestCase {
 
     func testTheSleepIsThePauseTheWakeThawedFromOrTheOneStillGoing() {
         func times(sinceLast: TimeInterval, lastPause: TimeInterval, sinceLastPause: TimeInterval) -> OCTToxIterateTimes {
-            return OCTToxIterateTimes(sinceLast: sinceLast, lastPause: lastPause, lastPauseOnToxcoreClock: 0,
+            return OCTToxIterateTimes(sinceLast: sinceLast, lastPause: lastPause, lastPauseAwake: 0,
                                       sinceLastPause: sinceLastPause)
         }
         XCTAssertEqual(PushWakeRule.sleep(before: times(sinceLast: 0.04, lastPause: 600, sinceLastPause: 0.2)), 600)
@@ -115,14 +115,14 @@ final class PushWakeRuleTests: XCTestCase {
         let restricted = RestrictedNetworkMode(clock: { 0 })
 
         let short = OCTSubmanagerBootstrapMock()
-        short.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 40, lastPauseOnToxcoreClock: 40,
+        short.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 40, lastPauseAwake: 40,
                                                sinceLastPause: 0.3)
         AppDelegate.reconnectForWake(short, status: .TCP, restricted: restricted, coordinator: coordinator)
         XCTAssertEqual(short.rebootstrapCount, 0)
         XCTAssertEqual(short.forgetCount, 0)
 
         let long = OCTSubmanagerBootstrapMock()
-        long.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 3_725, lastPauseOnToxcoreClock: 4.5,
+        long.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 3_725, lastPauseAwake: 4.5,
                                               sinceLastPause: 0.3)
         AppDelegate.reconnectForWake(long, status: .TCP, restricted: restricted, coordinator: coordinator)
         XCTAssertEqual(long.rebootstrapCount, 1)

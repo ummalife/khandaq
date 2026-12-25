@@ -454,16 +454,16 @@ class AirNetworkTests: XCTestCase {
     func testAWakePushLogsHowItFoundOurNode() {
         let bootstrap = OCTSubmanagerBootstrapMock()
         bootstrap.wakeRelays = 3
-        bootstrap.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 3_725, lastPauseOnToxcoreClock: 4.5,
+        bootstrap.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 3_725, lastPauseAwake: 4.5,
                                                    sinceLastPause: 0.3)
         AppDelegate.reconnectForWake(bootstrap, status: .TCP, restricted: RestrictedNetworkMode(clock: { 0 }),
                                      coordinator: ReconnectBackoffCoordinator(clock: { 0 }))
 
         let line = NetworkDiagnosticsLog.snapshot().components(separatedBy: "\n").last { $0.contains("[push_wake]") }
         XCTAssertEqual(line?.components(separatedBy: "[push_wake] ").last,
-                       "status=tcp relays=3 since_iterate=0s last_pause=1h02m last_pause_toxcore=4s last_pause_ago=0s")
+                       "status=tcp relays=3 since_iterate=0s last_pause=1h02m last_pause_awake=4s last_pause_ago=0s")
 
-        let never = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseOnToxcoreClock: 0, sinceLastPause: 0)
+        let never = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseAwake: 0, sinceLastPause: 0)
         XCTAssertEqual(AppDelegate.wakeDetail(status: .none, relays: 0, iterate: never),
                        "status=none relays=0 since_iterate=never last_pause=none")
     }
@@ -489,7 +489,7 @@ class AirNetworkTests: XCTestCase {
         let woken = iterate.times(at: 3_701.25)
         XCTAssertEqual(woken.sinceLast, 0.2, accuracy: 0.0001)
         XCTAssertEqual(woken.lastPause, 3_600, accuracy: 0.0001)
-        XCTAssertEqual(woken.lastPauseOnToxcoreClock, 4, accuracy: 0.0001)
+        XCTAssertEqual(woken.lastPauseAwake, 4, accuracy: 0.0001)
         XCTAssertEqual(woken.sinceLastPause, 0.25, accuracy: 0.0001)
     }
 

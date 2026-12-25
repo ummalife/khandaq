@@ -30,8 +30,9 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 /**
- * The milliseconds toxcore runs on, of the device's two clocks (Tox_System.mono_time_callback): the clock toxcore read
- * by itself, which stops while the device sleeps.
+ * The milliseconds toxcore runs on, of the device's two clocks (Tox_System.mono_time_callback): the clock that goes on
+ * while the device sleeps (docs/NETWORK.md rule 65). After a sleep the first tox_iterate sees how long the links went
+ * without a word, and drops those that went quiet for longer than toxcore gives them.
  */
 extern uint64_t OCTToxCoreTimeMs(id<OCTToxDeviceClock> clock);
 

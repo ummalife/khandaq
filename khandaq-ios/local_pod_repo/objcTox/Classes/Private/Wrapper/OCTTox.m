@@ -268,8 +268,8 @@ static const uint32_t kOCTToxReportedRelaysMax = 1000;
  */
 @interface OCTToxIterateClock : NSObject
 
-/// tox_iterate runs now: `clock` in seconds on a clock that counts the device's sleep, `uptime` on toxcore's own, which
-/// stops while the device sleeps.
+/// tox_iterate runs now: `clock` in seconds on a clock that counts the device's sleep, `uptime` on one that stops while
+/// the device sleeps.
 - (void)iterateAt:(NSTimeInterval)clock uptime:(NSTimeInterval)uptime;
 
 /// How tox_iterate has run, at `clock`.
@@ -309,7 +309,7 @@ static const uint32_t kOCTToxReportedRelaysMax = 1000;
 
     if (_pause > 0) {
         times.lastPause = _pause;
-        times.lastPauseOnToxcoreClock = _pauseOnUptime;
+        times.lastPauseAwake = _pauseOnUptime;
         times.sinceLastPause = MAX(0.0, clock - _pauseEnd);
     }
 
@@ -324,9 +324,9 @@ static NSTimeInterval OCTToxSleepCountingClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_MONOTONIC) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
-/// Seconds on toxcore's clock: mono_time.m reads the Mach SYSTEM_CLOCK, the same as CLOCK_UPTIME_RAW, which stops
-/// while the device sleeps.
-static NSTimeInterval OCTToxCoreClock(void)
+/// Seconds on a clock that stops while the device sleeps (CLOCK_UPTIME_RAW): of a pause of the loop, the time the
+/// device was awake.
+static NSTimeInterval OCTToxUptimeClock(void)
 {
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
 }
@@ -584,7 +584,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
                 return;
             }
 
-            [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
+            [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs toxcore, and from nothing else.
             [strongSelf passKeepalives];
@@ -680,7 +680,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
         return;
     }
     [self performSyncBlockOnToxQueue:^{
-        [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
+        [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
         tox_iterate(self.tox, (__bridge void *)self);
     }];
 }

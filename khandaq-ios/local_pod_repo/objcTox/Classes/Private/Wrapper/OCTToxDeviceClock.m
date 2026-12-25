@@ -34,5 +34,5 @@
 
 uint64_t OCTToxCoreTimeMs(id<OCTToxDeviceClock> clock)
 {
-    return [clock uptimeMs];
+    return [clock sleepCountingMs];
 }

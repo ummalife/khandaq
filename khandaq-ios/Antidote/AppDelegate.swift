@@ -472,17 +472,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   /// KHANDAQ (RU wave 1): how a wake found our node, no address: its status, which chose the wake's path, the relays
-  /// toxcore lists for our own connections, and how tox_iterate ran. After a long sleep toxcore can still say online,
-  /// as its timeouts run on a clock that stops while the device sleeps: the wake then takes the online path, where 3
-  /// relays listed let no pass add one (docs/NETWORK.md rule 10). The loop runs again as the app thaws, before the
-  /// wake gets to look, so the pause it came out of tells the sleep, and how much of it toxcore's clock counted.
+  /// toxcore lists for our own connections, and how tox_iterate ran. After a long sleep toxcore can still say online:
+  /// its clock counts the sleep (docs/NETWORK.md rule 65), but a relay that died meanwhile goes only once its next ping
+  /// is unanswered. The wake then takes the online path, where 3 relays listed let no pass add one (rule 10). The loop
+  /// runs again as the app thaws, before the wake gets to look, so the pause it came out of tells the sleep, and how
+  /// much of it the device was awake.
   static func wakeDetail(status: OCTToxConnectionStatus, relays: Int, iterate: OCTToxIterateTimes) -> String {
     let duration = NetworkDiagnosticsReport.duration
     let sinceIterate = iterate.sinceLast < 0 ? "never" : duration(iterate.sinceLast)
     var detail = "status=\(NetworkDiagnosticsReport.connectionName(status)) relays=\(relays) since_iterate=\(sinceIterate)"
     if iterate.lastPause > 0 {
       detail += " last_pause=\(duration(iterate.lastPause))"
-        + " last_pause_toxcore=\(duration(iterate.lastPauseOnToxcoreClock))"
+        + " last_pause_awake=\(duration(iterate.lastPauseAwake))"
         + " last_pause_ago=\(duration(iterate.sinceLastPause))"
     } else {
       detail += " last_pause=none"

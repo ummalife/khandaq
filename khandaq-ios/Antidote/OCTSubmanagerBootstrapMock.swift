@@ -14,7 +14,7 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     private(set) var newNetworkStartOverCount = 0
     /// What collectWakeDiagnostics answers (tests).
     var wakeRelays = 0
-    var wakeIterate = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseOnToxcoreClock: 0, sinceLastPause: 0)
+    var wakeIterate = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseAwake: 0, sinceLastPause: 0)
 
     var passPace: ((Int) -> OCTBootstrapPace)?
 

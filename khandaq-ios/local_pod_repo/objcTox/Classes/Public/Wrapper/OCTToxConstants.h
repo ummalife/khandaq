@@ -795,8 +795,8 @@ typedef NS_ENUM(NSInteger, OCTToxErrorGroupSendCustomPacket) {
 
 /**
  * KHANDAQ (RU wave 1): how tox_iterate has run (OCTTox iterateTimes), for the log of a push wake: after a long sleep
- * toxcore can still say online, as its timeouts run on a clock that stops while the device sleeps. In seconds on a
- * clock that counts the sleep.
+ * toxcore can still say online, until the relays that died meanwhile miss their next ping. In seconds on a clock that
+ * counts the sleep.
  */
 typedef struct {
     /// Since tox_iterate last ran; -1 before it ever ran.
@@ -805,8 +805,9 @@ typedef struct {
     /// never did. The loop runs again as soon as the app thaws, before a push wake gets to look, so sinceLast alone
     /// reads near 0 then.
     NSTimeInterval lastPause;
-    /// How much of that pause toxcore's own clock counted, and its timeouts with it.
-    NSTimeInterval lastPauseOnToxcoreClock;
+    /// How much of that pause the device was awake, on a clock that stops while it sleeps; toxcore's clock counts all of
+    /// the pause (docs/NETWORK.md rule 65).
+    NSTimeInterval lastPauseAwake;
     /// How long ago tox_iterate ran again after that pause.
     NSTimeInterval sinceLastPause;
 } OCTToxIterateTimes;

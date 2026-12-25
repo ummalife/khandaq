@@ -23,9 +23,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -40,7 +42,7 @@ import static org.junit.Assert.assertTrue;
  * (MessageChunker.handleIncoming), and the packets 186 of an edit a sender writes (HelperMessageEdit.buildFriendEditPackets)
  * and what a receiver takes of them (HelperMessageEdit.readFriendEdit, EditSlices). Version 2: the messages and parts a
  * text to a group goes as (MessageSplitter.groupMessages), and the map of a whole (02 6E) a sender writes and what a
- * receiver reads of it (GroupWholeMap).
+ * receiver reads of it (GroupWholeMap), as the history serves it too (GroupWholeRelayed).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -231,14 +233,104 @@ public class LongTextVectorsTest
     }
 
     /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of a whole as a member serves it with the history, the
+     * private 02 6E, byte for byte the reference's (relayedWrites): the author's map as it came, the author's key and
+     * the message id of each part (GroupWholeRelayed.packet). With an id short, an id or a key of another form, or a
+     * map that is none, there is none.
+     */
+    @Test
+    public void aServerWritesTheMapsOfTheHistoryOfTheReference()
+    {
+        final JsonObject members = vectors.getAsJsonObject("group").getAsJsonObject("members");
+        final JsonArray cases = cases("relayedWrites");
+        assertEquals(1, cases.size());
+        final List<String> differ = new ArrayList<>();
+        final StringBuilder how = new StringBuilder();
+        final JsonObject c = cases.get(0).getAsJsonObject();
+        final byte[] map = bytes(c.get("map").getAsString());
+        final String author = members.getAsJsonObject(c.get("author").getAsString()).get("key").getAsString();
+        final List<String> ids = strings(c.getAsJsonArray("ids"));
+        final String got = hexOrNone(WholeRelayedProbe.packet(map, author, ids));
+        if (!c.get("packet").getAsString().equals(got))
+        {
+            differ.add(c.get("name").getAsString());
+            how.append('\n').append(name(c)).append("\n  expected ").append(c.get("packet").getAsString())
+               .append("\n  but was  ").append(got);
+        }
+        assertTrue(differ.size() + " of " + cases.size() + " cases differ: " + String.join(" ", differ) + how,
+                   differ.isEmpty());
+        assertNull("an id short", WholeRelayedProbe.packet(map, author, ids.subList(0, 2)));
+        assertNull("an id of 7 digits", WholeRelayedProbe.packet(map, author, Arrays.asList(ids.get(0), ids.get(1),
+                                                                                            "0000003")));
+        assertNull("an id that is no hex", WholeRelayedProbe.packet(map, author, Arrays.asList(ids.get(0),
+                                                                                               ids.get(1),
+                                                                                               "0000000g")));
+        assertNull("a key short", WholeRelayedProbe.packet(map, author.substring(2), ids));
+        assertNull("a map that is none", WholeRelayedProbe.packet(Arrays.copyOf(map, map.length - 1), author, ids));
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): what a member reads of a map of the history (relayedReads), as the
+     * reference reads it (GroupWholeRelayed.read): the author's map read as on the group (7.3, rule 1), then the
+     * author's key and one id for each part, no fewer and no more. Every case is read before the test says anything.
+     */
+    @Test
+    public void aMemberReadsTheMapsOfTheHistoryAsTheReferenceDoes()
+    {
+        final JsonArray cases = cases("relayedReads");
+        assertEquals(5, cases.size());
+        final List<String> differ = new ArrayList<>();
+        final StringBuilder how = new StringBuilder();
+        int read = 0;
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final byte[] data = bytes(c.get("packet").getAsString());
+            final WholeRelayedProbe.Read got = WholeRelayedProbe.read(data, data.length);
+            read += (got != null) ? 1 : 0;
+            String said = "none";
+            if (got != null)
+            {
+                final int mapBytes = GroupWholeMap.length(got.lengths.length);
+                said = Arrays.toString(got.lengths) + " " + got.author + " " + got.ids
+                       + (hex(Arrays.copyOf(data, mapBytes)).equals(hex(got.map)) ? "" : " (another map)");
+            }
+            final JsonElement reads = c.get("reads");
+            String want = "none";
+            if (!reads.isJsonNull())
+            {
+                final List<Integer> lengths = new ArrayList<>();
+                for (final JsonElement n : reads.getAsJsonObject().getAsJsonArray("lengths"))
+                {
+                    lengths.add(n.getAsInt());
+                }
+                want = lengths + " " + reads.getAsJsonObject().get("author").getAsString() + " "
+                       + strings(reads.getAsJsonObject().getAsJsonArray("ids"));
+            }
+            if (!want.equals(said))
+            {
+                differ.add(c.get("name").getAsString());
+                how.append('\n').append(name(c)).append("\n  expected ").append(want).append("\n  but was  ")
+                   .append(said);
+            }
+        }
+        assertTrue(differ.size() + " of " + cases.size() + " cases differ: " + String.join(" ", differ) + how,
+                   differ.isEmpty());
+        assertEquals("the map, its author's key and an id for each part", 1, read);
+    }
+
+    /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): what a member shows of a run of maps (02 6E) and texts of a group,
      * and what it notifies, as the reference's receiver does (wholeRuns). GroupWholeReceiver takes each map and each
      * text of a run in its order and at its time, with the keys of the members the case knows in the group
      * (GroupWholeMap's keys), and the test keeps the rows as the receive path keeps them: a copy of a text here, its
      * id and its words, is dropped before the receiver as the dedup of the live path drops it (j13); every other text
-     * is a row in the order it came; the rows of a whole are one message where its first stands. The runs of a delete
-     * or an edit (j15, j16) and those of the history (h01 to h08) are for the levels that take those. Every run is
-     * played before the test says anything.
+     * is a row in the order it came; the rows of a whole are one message where its first stands. A map of the history
+     * (7.5) goes to GroupWholeRelayed, which looks for its texts among the rows of the run, and a row of the history is
+     * a row as the receive path keeps it, a copy of one here the one here, and then goes to GroupWholeRelayed, which
+     * notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The runs
+     * of a delete or an edit (j15, j16) are for the level that takes those. Every run is played before the test says
+     * anything.
      */
     @Test
     public void aReceiverShowsAndNotifiesTheRunsOfTheReference()
@@ -248,10 +340,32 @@ public class LongTextVectorsTest
         final JsonObject members = group.getAsJsonObject("members");
         final JsonArray cases = cases("wholeRuns");
         assertEquals(32, cases.size());
-        final List<String> later = Arrays.asList("j15", "j16", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08");
+        final List<String> later = Arrays.asList("j15", "j16");
         final List<String> notPlayed = new ArrayList<>();
         final List<String> differ = new ArrayList<>();
         final StringBuilder how = new StringBuilder();
+        final boolean[] relayed = {false};
+        try
+        {
+            play(cases, groupId, members, later, notPlayed, differ, how, relayed);
+        }
+        finally
+        {
+            if (relayed[0])
+            {
+                WholeRelayedProbe.reset();
+            }
+        }
+        assertTrue(differ.size() + " of " + (cases.size() - notPlayed.size()) + " runs differ: "
+                   + String.join(" ", differ) + how, differ.isEmpty());
+        assertEquals("the runs of a delete and an edit are for a later level", later, notPlayed);
+    }
+
+    /** Each run of cases but those of later, as aReceiverShowsAndNotifiesTheRunsOfTheReference says. */
+    private static void play(final JsonArray cases, final String groupId, final JsonObject members,
+                             final List<String> later, final List<String> notPlayed, final List<String> differ,
+                             final StringBuilder how, final boolean[] relayed)
+    {
         for (final JsonElement element : cases)
         {
             final JsonObject c = element.getAsJsonObject();
@@ -268,7 +382,7 @@ public class LongTextVectorsTest
                           bytes(member.get("hsk").getAsString()));
             }
             GroupWholeMap.useForTest(new KnownKeys(known), null);
-            final Run run = new Run(groupId, members);
+            final Run run = new Run(groupId, members, relayed);
             for (final JsonElement event : c.getAsJsonArray("events"))
             {
                 run.play(event.getAsJsonObject());
@@ -295,25 +409,36 @@ public class LongTextVectorsTest
                    .append("\n  but was           ").append(run.notified);
             }
         }
-        assertTrue(differ.size() + " of " + (cases.size() - notPlayed.size()) + " runs differ: "
-                   + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the runs of a delete, an edit and the history are for later levels", later, notPlayed);
     }
 
-    /** A run of wholeRuns as the receive path plays it: its rows, and what was notified, each its time and ids. */
-    private static final class Run
+    /**
+     * A run of wholeRuns as the receive path plays it: its rows, and what was notified, each its time and ids. Its rows
+     * are those GroupWholeRelayed looks in (Rows): the first text of an author under an id, free when it is of no whole
+     * and no map of the receiver holds it.
+     */
+    private static final class Run implements WholeRelayedProbe.Rows
     {
+        private final String groupId;
         private final JsonObject members;
+        private final boolean[] relayed;
         private final WholeReceiverProbe receiver;
         /** Each row: its author's label, its id and its words; the rows of a whole after the first, its first. */
         private final List<String[]> rows = new ArrayList<>();
-        private final Map<Integer, WholeReceiverProbe.Notice> wholes = new HashMap<>();
+        /** The rows of each whole and its words, by the row of its first part. */
+        private final Map<Integer, long[]> wholes = new HashMap<>();
+        private final Map<Integer, String> words = new HashMap<>();
         private final Map<Integer, Integer> firstOf = new HashMap<>();
+        /** The rows a map of the receiver took, their notifications held until a notice names them. */
+        private final Set<Integer> held = new HashSet<>();
+        /** Whether GroupWholeRelayed looks in the rows of this run. */
+        private boolean ours;
         final List<String> notified = new ArrayList<>();
 
-        Run(final String groupId, final JsonObject members)
+        Run(final String groupId, final JsonObject members, final boolean[] relayed)
         {
+            this.groupId = groupId;
             this.members = members;
+            this.relayed = relayed;
             receiver = new WholeReceiverProbe(groupId);
         }
 
@@ -321,7 +446,7 @@ public class LongTextVectorsTest
         {
             final long at = event.get("at").getAsLong();
             final String from = event.get("from").getAsString();
-            final String key = members.getAsJsonObject(from).get("key").getAsString().toUpperCase(Locale.ROOT);
+            final String key = key(from);
             final String kind = event.get("kind").getAsString();
             if (kind.equals("map"))
             {
@@ -329,21 +454,84 @@ public class LongTextVectorsTest
                 took(receiver.map(key, packet, packet.length, at));
                 return;
             }
-            if (!kind.equals("text"))
+            if (kind.equals("relayed"))
+            {
+                ours();
+                took(receiver.tick(at));
+                final byte[] packet = bytes(event.get("packet").getAsString());
+                WholeRelayedProbe.relayed(groupId, packet, packet.length, at);
+                return;
+            }
+            if (!kind.equals("text") && !kind.equals("history"))
             {
                 throw new AssertionError("a run with a " + kind + " is for a later level");
             }
             final String id = event.get("id").getAsString();
             final String words = event.get("words").getAsString();
+            boolean copy = false;
             for (final String[] row : rows)
             {
-                if (row[0].equals(from) && row[1].equals(id) && row[2].equals(words))
+                copy |= row[0].equals(from) && row[1].equals(id) && row[2].equals(words);
+            }
+            if (kind.equals("history"))
+            {
+                ours();
+                took(receiver.tick(at));
+                if (!copy)
                 {
-                    return;
+                    rows.add(new String[]{from, id, words});
                 }
+                WholeRelayedProbe.history(groupId, key, id, at);
+                return;
+            }
+            if (copy)
+            {
+                return;
             }
             rows.add(new String[]{from, id, words});
+            held.add(rows.size());
             took(receiver.text(rows.size(), key, words.getBytes(StandardCharsets.UTF_8), at));
+        }
+
+        @Override
+        public WholeRelayedProbe.Row under(final String groupId, final String author, final String id)
+        {
+            assertTrue(groupId + " is the group of the run", groupId.equalsIgnoreCase(this.groupId));
+            for (int number = 1; number <= rows.size(); number++)
+            {
+                final String[] row = rows.get(number - 1);
+                if (key(row[0]).equalsIgnoreCase(author) && row[1].equals(id))
+                {
+                    return new WholeRelayedProbe.Row(number, row[2], !firstOf.containsKey(number)
+                                                                     && !held.contains(number));
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public boolean bind(final String groupId, final String author, final long[] numbers, final String words,
+                            final byte[] map)
+        {
+            assertTrue(groupId + " is the group of the run", groupId.equalsIgnoreCase(this.groupId));
+            whole(numbers, words);
+            return true;
+        }
+
+        /** GroupWholeRelayed looks in the rows of this run from now on, and keeps no map of another. */
+        private void ours()
+        {
+            if (!ours)
+            {
+                WholeRelayedProbe.use(this);
+                ours = true;
+                relayed[0] = true;
+            }
+        }
+
+        private String key(final String label)
+        {
+            return members.getAsJsonObject(label).get("key").getAsString().toUpperCase(Locale.ROOT);
         }
 
         private void took(final List<WholeReceiverProbe.Notice> notices)
@@ -351,14 +539,24 @@ public class LongTextVectorsTest
             for (final WholeReceiverProbe.Notice notice : notices)
             {
                 notified.add(notice.at + " " + ids(notice.rows));
+                for (final long row : notice.rows)
+                {
+                    held.remove((int) row);
+                }
                 if (notice.words != null)
                 {
-                    wholes.put((int) notice.rows[0], notice);
-                    for (final long row : notice.rows)
-                    {
-                        firstOf.put((int) row, (int) notice.rows[0]);
-                    }
+                    whole(notice.rows, notice.words);
                 }
+            }
+        }
+
+        private void whole(final long[] numbers, final String words)
+        {
+            wholes.put((int) numbers[0], numbers);
+            this.words.put((int) numbers[0], words);
+            for (final long row : numbers)
+            {
+                firstOf.put((int) row, (int) numbers[0]);
             }
         }
 
@@ -384,9 +582,9 @@ public class LongTextVectorsTest
                     continue;
                 }
                 final String[] row = rows.get(number - 1);
-                final WholeReceiverProbe.Notice whole = wholes.get(number);
-                out.add(row[0] + " " + (whole == null ? Collections.singletonList(row[1]) : ids(whole.rows)) + " "
-                        + (whole == null ? row[2] : whole.words));
+                final long[] whole = wholes.get(number);
+                out.add(row[0] + " " + (whole == null ? Collections.singletonList(row[1]) : ids(whole)) + " "
+                        + (whole == null ? row[2] : words.get(number)));
             }
             return out;
         }

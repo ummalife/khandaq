@@ -636,7 +636,11 @@ Android follows them first, then iOS and the desktop.
     reads nothing: no conversation of the group under it, whose feed would read every place. Its Files opens the
     gallery over it; a message chosen there opens the place it stands in, at the message, with the list of topics
     under it, and the dossier closes. A group without topics opens its conversation with the dossier over it, as
-    before.
+    before. The dossier over General, a topic or the feed opens the gallery of the whole group too, and a message
+    chosen there comes up in the conversation. General and a topic show their own messages: a message of another
+    place opens that place at the message, in place of the one shown, and Back leads where it led from it; one of the
+    place shown that its log does not hold, or one not on this device, says This message is not on this device, as a
+    quote does.
 52. **Only when someone mentions you.** A group on screen keeps the short sound of a chat on screen for a text and a
     file that do not mention us, whatever place of it the screen shows, as a group without topics does; a message of
     another place stays unread there (rule 46).

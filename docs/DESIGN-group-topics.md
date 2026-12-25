@@ -272,11 +272,16 @@ three things of §3 (decided on 24.12.2026):
    ```
 2. **Who writes it.** Every message of the group in a topic opens with the block, before all that it carries today:
    the head of a reply, the mention block, the header lines of a forward, the words. That is a text, a reply, a text
-   with mentions, a forward's text, the caption of a photo or of an album, and the line of a forwarded file.
+   with mentions, a forward's text, the caption of a photo or of an album, the line of a forwarded file, and the
+   notice of a large file (docs/LARGE-FILES.md section 3).
    - Each message of a text cut in parts opens with it: it is not part of the head of docs/LONG-TEXTS.md, which stays
      in the first message only.
    - Every edit of such a text carries it again, as `0x41` carries the whole text.
    - A forward writes the block of the topic that it goes into, never the one of the message that it forwards.
+   - The notice of a large file opens with the block of the topic its file stands in (rule 14), and the
+     `noticeHash` of its BEGIN is over the notice as it goes, the block with it. A notice made again for a BEGIN,
+     one whose notice the device did not keep (after a restart), is made with the block of the topic that the id
+     of its file names.
    - Nothing else writes it: a message of General, a private message, an event (12.3), a text outside a group.
 3. **Room.** Its 24 bytes count against the 1372 bytes of a message of the group and the 1300 of an edit.
 4. **Reading.** A text is of a topic when it starts with `[KQ|t|`, then exactly 16 characters of `0123456789abcdef`,
@@ -329,9 +334,10 @@ three things of §3 (decided on 24.12.2026):
    - its `at` is at most `now + 300`, compared unsigned.
 
    A device reads an event when its message comes, and again when a row of the history that holds it comes to name its
-   author; our own when we send it. To take one twice changes nothing (rule 18). Rows stored before the update that
-   brought topics are not read again for their events: the topics come from a manager online (12.13, rule 21). A member
-   hidden here is read as any other: their event is taken by these checks alone, wherever it stands (rule 8).
+   author; our own as toxcore takes its text to send, by the role it gives us then (rule 55). To take one twice changes
+   nothing (rule 18). Rows stored before the update that brought topics are not read again for their events: the topics
+   come from a manager online (12.13, rule 21). A member hidden here is read as any other: their event is taken by these
+   checks alone, wherever it stands (rule 8).
 10. **What a reader shows.** An event taken is a service line in the reader's language (§7), with the title that it
     carries (`new`, `edit`) or the title held (`close`, `open`; Unnamed topic with none). An event not taken shows as
     its writer's words: the sentence, as an older client shows it.
@@ -576,7 +582,7 @@ client's.
 
 ### 12.15 The screens
 
-What the screens of a group with topics show. The eight decisions of 25.12.2026 below are rules for every client:
+What the screens of a group with topics show. The nine decisions of 25.12.2026 below are rules for every client:
 Android follows them first, then iOS and the desktop.
 
 | | Question | Decided |
@@ -589,6 +595,7 @@ Android follows them first, then iOS and the desktop.
 | 6 | Forward and Share into a group with topics | into General; a choice of the topic comes later (docs/PARITY.md, GRP-16) |
 | 7 | The pins of the feed | General's; a message pinned from the feed is pinned in the topic it stands in |
 | 8 | Notifications | one for each topic, each with a tag of its own |
+| 9 | The icon of a new topic | one of the app's reactions; one from another client, up to 64 bytes, shows as it came |
 
 42. **Where a group opens.** A group with topics here, held (12.5) or named by a message here (12.8), opens on its list
     of topics; with Show as messages on, on its feed; with a text shared to it, on General (decision 6). A group without
@@ -621,7 +628,10 @@ Android follows them first, then iOS and the desktop.
 47. **What is kept by the place** (its key, §5): the unread line, where the log was left, the badges, the pins, the
     draft and the reply begun. The feed keeps its unread line and where it was left by a key of its own; its pins and
     its draft are General's (decision 7). A text that did not go comes back to the draft of the place it was written
-    in, and into the field only on a screen of that place.
+    in, and into the field only on a screen of that place. The place of a reply is the place of the message that it
+    answers (rules 57 and 58). The field of the feed made again while the app runs (another theme, any other remake of
+    its screen) shows what it held, the reply begun too, in the same opening (rule 58); after the system has ended the
+    app, the feed opens anew.
 48. **The row of the group** in the list of chats shows the newest message of any place, a topic's as "Topic › Author:
     words", General's as today (decision 4), and General's draft (decision 5). Its count, `@` and reaction are those of
     every place together, the reaction the one that came last; so are the feed's. A mark seen in the feed is seen in
@@ -644,3 +654,46 @@ Android follows them first, then iOS and the desktop.
 52. **Only when someone mentions you.** A group on screen keeps the short sound of a chat on screen for a text and a
     file that do not mention us, whatever place of it the screen shows, as a group without topics does; a message of
     another place stays unread there (rule 46).
+
+Writing in a topic and the managing of topics, decided on 25.12.2026, are rules for every client too: Android follows
+them first, then iOS and the desktop.
+
+53. **A reply** to a message of a topic writes the block of that topic (rule 2) and goes into it, on the feed too: a
+    reply on the feed goes into the place of the message that it answers, one to a message of General into General. A
+    member who is no manager (12.1) is offered no Reply to a message of a closed topic, neither in the menu of the
+    message nor by a swipe, and no Edit of a text of ours in one, wherever the message shows; a manager is offered both,
+    as a manager still writes in a closed topic (§5).
+54. **New topic** is in the menu of the list of topics; **Rename**, and **Close** or **Reopen** as the topic is, are in
+    the menu of the screen of a topic and on a long press on its row of the list. Create opens the new topic, over the
+    list, as its row does. The sheet of New topic, and of Rename, takes the title and, in its row **Icon**, one emoji of
+    the app's reactions that 12.3 takes for an icon (decision 9); **No icon** takes it off. Rename keeps the icon held,
+    one of up to 64 bytes from another client too.
+55. **Who manages.** New topic, Rename, Close and Reopen are offered only while we are online in the group and toxcore
+    gives us the role founder or moderator (12.1). Our event is taken (rule 9) as it is sent: when toxcore takes its
+    text, at once or later from the queue of the group (docs/MESSAGE-TIME-AND-EDITS.md 2.5), by the role that toxcore
+    gives us at that moment; never as it is put in the queue. An event whose text ends in the queue unsent
+    (docs/AUTO-DELETE.md section 7, rule 8) changes nothing.
+56. **The notice of a large file** sent in a topic is a message of the topic: rule 2 says its block and what the hash of
+    its BEGIN is over.
+57. **A reply on the feed is kept by its place** (rule 47): the draft of a reply on the feed to a message of a topic T,
+    and such a reply that did not go (of a long text, what of it did not go), are T's with their reply unless rule 58
+    keeps them in the draft of General, and their text comes back into the field only on a screen of T; sent again, such
+    a reply is one more reply to the same message. Each save of the field of the feed (as the screen goes, as typing
+    pauses, after a send) puts its text into the draft of exactly one place, the one that it saves to then (T, or
+    General by rule 58). When the address of its reply changes (the reply cancelled, a reply to a message of another
+    place), the next save moves the text whole and clears the draft that held it.
+58. **What was typed in T stays.** The field of the feed writes into the draft of T only when that draft is empty (it
+    holds no words: a reply begun alone leaves it empty) or holds the field's own text, the one that this field saved
+    there last in this opening of the feed and holds now; a new opening of the feed starts from the draft of General, so
+    a draft of T that the feed saved before is T's own. Else its text with the reply to the message of T is kept in the
+    draft of General (the feed's, rule 47), the reply with it, and its send still goes to T by the block. The text
+    stands in one place, and nothing is lost; a reply on the feed that did not go comes back by this rule too: with a
+    text of T's own in its draft, it goes into the draft of General with its reply, and the text of T stays. A text that
+    went to T by this rule went whole: the draft of General is empty after it.
+59. **General's own screen** shows a reply on the feed to a message of T that the draft of General keeps (rule 58) in
+    its field with the reply: the bar of the reply names the message, and the send goes to T by the block. With the
+    reply cancelled, the text is a draft of General as any other.
+60. **A reply into a topic closed since** it was begun, kept in the field or in a draft of the place on screen, the
+    draft of General too (rule 59), goes nowhere when a member who is no manager sends it: Send says The topic is
+    closed, and the text stays in the field. With the reply cancelled, the text is one of the place on screen, and goes
+    there.

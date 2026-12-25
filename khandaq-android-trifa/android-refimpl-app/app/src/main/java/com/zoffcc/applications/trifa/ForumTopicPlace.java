@@ -145,14 +145,19 @@ final class ForumTopicPlace
     }
 
     /**
-     * Whether what is written here goes, in this version: every place but a topic, the feed as General. A text of a
-     * topic goes with its block and a file with its tag (12.2, 12.4), which this version does not write yet: until
-     * then a topic takes nothing, so that what was meant for it never goes to General, and neither does a reply to a
-     * message of one (§6: a reply stands in the topic of what it quotes).
+     * KHANDAQ (rule 53, §6): the topic that a text written here goes into, its block opening it (12.2): that of the
+     * message of the group its reply answers, none for one of General, wherever it is written; with no reply, or a
+     * quote of words alone, the place's: a topic's id, none for General, the feed and a group without topics. Null for
+     * none, as General writes no block.
      */
-    boolean writes()
+    @Nullable
+    String sendsInto(@Nullable final MessageReplyHelper.ReplyMeta reply)
     {
-        return kind != Kind.TOPIC;
+        if ((reply != null) && (reply.localMessageId > 0L))
+        {
+            return ForumTopicRules.isTopicId(reply.forumTopic) ? reply.forumTopic : null;
+        }
+        return (kind == Kind.TOPIC) ? topic : null;
     }
 
     /**

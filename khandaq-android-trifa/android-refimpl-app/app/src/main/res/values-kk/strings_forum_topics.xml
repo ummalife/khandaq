@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Тақырып жабылды: «%1$s»</string>
     <string name="forum_topic_event_open">Тақырып қайта ашылды: «%1$s»</string>
     <string name="forum_topic_closed">Тақырып жабық</string>
+    <string name="forum_topic_new">Жаңа тақырып</string>
+    <string name="forum_topic_rename">Тақырып атауын өзгерту</string>
+    <string name="forum_topic_close">Тақырыпты жабу</string>
+    <string name="forum_topic_reopen">Тақырыпты қайта ашу</string>
+    <string name="forum_topic_name">Тақырып атауы</string>
+    <string name="forum_topic_icon">Белгіше</string>
+    <string name="forum_topic_no_icon">Белгішесіз</string>
 </resources>

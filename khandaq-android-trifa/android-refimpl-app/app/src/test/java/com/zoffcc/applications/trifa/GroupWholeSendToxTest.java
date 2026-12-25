@@ -69,6 +69,9 @@ public class GroupWholeSendToxTest
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
     /** Three parts of one message of the group. */
     private static final String LONG = GroupWholeSendTest.repeat("Peace be upon you all. ", 130).trim();
+    /** KHANDAQ (GRP-16): a topic of the group, and the block its texts open with (docs/DESIGN-group-topics.md 12.2). */
+    private static final String TOPIC = "91afa260d5159acd";
+    private static final String TOPIC_BLOCK = "[KQ|t|" + TOPIC + "]\n";
     private static final long FILE_SENT = 1_766_500_000_000L;
     private static final GroupWholeSend.Went NOTHING = (index, messageId) -> {
     };
@@ -166,6 +169,8 @@ public class GroupWholeSendToxTest
         OwnSentLedger.writer = appWriter;
         TrifaToxService.orma = null;
         Tox.reset(new byte[32]);
+        // KHANDAQ (GRP-16): no group is known to have topics after a test of one.
+        ForumTopicPlaces.everythingGone();
     }
 
     // ---- through toxcore ----
@@ -325,7 +330,7 @@ public class GroupWholeSendToxTest
 
         final long start = System.nanoTime();
         final GroupWholeSend.Stop stop = GroupWholeSend.send(group, Tox.group, parts, () -> false, true, NOTHING);
-        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT, null);
         MediaSendPreviewHelper.sendGroupCaption(context, group, LONG);
         HelperGroup.flush_pending_group_messages(group);
         LargeFileOffer.sendNotice(Tox.group, group, "A large file");
@@ -414,7 +419,7 @@ public class GroupWholeSendToxTest
         final GroupWholeSendTest.Wire wire = useWire();
         final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
                                                          150).trim();
-        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT, null);
         final List<String> parts = new ArrayList<>();
         for (final int[] part : AirGroupModel.textParts(caption, caption))
         {
@@ -498,6 +503,248 @@ public class GroupWholeSendToxTest
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, docs/LONG-TEXTS.md 7.1 and 7.4): a long text of
+     * a topic that waited goes from the queue as one of General does, cut without its block in the 1348 bytes a part
+     * leaves after it: its map is of the parts without their block, so their lengths and their hash are those of its
+     * words, and every part goes with the block. Each part is a row of its own in the topic; the book keeps the
+     * whole's words, the block of its first part before them, and its map.
+     */
+    @Test
+    public void a_long_text_of_a_topic_that_waited_goes_with_its_block_in_every_part_and_none_in_its_map()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage waited = insertOwn(TOPIC_BLOCK + LONG, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        assertEquals(TOPIC, waited.forum_topic);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+
+        final List<String> words = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(LONG, 0, AirGroupModel.COMPOSE_LIMIT_BYTES - 24))
+        {
+            words.add(LONG.substring(part[0], part[1]));
+        }
+        assertEquals(3, words.size());
+        final List<String> parts = new ArrayList<>();
+        for (final String part : words)
+        {
+            parts.add(TOPIC_BLOCK + part);
+        }
+        final List<String> events = new ArrayList<>();
+        events.add("map " + String.join("|", words));
+        events.addAll(parts);
+        assertEquals(events, wire.events);
+        assertRowsOfTheParts(waited, parts);
+        final List<GroupMessage> rows = ownRows();
+        assertOneWhole(rows);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals("the row of " + row.whole_index, TOPIC, row.forum_topic);
+        }
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(waited.id);
+        assertNotNull(entry);
+        assertEquals(TOPIC_BLOCK + LONG, entry.words);
+        assertArrayEquals(mapOf(words), entry.map);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): a long text from the field to a topic goes as
+     * its map and its parts, cut in the 1348 bytes a part has after the block (AirGroupModel.textMessages): the block
+     * opens every part as it goes and in its row, which stands in the topic, and the map is of the parts without it.
+     * The book keeps the block and the words of the whole (docs/LONG-TEXTS.md 7.4).
+     */
+    @Test
+    public void a_long_text_of_a_topic_from_the_field_goes_with_its_block_in_every_part_and_none_in_its_map()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(LONG, TOPIC);
+        final List<String> words = wordsOfTopic(LONG);
+        assertEquals(1, messages.size());
+        assertEquals(words, partsOf(LONG, messages.get(0)));
+        final GroupWholeSend.Stop stop = GroupWholeSend.sendText(group, Tox.group, LONG, messages,
+                                                                 GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        assertEquals(3, stop.at);
+        assertEquals(0L, stop.result);
+        final List<String> parts = withBlock(words);
+        final List<String> events = new ArrayList<>();
+        events.add("map " + String.join("|", words));
+        events.add(parts.get(0) + " (wakes)");
+        events.addAll(parts.subList(1, 3));
+        assertEquals(events, wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        assertOneWhole(rows);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TOPIC, row.forum_topic);
+            assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row.message_id_tox);
+        }
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(rows.get(0).id);
+        assertNotNull(entry);
+        assertEquals(TOPIC_BLOCK + LONG, entry.words);
+        assertArrayEquals(mapOf(words), entry.map);
+    }
+
+    /**
+     * What waits of a text of a topic waits with its block: the rest of a whole whose second part waits, each row of
+     * it with the block, and a text that waits whole, which then goes from the queue as a text of the topic.
+     */
+    @Test
+    public void what_waits_of_a_text_of_a_topic_waits_with_its_block()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = withBlock(wordsOfTopic(LONG));
+        wire.waitsAt = parts.get(1);
+        GroupWholeSend.sendText(group, Tox.group, LONG, AirGroupModel.textMessages(LONG, TOPIC),
+                                GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        assertEquals(Arrays.asList("map " + String.join("|", wordsOfTopic(LONG)), parts.get(0) + " (wakes)",
+                                   "waits " + parts.get(1)), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        assertOneWhole(rows);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(1).message_id_tox);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(2).message_id_tox);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TOPIC, row.forum_topic);
+        }
+
+        final String other = "Is the lesson at five? " + LONG;
+        wire.waits = true;
+        GroupWholeSend.sendText(group, Tox.group, other, AirGroupModel.textMessages(other, TOPIC),
+                                GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        final List<GroupMessage> after = ownRows().subList(3, ownRows().size());
+        assertEquals(Collections.singletonList(TOPIC_BLOCK + other), texts(after));
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, after.get(0).message_id_tox);
+        assertEquals(TOPIC, after.get(0).forum_topic);
+        assertEquals(withBlock(wordsOfTopic(other)), GroupWholeSend.partsOf(after.get(0).text));
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): a caption of a topic with its file goes as one
+     * of General does, in parts of its own dated just after its file, each opening with the block of the topic and cut
+     * in the 1348 bytes a part has after it; its rows stand in the topic.
+     */
+    @Test
+    public void a_caption_of_a_topic_with_its_file_goes_with_its_block_in_every_part()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
+                                                         150).trim();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT, TOPIC);
+        final List<String> parts = captionOfTopic(caption);
+        assertTrue(parts.size() > 1);
+        assertTrue("not by GroupWholeSend", wire.events.isEmpty());
+        assertEquals(parts, Tox.texts());
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        for (int i = 0; i < rows.size(); i++)
+        {
+            assertEquals(FILE_SENT + 1L + i, rows.get(i).sent_timestamp);
+            assertEquals(TOPIC, rows.get(i).forum_topic);
+            assertTrue(AirUtf8Limit.nativeLength(rows.get(i).text) <= AirGroupModel.COMPOSE_LIMIT_BYTES);
+        }
+    }
+
+    /** From the main thread a caption of a topic goes off it, on the queue's thread, with its block just the same. */
+    @Test(timeout = 60_000L)
+    public void a_caption_of_a_topic_from_the_main_thread_goes_off_it_with_its_block() throws Exception
+    {
+        final Thread main = Thread.currentThread();
+        final ExecutorService queue = executor(Executors.newSingleThreadExecutor());
+        GroupWholeSend.useForTest(null, () -> Thread.currentThread() == main, queue);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT, TOPIC);
+        queue.submit(() -> {
+        }).get(20, TimeUnit.SECONDS);
+        waitFor(() -> ownRows().size() == 1);
+        assertEquals(Collections.singletonList(TOPIC_BLOCK + "With its photo"), Tox.texts());
+        assertEquals(TOPIC_BLOCK + "With its photo", ownRows().get(0).text);
+        assertEquals(TOPIC, ownRows().get(0).forum_topic);
+    }
+
+    /** Inbox #47: a caption of a topic written with its batch waits held, every row with the block of the topic. */
+    @Test
+    public void a_caption_of_a_topic_written_with_its_batch_waits_with_its_block()
+    {
+        final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
+                                                         150).trim();
+        final List<Long> written = MediaSendPreviewHelper.writeWaitingGroupCaption(group, caption, FILE_SENT, TOPIC);
+        try
+        {
+            final List<String> parts = captionOfTopic(caption);
+            assertEquals(parts.size(), written.size());
+            final List<GroupMessage> rows = ownRows();
+            assertEquals(parts, texts(rows));
+            for (int i = 0; i < rows.size(); i++)
+            {
+                assertEquals(FILE_SENT + 1L + i, (long) written.get(i));
+                assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(i).message_id_tox);
+                assertEquals(TOPIC, rows.get(i).forum_topic);
+                assertTrue(GroupCaptionHold.holds(group, written.get(i)));
+            }
+        }
+        finally
+        {
+            for (final long at : written)
+            {
+                GroupCaptionHold.drop(group, at);
+            }
+        }
+    }
+
+    /** The parts of a caption of the topic: cut in the room after the block, each opening with it. */
+    private static List<String> captionOfTopic(final String caption)
+    {
+        final List<String> parts = new ArrayList<>();
+        for (final int[] part : MessageSplitter.ranges(caption, 0, AirGroupModel.COMPOSE_LIMIT_BYTES - 24))
+        {
+            parts.add(TOPIC_BLOCK + caption.substring(part[0], part[1]));
+        }
+        return parts;
+    }
+
+    /**
+     * A text of a topic with no file (the location pin, a caption whose files were all refused) goes as a long text
+     * from the field of the topic goes: its map of the parts without the block, then each part with it.
+     */
+    @Test
+    public void a_text_of_a_topic_with_no_file_goes_as_one_from_the_field_of_the_topic()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, LONG, 0L, TOPIC);
+        final List<String> words = wordsOfTopic(LONG);
+        final List<String> parts = withBlock(words);
+        final List<String> events = new ArrayList<>();
+        events.add("map " + String.join("|", words));
+        events.add(parts.get(0) + " (wakes)");
+        events.addAll(parts.subList(1, 3));
+        assertEquals(events, wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TOPIC, row.forum_topic);
+        }
+        assertEquals(TOPIC_BLOCK + LONG, GroupWholeBook.of(rows.get(0).id).words);
+    }
+
+    /** A text of a topic that fits one message goes from the queue as it waited, its block and all, with no map. */
+    @Test
+    public void a_short_text_of_a_topic_that_waited_goes_as_it_is()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage waited = insertOwn(TOPIC_BLOCK + "Is the lesson at five?",
+                                              HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Collections.singletonList(TOPIC_BLOCK + "Is the lesson at five?"), wire.events);
+        assertRowsOfTheParts(waited, Collections.singletonList(TOPIC_BLOCK + "Is the lesson at five?"));
+        assertEquals(TOPIC, ownRows().get(0).forum_topic);
+    }
+
+    /**
      * 7.1: when a part after the first of a whole of ours waits for the group, the parts from it on wait as its rest,
      * each a row of the whole, dated as it would have gone. Every other text of ours to the group waits behind it,
      * even once the group takes texts again, and wakes the members away as one that waits does (a text from the field
@@ -552,7 +799,7 @@ public class GroupWholeSendToxTest
         restOfLongWaits(wire, parts);
         wire.waits = false;
         wire.waitsAt = null;
-        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT, null);
         assertEquals("behind the rest With its photo (wakes)", wire.events.get(wire.events.size() - 1));
         assertTrue("not to toxcore", Tox.texts().isEmpty());
         final GroupMessage caption = ownRows().get(0);
@@ -565,6 +812,32 @@ public class GroupWholeSendToxTest
         TrifaToxService.is_tox_started = true;
         HelperGroup.flush_pending_group_messages(group);
         assertEquals(Arrays.asList(parts.get(1), parts.get(2), "With its photo"), wire.events);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(caption.id).message_id_tox);
+    }
+
+    /** A caption of a topic with its file waits behind the rest of a whole as one of General does, with its block. */
+    @Test(timeout = 30_000L)
+    public void a_caption_of_a_topic_with_its_file_waits_behind_the_rest_of_a_whole_with_its_block() throws Exception
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        restOfLongWaits(wire, parts);
+        wire.waits = false;
+        wire.waitsAt = null;
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "With its photo", FILE_SENT, TOPIC);
+        assertEquals("behind the rest " + TOPIC_BLOCK + "With its photo (wakes)",
+                     wire.events.get(wire.events.size() - 1));
+        assertTrue("not to toxcore", Tox.texts().isEmpty());
+        final GroupMessage caption = ownRows().get(0);
+        assertEquals(TOPIC_BLOCK + "With its photo", caption.text);
+        assertEquals(TOPIC, caption.forum_topic);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, caption.message_id_tox);
+
+        wire.events.clear();
+        waitForThePasses();
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Arrays.asList(parts.get(1), parts.get(2), TOPIC_BLOCK + "With its photo"), wire.events);
         assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row(caption.id).message_id_tox);
     }
 
@@ -701,7 +974,7 @@ public class GroupWholeSendToxTest
             assertTrue(row.text, row.sent_timestamp < file);
         }
         MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
-        final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, caption, file);
+        final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, caption, file, null);
         try
         {
             assertEquals(rows, held.size());
@@ -739,14 +1012,14 @@ public class GroupWholeSendToxTest
         useWire();
         final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
                                                          1200).trim();
-        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT, null);
         assertEquals(GroupFileFloorTest.groupCaptionRows(caption), ownRows().size());
         long file = FILE_SENT;
         for (final String waiting : new String[]{"With its photo", "  With its photo \n", caption,
                                                  GroupWholeSendTest.repeat("\uD83C\uDF19 ", 3000)})
         {
             file += 100_000L;
-            final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, waiting, file);
+            final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, waiting, file, null);
             try
             {
                 assertEquals(waiting.length() + " chars", GroupFileFloorTest.groupCaptionRows(waiting), held.size());
@@ -1116,6 +1389,62 @@ public class GroupWholeSendToxTest
         }
         assertTrue(GroupWholeSend.restWaits(group));
         return rows;
+    }
+
+    /** KHANDAQ (GRP-16): the words of each part of text in a topic, cut in the 1348 bytes a part has after a block. */
+    private static List<String> wordsOfTopic(final String text)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(text, 0, AirGroupModel.COMPOSE_LIMIT_BYTES - 24))
+        {
+            out.add(text.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
+    /** Each part as it goes in the topic: the block, then its words. */
+    private static List<String> withBlock(final List<String> words)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String part : words)
+        {
+            out.add(TOPIC_BLOCK + part);
+        }
+        return out;
+    }
+
+    /** The words of each part of message, cut from text. */
+    private static List<String> partsOf(final String text, final MessageSplitter.GroupCut message)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : message.parts)
+        {
+            out.add(text.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
+    /** Our row of a text from the field, as the chat writes it (GroupMessageListActivity.own_group_text_row). */
+    private GroupWholeSend.Rows fieldRows()
+    {
+        return (words, sentTimestamp, messageIdTox) -> {
+            final GroupMessage m = new GroupMessage();
+            m.is_new = false;
+            m.tox_group_peer_pubkey = Tox.self.toUpperCase(Locale.ROOT);
+            m.direction = 1;
+            m.TOX_MESSAGE_TYPE = 0;
+            m.read = true;
+            m.private_message = 0;
+            m.group_identifier = group;
+            m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+            m.sent_timestamp = sentTimestamp;
+            m.rcvd_timestamp = sentTimestamp;
+            m.text = words;
+            m.message_id_tox = messageIdTox;
+            m.was_synced = false;
+            m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+            return m;
+        };
     }
 
     /** The map the wire of the test gives for these parts (GroupWholeSendTest.Wire.map). */

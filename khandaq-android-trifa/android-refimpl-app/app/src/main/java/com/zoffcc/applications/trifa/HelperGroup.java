@@ -11693,7 +11693,7 @@ public class HelperGroup
                         group_identifier, group_num, words,
                         (index, message_id) -> pending_part_went(group_identifier, rest.get(index),
                                                                  java.util.Collections.singletonList(words.get(index)),
-                                                                 0, message_id, null));
+                                                                 "", 0, message_id, null));
                 if (stop.at < words.size())
                 {
                     if (stop.result == GroupWholeSend.LANE_IN_USE)
@@ -11749,14 +11749,17 @@ public class HelperGroup
                 // A text that waited woke the members away when it began to wait; a caption released by its file's
                 // offer did not, and wakes them as it goes, with its first part. Its map, as it went, makes its row
                 // the first of a whole (GroupWholeBook).
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): a text of a topic opens every part with
+                // its block, and its map is of the parts without it.
                 final java.util.List<String> parts = GroupWholeSend.partsOf(pending_msg.text);
+                final String block = ForumTopicRules.blockOf(pending_msg.text);
                 final byte[][] map = new byte[1][];
                 final GroupWholeSend.Stop stop = GroupWholeSend.send(
                         group_identifier, group_num, parts,
                         () -> GroupCaptionHold.takeWake(group_identifier, pending_msg.sent_timestamp), false,
-                        (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, index,
+                        (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, block, index,
                                                                  message_id, map[0]),
-                        packet -> map[0] = packet);
+                        packet -> map[0] = packet, block);
                 if (stop.at >= parts.size())
                 {
                     continue;
@@ -11796,11 +11799,11 @@ public class HelperGroup
      * part after the first that did not go, as it waits for the group or as toxcore refused it: the parts from it on
      * wait as rows of their own, in their order, written here in the lane, the rest of the whole when there is one. So
      * no word of the message is lost, its row having taken the words of its first part. Refused, they wait on with
-     * their clock, and the passes go past them (GroupRefusedRows).
+     * their clock, and the passes go past them (GroupRefusedRows). block is the one each part opens with, "" for none.
      */
     private static void pending_part_went(@NonNull final String group_identifier, @NonNull final GroupMessage row,
-                                          @NonNull final java.util.List<String> parts, final int index,
-                                          final long message_id, @Nullable final byte[] map)
+                                          @NonNull final java.util.List<String> parts, @NonNull final String block,
+                                          final int index, final long message_id, @Nullable final byte[] map)
     {
         final boolean first_of_whole = (row.id > 0L) && (row.whole_first == row.id);
         if ((index > 0) && !HelperFriend.is_group_text_send_success(message_id))
@@ -11837,9 +11840,12 @@ public class HelperGroup
                     execute();
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
             AutoDeleteGroup.afterText(group_identifier, row.id);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 55): an event of ours is taken as toxcore takes its
+            // text, by the role toxcore gives us now, never as it waited.
+            ForumTopics.ownTextWent(row);
             if (map != null)
             {
-                GroupWholeBook.ourFirst(row, String.join("", parts), map);
+                GroupWholeBook.ourFirst(row, GroupWholeSend.wholeWords(parts, block), map);
             }
         }
         else

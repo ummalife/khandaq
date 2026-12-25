@@ -41,6 +41,17 @@ final class LargeFileOffer
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2, rule 56): the notice of our file g as it goes, of
+     * {@code sizeBytes}: the block of the topic that the id of the file names (12.4 rule 14), none in General, then the
+     * notice of its name and size.
+     */
+    static String noticeText(final Context context, final GroupMessage g, final long sizeBytes)
+    {
+        return ForumTopicRules.blockFor(ForumTopicRules.fileTopic(g.msg_id_hash, true))
+               + noticeText(context, g.file_name, sizeBytes);
+    }
+
+    /**
      * The hashes the BEGIN of {@code g} names, kept by group and message (GroupFileHashes): the file's, read once when
      * the copy did not keep it; the notice's, that of {@code notice} when it goes with this BEGIN, else the one kept.
      * Null when the file cannot be read, or when no notice was ever chosen for a BEGIN without one.
@@ -91,7 +102,7 @@ final class LargeFileOffer
     private static byte[] fallbackNotice(final GroupMessage g)
     {
         final Context context = MainActivity.context_s;
-        return (context == null) ? null : LargeFileRules.noticeHash(noticeText(context, g.file_name, g.filesize));
+        return (context == null) ? null : LargeFileRules.noticeHash(noticeText(context, g, g.filesize));
     }
 
     /**

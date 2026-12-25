@@ -544,6 +544,12 @@ public class GroupMessageListFragment extends Fragment
                         // incoming-text rows was unreliable on first entry into a group (worked only after
                         // reopening the chat); the daimajia listener on those rows is disabled to avoid a double
                         // gesture. One consistent mechanism = reliable from the first open.
+                        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): no swipe answers a message of a
+                        // topic closed to us, as no Reply in its menu does.
+                        if (ForumTopicScreens.closedToUs(m.group_identifier, m.forum_topic))
+                        {
+                            return null;
+                        }
                         // KHANDAQ (0.2.56, QA 15.11): by its key a swipe keeps to the message while others arrive.
                         return ReplySwipeCallback.messageKey(m.id, m);
                     }

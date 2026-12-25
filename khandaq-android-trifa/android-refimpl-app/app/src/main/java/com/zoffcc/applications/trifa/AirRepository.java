@@ -1991,6 +1991,12 @@ final class AirRepository
                 {
                     continue;
                 }
+                // KHANDAQ (GRP-16, rule 10; docs/CHAT-SEARCH.md section 2, rule 2): an event of a topic taken is a
+                // line of the service, found by nothing; one not taken by the sentence it shows, never by its head.
+                if (message.forum_topic_taken || !ForumTopicRules.findsEventBySentence(message.text, needle))
+                {
+                    continue;
+                }
                 found.add(new Found("gm:" + message.id, GROUP_PREFIX + message.group_identifier, message.text,
                                     GroupMessageLayoutHelper.effectiveSortTimestampMs(message),
                                     ChatListUiHelper.group_message_author(context, message),

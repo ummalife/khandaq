@@ -403,7 +403,8 @@ public class HelperFileReplyTest
         final String enqueue = body(queue, "staticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
                                            + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption,"
                                            + "finalMediaAlbum.Planalbum,@NullablefinalRunnablewhenCaptionWent)");
-        final int taken = enqueue.indexOf("HelperFileReply.takeForGroupFile(groupId)");
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic the send goes into (forGroupFile).
+        final int taken = enqueue.indexOf("activityPeer?HelperFileReply.forGroupFile(groupId)");
         assertTrue(taken >= 0);
         assertTrue(taken < enqueue.indexOf("GROUP_STAGE_EXEC.execute("));
         assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply,album,"
@@ -417,18 +418,20 @@ public class HelperFileReplyTest
         assertTrue(row.indexOf("m.reply_header=(reply==null)?null:reply.take();")
                    > row.indexOf("copy_outgoing_file_to_sdcard_dir("));
         assertFalse(row.contains("takeForGroupFile"));
+        assertFalse(row.contains("forGroupFile"));
         // A document picked in the chat: on the UI thread, before the thread that copies it starts.
         final String document = body(group, "staticvoidadd_attachment_ngc(");
-        assertTrue(document.indexOf("HelperFileReply.takeForGroupFile(groupid_local)")
+        assertTrue(document.indexOf("HelperFileReply.forGroupFile(groupid_local)")
                    < document.indexOf("finalThreadt=newThread()"));
         assertTrue(document.contains("activity_group_num,false,true,reply);"));
         // A voice note: before its copy, with the group it goes to.
         final String voice = body(group, "staticvoidsend_group_voice_recording_file(");
-        assertTrue(voice.indexOf("HelperFileReply.takeForGroupFile(groupid)") < voice.indexOf("add_outgoing_file("));
+        assertTrue(voice.indexOf("HelperFileReply.forGroupFile(groupid)") < voice.indexOf("add_outgoing_file("));
         // KHANDAQ (task 26): and a circle, as a voice note, before its copy (circle_host).
         final String circle = body(group, "finalCircleRecorder.Hostcircle_host=newCircleRecorder.Host(");
-        assertTrue(circle.indexOf("HelperFileReply.takeForGroupFile(groupid)") < circle.indexOf("add_outgoing_file("));
-        assertEquals(4, count(group, "HelperFileReply.takeForGroupFile(")
+        assertTrue(circle.indexOf("HelperFileReply.forGroupFile(groupid)") < circle.indexOf("add_outgoing_file("));
+        assertEquals(4, count(group, "HelperFileReply.forGroupFile(") + count(queue, "HelperFileReply.forGroupFile("));
+        assertEquals(0, count(group, "HelperFileReply.takeForGroupFile(")
                         + count(queue, "HelperFileReply.takeForGroupFile("));
 
         // 1:1 with a caption: as the send starts, before its files are dispatched (a dispatch from another thread

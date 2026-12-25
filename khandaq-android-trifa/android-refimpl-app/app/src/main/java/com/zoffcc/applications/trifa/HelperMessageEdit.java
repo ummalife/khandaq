@@ -660,11 +660,10 @@ public class HelperMessageEdit
             {
                 return R.string.group_send_left_group;
             }
-            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): nor an edit of a text of a topic, which
-            // carries its block again, until a topic takes text (ForumTopicPlace.writes).
-            if (!ForumTopicPlace.ofTopic(gm.forum_topic).writes())
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): nor of a text of a topic closed to us.
+            if (ForumTopicScreens.closedToUs(gm.group_identifier, gm.forum_topic))
             {
-                return R.string.chat_edit_failed;
+                return R.string.forum_topic_closed;
             }
             final EditFacts f = groupEditFacts(gm, now);
             return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
@@ -827,13 +826,15 @@ public class HelperMessageEdit
     /**
      * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): the way of an edit in the chat of its group: none in a
      * group we left, where nothing goes; else the rule's ({@link #groupEditWay}, the vectors' rule, which knows no group).
-     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): none of a text of a topic until a topic takes text:
-     * its edit carries its block again, which the writing of a topic writes (ForumTopicPlace.writes).
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): none of a text of a topic closed to us
+     * (ForumTopicScreens.closedToUs). The edit of a text of a topic carries its block, which it keeps as the markup
+     * before its words (editedGroupText), and the block counts in the 1300 bytes of the packet (12.2 rule 3).
      */
     static EditWay groupEditWayHere(final GroupMessage gm, final long nowMs)
     {
         return (gm == null || !HelperGroup.group_takes_our_messages(gm.group_identifier)
-                || !ForumTopicPlace.ofTopic(gm.forum_topic).writes()) ? EditWay.NONE : groupEditWay(gm, nowMs);
+                || ForumTopicScreens.closedToUs(gm.group_identifier, gm.forum_topic)) ? EditWay.NONE
+                                                                                       : groupEditWay(gm, nowMs);
     }
 
     /**

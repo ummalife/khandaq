@@ -32,6 +32,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -331,6 +332,60 @@ public class GroupWholeSendTest
                                  .startsWith(header));
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, docs/LONG-TEXTS.md 7.1): a text of a topic that
+     * waited is cut as it goes without its block, in the 1348 bytes a part leaves after it, and every part opens with
+     * it: each holds at most 1372 bytes, block and all. What opens its words, the header of a reply, stays whole in the
+     * first part, after the block. One that fits one message goes as it is; a block that has no line feed after it is
+     * kept as the text holds it.
+     */
+    @Test
+    public void a_text_of_a_topic_that_waited_is_cut_without_its_block_and_every_part_opens_with_it()
+    {
+        final String block = "[KQ|t|91afa260d5159acd]\n";
+        final String words = repeat("Peace be upon you all. ", 130);
+        final List<String> parts = GroupWholeSend.partsOf(block + words);
+        assertEquals(topicParts(block, words, 0), parts);
+        assertEquals(3, parts.size());
+        for (final String part : parts)
+        {
+            assertTrue(part.getBytes(StandardCharsets.UTF_8).length <= AirGroupModel.COMPOSE_LIMIT_BYTES);
+        }
+
+        final String header = "[KQ|7|ABCDEF12|1731370000000|Family]\nHello\n[KQ/end]\n";
+        final String reply = header + repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ", 200);
+        final List<String> replyParts = GroupWholeSend.partsOf(block + reply);
+        assertEquals(topicParts(block, reply, header.length()), replyParts);
+        assertTrue(replyParts.get(0).startsWith(block + header));
+        assertFalse(replyParts.get(1).contains(header));
+        // A head of 1030 bytes and more changes the cut (7.2): it stays whole in the first part, after the block, with
+        // words after it.
+        final String mentions = GroupTextCutTest.mentionHead(1100);
+        final String withMentions = mentions + words;
+        final List<String> mentionParts = GroupWholeSend.partsOf(block + withMentions);
+        assertEquals(topicParts(block, withMentions, mentions.length()), mentionParts);
+        assertNotEquals(topicParts(block, withMentions, 0), mentionParts);
+        assertTrue(mentionParts.get(0).startsWith(block + mentions));
+        assertTrue(mentionParts.get(0).length() > block.length() + mentions.length());
+
+        final String one = block + "Is the lesson at five?";
+        assertEquals(Collections.singletonList(one), GroupWholeSend.partsOf(one));
+        final String noLineFeed = "[KQ|t|91afa260d5159acd]";
+        assertEquals(topicParts(noLineFeed, words, 0), GroupWholeSend.partsOf(noLineFeed + words));
+    }
+
+    /** The parts of words in a topic, as 7.2 cuts them in the room block leaves, each opening with block. */
+    private static List<String> topicParts(final String block, final String words, final int head)
+    {
+        final int room = AirGroupModel.COMPOSE_LIMIT_BYTES - block.getBytes(StandardCharsets.UTF_8).length;
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(words, head, room))
+        {
+            out.add(block + words.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
     @Test
     public void the_row_of_a_part_after_the_first_is_that_of_the_first_with_its_own_words_time_and_id()
     {
@@ -401,31 +456,36 @@ public class GroupWholeSendTest
                 + "text));"));
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
                 "finalStringpin=HelperLocationMessage.encode(latitude,longitude);"));
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the pin goes into the place on screen, with the
+        // block of its topic; a caption whose files were all refused into the topic the files would have gone into; a
+        // caption with its file into the topic its file stands in; a forwarded text into General (decision 6).
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
-                "newThread(()->MediaSendPreviewHelper.sendGroupCaption(app,gid,pin),\"grp-location-send\");"));
+                "finalStringtopic=forum_place.sendsInto(null);"));
+        assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
+                "newThread(()->MediaSendPreviewHelper.sendGroupCaption(app,gid,pin,0L,topic),\"grp-location-send\");"));
         final String preview = read(JAVA + "MediaSendPreviewHelper.java");
-        assertTrue(bare(preview).contains("elseif(captionText!=null){sendGroupCaption(context,groupId,captionText);"
-                                          + "return;}"));
+        assertTrue(bare(preview).contains("elseif(captionText!=null){sendGroupCaption(context,groupId,captionText,0L,"
+                                          + "activityPeer?HelperFileReply.topicForGroupSend(groupId):null);return;}"));
         assertTrue(bare(body(read(JAVA + "OutgoingAttachmentQueue.java"), "private static void stageGroupBatch("))
-                           .contains("MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,caption);"));
+                           .contains("MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,caption,0L,"
+                                     + "(reply==null)?null:reply.topic);"));
         assertTrue(bare(body(read(JAVA + "OutgoingAttachmentQueue.java"), "void send()")).contains(
                 "MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,text,"
-                + "fileSentTimestamp(groupId,msgIdHash));"));
+                + "fileSentTimestamp(groupId,msgIdHash),ForumTopicRules.fileTopic(msgIdHash,true));"));
 
         assertTrue(bare(body(preview, "static void sendGroupCaption(final Context context, final String groupId, "
                                       + "final String caption)"))
-                           .contains("sendGroupCaption(context,groupId,caption,0L);"));
+                           .contains("sendGroupCaption(context,groupId,caption,0L,null);"));
         final String caption = bare(body(preview, "static void sendGroupCaption(final Context context, final String "
                                                   + "groupId, final String caption,\n"));
         assertInOrder(caption, "if(GroupWholeSend.onMainThread()){GroupWholeSend.offMain().execute(",
-                      "if(fileSentTimestamp<=0L){sendGroupText(groupId,trimmed);return;}",
-                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed);",
+                      "if(fileSentTimestamp<=0L){sendGroupText(groupId,trimmed,topic);return;}",
+                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed,topic);",
                       "GroupWholeSend.inLane(groupId,()->sendCaptionParts(groupId,group_num,trimmed,parts,");
         final String text = bare(body(preview, "private static void sendGroupText("));
-        assertInOrder(text, "MessageSplitter.groupMessages(text,GroupWholeSend.headOf(text),"
-                            + "AirGroupModel.COMPOSE_LIMIT_BYTES);",
+        assertInOrder(text, "finalList<MessageSplitter.GroupCut>messages=AirGroupModel.textMessages(text,topic);",
                       "GroupWholeSend.sendText(groupId,group_num,text,messages,GroupWholeSend.dated(groupId,"
-                      + "messages.size()),");
+                      + "messages.size()),", "message_id_tox),topic);");
         assertFalse(text.contains("send_group_text_message_resilient("));
         assertFalse(text.contains("AirGroupModel.textParts("));
     }

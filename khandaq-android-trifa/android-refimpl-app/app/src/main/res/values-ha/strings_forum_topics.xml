@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">An rufe batu: “%1$s”</string>
     <string name="forum_topic_event_open">An sake buɗe batu: “%1$s”</string>
     <string name="forum_topic_closed">An rufe batun</string>
+    <string name="forum_topic_new">Sabon batu</string>
+    <string name="forum_topic_rename">Sake sunan batu</string>
+    <string name="forum_topic_close">Rufe batu</string>
+    <string name="forum_topic_reopen">Sake buɗe batu</string>
+    <string name="forum_topic_name">Sunan batu</string>
+    <string name="forum_topic_icon">Alama</string>
+    <string name="forum_topic_no_icon">Babu alama</string>
 </resources>

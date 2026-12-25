@@ -167,6 +167,11 @@ final class ChatDraftHelper
             {
                 kept.put("self", reply.localSenderName);
             }
+            // KHANDAQ (GRP-16, rule 53): the topic of the message it answers; none for General.
+            if (ForumTopicRules.isTopicId(reply.forumTopic))
+            {
+                kept.put("topic", reply.forumTopic);
+            }
             return kept.toString();
         }
         catch (JSONException e)
@@ -198,6 +203,9 @@ final class ChatDraftHelper
             reply.senderName = ReplyHeads.carried(name);
             reply.previewText = value.getString("preview");
             reply.localSenderName = value.has("self") ? value.getString("self") : null;
+            // KHANDAQ (GRP-16, rule 53): a draft kept before this version, of General, names none.
+            final String topic = value.has("topic") ? value.getString("topic") : null;
+            reply.forumTopic = ForumTopicRules.isTopicId(topic) ? topic : null;
             if (ReplyHeads.isUnknownWord(name) && !ChatReplyPreviewController.barRepliesToSelf(reply))
             {
                 reply.senderPubkeyTail = "";

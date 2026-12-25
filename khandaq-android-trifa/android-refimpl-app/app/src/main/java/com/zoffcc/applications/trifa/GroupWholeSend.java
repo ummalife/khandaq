@@ -318,7 +318,19 @@ final class GroupWholeSend
                      final BooleanSupplier wakes, final boolean waitForLane, final Went went,
                      @Nullable final Mapped mapped)
     {
-        return go(groupId, groupNumber, parts, wakes, waitForLane, went, mapped, false);
+        return send(groupId, groupNumber, parts, wakes, waitForLane, went, mapped, "");
+    }
+
+    /**
+     * As send, for parts that each open with block, "" for none. KHANDAQ (GRP-16, 7.1, docs/DESIGN-group-topics.md
+     * 12.2 rule 2): the block of a topic opens every part, and the map is of the parts without it, its lengths and its
+     * hash those of the words alone.
+     */
+    static Stop send(final String groupId, final long groupNumber, final List<String> parts,
+                     final BooleanSupplier wakes, final boolean waitForLane, final Went went,
+                     @Nullable final Mapped mapped, final String block)
+    {
+        return go(groupId, groupNumber, parts, wakes, waitForLane, went, mapped, false, block);
     }
 
     /**
@@ -328,12 +340,12 @@ final class GroupWholeSend
      */
     static Stop sendRest(final String groupId, final long groupNumber, final List<String> words, final Went went)
     {
-        return go(groupId, groupNumber, words, () -> false, false, went, null, true);
+        return go(groupId, groupNumber, words, () -> false, false, went, null, true, "");
     }
 
     private static Stop go(final String groupId, final long groupNumber, final List<String> parts,
                            final BooleanSupplier wakes, final boolean waitForLane, final Went went,
-                           @Nullable final Mapped mapped, final boolean rest)
+                           @Nullable final Mapped mapped, final boolean rest, final String block)
     {
         if (parts.isEmpty())
         {
@@ -371,7 +383,7 @@ final class GroupWholeSend
             for (int i = 0; i < all.size(); i++)
             {
                 final Runnable before = (!rest && i == 0 && all.size() > 1) ? () -> {
-                    final byte[] packet = w.map(groupId, all);
+                    final byte[] packet = w.map(groupId, without(all, block));
                     if (packet == null)
                     {
                         Log.i(TAG, "send:no map, its parts go as messages of their own");
@@ -418,6 +430,30 @@ final class GroupWholeSend
         {
             lane.unlock();
         }
+    }
+
+    /** The parts without the block each opens with, "" for none, in their order: those its map names (7.1). */
+    static List<String> without(final List<String> parts, final String block)
+    {
+        if (block.isEmpty())
+        {
+            return parts;
+        }
+        final List<String> out = new ArrayList<>(parts.size());
+        for (final String part : parts)
+        {
+            out.add(part.startsWith(block) ? part.substring(block.length()) : part);
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    /**
+     * 7.4: the words of a whole of ours that went as parts, each opening with block ("" for none): the block of its
+     * first part, then the parts put together without theirs (GroupWholeBook keeps them).
+     */
+    static String wholeWords(final List<String> parts, final String block)
+    {
+        return block + String.join("", without(parts, block));
     }
 
     /**
@@ -520,6 +556,21 @@ final class GroupWholeSend
     static Stop sendText(final String groupId, final long groupNumber, final String text,
                          final List<MessageSplitter.GroupCut> messages, final long t, final Rows rows)
     {
+        return sendText(groupId, groupNumber, text, messages, t, rows, null);
+    }
+
+    /**
+     * As sendText, into the topic topic, null for none. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and
+     * 3): text is the words without the block, its messages cut in the room each part has after it
+     * (AirGroupModel.textMessages), and the block of the topic opens every part of every message: as it goes, in its
+     * row, its signature and what waits. The map of a message is of its parts without it, and the words of a whole
+     * are the block, then its parts put together without theirs (7.4).
+     */
+    static Stop sendText(final String groupId, final long groupNumber, final String text,
+                         final List<MessageSplitter.GroupCut> messages, final long t, final Rows rows,
+                         @Nullable final String topic)
+    {
+        final String block = ForumTopicRules.blockFor(topic);
         int first = 0;
         for (int m = 0; m < messages.size(); m++)
         {
@@ -529,7 +580,7 @@ final class GroupWholeSend
             final List<String> words = new ArrayList<>(message.parts.size());
             for (final int[] part : message.parts)
             {
-                words.add(text.substring(part[0], part[1]));
+                words.add(block + text.substring(part[0], part[1]));
             }
             // The map of the message as it went, and the row of its first part once that is the first of the whole.
             final byte[][] map = new byte[1][];
@@ -553,21 +604,21 @@ final class GroupWholeSend
                     row.id = HelperGroup.insert_into_group_message_db(row, true);
                     if ((k == 0) && (map[0] != null) && (row.id > 0L))
                     {
-                        GroupWholeBook.ourFirst(row, String.join("", words), map[0]);
+                        GroupWholeBook.ourFirst(row, wholeWords(words, block), map[0]);
                         whole[0] = row.id;
                     }
                 }
                 else if (messageId == HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
                 {
-                    writeWaiting(text, messages, index, k, t, whole[0], rows);
+                    writeWaiting(text, block, messages, index, k, t, whole[0], rows);
                 }
-            }, packet -> map[0] = packet);
+            }, packet -> map[0] = packet, block);
             if (stop.at < words.size())
             {
                 if (stop.result == LANE_IN_USE)
                 {
                     // Nothing went, nor was written: sent on the main thread, which takes no lane. It waits whole.
-                    writeWaiting(text, messages, index, 0, t, 0L, rows);
+                    writeWaiting(text, block, messages, index, 0, t, 0L, rows);
                 }
                 else if ((stop.result != HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED) && (whole[0] > 0L))
                 {
@@ -589,10 +640,11 @@ final class GroupWholeSend
      * What waits when the part k of the message m of a text waits for the group (waiting), written in the lane of the
      * group: the rest of message m when k is not its first part, each part a row bound to the whole whose first part's
      * row is whole (0 when its map did not go: rows that wait as any does), else message m whole; each message after
-     * it whole. Each row dated as its part would have gone (sendText).
+     * it whole. Each row dated as its part would have gone (sendText), its words opening with block, "" for none.
      */
-    private static void writeWaiting(final String text, final List<MessageSplitter.GroupCut> messages, final int m,
-                                     final int k, final long t, final long whole, final Rows rows)
+    private static void writeWaiting(final String text, final String block,
+                                     final List<MessageSplitter.GroupCut> messages, final int m, final int k,
+                                     final long t, final long whole, final Rows rows)
     {
         int first = 0;
         for (int i = 0; i < m; i++)
@@ -609,7 +661,8 @@ final class GroupWholeSend
                 message++;
             }
             final int part = waits[2] - base;
-            final GroupMessage row = rows.row(text.substring(waits[0], waits[1]), t + MESSAGE_MS * message + part,
+            final GroupMessage row = rows.row(block + text.substring(waits[0], waits[1]),
+                                              t + MESSAGE_MS * message + part,
                                               HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
             if ((part > 0) && (whole > 0L))
             {
@@ -655,7 +708,9 @@ final class GroupWholeSend
     /**
      * The parts of a text of ours that waited for the group, cut as it goes (7.1): one when it fits one message of the
      * group, else cut as 7.2 says, what opens it before its words in the first (the header of a reply and the mention
-     * block it keeps, else the header lines of a forward).
+     * block it keeps, else the header lines of a forward). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2
+     * and 3): a text of a topic is cut without its block, in the room a part has after it, and every part opens with
+     * the block as the text holds it.
      */
     static List<String> partsOf(@Nullable final String text)
     {
@@ -664,9 +719,16 @@ final class GroupWholeSend
         {
             return out;
         }
-        for (final int[] part : MessageSplitter.groupPartRanges(text, headOf(text), AirGroupModel.COMPOSE_LIMIT_BYTES))
+        final String block = ForumTopicRules.blockOf(text);
+        final String words = text.substring(block.length());
+        if (words.isEmpty())
         {
-            out.add(text.substring(part[0], part[1]));
+            out.add(text);
+            return out;
+        }
+        for (final int[] part : MessageSplitter.groupPartRanges(words, headOf(words), AirGroupModel.roomAfter(block)))
+        {
+            out.add(block + words.substring(part[0], part[1]));
         }
         return out;
     }

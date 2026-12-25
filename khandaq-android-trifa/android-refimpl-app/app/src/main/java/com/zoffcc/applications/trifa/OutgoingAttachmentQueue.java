@@ -128,8 +128,9 @@ public final class OutgoingAttachmentQueue
         // KHANDAQ (owner, 28.11; review of PR #279): the reply bar's reply is taken here, as the send is confirmed,
         // and the bar closes; the first file of the batch that writes its row carries it. Taken after a file's copy, on
         // the staging thread, it went to a text sent during the copy, or to nothing once the chat was left.
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic every file of the batch goes into.
         final HelperFileReply.SendReply reply =
-                new HelperFileReply.SendReply(activityPeer ? HelperFileReply.takeForGroupFile(groupId) : null);
+                activityPeer ? HelperFileReply.forGroupFile(groupId) : new HelperFileReply.SendReply(null);
         // KHANDAQ (MED-25): the files the person chose go as files on the staging thread too (OutgoingMedia).
         final java.util.Set<String> asFiles = OutgoingMedia.asFilesNow();
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).
@@ -245,8 +246,10 @@ public final class OutgoingAttachmentQueue
 
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): each file of the batch is dated with the room of its caption after
         // it (GroupWholeSend.filesWithCaption): the caption goes with the last file written, and a text sent while the
-        // files copy stands after it.
-        GroupWholeSend.filesWithCaption(MediaSendPreviewHelper.groupCaptionRows(caption), () -> {
+        // files copy stands after it. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): its rows as it
+        // is written, every part with the block of the topic of the batch.
+        final int captionRows = MediaSendPreviewHelper.groupCaptionRows(caption, (reply == null) ? null : reply.topic);
+        GroupWholeSend.filesWithCaption(captionRows, () -> {
             for (int index = 0; index < uris.size(); index++)
             {
                 final Uri uri = uris.get(index);
@@ -278,7 +281,8 @@ public final class OutgoingAttachmentQueue
                 MAIN.postDelayed(() -> {
                     try
                     {
-                        MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, caption);
+                        MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, caption, 0L,
+                                                                (reply == null) ? null : reply.topic);
                     }
                     finally
                     {
@@ -305,8 +309,11 @@ public final class OutgoingAttachmentQueue
             // photos stood nowhere while the files before its own went, those of the batch and of any batch still
             // going to the group, often for minutes, and was lost with the app closed meanwhile.
             final GroupMessageListActivity.GroupOutgoingFileHandle last = handles.get(handles.size() - 1);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 33): it stands where its file stands, every part with
+            // the block of that topic.
             final List<Long> rows = MediaSendPreviewHelper.writeWaitingGroupCaption(
-                    last.groupId, caption, fileSentTimestamp(last.groupId, last.msgIdHash));
+                    last.groupId, caption, fileSentTimestamp(last.groupId, last.msgIdHash),
+                    ForumTopicRules.fileTopic(last.msgIdHash, true));
             final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows,
                                                           released);
             // KHANDAQ (owner task 4): an album wakes once, by item 0 (DESIGN-media-albums.md, section 5.6).
@@ -390,7 +397,8 @@ public final class OutgoingAttachmentQueue
                 {
                     // Its rows were not written with the batch: written now, as it goes.
                     MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
-                                                            fileSentTimestamp(groupId, msgIdHash));
+                                                            fileSentTimestamp(groupId, msgIdHash),
+                                                            ForumTopicRules.fileTopic(msgIdHash, true));
                     return;
                 }
                 for (final long at : rows)

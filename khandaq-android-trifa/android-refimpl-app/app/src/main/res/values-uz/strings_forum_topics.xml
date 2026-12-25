@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mavzu yopildi: «%1$s»</string>
     <string name="forum_topic_event_open">Mavzu qayta ochildi: «%1$s»</string>
     <string name="forum_topic_closed">Mavzu yopiq</string>
+    <string name="forum_topic_new">Yangi mavzu</string>
+    <string name="forum_topic_rename">Mavzu nomini o‘zgartirish</string>
+    <string name="forum_topic_close">Mavzuni yopish</string>
+    <string name="forum_topic_reopen">Mavzuni qayta ochish</string>
+    <string name="forum_topic_name">Mavzu nomi</string>
+    <string name="forum_topic_icon">Nishoncha</string>
+    <string name="forum_topic_no_icon">Nishonchasiz</string>
 </resources>

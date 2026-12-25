@@ -958,7 +958,7 @@ public final class NgcGroupFileTransfer
         // KHANDAQ (task 14): the notice for old members goes with the first offer of a v2 file only, not again with
         // a Send again from its first chunk.
         final String notice = (ownSend && (startChunk == 0) && (version == VERSION_V2) && !LargeFileOffer.noticeSent(g))
-                              ? LargeFileOffer.noticeText(MainActivity.context_s, g.file_name, fileSize) : null;
+                              ? LargeFileOffer.noticeText(MainActivity.context_s, g, fileSize) : null;
         final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, notice);
         if (beginPacket == null)
         {

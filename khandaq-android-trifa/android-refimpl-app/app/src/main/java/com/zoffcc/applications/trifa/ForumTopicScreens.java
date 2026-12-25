@@ -386,6 +386,35 @@ final class ForumTopicScreens
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether the topic {@code topicId} of the group
+     * takes nothing of ours: it is held closed, and the role toxcore gives us now manages none (12.1); a founder and a
+     * moderator still write in it. General, a topic not held or held open, and a role toxcore does not say yet take
+     * what we write, as a group does. From memory on the main thread (nothing while the topics are not read; the screen
+     * of the group reads them, ForumTopicScreens.READS), read off it; the role is asked only of a topic closed.
+     */
+    static boolean closedToUs(@Nullable final String groupId, @Nullable final String topicId)
+    {
+        if (!ForumTopicRules.isTopicId(topicId))
+        {
+            return false;
+        }
+        final Map<String, ForumTopicListRules.Topic> read = onMainThread() ? heldIfRead(groupId) : held(groupId);
+        return closedTo((read == null) ? null : read.get(topicId), () -> AirGroupPanel.selfRole(groupId));
+    }
+
+    /** {@link #closedToUs} of a topic held as {@code held}, with our role as {@code selfRole} says it. Pure. */
+    static boolean closedTo(@Nullable final ForumTopicListRules.Topic held,
+                            final java.util.function.IntSupplier selfRole)
+    {
+        if ((held == null) || !held.closed)
+        {
+            return false;
+        }
+        final int role = selfRole.getAsInt();
+        return AirGroupModel.isKnownRole(role) && !GroupPhotoRules.isManager(role);
+    }
+
+    /**
      * What is held for the group changed (ForumTopicBook), or for every group with null: it is read again when next
      * asked; the list of chats, the list of topics that hears it (AirRepository.chatWatcher) and the header of a topic
      * on screen read theirs again.

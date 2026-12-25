@@ -3,6 +3,9 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteDatabase;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
@@ -24,10 +27,16 @@ import java.sql.Connection;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -104,6 +113,112 @@ public class ForumTopicScreensTest
         MessagePins.prefs(context).edit().clear().commit();
         OrmaDatabase.sqldb = sqldb;
         db.close();
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md section 5, rules 53 and 60): a topic takes nothing of ours only when
+     * it is held closed and toxcore gives us a role that manages none: a member and an observer; a founder and a
+     * moderator still write, and a role toxcore does not say yet writes as in a group. The role is asked only of a
+     * topic closed.
+     */
+    @Test
+    public void a_topic_closed_takes_nothing_of_a_member_and_all_of_a_manager()
+    {
+        final AtomicInteger asked = new AtomicInteger();
+        final java.util.function.IntSupplier member = () -> {
+            asked.incrementAndGet();
+            return AirGroupModel.ROLE_USER;
+        };
+        assertFalse(ForumTopicScreens.closedTo(null, member));
+        assertFalse(ForumTopicScreens.closedTo(topic("", "Lessons", false), member));
+        assertEquals("no role asked of a topic not closed", 0, asked.get());
+        final ForumTopicListRules.Topic closed = topic("", "Lessons", true);
+        assertTrue(ForumTopicScreens.closedTo(closed, member));
+        assertEquals(1, asked.get());
+        assertTrue(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_OBSERVER));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_FOUNDER));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_MODERATOR));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> AirGroupModel.ROLE_UNKNOWN));
+        assertFalse(ForumTopicScreens.closedTo(closed, () -> 7));
+    }
+
+    /**
+     * closedToUs reads the topics held as the screens do: from memory on the main thread, nothing while they are not
+     * read; read off it. General, none and a topic not held are never closed; our role is the one the group's screens
+     * read (AirLiveOverride here).
+     */
+    @Test
+    public void a_topic_is_closed_to_us_by_what_is_held_and_the_role_we_have() throws Exception
+    {
+        final int[] role = {AirGroupModel.ROLE_USER};
+        final AirLiveOverride.Source before = AirLiveOverride.source;
+        AirLiveOverride.source = new AirLiveOverride.Source()
+        {
+            @Override
+            public boolean ownsFriend(final String publicKey)
+            {
+                return false;
+            }
+
+            @Override
+            public boolean ownsGroup(final String groupId)
+            {
+                return GROUP.equalsIgnoreCase(groupId);
+            }
+
+            @Override
+            public boolean groupConnected(final String groupId)
+            {
+                return true;
+            }
+
+            @Override
+            public int groupSelfRole(final String groupId)
+            {
+                return role[0];
+            }
+
+            @Override
+            public String groupSelfPublicKey(final String groupId)
+            {
+                return null;
+            }
+
+            @Override
+            public List<HelperGroup.GroupMemberDisplay> groupMembers(final String groupId)
+            {
+                return Collections.emptyList();
+            }
+
+            @Override
+            public long[] groupCounts(final String groupId)
+            {
+                return new long[]{1, 0};
+            }
+        };
+        final ExecutorService off = Executors.newSingleThreadExecutor();
+        try
+        {
+            ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", true));
+            // Not read yet: the main thread knows nothing of it; off it, it is read.
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            assertTrue(off.submit(() -> ForumTopicScreens.closedToUs(GROUP, LESSONS)).get(10, TimeUnit.SECONDS));
+            assertTrue(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            assertTrue(ForumTopicScreens.closedToUs(GROUP.toUpperCase(java.util.Locale.ROOT), LESSONS));
+            role[0] = AirGroupModel.ROLE_MODERATOR;
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, LESSONS));
+            role[0] = AirGroupModel.ROLE_USER;
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, QUESTIONS));
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, ForumTopicRules.GENERAL));
+            assertFalse(ForumTopicScreens.closedToUs(GROUP, null));
+            assertFalse(ForumTopicScreens.closedToUs(OTHER, LESSONS));
+            assertFalse(ForumTopicScreens.closedToUs(null, LESSONS));
+        }
+        finally
+        {
+            off.shutdownNow();
+            AirLiveOverride.source = before;
+        }
     }
 
     private static ForumTopicListRules.Topic topic(final String icon, final String title, final boolean closed)
@@ -321,6 +436,61 @@ public class ForumTopicScreensTest
         assertEquals(R.string.forum_topic_event_edit, ForumTopicScreens.eventWords(ForumTopicRules.OP_EDIT));
         assertEquals(R.string.forum_topic_event_close, ForumTopicScreens.eventWords(ForumTopicRules.OP_CLOSE));
         assertEquals(R.string.forum_topic_event_open, ForumTopicScreens.eventWords(ForumTopicRules.OP_OPEN));
+    }
+
+    /**
+     * Decision 9 (12.15): an icon that another client gave a topic, up to 64 bytes (12.3, rule 6), shows as it came:
+     * whole in the tile of its row of the list, read from the event and as held, and kept by our Rename, which offers
+     * an icon of 64 bytes as one to keep; the header of the topic and the line of its event say its title alone.
+     */
+    @Test
+    public void an_icon_of_64_bytes_from_another_client_shows_as_it_came()
+    {
+        final String scotland = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F";
+        final String wales = "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73\uDB40\uDC7F";
+        final String icon = scotland + wales + "\uD83D\uDD4C\uD83C\uDF19";
+        assertEquals(64, icon.getBytes(StandardCharsets.UTF_8).length);
+        assertTrue(ForumTopicRules.iconOk(icon));
+        assertFalse("past 64 bytes", ForumTopicRules.iconOk(icon + "\u2B50"));
+        final String wire = "[KQ|tc|" + LESSONS + "|new|" + NOW_S + "|" + icon + "|TGVzc29ucw]\n"
+                            + "New topic: \u00ABLessons\u00BB";
+        final ForumTopicRules.EventRead read = ForumTopicRules.readEvent(wire);
+        assertNotNull(read.reason, read.event);
+        assertEquals(icon, read.event.icon);
+        final byte[] author = new byte[32];
+        Arrays.fill(author, (byte) 0x33);
+        ForumTopicBook.offer(GROUP, LESSONS, ForumTopicListRules.ofEvent(read.event, author));
+        final ForumTopicListRules.Topic held = ForumTopicScreens.held(GROUP).get(LESSONS);
+        assertEquals(icon, held.iconText());
+        final String glyph = ForumTopicScreens.glyph(held, ForumTopicScreens.title(context, held));
+        assertEquals(icon, glyph);
+        final AirTileView tile = new AirTileView(BubbleTokens.context(RuntimeEnvironment.getApplication(), 1f));
+        tile.bind(AirTileView.Kind.TOPIC, glyph, 3);
+        assertEquals(icon, String.valueOf(shownText(tile)));
+        assertEquals("Lessons", ForumTopicScreens.titleIfRead(context, GROUP, ForumTopicPlace.ofTopic(LESSONS)));
+        assertEquals("New topic: \u00ABLessons\u00BB", ForumTopicScreens.eventLine(context, row(LESSONS, wire)));
+    }
+
+    /** The words a view shows: those of the first text in it that is on screen; null for none. */
+    private static CharSequence shownText(final View view)
+    {
+        if ((view instanceof TextView) && (view.getVisibility() == View.VISIBLE))
+        {
+            return ((TextView) view).getText();
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final CharSequence text = shownText(group.getChildAt(i));
+                if (text != null)
+                {
+                    return text;
+                }
+            }
+        }
+        return null;
     }
 
     @Test

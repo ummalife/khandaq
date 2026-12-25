@@ -373,6 +373,63 @@ public class ForumTopicsTest
         assertEquals(before, statements[0]);
     }
 
+    /**
+     * Rule 55: our own event is taken as toxcore takes its text, by the role toxcore gives us then: its row written as
+     * it went, at once, is taken; one written to wait in the queue of the group is not, nor is anything held for it.
+     */
+    @Test
+    public void our_event_that_waits_in_the_queue_is_not_taken_and_one_that_went_is()
+    {
+        fake.selfRole = GroupPhotoRules.ROLE_FOUNDER;
+        final GroupMessage waits = event(null);
+        waits.direction = 1;
+        waits.message_id_tox = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
+        ForumTopics.beforeInsert(waits);
+        assertFalse(waits.forum_topic_taken);
+        assertTrue(ForumTopicBook.held(GROUP).isEmpty());
+
+        final GroupMessage went = event(null);
+        went.direction = 1;
+        went.message_id_tox = "0000002A";
+        ForumTopics.beforeInsert(went);
+        assertTrue(went.forum_topic_taken);
+        assertEquals("Lessons", ForumTopics.titleHeld(GROUP, LESSONS));
+    }
+
+    /**
+     * Rule 55: our event that waited is taken as toxcore takes its text from the queue of the group, by the role it
+     * gives us then: as a member nothing is taken; as a moderator it is, and its row is marked as one taken. A text
+     * that is no event costs a look at its start.
+     */
+    @Test
+    public void our_event_that_waited_is_taken_as_it_goes_by_the_role_toxcore_gives_us_then()
+    {
+        fake.selfRole = GroupPhotoRules.ROLE_FOUNDER;
+        final GroupMessage waits = event(null);
+        waits.direction = 1;
+        waits.message_id_tox = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
+        ForumTopics.beforeInsert(waits);
+        assertFalse(waits.forum_topic_taken);
+        fake.selfRole = GroupPhotoRules.ROLE_USER;
+        fake.calls.clear();
+        ForumTopics.ownTextWent(waits);
+        assertFalse(waits.forum_topic_taken);
+        assertTrue(ForumTopicBook.held(GROUP).isEmpty());
+        assertFalse(fake.calls.contains("markTaken"));
+        fake.selfRole = GroupPhotoRules.ROLE_MODERATOR;
+        ForumTopics.ownTextWent(waits);
+        assertTrue(waits.forum_topic_taken);
+        assertEquals("Lessons", ForumTopics.titleHeld(GROUP, LESSONS));
+        assertTrue(fake.calls.contains("markTaken"));
+        fake.calls.clear();
+        final GroupMessage text = event(null);
+        text.direction = 1;
+        text.text = "See you";
+        ForumTopics.ownTextWent(text);
+        ForumTopics.ownTextWent(null);
+        assertEquals("[]", fake.calls.toString());
+    }
+
     @Test
     public void leaving_a_group_forgets_its_topics_and_an_import_every_topic()
     {

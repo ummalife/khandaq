@@ -136,8 +136,10 @@ public final class ForumTopicListActivity extends AirScreenActivity
             @Override
             public boolean onMenu(final View anchor, final AirModel.Entry entry)
             {
-                // The actions of a topic come with its writing (docs/DESIGN-group-topics.md §5).
-                return false;
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): Rename topic, and Close topic or
+                // Reopen topic, while we manage the topics of the group.
+                return ForumTopicManage.rowMenu(ForumTopicListActivity.this, anchor, groupId,
+                                                ForumTopicScreens.placeOfEntry(entry.id));
             }
 
             @Override
@@ -222,15 +224,40 @@ public final class ForumTopicListActivity extends AirScreenActivity
     @Override
     public boolean onCreateOptionsMenu(final Menu menu)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): New topic, while we manage the topics of the
+        // group (onPrepareOptionsMenu).
+        menu.add(Menu.NONE, R.id.forum_topic_new, Menu.NONE, R.string.forum_topic_new);
         // Decision 2: kept for the group on this device; the feed takes the place of the list.
         menu.add(Menu.NONE, R.id.forum_topic_show_as_messages, Menu.NONE, R.string.forum_topic_show_as_messages)
             .setCheckable(true).setChecked(false);
         return super.onCreateOptionsMenu(menu);
     }
 
+    /**
+     * KHANDAQ (rules 19 and 55): New topic only while we are online in the group, its founder or a moderator, and
+     * fewer than 100 topics are held here (from memory: the list reads them first).
+     */
+    @Override
+    public boolean onPrepareOptionsMenu(final Menu menu)
+    {
+        final MenuItem newTopic = menu.findItem(R.id.forum_topic_new);
+        if (newTopic != null)
+        {
+            final Map<String, ForumTopicListRules.Topic> held = ForumTopicScreens.heldIfRead(groupId);
+            newTopic.setVisible(ForumTopicManage.weManage(groupId) && (held != null)
+                                && ForumTopicManage.opensMore(held.size()));
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item)
     {
+        if ((item.getItemId() == R.id.forum_topic_new) && (groupId != null))
+        {
+            ForumTopicManage.askNew(this, groupId);
+            return true;
+        }
         if ((item.getItemId() == R.id.forum_topic_show_as_messages) && (groupId != null))
         {
             ForumTopicScreens.setShowsAsMessages(this, groupId, true);
@@ -315,6 +342,8 @@ public final class ForumTopicListActivity extends AirScreenActivity
     private void show(final ForumTopicScreens.ListRead read)
     {
         shown = read;
+        // KHANDAQ (rule 19): New topic follows the topics held as they are read.
+        invalidateOptionsMenu();
         setBarSubtitle(TextUtils.isEmpty(read.groupTitle) ? null : read.groupTitle);
         final AirAdapter rows = adapter;
         if (rows == null)

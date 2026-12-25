@@ -144,6 +144,26 @@ final class ForumTopicRules
         return (block.topic == null) ? text : block.rest;
     }
 
+    /**
+     * The block that {@code text} opens with, as the text holds it: its 23 characters, and the line feed right after
+     * them when one is there (rule 4); "" for a text that opens with none. What follows it is the rest.
+     */
+    static String blockOf(@Nullable final String text)
+    {
+        if (text == null)
+        {
+            return "";
+        }
+        final Block block = readBlock(text);
+        return (block.topic == null) ? "" : text.substring(0, text.length() - block.rest.length());
+    }
+
+    /** Rule 1: the block of {@code topic}, its line feed with it; "" for null, as General writes none (rule 2). */
+    static String blockFor(@Nullable final String topic)
+    {
+        return (topic == null) ? "" : writeBlock(topic, "");
+    }
+
     /** Rule 1: the block of {@code topic}, its line feed, then the message as it is written without one. */
     static String writeBlock(final String topic, final String text)
     {
@@ -188,6 +208,22 @@ final class ForumTopicRules
             return true;
         }
         return asciiLower(block.rest).contains(asciiLower(needle));
+    }
+
+    /**
+     * Rule 10 (docs/CHAT-SEARCH.md section 2, rule 2, for both searches): whether a search that found {@code text} by
+     * {@code needle} (SQLite's LIKE, as above) finds an event not taken by the sentence that it shows after its head
+     * (MessageReplyHelper.readableBody), never by the head. A text that is no event (rule 7) is found as it was; an
+     * event taken is found by nothing, by its row.
+     */
+    static boolean findsEventBySentence(@Nullable final String text, @Nullable final String needle)
+    {
+        if ((needle == null) || (readEvent(text).event == null))
+        {
+            return true;
+        }
+        final String sentence = MessageReplyHelper.textAfterUnknownMarkup(text);
+        return (sentence != null) && asciiLower(sentence).contains(asciiLower(needle));
     }
 
     private static String asciiLower(final String s)
@@ -601,6 +637,48 @@ final class ForumTopicRules
             topic.append(Character.forDigit((id[i] >> 4) & 0x0F, 16)).append(Character.forDigit(id[i] & 0x0F, 16));
         }
         return ZERO_ID.contentEquals(topic) ? null : topic.toString();
+    }
+
+    /**
+     * Rules 12 and 13: the id that a file of ours takes in the topic {@code topic}, made from the id that it would take
+     * in General, which reads as its document says (ForwardLine.read). An album's item keeps its tag, with bit 2 of its
+     * flags and the topic in bytes 16 to 23; a forwarded file keeps its tag, with bit 0 of byte 13 and the topic in
+     * bytes 14 to 21; a circle keeps its tag, with bit 1 of its flags and the topic in bytes 20 to 27. Any other id
+     * becomes the topic tag: "KQT", version 1, the topic, and the 20 bytes the id ends with, as random as it was made.
+     * The id as it is for no topic (General), for one that is no topic id and for an id that is not 32 bytes of hex.
+     * Upper-case hex, as the rows keep the id of a file.
+     */
+    static String fileIdIn(@Nullable final String idHex, @Nullable final String topic)
+    {
+        final byte[] id = ForwardLine.bytes(idHex);
+        if (!isTopicId(topic) || (id == null) || (id.length != FILE_ID_BYTES))
+        {
+            return idHex;
+        }
+        final String kind = ForwardLine.read(idHex).kind;
+        final int at;
+        if ("album".equals(kind))
+        {
+            id[ALBUM_FLAGS_AT] |= ALBUM_TOPIC_BIT;
+            at = ALBUM_TOPIC_AT;
+        }
+        else if ("forward".equals(kind))
+        {
+            id[FORWARD_FLAGS_AT] |= FORWARD_TOPIC_BIT;
+            at = FORWARD_TOPIC_AT;
+        }
+        else if ("circle".equals(kind))
+        {
+            id[CIRCLE_FLAGS_AT] |= CIRCLE_TOPIC_BIT;
+            at = CIRCLE_TOPIC_AT;
+        }
+        else
+        {
+            System.arraycopy(TOPIC_TAG, 0, id, 0, TOPIC_TAG.length);
+            at = TOPIC_TAG.length;
+        }
+        System.arraycopy(ForwardLine.bytes(topic), 0, id, at, TOPIC_ID_BYTES);
+        return ForwardLine.hex(id);
     }
 
     // ---- where a message stands (12.8) ----

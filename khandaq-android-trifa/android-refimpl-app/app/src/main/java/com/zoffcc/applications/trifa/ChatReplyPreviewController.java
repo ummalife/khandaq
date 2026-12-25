@@ -570,9 +570,9 @@ final class ChatReplyPreviewController
         {
             return;
         }
-        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §6): nor to a message of a topic while a topic takes nothing
-        // (ForumTopicPlace.writes), as Reply in the menu (HelperReply.canReplyToCurrentSelection).
-        if (!ForumTopicPlace.ofTopic(message.forum_topic).writes())
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): nor to a message of a topic closed to us, as Reply in
+        // the menu (HelperReply.canReplyToCurrentSelection); a founder and a moderator answer one.
+        if (ForumTopicScreens.closedToUs(message.group_identifier, message.forum_topic))
         {
             return;
         }
@@ -591,6 +591,9 @@ final class ChatReplyPreviewController
 
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = message.id;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the reply goes into the topic of the message it
+        // answers, wherever it is begun.
+        meta.forumTopic = ForumTopicRules.isTopicId(message.forum_topic) ? message.forum_topic : null;
         // KHANDAQ (inbox #162): when it was sent, a row of the history too, never when it came here.
         meta.sortTimestampMs = HelperReply.replyDate(message);
         meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey);

@@ -198,7 +198,7 @@ public class GroupTextCutTest
     }
 
     /** A block of mentions as the field writes one before the words: of bytes bytes, with its line break. */
-    private static String mentionHead(final int bytes)
+    static String mentionHead(final int bytes)
     {
         final int room = bytes - GroupMentionHelper.MENTION_BLOCK_PREFIX.length()
                          - GroupMentionHelper.MENTION_BLOCK_SUFFIX.length() - 1;

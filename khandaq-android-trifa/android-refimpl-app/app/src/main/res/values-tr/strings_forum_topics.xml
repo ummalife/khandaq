@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Konu kapatıldı: “%1$s”</string>
     <string name="forum_topic_event_open">Konu yeniden açıldı: “%1$s”</string>
     <string name="forum_topic_closed">Konu kapalı</string>
+    <string name="forum_topic_new">Yeni konu</string>
+    <string name="forum_topic_rename">Konuyu yeniden adlandır</string>
+    <string name="forum_topic_close">Konuyu kapat</string>
+    <string name="forum_topic_reopen">Konuyu yeniden aç</string>
+    <string name="forum_topic_name">Konu adı</string>
+    <string name="forum_topic_icon">Simge</string>
+    <string name="forum_topic_no_icon">Simge yok</string>
 </resources>

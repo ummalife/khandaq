@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mövzu bağlandı: «%1$s»</string>
     <string name="forum_topic_event_open">Mövzu yenidən açıldı: «%1$s»</string>
     <string name="forum_topic_closed">Mövzu bağlıdır</string>
+    <string name="forum_topic_new">Yeni mövzu</string>
+    <string name="forum_topic_rename">Mövzunun adını dəyiş</string>
+    <string name="forum_topic_close">Mövzunu bağla</string>
+    <string name="forum_topic_reopen">Mövzunu yenidən aç</string>
+    <string name="forum_topic_name">Mövzunun adı</string>
+    <string name="forum_topic_icon">İkon</string>
+    <string name="forum_topic_no_icon">İkonsuz</string>
 </resources>

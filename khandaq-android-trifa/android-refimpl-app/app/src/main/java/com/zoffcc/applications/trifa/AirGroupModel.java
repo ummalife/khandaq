@@ -47,6 +47,15 @@ final class AirGroupModel
      */
     static final int PRIVATE_LIMIT_BYTES = COMPOSE_LIMIT_BYTES - 1;
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 3, docs/LONG-TEXTS.md 7.1): what one message of the group
+     * holds after the block that opens it, null or "" for none: 1372 bytes, 1348 after the block of a topic.
+     */
+    static int roomAfter(final String block)
+    {
+        return COMPOSE_LIMIT_BYTES - ((block == null) ? 0 : AirUtf8Limit.nativeLength(block));
+    }
+
     private AirGroupModel()
     {
     }
@@ -853,7 +862,17 @@ final class AirGroupModel
      */
     static List<int[]> textParts(final String wire, final String body)
     {
-        return MessageSplitter.ranges(wire, headChars(wire, body), COMPOSE_LIMIT_BYTES);
+        return textParts(wire, body, null);
+    }
+
+    /**
+     * As textParts, for a caption that goes into the topic topic, null for none. KHANDAQ (GRP-16,
+     * docs/DESIGN-group-topics.md 12.2 rules 2 and 3): the block of the topic opens every part, so each part holds
+     * the 1348 bytes left after it; wire is the text without it.
+     */
+    static List<int[]> textParts(final String wire, final String body, final String topic)
+    {
+        return MessageSplitter.ranges(wire, headChars(wire, body), roomAfter(ForumTopicRules.blockFor(topic)));
     }
 
     /**
@@ -880,7 +899,18 @@ final class AirGroupModel
      */
     static List<MessageSplitter.GroupCut> textMessages(final String wire)
     {
-        return MessageSplitter.groupMessages(wire, GroupWholeSend.headOf(wire), COMPOSE_LIMIT_BYTES);
+        return textMessages(wire, null);
+    }
+
+    /**
+     * As textMessages, for a text that goes into the topic topic, null for none. KHANDAQ (GRP-16,
+     * docs/DESIGN-group-topics.md 12.2 rules 2 and 3): the block of the topic opens every part
+     * (GroupWholeSend.sendText), so each part holds the 1348 bytes left after it; wire is the text without it.
+     */
+    static List<MessageSplitter.GroupCut> textMessages(final String wire, final String topic)
+    {
+        return MessageSplitter.groupMessages(wire, GroupWholeSend.headOf(wire),
+                                             roomAfter(ForumTopicRules.blockFor(topic)));
     }
 
     /**
@@ -890,7 +920,13 @@ final class AirGroupModel
      */
     static boolean headFits(final String wire, final String body)
     {
-        return AirUtf8Limit.utf8Length(wire, 0, headChars(wire, body)) < COMPOSE_LIMIT_BYTES;
+        return headFits(wire, body, null);
+    }
+
+    /** As headFits, in the room a part has in the topic topic, null for none (textMessages). */
+    static boolean headFits(final String wire, final String body, final String topic)
+    {
+        return AirUtf8Limit.utf8Length(wire, 0, headChars(wire, body)) < roomAfter(ForumTopicRules.blockFor(topic));
     }
 
     private static int headChars(final String wire, final String body)

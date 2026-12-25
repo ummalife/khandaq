@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mijar hate girtin: «%1$s»</string>
     <string name="forum_topic_event_open">Mijar dîsa hate vekirin: «%1$s»</string>
     <string name="forum_topic_closed">Mijar girtî ye</string>
+    <string name="forum_topic_new">Mijara nû</string>
+    <string name="forum_topic_rename">Navê mijarê biguherînin</string>
+    <string name="forum_topic_close">Mijarê bigirin</string>
+    <string name="forum_topic_reopen">Mijarê dîsa vekin</string>
+    <string name="forum_topic_name">Navê mijarê</string>
+    <string name="forum_topic_icon">Îkon</string>
+    <string name="forum_topic_no_icon">Bê îkon</string>
 </resources>

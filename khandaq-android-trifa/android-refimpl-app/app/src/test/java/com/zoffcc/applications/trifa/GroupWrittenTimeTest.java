@@ -377,7 +377,11 @@ public class GroupWrittenTimeTest
         // The field and a text with no file, each part as it went (GroupWholeSend.sendText), dated as its row.
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
                 "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,"));
-        final String whole = body(bare(read(JAVA + "GroupWholeSend.java")), "staticStopsendText(");
+        // KHANDAQ (GRP-16): of the parts as they go, the block of its topic opening them.
+        final String whole = body(bare(read(JAVA + "GroupWholeSend.java")),
+                                  "staticStopsendText(finalStringgroupId,finallonggroupNumber,finalStringtext,"
+                                  + "finalList<MessageSplitter.GroupCut>messages,finallongt,finalRowsrows,"
+                                  + "@NullablefinalStringtopic)");
         assertTrue(whole.indexOf("finallongsent=at+k;")
                    < whole.indexOf("GroupWrittenTime.afterText(groupId,messageId,sent,System.currentTimeMillis());"));
         assertTrue(whole.indexOf("finallongsent=at+k;") > 0);

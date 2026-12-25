@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mawduuca waa la xiray: “%1$s”</string>
     <string name="forum_topic_event_open">Mawduuca dib ayaa loo furay: “%1$s”</string>
     <string name="forum_topic_closed">Mawduuca waa xiran yahay</string>
+    <string name="forum_topic_new">Mawduuc cusub</string>
+    <string name="forum_topic_rename">Magaca mawduuca beddel</string>
+    <string name="forum_topic_close">Xir mawduuca</string>
+    <string name="forum_topic_reopen">Dib u fur mawduuca</string>
+    <string name="forum_topic_name">Magaca mawduuca</string>
+    <string name="forum_topic_icon">Astaan</string>
+    <string name="forum_topic_no_icon">Astaan la\'aan</string>
 </resources>

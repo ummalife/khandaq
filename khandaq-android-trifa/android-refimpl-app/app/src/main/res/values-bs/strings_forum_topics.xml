@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Tema je zatvorena: „%1$s“</string>
     <string name="forum_topic_event_open">Tema je ponovo otvorena: „%1$s“</string>
     <string name="forum_topic_closed">Tema je zatvorena</string>
+    <string name="forum_topic_new">Nova tema</string>
+    <string name="forum_topic_rename">Preimenuj temu</string>
+    <string name="forum_topic_close">Zatvori temu</string>
+    <string name="forum_topic_reopen">Ponovo otvori temu</string>
+    <string name="forum_topic_name">Naziv teme</string>
+    <string name="forum_topic_icon">Ikona</string>
+    <string name="forum_topic_no_icon">Bez ikone</string>
 </resources>

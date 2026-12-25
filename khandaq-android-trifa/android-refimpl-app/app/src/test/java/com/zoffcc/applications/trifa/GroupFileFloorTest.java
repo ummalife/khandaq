@@ -253,13 +253,16 @@ public class GroupFileFloorTest
         final String stage = bare(body(read(JAVA + "OutgoingAttachmentQueue.java"),
                                        "private static void stageGroupBatch("));
         assertInOrder(stage,
-                      "GroupWholeSend.filesWithCaption(MediaSendPreviewHelper.groupCaptionRows(caption),()->{"
+                      // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): its rows with the block of the
+                      // topic of the batch, as its caption is written (ForumTopicFilesTest).
+                      "finalintcaptionRows=MediaSendPreviewHelper.groupCaptionRows(caption,"
+                      + "(reply==null)?null:reply.topic);GroupWholeSend.filesWithCaption(captionRows,()->{"
                       + "for(intindex=0;index<uris.size();index++){",
                       "MediaAlbumSend.writing(MediaAlbumSend.item(album,index),()->GroupMessageListActivity"
                       + ".add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply));",
                       "handles.add(handle);}});", "if(handles.isEmpty()){",
                       "MediaSendPreviewHelper.writeWaitingGroupCaption(last.groupId,caption,fileSentTimestamp("
-                      + "last.groupId,last.msgIdHash));");
+                      + "last.groupId,last.msgIdHash),ForumTopicRules.fileTopic(last.msgIdHash,true));");
         assertEquals(stage.indexOf("GroupWholeSend.filesWithCaption("),
                      stage.lastIndexOf("GroupWholeSend.filesWithCaption("));
     }
@@ -286,10 +289,14 @@ public class GroupFileFloorTest
         call(GroupWholeSend.class, "filesWithCaption", new Class<?>[]{int.class, Runnable.class}, captionRows, write);
     }
 
-    /** MediaSendPreviewHelper.groupCaptionRows: the rows a caption of a group's batch is written in. */
+    /**
+     * MediaSendPreviewHelper.groupCaptionRows: the rows a caption of a group's batch is written in, of a batch of
+     * General (GRP-16: ForumTopicFilesTest, of a topic).
+     */
     static int groupCaptionRows(final String caption)
     {
-        return (int) call(MediaSendPreviewHelper.class, "groupCaptionRows", new Class<?>[]{String.class}, caption);
+        return (int) call(MediaSendPreviewHelper.class, "groupCaptionRows", new Class<?>[]{String.class, String.class},
+                          caption, null);
     }
 
     private static Object call(final Class<?> of, final String name, final Class<?>[] types, final Object... args)

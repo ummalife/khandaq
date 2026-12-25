@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">موضوع بند کیتا گیا: “%1$s”</string>
     <string name="forum_topic_event_open">موضوع فیر کھولیا گیا: “%1$s”</string>
     <string name="forum_topic_closed">موضوع بند اے</string>
+    <string name="forum_topic_new">نواں موضوع</string>
+    <string name="forum_topic_rename">موضوع دا ناں بدلو</string>
+    <string name="forum_topic_close">موضوع بند کرو</string>
+    <string name="forum_topic_reopen">موضوع فیر کھولو</string>
+    <string name="forum_topic_name">موضوع دا ناں</string>
+    <string name="forum_topic_icon">آئیکن</string>
+    <string name="forum_topic_no_icon">کوئی آئیکن نئیں</string>
 </resources>

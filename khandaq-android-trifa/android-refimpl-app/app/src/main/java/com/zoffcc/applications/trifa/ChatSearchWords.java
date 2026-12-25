@@ -16,8 +16,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * line of a forward, formatted as the choice of Settings > Chats draws it (the marks Hide the marks leaves out are not
  * there); a place by the coordinates its bubble shows; a file of any kind by its name as its entry shows it, a voice
  * note by the name it carries (its entry shows none), as on iOS and the desktop. A line of the service (a timer's
- * line, a call, a member who joined, a message deleted) has none: it is never found. Read off the main thread: nothing
- * here touches a view.
+ * line, a call, a member who joined, a message deleted, an event of a topic taken) has none: it is never found. Read
+ * off the main thread: nothing here touches a view.
  */
 final class ChatSearchWords
 {
@@ -50,8 +50,10 @@ final class ChatSearchWords
     @Nullable
     static String ofGroup(@Nullable final GroupMessage m)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 10): an event of a topic taken shows as a line of the
+        // service in this device's words, never as the sentence its writer's client wrote.
         if ((m == null) || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey)
-            || AutoDeleteGroup.isLine(m) || HelperMessageDelete.isDeletedGroupRow(m))
+            || AutoDeleteGroup.isLine(m) || HelperMessageDelete.isDeletedGroupRow(m) || m.forum_topic_taken)
         {
             return null;
         }

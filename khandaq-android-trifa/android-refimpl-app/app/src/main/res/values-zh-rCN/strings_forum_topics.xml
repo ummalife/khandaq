@@ -9,4 +9,11 @@
     <string name="forum_topic_event_close">话题已关闭：「%1$s」</string>
     <string name="forum_topic_event_open">话题已重新开启：「%1$s」</string>
     <string name="forum_topic_closed">话题已关闭</string>
+    <string name="forum_topic_new">新话题</string>
+    <string name="forum_topic_rename">重命名话题</string>
+    <string name="forum_topic_close">关闭话题</string>
+    <string name="forum_topic_reopen">重新开启话题</string>
+    <string name="forum_topic_name">话题名称</string>
+    <string name="forum_topic_icon">图标</string>
+    <string name="forum_topic_no_icon">无图标</string>
 </resources>

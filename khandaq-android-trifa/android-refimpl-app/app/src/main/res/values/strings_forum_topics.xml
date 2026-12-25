@@ -14,4 +14,15 @@
     <string name="forum_topic_event_close">Topic closed: «%1$s»</string>
     <string name="forum_topic_event_open">Topic reopened: «%1$s»</string>
     <string name="forum_topic_closed">The topic is closed</string>
+    <!-- KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the
+         topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic
+         is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the
+         name, the row Icon that opens the list of emoji for one, and No icon, which takes it off -->
+    <string name="forum_topic_new">New topic</string>
+    <string name="forum_topic_rename">Rename topic</string>
+    <string name="forum_topic_close">Close topic</string>
+    <string name="forum_topic_reopen">Reopen topic</string>
+    <string name="forum_topic_name">Topic name</string>
+    <string name="forum_topic_icon">Icon</string>
+    <string name="forum_topic_no_icon">No icon</string>
 </resources>

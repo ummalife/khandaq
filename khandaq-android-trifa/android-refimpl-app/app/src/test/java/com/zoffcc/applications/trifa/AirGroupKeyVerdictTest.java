@@ -224,4 +224,43 @@ public class AirGroupKeyVerdictTest
         assertEquals(34, new HashSet<>(tags).size());
         assertEquals(Collections.emptyList(), wrong);
     }
+
+    /**
+     * KHANDAQ (parity GRP-30, docs/LINKS.md section 6): the spacing of a key is Unicode's White_Space, as iOS
+     * (whitespacesAndNewlines) and the desktop take it: the next line, U+0085, is spacing.
+     */
+    @Test
+    public void a_next_line_between_the_groups_is_spacing_as_on_ios_and_the_desktop()
+    {
+        assertEquals("the key in groups of four", KEY, of(groups(KEY, "\u0085")).joinKey());
+        assertEquals("the key and a next line after it", KEY, of(KEY + "\u0085").joinKey());
+    }
+
+    /** The separators of files, groups, records and units, U+001C to U+001F, are no spacing there. */
+    @Test
+    public void a_separator_of_files_groups_records_or_units_is_no_spacing()
+    {
+        for (char c = '\u001C'; c <= '\u001F'; c++)
+        {
+            assertEquals(Integer.toHexString(c), AirGroupKeyVerdict.Kind.NOT_KEY, of(inserted(KEY, 32, c)).kind);
+        }
+    }
+
+    /**
+     * The guard: every other White_Space of docs/LINKS.md section 6 was spacing already; a circled digit stays the
+     * digit it stands for (NFKC), as on the desktop, where iOS reads none.
+     */
+    @Test
+    public void the_other_spaces_of_unicode_were_spacing_already_and_a_circled_digit_stays_a_digit()
+    {
+        final String others = "\t\n\u000B\f\r \u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008"
+                              + "\u2009\u200A\u2028\u2029\u202F\u205F\u3000";
+        for (final char c : others.toCharArray())
+        {
+            assertEquals(Integer.toHexString(c), KEY, of(groups(KEY, String.valueOf(c))).joinKey());
+        }
+        final AirGroupKeyVerdict circled = of("\u2460\u2461\u2462");
+        assertEquals(AirGroupKeyVerdict.Kind.PARTIAL, circled.kind);
+        assertEquals(3, circled.typed);
+    }
 }

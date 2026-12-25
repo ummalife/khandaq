@@ -146,6 +146,8 @@ typedef struct {
     bool sent;    /* the entry went to the group (rule 23) */
     bool listed;  /* a ban: toxcore listed the member */
     bool removed; /* a ban: that member was removed (rule 8, step 3) */
+    /* A ban: toxcore made them a member and did not send their removal; it is made again 3 s after (rule 54). */
+    bool again;
 } Keeper_Act_Result;
 
 /* What an admin's /ban, /unban or /purge came to (rule 55). */
@@ -819,6 +821,27 @@ static inline void keeper_role_changed(Keeper *k, uint32_t peer_id, int role)
     }
 }
 
+/* A removal of key, of a peer of role, that toxcore did not make, with its line; what says when it was due.
+ * gc_kick_peer makes a moderator or an observer a member before it sends the removal, and tells no one: one that
+ * it could not send leaves them in the group as a member, which is kept as toxcore's change of role, and the
+ * founder removes them 3 s after it (rules 1 and 54). Whether that removal waits now. */
+static inline bool keeper_not_removed(Keeper *k, Keeper_Kick kick, uint32_t peer_id, const uint8_t key[KEY_SIZE],
+                                      int role, const char *what)
+{
+    char tag[KEY_TAG_LEN + 1];
+    key_tag(key, tag);
+    if (kick != KEEPER_KICK_NOT_SENT || (role != MOD_ROLE_MODERATOR && role != MOD_ROLE_OBSERVER)) {
+        keeper_log(k, "could not remove %s %s", tag, what);
+        return false;
+    }
+    const bool again = k->ops->self_role(k->ops->ctx) == MOD_ROLE_FOUNDER;
+    keeper_log(k, "could not remove %s %s: toxcore made them a member first%s", tag, what,
+               again ? ", again 3 s after that change" : "");
+    keeper_keep_role(k, key, MOD_ROLE_USER);
+    keeper_joined(k, peer_id, key, MOD_ROLE_USER, false);
+    return again;
+}
+
 static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
 {
     uint32_t peer_id;
@@ -851,8 +874,9 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
     if (role == MOD_ROLE_OBSERVER) {
         k->ops->keep_muted(k->ops->ctx, d->key); /* toxcore lifts the mute as it removes them */
     }
-    if (k->ops->kick(k->ops->ctx, peer_id) != KEEPER_KICK_DONE) {
-        keeper_log(k, "could not remove %s %s", tag, when);
+    const Keeper_Kick kick = k->ops->kick(k->ops->ctx, peer_id);
+    if (kick != KEEPER_KICK_DONE) {
+        keeper_not_removed(k, kick, peer_id, d->key, role, when);
         return;
     }
     if (d->at_change) {
@@ -931,7 +955,8 @@ static inline bool keeper_act_refused(Keeper *k, uint8_t kind, const uint8_t key
  * and an unban of one that is not, make no entry. The entry has the at of rule 13, is held and written at once
  * within the limits of rule 16, and goes to the whole group as a change (rule 23); one that toxcore does not
  * send goes with the state at each join. A ban then removes the member while toxcore lists them (rule 8, step
- * 3), a moderator too, whom toxcore makes a member first. */
+ * 3), a moderator too, whom toxcore makes a member first; a removal that toxcore then does not send is made again
+ * 3 s after that change (rule 54). */
 static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
 {
     if (keeper_act_refused(k, kind, key, out)) {
@@ -992,7 +1017,8 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
     if (role == MOD_ROLE_OBSERVER) {
         k->ops->keep_muted(k->ops->ctx, key); /* toxcore lifts the mute as it removes them */
     }
-    if (k->ops->kick(k->ops->ctx, peer_id) == KEEPER_KICK_DONE) {
+    const Keeper_Kick kick = k->ops->kick(k->ops->ctx, peer_id);
+    if (kick == KEEPER_KICK_DONE) {
         out->removed = true;
         k->hour.banned_out++;
         /* toxcore made a moderator a member before it removed them (rule 8, step 3): kept so (rule 1). */
@@ -1001,7 +1027,7 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
         }
         keeper_log(k, "removed %s: banned by a command", tag);
     } else {
-        keeper_log(k, "could not remove %s after its ban", tag);
+        out->again = keeper_not_removed(k, kick, peer_id, key, role, "after its ban");
     }
 }
 
@@ -1108,6 +1134,10 @@ static inline void keeper_act_reply(uint8_t kind, const char *named, const Keepe
         buf_append(reply, cap, off, "%s is banned", named);
         if (r->removed) {
             buf_append(reply, cap, off, " and removed from the group");
+        } else if (r->again) {
+            buf_append(reply, cap, off,
+                       "; toxcore made them a member but did not remove them: tried again in 3 s, and when they "
+                       "next join");
         } else if (r->listed) {
             buf_append(reply, cap, off, "; toxcore did not remove them, they are removed when they next join");
         }

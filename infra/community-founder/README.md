@@ -54,7 +54,9 @@ It never writes a message in the group.
 - **Admins ban, unban and purge by command.** `/ban`, `/unban` and `/purge` make an entry of the
   bot's own, held and written to `moderation.txt` at once and sent to the whole group, so that the
   members' apps act on it; `/ban` then removes the member while they are online, a moderator too,
-  and the bot removes the key at each join after (rule 55 of the contract). A muted member stays
+  and the bot removes the key at each join after (rule 55 of the contract). toxcore makes a
+  moderator or a muted member a member before it sends the removal: when it cannot send it, the
+  bot keeps them as a member and removes them 3 s after, and the reply says so. A muted member stays
   muted after `/unban`, as after `/kick`: the bot keeps their key in `muted.txt` before it removes
   them. Nothing is made while the group is not connected, nor about the bot's own key; `/ban` and
   `/purge` of the key of an admin on `admins.txt` are refused, as the link would make it a moderator

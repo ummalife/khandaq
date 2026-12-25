@@ -1537,7 +1537,13 @@ static Keeper_Kick founder_kick(void *ctx, uint32_t peer_id)
     Tox_Err_Group_Mod_Kick_Peer err;
     if (!tox_group_mod_kick_peer(g_tox, g_group, peer_id, &err)) {
         log_line("removal of a banned peer failed: %s", kick_error(err));
-        return err == TOX_ERR_GROUP_MOD_KICK_PEER_FAIL_SEND ? KEEPER_KICK_NOT_SENT : KEEPER_KICK_REFUSED;
+        if (err != TOX_ERR_GROUP_MOD_KICK_PEER_FAIL_SEND) {
+            return KEEPER_KICK_REFUSED;
+        }
+        /* gc_kick_peer may have made a moderator or an observer a member before the send: the moderator list is
+         * part of the savedata, as at /kick. */
+        g_dirty = true;
+        return KEEPER_KICK_NOT_SENT;
     }
     g_exits++; /* toxcore reports no exit for a peer the bot kicks itself */
     g_dirty = true;

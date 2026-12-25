@@ -22,6 +22,7 @@
 #include "src/model/air/airchatpins.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgrouphiddenlist.h"
+#include "src/model/air/airgroupmoderation.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airresume.h"
 
@@ -910,6 +911,29 @@ public:
     bool forgetGroupHiddenList(const QByteArray& chatId);
 
     /**
+     * KHANDAQ (task 51, GRP-33, docs/GROUP-MODERATION.md rules 73 to 75): the entries of a group's
+     * moderation that this device holds, per group, by its chat id (32 bytes) and filed under its
+     * hash: their 74 bytes each, nothing more (not who sent them). Every group holds them, Khandaq
+     * Community too (rule 4); a chat id not of 32 bytes none. Read back, an entry that does not
+     * read (rule 18) is passed over, and the limits of rule 16 hold. Not in a backup (rule 75): a
+     * backup reads its own parts of the store (ProfileBackupExport), and this is none of them.
+     *
+     * The entries held; an empty store for none.
+     */
+    GroupModeration::Store groupModerationHeld(const QByteArray& chatId) const;
+    /**
+     * Keeps held as the entries of the group (the caller took them by the rules,
+     * GroupModeration::take); an empty one forgets them. False, and nothing kept, for a chat id
+     * not of 32 bytes.
+     */
+    bool holdGroupModeration(const QByteArray& chatId, const GroupModeration::Store& held);
+    /**
+     * Rule 74: the group was deleted, or left with its history deleted: its entries go. Leave and
+     * keep the history keeps them. False for none kept.
+     */
+    bool forgetGroupModeration(const QByteArray& chatId);
+
+    /**
      * KHANDAQ (wave 1, 30.11.2026): the messages pinned in the chat of the list row chatId
      * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId. KHANDAQ (inbox #110,
      * 04.12.2026): several, in the order they were made (Air::ChatPins), at most
@@ -1105,6 +1129,11 @@ private:
      * (hashedKey); none empty.
      */
     QHash<QString, GroupHiddenList::State> hiddenLists;
+    /**
+     * KHANDAQ (task 51, GRP-33): the entries of each group's moderation, by the hash of the group
+     * (hashedKey); none empty.
+     */
+    QHash<QString, GroupModeration::Store> moderations;
     /** When the serves of the device began, oldest first. */
     QVector<qint64> newMemberServes;
     QHash<QString, Resume::Place> resumePlaces;

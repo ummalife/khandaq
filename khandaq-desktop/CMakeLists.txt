@@ -311,6 +311,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/icoregroupmessagesender.h
   src/core/icoregrouphiddenlist.cpp
   src/core/icoregrouphiddenlist.h
+  src/core/icoregroupmoderation.cpp
+  src/core/icoregroupmoderation.h
   src/core/icoregroupquery.cpp
   src/core/icoregroupquery.h
   src/core/icorenewmemberhistory.cpp
@@ -593,6 +595,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/newmemberhistoryservice.h
   src/model/grouphiddenlistservice.cpp
   src/model/grouphiddenlistservice.h
+  src/model/groupmoderationservice.cpp
+  src/model/groupmoderationservice.h
   src/model/notificationgenerator.cpp
   src/model/notificationgenerator.h
   src/model/owngroupledger.cpp

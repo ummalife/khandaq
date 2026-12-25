@@ -9,6 +9,7 @@
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupPhoto.h"
 #import "OCTGroupHiddenList.h"
+#import "OCTGroupModeration.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -964,5 +965,32 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  */
 - (BOOL)groupMemberListHidesMemberWithPublicKey:(nonnull NSString *)publicKeyHex
                                          inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHidesMember(publicKey:in:));
+
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 1): the role of the member of this key as the moderation reads it
+ * (an OCTToxGroupRole): toxcore's while it lists them, confirmed, else the one this device kept with their key, else
+ * member. Main thread.
+ */
+- (NSInteger)groupModerationRoleOfMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                               inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationRole(ofMember:in:));
+
+/// KHANDAQ (GRP-33, rules 7 and 8): whether toxcore lists the member of this key in the group now and reaches them.
+/// Main thread.
+- (BOOL)groupModerationListsMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                         inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationLists(member:in:));
+
+/**
+ * KHANDAQ (GRP-33, rules 8, 10, 23 and 43): a manager's action, its entries in their order: held here at once, what they
+ * take gone from this device, and sent to the group. Done, or why nothing of it was made. The removal of a member that it
+ * bans is a step of its own (groupModerationRemoveBanned:inChat:). Main thread.
+ */
+- (OCTGroupModerationActionResult)groupModerate:(nonnull OCTGroupModerationAction *)action
+                                         inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerate(_:in:));
+
+/// KHANDAQ (GRP-33, rule 8, step 3): once the entries of an action went, and ours after them by `01 42` whether those
+/// went or not, the member of each of its bans is removed while the ban is held and toxcore lists them. Main thread.
+- (void)groupModerationRemoveBanned:(nonnull OCTGroupModerationAction *)action
+                             inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationRemoveBanned(_:in:));
 
 @end

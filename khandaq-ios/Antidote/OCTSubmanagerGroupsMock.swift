@@ -1211,6 +1211,35 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return !OCTGroupHiddenList.offersContact(hiddenView: true, manager: OCTGroupPhoto.isManager(role: role))
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): a demo group keeps no entries; the screens' actions are kept here in
+    // their order, each made as `moderationResult` says, and nothing goes.
+    private(set) var moderations: [OCTGroupModerationAction] = []
+    private(set) var removedBanned: [OCTGroupModerationAction] = []
+    var moderationResult = OCTGroupModerationActionResult.done
+
+    func groupModerationRole(ofMember publicKeyHex: String, in chat: OCTChat) -> Int {
+        // Rule 1: the demo peer's role, else the one a member kept from before has, else member.
+        if let listed = peer(withKey: publicKeyHex, in: chat) {
+            return Int(listed.peerRole)
+        }
+        let kept = knownMembers(for: chat)?.objects(with: NSPredicate(format: "publicKeyHex ==[c] %@", publicKeyHex))
+            .firstObject() as? OCTGroupMember
+        return kept.map { Int($0.role) } ?? OCTToxGroupRole.user.rawValue
+    }
+
+    func groupModerationLists(member publicKeyHex: String, in chat: OCTChat) -> Bool {
+        return OCTGroupPhoto.isChatId(publicKeyHex) && peer(withKey: publicKeyHex, in: chat) != nil
+    }
+
+    func groupModerate(_ action: OCTGroupModerationAction, in chat: OCTChat) -> OCTGroupModerationActionResult {
+        moderations.append(action)
+        return moderationResult
+    }
+
+    func groupModerationRemoveBanned(_ action: OCTGroupModerationAction, in chat: OCTChat) {
+        removedBanned.append(action)
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

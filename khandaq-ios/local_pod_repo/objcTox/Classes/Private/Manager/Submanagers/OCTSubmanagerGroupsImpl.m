@@ -15780,6 +15780,41 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }];
 }
 
+#pragma mark - KHANDAQ (GRP-33) a group's moderation from the screens (docs/GROUP-MODERATION.md)
+
+- (NSInteger)groupModerationRoleOfMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    // A group of no id has no entries and is found by none (moderationMemberRoleOfKey:chatId: finds it by its id).
+    if (! chat || chat.isInvalidated || chat.groupChatIdHex.length == 0) {
+        return OCTToxGroupRoleUser;
+    }
+    return [self moderationMemberRoleOfKey:publicKeyHex chatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupModerationListsMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || chat.groupNumber < 0) {
+        return NO;
+    }
+    return [self groupPhotoPeerOfKey:publicKeyHex.uppercaseString group:(uint32_t)chat.groupNumber] >= 0;
+}
+
+- (OCTGroupModerationActionResult)groupModerate:(OCTGroupModerationAction *)action inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return OCTGroupModerationActionResultNotAllowed;
+    }
+    return [self.groupModerations moderateChatId:chat.groupChatIdHex action:action];
+}
+
+- (void)groupModerationRemoveBanned:(OCTGroupModerationAction *)action inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    [self.groupModerations removeBannedOfChatId:chat.groupChatIdHex action:action];
+}
+
 #pragma mark OCTGroupModerationsPlatform
 
 - (int64_t)moderationNowMs

@@ -406,6 +406,21 @@ extension ChatGroupController {
             }
             return !pickedIds.contains(id)
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 6): a manager's Delete of members' messages moderates them,
+        // the ones picked first, then what goes with them, each once.
+        let chosenRows = picked.map { $0.message }.filter { !$0.isInvalidated }
+        var seenIds = Set(chosenRows.compactMap { $0.uniqueIdentifier })
+        let withThem = (toRemove + captionsToo).filter { row in
+            guard !row.isInvalidated, let id = row.uniqueIdentifier else {
+                return false
+            }
+            return seenIds.insert(id).inserted
+        }
+        if presentModerationSheet(rows: chosenRows + withThem, chosen: chosenRows.count, ended: { [weak self] in
+            self?.toggleTableViewEditing(false, animated: true)
+        }) {
+            return
+        }
         // KHANDAQ (#193): own group TEXT messages retract for everyone; the rest delete locally.
         // KHANDAQ (tester 21.11, 8256/8261): locally through the groups submanager, which keeps them deleted when the
         // history sync brings them again.
@@ -741,6 +756,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         let withCaption = { () -> [OCTMessageAbstract] in
             return ([message] + [caption].compactMap { $0 }).filter { !$0.isInvalidated }
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 6): a manager's Delete on a member's message moderates it.
+        if presentModerationSheet(rows: withCaption(), chosen: 1) {
+            return
+        }
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         // From below with its Cancel on a phone, at the message on an iPad (AirConfirm.place, TF 143033).
         AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
@@ -790,6 +809,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         let message = entry.message
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 6): a manager's Delete on a member's message moderates it.
+        if presentModerationSheet(rows: [message] + [captionDeleted(with: entry)].compactMap { $0 }, chosen: 1) {
+            return
+        }
 
         // KHANDAQ (#193): own group TEXT retracts for everyone; the rest delete locally. KHANDAQ (GRP-19): all of it in a
         // group we left.

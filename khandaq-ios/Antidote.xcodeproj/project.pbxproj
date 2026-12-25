@@ -777,6 +777,7 @@
 		C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2611260FB0000000000A001 /* AirGroupContacts.swift */; };
 		KQGPUI000000000000000001 /* AirGroupPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000002 /* AirGroupPhoto.swift */; };
 		KQGHLUI00000000000000001 /* AirGroupHiddenList.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */; };
+		KQGMDUI00000000000000001 /* GroupModerationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDUI00000000000000002 /* GroupModerationSheet.swift */; };
 		B3C344149902230000000003 /* AirGroupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902230000000002 /* AirGroupModel.swift */; };
 		B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000004 /* AirNewContactScreen.swift */; };
 		B3C343706707710000000003 /* AirNewContactModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000002 /* AirNewContactModel.swift */; };
@@ -1801,6 +1802,7 @@
 		C2611260FB0000000000A001 /* AirGroupContacts.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupContacts.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000002 /* AirGroupPhoto.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupPhoto.swift; sourceTree = "<group>"; };
 		KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupHiddenList.swift; sourceTree = "<group>"; };
+		KQGMDUI00000000000000002 /* GroupModerationSheet.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationSheet.swift; sourceTree = "<group>"; };
 		B3C344149902230000000002 /* AirGroupModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModel.swift; sourceTree = "<group>"; };
 		B3C343706707710000000004 /* AirNewContactScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactScreen.swift; sourceTree = "<group>"; };
 		B3C343706707710000000002 /* AirNewContactModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModel.swift; sourceTree = "<group>"; };
@@ -2947,6 +2949,7 @@
 				C2611260FB0000000000A001 /* AirGroupContacts.swift */,
 				KQGPUI000000000000000002 /* AirGroupPhoto.swift */,
 				KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */,
+				KQGMDUI00000000000000002 /* GroupModerationSheet.swift */,
 				B3C344149902230000000002 /* AirGroupModel.swift */,
 				B3C343706707710000000004 /* AirNewContactScreen.swift */,
 				B3C343706707710000000002 /* AirNewContactModel.swift */,
@@ -3808,6 +3811,7 @@
 				C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */,
 				KQGPUI000000000000000001 /* AirGroupPhoto.swift in Sources */,
 				KQGHLUI00000000000000001 /* AirGroupHiddenList.swift in Sources */,
+				KQGMDUI00000000000000001 /* GroupModerationSheet.swift in Sources */,
 				B3C344149902230000000003 /* AirGroupModel.swift in Sources */,
 				B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */,
 				B3C343706707710000000003 /* AirNewContactModel.swift in Sources */,

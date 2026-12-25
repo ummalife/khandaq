@@ -321,7 +321,8 @@ public class AutoDeleteWiringTest
         // the live text: acknowledged, never stored or notified
         before("HelperGroup.java", "if (!is_private_message && AutoDeleteGroup.refuses(m))",
                "if (group_message_list_activity != null) { if (group_message_list_activity.get_current_group_id()"
-               + ".equalsIgnoreCase(group_id.toLowerCase())) { HelperGroup.insert_into_group_message_db(m, true); }",
+               + ".equalsIgnoreCase(group_id.toLowerCase())) { new_msg_id = HelperGroup.insert_into_group_message_db(m,"
+               + " true); }",
                1);
     }
 

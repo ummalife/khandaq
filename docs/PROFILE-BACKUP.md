@@ -522,7 +522,7 @@ the string a client has today.
 | W26 | done | Profile restored. | new (Android "Profile imported" / "Import complete. The app will restart now.") |
 | W27 | done, what did not come | Your appearance was not restored: it was made by a newer version of Khandaq. / Some files were not in the backup; they show as not on this device. / %1 messages of a newer kind were left out. / The files in the backup were damaged and were not restored; they show as not on this device. | new; the last one Android's alone (a version 1 file, section 2.6) |
 | W28 | the lock (Android, level 2) | Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock. | new; the row's words are `LockLevelTwo` of every client |
-| W29 | the start after a restore that did not finish (Android) | The backup was not restored; the profile on this device is as it was. | new; Android's alone (its restore is finished by the next start); the step it stopped at goes to the log |
+| W29 | the start after a restore that did not finish (Android) | The backup was not restored; the profile on this device is as it was. / The restore finishes the next time Khandaq starts. | new; Android's alone (its restore is finished by the next start); the second while the restore still waits, its last step failed after the swap (section 10.1); the step it stopped at goes to the log |
 
 **Refusals** (section 9) under Import profile, each with Details (the code) where a client has it.
 
@@ -586,7 +586,12 @@ database had not. Such a file is now restored as section 2.6 says (`ProfileResto
 only when `Probe.storeWhole` (IOCipher's page size, the database key, `PRAGMA integrity_check`) passes, at the
 staging alone, never at the start; otherwise none, and the end of the restore says W27. Every refusal and failure
 of a restore says its words of section 9, or W29 at the start after it, never an exception's text; the code and
-the step go to the log. A manifest of another version is `newer`, as section 2.6 says (it was `damaged`).
+the step go to the log. A manifest of another version is `newer`, as section 2.6 says (it was `damaged`). W29
+says the second line when the restore still waits (`PasswordBackupHelper.restorePending`): the swap passed its
+point of no return and the marks of the replaced profile were not written (the step `finishing`). The next start
+of Khandaq finishes it: the start screen in a new process (`StartMainActivityWrapper.openProfile` calls
+`finishPendingRestore`; in a process that has the profile open it waits for a cold start, and a start by itself
+does not open the profile while a restore waits, `StartGate` row `WAITS`).
 
 Done (12.12.2026): `BackupV2.java` (2.1 to 2.4: the header, the keys, the chunks written and read as a stream) and
 `BackupContent.java` (2.5, 4: every section read with every rule, written as the reference lays it out) pass every

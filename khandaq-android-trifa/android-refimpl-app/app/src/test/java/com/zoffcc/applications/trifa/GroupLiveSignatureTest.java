@@ -372,7 +372,11 @@ public class GroupLiveSignatureTest
         // with no file by GroupWholeSend.sendText, the rest of a whole from the queue too.
         assertInOrder(bare(body(read(JAVA + "GroupMessageListActivity.java"), "public void send_message_onclick(")),
                       "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,");
-        assertInOrder(bare(body(read(JAVA + "GroupWholeSend.java"), "static Stop sendText(")),
+        // KHANDAQ (GRP-16): the words of each part as it goes, the block of its topic opening them.
+        assertInOrder(body(bare(read(JAVA + "GroupWholeSend.java")),
+                           "staticStopsendText(finalStringgroupId,finallonggroupNumber,finalStringtext,"
+                           + "finalList<MessageSplitter.GroupCut>messages,finallongt,finalRowsrows,"
+                           + "@NullablefinalStringtopic)"),
                       "send(groupId,groupNumber,words,()->true,true,(k,messageId)->{",
                       "GroupLiveSignature.afterText(groupId,messageId,sent,words.get(k));");
         final String helper = read(JAVA + "HelperGroup.java");
@@ -380,8 +384,8 @@ public class GroupLiveSignatureTest
                       "GroupWholeSend.sendRest(group_identifier,group_num,words,",
                       "(index,message_id)->pending_part_went(group_identifier,rest.get(index),",
                       "GroupWholeSend.send(group_identifier,group_num,parts,",
-                      "(index,message_id)->pending_part_went(group_identifier,pending_msg,parts,index,message_id,"
-                      + "map[0]),");
+                      "(index,message_id)->pending_part_went(group_identifier,pending_msg,parts,block,index,"
+                      + "message_id,map[0]),");
         assertInOrder(bare(body(helper, "private static void pending_part_went(")),
                       "if(!HelperFriend.is_group_text_send_success(message_id)){return;}",
                       "GroupLiveSignature.afterText(group_identifier,message_id,sent_timestamp,words);");

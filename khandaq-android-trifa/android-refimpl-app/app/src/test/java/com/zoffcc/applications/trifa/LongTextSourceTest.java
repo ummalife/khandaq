@@ -28,8 +28,9 @@ public class LongTextSourceTest
         assertFalse(send.contains("bytesOver"));
         assertFalse(send.contains("air_compose_bytes_over_group"));
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as messages of 4096 characters, each in parts cut as 7.2 says,
-        // and each in the group's lane as one message of the group or as its parts after their map.
-        assertTrue(send.contains("AirGroupModel.textMessages(msg)"));
+        // and each in the group's lane as one message of the group or as its parts after their map. KHANDAQ (GRP-16):
+        // in the room of the topic it goes into, its block opening every part.
+        assertTrue(send.contains("AirGroupModel.textMessages(msg, topic)"));
         assertFalse(send.contains("AirGroupModel.textParts("));
         assertTrue(send.contains("GROUP_TEXT_SENDER.execute("));
         assertTrue(send.contains("GroupWholeSend.sendText("));
@@ -43,7 +44,8 @@ public class LongTextSourceTest
         assertFalse(finish.contains("insert_into_group_message_db("));
         final String waiting = method(read("GroupWholeSend.java"), "private static void writeWaiting(");
         assertTrue(waiting.contains("for (final int[] waits : waiting(messages, first + k))"));
-        assertTrue(waiting.contains("rows.row(text.substring(waits[0], waits[1]), t + MESSAGE_MS * message + part,"));
+        assertTrue(waiting.contains("rows.row(block + text.substring(waits[0], waits[1]),"));
+        assertTrue(waiting.contains("t + MESSAGE_MS * message + part,"));
         assertFalse(read("AirGroupPanel.java").contains("air_compose_bytes_over_group"));
     }
 

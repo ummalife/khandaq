@@ -69,6 +69,9 @@ public class GroupWholeSendToxTest
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
     /** Three parts of one message of the group. */
     private static final String LONG = GroupWholeSendTest.repeat("Peace be upon you all. ", 130).trim();
+    /** KHANDAQ (GRP-16): a topic of the group, and the block its texts open with (docs/DESIGN-group-topics.md 12.2). */
+    private static final String TOPIC = "91afa260d5159acd";
+    private static final String TOPIC_BLOCK = "[KQ|t|" + TOPIC + "]\n";
     private static final long FILE_SENT = 1_766_500_000_000L;
     private static final GroupWholeSend.Went NOTHING = (index, messageId) -> {
     };
@@ -166,6 +169,8 @@ public class GroupWholeSendToxTest
         OwnSentLedger.writer = appWriter;
         TrifaToxService.orma = null;
         Tox.reset(new byte[32]);
+        // KHANDAQ (GRP-16): no group is known to have topics after a test of one.
+        ForumTopicPlaces.everythingGone();
     }
 
     // ---- through toxcore ----
@@ -495,6 +500,65 @@ public class GroupWholeSendToxTest
         assertNotNull(entry);
         assertEquals(LONG, entry.words);
         assertArrayEquals(mapOf(parts), entry.map);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, docs/LONG-TEXTS.md 7.1 and 7.4): a long text of
+     * a topic that waited goes from the queue as one of General does, cut without its block in the 1348 bytes a part
+     * leaves after it: its map is of the parts without their block, so their lengths and their hash are those of its
+     * words, and every part goes with the block. Each part is a row of its own in the topic; the book keeps the
+     * whole's words, the block of its first part before them, and its map.
+     */
+    @Test
+    public void a_long_text_of_a_topic_that_waited_goes_with_its_block_in_every_part_and_none_in_its_map()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage waited = insertOwn(TOPIC_BLOCK + LONG, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        assertEquals(TOPIC, waited.forum_topic);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+
+        final List<String> words = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(LONG, 0, AirGroupModel.COMPOSE_LIMIT_BYTES - 24))
+        {
+            words.add(LONG.substring(part[0], part[1]));
+        }
+        assertEquals(3, words.size());
+        final List<String> parts = new ArrayList<>();
+        for (final String part : words)
+        {
+            parts.add(TOPIC_BLOCK + part);
+        }
+        final List<String> events = new ArrayList<>();
+        events.add("map " + String.join("|", words));
+        events.addAll(parts);
+        assertEquals(events, wire.events);
+        assertRowsOfTheParts(waited, parts);
+        final List<GroupMessage> rows = ownRows();
+        assertOneWhole(rows);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals("the row of " + row.whole_index, TOPIC, row.forum_topic);
+        }
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(waited.id);
+        assertNotNull(entry);
+        assertEquals(TOPIC_BLOCK + LONG, entry.words);
+        assertArrayEquals(mapOf(words), entry.map);
+    }
+
+    /** A text of a topic that fits one message goes from the queue as it waited, its block and all, with no map. */
+    @Test
+    public void a_short_text_of_a_topic_that_waited_goes_as_it_is()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final GroupMessage waited = insertOwn(TOPIC_BLOCK + "Is the lesson at five?",
+                                              HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals(Collections.singletonList(TOPIC_BLOCK + "Is the lesson at five?"), wire.events);
+        assertRowsOfTheParts(waited, Collections.singletonList(TOPIC_BLOCK + "Is the lesson at five?"));
+        assertEquals(TOPIC, ownRows().get(0).forum_topic);
     }
 
     /**

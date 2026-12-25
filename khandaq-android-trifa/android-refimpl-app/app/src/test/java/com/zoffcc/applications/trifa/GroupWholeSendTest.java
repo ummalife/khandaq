@@ -331,6 +331,51 @@ public class GroupWholeSendTest
                                  .startsWith(header));
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, docs/LONG-TEXTS.md 7.1): a text of a topic that
+     * waited is cut as it goes without its block, in the 1348 bytes a part leaves after it, and every part opens with
+     * it: each holds at most 1372 bytes, block and all. What opens its words, the header of a reply, stays whole in the
+     * first part, after the block. One that fits one message goes as it is; a block that has no line feed after it is
+     * kept as the text holds it.
+     */
+    @Test
+    public void a_text_of_a_topic_that_waited_is_cut_without_its_block_and_every_part_opens_with_it()
+    {
+        final String block = "[KQ|t|91afa260d5159acd]\n";
+        final String words = repeat("Peace be upon you all. ", 130);
+        final List<String> parts = GroupWholeSend.partsOf(block + words);
+        assertEquals(topicParts(block, words, 0), parts);
+        assertEquals(3, parts.size());
+        for (final String part : parts)
+        {
+            assertTrue(part.getBytes(StandardCharsets.UTF_8).length <= AirGroupModel.COMPOSE_LIMIT_BYTES);
+        }
+
+        final String header = "[KQ|7|ABCDEF12|1731370000000|Family]\nHello\n[KQ/end]\n";
+        final String reply = header + repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ", 200);
+        final List<String> replyParts = GroupWholeSend.partsOf(block + reply);
+        assertEquals(topicParts(block, reply, header.length()), replyParts);
+        assertTrue(replyParts.get(0).startsWith(block + header));
+        assertFalse(replyParts.get(1).contains(header));
+
+        final String one = block + "Is the lesson at five?";
+        assertEquals(Collections.singletonList(one), GroupWholeSend.partsOf(one));
+        final String noLineFeed = "[KQ|t|91afa260d5159acd]";
+        assertEquals(topicParts(noLineFeed, words, 0), GroupWholeSend.partsOf(noLineFeed + words));
+    }
+
+    /** The parts of words in a topic, as 7.2 cuts them in the room block leaves, each opening with block. */
+    private static List<String> topicParts(final String block, final String words, final int head)
+    {
+        final int room = AirGroupModel.COMPOSE_LIMIT_BYTES - block.getBytes(StandardCharsets.UTF_8).length;
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(words, head, room))
+        {
+            out.add(block + words.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
     @Test
     public void the_row_of_a_part_after_the_first_is_that_of_the_first_with_its_own_words_time_and_id()
     {

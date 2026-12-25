@@ -1129,6 +1129,11 @@ private:
      * (hashedKey); none empty.
      */
     QHash<QString, GroupHiddenList::State> hiddenLists;
+    /**
+     * KHANDAQ (task 51, GRP-33): the entries of each group's moderation, by the hash of the group
+     * (hashedKey); none empty.
+     */
+    QHash<QString, GroupModeration::Store> moderations;
     /** When the serves of the device began, oldest first. */
     QVector<qint64> newMemberServes;
     QHash<QString, Resume::Place> resumePlaces;

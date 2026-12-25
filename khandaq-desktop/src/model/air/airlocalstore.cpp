@@ -199,6 +199,10 @@ const QString servesField = QStringLiteral("serves");
 const QString hiddenListsField = QStringLiteral("hiddenLists");
 const QString setAtField = QStringLiteral("setAt");
 const QString hiddenField = QStringLiteral("hidden");
+// KHANDAQ (task 51, GRP-33, docs/GROUP-MODERATION.md rule 73): the entries of each group's
+// moderation, by the hash of the group: their 74 bytes each, one after another, in base64.
+// Optional: a store without it reads as before, and an older desktop skips it.
+const QString moderationField = QStringLiteral("moderation");
 constexpr qint64 newMemberHourMs = 3600000;
 constexpr qint64 newMemberDayMs = 24 * newMemberHourMs;
 /** The bytes of a chat id, and of the id of a group file (msgId), which a preview keeps. */
@@ -595,6 +599,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     newMemberGroups.clear();
     newMemberServes.clear();
     hiddenLists.clear();
+    moderations.clear();
     resumePlaces.clear();
     communityJoined = false;
     communityGone = false;
@@ -983,6 +988,27 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         kept.setAt = static_cast<quint64>(setAt);
         kept.hidden = fields.value(hiddenField).toBool();
         hiddenLists.insert(it.key(), kept);
+    }
+    // KHANDAQ (task 51, GRP-33): what reads of each group, under the hash of a group, offered as it
+    // was taken, so the limits of rule 16 hold; an entry that does not read (rule 18), and a tail
+    // shorter than an entry, are passed over.
+    const QJsonObject keptModerations = root.value(moderationField).toObject();
+    for (auto it = keptModerations.constBegin(); it != keptModerations.constEnd(); ++it) {
+        if (!isKeyHash(it.key()) || !it.value().isString()) {
+            continue;
+        }
+        const QByteArray bytes = QByteArray::fromBase64(it.value().toString().toLatin1());
+        GroupModeration::Store kept;
+        for (int at = 0; at + GroupModeration::entrySize <= bytes.size();
+             at += GroupModeration::entrySize) {
+            const GroupModeration::EntryRead read = GroupModeration::readEntry(bytes, at);
+            if (read.ok()) {
+                kept.offer(read.entry);
+            }
+        }
+        if (kept.count() > 0) {
+            moderations.insert(it.key(), kept);
+        }
     }
     const QJsonObject keptPlaces = root.value(resumeField).toObject();
     for (auto it = keptPlaces.constBegin(); it != keptPlaces.constEnd(); ++it) {
@@ -1432,6 +1458,19 @@ QByteArray LocalStore::save() const
             states.insert(it.key(), fields);
         }
         root.insert(hiddenListsField, states);
+    }
+    if (!moderations.isEmpty()) {
+        QJsonObject groups;
+        for (auto it = moderations.constBegin(); it != moderations.constEnd(); ++it) {
+            QByteArray bytes;
+            const QVector<GroupModeration::Entry> held = it->entries();
+            bytes.reserve(GroupModeration::entrySize * held.size());
+            for (const GroupModeration::Entry& entry : held) {
+                bytes.append(entry.bytes());
+            }
+            groups.insert(it.key(), QString::fromLatin1(bytes.toBase64()));
+        }
+        root.insert(moderationField, groups);
     }
     if (!resumePlaces.isEmpty()) {
         QJsonObject places;
@@ -3590,19 +3629,29 @@ bool LocalStore::forgetGroupHiddenList(const QByteArray& chatId)
     return !key.isEmpty() && hiddenLists.remove(key) > 0;
 }
 
-GroupModeration::Store LocalStore::groupModerationHeld(const QByteArray&) const
+GroupModeration::Store LocalStore::groupModerationHeld(const QByteArray& chatId) const
 {
-    return GroupModeration::Store();
+    return moderations.value(newMemberGroupKey(chatId));
 }
 
-bool LocalStore::holdGroupModeration(const QByteArray&, const GroupModeration::Store&)
+bool LocalStore::holdGroupModeration(const QByteArray& chatId, const GroupModeration::Store& held)
 {
-    return false;
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty()) {
+        return false;
+    }
+    if (held.count() == 0) {
+        moderations.remove(key);
+    } else {
+        moderations.insert(key, held);
+    }
+    return true;
 }
 
-bool LocalStore::forgetGroupModeration(const QByteArray&)
+bool LocalStore::forgetGroupModeration(const QByteArray& chatId)
 {
-    return false;
+    const QString key = newMemberGroupKey(chatId);
+    return !key.isEmpty() && moderations.remove(key) > 0;
 }
 
 bool LocalStore::isCirclePlayed(const QByteArray& fileId) const

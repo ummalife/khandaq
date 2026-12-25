@@ -1415,7 +1415,7 @@ class ShareInboxTests: XCTestCase {
         let notes = try XCTUnwrap(ShareInboxStorage.storeFileData(Data("Lesson".utf8), suggestedName: "notes.txt"))
         inTime.answer([notes])
         inTime.expire()
-        XCTAssertEqual(read.map { $0.map { $0.fileName } }, [["notes.txt"]], "an answer in time was not given once")
+        XCTAssertEqual(read.map { $0.map { $0.fileName } }, [[notes.fileName]], "an answer in time was not given once")
         XCTAssertFalse(answered.isCancelled, "a load that answered in time was cancelled")
         let notesPath = try XCTUnwrap(ShareInboxStorage.absolutePath(for: notes))
         XCTAssertTrue(FileManager.default.fileExists(atPath: notesPath), "a file read in time went")

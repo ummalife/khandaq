@@ -89,9 +89,53 @@ final class ForumTopicListVectorTests: XCTestCase {
                 try XCTUnwrap(read.topic, name, file: file, line: line))
     }
 
-    /// What `held` holds, as the digest takes it.
-    private func topics(_ held: NSMutableDictionary, _ name: String) throws -> [String: OCTForumTopicHeld] {
-        return try XCTUnwrap(held as? [String: OCTForumTopicHeld], name)
+    /// What `held` holds, as the digest takes it: each entry as it comes, its topic read through the declared interface,
+    /// as ForumTopicHeldTests.held reads the topics of the app's copy of objcTox. The typed cast of the dictionary gave
+    /// nil on the simulator: while it does, the log says once what it refused, the classes of a key and of a topic held
+    /// and the bundles that hold them, and those of OCTForumTopicHeld here and of the class the runtime gives for its
+    /// name. An entry whose key is no string, or whose topic is no OCTForumTopicHeld by the name of its class, fails the
+    /// test with the same words.
+    private func topics(_ held: NSMutableDictionary, _ name: String, file: StaticString = #filePath,
+                        line: UInt = #line) throws -> [String: OCTForumTopicHeld] {
+        if let typed = held as? [String: OCTForumTopicHeld] {
+            return typed
+        }
+        var out: [String: OCTForumTopicHeld] = [:]
+        for (key, value) in held {
+            let topic = value as AnyObject
+            let topicClass: AnyClass = type(of: topic)
+            let keyClass: AnyClass = type(of: key as AnyObject)
+            let byName: String = NSClassFromString(NSStringFromClass(OCTForumTopicHeld.self))
+                .map { Self.classAndBundle($0) } ?? "none"
+            let sameClass = ObjectIdentifier(topicClass) == ObjectIdentifier(OCTForumTopicHeld.self)
+            let parts: [String] = [
+                "the key is \(Self.classAndBundle(keyClass))",
+                "the topic is \(Self.classAndBundle(topicClass))",
+                "OCTForumTopicHeld here is \(Self.classAndBundle(OCTForumTopicHeld.self))",
+                "the same class: \(sameClass)",
+                "by its name the runtime gives \(byName)",
+            ]
+            let seen = parts.joined(separator: ", ")
+            if !Self.saidRefused {
+                Self.saidRefused = true
+                print("GRP16 ios topics held: the typed cast refused them: \(seen)")
+            }
+            guard let id = key as? String,
+                  NSStringFromClass(topicClass) == NSStringFromClass(OCTForumTopicHeld.self) else {
+                XCTFail("\(name): an entry the topics cannot take: \(seen)", file: file, line: line)
+                continue
+            }
+            out[id] = unsafeBitCast(topic, to: OCTForumTopicHeld.self)
+        }
+        return out
+    }
+
+    /// Whether the log said what the typed cast of the topics refused, which it says once.
+    private static var saidRefused = false
+
+    /// A class and the last part of the path of the bundle that holds its code.
+    private static func classAndBundle(_ someClass: AnyClass) -> String {
+        return "\(NSStringFromClass(someClass)) of \(Bundle(for: someClass).bundleURL.lastPathComponent)"
     }
 
     /// The id of topic `index` of a fill, as the reference's filled() makes it: the two bytes of the index four times.

@@ -525,6 +525,82 @@ class AirNetworkTests: XCTestCase {
         XCTAssertEqual(woken.sinceLastPause, 0.25, accuracy: 0.0001)
     }
 
+    // MARK: - KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): connecting until somebody is heard from
+
+    /// Back on the screen after more than 30 s, and only then, our node and the contacts are checked.
+    func testOnlyAReturnAfterMoreThanThirtySecondsIsChecked() {
+        XCTAssertTrue(AppDelegate.backgroundedLong(31))
+        XCTAssertFalse(AppDelegate.backgroundedLong(30), "30 s away, the connections still hold")
+        XCTAssertFalse(AppDelegate.backgroundedLong(nil), "no time away known")
+    }
+
+    /// While a return is checked (ReturnCheck), our node online as toxcore says reads connecting; offline, a restricted
+    /// network and no network read as before.
+    func testOurNodeOnlineReadsConnectingWhileAReturnIsChecked() {
+        XCTAssertEqual(AirNetworkState(connection: .UDP, networkReachable: true, checkingAfterReturn: true),
+                       .connecting)
+        XCTAssertEqual(AirNetworkState(connection: .TCP, networkReachable: true, checkingAfterReturn: true),
+                       .connecting)
+        XCTAssertEqual(AirNetworkState(connection: .UDP, networkReachable: true, checkingAfterReturn: false), .direct)
+        XCTAssertEqual(AirNetworkState(connection: .TCP, networkReachable: true), .relay)
+        XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: true, restricted: true,
+                                       checkingAfterReturn: true), .restricted)
+        XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: false, checkingAfterReturn: true), .offline)
+    }
+
+    /// A change of what reads connecting of the contacts is announced with our node as it was: the screens read their
+    /// rows again.
+    func testAChangeOfTheContactsIsAnnouncedWithOurNodeAsItWas() {
+        let before = AirSelfNetwork.state
+        var posts = 0
+        let observer = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,
+                                                              queue: nil) { _ in
+            posts += 1
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        AirSelfNetwork.update(before, contactsChanged: true)
+        XCTAssertEqual(posts, 1, "the screens did not hear that the contacts changed")
+        XCTAssertEqual(AirSelfNetwork.state, before)
+        AirSelfNetwork.update(before)
+        XCTAssertEqual(posts, 1)
+    }
+
+    /// While a return is checked, a contact toxcore lists online reads connecting: in a row, in the title and in a
+    /// list to pick from (AirReach), and in the words of the list of contacts (FriendPresenceFormatter). Nothing of a
+    /// message sent now is known to arrive now. A contact offline reads as before.
+    func testAContactOnlineReadsConnectingWhileAReturnIsChecked() throws {
+        let checked = AirReach.friend(connection: .UDP, lastSeenOnlineInterval: 0, now: 0, checkingAfterReturn: true)
+        XCTAssertEqual(checked, .connecting)
+        XCTAssertFalse(checked.isLive)
+        XCTAssertEqual(AirReach.friend(connection: .TCP, lastSeenOnlineInterval: 0, now: 0, checkingAfterReturn: true),
+                       .connecting)
+        XCTAssertEqual(AirReach.friend(connection: .UDP, lastSeenOnlineInterval: 0, now: 0), .direct)
+        let away = AirReach.friend(connection: .none, lastSeenOnlineInterval: 100, now: 400, checkingAfterReturn: true)
+        XCTAssertEqual(away, .away(secondsAgo: 300))
+        // Approximately (PRS-02, 12.7): connecting shows as somebody here within the day.
+        XCTAssertEqual(AirReach.friend(connection: .UDP, lastSeenOnlineInterval: 0, now: 0, approximate: true,
+                                       checkingAfterReturn: true), .approximate(.connecting))
+        XCTAssertFalse(AirReach.isOnline(connection: .UDP, ownNode: .direct, checkingAfterReturn: true))
+        XCTAssertTrue(AirReach.isOnline(connection: .UDP, ownNode: .direct))
+
+        let setting = (OnlineSeenNow.setting, OnlineSeenNow.restoredAt)
+        defer {
+            OnlineSeenNow.update(setting: setting.0, restoredAt: setting.1)
+        }
+        OnlineSeenNow.update(setting: .everyone, restoredAt: 0)
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.connectionStatus = .UDP
+        friend.isConnected = true
+        let words = FriendPresenceFormatter.presence(for: friend, checkingAfterReturn: true)
+        XCTAssertEqual(words.text, String(localized: "connecting_label"))
+        XCTAssertFalse(words.isOnline, "a dot on a contact not heard from since the return")
+        let heard = FriendPresenceFormatter.presence(for: friend)
+        XCTAssertEqual(heard.text, String(localized: "status_online"))
+        XCTAssertTrue(heard.isOnline)
+    }
+
     // MARK: - The band of no network (0.2.57)
 
     /// The time of a test: work runs when the test moves the clock past it, in the order it falls due.

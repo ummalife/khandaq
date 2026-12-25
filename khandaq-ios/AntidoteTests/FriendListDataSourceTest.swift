@@ -126,6 +126,34 @@ class FriendListDataSourceTest: XCTestCase {
         }
     }
 
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): back on the screen after more than 30 s, a contact
+    /// toxcore lists online reads "Connecting..." with no dot until a packet of theirs counts; one offline reads as
+    /// before.
+    func testAContactOnlineReadsConnectingUntilHeardFromAfterAReturn() throws {
+        speak("en")
+        OnlineSeenNow.update(setting: .everyone, restoredAt: 0)
+        AirSelfNetwork.update(.direct)
+        let objects = try makeProfile(friends: ["Amina", "Yusuf"], online: ["Amina"], requests: [])
+        let source = try dataSource(objects, requests: objects.friendRequests())
+        defer {
+            ReturnCheck.shared.forget()
+        }
+        // The contacts of the test have no friend number of their own: 0, both.
+        ReturnCheck.shared.returned(selfOnline: true, connected: [0], watch: 1)
+
+        let checked = source.modelAtIndexPath(IndexPath(row: 0, section: 0))
+        XCTAssertEqual(checked.bottomText, "Connecting...")
+        XCTAssertEqual(checked.accessibilityValue, "Connecting...")
+        XCTAssertFalse(checked.presenceIsOnline, "a dot on a contact not heard from since the return")
+        let offline = source.modelAtIndexPath(IndexPath(row: 1, section: 0))
+        XCTAssertEqual(offline.bottomText, "last connected a long time ago")
+
+        ReturnCheck.shared.friend(0, dropped: false, watch: 1)
+        let heard = source.modelAtIndexPath(IndexPath(row: 0, section: 0))
+        XCTAssertEqual(heard.bottomText, "Online")
+        XCTAssertTrue(heard.presenceIsOnline)
+    }
+
     // MARK: - Helpers
 
     private func speak(_ language: String) {

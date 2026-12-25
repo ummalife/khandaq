@@ -50,6 +50,28 @@ final class PresenceInTheTitleTests: XCTestCase {
         XCTAssertEqual(try hint(of: screen).hint.text, "", "the line under the field speaks of the person")
     }
 
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): back on the screen after more than 30 s, a person
+    /// toxcore lists online reads "connecting" under the name, with no dot, until a packet of theirs counts.
+    func testAPersonOnlineReadsConnectingUntilHeardFromAfterAReturn() throws {
+        defer {
+            ReturnCheck.shared.forget()
+        }
+        // The person of the test has no friend number of their own: 0.
+        ReturnCheck.shared.returned(selfOnline: true, connected: [0], watch: 1)
+        let screen = try screens.openPersonChat(over: "Chats", connection: .UDP)
+        settle(0.4)
+        let line = try XCTUnwrap(view(in: screen.navigationController?.navigationBar, "air.chat.title.presence") as? UILabel,
+                                 "no line under the name")
+        XCTAssertEqual(line.text, "connecting", "a person not heard from since the return read online")
+        XCTAssertEqual(onlineDot(of: screen)?.isHidden, true, "a dot on the photo of a person not heard from")
+
+        ReturnCheck.shared.friend(0, dropped: false, watch: 1)
+        AirSelfNetwork.update(.direct, contactsChanged: true)
+        settle(0.4)
+        XCTAssertEqual(line.text, "online")
+        XCTAssertEqual(onlineDot(of: screen)?.isHidden, false, "no dot on the photo of a person heard from")
+    }
+
     func testAPersonOfflineSaysForHowLongAndTheCallsStayEnabled() throws {
         // Two days: within a day of our own node connecting a person offline may still be "connecting".
         let screen = try screens.openPersonChat(over: "Chats", lastSeen: Date().timeIntervalSince1970 - 2 * 86400 - 600)

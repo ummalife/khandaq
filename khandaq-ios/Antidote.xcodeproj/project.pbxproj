@@ -235,6 +235,7 @@
 		KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000007 /* PushWakeRuleTests.swift */; };
 		KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRETURN0000000000000003 /* ReturnMeterTests.swift */; };
 		KQSTAY000000000000000004 /* BackgroundStayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSTAY000000000000000003 /* BackgroundStayTests.swift */; };
+		KQRCHECK0000000000000004 /* ReturnCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRCHECK0000000000000003 /* ReturnCheckTests.swift */; };
 		KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000009 /* BackgroundTimersTests.swift */; };
 		KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */; };
 		KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */; };
@@ -1221,6 +1222,7 @@
 		KQPOWER00000000000000007 /* PushWakeRuleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeRuleTests.swift; sourceTree = "<group>"; };
 		KQRETURN0000000000000003 /* ReturnMeterTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReturnMeterTests.swift; sourceTree = "<group>"; };
 		KQSTAY000000000000000003 /* BackgroundStayTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundStayTests.swift; sourceTree = "<group>"; };
+		KQRCHECK0000000000000003 /* ReturnCheckTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReturnCheckTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000009 /* BackgroundTimersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundTimersTests.swift; sourceTree = "<group>"; };
 		KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BootstrapPassBackoffTests.swift; sourceTree = "<group>"; };
 		KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsReportTests.swift; sourceTree = "<group>"; };
@@ -2477,6 +2479,7 @@
 				KQPOWER00000000000000007 /* PushWakeRuleTests.swift */,
 				KQRETURN0000000000000003 /* ReturnMeterTests.swift */,
 				KQSTAY000000000000000003 /* BackgroundStayTests.swift */,
+				KQRCHECK0000000000000003 /* ReturnCheckTests.swift */,
 				KQPOWER00000000000000009 /* BackgroundTimersTests.swift */,
 				KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */,
 				KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */,
@@ -4081,6 +4084,7 @@
 				KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */,
 				KQRETURN0000000000000004 /* ReturnMeterTests.swift in Sources */,
 				KQSTAY000000000000000004 /* BackgroundStayTests.swift in Sources */,
+				KQRCHECK0000000000000004 /* ReturnCheckTests.swift in Sources */,
 				KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */,
 				KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */,
 				KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */,

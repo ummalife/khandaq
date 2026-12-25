@@ -195,6 +195,9 @@ final class SpaceSingletonsTests: XCTestCase {
         SelfConnectionTracker.update(isOnline: true)
         XCTAssertTrue(SelfConnectionTracker.isSelfOnline)
         AirSelfNetwork.update(.direct)
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): a return of the closed space being checked.
+        ReturnCheck.shared.returned(selfOnline: true, connected: [3], watch: 1)
+        XCTAssertTrue(ReturnCheck.shared.friendChecking(3))
         let backoff = ReconnectBackoffCoordinator.shared
         backoff.scheduleReconnect(reason: .manual, urgent: false)
         XCTAssertTrue(backoff.isReconnectPending)
@@ -204,6 +207,8 @@ final class SpaceSingletonsTests: XCTestCase {
         XCTAssertFalse(SelfConnectionTracker.isSelfOnline)
         XCTAssertNil(SelfConnectionTracker.selfOnlineSince)
         XCTAssertEqual(AirSelfNetwork.state, .connecting)
+        XCTAssertFalse(ReturnCheck.shared.selfChecking, "the space that opens checks the return of the closed one")
+        XCTAssertFalse(ReturnCheck.shared.friendChecking(3))
         XCTAssertFalse(backoff.isReconnectPending)
         XCTAssertEqual(backoff.attempt, 0)
     }

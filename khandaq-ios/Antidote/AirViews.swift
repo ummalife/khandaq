@@ -1103,7 +1103,12 @@ final class AirButton: UIControl {
 
     /// Busy (.kq-btn.is-busy): `words` say what is happening ("Creating the profile") and a still dot
     /// stands at the end; nothing moves without end. nil gives the button its own words back.
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirStepKit.setBusy): VoiceOver hears the words as they
+    /// come or change, once, after what it says: it does not read a new name of the button under its focus, and the
+    /// work can start from a field. The same words again, as a profile that opens after its password was checked under
+    /// them, are not said twice. Through the lock's gate (SpokenGate), as everything said by itself.
     func setBusy(_ words: String?) {
+        let says = words.map { !isBusy || $0 != accessibilityLabel } ?? false
         isBusy = words != nil
         titleLabel.text = words ?? restingTitle
         accessibilityLabel = words ?? restingTitle
@@ -1116,6 +1121,11 @@ final class AirButton: UIControl {
         }
         isUserInteractionEnabled = !isBusy
         apply()
+        if says, let words = words {
+            SpokenGate.say(words, from: self, queued: true, still: { [weak self] in
+                self?.isBusy == true && self?.accessibilityLabel == words
+            })
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

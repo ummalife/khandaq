@@ -178,6 +178,10 @@ final class ChatVoiceMessageView: UIView {
         guard text != shownSpeedText else {
             return
         }
+        // KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5): a new speed under VoiceOver's focus, at a tap on it, is said
+        // again where the focus stands, as Listen and Pause are (relabel): VoiceOver does not read a value that changes
+        // under it. A focus elsewhere stays.
+        let saidAgain = text != nil && !speedButton.isHidden && ChatVoiceMessageView.isFocused(speedButton)
         if let text = text {
             speedButton.text = text
         }
@@ -187,6 +191,9 @@ final class ChatVoiceMessageView: UIView {
         speedButton.isHidden = text == nil
         if focusGoes {
             ChatVoiceMessageView.post(UIAccessibilityLayoutChangedNotification, playButton)
+        }
+        else if saidAgain {
+            ChatVoiceMessageView.post(UIAccessibilityLayoutChangedNotification, speedButton)
         }
         // The wave gives the speed its room, or takes it back, on the next pass.
         setNeedsLayout()

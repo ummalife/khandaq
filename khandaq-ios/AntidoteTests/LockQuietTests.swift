@@ -534,6 +534,32 @@ final class LockQuietTests: XCTestCase {
         XCTAssertEqual(ear.said, ["Saved"], "words of a line gone, hidden or no longer to the point were said")
     }
 
+    /// KHANDAQ (APP-13 i13): the busy words of a step's button (AirButton.setBusy) under a lock wait, and are said once
+    /// after it, after what VoiceOver says there, only while the button is still busy with them: nothing of a button
+    /// whose work ended under the lock.
+    func testTheBusyWordsOfAButtonUnderALockAreSaidAfterItWhileItIsBusyWithThem() throws {
+        let ear = listenToTheGate()
+        let line = lineOnAScreen()
+        let busy = AirButton(style: .ink, title: "Create profile")
+        let ended = AirButton(style: .ink, title: "Restore")
+        busy.frame = CGRect(x: 16, y: 200, width: 358, height: 48)
+        ended.frame = CGRect(x: 16, y: 260, width: 358, height: 48)
+        line.superview?.addSubview(busy)
+        line.superview?.addSubview(ended)
+        let lock = try makeLock("gate-busy", format: LockVault.formatSix)
+        try show(lock)
+        busy.setBusy("Creating the profile")
+        ended.setBusy("Reading the backup")
+        XCTAssertEqual(ear.said, [], "busy words were said under the lock")
+        ended.setBusy(nil)
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(ear.said, ["Creating the profile"],
+                       "the busy words were not said after the lock, or those of a button no longer busy were")
+        XCTAssertEqual(ear.queued, [true], "the busy words were said over what VoiceOver says there")
+    }
+
     /// Words held under a lock longer than ten minutes are not said after it; those of the last ten minutes are.
     func testWordsHeldLongerThanTenMinutesAreNotSaidAfterTheLock() throws {
         let ear = listenToTheGate()

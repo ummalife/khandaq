@@ -5211,6 +5211,159 @@ final class TrayCancelOfAnEditedTextTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirChatSpeech.notSent, A-06): a text toxcore refuses as it
+ goes waits over the field with Retry, and is said so: "not sent" and the start of its words, once, after what
+ VoiceOver says of Send. It changed in silence; only a Retry that failed said "not sent". The chats of the test refuse
+ every text (RefusingChats), in a profile of the test's own made from the app's classes as TrayCancelOfAnEditedTextTests
+ makes it; what the conversation tells VoiceOver is heard through SpokenGate.post.
+ */
+final class RefusedTextSpeechTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screen: ChatPrivateController?
+    private var chatId: String?
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var heard: [String] = []
+
+    override func setUp() {
+        super.setUp()
+        heard = []
+        postBefore = SpokenGate.post
+        SpokenGate.post = { [weak self] notification, argument in
+            self?.heard.append(RefusedTextSpeechTests.words(notification, argument))
+        }
+    }
+
+    override func tearDown() {
+        if let post = postBefore {
+            SpokenGate.post = post
+        }
+        postBefore = nil
+        if let chatId = chatId {
+            AirFailedSends.shared.removeAll(fromChat: chatId)
+        }
+        chatId = nil
+        // The screen goes first: as it goes, its field ends the typing through the submanagers it holds weakly.
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testATextRefusedAsItGoesSaysNotSentAndItsStartAfterWhatVoiceOverSays() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        let field = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view), "the conversation has no field")
+        field.text = "Salam, see you at five"
+        field.delegate?.chatInputViewSendButtonPressed(field)
+        settle()
+        XCTAssertEqual(AirFailedSends.shared.items(forChat: chatId).map { $0.text }, ["Salam, see you at five"],
+                       "the text refused does not wait with Retry")
+        XCTAssertEqual(heard, ["said queued: " + String(localized: "air_delivery_failed") + SpokenJoin.current.parts
+                                   + "Salam, see you at five"])
+    }
+
+    /// What is said of a text not sent: "not sent" and the start of its words on one line, 120 characters at most,
+    /// whole characters, as Android's list of chats starts a text (ChatListUiHelper.clip_preview).
+    func testWhatIsSaidOfATextNotSentIsItsStartOnOneLine() {
+        let failed = String(localized: "air_delivery_failed")
+        let english = SpokenJoin.english
+        XCTAssertEqual(AirFailedSends.notSentWords("  See you\nat five  ", join: english), failed + ", See you at five")
+        XCTAssertEqual(AirFailedSends.notSentWords(" \n ", join: english), failed)
+        let long = String(repeating: "word ", count: 40)
+        XCTAssertEqual(AirFailedSends.notSentWords(long, join: english),
+                       failed + ", " + String(long.prefix(117)) + "...")
+        let flag = "\u{1F1F7}\u{1F1FA}"
+        XCTAssertEqual(AirFailedSends.notSentWords(String(repeating: flag, count: 130), join: english),
+                       failed + ", " + String(repeating: flag, count: 117) + "...")
+    }
+
+    // MARK: - Helpers
+
+    private func settle() {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        screen?.view.layoutIfNeeded()
+    }
+
+    /// A conversation with Amina, away, and nothing in it, whose chats refuse every text, loaded and laid out.
+    private func conversation() throws -> ChatPrivateController {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("refused-text-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "5A5A", count: 16)
+        friend.capabilities2 = ""
+        friend.connectionStatus = .none
+        friend.isConnected = false
+        friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 3600
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        chatId = chat.uniqueIdentifier
+        let realm: RLMRealm = realmManager.realm
+        let chats = RefusingChats(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        settle()
+        return screen
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+
+    /// An announcement as the test hears it: its words, and whether they wait for what is said before them.
+    private static func words(_ notification: UIAccessibilityNotifications, _ argument: Any?) -> String {
+        guard notification == UIAccessibilityAnnouncementNotification else {
+            return "\(notification): \(String(describing: argument))"
+        }
+        if let words = argument as? NSAttributedString {
+            let queued = words.isEqual(to: TheirVideosAskedFor.queued(words.string))
+            return (queued ? "said queued: " : "said with other attributes: ") + words.string
+        }
+        return "said at once: " + ((argument as? String) ?? String(describing: argument))
+    }
+}
+
+/// The chats of a test that refuse every text, as toxcore refuses one it cannot take: each part fails.
+private final class RefusingChats: OCTSubmanagerChatsMock {
+    override func sendMessageParts(to chat: OCTChat!,
+                                   parts: [String]!,
+                                   type: OCTToxMessageType,
+                                   successBlock userSuccessBlock: ((OCTMessageAbstract?, Int) -> Void)!,
+                                   failureBlock userFailureBlock: ((Error?, Int) -> Void)!) {
+        for index in (parts ?? []).indices {
+            userFailureBlock?(nil, index)
+        }
+    }
+}
+
+/**
  KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
  the Network screen, with no count, though toxcore still lists a member online; the numbers are back at once with our
  node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the line names no member, online or not: the strip of who

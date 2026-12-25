@@ -107,6 +107,15 @@ protocol AirLinkCardDelegate: class {
 final class AirLinkCardController: AirScrollController {
     /// A tap this soon after the button took a new action is the second half of a double tap, not a choice of it.
     static let settleSeconds: TimeInterval = 0.6
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 4, the third way): what tells VoiceOver that the button took another
+    /// name under its focus; the tests listen here, as for ChatVoiceMessageView.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
 
     weak var delegate: AirLinkCardDelegate?
     private(set) var model: AirLinkCardModel
@@ -212,6 +221,7 @@ final class AirLinkCardController: AirScrollController {
             // A request that went is "sent" from now on, whatever the list says yet: a second tap opens the chat. A
             // card given another link meanwhile keeps that one.
             let forced: KhandaqLinkRoute.Relation? = action == .addContact ? .requestSent : nil
+            let before = self.model
             if self.model.target == target, let next = self.delegate?.linkCardModel(for: target, relation: forced) {
                 if next.card.actions != self.model.card.actions {
                     self.settledAt = self.clock() + AirLinkCardController.settleSeconds
@@ -219,6 +229,25 @@ final class AirLinkCardController: AirScrollController {
                 self.model = next
             }
             self.apply()
+            self.sayWhatChanged(since: before)
+        }
+    }
+
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's LinkCardActivity.onAction, APP-13 a2): what the action
+    /// done changed on the card. The card is not drawn anew here: VoiceOver's focus on the button stays on it and says
+    /// nothing of the name the button took ("Open chat" after Add to contacts), which is said again there by a layout
+    /// change that names the button; a focus that stood elsewhere stays. New words of the line of the relation
+    /// ("Request sent, waiting for a reply.") come after it, after what VoiceOver says, through the lock's gate: the
+    /// answer can come later than the tap.
+    private func sayWhatChanged(since before: AirLinkCardModel) {
+        if let title = model.actionTitle, title != before.actionTitle, !actionButton.isHidden,
+           AirLinkCardController.isFocused(actionButton) {
+            AirLinkCardController.post(UIAccessibilityLayoutChangedNotification, actionButton)
+        }
+        if let status = model.status, status != before.status {
+            SpokenGate.say(status, from: statusLabel, queued: true, still: { [weak self] in
+                self?.statusLabel.text == status && self?.statusLabel.isHidden == false
+            })
         }
     }
 

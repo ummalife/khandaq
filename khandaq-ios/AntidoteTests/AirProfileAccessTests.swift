@@ -261,27 +261,72 @@ class AirProfileAccessTests: XCTestCase {
 
     /// KHANDAQ (05.12.2026): Log in tells VoiceOver once that the profile opens, and the name says it too, as on
     /// Android and the desktop; a profile that did not open gives the name the page's words back. VoiceOver heard
-    /// nothing after Log in: it stays on the button, whose new words it does not read.
+    /// nothing after Log in: it stays on the button, whose new words it does not read. KHANDAQ (APP-13 i13): the button
+    /// says them (AirButton.setBusy), after what VoiceOver says, through the lock's gate, where the page said them
+    /// itself, at once.
     func testLogInSaysOnceThatTheProfileOpensAndAFailureGivesTheNameItsWordsBack() throws {
         for profile in [AirSignInProfile(name: "Samir", needsPassword: true),
                         AirSignInProfile(name: "Samir", needsPassword: false)] {
             let controller = AirSignInController(profiles: [profile], selected: 0)
             var said: [String] = []
-            controller.announce = { said.append($0) }
+            let post = SpokenGate.post
+            SpokenGate.post = { said.append(AirProfileAccessTests.heard($0, $1)) }
+            defer {
+                SpokenGate.post = post
+            }
             controller.loadViewIfNeeded()
             let name = try XCTUnwrap(controller.view.descendants.compactMap { $0 as? UITextField }
                                          .first { $0.accessibilityIdentifier == "air.signin.name" })
             controller.setBusy(true)
             controller.setBusy(true)
             XCTAssertEqual(name.accessibilityLabel, "\u{2068}Samir\u{2069}. Opening the profile")
-            XCTAssertEqual(said, ["Opening the profile"])
+            XCTAssertEqual(said, ["said queued: Opening the profile"])
             controller.showFailure(.wrongPassword)
             XCTAssertEqual(name.accessibilityLabel, profile.screenTitle)
             XCTAssertEqual(name.text, "Samir")
             // The next try is said again.
             controller.setBusy(true)
-            XCTAssertEqual(said, ["Opening the profile", "Opening the profile"])
+            XCTAssertEqual(said, ["said queued: Opening the profile", "said queued: Opening the profile"])
         }
+    }
+
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirStepKit.setBusy): a busy button says its words once
+    /// as they come, after what VoiceOver says, wherever VoiceOver's focus is: VoiceOver does not read the new name of
+    /// a button under its focus, and the work can start from a field. The same words again say nothing, other words
+    /// are said, the button's own words back say nothing, and the next busy words are said again. Creating the
+    /// profile, a backup, the move of a profile and a new password said nothing; the sign-in said its words itself.
+    func testABusyButtonSaysItsWordsOnceAsTheyCome() {
+        var said: [String] = []
+        let post = SpokenGate.post
+        SpokenGate.post = { said.append(AirProfileAccessTests.heard($0, $1)) }
+        defer {
+            SpokenGate.post = post
+        }
+        let button = AirButton(style: .ink, title: "Create profile")
+        button.setBusy("Creating the profile")
+        button.setBusy("Creating the profile")
+        XCTAssertEqual(button.accessibilityLabel, "Creating the profile")
+        XCTAssertEqual(said, ["said queued: Creating the profile"])
+        button.setBusy("Opening the profile")
+        XCTAssertEqual(said, ["said queued: Creating the profile", "said queued: Opening the profile"])
+        button.setBusy(nil)
+        XCTAssertEqual(button.accessibilityLabel, "Create profile")
+        XCTAssertEqual(said.count, 2, "the button's own words back were said")
+        button.setBusy("Creating the profile")
+        XCTAssertEqual(said.last, "said queued: Creating the profile")
+        XCTAssertEqual(said.count, 3, "the next busy words were not said, or not once")
+    }
+
+    /// An announcement as a test hears it: its words, and whether they wait for what is said before them.
+    private static func heard(_ notification: UIAccessibilityNotifications, _ argument: Any?) -> String {
+        guard notification == UIAccessibilityAnnouncementNotification else {
+            return "\(notification): \(String(describing: argument))"
+        }
+        if let words = argument as? NSAttributedString {
+            let queued = words.isEqual(to: TheirVideosAskedFor.queued(words.string))
+            return (queued ? "said queued: " : "said with other attributes: ") + words.string
+        }
+        return "said at once: " + ((argument as? String) ?? String(describing: argument))
     }
 
     /// KHANDAQ (redesign v2, C01 `password`): the profile's initials on its tile over the name, the password under its

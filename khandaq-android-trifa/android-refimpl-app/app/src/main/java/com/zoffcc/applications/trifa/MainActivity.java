@@ -9482,6 +9482,9 @@ public class MainActivity extends KqActivity
             if ((source_peer_id == UINT32_MAX_JAVA) || (target_peer_id == UINT32_MAX_JAVA))
             {
                 // HelperGeneric.logI(TAG, "group_moderation_cb:ERROR:group_number=" + group_number + " speer=" + source_peer_id + " tpeer=" + target_peer_id + " a_Tox_Group_Mod_Event=" + a_Tox_Group_Mod_Event);
+                // KHANDAQ (task 50, MSG-44): a sync of the moderation list or of the sanctions, which names no peer,
+                // may have made us a member again: our texts that waited go once our role writes.
+                HelperGroup.on_group_roles_synced(group_number);
                 return;
             }
 
@@ -9518,6 +9521,15 @@ public class MainActivity extends KqActivity
             else if (a_Tox_Group_Mod_Event == ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_MODERATOR.value)
             {
                 target_role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value;
+            }
+
+            // KHANDAQ (task 50, MSG-44): made member or moderator, we may write again: our texts that waited while we
+            // were an observer go now, not at the outbox's next look (HelperGroup.group_we_observe).
+            if (((target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value)
+                 || (target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value))
+                && (target_peer_id == tox_group_self_get_peer_id(group_number)))
+            {
+                HelperGroup.schedule_pending_group_message_flush(group_identifier);
             }
 
             if (target_role >= 0)

@@ -11613,6 +11613,14 @@ public class HelperGroup
                 return;
             }
             long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            // KHANDAQ (task 50, MSG-44): while we are an observer in the group, connected, toxcore takes none of our
+            // texts: they wait untried, and a role that writes runs the pass (group_we_observe).
+            if (group_we_observe(group_identifier, group_num))
+            {
+                HelperGeneric.logI(TAG, "flush_pending_group_messages:observer id="
+                        + group_identifier_short(group_identifier, false) + " waits=" + pending.size());
+                return;
+            }
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rest of a whole of ours goes first, before any other text
             // of ours to the group: the parts after its first that waited, in their order, in one hold of the lane,
             // with no map and no wake (GroupWholeSend.sendRest). A part of it refused stops its whole there: that part
@@ -13177,23 +13185,156 @@ public class HelperGroup
                 + " peers=" + tox_group_peer_count(group_num) + " conn=" + tox_group_is_connected(group_num));
     }
 
+    /** KHANDAQ (task 50, MSG-44): the rows of a round of pending_group_rounds, as its callers read them (limit(20)). */
+    static final int PENDING_GROUP_ROUND_ROWS = 20;
+    /** KHANDAQ (task 50, MSG-44): the groups one look of pending_group_rounds finds at most. */
+    static final int PENDING_GROUPS_AT_MOST = 20;
+
+    /**
+     * KHANDAQ (task 50, MSG-44): the groups with texts of ours that wait, each once, by the oldest of each, as the
+     * delivery watchdog and the outbox gate look at them. {@code round} reads the 20 oldest rows of ours that wait, of
+     * none of the groups in its list, by the caller's own query (MessageDeliveryWatchdog, outbox_group_work_pending):
+     * 20 rows of one group would hide every other, so a round of 20 rows is followed by one past the groups found,
+     * until a round reads fewer, {@code found} has had 20 groups, or it ends the look. With fewer than 20 rows waiting,
+     * one read, as before. A group comes as its id is stored in its oldest row.
+     *
+     * @return whether {@code found} ended the look
+     */
+    static boolean pending_group_rounds(
+            @NonNull final java.util.function.Function<java.util.List<String>, java.util.List<GroupMessage>> round,
+            @NonNull final java.util.function.Predicate<String> found)
+    {
+        // The ids as the rows store them, which the next round leaves out; and the groups, as the queue keys them.
+        final java.util.List<String> past = new java.util.ArrayList<>();
+        final java.util.Set<String> groups = new java.util.HashSet<>();
+        for (int rounds = 0; rounds < PENDING_GROUPS_AT_MOST; rounds++)
+        {
+            final java.util.List<GroupMessage> rows = round.apply(java.util.Collections.unmodifiableList(past));
+            if (rows == null)
+            {
+                return false;
+            }
+            boolean more = false;
+            for (final GroupMessage gm : rows)
+            {
+                if ((gm == null) || (gm.group_identifier == null) || past.contains(gm.group_identifier))
+                {
+                    continue;
+                }
+                past.add(gm.group_identifier);
+                more = true;
+                if (groups.add(gm.group_identifier.toLowerCase(Locale.ENGLISH)))
+                {
+                    if (found.test(gm.group_identifier))
+                    {
+                        return true;
+                    }
+                    if (groups.size() >= PENDING_GROUPS_AT_MOST)
+                    {
+                        return false;
+                    }
+                }
+            }
+            if ((rows.size() < PENDING_GROUP_ROUND_ROWS) || !more)
+            {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * KHANDAQ (task 50, MSG-44): whether we are an observer in the group now, the group connected, by our role as its
+     * field reads it (AirGroupPanel.selfRole, which AirGroupPanel.composeRight asks). toxcore takes no text of an
+     * observer, and its answer comes as a failure to send, which the sender tries twice more and answers as a wait:
+     * our texts there wait untried for a role that writes (the moderation callback runs the pass then), and the group
+     * is no work for the outbox gate. A group not connected is not asked: its texts wait for it as before.
+     */
+    static boolean group_we_observe(@Nullable final String group_identifier, final long group_num)
+    {
+        if ((group_identifier == null) || (group_num < 0))
+        {
+            return false;
+        }
+        try
+        {
+            return (tox_group_is_connected(group_num)
+                    == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
+                   && (AirGroupPanel.selfRole(group_identifier) == AirGroupModel.ROLE_OBSERVER);
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "group_we_observe:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * KHANDAQ (task 50, MSG-44): toxcore synced the moderation list or the sanctions of the group, its event naming no
+     * peer (the moderation callback), after it set the roles anew: our role may have changed with it, as after a
+     * change made while we were away. Once our role writes, the pass runs, as at a change of our role named to us,
+     * and reads what waits; while we are an observer still, it does not run.
+     */
+    static void on_group_roles_synced(final long group_num)
+    {
+        try
+        {
+            final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
+            if (TextUtils.isEmpty(group_identifier) || group_we_observe(group_identifier, group_num))
+            {
+                return;
+            }
+            schedule_pending_group_message_flush(group_identifier);
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "on_group_roles_synced:EE:" + e.getMessage());
+        }
+    }
+
     /**
      * KHANDAQ (power, task 10, P3): whether the delivery watchdog has group work it can do: a text of ours waiting, or
      * not confirmed yet, in a group where someone else is. Read with the watchdog's own queries
      * (MessageDeliveryWatchdog); member changes wake the outbox gate, so a group alone now is looked at again then.
+     * KHANDAQ (task 50, MSG-44): a group where we are an observer, connected, is no work (group_we_observe): its
+     * passes try nothing, and a change of our role to one that writes runs them. The texts that wait are read in
+     * rounds past the groups found (pending_group_rounds) up to the first group with work, so the texts of a group
+     * that is no work hide no other.
      */
     static boolean outbox_group_work_pending()
     {
-        final java.util.HashSet<String> groups = new java.util.HashSet<>();
-        for (final GroupMessage gm : orma.selectFromGroupMessage().
-                directionWithIdEq(1).
-                message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
-                orderBySent_timestampAsc().
-                limit(20).
-                toList())
+        final java.util.function.Predicate<String> work = group_identifier -> {
+            if (group_identifier == null)
+            {
+                return false;
+            }
+            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            if (group_we_observe(group_identifier, group_num))
+            {
+                return false;
+            }
+            if ((group_num >= 0) && (Math.max(0L, tox_group_peer_count(group_num)) > 1L))
+            {
+                return true;
+            }
+            return false;
+        };
+        if (pending_group_rounds(past -> {
+            final GroupMessage round = orma.selectFromGroupMessage().
+                    directionWithIdEq(1).
+                    message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
+                    orderBySent_timestampAsc().
+                    limit(20);
+            for (final String seen : past)
+            {
+                round.group_identifierNotEq(seen);
+            }
+            return round.toList();
+        }, work))
         {
-            groups.add(gm.group_identifier);
+            return true;
         }
+        final java.util.HashSet<String> groups = new java.util.HashSet<>();
         for (final GroupMessage gm : orma.selectFromGroupMessage().
                 directionEq(1).
                 TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
@@ -13206,12 +13347,7 @@ public class HelperGroup
         }
         for (final String group_identifier : groups)
         {
-            if (group_identifier == null)
-            {
-                continue;
-            }
-            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
-            if ((group_num >= 0) && (Math.max(0L, tox_group_peer_count(group_num)) > 1L))
+            if (work.test(group_identifier))
             {
                 return true;
             }

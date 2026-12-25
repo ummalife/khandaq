@@ -89,6 +89,8 @@ enum SpaceSingletons {
     /// is the device's and stays.
     private static func resetNetwork() {
         SelfConnectionTracker.update(isOnline: false)
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): no return of the closed space is checked.
+        ReturnCheck.shared.forget()
         AirSelfNetwork.update(.connecting)
         AirNetworkNotice.shared.nodeChanged(online: false)
         ReconnectBackoffCoordinator.shared.restart()

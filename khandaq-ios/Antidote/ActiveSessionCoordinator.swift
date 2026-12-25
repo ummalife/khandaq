@@ -344,6 +344,12 @@ class ActiveSessionCoordinator: NSObject {
                                                selector: #selector(ActiveSessionCoordinator.restrictedNetworkModeChanged),
                                                name: RestrictedNetworkMode.didChange,
                                                object: RestrictedNetworkMode.shared)
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): the first packet of a contact after a return,
+        // or the drop of their link, ends what reads connecting of them.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(ActiveSessionCoordinator.friendAfterReturn(_:)),
+                                               name: NSNotification.Name.octToxFriendAfterReturn,
+                                               object: nil)
 
         // Surface connection-quality changes so the user can watch their link stability: yellow nag while
         // weak, a one-shot green "stable" when it recovers.
@@ -494,6 +500,46 @@ class ActiveSessionCoordinator: NSObject {
 
     @objc func restrictedNetworkModeChanged() {
         updatePhoneNetworkState()
+    }
+
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): back on the screen after more than 30 s
+    /// (AppDelegate), right after the contacts' links were read again from toxcore. OCTTox watches the contacts from
+    /// now on and tells the first packet of each and each drop of a link (friendAfterReturn); until somebody is heard
+    /// from, our node and the contacts toxcore lists online read connecting (ReturnCheck). The screens read again at
+    /// once, and half a second after the relays' check of the return and toxcore's time for a quiet link are over:
+    /// the wall clock of the wait and the clock of the check may drift apart a little.
+    func checkPresenceAfterReturn() {
+        let watch = toxManager.friends.watchAfterReturn()
+        let connected = toxManager.objects.friends().allObjects()
+            .filter { !$0.isInvalidated && $0.connectionStatus != .none }
+            .map { $0.friendNumber }
+        ReturnCheck.shared.returned(selfOnline: toxManager.user.connectionStatus != .none,
+                                    connected: Set(connected),
+                                    watch: watch)
+        updatePhoneNetworkState(contactsChanged: true)
+        for wait in [ReturnCheck.relaysCheckTime, ReturnCheck.longestFriendWait] {
+            DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + wait + 0.5) { [weak self] in
+                guard let self = self, self.toxManager != nil else {
+                    return
+                }
+                self.updatePhoneNetworkState(contactsChanged: true)
+            }
+        }
+    }
+
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): OCTTox told the first packet of a contact since
+    /// its watch of a return, or the drop of their link (kOCTToxFriendAfterReturnNotification, on the main queue).
+    @objc func friendAfterReturn(_ notification: Notification) {
+        guard let info = notification.userInfo,
+              let friendNumber = (info[kOCTToxAfterReturnFriendNumberKey] as? NSNumber)?.int32Value,
+              let watch = (info[kOCTToxAfterReturnWatchKey] as? NSNumber)?.uintValue,
+              toxManager != nil else {
+            return
+        }
+        let dropped = (info[kOCTToxAfterReturnDroppedKey] as? NSNumber)?.boolValue ?? false
+        if ReturnCheck.shared.friend(friendNumber, dropped: dropped, watch: watch) {
+            updatePhoneNetworkState(contactsChanged: true)
+        }
     }
 
     /// A member we offered to add from a group accepted and is a contact now: said over whatever is open.
@@ -1088,6 +1134,11 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 extension ActiveSessionCoordinator: OCTSubmanagerUserDelegate {
     func submanagerUser(_ submanager: OCTSubmanagerUser, connectionStatusUpdate connectionStatus: OCTToxConnectionStatus) {
         SelfConnectionTracker.update(isOnline: connectionStatus != .none)
+        // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): offline, our node reads as toxcore says, and
+        // online after that is new.
+        if connectionStatus == .none {
+            ReturnCheck.shared.selfWentOffline()
+        }
         // KHANDAQ (task 10, power P8): connecting or dropping starts the passes' backoff over.
         BootstrapPassBackoff.shared.noteOnline(connectionStatus != .none)
         updateUserStatusView()
@@ -1912,13 +1963,16 @@ private extension ActiveSessionCoordinator {
         }
     }
 
-    /// The phone's "you" block says how this device is connected.
-    func updatePhoneNetworkState() {
+    /// The phone's "you" block says how this device is connected. KHANDAQ (iOS return to the network,
+    /// docs/NETWORK.md rule 69): online reads connecting while a return is checked (ReturnCheck); `contactsChanged`:
+    /// what reads connecting of the contacts changed, and the screens read their rows again.
+    func updatePhoneNetworkState(contactsChanged: Bool = false) {
         let state = AirNetworkState(connection: toxManager.user.connectionStatus,
                                     networkReachable: networkReachabilityMonitor.isReachable,
-                                    restricted: RestrictedNetworkMode.shared.isRestricted)
+                                    restricted: RestrictedNetworkMode.shared.isRestricted,
+                                    checkingAfterReturn: ReturnCheck.shared.selfChecking)
         // Conversations and the Network screen follow it on every device (E4).
-        AirSelfNetwork.update(state)
+        AirSelfNetwork.update(state, contactsChanged: contactsChanged)
         // KHANDAQ (0.2.57): "Connecting" on the band of no network lasts until our node is online.
         AirNetworkNotice.shared.nodeChanged(online: toxManager.user.connectionStatus != .none)
         guard case .iPhone = InterfaceIdiom.current(), let iPhone = iPhone else {

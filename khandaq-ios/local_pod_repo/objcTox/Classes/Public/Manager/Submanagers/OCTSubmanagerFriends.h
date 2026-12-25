@@ -74,6 +74,15 @@
 - (void)refreshConnectionStatuses;
 
 /**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): back on the screen after a long time away, the
+ * friends are watched from now on: the first packet of each that did not wait in the sockets through the time away,
+ * and each drop of a friend's link, are told (OCTTox watchFriendsAfterReturn, kOCTToxFriendAfterReturnNotification).
+ *
+ * @return The number of this watch, which what it tells carries.
+ */
+- (NSUInteger)watchAfterReturn;
+
+/**
  * Returns an existing friend or creates one from tox state when missing (e.g. incoming message race).
  */
 - (nullable OCTFriend *)ensureFriendForFriendNumber:(OCTToxFriendNumber)friendNumber;

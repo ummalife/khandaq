@@ -105,10 +105,14 @@ final class AirContactsOnline {
         var words: [String: OnlineSeenWords] = [:]
         for friend in contacts.allObjects() {
             let key = friend.publicKey.uppercased()
+            // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): nothing of them heard since a return.
+            let checking = ReturnCheck.shared.friendChecking(friend.friendNumber)
             if let approximate = OnlineSeenNow.words(of: friend, ownNode: ownNode, now: now) {
                 words[key] = approximate
             }
-            else if !OnlineSeenNow.contact(friend) && AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode) {
+            else if !OnlineSeenNow.contact(friend),
+                    AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode,
+                                      checkingAfterReturn: checking) {
                 online.insert(key)
             }
         }

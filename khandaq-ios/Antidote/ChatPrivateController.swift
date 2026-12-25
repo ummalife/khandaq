@@ -4810,14 +4810,16 @@ extension ChatPrivateController {
     /// KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the person's presence is known (AirReach.known):
     /// the band says the state of our node, the marks of our messages wait in transit and the dossier shows no link.
     /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): shown approximately when they or we ask (OnlineSeenNow); the
-    /// tray, the marks and sending go by the link inside it (AirReach.isLive).
+    /// tray, the marks and sending go by the link inside it (AirReach.isLive). KHANDAQ (iOS return to the network,
+    /// docs/NETWORK.md rule 69): connecting while nothing of them was heard since a return to the screen.
     fileprivate func currentReach(for friend: OCTFriend) -> AirReach {
         return AirReach.friend(connection: friend.connectionStatus,
                                lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                now: Date().timeIntervalSince1970,
                                selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
                                askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
-                               approximate: OnlineSeenNow.contact(friend))
+                               approximate: OnlineSeenNow.contact(friend),
+                               checkingAfterReturn: ReturnCheck.shared.friendChecking(friend.friendNumber))
             .known(ownNode: AirSelfNetwork.state)
     }
 

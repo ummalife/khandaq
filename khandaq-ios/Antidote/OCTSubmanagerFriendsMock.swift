@@ -60,6 +60,10 @@ class OCTSubmanagerFriendsMock: NSObject, OCTSubmanagerFriends {
         // nop
     }
 
+    func watchAfterReturn() -> UInt {
+        return 0
+    }
+
     func ensureFriend(forFriendNumber friendNumber: OCTToxFriendNumber) -> OCTFriend! {
         return nil
     }

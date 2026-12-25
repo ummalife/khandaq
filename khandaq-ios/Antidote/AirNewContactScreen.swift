@@ -1379,7 +1379,8 @@ struct AirContactPerson: Equatable {
                                         now: now,
                                         selfLinkSettling: linkSettling,
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
-                                        approximate: OnlineSeenNow.contact(friend))
+                                        approximate: OnlineSeenNow.contact(friend),
+                                        checkingAfterReturn: ReturnCheck.shared.friendChecking(friend.friendNumber))
                 .known(ownNode: ownNode)
             people.append(AirContactPerson(publicKey: friend.publicKey,
                                            name: shown[friend.publicKey] ?? friend.displayName,

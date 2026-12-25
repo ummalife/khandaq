@@ -1893,11 +1893,15 @@ enum AirInviteCandidates {
             // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): somebody whose presence shows approximately is not
             // online for the list, and their row says nothing of what the invitation waits for.
             let approximate = OnlineSeenNow.words(of: friend, ownNode: ownNode)
+            // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): nothing of them heard since a return.
+            let checking = ReturnCheck.shared.friendChecking(friend.friendNumber)
             list.append(AirInviteCandidate(friendNumber: friend.friendNumber,
                                            publicKey: friend.publicKey,
                                            name: name(of: friend),
                                            isOnline: approximate == nil
-                                               && AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode),
+                                               && AirReach.isOnline(connection: friend.connectionStatus,
+                                                                    ownNode: ownNode,
+                                                                    checkingAfterReturn: checking),
                                            isMember: saidMember || linked.contains(key),
                                            approximate: approximate))
         }

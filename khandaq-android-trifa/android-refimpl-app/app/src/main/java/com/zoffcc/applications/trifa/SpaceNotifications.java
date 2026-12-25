@@ -24,9 +24,13 @@ import org.khandaq.messenger.R;
  * notifications of a call under way and of a group's audio, the services' own, keep their channels and are private
  * there too, with words of their own (underWay).
  * <p>
- * Push: the second space registers none until R2 (10): its notifications exist only while it is open, and with it
- * closed it receives nothing. A wake that comes while it runs is the main space's: shown by the main space's own level,
- * as a wake without its text (the main space's profile is not open in this process), the running toxcore not woken.
+ * Push (R2; docs/WAKE.md 2.1): the second space registers by route ids only, while neither its level nor the main
+ * space's is Off (PushRoutes.secondRegisters). A wake that comes while it runs is placed by P9 (WakePlacing): a
+ * preview its M opens shows by its level (PushPreviewReceiver), and any other wake by the levels of both spaces
+ * (wakeWithoutPreview): the main space's as the main space's generic notification, without the message's text
+ * (mainWake: the main space's profile is not open in this process, and the running toxcore, the second space's, is
+ * not woken), the second space's as a wake without a preview goes, on its neutral channel (WakePush.secondWake), or
+ * nothing.
  */
 public final class SpaceNotifications
 {

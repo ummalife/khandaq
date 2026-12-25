@@ -23,7 +23,10 @@ import com.google.firebase.messaging.RemoteMessage;
  * it; for that Google Play services may not draw it in the app's place (notification delegation, on by default from
  * Android 10), so delegation is off at Off. A call at Off rings only while Tox is online. Leaving Off turns both back
  * on, asks for a new token and gives it out as a new token always goes; a token asked for while the old one is being
- * deleted waits for the deletion. The second space registers no push at all, and its level never comes here.
+ * deleted waits for the deletion. The second space registers push by route ids only (R2; docs/WAKE.md 2.1): its
+ * level comes here in its own process and goes on to PushRoutes.secondLevelChanged, which revokes its route id at Off
+ * and asks for a new one out of it; the main space at Off, as its process read it at the start (started), closes it
+ * too (PushRoutes.secondRegisters).
  */
 public final class PushOff
 {

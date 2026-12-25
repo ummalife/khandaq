@@ -373,6 +373,29 @@ public class ForumTopicsTest
         assertEquals(before, statements[0]);
     }
 
+    /**
+     * Rule 55: our own event is taken as toxcore takes its text, by the role toxcore gives us then: its row written as
+     * it went, at once, is taken; one written to wait in the queue of the group is not, nor is anything held for it.
+     */
+    @Test
+    public void our_event_that_waits_in_the_queue_is_not_taken_and_one_that_went_is()
+    {
+        fake.selfRole = GroupPhotoRules.ROLE_FOUNDER;
+        final GroupMessage waits = event(null);
+        waits.direction = 1;
+        waits.message_id_tox = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
+        ForumTopics.beforeInsert(waits);
+        assertFalse(waits.forum_topic_taken);
+        assertTrue(ForumTopicBook.held(GROUP).isEmpty());
+
+        final GroupMessage went = event(null);
+        went.direction = 1;
+        went.message_id_tox = "0000002A";
+        ForumTopics.beforeInsert(went);
+        assertTrue(went.forum_topic_taken);
+        assertEquals("Lessons", ForumTopics.titleHeld(GROUP, LESSONS));
+    }
+
     @Test
     public void leaving_a_group_forgets_its_topics_and_an_import_every_topic()
     {

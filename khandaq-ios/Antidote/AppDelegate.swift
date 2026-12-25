@@ -16,7 +16,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var pendingLaunchOptions: [UIApplicationLaunchOptionsKey: Any]?
     let callManager = CallManager()
     lazy var providerDelegate: ProviderDelegate = ProviderDelegate(callManager: self.callManager)
-    var backgroundTask: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
     // KHANDAQ (#164): when the app entered background, to decide if the DHT is stale on return.
     private var enteredBackgroundAt: Date?
     static var location_sharing_contact_pubkey: String = "-1"
@@ -61,8 +60,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationWillEnterForeground(_ application: UIApplication) {
         os_log("AppDelegate:applicationWillEnterForeground")
-        UIApplication.shared.endBackgroundTask(self.backgroundTask)
-        self.backgroundTask = UIBackgroundTaskInvalid
+        BackgroundStay.shared.came()
 
         if ToxOptionsRestartScheduler.isRestartInProgress {
             ToxOptionsRestartScheduler.scheduleRestartAttempt()
@@ -261,15 +259,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         if ToxOptionsRestartScheduler.isRestartInProgress {
             os_log("AppDelegate:applicationDidEnterBackground:skip:tox_restart")
-            backgroundTask = UIApplication.shared.beginBackgroundTask(expirationHandler: { [weak self] in
-                guard let self = self else { return }
-                UIApplication.shared.endBackgroundTask(self.backgroundTask)
-                self.backgroundTask = UIBackgroundTaskInvalid
-            })
-            DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 25) {
-                UIApplication.shared.endBackgroundTask(self.backgroundTask)
-                self.backgroundTask = UIBackgroundTaskInvalid
-            }
+            BackgroundStay.shared.left()
             return
         }
 
@@ -279,12 +269,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             IdleIterationPolicy.apply(to: toxManager, inBackground: true)
         }
 
-        backgroundTask = UIApplication.shared.beginBackgroundTask (expirationHandler: { [weak self] in
-            guard let self = self else { return }
-            UIApplication.shared.endBackgroundTask(self.backgroundTask)
-            self.backgroundTask = UIBackgroundTaskInvalid
-            os_log("AppDelegate:applicationDidEnterBackground:3:expirationHandler:END")
-        })
+        BackgroundStay.shared.left()
 
         DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 15) {
             if ToxOptionsRestartScheduler.isRestartInProgress {
@@ -310,12 +295,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // background location updates for three minutes. App Review rejects "location" in
         // UIBackgroundModes for anything that is not a persistent-location feature, so that keepalive
         // is gone for good; Longer Background Mode relies on the self-push above.
-
-        DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 25) {
-            UIApplication.shared.endBackgroundTask(self.backgroundTask)
-            self.backgroundTask = UIBackgroundTaskInvalid
-            os_log("AppDelegate:applicationDidEnterBackground:1:END")
-        }
     }
 
     func application(_ application: UIApplication, performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {

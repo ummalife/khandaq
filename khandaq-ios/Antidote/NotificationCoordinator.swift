@@ -639,6 +639,13 @@ extension NotificationCoordinator {
         return notificationObjectFromGroupInvite(invite)
     }
 
+    /// KHANDAQ (SEC-05, I2; DESIGN-spaces.md 9.2): what a local notification says of an object's `title` and `body`,
+    /// in the main space and in the open second space alike: the title, a colon and the words, or the title alone
+    /// when there are none, as for a request at No text.
+    static func localNotificationBody(title: String, body: String) -> String {
+        return body.isEmpty ? title : "\(title): \(body)"
+    }
+
     /// KHANDAQ (GRP-08, GRP-09): whether a new `message` makes a notification or a band (shouldEnqueueMessage).
     func tellsOf(message: OCTMessageAbstract) -> Bool {
         return shouldEnqueueMessage(message)
@@ -1081,7 +1088,7 @@ private extension NotificationCoordinator {
     /// it rings with, from the file of its set.
     func showLocalNotificationObject(_ object: NotificationObject, eventKey: String? = nil, textMarks: [String] = [],
                                      albumId: String? = nil, owner: String?, sound: ChatSoundDecision) {
-        let body = "\(object.title): \(object.body)"
+        let body = NotificationCoordinator.localNotificationBody(title: object.title, body: object.body)
 
         // KHANDAQ (#G6): drop a duplicate of the SAME contentful notification fired within a short
         // window (Realm observer can re-emit) so "ISA: ..." doesn't show twice.

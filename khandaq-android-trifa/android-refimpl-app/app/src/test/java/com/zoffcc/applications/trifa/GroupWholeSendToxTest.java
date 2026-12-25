@@ -717,6 +717,41 @@ public class GroupWholeSendToxTest
         assertFalse("nothing held back", GroupWholeSend.restWaits(group));
     }
 
+    /**
+     * 7.1: a part after the first of a long message that waited, refused as the queue sends it. Its row took the words
+     * of its first part as that part went; the parts from the one refused on stay the rest of its whole, rows that wait
+     * in their order, dated as they would have gone, so no word of the message is lost. The whole stops at that part:
+     * it stays a whole, and the book keeps it.
+     */
+    @Test
+    public void a_refused_part_of_a_waiting_message_keeps_its_words_as_the_rest_of_its_whole()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = GroupWholeSend.partsOf(LONG);
+        assertEquals(3, parts.size());
+        final GroupMessage waited = insertOwn(LONG, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+        wire.refuses = parts.get(1);
+        TrifaToxService.is_tox_started = true;
+        HelperGroup.flush_pending_group_messages(group);
+
+        assertEquals(Arrays.asList("map " + String.join("|", parts), parts.get(0), "refused " + parts.get(1)),
+                     wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals("the words of each part, in their order", parts, texts(rows));
+        assertEquals(LONG, String.join("", texts(rows)));
+        assertEquals(waited.id, rows.get(0).id);
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(0).message_id_tox);
+        for (int k = 1; k < parts.size(); k++)
+        {
+            assertEquals("part " + k + " waits", HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(k).message_id_tox);
+            assertEquals("part " + k + " dated as it would have gone", waited.sent_timestamp + k,
+                         rows.get(k).sent_timestamp);
+        }
+        assertOneWhole(rows);
+        assertNotNull("the book keeps the whole", GroupWholeBook.of(waited.id));
+    }
+
     // ---- values ----
 
     /** A map as it went to the group, and how many texts toxcore had taken by then. */

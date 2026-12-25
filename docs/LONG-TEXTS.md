@@ -290,7 +290,9 @@ every other text of ours to that group waits behind them, the notice of a large 
 its file's BEGIN (docs/LARGE-FILES.md section 3). A receiver whose map still waits takes them as its parts (7.4); one
 whose map ended shows them as messages of their own, and the history puts them together (7.5).
 When toxcore refuses a part, the text stops there as before: the parts that went stay in the log as messages of their
-own, and the field takes the words from that part on.
+own, and the field takes the words from that part on. A text that waited is the exception, having no field: its
+whole stops at that part and stays a whole, and that part and those after it wait as its rest, rows in their
+order, so none of its words is lost.
 
 In the author's log the rows of a text are dated by when it was written, `t`: its message `m`, from 0, at `t + 16m`
 ms and the part `k` of that message, from 0, at `t + 16m + k`, 16 being the most parts a map names; and `t` is at

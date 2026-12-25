@@ -1544,6 +1544,13 @@ static bool founder_kick(void *ctx, uint32_t peer_id)
     return true;
 }
 
+/* Before the keeper removes an observer, as /kick does: toxcore lifts the mute as it removes them, and
+ * muted.txt keeps the key for when it comes back. */
+static void founder_keep_muted(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    muted_add(key);
+}
+
 static uint64_t founder_unix_now(void *ctx)
 {
     return (uint64_t)time(NULL);
@@ -1628,6 +1635,7 @@ static const Keeper_Ops g_keeper_ops = {
     .connected = founder_connected,
     .admin_of = founder_admin_of,
     .kick = founder_kick,
+    .keep_muted = founder_keep_muted,
     .unix_now = founder_unix_now,
     .mono_ms = founder_mono_ms,
     .random = founder_random,

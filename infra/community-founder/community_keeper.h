@@ -64,6 +64,9 @@ typedef struct {
      * key, and name the name that their contact gives itself, made fit for one line. */
     bool (*admin_of)(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE], char name[MEMBER_NICK_MAX + 1]);
     bool (*kick)(void *ctx, uint32_t peer_id);
+    /* Before the founder removes an observer: toxcore lifts the mute as it removes them (gc_kick_peer), and
+     * the key stays muted for when it comes back, as after /kick. */
+    void (*keep_muted)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* Unix seconds, and a monotonic clock in ms. */
     uint64_t (*unix_now)(void *ctx);
     uint64_t (*mono_ms)(void *ctx);
@@ -636,6 +639,9 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
     keeper_send_ban(k, peer_id, d->key);
     char tag[KEY_TAG_LEN + 1];
     key_tag(d->key, tag);
+    if (role == MOD_ROLE_OBSERVER) {
+        k->ops->keep_muted(k->ops->ctx, d->key); /* toxcore lifts the mute as it removes them */
+    }
     if (k->ops->kick(k->ops->ctx, peer_id)) {
         k->hour.removed++;
         keeper_log(k, "removed %s at its join: banned", tag);
@@ -756,6 +762,9 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
         return;
     }
     out->listed = true;
+    if (role == MOD_ROLE_OBSERVER) {
+        k->ops->keep_muted(k->ops->ctx, key); /* toxcore lifts the mute as it removes them */
+    }
     if (k->ops->kick(k->ops->ctx, peer_id)) {
         out->removed = true;
         k->hour.banned_out++;

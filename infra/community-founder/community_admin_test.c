@@ -7,8 +7,9 @@
  *   admin     sends a near-miss code, then the right one, and drives every command
  *   intruder  sends a request without the code and must never be accepted
  *   member    the target of /mod, /mute, /kick and the rest; checks their effect from inside
- *   fillers   more members: at least three, and enough for two keys to share a first hex digit,
- *             which the ambiguous-prefix check needs
+ *   fillers   three more members, whose keys are drawn so that filler-1's first hex digit is the
+ *             member's and filler-3's is filler-2's, which is not the member's: the ambiguous-prefix
+ *             checks take both of their ways in every run, whatever the keys
  *   admin2    pairs with the same code and answers the bot's questions of member proof about its own
  *             key in the group, which the bot then makes a moderator; the target of the admin's
  *             /unmod, /mute and /unmute of an admin's key, whose replies go to the admin alone, and of
@@ -62,8 +63,8 @@
 #define MAX_TEXTS    256
 #define MAX_ACKS     512
 #define MAX_SENT     256
-#define MIN_FILLERS  3
-#define MAX_FILLERS  15 /* with admin and member, 17 keys: two must share a first hex digit */
+#define MAX_DRAWS    400 /* joins of a filler for a first digit: 15 in 16 miss each, all 400 under 1e-11 */
+#define FILLER_BANNED "filler-2"
 #define REPLY_MS     30000u
 #define EFFECT_MS    30000u
 #define DROP_LINE    "contact request dropped"
@@ -501,6 +502,54 @@ static bool node_group_key(const Node *node, uint8_t key[KEY_SIZE])
     return node->group != UINT32_MAX && tox_group_self_get_public_key(node->tox, node->group, key, NULL);
 }
 
+/* The first hex digit of the node's key in the group; -1 while it has none. */
+static int first_digit(const Node *node)
+{
+    uint8_t key[KEY_SIZE];
+    return node_group_key(node, key) ? key[0] >> 4 : -1;
+}
+
+static char hex_digit(int d)
+{
+    return d >= 0 && d < 16 ? "0123456789ABCDEF"[d] : '?';
+}
+
+/* Joins the group until the node's key there has the first hex digit want, or, with want -1, not avoid; true
+ * when it fits, and *joins counts the joins. toxcore makes the key at the join. A key that does not fit leaves at
+ * once; toxcore deletes that group at the node's next iterate, and refuses to join it again before. In that
+ * iterate the group meets no peer, which takes an answer of the DHT first: it can only send the onion's search for
+ * the group's announces, under a key of its own and once a second at most, and on the mesh, which has no TCP
+ * relays, it joins none. The last of MAX_DRAWS joins stays, fitting or not. */
+static bool join_with_digit(Node *node, int want, int avoid, unsigned *joins)
+{
+    for (unsigned i = 1;; i++) {
+        if (!node_join(node)) {
+            return false;
+        }
+        ++*joins;
+        const int digit = first_digit(node);
+        if (digit >= 0 && (want >= 0 ? digit == want : digit != avoid)) {
+            return true;
+        }
+        if (i == MAX_DRAWS) {
+            return false;
+        }
+        tox_group_leave(node->tox, node->group, NULL, 0, NULL);
+        node->group = UINT32_MAX;
+        tox_iterate(node->tox, node);
+    }
+}
+
+static Node *node_labelled(const char *label)
+{
+    for (size_t i = 0; i < g_node_count; i++) {
+        if (strcmp(g_nodes[i].label, label) == 0) {
+            return &g_nodes[i];
+        }
+    }
+    return NULL;
+}
+
 static int group_state(const Node *node)
 {
     return node->group == UINT32_MAX ? -2 : tox_group_is_connected(node->tox, node->group, NULL);
@@ -865,9 +914,9 @@ static void final_checks(void)
     for (unsigned i = 0; i < g_sent_count; i++) {
         acked += ack_count_for(&g_nodes[0], g_sent[i]) > 0;
     }
-    char what[96];
-    snprintf(what, sizeof what, "every command was acknowledged (%u of %u)", acked, g_sent_count);
-    check(g_sent_count > 0 && acked == g_sent_count, what);
+    /* How many goes with the polls until the founder sees everyone, so the log has it and the check's name not. */
+    say("%u of %u commands acknowledged", acked, g_sent_count);
+    check(g_sent_count > 0 && acked == g_sent_count, "every command was acknowledged");
     unsigned founder_messages = 0;
     for (size_t i = 0; i < g_node_count; i++) {
         founder_messages += g_nodes[i].founder_messages;
@@ -904,65 +953,48 @@ static void utc_today(char out[16])
     }
 }
 
-/* Another node than except, online by its own view, or the founder, whose group key starts with the hex digit d. */
-static bool online_key_with_digit(int d, const Node *except, const uint8_t bot_key[KEY_SIZE])
-{
-    if (bot_key[0] >> 4 == d) {
-        return true;
-    }
-    for (size_t i = 0; i < g_node_count; i++) {
-        uint8_t key[KEY_SIZE];
-        if (&g_nodes[i] != except && group_state(&g_nodes[i]) == 1 && node_group_key(&g_nodes[i], key) &&
-            key[0] >> 4 == d) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* A prefix of a key online and of a key banned names none. The member is banned now: its first digit, when a key
- * online has it too; else a filler's whose first digit a key online has, the filler banned for it and unbanned
- * after. One of the two holds, as two of the members' keys share a first digit (run_full). */
-static void run_ambiguous_ban(Node *admin, Node *member, const uint8_t member_key[KEY_SIZE],
-                              const uint8_t bot_key[KEY_SIZE])
+/* A prefix of a key online and of a key banned names none (rule 55), both ways in every run, on the keys that
+ * run_full drew. The member is banned now, and filler-1, online, shares its first digit. Then FILLER_BANNED is
+ * banned for it: filler-3, online, shares its first digit, which is not the member's; it is unbanned after. Where
+ * the keys do not hold, a way's checks fail by their names, and none of its commands goes. */
+static void run_ambiguous_ban(Node *admin, const uint8_t member_key[KEY_SIZE])
 {
     char buf[128];
     char want[160];
-    int digit = member_key[0] >> 4;
-    Node *filler = NULL;
-    if (!online_key_with_digit(digit, member, bot_key)) {
-        digit = -1;
-        for (size_t i = 0; i < g_node_count && !filler; i++) {
-            uint8_t key[KEY_SIZE];
-            Node *n = &g_nodes[i];
-            if (strncmp(n->label, "filler-", 7) == 0 && group_state(n) == 1 && node_group_key(n, key) &&
-                online_key_with_digit(key[0] >> 4, n, bot_key)) {
-                filler = n;
-                digit = key[0] >> 4;
-            }
-        }
+    const int digit = member_key[0] >> 4;
+    const Node *twin = node_labelled("filler-1");
+    if (twin && group_state(twin) == 1 && first_digit(twin) == digit) {
+        snprintf(buf, sizeof buf, "/purge %c", hex_digit(digit));
+        expect_reply(admin, buf, " keys; give more digits",
+                     "a prefix of a key online and of the member banned names none");
+    } else {
+        check(false, "a prefix of a key online and of the member banned names none");
     }
-    if (digit < 0) {
-        check(false, "a key online shares a first digit with a key that can be banned");
+
+    Node *filler = node_labelled(FILLER_BANNED);
+    const Node *other = node_labelled("filler-3");
+    const int filler_digit = filler ? first_digit(filler) : -1;
+    if (!filler || !other || group_state(filler) != 1 || group_state(other) != 1 || filler_digit < 0 ||
+        filler_digit == digit || first_digit(other) != filler_digit) {
+        check(false, "/ban of a filler that shares a first digit with a key online");
+        check(false, "the filler banned is out of the group");
+        check(false, "a prefix of a key online and of a filler banned names none");
+        check(false, "/unban of the filler by its tag");
         return;
     }
+    uint8_t key[KEY_SIZE];
     char tag[KEY_TAG_LEN + 1];
-    if (filler) {
-        uint8_t key[KEY_SIZE];
-        node_group_key(filler, key);
-        key_tag(key, tag);
-        snprintf(buf, sizeof buf, "/ban %s", tag);
-        snprintf(want, sizeof want, "%s is banned and removed from the group", tag);
-        expect_reply(admin, buf, want, "/ban of a filler that shares a first digit with a key online");
-        check(wait_for(p_kicked, filler, EFFECT_MS), "the filler banned is out of the group");
-    }
-    snprintf(buf, sizeof buf, "/purge %c", "0123456789ABCDEF"[digit]);
-    expect_reply(admin, buf, " keys; give more digits", "a prefix of a key online and of a key banned names none");
-    if (filler) {
-        snprintf(buf, sizeof buf, "/unban %s", tag);
-        snprintf(want, sizeof want, "%s is unbanned: they can join again", tag);
-        expect_reply(admin, buf, want, "/unban of the filler by its tag");
-    }
+    node_group_key(filler, key);
+    key_tag(key, tag);
+    snprintf(buf, sizeof buf, "/ban %s", tag);
+    snprintf(want, sizeof want, "%s is banned and removed from the group", tag);
+    expect_reply(admin, buf, want, "/ban of a filler that shares a first digit with a key online");
+    check(wait_for(p_kicked, filler, EFFECT_MS), "the filler banned is out of the group");
+    snprintf(buf, sizeof buf, "/purge %c", hex_digit(filler_digit));
+    expect_reply(admin, buf, " keys; give more digits", "a prefix of a key online and of a filler banned names none");
+    snprintf(buf, sizeof buf, "/unban %s", tag);
+    snprintf(want, sizeof want, "%s is unbanned: they can join again", tag);
+    expect_reply(admin, buf, want, "/unban of the filler by its tag");
 }
 
 static void run_bans(Node *admin, Node *member, const uint8_t member_key[KEY_SIZE], const uint8_t bot_key[KEY_SIZE],
@@ -1044,7 +1076,7 @@ static void run_bans(Node *admin, Node *member, const uint8_t member_key[KEY_SIZ
     expect_reply(admin, buf, want, "/purge after the ban finds the key banned");
     check(wait_for(p_seen, &seen, EFFECT_MS), "the admin gets the purge, sent to the group as a change");
 
-    run_ambiguous_ban(admin, member, member_key, bot_key);
+    run_ambiguous_ban(admin, member_key);
 
     /* The member banned comes back: the founder sends it its ban alone, and removes it at its join (rule 28). */
     Seen_Wait own = {member, member->seen_count, MOD_BAN, member_key, false};
@@ -1073,25 +1105,6 @@ static void run_bans(Node *admin, Node *member, const uint8_t member_key[KEY_SIZ
 }
 
 /* ---- the full test ---------------------------------------------------------------------------- */
-
-/* Do two of these nodes' group keys share a first hex digit? *digit gets it. */
-static bool first_digit_collision(char *digit)
-{
-    int seen[16];
-    memset(seen, 0, sizeof seen);
-    for (size_t i = 0; i < g_node_count; i++) {
-        uint8_t key[KEY_SIZE];
-        if (!node_group_key(&g_nodes[i], key)) {
-            continue;
-        }
-        const int d = key[0] >> 4;
-        if (++seen[d] == 2) {
-            *digit = "0123456789ABCDEF"[d];
-            return true;
-        }
-    }
-    return false;
-}
 
 static unsigned joined_count(void)
 {
@@ -1391,15 +1404,22 @@ static int run_full(void)
 
     node_join(admin);
     node_join(member);
-    unsigned fillers = 0;
-    char ambiguous = 0;
-    while (fillers < MIN_FILLERS || (!first_digit_collision(&ambiguous) && fillers < MAX_FILLERS)) {
-        char label[16];
-        snprintf(label, sizeof label, "filler-%u", ++fillers);
-        node_join(node_new(label, NULL, 0));
-    }
-    first_digit_collision(&ambiguous);
-    say("%u fillers; two members' keys start with %c", fillers, ambiguous ? ambiguous : '?');
+    /* Three fillers, their keys drawn before the founder hears of them, for the ambiguous prefixes in every run:
+     * filler-1's first hex digit is the member's, filler-2's is not, and filler-3's is filler-2's. The founder
+     * meets three joins of fillers, as it always met at the least. */
+    const int member_digit = first_digit(member);
+    Node *filler1 = node_new("filler-1", NULL, 0);
+    Node *filler2 = node_new(FILLER_BANNED, NULL, 0);
+    Node *filler3 = node_new("filler-3", NULL, 0);
+    unsigned joins[3] = {0, 0, 0};
+    bool drawn = join_with_digit(filler1, member_digit, -1, &joins[0]);
+    drawn = join_with_digit(filler2, -1, member_digit, &joins[1]) && drawn;
+    drawn = join_with_digit(filler3, first_digit(filler2), -1, &joins[2]) && drawn;
+    drawn = drawn && member_digit >= 0;
+    say("3 fillers in %u joins (%u, %u and %u); member and filler-1 start with %c, filler-2 and filler-3 with %c",
+        joins[0] + joins[1] + joins[2], joins[0], joins[1], joins[2], hex_digit(member_digit),
+        hex_digit(first_digit(filler2)));
+    check(drawn, "the fillers' keys: filler-1 shares the member's first digit, filler-3 filler-2's, not the member's");
 
     /* Pairing: a near-miss code is dropped, then the right code from the same key is accepted. */
     unsigned drops = founder_log_count(DROP_LINE);
@@ -1643,11 +1663,12 @@ static int run_full(void)
     bin_to_hex(stranger, KEY_SIZE, stranger_hex);
     snprintf(buf, sizeof buf, "/unmute %s", stranger_hex);
     expect_reply(admin, buf, "no member online has a key starting with", "an unknown prefix is reported");
-    if (ambiguous) {
-        snprintf(buf, sizeof buf, "/mute %c", ambiguous);
+    /* The member's first digit, which filler-1 shares; not sent where it could name the member alone. */
+    if (drawn && group_state(member) == 1 && group_state(filler1) == 1) {
+        snprintf(buf, sizeof buf, "/mute %c", hex_digit(member_digit));
         expect_reply(admin, buf, "members; give more digits", "an ambiguous prefix asks for more digits");
     } else {
-        check(false, "fillers produced an ambiguous prefix");
+        check(false, "an ambiguous prefix asks for more digits");
     }
     reply = command(admin, "/peers");
     check(reply && !strstr(reply, " observer "), "the ambiguous /mute muted nobody");

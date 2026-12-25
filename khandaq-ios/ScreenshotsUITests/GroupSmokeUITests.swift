@@ -63,7 +63,10 @@ class GroupSmokeUITests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         send.tap()
 
-        XCTAssertTrue(app.staticTexts[message].waitForExistence(timeout: 20), "Sent message not shown")
+        // The bubble is a text view whose label ends in the room of its time (a zero width space or a line separator,
+        // BubbleView): the text begins it. With nobody else in the group the text waits there to be sent.
+        let shown = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", message)).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 20), "Sent message not shown")
     }
 }
 

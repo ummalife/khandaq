@@ -86,7 +86,7 @@ final class MediaAlbumViewer
 
     /** The page asked for and not yet shown. */
     private static Pages pending = null;
-    /** The page each open viewer shows. */
+    /** The page each open viewer shows, till it closes (detach). */
     private static final Map<Activity, Pages> SHOWN = new WeakHashMap<>();
 
     private MediaAlbumViewer()
@@ -312,6 +312,16 @@ final class MediaAlbumViewer
                 return turn(activity, page, step);
             }
         });
+    }
+
+    /**
+     * KHANDAQ (26.12.2026, APP-13 level 2): a viewer closes (its onDestroy), and its page goes. SHOWN holds a viewer
+     * weakly, but the page's gesture detector holds it strongly (its listener turns that viewer's page): a page left
+     * there kept its viewer, and the whole screen with it, till the app's process ended.
+     */
+    static void detach(final Activity activity)
+    {
+        SHOWN.remove(activity);
     }
 
     /** A viewer's touch, before its views have it: a throw sideways may turn the page. It takes nothing away. */

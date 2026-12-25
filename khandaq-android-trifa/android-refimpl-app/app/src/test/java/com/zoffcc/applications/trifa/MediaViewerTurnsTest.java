@@ -446,13 +446,23 @@ public class MediaViewerTurnsTest
         }
     }
 
-    /** A viewer with the app's words: "2 of 3" is its string. */
+    /**
+     * A viewer with the app's words: "2 of 3" is its string. Its page goes as it closes, as the two viewers' does
+     * (MediaViewerClosedTest).
+     */
     public static class Shown extends Activity
     {
         @Override
         protected void attachBaseContext(final Context base)
         {
             super.attachBaseContext(new GroupRelayedHistoryTest.AppStrings(base));
+        }
+
+        @Override
+        protected void onDestroy()
+        {
+            MediaAlbumViewer.detach(this);
+            super.onDestroy();
         }
     }
 

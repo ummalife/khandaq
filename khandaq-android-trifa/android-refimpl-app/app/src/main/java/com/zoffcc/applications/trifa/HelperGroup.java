@@ -7539,20 +7539,21 @@ public class HelperGroup
             return;
         }
 
+        long new_msg_id;
         if (group_message_list_activity != null)
         {
             if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_id.toLowerCase()))
             {
-                HelperGroup.insert_into_group_message_db(m, true);
+                new_msg_id = HelperGroup.insert_into_group_message_db(m, true);
             }
             else
             {
-                HelperGroup.insert_into_group_message_db(m, false);
+                new_msg_id = HelperGroup.insert_into_group_message_db(m, false);
             }
         }
         else
         {
-            long new_msg_id = HelperGroup.insert_into_group_message_db(m, false);
+            new_msg_id = HelperGroup.insert_into_group_message_db(m, false);
             HelperGeneric.logI(TAG, "group_msg_recv:ts=" + System.currentTimeMillis() + " gn=" + group_number + " peer=" + peer_id
                     + " gid=" + group_identifier_short(group_id, false) + " tox_msg_id=" + message_id
                     + " text_len=" + (message_ != null ? message_.length() : 0)
@@ -7563,6 +7564,13 @@ public class HelperGroup
             log_group_mesh_summary_of_text(group_number, group_id);
         }
 
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a text a map of its author waits for is held, its
+        // notification with it, until the map makes a whole of it, which notifies once, or gives it back; a private
+        // message is no part of a whole.
+        final boolean notifies_now = is_private_message
+                                     || GroupWholeReceive.text(group_id, new_msg_id, peer_pubkey, message_,
+                                                               do_notification, groupname, m.sent_timestamp,
+                                                               message_id);
         ensure_group_peer_recorded(group_id, group_number, peer_pubkey, m.tox_group_peername);
 
         if (!is_private_message && message_id_ != null && message_id_.length() >= 4)
@@ -7573,7 +7581,7 @@ public class HelperGroup
         HelperFriend.refresh_chat_list_group_row_wrapper(group_id);
         HelperFriend.add_all_friends_clear_wrapper(0);
 
-        if (do_notification)
+        if (do_notification && notifies_now)
         {
             String notificationText = GroupMentionHelper.notificationPreviewText(m.text);
             if (GroupMentionHelper.isSelfMentioned(m.text, group_id))

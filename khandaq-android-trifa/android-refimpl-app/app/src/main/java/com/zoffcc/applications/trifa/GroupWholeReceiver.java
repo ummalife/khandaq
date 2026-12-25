@@ -186,6 +186,31 @@ final class GroupWholeReceiver
         return out;
     }
 
+    /** The client stops (7.4): every map ends now, as at its 60 s, and the texts it took notify now. */
+    synchronized List<Notice> ends(final long now)
+    {
+        final List<Notice> out = new ArrayList<>();
+        for (final Waiting w : new ArrayList<>(waiting))
+        {
+            end(w, now, out);
+        }
+        return out;
+    }
+
+    /** When the first of the maps that wait ends, its 60 s past, for the timer; -1 when none waits. */
+    synchronized long firstEnd()
+    {
+        long first = -1L;
+        for (final Waiting w : waiting)
+        {
+            if (first < 0 || w.at + MAP_WAIT_MS < first)
+            {
+                first = w.at + MAP_WAIT_MS;
+            }
+        }
+        return first;
+    }
+
     private void expire(final long now, final List<Notice> out)
     {
         for (final Waiting w : new ArrayList<>(waiting))

@@ -5,6 +5,7 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -102,6 +103,79 @@ final class GroupWholeBook
         if (OrmaDatabase.run_update_with_args(KEEP_SQL, first.id, words, Base64.getEncoder().encodeToString(map)) < 0)
         {
             Log.i(TAG, "keep:EE:" + first.id);
+        }
+    }
+
+    /**
+     * A whole of author as it came (docs/LONG-TEXTS.md 7.4): the rows of its parts, in their order, become one message.
+     * Each says the whole it is of, the book keeps the whole's words and its map as it came, and the parts after the
+     * first count as unread no more, so that the whole is unread when its first is; it is a mention of us when any of
+     * its parts was, its one mark moved to its first (ChatBadgeBook). False, and nothing changed, when a row is not a
+     * text of author in the group, or is a part of a whole already.
+     */
+    static boolean theirs(@Nullable final String groupId, @Nullable final String author, @Nullable final long[] rows,
+                          @Nullable final String words, @Nullable final byte[] map)
+    {
+        if (groupId == null || author == null || rows == null || rows.length < 2 || words == null || map == null
+            || TrifaToxService.orma == null)
+        {
+            return false;
+        }
+        final String group = groupId.toLowerCase(Locale.ROOT);
+        final List<GroupMessage> parts = new ArrayList<>(rows.length);
+        for (final long row : rows)
+        {
+            final List<GroupMessage> found = TrifaToxService.orma.selectFromGroupMessage().idEq(row)
+                                                                 .group_identifierEq(group).toList();
+            if (found.isEmpty() || found.get(0).direction != 0 || found.get(0).whole_first != 0L
+                || !author.equalsIgnoreCase(found.get(0).tox_group_peer_pubkey))
+            {
+                return false;
+            }
+            parts.add(found.get(0));
+        }
+        for (int i = 0; i < rows.length; i++)
+        {
+            GroupMessage set = TrifaToxService.orma.updateGroupMessage().idEq(rows[i]).whole_first(rows[0])
+                                                   .whole_index(i + 1);
+            if (i > 0)
+            {
+                set = set.is_new(false);
+            }
+            set.execute();
+        }
+        if (OrmaDatabase.run_update_with_args(KEEP_SQL, rows[0], words, Base64.getEncoder().encodeToString(map)) < 0)
+        {
+            Log.i(TAG, "keep:EE:" + rows[0]);
+        }
+        oneMention(parts);
+        return true;
+    }
+
+    /** A whole is a mention of us when any of its parts was: one mark, on its first, kept by its place. */
+    private static void oneMention(final List<GroupMessage> parts)
+    {
+        final ChatBadgeBook book = ChatBadgeBook.get();
+        if (book == null)
+        {
+            return;
+        }
+        boolean later = false;
+        for (int i = 1; i < parts.size(); i++)
+        {
+            final String place = ChatBadgeBook.groupChatOf(parts.get(i));
+            final String entry = ChatBadgeBook.entryOf(parts.get(i).id);
+            if (book.holdsMention(place, entry))
+            {
+                book.dropMention(place, entry);
+                later = true;
+            }
+        }
+        final GroupMessage first = parts.get(0);
+        final String chat = ChatBadgeBook.groupChatOf(first);
+        if (later && !book.holdsMention(chat, ChatBadgeBook.entryOf(first.id)))
+        {
+            book.addMention(chat, first.id, first.sent_timestamp, first.tox_group_peer_pubkey);
         }
     }
 

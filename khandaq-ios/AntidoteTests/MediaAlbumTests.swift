@@ -898,14 +898,15 @@ final class MediaAlbumMenuTests: XCTestCase {
 
 // MARK: - The grid
 
-/// KHANDAQ (media albums, DESIGN-media-albums.md 4): the grid draws the cells of the vectors at 240 pt, from the right
-/// in Arabic, and says which of how many each cell is.
+/// KHANDAQ (media albums, DESIGN-media-albums.md 4): the grid draws the cells of the vectors at 300 pt, the box of a
+/// photo alone (MED-28), and at the width it stands at where that is less, from the right in Arabic, and says which of
+/// how many each cell is.
 final class MediaAlbumGridTests: XCTestCase {
     func testTheGridDrawsTheCellsOfTheVectors() {
         for n in MediaAlbum.minCount...MediaAlbum.maxCount {
             let grid = laidOutGrid(n, rightToLeft: false)
-            let drawn = MediaAlbum.drawnCells(n, width: 240, mirrored: false)
-            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: drawn.height), "the size of \(n)")
+            let drawn = MediaAlbum.drawnCells(n, width: 300, mirrored: false)
+            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 300, height: drawn.height), "the size of \(n)")
             XCTAssertEqual(grid.tiles.prefix(n).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
                            "the cells of \(n)")
         }
@@ -914,13 +915,34 @@ final class MediaAlbumGridTests: XCTestCase {
     func testTheGridRunsFromTheRightInArabic() {
         for n in [2, 3, 5, 7] {
             let grid = laidOutGrid(n, rightToLeft: true)
-            let mirrored = MediaAlbum.drawnCells(n, width: 240, mirrored: true)
+            let mirrored = MediaAlbum.drawnCells(n, width: 300, mirrored: true)
             XCTAssertEqual(grid.tiles.prefix(n).map { $0.frame }, mirrored.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
                            "the cells of \(n) from the right")
         }
         // Item 0 of three, the large cell, stands at the right edge.
         let three = laidOutGrid(3, rightToLeft: true)
-        XCTAssertEqual(three.tiles[0].frame.maxX, 240)
+        XCTAssertEqual(three.tiles[0].frame.maxX, 300)
+    }
+
+    /// KHANDAQ (MED-28, DESIGN-media-albums.md 4.1): a grid that stands narrower than 300, in a bubble with less room,
+    /// draws its cells at the width it stands at, square and by the shapes of their pictures, as Android lays the grid
+    /// out at the width its bubble gives it: they meet its edges, and nothing of them is cut.
+    func testAGridNarrowerThanItsWidestDrawsItsCellsAtItsWidth() {
+        // The room of a bubble on a phone 320 wide: 94 % of the column between its margins of 12, less the insets of 4.
+        let width = 270
+        var albums: [[Int?]] = (MediaAlbum.minCount...MediaAlbum.maxCount).map { Array(repeating: nil, count: $0) }
+        albums.append([500, 924])
+        for shapes in albums {
+            let n = shapes.count
+            let shaped = shapes.contains(where: { $0 != nil }) ? " by their shapes" : ""
+            let what = "\(n)\(shaped) at \(width)"
+            let drawn = MediaAlbum.drawnCells(n, shapes: shapes, width: width, mirrored: false)
+            let grid = laidOutGrid(n, rightToLeft: false, shapes: shapes)
+            grid.frame = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(drawn.height))
+            grid.layoutIfNeeded()
+            let cells = drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) }
+            XCTAssertEqual(grid.tiles.prefix(n).map { $0.frame }, cells, "the cells of \(what)")
+        }
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): once every cell has the shape of its picture, the grid is laid out
@@ -929,19 +951,19 @@ final class MediaAlbumGridTests: XCTestCase {
         let shapes = [1333, 750, 1778, 563, 1000]
         for rightToLeft in [false, true] {
             let grid = laidOutGrid(5, rightToLeft: rightToLeft, shapes: shapes)
-            let drawn = MediaAlbum.drawnCells(5, shapes: shapes, width: 240, mirrored: rightToLeft)
-            XCTAssertEqual(drawn.cells, MediaAlbum.drawnShapedCells(shapes, width: 240, mirrored: rightToLeft).cells)
-            XCTAssertNotEqual(drawn.cells, MediaAlbum.drawnCells(5, width: 240, mirrored: rightToLeft).cells)
-            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: drawn.height), "the size by the shapes")
+            let drawn = MediaAlbum.drawnCells(5, shapes: shapes, width: 300, mirrored: rightToLeft)
+            XCTAssertEqual(drawn.cells, MediaAlbum.drawnShapedCells(shapes, width: 300, mirrored: rightToLeft).cells)
+            XCTAssertNotEqual(drawn.cells, MediaAlbum.drawnCells(5, width: 300, mirrored: rightToLeft).cells)
+            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 300, height: drawn.height), "the size by the shapes")
             XCTAssertEqual(grid.tiles.prefix(5).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
                            "the cells by the shapes" + (rightToLeft ? " from the right" : ""))
         }
         var missing: [Int?] = shapes
         missing[3] = nil
         let grid = laidOutGrid(5, rightToLeft: false, shapes: missing)
-        let square = MediaAlbum.drawnCells(5, width: 240, mirrored: false)
-        XCTAssertEqual(MediaAlbum.drawnCells(5, shapes: missing, width: 240, mirrored: false).cells, square.cells)
-        XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: square.height), "a cell without a shape")
+        let square = MediaAlbum.drawnCells(5, width: 300, mirrored: false)
+        XCTAssertEqual(MediaAlbum.drawnCells(5, shapes: missing, width: 300, mirrored: false).cells, square.cells)
+        XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 300, height: square.height), "a cell without a shape")
         XCTAssertEqual(grid.tiles.prefix(5).map { $0.frame }, square.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
                        "the cells while one has no shape")
     }

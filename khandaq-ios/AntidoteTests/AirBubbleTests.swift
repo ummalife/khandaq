@@ -716,7 +716,8 @@ final class AirBubbleCellTests: CellSnapshotTest {
     }
 
     /// An album stands in its bubble as a photo does: its grid is the picture, 4 in from the bubble's edges, its corners
-    /// painted by the bubble alone, with no file row; the bubble stands on the side of whose the album is.
+    /// painted by the bubble alone, with no file row; the bubble stands on the side of whose the album is. KHANDAQ
+    /// (MED-28): on a phone 320 wide the grid takes the room of its bubble, at the height it has at that width.
     func testAnAlbumIsThePictureOfItsBubble() {
         for incoming in [true, false] {
             let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
@@ -736,13 +737,77 @@ final class AirBubbleCellTests: CellSnapshotTest {
             XCTAssertEqual(shown.bubbleView.side, model.side)
             XCTAssertTrue(shown.bubbleView.pictureView === shown.gridView)
             XCTAssertFalse(shown.gridView.isHidden)
-            XCTAssertEqual(shown.gridView.frame.height, shown.gridView.intrinsicContentSize.height, accuracy: 0.5)
+            // The room of a bubble on a phone 320 wide: 94 % of the column between its margins of 12, less the
+            // insets of 4.
+            let room = MediaAlbum.drawnCells(3, width: 270, mirrored: false)
+            XCTAssertEqual(shown.gridView.frame.size, CGSize(width: 270, height: room.height),
+                           "not the room of its bubble")
             XCTAssertEqual(shown.gridView.layer.cornerRadius, 0, "the bubble paints the corners of the grid")
             XCTAssertEqual(shown.gridView.frame.minX, AirBubbleMetrics.pictureInset, accuracy: 0.5)
             XCTAssertEqual(shown.bubbleView.pictureCorners?.frame, shown.gridView.frame)
             XCTAssertTrue(shown.fileRow.isHidden)
             XCTAssertTrue(shown.bubbleView.bounds.insetBy(dx: -0.5, dy: -0.5).contains(shown.gridView.frame))
         }
+    }
+
+    /// KHANDAQ (MED-28, DESIGN-media-albums.md 4.1): on a phone of a usual width an album stands as wide as a photo
+    /// alone, the 300 of docs/MEDIA-BOX.md, as on Android, at the height its grid has at 300.
+    func testAnAlbumStandsAsWideAsAPhotoAlone() {
+        let drawn = MediaAlbum.drawnCells(3, width: 300, mirrored: false)
+        for incoming in [true, false] {
+            let shown = album(Array(repeating: nil, count: 3), incoming: incoming)
+            layoutAsTheLogDoes(shown, width: 390)
+            XCTAssertEqual(shown.gridView.frame.width, MediaBox.widest, incoming ? "theirs" : "ours")
+            XCTAssertEqual(shown.gridView.frame.height, CGFloat(drawn.height), incoming ? "theirs" : "ours")
+        }
+    }
+
+    /// KHANDAQ (MED-28): an album of every count, square and by the shapes of its pictures, theirs and ours, on a
+    /// phone 320 wide and on one 390 wide: its grid is never wider than 300 nor than the room of its bubble, nothing of
+    /// a cell stands out of it, and its last cells meet its side and its bottom. So the grid is drawn at the width it
+    /// stands at, with the height it has there: never cut, never with a strip under its cells.
+    func testAGridIsDrawnAtTheWidthItStandsAt() {
+        var albums: [[Int?]] = (MediaAlbum.minCount...MediaAlbum.maxCount).map { Array(repeating: nil, count: $0) }
+        albums.append([500, 924])
+        let margin = AirBubbleMetrics.margin(tablet: false)
+        let category = UIApplication.shared.preferredContentSizeCategory
+        for shapes in albums {
+            let shaped = shapes.contains(where: { $0 != nil }) ? " by their shapes" : ""
+            for width: CGFloat in [320, 390] {
+                let widest = AirBubbleMetrics.widestBubble(column: width, margin: margin, category: category)
+                let room = min(MediaBox.widest, AirBubbleLayout.pictureRoom(widest))
+                for incoming in [true, false] {
+                    let what = "\(shapes.count) items\(shaped), \(Int(width)) wide, \(incoming ? "theirs" : "ours")"
+                    let shown = album(shapes, incoming: incoming)
+                    layoutAsTheLogDoes(shown, width: width)
+                    let grid = shown.gridView
+                    let cells = grid.tiles.filter { !$0.isHidden }.map { $0.frame }
+                    XCTAssertLessThanOrEqual(grid.frame.width, room, "wider than it may be: \(what)")
+                    XCTAssertTrue(cells.allSatisfy { grid.bounds.contains($0) }, "a cell stands out: \(what)")
+                    XCTAssertEqual(cells.map { $0.maxX }.max(), grid.bounds.width, "they miss its side: \(what)")
+                    XCTAssertEqual(cells.map { $0.maxY }.max(), grid.bounds.height, "they miss its bottom: \(what)")
+                }
+            }
+        }
+    }
+
+    /// An album of `shapes.count` items that are here, theirs or ours: square cells, or by the shapes of their
+    /// pictures.
+    private func album(_ shapes: [Int?], incoming: Bool) -> ChatAlbumCell {
+        let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000,
+                              uti: "public.jpeg")
+        model.incoming = incoming
+        model.tiles = shapes.enumerated().map { index, shape in
+            var tile = MediaAlbumTileModel()
+            tile.messageId = "item-\(index)"
+            tile.state = .done
+            tile.shape = shape
+            return tile
+        }
+        model.holds = "Album: \(shapes.count) photos"
+        let shown = ChatAlbumCell()
+        shown.setupWithTheme(theme, model: model)
+        return shown
     }
 
     /// The bubble goes to its new place in its run without a new set up: its corners and its room follow.

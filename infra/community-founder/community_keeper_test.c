@@ -1235,8 +1235,9 @@ static void case_a_write_of_moderators_txt_that_fails_goes_again_once_a_minute_a
 }
 
 /* Rule 54: a start without moderators.txt writes it at once from toxcore's own list of moderators in its save, in
- * its order, with one line: the founder's own key, the key of an admin on the list, an entry that gives no key and
- * a key again are left out. The moderators of the save are moderators for the entries before they next join. */
+ * its order, with one line: the founder's own key, an entry that gives no key and a key again are left out, and
+ * the key of an admin on the list is kept, as a change of role keeps it. The moderators of the save are moderators
+ * for the entries before they next join, the key of that admin too once the admin is off the list. */
 static void case_a_start_without_moderators_txt_writes_it_from_the_moderators_of_the_save(void)
 {
     w.mods_missing = true;
@@ -1246,17 +1247,22 @@ static void case_a_start_without_moderators_txt_writes_it_from_the_moderators_of
     start();
     check(w.saved_asks == 1, "the moderators of the save were asked %u times at a start without moderators.txt",
           w.saved_asks);
-    check(w.mods_writes == 1 && mods_are((const uint8_t[]){0x12, 0x13}, 2),
-          "moderators.txt is not the moderators of the save in their order, the founder's own key, the key of an "
-          "admin and a key again left out");
-    check(logged("moderators.txt: seeded 2 from the save, 4 skipped") && lines_with(" seeded ") == 1,
-          "not one line of the 2 keys seeded and the 4 entries skipped");
+    check(w.mods_writes == 1 && mods_are((const uint8_t[]){0x12, 0x13, 0x14}, 3),
+          "moderators.txt is not the moderators of the save in their order, the key of an admin in it, the "
+          "founder's own key and a key again left out");
+    check(logged("moderators.txt: seeded 3 from the save, 3 skipped") && lines_with(" seeded ") == 1,
+          "not one line of the 3 keys seeded and the 3 entries skipped");
     const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
     const Mod_Entry bans[] = {entry_of(MOD_BAN, 0x12, NOW), entry_of(MOD_BAN, 0x13, NOW),
                               entry_of(MOD_BAN, 0x15, NOW)};
     send_entries(m1, MOD_FLAG_CHANGE, bans, 3);
     check(keeper_held(&keeper) == 1 && mod_store_banned(&keeper.store, key_of(0x15)),
           "a moderator's ban of a moderator of the save not online was taken, or that of a member was not");
+    w.link_count = 0; /* the admin is taken off the list while their key is not online */
+    const Mod_Entry ban_of_admin_key = entry_of(MOD_BAN, 0x14, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &ban_of_admin_key, 1);
+    check(keeper_held(&keeper) == 1 && !mod_store_banned(&keeper.store, key_of(0x14)),
+          "a moderator's ban of the key of an admin off the list, a moderator of the save not online, was taken");
     start(); /* a restart: moderators.txt is there now */
     check(w.saved_asks == 1 && lines_with(" seeded ") == 1,
           "the moderators of the save were asked again at a start with moderators.txt there");

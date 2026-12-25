@@ -30,10 +30,7 @@ public class ForumTopicFeedDraftWiringTest
         ChatPinsTest.assertInOrder(
                 ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onCreate(Bundle savedInstanceState)")),
                 "MessageReplyHelper.ReplyMetadraft_reply=null;Stringopened_draft=null;",
-                "ChatDraftHelper.open_group(chat_id(),this::take_late_draft);",
                 "draft_reply=kept.reply;opened_draft=kept.text;",
-                "if(forum_place.kind==ForumTopicPlace.Kind.FEED){feed_draft=newForumTopicFeedDraft(shown_group_id(),"
-                + "opened_draft);}",
                 "ChatReplyPreviewController.restoreReply(this,draft_reply);");
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "private void take_late_draft("))
                            .endsWith("if(feed_draft!=null){feed_draft.took();}}"));
@@ -45,6 +42,29 @@ public class ForumTopicFeedDraftWiringTest
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onPause()")).contains(keep));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onNewIntent(Intent intent)"))
                            .contains(keep));
+    }
+
+    /**
+     * Rule 47: the feed's screen made again while the app runs goes on with its opening, its field holding the draft
+     * that it saved into last, a topic's too (ForumTopicFeedRemakeTest); another place that an intent builds on the
+     * screen, and a text shared to it, open anew.
+     */
+    @Test
+    public void the_feed_made_again_while_the_app_runs_goes_on_with_its_opening()
+    {
+        final String screen = screen();
+        ChatPinsTest.assertInOrder(
+                ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onCreate(Bundle savedInstanceState)")),
+                "finalForumTopicFeedDraftgoes_on=((forum_place.kind==ForumTopicPlace.Kind.FEED)"
+                + "&&!restored_shared_text)?ForumTopicFeedDraft.goesOn(shown_group_id(),savedInstanceState):null;",
+                "ChatDraftHelper.open_group((goes_on!=null)?goes_on.holds():chat_id(),this::take_late_draft);",
+                "if(forum_place.kind==ForumTopicPlace.Kind.FEED){feed_draft=(goes_on!=null)?goes_on"
+                + ":newForumTopicFeedDraft(shown_group_id(),opened_draft);}");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onSaveInstanceState(Bundle outState)"))
+                           .contains("if(feed_draft!=null){feed_draft.keep(outState);}"));
+        ChatPinsTest.assertInOrder(
+                ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onNewIntent(Intent intent)")),
+                "forum_place=new_place;", "feed_draft=null;", "recreate();");
     }
 
     @Test

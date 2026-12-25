@@ -285,6 +285,13 @@ void TestGroupHiddenListService::anOrdinaryMemberSendsNothingAtAJoin()
 
 void TestGroupHiddenListService::theSecondSendFollowsTheStateHeldThenAndOurRoleThen()
 {
+    // The second send comes 90 ms after the first here, later than in the other tests, as it can
+    // on a busy machine.
+    GroupHiddenListService::Timing timing;
+    timing.joinLeastMs = 90;
+    timing.joinSpreadMs = 0;
+    timing.paceCheckMs = 5;
+    service->setTiming(timing);
     QVERIFY(store->holdGroupHiddenList(net->chatId, stateOf(now - 100, true)));
     service->onPeerCameOnline(groupNumber, memberOf('\x41'));
     QCOMPARE(net->sent.size(), 1);

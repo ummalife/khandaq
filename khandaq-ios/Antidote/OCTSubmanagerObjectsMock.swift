@@ -167,3 +167,24 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
         // nop: the demo world keeps no files of Saved Messages (addSavedFileMessage).
     }
 }
+
+extension OCTSubmanagerObjectsMock {
+    /// KHANDAQ (MSG-45, task 52): the messages that match `predicate`, newest first as the screen of a chat keeps its
+    /// log, counting the queries run on them, for the tests of what reads a log (LogEntryByKeyTests). Made here, in the
+    /// app, whose copies of the classes of objcTox Realm gives its objects as.
+    func countedMessages(predicate: NSPredicate) -> QueryCountingMessages {
+        let rlmResults = objects(for: .messageAbstract, predicate: predicate)!
+            .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+        return QueryCountingMessages(results: rlmResults)
+    }
+}
+
+/// KHANDAQ (MSG-45, task 52): messages that count the queries run on them (objects(with:)).
+final class QueryCountingMessages: Results<OCTMessageAbstract> {
+    private(set) var queries = 0
+
+    override func objects(with predicate: NSPredicate) -> Results<OCTMessageAbstract> {
+        queries += 1
+        return super.objects(with: predicate)
+    }
+}

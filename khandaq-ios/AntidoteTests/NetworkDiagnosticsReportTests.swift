@@ -180,6 +180,29 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
             """)
     }
 
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 66): once the app came back to the screen, the report
+    /// ends with its last returns: how long ago, never the time of day, and the times and counts of each.
+    func testTheReportEndsWithTheReturnsToTheScreen() {
+        var snapshot = NetworkDiagnosticsReport.Snapshot()
+        snapshot.now = date("20:34:00")
+        snapshot.returns = [
+            ReturnRecord(returnedAt: date("20:20:30"), cold: true, status: "none", onlineMs: 4_200, friendUpMs: 6_100,
+                         friendPacketMs: 6_150, watchedSeconds: 180),
+            ReturnRecord(returnedAt: date("20:33:10"), cold: false, awaySeconds: 725, sleptSeconds: 700, status: "udp",
+                         offlineMs: 31_000, onlineMs: 33_500, friendDropMs: 30_900, udpReadErrors: 3, udpReadErrno: 9,
+                         watchedSeconds: 50),
+        ]
+
+        let expected: String = "--- passes, the last 0 ---\n"
+            + "--- returns, the last 2 ---\n"
+            + "return ago=13m30s start=cold away=- slept=- status=none offline_ms=- online_ms=4200 friend_drop_ms=-"
+            + " friend_up_ms=6100 friend_packet_ms=6150 udp_read_errors=0 watched=3m00s\n"
+            + "return ago=50s start=warm away=12m05s slept=11m40s status=udp offline_ms=31000 online_ms=33500"
+            + " friend_drop_ms=30900 friend_up_ms=- friend_packet_ms=- udp_read_errors=3 udp_read_errno=9 watched=50s\n"
+        let text = NetworkDiagnosticsReport.format(snapshot, timeZone: zone)
+        XCTAssertTrue(text.hasSuffix(expected), text)
+    }
+
     /// KHANDAQ (wave 2, C2): a pass line ends with the relays toxcore dropped for stalling as the pass began, as the
     /// desktop writes it: how many, then the first 8 digits of each key. An online pass drops none and says nothing.
     func testAPassLineSaysTheRelaysItDropped() {

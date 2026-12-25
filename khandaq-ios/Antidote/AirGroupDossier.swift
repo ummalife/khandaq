@@ -485,7 +485,9 @@ final class AirGroupDossierController: AirScrollController {
             head.append(line)
         }
         let leftLine = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
-        leftLine.text = String(localized: "air_group_left_bar")
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): the line of the field, of the removal or the ban
+        // that took us out, as Android's dossier says it.
+        leftLine.text = AirGroupLeftLine.text(for: chat, submanagerGroups: submanagerGroups)
         leftLine.accessibilityIdentifier = "air.group.dossier.left"
         head.append(leftLine)
         // KHANDAQ (GRP-25, rule 4): the photo it had stays, with no rows of it.

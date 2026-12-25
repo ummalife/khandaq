@@ -1881,7 +1881,14 @@ private extension ActiveSessionCoordinator {
                 }
             }
             catch let error as NSError {
-                handleErrorWithType(.acceptGroupInvite, error: error)
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group that banned us here says so by a toast,
+                // as the card of an invitation does; any other refusal as before.
+                if let line = AirGroupJoinError.invitationBanned(error) {
+                    AirToast.show(line, in: self.window)
+                }
+                else {
+                    handleErrorWithType(.acceptGroupInvite, error: error)
+                }
             }
         }
         alert.addAction(UIAlertAction(title: String(localized: "group_invite_accept"), style: .default) { _ in

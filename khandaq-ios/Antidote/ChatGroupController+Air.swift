@@ -245,9 +245,11 @@ extension ChatGroupController {
                                                         seen: communityHintMarks.communityHintSeen).card
 
         // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group left with its history: the field gives way to
-        // "You left this group.", nothing to ask anyone.
+        // "You left this group.", nothing to ask anyone. KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): to
+        // the line of the removal or the ban that took us out of it, once objcTox keeps one.
         if left {
-            readOnlyBar.configure(text: String(localized: "air_group_left_bar"), askTitle: nil, canAsk: false, note: nil)
+            readOnlyBar.configure(text: AirGroupLeftLine.text(for: chat, submanagerGroups: submanagerGroups),
+                                  askTitle: nil, canAsk: false, note: nil)
             setGroupReadOnly(true)
         }
         else if let text = right.readOnlyText {

@@ -20,8 +20,9 @@
  * the main loop, by keeper_tick or keeper_act, never inside toxcore.
  *
  * The log holds counts, reasons and 8-hex key tags only. What is passed over or dropped is logged at
- * most KEEPER_LOG_PER_HOUR times an hour; entries taken, entries gone past a limit and members removed
- * are always logged. The replies of the commands give 16-hex tags, and the nick while toxcore lists the key.
+ * most KEEPER_LOG_PER_HOUR times an hour; entries taken, entries that a limit lets go, held or as they
+ * came, and members removed are always logged. The replies of the commands give 16-hex tags, and the nick
+ * while toxcore lists the key.
  */
 
 #ifndef KHANDAQ_COMMUNITY_KEEPER_H
@@ -126,6 +127,7 @@ typedef struct {
     unsigned removed;           /* at a join (rule 28) */
     unsigned removed_at_change; /* after a change of role (rule 54) */
     unsigned gone;              /* entries that rule 16 let go for one taken or made */
+    unsigned not_taken_at_limit; /* a manager's entries that rule 16 let go as they came */
     unsigned made;              /* entries of the commands (rule 55) */
     unsigned made_not_sent; /* of those, the ones that toxcore did not send to the group */
     unsigned not_made;      /* commands that made no entry */
@@ -604,6 +606,10 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
         size_t went_off = 0;
         went[0] = '\0';
         size_t went_count = 0;
+        char let_go[KEEPER_LOG_LINE - 96]; /* rule 16: the entries that went themselves, as they came */
+        size_t let_go_off = 0;
+        let_go[0] = '\0';
+        size_t let_go_count = 0;
         size_t taken = 0;
         size_t not_taken = 0;
         k->working = k->store;
@@ -624,6 +630,12 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
             } else if (t.outcome == MOD_TAKE_DROPPED || t.outcome == MOD_TAKE_PASSED_OVER) {
                 not_taken++;
                 buf_append(reasons, sizeof reasons, &off, "%s%s", off > 0 ? ", " : "", t.reason);
+            } else if (t.outcome == MOD_TAKE_LIMIT) {
+                char let_go_tag[KEY_TAG_LEN + 1];
+                key_tag(mod_entry_key(&read.entries[i]), let_go_tag);
+                buf_append(let_go, sizeof let_go, &let_go_off, "%s%s %s", let_go_count > 0 ? ", " : "",
+                           keeper_kind_name(mod_entry_kind(&read.entries[i])), let_go_tag);
+                let_go_count++;
             }
         }
         k->hour.not_taken += (unsigned)not_taken;
@@ -643,6 +655,10 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
             }
         } else if (not_taken > 0) {
             keeper_detail(k, "entries from %s: none of %zu taken; not taken: %s", tag, read.count, reasons);
+        }
+        if (let_go_count > 0) {
+            k->hour.not_taken_at_limit += (unsigned)let_go_count;
+            keeper_log(k, "entries from %s: past the limit, %zu not taken: %s", tag, let_go_count, let_go);
         }
     }
     /* Rule 25: the last packet of the answer that our ask waits for. */
@@ -1293,9 +1309,10 @@ static inline void keeper_hour(Keeper *k)
     const Keeper_Counts *c = &k->hour;
     keeper_log(k,
                "moderation, last hour: taken %u, not taken %u, packets dropped %u, states %u, asks %u, answers %u, "
-               "removed at a join %u, removed after a change of role %u, gone past the limit %u; held %zu",
+               "removed at a join %u, removed after a change of role %u, gone past the limit %u, not taken past the "
+               "limit %u; held %zu",
                c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed,
-               c->removed_at_change, c->gone, k->held);
+               c->removed_at_change, c->gone, c->not_taken_at_limit, k->held);
     keeper_log(k,
                "moderation by commands, last hour: entries made %u, not sent to the group %u, commands that made "
                "none %u, removed after a ban %u",

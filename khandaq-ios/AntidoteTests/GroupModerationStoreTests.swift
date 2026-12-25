@@ -105,9 +105,12 @@ final class GroupModerationStoreTests: XCTestCase {
         let chatIdHex = try XCTUnwrap(bed.chat.groupChatIdHex)
         let chatId = bed.chat.uniqueIdentifier
         let row = try rowKey(bed)
+        XCTAssertNil(api.groupModerationLine(in: bed.chat), "a group that we are in has a line")
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
                    data: change([ModerationClasses.entry.ban(key: key(Self.selfKey), at: UInt64(Date().timeIntervalSince1970))]))
         XCTAssertEqual(bed.realmManager.groupOutLine(for: bed.chat), kOCTGroupModerationLineBanned)
+        // The screens read it (rule 40): the line in place of the field.
+        XCTAssertEqual(api.groupModerationLine(in: bed.chat), kOCTGroupModerationLineBanned)
         XCTAssertTrue(api.isGroupLeft(for: bed.chat), "the group that banned us was not left")
         XCTAssertEqual(bed.chat.groupNumber, -1)
         XCTAssertNotNil(bed.realmManager.ngcValue(forKey: row), "the group left lost its entries")
@@ -129,6 +132,7 @@ final class GroupModerationStoreTests: XCTestCase {
         // Delete of the group lifts it: its line and its entries go with it, and a join by its ID goes to toxcore.
         api.removeAllMessages(in: bed.chat, removeChat: true, leaveGroup: false)
         XCTAssertTrue(bed.chat.isInvalidated)
+        XCTAssertNil(api.groupModerationLine(in: bed.chat), "the chat deleted has a line")
         XCTAssertNil(bed.realmManager.ngcValue(forKey: "kqgroupout:" + (chatId ?? "")), "the line stayed")
         XCTAssertNil(bed.realmManager.ngcValue(forKey: row), "the entries stayed")
         XCTAssertFalse(groups.groupModerations.refusesJoin(chatId: chatIdHex))
@@ -147,10 +151,13 @@ final class GroupModerationStoreTests: XCTestCase {
         groups.tox(tox, groupModerationWithGroupNumber: bed.group, sourcePeerId: 1, targetPeerId: 2, event: .kick)
         groups.tox(tox, groupModerationWithGroupNumber: bed.group, sourcePeerId: UInt32.max, targetPeerId: 0, event: .kick)
         XCTAssertNil(bed.realmManager.groupOutLine(for: bed.chat))
+        XCTAssertNil(api.groupModerationLine(in: bed.chat))
         XCTAssertFalse(api.isGroupLeft(for: bed.chat))
 
         groups.tox(tox, groupModerationWithGroupNumber: bed.group, sourcePeerId: 1, targetPeerId: 0, event: .kick)
         XCTAssertEqual(bed.realmManager.groupOutLine(for: bed.chat), kOCTGroupModerationLineRemoved)
+        // The screens read it (rule 39): the line in place of the field.
+        XCTAssertEqual(api.groupModerationLine(in: bed.chat), kOCTGroupModerationLineRemoved)
         XCTAssertTrue(api.isGroupLeft(for: bed.chat), "the group that removed us was not left")
         XCTAssertFalse(groups.groupModerations.refusesJoin(chatId: chatIdHex), "a removal refuses a join")
 
@@ -162,6 +169,7 @@ final class GroupModerationStoreTests: XCTestCase {
         XCTAssertEqual(chat.uniqueIdentifier, chatId)
         XCTAssertFalse(api.isGroupLeft(for: chat))
         XCTAssertNil(bed.realmManager.groupOutLine(for: chat), "in the group again, the line of the removal stayed")
+        XCTAssertNil(api.groupModerationLine(in: chat), "in the group again, the screens read a line")
     }
 
     // MARK: - An action made here (rules 1, 3, 8 and 23)

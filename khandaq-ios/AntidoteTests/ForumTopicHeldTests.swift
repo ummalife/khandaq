@@ -267,9 +267,10 @@ final class ForumTopicHeldTests: ForumTopicTestCase {
 /**
  KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9, 11 and 21): the events of the rows of a group through the groups
  submanager of objcTox (GroupTestBed), with toxcore listing Amina, a moderator, and Omar, a member: a manager's event is
- taken as toxcore hands it over and a member's is not; ours as toxcore takes it, with our key and our role then; one of
- the history once the author's live copy or the author's signed copy names its row; an edit of an event changes
- nothing; and the topics of a group are forgotten as it is left, either way, or deleted, a history cleared keeping them.
+ taken as toxcore hands it over and a member's is not; ours as toxcore takes it, with our key and our role then, one
+ cut in parts by the row of its first part; one of the history once the author's live copy or the author's signed copy
+ names its row; an edit of an event changes nothing; and the topics of a group are forgotten as it is left, either
+ way, or deleted, a history cleared keeping them.
  */
 final class ForumTopicHeldSessionTests: ForumTopicTestCase {
     private static let aminaPeer: UInt32 = 9
@@ -345,6 +346,77 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
         XCTAssertEqual(TopicEvents.hex(topic.opener), try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased())
         XCTAssertEqual(topic.openedAt, at)
         XCTAssertEqual(topic.titleText, "News")
+    }
+
+    /// Ours that the app hands over as a text, in its messages (sendText, docs/LONG-TEXTS.md 7.1), is taken as toxcore
+    /// takes it, with our key in the group and our role at that moment (12.15): one that went while we were a member is
+    /// never taken; one that went while we were the founder is taken then. One cut in parts is carried by the row of
+    /// its first part, which opens with it, and is taken as that row is written; the part after it is no event.
+    func testAnEventOfOursHandedOverAsATextIsTakenAsItGoesWithOurKeyAndOurRoleThen() throws {
+        let bed = try makeGroupBed()
+        let tox = try queueMembers(in: bed)
+        tox.memberThere = true
+        let groupId = try group(bed)
+        let ourKey = try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased()
+        let at = UInt64(Date().timeIntervalSince1970)
+        let lessons = TopicEvents.newLessons(at: at)
+        let news = TopicEvents.newNews(at: at)
+
+        // A member: toxcore took it, and it is no event taken.
+        tox.selfRole = .user
+        sendText([[lessons]], in: bed)
+        XCTAssertEqual(tox.wire, ["text \(lessons)"])
+        XCTAssertFalse(try row(lessons, in: bed).forumTopicTaken, "our event was taken by a member's role")
+        XCTAssertNil(TopicEvents.heldValue(bed.realmManager, groupId))
+
+        // The founder: taken as it went, by our key.
+        tox.selfRole = .founder
+        sendText([[news]], in: bed)
+        XCTAssertTrue(try row(news, in: bed).forumTopicTaken, "our event was not taken as it went")
+        let topic = try XCTUnwrap(TopicEvents.held(bed.realmManager, groupId)[ForumTopicBed.news])
+        XCTAssertEqual(TopicEvents.hex(topic.opener), ourKey)
+        XCTAssertEqual(topic.openedAt, at)
+        XCTAssertEqual(topic.titleText, "News")
+        XCTAssertNil(TopicEvents.held(bed.realmManager, groupId)[ForumTopicBed.lessons])
+
+        // Cut in two parts: the row of its first part carries it.
+        let first = lessons + "\n" + String(repeating: "a", count: 700)
+        let second = String(repeating: "b", count: 700)
+        sendText([[first, second]], in: bed)
+        XCTAssertEqual(tox.wire, ["text \(lessons)", "text \(news)", "text \(first)", "text \(second)"])
+        XCTAssertTrue(try row(first, in: bed).forumTopicTaken, "our event was not taken by its first part as it went")
+        XCTAssertFalse(try row(second, in: bed).forumTopicTaken, "the part after an event was taken")
+        let cut = try XCTUnwrap(TopicEvents.held(bed.realmManager, groupId)[ForumTopicBed.lessons])
+        XCTAssertEqual(TopicEvents.hex(cut.opener), ourKey)
+        XCTAssertEqual(cut.titleText, "Lessons")
+    }
+
+    /// Ours cut in parts that waited whole for the group is no event taken while it waits; it goes from the queue as its
+    /// parts (docs/LONG-TEXTS.md 7.1), the row it waited in becoming its first part, and its event, which opens that
+    /// part, is taken as the row is written with the id toxcore gave it, by our role then; the part after it is no event.
+    func testAnEventOfOursThatWaitedWholeIsTakenByItsFirstPartAsItGoes() throws {
+        let bed = try makeGroupBed()
+        let tox = try queueMembers(in: bed)
+        let groupId = try group(bed)
+        let news = TopicEvents.newNews(at: UInt64(Date().timeIntervalSince1970))
+        let first = news + "\n" + String(repeating: "a", count: 700)
+        let second = String(repeating: "b", count: 700)
+
+        sendText([[first, second]], in: bed)
+        let waited = try row(first + second, in: bed)
+        XCTAssertTrue(waited.groupPendingSend, "our text does not wait for the group")
+        XCTAssertFalse(waited.forumTopicTaken, "our event was taken as it began to wait")
+        XCTAssertNil(TopicEvents.heldValue(bed.realmManager, groupId))
+
+        let groups = bed.groups
+        groups.partsOfGroupText = { _ in [first, second] }
+        tox.memberThere = true
+        XCTAssertTrue(bed.impl.flushPendingGroupMessages(for: bed.chat))
+        XCTAssertEqual(tox.wire, ["text \(first)", "text \(second)"])
+        XCTAssertTrue(try row(first, in: bed).forumTopicTaken, "our event was not taken by its first part as it went")
+        XCTAssertFalse(try row(second, in: bed).forumTopicTaken, "the part after an event was taken")
+        let topic = try XCTUnwrap(TopicEvents.held(bed.realmManager, groupId)[ForumTopicBed.news])
+        XCTAssertEqual(TopicEvents.hex(topic.opener), try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased())
     }
 
     /// A manager's event another member relays names nobody, and is not taken; the author's live copy names the row,
@@ -517,6 +589,18 @@ final class ForumTopicHeldSessionTests: ForumTopicTestCase {
                                failureBlock: { failure = $0 })
         XCTAssertNil(failure, file: file, line: line)
         return try XCTUnwrap(kept, "our text was not kept", file: file, line: line)
+    }
+
+    /// A text of ours to the bed's group as the app hands one over (GroupWholeSend): `messages` its messages, each in its
+    /// parts, written now. objcTox answers before it returns; its rows are read from the profile.
+    private func sendText(_ messages: [[String]], in bed: GroupTestBed, file: StaticString = #filePath,
+                          line: UInt = #line) {
+        var taken = false
+        var refusedAt: UInt?
+        bed.groups.sendText(to: bed.chat, messages: messages, writtenMs: Int64(Date().timeIntervalSince1970 * 1000),
+                            successBlock: { _ in taken = true }, failureBlock: { part, _ in refusedAt = part })
+        XCTAssertNil(refusedAt, "our text was refused", file: file, line: line)
+        XCTAssertTrue(taken, "our text was not taken", file: file, line: line)
     }
 
     /// The profile holds Lessons, the vectors' record, for the bed's group and for another group.

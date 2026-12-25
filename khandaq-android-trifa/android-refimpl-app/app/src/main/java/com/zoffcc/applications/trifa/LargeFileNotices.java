@@ -2,11 +2,15 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
@@ -199,5 +203,99 @@ final class LargeFileNotices
     {
         return (groupId == null ? "" : groupId.toLowerCase(Locale.ROOT)) + "|"
                + (senderPubkey == null ? "" : senderPubkey.toUpperCase(Locale.ROOT)) + "|" + hashHex;
+    }
+
+    /**
+     * KHANDAQ (task 48, docs/NETWORK.md rule 20): the texts held back now, each released once: by the pass its timer
+     * asks of the tox thread 10 s after it came, or by the tox thread itself when its session ends before
+     * ({@link #releaseAll}), while toxcore still has the group and its members. Then its timer does nothing. A text whose
+     * pass was dropped before either (ToxThreadTasks: its session ended without that release, a Throwable out of the
+     * loop of the tox thread) is lost, with a line in the log.
+     */
+    static final class Holds
+    {
+        private final Set<Hold> held = ConcurrentHashMap.newKeySet();
+        private final Consumer<String> log;
+
+        /** @param log hears of a text lost, or of a release that threw at the end of a session */
+        Holds(final Consumer<String> log)
+        {
+            this.log = log;
+        }
+
+        /** One text held back, and its release, which runs on the tox thread. */
+        final class Hold
+        {
+            private final String what;
+            private final Runnable release;
+            private final AtomicBoolean done = new AtomicBoolean();
+
+            private Hold(final String what, final Runnable release)
+            {
+                this.what = what;
+                this.release = release;
+            }
+
+            /** The pass of its timer: the text released, unless it was before. */
+            void release()
+            {
+                if (done.compareAndSet(false, true))
+                {
+                    held.remove(this);
+                    release.run();
+                }
+            }
+
+            /** The pass of its timer dropped: the text lost, unless it was released before. */
+            void lost()
+            {
+                if (done.compareAndSet(false, true))
+                {
+                    held.remove(this);
+                    log.accept(what + ": held text lost, its tox session ended before its release");
+                }
+            }
+        }
+
+        /** A text held back from now on, {@code what} naming it in the log; {@code release} gives it back. */
+        Hold hold(final String what, final Runnable release)
+        {
+            final Hold hold = new Hold(what, release);
+            held.add(hold);
+            return hold;
+        }
+
+        /** How many texts are held now: each one leaves when it is released or lost. */
+        int held()
+        {
+            return held.size();
+        }
+
+        /**
+         * On the tox thread, before its session ends: each text still held is released now, once. One release that
+         * throws is told to the log and the others still run. Returns how many were released.
+         */
+        int releaseAll()
+        {
+            int released = 0;
+            for (final Hold hold : new ArrayList<>(held))
+            {
+                if (!hold.done.compareAndSet(false, true))
+                {
+                    continue;
+                }
+                held.remove(hold);
+                released++;
+                try
+                {
+                    hold.release.run();
+                }
+                catch (Throwable t)
+                {
+                    log.accept(hold.what + ": release at the end of the session threw " + t);
+                }
+            }
+            return released;
+        }
     }
 }

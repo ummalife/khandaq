@@ -378,6 +378,40 @@ uint32_t tox_khandaq_group_get_peerlist_bounded(const Tox *tox, uint32_t group_n
 uint32_t tox_khandaq_group_get_grouplist_bounded(const Tox *tox, uint32_t *grouplist, uint32_t capacity);
 ```
 
+## When the Android library lets toxcore go
+
+Added 24.12.2026 (task 48). `tox_kill` freed the tox instance, its ToxAV and the coders of the audio and video of
+groups while a call of another thread could still be in one of them, or had read the pointer to it before the kill and
+used it after: a use after free. And 37 calls of the library used the instance without checking that there was one.
+`jni-c-toxcore/tox_use.h` holds them now. `jni-c-toxcore/test/tox_use_test.c` builds the whole library on a stand-in
+toxcore whose instances are only marked freed, runs `tox_kill` against calls of other threads, and each of the 144
+functions that take an instance once it has gone, each case in a process of its own (`design/check.sh`);
+`ToxUseSourceTest` holds that they take it through `tox_use.h` alone.
+
+64. **A call takes the instance once**: it reads the pointer, and with nothing there it returns at once, counting
+    nothing; else it counts itself among the calls under way and reads the pointer again, and uses it only when it is
+    still the same, checked before it uses it. With no instance it returns what it returns when toxcore fails it (each
+    value in `test/tox_use_wrappers.txt`), and toxcore is not called. `tox_kill`, once the threads of ToxAV and of the
+    audio of groups have ended, takes the four pointers away, so that no call takes them from then on, and waits 2 s at
+    most for the calls that took them to end, which calls that keep coming do not hold up, as they count nothing; only
+    then does it free the coders, the ToxAV, the instance and the lock of the audio of groups. Every atomic of it is
+    sequentially consistent: the count and the second read, as the exchange and the wait, are each a write followed by
+    a read of another variable, which a weaker order lets pass each other. The flag that `tox_kill` clears first and
+    the calls of ToxAV check (`global_toxav_valid`) is read and written by such atomics too: a plain bool, it was a
+    data race. When a call is still under way after 2 s nothing is freed, and the log says how many were
+    (`tox_kill:ERROR:`): toxcore's memory is lost rather than used once freed. One count serves every session, so while
+    such a call goes on each later stop keeps its instance too. The key of the save is forgotten either way. A start
+    gives the calls its instance only once toxcore made it, its ToxAV once that was made, and the coders together.
+    A pass of the tox thread (`ToxThreadTasks`, rule 20) never runs in the session after its own: asked for once its
+    session has ended, until the next one starts, it is dropped with a line in the log, and so is one that the tox
+    thread left queued when a Throwable ended its loop, at the next start. A drop leaves nothing behind. A bootstrap
+    pass is made again by the start of the next session (`bootstrap_me(true)`), the look at our own nodes by the screen
+    that asked for it, the forget of the stalls by the first drop of the next session (`TcpRelayStalls`). The end of
+    the check of a whole group file, dropped, still ends that check, by its number and never one begun after it, so
+    that the file can be checked again. The texts held back as the notice of a large file (docs/LARGE-FILES.md section
+    3) are given back by the tox thread itself right before its close, once each, while toxcore still has their group
+    and their sender; their 10 s then do nothing.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind
@@ -437,9 +471,9 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     one asked for on the main thread gets there through `bootstrap_executor`, so the main thread
     never waits for toxcore's lock. The queue keeps a pass in order with what the tox thread does
     itself, and a pass asked for on another thread out of the callbacks of its `tox_iterate`. On the
-    tox thread a pass runs at once; before a session starts and once it has ended, on the caller's
-    thread (on `bootstrap_executor` for the main thread). Every address of a pass is an IP literal
-    (rule 8), so nothing of it waits for DNS there.
+    tox thread a pass runs at once; before the first session starts, on the caller's thread (on
+    `bootstrap_executor` for the main thread); once a session has ended it is dropped (rule 64).
+    Every address of a pass is an IP literal (rule 8), so nothing of it waits for DNS there.
     A save of the profile asks toxcore for the size of its state and then for the state, each under
     the lock but not under one: `tox_get_savedata` clears and writes as much as the state has by
     then, so a state that grew in between is written past the buffer of the size asked for. On

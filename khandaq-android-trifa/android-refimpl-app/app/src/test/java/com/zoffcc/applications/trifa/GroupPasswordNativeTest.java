@@ -70,19 +70,19 @@ public class GroupPasswordNativeTest
                 "khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c").toPath()), StandardCharsets.UTF_8);
         final String size = body(jni, "JNIEXPORT jlong JNICALL\n"
                                       + "Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password_1size(");
-        assertTrue(size.contains("tox_group_get_password_size(tox_global, (uint32_t)group_number, &error);"));
+        assertTrue(size.contains("tox_group_get_password_size(tox, (uint32_t)group_number, &error);"));
         assertTrue(size.contains("return (jlong)(-(error));"));
         final String password = body(jni, "JNIEXPORT jbyteArray JNICALL\n"
                                           + "Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password(");
         assertTrue(password.contains("(size > TOX_GROUP_MAX_PASSWORD_SIZE)"));
-        assertTrue(password.contains("tox_group_get_password(tox_global, (uint32_t)group_number, password, &error)"));
+        assertTrue(password.contains("tox_group_get_password(tox, (uint32_t)group_number, password, &error)"));
         // The copy in native memory is wiped on every way out after it was made.
         final int wipe = password.indexOf("sodium_memzero(password, sizeof(password));");
         assertTrue(wipe > password.indexOf("SetByteArrayRegion"));
         assertEquals(password.lastIndexOf("return"), password.indexOf("return out;"));
         assertTrue(wipe < password.indexOf("return out;"));
         // The callback tells Java the length alone.
-        assertTrue(jni.contains("    tox_callback_group_password(tox_global, group_password_cb);\n"));
+        assertTrue(jni.contains("    tox_callback_group_password(tox, group_password_cb);\n"));
         assertTrue(jni.contains("\"android_tox_callback_group_password_cb_method\", \"(JJ)V\");"));
         final String callback = body(jni, "void group_password_cb(Tox *tox, uint32_t group_number, const uint8_t "
                                           + "*password, size_t length, void *user_data)\n{");

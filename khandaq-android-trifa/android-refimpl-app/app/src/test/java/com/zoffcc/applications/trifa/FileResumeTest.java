@@ -297,7 +297,8 @@ public class FileResumeTest
             assertFalse(codes.group(), FileResume.seekTaken(Integer.parseInt(codes.group(1))));
             errors++;
         }
-        assertEquals(7, errors);
+        // KHANDAQ (task 48, docs/NETWORK.md rule 64): and -99 once tox_kill has run, without calling toxcore.
+        assertEquals(8, errors);
         assertTrue(FileResume.seekTaken(1));
 
         // The accept asks the rule: a seek taken keeps the point the transfer goes on from.

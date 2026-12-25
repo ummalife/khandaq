@@ -40,18 +40,21 @@ import static org.junit.Assert.fail;
  * tox_iterate. A pass asked for on another thread (the reconnect backoff and a network change on the main thread, a
  * group's kickstart, nudge or join on threads of their own) ran there, beside the tox_iterate of the tox thread: it
  * waited for toxcore's lock, and could come in while a callback of that tox_iterate had let it go. Through
- * ToxThreadTasks it waits for the tox thread instead; without a tox session it runs as before.
+ * ToxThreadTasks it waits for the tox thread instead; before the first tox session it runs as before. KHANDAQ (task
+ * 48): once a session has ended a pass is dropped, and so is one its tox thread left queued when its loop died, at the
+ * next open; each pass runs once or is dropped once, never both.
  */
 public class ToxThreadTasksTest
 {
     private static final long WAIT_S = 10;
     private static final String JAVA = "com/zoffcc/applications/trifa/";
 
-    /** Each wake asked for, and each failure heard of, by the name of its task. */
+    /** Each wake asked for, each failure heard of and each drop of run(what, work), by the name of its task. */
     private static final class Probe
     {
         final AtomicInteger wakes = new AtomicInteger();
         final List<String> failures = Collections.synchronizedList(new ArrayList<>());
+        final List<String> dropped = Collections.synchronizedList(new ArrayList<>());
     }
 
     private static ToxThreadTasks tasks(final Probe probe)
@@ -63,7 +66,7 @@ public class ToxThreadTasksTest
                                         final Executor offUi)
     {
         return new ToxThreadTasks(onUiThread, offUi, probe.wakes::incrementAndGet,
-                                  (what, t) -> probe.failures.add(what + ":" + t.getMessage()));
+                                  (what, t) -> probe.failures.add(what + ":" + t.getMessage()), probe.dropped::add);
     }
 
     /** A tox thread as TrifaToxService runs one: it owns the queue, iterates and drains until stopped, then closes. */
@@ -132,10 +135,12 @@ public class ToxThreadTasksTest
         final Probe probe = new Probe();
         final ToxThreadTasks tasks = tasks(probe);
         final AtomicReference<Thread> ranOn = new AtomicReference<>();
-        tasks.run("pass", () -> ranOn.set(Thread.currentThread()));
+        final AtomicInteger dropped = new AtomicInteger();
+        tasks.run("pass", () -> ranOn.set(Thread.currentThread()), dropped::incrementAndGet);
         assertSame("run at once, before run() returned", Thread.currentThread(), ranOn.get());
         assertEquals(0, tasks.drain());
         assertEquals(0, probe.wakes.get());
+        assertEquals("nothing dropped before the first session", 0, dropped.get());
 
         try
         {
@@ -149,6 +154,7 @@ public class ToxThreadTasksTest
             assertEquals("boom", expected.getMessage());
         }
         assertTrue(probe.failures.isEmpty());
+        assertTrue(probe.dropped.isEmpty());
     }
 
     @Test
@@ -349,7 +355,7 @@ public class ToxThreadTasksTest
     }
 
     @Test
-    public void close_runs_what_is_queued_on_the_tox_thread_and_later_work_on_its_caller() throws Exception
+    public void close_runs_what_is_queued_on_the_tox_thread_and_drops_later_work() throws Exception
     {
         final Probe probe = new Probe();
         final ToxThreadTasks tasks = tasks(probe);
@@ -374,9 +380,10 @@ public class ToxThreadTasksTest
         assertTrue(opened.await(WAIT_S, TimeUnit.SECONDS));
 
         final List<Thread> ranOn = Collections.synchronizedList(new ArrayList<>());
+        final List<Thread> droppedOn = Collections.synchronizedList(new ArrayList<>());
         for (int i = 0; i < 3; i++)
         {
-            tasks.run("pass", () -> ranOn.add(Thread.currentThread()));
+            tasks.run("pass", () -> ranOn.add(Thread.currentThread()), () -> droppedOn.add(Thread.currentThread()));
         }
         assertTrue("nothing runs before the tox thread gets to it", ranOn.isEmpty());
         closing.countDown();
@@ -384,14 +391,40 @@ public class ToxThreadTasksTest
         assertFalse(tox.isAlive());
         assertEquals(3, ranAtClose.get());
         assertEquals(Arrays.asList(tox, tox, tox), new ArrayList<>(ranOn));
+        assertTrue("a pass queued before the close ran: never dropped", droppedOn.isEmpty());
 
-        tasks.run("pass", () -> ranOn.add(Thread.currentThread()));
-        assertEquals("after the session, at once on the caller", Thread.currentThread(), ranOn.get(3));
-        assertEquals(3, probe.wakes.get());
+        // The session has ended: a pass does not run, now or in the next session; its drop runs once, on its caller.
+        tasks.run("pass", () -> ranOn.add(Thread.currentThread()), () -> droppedOn.add(Thread.currentThread()));
+        assertEquals(3, ranOn.size());
+        assertEquals(Collections.singletonList(Thread.currentThread()), new ArrayList<>(droppedOn));
+        tasks.run("bootstrap_me:bg", () -> ranOn.add(Thread.currentThread()));
+        assertEquals(3, ranOn.size());
+        assertEquals("run(what, work) names its drop", Collections.singletonList("bootstrap_me:bg"), probe.dropped);
+        // A drop that throws is named, as a pass that throws on the tox thread is; it does not throw to its caller.
+        tasks.run("drop", () -> ranOn.add(Thread.currentThread()), () -> {
+            throw new IllegalStateException("boom");
+        });
+        assertEquals(Collections.singletonList("drop:boom"), probe.failures);
+        assertEquals(0, tasks.drain());
+        // The next session: nothing of the session before runs in it, and its own passes run on its tox thread.
+        final ToxLoop next = new ToxLoop(tasks).begin();
+        final List<Thread> ranInNext = Collections.synchronizedList(new ArrayList<>());
+        tasks.run("pass", () -> ranInNext.add(Thread.currentThread()), () -> droppedOn.add(Thread.currentThread()));
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_S);
+        while (ranInNext.isEmpty() && System.nanoTime() < deadline)
+        {
+            Thread.sleep(1L);
+        }
+        next.end();
+        assertEquals(Collections.singletonList(next), new ArrayList<>(ranInNext));
+        assertEquals(3, ranOn.size());
+        assertEquals(1, droppedOn.size());
+        assertEquals(4, probe.wakes.get());
+        assertEquals(1, probe.failures.size());
     }
 
     @Test
-    public void nothing_is_lost_or_run_twice_when_the_loop_stops() throws Exception
+    public void each_pass_runs_once_or_is_dropped_once_when_the_loop_stops() throws Exception
     {
         final Probe probe = new Probe();
         final ToxThreadTasks tasks = tasks(probe);
@@ -399,8 +432,9 @@ public class ToxThreadTasksTest
         final int threads = 8;
         final int perThread = 400;
         final AtomicIntegerArray runs = new AtomicIntegerArray(threads * perThread);
+        final AtomicIntegerArray drops = new AtomicIntegerArray(threads * perThread);
         final AtomicInteger onTox = new AtomicInteger();
-        final AtomicInteger onCaller = new AtomicInteger();
+        final AtomicInteger droppedOnCaller = new AtomicInteger();
         final CountDownLatch halfAsked = new CountDownLatch(threads);
         final CountDownLatch stopped = new CountDownLatch(1);
         final List<Thread> askers = new ArrayList<>();
@@ -416,7 +450,7 @@ public class ToxThreadTasksTest
                     }
                     if (i == perThread * 3 / 4)
                     {
-                        // The last quarter only once the loop has closed: those run on this thread.
+                        // The last quarter only once the loop has closed: those are dropped, on this thread.
                         try
                         {
                             assertTrue(stopped.await(WAIT_S, TimeUnit.SECONDS));
@@ -435,9 +469,11 @@ public class ToxThreadTasksTest
                         {
                             onTox.incrementAndGet();
                         }
-                        else if (Thread.currentThread() == asking)
+                    }, () -> {
+                        drops.incrementAndGet(id);
+                        if (Thread.currentThread() == asking)
                         {
-                            onCaller.incrementAndGet();
+                            droppedOnCaller.incrementAndGet();
                         }
                     });
                 }
@@ -455,13 +491,18 @@ public class ToxThreadTasksTest
             assertFalse(asker.isAlive());
         }
 
+        int ran = 0;
+        int dropped = 0;
         for (int id = 0; id < runs.length(); id++)
         {
-            assertEquals("pass " + id + " ran once", 1, runs.get(id));
+            assertEquals("pass " + id + " ran or was dropped, once, never both", 1, runs.get(id) + drops.get(id));
+            ran += runs.get(id);
+            dropped += drops.get(id);
         }
-        assertEquals("each on the tox thread or on its caller", runs.length(), onTox.get() + onCaller.get());
-        assertTrue(onTox.get() >= threads * perThread / 2);
-        assertTrue(onCaller.get() >= threads * perThread / 4);
+        assertEquals("each ran on the tox thread", ran, onTox.get());
+        assertEquals("each dropped on its caller", dropped, droppedOnCaller.get());
+        assertTrue(ran >= threads * perThread / 2);
+        assertTrue(dropped >= threads * perThread / 4);
         assertTrue(probe.failures.isEmpty());
     }
 
@@ -551,6 +592,82 @@ public class ToxThreadTasksTest
         assertEquals(0, probe.wakes.get());
     }
 
+    @Test
+    public void a_pass_its_tox_thread_left_queued_when_its_loop_died_is_dropped_at_the_next_open() throws Exception
+    {
+        final Probe probe = new Probe();
+        final ToxThreadTasks tasks = tasks(probe);
+        final CountDownLatch opened = new CountDownLatch(1);
+        final CountDownLatch asked = new CountDownLatch(1);
+        // A Throwable out of its loop ends the thread before its next drain and its close.
+        final Thread dying = new Thread(() -> {
+            tasks.open();
+            opened.countDown();
+            try
+            {
+                assertTrue(asked.await(WAIT_S, TimeUnit.SECONDS));
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+            }
+        }, "tox_iterate()");
+        dying.start();
+        assertTrue(opened.await(WAIT_S, TimeUnit.SECONDS));
+        final List<Thread> ranOn = Collections.synchronizedList(new ArrayList<>());
+        final List<Thread> droppedOn = Collections.synchronizedList(new ArrayList<>());
+        tasks.run("pass", () -> ranOn.add(Thread.currentThread()), () -> droppedOn.add(Thread.currentThread()));
+        asked.countDown();
+        dying.join(TimeUnit.SECONDS.toMillis(WAIT_S));
+        assertFalse(dying.isAlive());
+        assertTrue("left in the queue", ranOn.isEmpty() && droppedOn.isEmpty());
+
+        // The next session: the pass of the one before is dropped on its tox thread, at its open, and never runs.
+        final ToxLoop next = new ToxLoop(tasks).begin();
+        tasks.run("pass", () -> ranOn.add(Thread.currentThread()), () -> droppedOn.add(Thread.currentThread()));
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_S);
+        while (ranOn.isEmpty() && System.nanoTime() < deadline)
+        {
+            Thread.sleep(1L);
+        }
+        next.end();
+        assertEquals(Collections.singletonList(next), new ArrayList<>(droppedOn));
+        assertEquals("only the pass of this session ran, on its tox thread", Collections.singletonList(next),
+                     new ArrayList<>(ranOn));
+        assertTrue(probe.failures.isEmpty());
+    }
+
+    @Test
+    public void once_a_session_has_ended_work_from_the_ui_thread_is_dropped_on_off_ui() throws Exception
+    {
+        final Probe probe = new Probe();
+        final ExecutorService offUi = Executors.newSingleThreadExecutor();
+        final AtomicReference<Thread> ui = new AtomicReference<>();
+        final ToxThreadTasks tasks = tasks(probe, () -> Thread.currentThread() == ui.get(), offUi);
+        new ToxLoop(tasks).begin().end();
+        final AtomicInteger ran = new AtomicInteger();
+        final List<Thread> droppedOn = Collections.synchronizedList(new ArrayList<>());
+        final Thread uiThread = new Thread(() -> {
+            tasks.run("pass", ran::incrementAndGet, () -> droppedOn.add(Thread.currentThread()));
+            tasks.run("bootstrap_me:bg", ran::incrementAndGet);
+            tasks.run("drop", ran::incrementAndGet, () -> {
+                throw new IllegalStateException("boom");
+            });
+        }, "main");
+        ui.set(uiThread);
+        uiThread.start();
+        uiThread.join(TimeUnit.SECONDS.toMillis(WAIT_S));
+        assertFalse(uiThread.isAlive());
+        offUi.shutdown();
+        assertTrue(offUi.awaitTermination(WAIT_S, TimeUnit.SECONDS));
+        assertEquals(0, ran.get());
+        assertEquals("once, never on the UI thread (ANR)", 1, droppedOn.size());
+        assertTrue(droppedOn.get(0) != uiThread && droppedOn.get(0) != Thread.currentThread());
+        assertEquals(Collections.singletonList("bootstrap_me:bg"), probe.dropped);
+        assertEquals(Collections.singletonList("drop:boom"), probe.failures);
+        assertEquals(0, probe.wakes.get());
+    }
+
     // ---------------------------------------------------------------------------------------------
     // the service
     // ---------------------------------------------------------------------------------------------
@@ -567,6 +684,9 @@ public class ToxThreadTasksTest
         assertTrue(service.contains("staticfinalToxThreadTaskstox_thread_tasks=newToxThreadTasks("
                                     + "()->Looper.myLooper()==Looper.getMainLooper(),bootstrap_executor,"
                                     + "TrifaToxService::wakeup_tox_thread,"));
+        // KHANDAQ (task 48): a pass dropped once the session has ended goes to the log by its name.
+        assertTrue(service.contains("(what,t)->HelperGeneric.logI(TAG,what+\":EE:\"+t.getMessage()),"
+                                    + "what->HelperGeneric.logI(TAG,what+\":dropped,itstoxsessionhasended\"));"));
         // bootstrap_executor takes the main thread's passes only through the queue.
         assertEquals(2, count(service, "bootstrap_executor"));
         assertEquals(1, count(service, "Looper.getMainLooper()"));
@@ -592,12 +712,16 @@ public class ToxThreadTasksTest
                                           + "{t.printStackTrace();}tox_thread_tasks.drain();"
                                           + "ConnectionHealthMonitor.tick();", loop);
         final int flush = service.indexOf("HelperGroup.flush_pending_group_leaves();", drain);
-        final int close = service.indexOf("tox_thread_tasks.close();try{MainActivity.tox_kill();}", flush);
+        // KHANDAQ (task 48): the texts still held back go back to the receive path right before the close, after the
+        // last tox_iterate.
+        final int close = service.indexOf("HelperGroup.release_held_large_file_notices();tox_thread_tasks.close();"
+                                          + "try{MainActivity.tox_kill();}", flush);
         assertTrue(open > 0 && open < startupPass && startupPass < loop && loop < drain && drain < flush
                    && flush < close);
         assertEquals(1, count(service, "tox_thread_tasks.open();"));
         assertEquals(1, count(service, "tox_thread_tasks.drain();"));
         assertEquals(1, count(service, "tox_thread_tasks.close();"));
+        assertEquals(1, count(service, "HelperGroup.release_held_large_file_notices();"));
     }
 
     @Test

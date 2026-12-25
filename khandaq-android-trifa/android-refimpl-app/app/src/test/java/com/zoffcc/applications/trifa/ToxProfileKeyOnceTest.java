@@ -78,14 +78,14 @@ public class ToxProfileKeyOnceTest
         // After toxcore is gone, so after its last save, with toxutil or without.
         final String kill = between(c, "void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(",
                                     "\n}\n");
-        final int killed = kill.indexOf("tox_kill(tox_global_copy);");
-        final int utilsKilled = kill.indexOf("tox_utils_kill(tox_global_copy);");
+        final int killed = kill.indexOf("tox_kill(tox);");
+        final int utilsKilled = kill.indexOf("tox_utils_kill(tox);");
         final int forgotten = kill.indexOf("savedata_key_forget();");
         assertTrue(kill, killed > 0 && utilsKilled > 0 && forgotten > killed && forgotten > utilsKilled);
         // A start that fails after its save opened: no tox, so no key of its save either.
         final String init = between(c, "void Java_com_zoffcc_applications_trifa_MainActivity_init__real(", "\n}\n");
-        assertEquals(init, 1, count(init, "if(tox_global == NULL)"));
-        final String failed = between(init, "if(tox_global == NULL)", "return;");
+        assertEquals(init, 1, count(init, "if(tox == NULL)"));
+        final String failed = between(init, "if(tox == NULL)", "return;");
         assertTrue(failed, failed.contains("savedata_key_forget();"));
         // And at exit(), once a process: Delete profile and a new password end it before tox_kill.
         final Map<String, String> functions = functions(code(read(KEY)));

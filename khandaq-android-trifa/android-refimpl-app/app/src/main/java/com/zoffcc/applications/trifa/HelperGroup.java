@@ -7161,18 +7161,36 @@ public class HelperGroup
                 + group_identifier_short(group_identifier, false) + " gn=" + group_num);
     }
 
+    /** KHANDAQ (task 48, docs/NETWORK.md rule 20): the texts held back now (hold_large_file_notice). */
+    static final LargeFileNotices.Holds held_large_file_notices = new LargeFileNotices.Holds(
+            line -> HelperGeneric.logI(TAG, "group_message_cb: " + line));
+
+    /**
+     * KHANDAQ (task 48, docs/NETWORK.md rule 20): on the tox thread, before its session ends (TrifaToxService, right
+     * before tox_thread_tasks.close): each text still held back is released now, while toxcore still has its group.
+     */
+    static void release_held_large_file_notices()
+    {
+        final int released = held_large_file_notices.releaseAll();
+        if (released > 0)
+        {
+            HelperGeneric.logI(TAG, "group_message_cb: " + released + " held notices released, the session ends");
+        }
+    }
+
     /**
      * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a text that reads like the notice of a file over 200 MiB, whose
      * BEGIN has not come, waits 10 s from when it came, and its notification with it. Then it is hidden when the BEGIN
      * came meanwhile, and otherwise given to the receive path again, which takes it as any text (takeReleased), under
-     * the peer number its sender has then (LargeFileNotices.peerAtRelease).
+     * the peer number its sender has then (LargeFileNotices.peerAtRelease). KHANDAQ (task 48): once, also when its
+     * session ends before the 10 s (release_held_large_file_notices).
      */
     private static void hold_large_file_notice(final long group_number, final long peer_id, final int message_type,
                                                final String message_orig, final long length, final long message_id,
                                                final String group_id, final String sender_pubkey,
                                                final long came_at_ms)
     {
-        final Runnable release = () -> TrifaToxService.tox_thread_tasks.run("ngc_notice_release", () -> {
+        final LargeFileNotices.Holds.Hold hold = held_large_file_notices.hold("gn=" + group_number, () -> {
             if (LargeFileNotices.SHARED.release(group_id, sender_pubkey, message_orig, came_at_ms)
                 == LargeFileNotices.Fate.HIDE)
             {
@@ -7192,6 +7210,8 @@ public class HelperGroup
             android_tox_callback_group_message_cb_method_wrapper(group_number, sender_now, message_type,
                                                                  message_orig, length, message_id, false);
         });
+        final Runnable release = () -> TrifaToxService.tox_thread_tasks.run("ngc_notice_release", hold::release,
+                                                                            hold::lost);
         if ((main_handler_s == null) || !main_handler_s.postDelayed(release, LargeFileRules.NOTICE_HOLD_MS))
         {
             release.run();

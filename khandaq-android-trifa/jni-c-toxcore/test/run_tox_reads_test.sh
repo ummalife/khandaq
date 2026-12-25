@@ -48,8 +48,8 @@ cp "$TOXCORE/toxcore/tox.h" "$TOXCORE/toxcore/tox.c" "$OUT/include/"
 cp "$TOXCORE/toxencryptsave/toxencryptsave.h" "$OUT/include/"
 python3 -I "$ROOT/khandaq-android-trifa/patches/apply_khandaq_bounded_reads.py" "$OUT/include" >/dev/null
 python3 -I "$HERE/extract_jni.py" "$HERE/../jni-c-toxcore.c" "$OUT/jni_extracted.c" --include tox_reads.h \
-  --define CLEAR --define HAVE_TOX_NGC --define MAX_FULL_PATH_LENGTH \
-  --global tox_global --global app_data_dir --global savedata_filename --global savedata_tmp_filename \
+  --include tox_use.h --define CLEAR --define HAVE_TOX_NGC --define MAX_FULL_PATH_LENGTH \
+  --global app_data_dir --global savedata_filename --global savedata_tmp_filename \
   tox_list_to_java update_savedata_file export_savedata_file_unsecure \
   Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1name \
   Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1status_1message \

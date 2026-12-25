@@ -85,6 +85,9 @@
 // KHANDAQ (task 48, docs/NETWORK.md rules 62 and 63): what toxcore sizes in one call and writes in another, read so
 // that a text, a list or the save that grows between the two is never written past its buffer.
 #include "tox_reads.h"
+// KHANDAQ (task 48, docs/NETWORK.md rule 64): the instance each call takes once, and tox_kill frees only once no call
+// that took it is under way.
+#include "tox_use.h"
 
 
 // ----------- version -----------
@@ -191,10 +194,9 @@ static pthread_mutex_t av_threads_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t av_threads_cond = PTHREAD_COND_INITIALIZER;
 
 TOX_CONNECTION my_connection_status = TOX_CONNECTION_NONE;
-Tox *tox_global = NULL;
-ToxAV *tox_av_global = NULL;
-void *tox_av_ngc_vcoders_global = NULL;
-void *tox_av_ngc_acoders_global = NULL;
+// KHANDAQ (task 48, docs/NETWORK.md rule 64): the tox instance, its ToxAV and the coders are tox_use.h's. tox_kill
+// clears this flag first while the calls of ToxAV of other threads check it: it is read and written by sequentially
+// consistent atomics alone.
 bool global_toxav_valid = false;
 CallControl mytox_CC;
 pthread_t tid[3]; // 0 -> toxav_iterate thread, 1 -> video iterate thread, 2 -> audio iterate thread
@@ -1190,76 +1192,81 @@ void print_tox_id(Tox *tox)
 
 void init_tox_callbacks()
 {
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return;
+    }
 #ifdef TOX_HAVE_TOXUTIL
     // -------- _callbacks_ --------
-    tox_callback_friend_name(tox_global, friend_name_cb);
-    tox_callback_friend_status_message(tox_global, friend_status_message_cb);
-    tox_callback_friend_status(tox_global, friend_status_cb);
-    tox_callback_friend_typing(tox_global, friend_typing_cb);
-    tox_callback_friend_read_receipt(tox_global, friend_read_receipt_cb);
-    tox_callback_friend_request(tox_global, friend_request_cb);
-    tox_callback_friend_message(tox_global, friend_message_cb);
-    tox_callback_conference_invite(tox_global, conference_invite_cb);
-    tox_callback_conference_connected(tox_global, conference_connected_cb);
-    tox_callback_conference_message(tox_global, conference_message_cb);
-    tox_callback_conference_title(tox_global, conference_title_cb);
-    tox_callback_conference_peer_name(tox_global, conference_peer_name_cb);
+    tox_callback_friend_name(tox, friend_name_cb);
+    tox_callback_friend_status_message(tox, friend_status_message_cb);
+    tox_callback_friend_status(tox, friend_status_cb);
+    tox_callback_friend_typing(tox, friend_typing_cb);
+    tox_callback_friend_read_receipt(tox, friend_read_receipt_cb);
+    tox_callback_friend_request(tox, friend_request_cb);
+    tox_callback_friend_message(tox, friend_message_cb);
+    tox_callback_conference_invite(tox, conference_invite_cb);
+    tox_callback_conference_connected(tox, conference_connected_cb);
+    tox_callback_conference_message(tox, conference_message_cb);
+    tox_callback_conference_title(tox, conference_title_cb);
+    tox_callback_conference_peer_name(tox, conference_peer_name_cb);
 #if TOX_VERSION_IS_API_COMPATIBLE(0, 2, 0)
-    tox_callback_conference_peer_list_changed(tox_global, conference_peer_list_changed_cb);
+    tox_callback_conference_peer_list_changed(tox, conference_peer_list_changed_cb);
 #else
-    tox_callback_conference_namelist_change(tox_global, conference_namelist_change_cb);
+    tox_callback_conference_namelist_change(tox, conference_namelist_change_cb);
 #endif
     // --------------------
-    tox_utils_callback_self_connection_status(tox_global, self_connection_status_cb);
-    tox_callback_self_connection_status(tox_global, tox_utils_self_connection_status_cb);
-    tox_utils_callback_friend_connection_status(tox_global, friend_connection_status_cb);
-    tox_callback_friend_connection_status(tox_global, tox_utils_friend_connection_status_cb);
+    tox_utils_callback_self_connection_status(tox, self_connection_status_cb);
+    tox_callback_self_connection_status(tox, tox_utils_self_connection_status_cb);
+    tox_utils_callback_friend_connection_status(tox, friend_connection_status_cb);
+    tox_callback_friend_connection_status(tox, tox_utils_friend_connection_status_cb);
     // ----------- custom packets -----------
     // tox_utils_callback_friend_lossless_packet(tox_global, friend_lossless_packet_cb);
     // tox_callback_friend_lossless_packet(tox_global, tox_utils_friend_lossless_packet_cb);
-    tox_utils_callback_friend_lossless_packet(tox_global, friend_lossless_packet_cb);
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, tox_utils_friend_lossless_packet_cb, 170);
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, friend_lossless_packet_cb, 176);
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, friend_lossless_packet_cb, 181);
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, friend_lossless_packet_cb, 182);
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, friend_lossless_packet_cb, 183);
+    tox_utils_callback_friend_lossless_packet(tox, friend_lossless_packet_cb);
+    tox_callback_friend_lossless_packet_per_pktid(tox, tox_utils_friend_lossless_packet_cb, 170);
+    tox_callback_friend_lossless_packet_per_pktid(tox, friend_lossless_packet_cb, 176);
+    tox_callback_friend_lossless_packet_per_pktid(tox, friend_lossless_packet_cb, 181);
+    tox_callback_friend_lossless_packet_per_pktid(tox, friend_lossless_packet_cb, 182);
+    tox_callback_friend_lossless_packet_per_pktid(tox, friend_lossless_packet_cb, 183);
     // ----------- custom packets -----------
-    tox_utils_callback_file_recv_control(tox_global, file_recv_control_cb);
-    tox_callback_file_recv_control(tox_global, tox_utils_file_recv_control_cb);
-    tox_utils_callback_file_chunk_request(tox_global, file_chunk_request_cb);
-    tox_callback_file_chunk_request(tox_global, tox_utils_file_chunk_request_cb);
-    tox_utils_callback_file_recv(tox_global, file_recv_cb);
-    tox_callback_file_recv(tox_global, tox_utils_file_recv_cb);
-    tox_utils_callback_file_recv_chunk(tox_global, file_recv_chunk_cb);
-    tox_callback_file_recv_chunk(tox_global, tox_utils_file_recv_chunk_cb);
-    tox_utils_callback_friend_message_v2(tox_global, friend_message_v2_cb);
-    tox_utils_callback_friend_sync_message_v2(tox_global, friend_sync_message_v2_cb);
-    tox_utils_callback_friend_read_receipt_message_v2(tox_global, friend_read_receipt_message_v2_cb);
+    tox_utils_callback_file_recv_control(tox, file_recv_control_cb);
+    tox_callback_file_recv_control(tox, tox_utils_file_recv_control_cb);
+    tox_utils_callback_file_chunk_request(tox, file_chunk_request_cb);
+    tox_callback_file_chunk_request(tox, tox_utils_file_chunk_request_cb);
+    tox_utils_callback_file_recv(tox, file_recv_cb);
+    tox_callback_file_recv(tox, tox_utils_file_recv_cb);
+    tox_utils_callback_file_recv_chunk(tox, file_recv_chunk_cb);
+    tox_callback_file_recv_chunk(tox, tox_utils_file_recv_chunk_cb);
+    tox_utils_callback_friend_message_v2(tox, friend_message_v2_cb);
+    tox_utils_callback_friend_sync_message_v2(tox, friend_sync_message_v2_cb);
+    tox_utils_callback_friend_read_receipt_message_v2(tox, friend_read_receipt_message_v2_cb);
     // -------- _callbacks_ --------
 #else
     // -------- _callbacks_ --------
-    tox_callback_self_connection_status(tox_global, self_connection_status_cb);
-    tox_callback_friend_name(tox_global, friend_name_cb);
-    tox_callback_friend_status_message(tox_global, friend_status_message_cb);
-    tox_callback_friend_status(tox_global, friend_status_cb);
-    tox_callback_friend_connection_status(tox_global, friend_connection_status_cb);
-    tox_callback_friend_typing(tox_global, friend_typing_cb);
-    tox_callback_friend_read_receipt(tox_global, friend_read_receipt_cb);
-    tox_callback_friend_request(tox_global, friend_request_cb);
-    tox_callback_friend_message(tox_global, friend_message_cb);
-    tox_callback_file_recv_control(tox_global, file_recv_control_cb);
-    tox_callback_file_chunk_request(tox_global, file_chunk_request_cb);
-    tox_callback_file_recv(tox_global, file_recv_cb);
-    tox_callback_file_recv_chunk(tox_global, file_recv_chunk_cb);
-    tox_callback_conference_invite(tox_global, conference_invite_cb);
-    tox_callback_conference_connected(tox_global, conference_connected_cb);
-    tox_callback_conference_message(tox_global, conference_message_cb);
-    tox_callback_conference_title(tox_global, conference_title_cb);
-    tox_callback_conference_peer_name(tox_global, conference_peer_name_cb);
+    tox_callback_self_connection_status(tox, self_connection_status_cb);
+    tox_callback_friend_name(tox, friend_name_cb);
+    tox_callback_friend_status_message(tox, friend_status_message_cb);
+    tox_callback_friend_status(tox, friend_status_cb);
+    tox_callback_friend_connection_status(tox, friend_connection_status_cb);
+    tox_callback_friend_typing(tox, friend_typing_cb);
+    tox_callback_friend_read_receipt(tox, friend_read_receipt_cb);
+    tox_callback_friend_request(tox, friend_request_cb);
+    tox_callback_friend_message(tox, friend_message_cb);
+    tox_callback_file_recv_control(tox, file_recv_control_cb);
+    tox_callback_file_chunk_request(tox, file_chunk_request_cb);
+    tox_callback_file_recv(tox, file_recv_cb);
+    tox_callback_file_recv_chunk(tox, file_recv_chunk_cb);
+    tox_callback_conference_invite(tox, conference_invite_cb);
+    tox_callback_conference_connected(tox, conference_connected_cb);
+    tox_callback_conference_message(tox, conference_message_cb);
+    tox_callback_conference_title(tox, conference_title_cb);
+    tox_callback_conference_peer_name(tox, conference_peer_name_cb);
 #if TOX_VERSION_IS_API_COMPATIBLE(0, 2, 0)
-    tox_callback_conference_peer_list_changed(tox_global, conference_peer_list_changed_cb);
+    tox_callback_conference_peer_list_changed(tox, conference_peer_list_changed_cb);
 #else
-    tox_callback_conference_namelist_change(tox_global, conference_namelist_change_cb);
+    tox_callback_conference_namelist_change(tox, conference_namelist_change_cb);
 #endif
     // tox_callback_friend_lossy_packet(tox_global, friend_lossy_packet_cb);
     // -------- _callbacks_ --------
@@ -1267,22 +1274,22 @@ void init_tox_callbacks()
 
     // -------- newGroups _callbacks_ --------
 #ifdef HAVE_TOX_NGC
-    tox_callback_group_message(tox_global, group_message_cb);
-    tox_callback_group_private_message(tox_global, group_private_message_cb);
-    tox_callback_group_invite(tox_global, group_invite_cb);
-    tox_callback_group_peer_join(tox_global, group_peer_join_cb);
-    tox_callback_group_peer_exit(tox_global, group_peer_exit_cb);
-    tox_callback_group_join_fail(tox_global, group_join_fail_cb);
-    tox_callback_group_self_join(tox_global, group_self_join_cb);
-    tox_callback_group_peer_name(tox_global, group_peer_name_cb);
-    tox_callback_group_moderation(tox_global, group_moderation_cb);
-    tox_callback_group_connection_status(tox_global, group_connection_status_cb);
-    tox_callback_group_topic(tox_global, group_topic_cb);
-    tox_callback_group_privacy_state(tox_global, group_privacy_state_cb);
+    tox_callback_group_message(tox, group_message_cb);
+    tox_callback_group_private_message(tox, group_private_message_cb);
+    tox_callback_group_invite(tox, group_invite_cb);
+    tox_callback_group_peer_join(tox, group_peer_join_cb);
+    tox_callback_group_peer_exit(tox, group_peer_exit_cb);
+    tox_callback_group_join_fail(tox, group_join_fail_cb);
+    tox_callback_group_self_join(tox, group_self_join_cb);
+    tox_callback_group_peer_name(tox, group_peer_name_cb);
+    tox_callback_group_moderation(tox, group_moderation_cb);
+    tox_callback_group_connection_status(tox, group_connection_status_cb);
+    tox_callback_group_topic(tox, group_topic_cb);
+    tox_callback_group_privacy_state(tox, group_privacy_state_cb);
     // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): Set or None at once when the founder changes the password.
-    tox_callback_group_password(tox_global, group_password_cb);
-    tox_callback_group_custom_packet(tox_global, group_custom_packet_cb);
-    tox_callback_group_custom_private_packet(tox_global, group_custom_private_packet_cb);
+    tox_callback_group_password(tox, group_password_cb);
+    tox_callback_group_custom_packet(tox, group_custom_packet_cb);
+    tox_callback_group_custom_private_packet(tox, group_custom_private_packet_cb);
 #endif
     // -------- newGroups _callbacks_ --------
 
@@ -2138,7 +2145,7 @@ void android_tox_callback_conference_peer_list_changed_cb(uint32_t conference_nu
 
 void conference_peer_list_changed_cb(Tox *tox, uint32_t conference_number, void *user_data)
 {
-    if (!tox_global)
+    if (!tox)
     {
         return;
     }
@@ -2146,7 +2153,7 @@ void conference_peer_list_changed_cb(Tox *tox, uint32_t conference_number, void 
     if (global_group_audio_acitve_num == (long)conference_number)
     {
         TOX_ERR_CONFERENCE_GET_TYPE error;
-        TOX_CONFERENCE_TYPE conf_type = tox_conference_get_type(tox_global, conference_number, &error);
+        TOX_CONFERENCE_TYPE conf_type = tox_conference_get_type(tox, conference_number, &error);
 
         if ((error == TOX_ERR_CONFERENCE_GET_TYPE_OK) && (conf_type == TOX_CONFERENCE_TYPE_AV))
         {
@@ -3322,13 +3329,13 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
 
     // ----------- create Tox instance -----------
     const char *proxy_host_str = (*env)->GetStringUTFChars(env, proxy_host, NULL);
-    tox_global = create_tox((int)udp_enabled, (int)orbot_enabled, (const char *)proxy_host_str, (uint16_t)proxy_port,
-                            (int)local_discovery_enabled, (const uint8_t *)passphrase, (size_t)passphrase_len,
-                            (int)enable_ipv6, (int)force_udp_mode);
+    Tox *const tox = create_tox((int)udp_enabled, (int)orbot_enabled, (const char *)proxy_host_str, (uint16_t)proxy_port,
+                                (int)local_discovery_enabled, (const uint8_t *)passphrase, (size_t)passphrase_len,
+                                (int)enable_ipv6, (int)force_udp_mode);
     (*env)->ReleaseStringUTFChars(env, proxy_host, proxy_host_str);
-    dbg(9, "tox_global=%p", tox_global);
+    dbg(9, "tox=%p", (void *)tox);
     // ----------- create Tox instance -----------
-    if(tox_global == NULL)
+    if(tox == NULL)
     {
         dbg(0, "create_tox failed: refusing to start with a new Tox profile");
         // KHANDAQ (task 48, PWR-03): no tox, so no key of its save either, should the save have opened before
@@ -3341,35 +3348,39 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
         }
         return;
     }
+    // KHANDAQ (task 48, docs/NETWORK.md rule 64): the calls take it from here on, and its ToxAV and the coders each
+    // once it is made, as they took the globals.
+    tox_use_publish_tox(tox);
     dbg(9, "MainActivity=%p", MainActivity);
     // ----------- create Tox AV instance --------
     TOXAV_ERR_NEW rc;
     dbg(2, "new Tox AV");
-    tox_av_global = toxav_new(tox_global, &rc);
+    ToxAV *const av = toxav_new(tox, &rc);
+    tox_use_publish_av(av);
 
     if(rc != TOXAV_ERR_NEW_OK)
     {
         dbg(0, "Error at toxav_new: %d", rc);
-        global_toxav_valid = false;
+        __atomic_store_n(&global_toxav_valid, false, __ATOMIC_SEQ_CST);
     }
     else
     {
-        global_toxav_valid = true;
+        __atomic_store_n(&global_toxav_valid, true, __ATOMIC_SEQ_CST);
     }
     memset(&mytox_CC, 0, sizeof(CallControl));
     // ----------- create Tox AV instance --------
-    toxav_audio_iterate_seperation(tox_av_global, true);
+    toxav_audio_iterate_seperation(av, true);
     // init AV callbacks -------------------------------
     dbg(9, "linking AV callbacks ... START");
     android_toxav_callback_call_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
                                             "android_toxav_callback_call_cb_method", "(JII)V");
-    toxav_callback_call(tox_av_global, toxav_call_cb_, &mytox_CC);
+    toxav_callback_call(av, toxav_call_cb_, &mytox_CC);
     android_toxav_callback_video_receive_frame_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_video_receive_frame_cb_method", "(JJJJJJ)V");
-    toxav_callback_video_receive_frame(tox_av_global, toxav_video_receive_frame_cb_, &mytox_CC);
+    toxav_callback_video_receive_frame(av, toxav_video_receive_frame_cb_, &mytox_CC);
     android_toxav_callback_video_receive_frame_pts_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_video_receive_frame_pts_cb_method", "(JJJJJJJ)V");
-    toxav_callback_video_receive_frame_pts(tox_av_global, toxav_video_receive_frame_pts_cb_, &mytox_CC);
+    toxav_callback_video_receive_frame_pts(av, toxav_video_receive_frame_pts_cb_, &mytox_CC);
 
     // --------------------
     // --------------------
@@ -3380,10 +3391,10 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
     // --------------------
     android_toxav_callback_call_state_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_call_state_cb_method", "(JI)V");
-    toxav_callback_call_state(tox_av_global, toxav_call_state_cb_, &mytox_CC);
+    toxav_callback_call_state(av, toxav_call_state_cb_, &mytox_CC);
     android_toxav_callback_bit_rate_status_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_bit_rate_status_cb_method", "(JJJ)V");
-    toxav_callback_bit_rate_status(tox_av_global, toxav_bit_rate_status_cb_, &mytox_CC);
+    toxav_callback_bit_rate_status(av, toxav_bit_rate_status_cb_, &mytox_CC);
 
     android_toxav_callback_audio_receive_frame_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_audio_receive_frame_cb_method", "(JJIJ)V");
@@ -3391,24 +3402,24 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
             "android_toxav_callback_audio_receive_frame_pts_cb_method", "(JJIJJ)V");
     android_toxav_callback_group_audio_receive_frame_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_group_audio_receive_frame_cb_method", "(JJJIJ)V");
-    toxav_callback_audio_receive_frame(tox_av_global, toxav_audio_receive_frame_cb_, &mytox_CC);
-    toxav_callback_audio_receive_frame_pts(tox_av_global, toxav_audio_receive_frame_pts_cb_, &mytox_CC);
+    toxav_callback_audio_receive_frame(av, toxav_audio_receive_frame_cb_, &mytox_CC);
+    toxav_callback_audio_receive_frame_pts(av, toxav_audio_receive_frame_pts_cb_, &mytox_CC);
 #ifdef TOX_HAVE_TOXAV_CALLBACKS_002
     android_toxav_callback_call_comm_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_toxav_callback_call_comm_cb_method", "(JJJ)V");
     dbg(9, "android_toxav_callback_call_comm_cb_method:%p", (void *)android_toxav_callback_call_comm_cb_method);
-    toxav_callback_call_comm(tox_av_global, toxav_call_comm_cb_, &mytox_CC);
+    toxav_callback_call_comm(av, toxav_call_comm_cb_, &mytox_CC);
 #endif
     dbg(9, "linking AV callbacks ... READY");
     // init AV callbacks -------------------------------
 
-    tox_av_ngc_vcoders_global = toxav_ngc_video_init(ngc_video_bitrate, max_quantizer);
-    tox_av_ngc_acoders_global = toxav_ngc_audio_init(ngc_audio_bitrate, ngc_audio_sampling_rate, ngc_audio_channel_count);
+    tox_use_publish_coders(toxav_ngc_video_init(ngc_video_bitrate, max_quantizer),
+                           toxav_ngc_audio_init(ngc_audio_bitrate, ngc_audio_sampling_rate, ngc_audio_channel_count));
 
     // start toxav thread ------------------------------
     toxav_iterate_thread_stop = 0;
 
-    if(pthread_create(&(tid[0]), NULL, thread_av, (void *)tox_av_global) != 0)
+    if(pthread_create(&(tid[0]), NULL, thread_av, (void *)av) != 0)
     {
         dbg(0, "AV iterate Thread create failed");
     }
@@ -3419,7 +3430,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
 
     toxav_video_thread_stop = 0;
 
-    if(pthread_create(&(tid[1]), NULL, thread_video_av, (void *)tox_av_global) != 0)
+    if(pthread_create(&(tid[1]), NULL, thread_video_av, (void *)av) != 0)
     {
         dbg(0, "AV video Thread create failed");
     }
@@ -3430,7 +3441,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
 
     toxav_audio_thread_stop = 0;
 
-    if(pthread_create(&(tid[2]), NULL, thread_audio_av, (void *)tox_av_global) != 0)
+    if(pthread_create(&(tid[2]), NULL, thread_audio_av, (void *)av) != 0)
     {
         dbg(0, "AV audio Thread create failed");
     }
@@ -3469,7 +3480,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_init(JNIEnv *env, jobject thiz, 
 void Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file__real(JNIEnv *env, jobject thiz,
         jstring passphrase_j)
 {
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return;
     }
@@ -3483,7 +3495,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file__rea
     }
     size_t passphrase_len = (size_t)strlen(passphrase);
     // dbg(9, "update_savedata_file");
-    update_savedata_file(tox_global, (const uint8_t *)passphrase, (size_t)passphrase_len);
+    update_savedata_file(tox, (const uint8_t *)passphrase, (size_t)passphrase_len);
 
     if(passphrase)
     {
@@ -3504,7 +3516,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file(JNIEnv *e
 void Java_com_zoffcc_applications_trifa_MainActivity_export_1savedata_1file_1unsecure(JNIEnv *env, jobject thiz,
         jstring passphrase_j, jstring export_full_path_of_file_j)
 {
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return;
     }
@@ -3521,7 +3534,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_export_1savedata_1file_1uns
     }
     size_t passphrase_len = (size_t)strlen(passphrase);
     dbg(9, "export_savedata_file_unsecure");
-    export_savedata_file_unsecure(tox_global, (const uint8_t *)passphrase, (size_t)passphrase_len, filename_with_path);
+    export_savedata_file_unsecure(tox, (const uint8_t *)passphrase, (size_t)passphrase_len, filename_with_path);
 
     if(passphrase)
     {
@@ -3587,7 +3600,8 @@ int Java_com_zoffcc_applications_trifa_MainActivity_add_1tcp_1relay_1single__rea
         return 1;
     }
 
-    if (tox_global == NULL)
+    TOX_TAKE(tox);
+    if (tox == NULL)
     {
         return 1;
     }
@@ -3599,7 +3613,7 @@ int Java_com_zoffcc_applications_trifa_MainActivity_add_1tcp_1relay_1single__rea
     char *key_hex_str2 = strdup(key_hex_str);
     ip_str = (*env)->GetStringUTFChars(env, ip, NULL);
     char *ip_str2 = strdup(ip_str);
-    int res = add_tcp_relay_single(tox_global, ip_str2, (uint16_t)port, key_hex_str2);
+    int res = add_tcp_relay_single(tox, ip_str2, (uint16_t)port, key_hex_str2);
     (*env)->ReleaseStringUTFChars(env, ip, ip_str);
     (*env)->ReleaseStringUTFChars(env, key_hex, key_hex_str);
 
@@ -3639,7 +3653,7 @@ int bootstrap_single(Tox *tox, const char *ip, uint16_t port, const char *key_he
         return 1;
     }
 
-    if (tox_global == NULL)
+    if (tox == NULL)
     {
         return 1;
     }
@@ -3692,14 +3706,15 @@ int Java_com_zoffcc_applications_trifa_MainActivity_bootstrap_1single__real(JNIE
         return 1;
     }
 
-    if (tox_global == NULL)
+    TOX_TAKE(tox);
+    if (tox == NULL)
     {
         return 1;
     }
 
     const char *ip_str = (*env)->GetStringUTFChars(env, ip, NULL);
     const char *key_hex_str = (*env)->GetStringUTFChars(env, key_hex, NULL);
-    int res = bootstrap_single(tox_global, ip_str, (uint16_t)port, key_hex_str);
+    int res = bootstrap_single(tox, ip_str, (uint16_t)port, key_hex_str);
     (*env)->ReleaseStringUTFChars(env, key_hex, key_hex_str);
     (*env)->ReleaseStringUTFChars(env, ip, ip_str);
     return res;
@@ -3727,12 +3742,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1get_1all_1tcp_1relays(JNIEn
     char result_c[length];
     CLEAR(result_c);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
-    tox_get_all_tcp_relays(tox_global, (char *)result_c);
+    tox_get_all_tcp_relays(tox, (char *)result_c);
     jstring result = c_safe_string_from_java((char *)result_c, length);
     return result;
 }
@@ -3745,12 +3761,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1get_1all_1udp_1connections(
     char result_c[length];
     CLEAR(result_c);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
-    tox_get_all_udp_connections(tox_global, (char *)result_c);
+    tox_get_all_udp_connections(tox, (char *)result_c);
     jstring result = c_safe_string_from_java((char *)result_c, length);
     return result;
 }
@@ -3775,7 +3792,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1drop_1stalled_1tcp
 {
     TRACE_LOGGER();
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong) - 1;
     }
@@ -3796,7 +3814,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1drop_1stalled_1tcp
         }
     }
 
-    return (jlong)tox_khandaq_drop_stalled_tcp_relays(tox_global, keys_c, max_keys);
+    return (jlong)tox_khandaq_drop_stalled_tcp_relays(tox, keys_c, max_keys);
 }
 
 /*
@@ -3809,12 +3827,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1forget_1tcp_1relay
 {
     TRACE_LOGGER();
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return;
     }
 
-    tox_khandaq_forget_tcp_relay_stalls(tox_global);
+    tox_khandaq_forget_tcp_relay_stalls(tox);
 }
 
 
@@ -3822,11 +3841,12 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1callback_1friend_1lossless_1packet_1per_1pktid(JNIEnv *env, jobject thiz, int pktid)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return -1;
     }
-    tox_callback_friend_lossless_packet_per_pktid(tox_global, friend_lossless_packet_cb, pktid);
+    tox_callback_friend_lossless_packet_per_pktid(tox, friend_lossless_packet_cb, pktid);
 
     // HINT: since we have no return value from c-toxcore, we just return "1" (== true)
     return 1;
@@ -3841,13 +3861,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_get_1my_1toxid(JNIEnv *env, jobj
     char tox_id_hex[TOX_ADDRESS_SIZE*2 + 1];
     CLEAR(tox_id_hex);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         // dbg(9, "get_my_toxid:NULL:1");
         return (jstring)NULL;
     }
 
-    get_my_toxid(tox_global, tox_id_hex);
+    get_my_toxid(tox, tox_id_hex);
     // dbg(2, "MyToxID:%s", tox_id_hex);
     result = (*env)->NewStringUTF(env, tox_id_hex); // C style string to Java String
     return result;
@@ -3858,13 +3879,14 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1connection_1status(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         dbg(9, "tox_self_get_connection_status:NULL:1");
         return (jint)TOX_CONNECTION_NONE;
     }
 
-    return (jint)(tox_self_get_connection_status(tox_global));
+    return (jint)(tox_self_get_connection_status(tox));
 }
 
 JNIEXPORT jlong JNICALL
@@ -3891,7 +3913,12 @@ Java_com_zoffcc_applications_trifa_MainActivity_init_1tox_1callbacks(JNIEnv *env
 
 void Java_com_zoffcc_applications_trifa_MainActivity_tox_1iterate__real(JNIEnv *env, jobject thiz)
 {
-    tox_iterate(tox_global, NULL);
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return;
+    }
+    tox_iterate(tox, NULL);
 }
 
 jint Java_com_zoffcc_applications_trifa_MainActivity_jni_1iterate_1group_1audio(JNIEnv *env, jobject thiz, jint delta_new, jint want_ms_output)
@@ -3915,12 +3942,13 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1friend_1list_1size(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return -1;
     }
 
-    size_t numfriends = tox_self_get_friend_list_size(tox_global);
+    size_t numfriends = tox_self_get_friend_list_size(tox);
     return (jlong)(unsigned long long)numfriends;
 }
 
@@ -3929,19 +3957,21 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1capabilities(J
         jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return 0; // 0 --> TOX_CAPABILITY_BASIC
     }
 
-    return (jlong)(tox_friend_get_capabilities(tox_global, (uint32_t)friend_number));
+    return (jlong)(tox_friend_get_capabilities(tox, (uint32_t)friend_number));
 }
 
 JNIEXPORT jstring JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1name(JNIEnv *env, jobject thiz, jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
@@ -3949,7 +3979,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1name(JNIEnv *e
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): in room for the most toxcore keeps, taken when its size held
     // through the copy (tox_reads.h).
     uint8_t name[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_FRIEND_NAME, tox_global, (uint32_t)friend_number, 0, name,
+    const long length = tox_text_read(&TOX_TEXT_FRIEND_NAME, tox, (uint32_t)friend_number, 0, name,
                                       sizeof(name));
     if (length < 0)
     {
@@ -3965,14 +3995,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1status_1messag
         jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
     uint8_t message[TOX_MAX_STATUS_MESSAGE_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_FRIEND_STATUS, tox_global, (uint32_t)friend_number, 0, message,
+    const long length = tox_text_read(&TOX_TEXT_FRIEND_STATUS, tox, (uint32_t)friend_number, 0, message,
                                       sizeof(message));
     if (length < 0)
     {
@@ -3990,14 +4021,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1public_1key(JN
     TRACE_LOGGER();
     jstring result;
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
     uint8_t public_key[TOX_PUBLIC_KEY_SIZE];
     TOX_ERR_FRIEND_GET_PUBLIC_KEY error;
-    bool res = tox_friend_get_public_key(tox_global, (uint32_t)friend_number, public_key, &error);
+    bool res = tox_friend_get_public_key(tox, (uint32_t)friend_number, public_key, &error);
 
     if(res == false)
     {
@@ -4020,7 +4052,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1by_1public_1key(JNI
         jobject public_key_str)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-1;
     }
@@ -4046,7 +4079,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1by_1public_1key(JNI
     (*env)->ReleaseStringUTFChars(env, public_key_str, s);
     toxpk_hex_to_bin(public_key_bin, public_key_str2);
     TOX_ERR_FRIEND_BY_PUBLIC_KEY error;
-    uint32_t friendnum = tox_friend_by_public_key(tox_global, (uint8_t *)public_key_bin, &error);
+    uint32_t friendnum = tox_friend_by_public_key(tox, (uint8_t *)public_key_bin, &error);
 
     if(public_key_str2)
     {
@@ -4067,14 +4100,15 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1friend_1list(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
     uint32_t numfriends = 0;
-    uint32_t *friend_list = tox_list_read(&TOX_LIST_FRIENDS, tox_global, 0, &numfriends);
+    uint32_t *friend_list = tox_list_read(&TOX_LIST_FRIENDS, tox, 0, &numfriends);
     if (friend_list == NULL)
     {
         return NULL;
@@ -4087,7 +4121,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1friend_1list(JNI
 
 void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(JNIEnv *env, jobject thiz)
 {
-    global_toxav_valid = false;
+    __atomic_store_n(&global_toxav_valid, false, __ATOMIC_SEQ_CST);
     dbg(9, "tox_kill ... START");
     toxav_iterate_thread_stop = 1;
     av_threads_signal(); // KHANDAQ (power, task 10, P5): they may wait for a call
@@ -4098,27 +4132,35 @@ void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(JNIEnv *env
     toxav_audio_thread_stop = 1;
     av_threads_signal();
     pthread_join(tid[2], NULL); // wait for toxav audio thread to end
-    toxav_ngc_video_kill(tox_av_ngc_vcoders_global);
-    tox_av_ngc_vcoders_global = NULL;
-    toxav_ngc_audio_kill(tox_av_ngc_acoders_global);
-    tox_av_ngc_acoders_global = NULL;
 
-    // HINT: set pointers to NULL, and then really kill tox and toxav after that
-    Tox *tox_global_copy = tox_global;
-    ToxAV *tox_av_global_copy = tox_av_global;
-    tox_av_global = NULL;
-    tox_global = NULL;
-
-    toxav_kill(tox_av_global_copy);
+    // KHANDAQ (task 48, docs/NETWORK.md rule 64): no call takes the instance, its ToxAV or the coders from here on, and
+    // they are freed once the calls that took them have ended. A call still under way after TOX_USE_WAIT_MS keeps
+    // them, never freed, and the lock of the group audio too, which it may hold (tox_use.h).
+    Tox *tox = NULL;
+    ToxAV *av = NULL;
+    void *vcoders = NULL;
+    void *acoders = NULL;
+    int under_way = 0;
+    long waited_ms = 0;
+    if (tox_use_retire(&tox, &av, &vcoders, &acoders, &under_way, &waited_ms))
+    {
+        dbg(2, "tox_kill:no call under way after %ld ms", waited_ms);
+        toxav_ngc_video_kill(vcoders);
+        toxav_ngc_audio_kill(acoders);
+        toxav_kill(av);
 #ifdef TOX_HAVE_TOXUTIL
-    tox_utils_kill(tox_global_copy);
+        tox_utils_kill(tox);
 #else
-    tox_kill(tox_global_copy);
+        tox_kill(tox);
 #endif
+        pthread_mutex_destroy(&group_audio___mutex);
+    }
+    else
+    {
+        dbg(0, "tox_kill:ERROR:%d calls still under way after %ld ms, toxcore not freed", under_way, waited_ms);
+    }
     // KHANDAQ (task 48, PWR-03): the key of the save and the copy of its passphrase wiped, after a save under way.
     savedata_key_forget();
-
-    pthread_mutex_destroy(&group_audio___mutex);
 
     dbg(9, "tox_kill ... READY");
 }
@@ -4143,8 +4185,13 @@ JNIEXPORT void JNICALL Java_com_zoffcc_applications_trifa_MainActivity_exit(JNIE
 JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1iteration_1interval(JNIEnv *env, jobject thiz)
 {
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
     //***// HINT: thats just too much output // TRACE_LOGGER();
-    long long l = (long long)tox_iteration_interval(tox_global);
+    long long l = (long long)tox_iteration_interval(tox);
     // dbg(9, "tox_iteration_interval=%lld", (long long)l);
     return (jlong)(unsigned long long)l;
 }
@@ -4255,6 +4302,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1send_1msg_1re
 {
     TRACE_LOGGER();
 #ifdef TOX_HAVE_TOXUTIL
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
 
     if(msgid_buffer == NULL)
     {
@@ -4263,7 +4315,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1send_1msg_1re
 
     uint8_t *msgid_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, msgid_buffer);
     // long msgid_buffer_capacity = (*env)->GetDirectBufferCapacity(env, msgid_buffer);
-    bool res = tox_util_friend_send_msg_receipt_v2(tox_global,
+    bool res = tox_util_friend_send_msg_receipt_v2(tox,
                (uint32_t)friend_number, msgid_buffer_c, (uint32_t)ts_sec);
 
     if(res == true)
@@ -4289,6 +4341,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1resend_1messa
 {
     TRACE_LOGGER();
 #ifdef TOX_HAVE_TOXUTIL
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
 
     if(raw_message_buffer == NULL)
     {
@@ -4310,7 +4367,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1resend_1messa
     }
 
     TOX_ERR_FRIEND_SEND_MESSAGE error;
-    bool res = tox_util_friend_resend_message_v2(tox_global, (uint32_t) friend_number,
+    bool res = tox_util_friend_resend_message_v2(tox, (uint32_t) friend_number,
                (const uint8_t *)raw_message_buffer_c,
                (const uint32_t)raw_msg_len,
                &error);
@@ -4344,7 +4401,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1send_1message
 #ifdef TOX_HAVE_TOXUTIL
     long capacity = 0;
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-9991;
     }
@@ -4389,7 +4447,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1send_1message
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_FRIEND_SEND_MESSAGE error;
-    int64_t res = tox_util_friend_send_message_v2(tox_global, (uint32_t) friend_number,
+    int64_t res = tox_util_friend_send_message_v2(tox, (uint32_t) friend_number,
                   (int)type, (uint32_t) ts_sec,
                   (const uint8_t *)pBytes, (size_t)plength,
                   (uint8_t *)raw_message_back_buffer_c, &raw_msg_len_back_c, (uint8_t *)msgid_back_buffer_c,
@@ -4406,7 +4464,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1util_1friend_1send_1message
 #else
 
     TOX_ERR_FRIEND_SEND_MESSAGE error;
-    int64_t res = tox_util_friend_send_message_v2(tox_global, (uint32_t) friend_number,
+    int64_t res = tox_util_friend_send_message_v2(tox, (uint32_t) friend_number,
                   (int)type, (uint32_t) ts_sec,
                   (const uint8_t *)message_str, (size_t)strlen(message_str),
                   (uint8_t *)raw_message_back_buffer_c, &raw_msg_len_back_c, (uint8_t *)msgid_back_buffer_c,
@@ -4516,7 +4574,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1messagev3_1friend_1send_1me
         jlong friend_number, jint type, jobject message, jobject hash_buffer, jlong timestamp)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
@@ -4575,7 +4634,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1messagev3_1friend_1send_1me
     size_t new_len = plength + TOX_MSGV3_GUARD + TOX_MSGV3_MSGID_LENGTH + TOX_MSGV3_TIMESTAMP_LENGTH;
 
     TOX_ERR_FRIEND_SEND_MESSAGE error;
-    uint32_t res = tox_friend_send_message(tox_global, (uint32_t)friend_number, (int)type, (uint8_t *)message_str_v3,
+    uint32_t res = tox_friend_send_message(tox, (uint32_t)friend_number, (int)type, (uint8_t *)message_str_v3,
                                            (size_t)new_len, &error);
 
     free(message_str_v3);
@@ -4620,7 +4679,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1messagev3_1friend_1send_1me
 
     size_t new_len = (size_t)utf8.length + TOX_MSGV3_GUARD + TOX_MSGV3_MSGID_LENGTH + TOX_MSGV3_TIMESTAMP_LENGTH;
 
-    res = tox_friend_send_message(tox_global, (uint32_t)friend_number, (int)type, (uint8_t *)message_str_v3,
+    res = tox_friend_send_message(tox, (uint32_t)friend_number, (int)type, (uint8_t *)message_str_v3,
                                   new_len, &error);
 
     free(message_str_v3);
@@ -4681,7 +4740,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1send_1message(JNIEn
 {
     TRACE_LOGGER();
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
@@ -4700,7 +4760,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1send_1message(JNIEn
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_FRIEND_SEND_MESSAGE error;
-    uint32_t res = tox_friend_send_message(tox_global, (uint32_t)friend_number, (int)type, (uint8_t *)pBytes,
+    uint32_t res = tox_friend_send_message(tox, (uint32_t)friend_number, (int)type, (uint8_t *)pBytes,
                                            (size_t)plength, &error);
     (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
     (*env)->DeleteLocalRef(env, stringJbytes);
@@ -4717,7 +4777,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1send_1message(JNIEn
         return (jlong)-5;
     }
 
-    res = tox_friend_send_message(tox_global, (uint32_t)friend_number, (int)type, (uint8_t *)utf8.bytes,
+    res = tox_friend_send_message(tox, (uint32_t)friend_number, (int)type, (uint8_t *)utf8.bytes,
                                   (size_t)utf8.length, &error);
     jni_release_java_utf8_bytes(env, &utf8);
 
@@ -4773,14 +4833,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1send_1lossless_1pac
         jlong friend_number, jbyteArray data, jint data_length)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-9991;
     }
 
     jbyte *data2 = (*env)->GetByteArrayElements(env, data, 0);
     TOX_ERR_FRIEND_CUSTOM_PACKET error;
-    uint32_t res = tox_friend_send_lossless_packet(tox_global, (uint32_t)friend_number, (const uint8_t *)data2,
+    uint32_t res = tox_friend_send_lossless_packet(tox, (uint32_t)friend_number, (const uint8_t *)data2,
                    (size_t)data_length, &error);
     (*env)->ReleaseByteArrayElements(env, data, data2, JNI_ABORT); /* abort to not copy back contents */
 
@@ -5229,7 +5290,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1add(JNIEnv *env, jo
 {
     TRACE_LOGGER();
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-((jlong)TOX_ERR_FRIEND_ADD_NULL);
     }
@@ -5250,7 +5312,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1add(JNIEnv *env, jo
     // dbg(9, "add friend:public_key_bin=%p", public_key_bin);
     // dbg(9, "add friend:public_key_bin len=%d", strlen(public_key_bin));
     // dbg(9, "add friend:message_str=%p", message_str);
-    uint32_t friendnum = tox_friend_add(tox_global, (uint8_t *)public_key_bin, (uint8_t *)message_str,
+    uint32_t friendnum = tox_friend_add(tox, (uint8_t *)public_key_bin, (uint8_t *)message_str,
                                         (size_t)strlen(message_str), &error);
 
     if(public_key_str2)
@@ -5279,6 +5341,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1add_1norequest(JNIE
         jobject public_key_str)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)(unsigned long long)UINT32_MAX;
+    }
     unsigned char public_key_bin[TOX_PUBLIC_KEY_SIZE];
     char *public_key_str2 = NULL;
     const char *s = NULL;
@@ -5286,7 +5353,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1add_1norequest(JNIE
     public_key_str2 = strdup(s);
     (*env)->ReleaseStringUTFChars(env, public_key_str, s);
     toxpk_hex_to_bin(public_key_bin, public_key_str2);
-    uint32_t friendnum = tox_friend_add_norequest(tox_global, (uint8_t *)public_key_bin, NULL);
+    uint32_t friendnum = tox_friend_add_norequest(tox, (uint8_t *)public_key_bin, NULL);
 
     if(public_key_str2)
     {
@@ -5303,7 +5370,8 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1name(JNIEnv *env, jobject thiz, jobject name)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-1;
     }
@@ -5321,7 +5389,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1name(JNIEnv *env
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_SET_INFO error;
-    bool res = tox_self_set_name(tox_global, (uint8_t *)pBytes, (size_t)plength, &error);
+    bool res = tox_self_set_name(tox, (uint8_t *)pBytes, (size_t)plength, &error);
 
     (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
     (*env)->DeleteLocalRef(env, stringJbytes);
@@ -5339,7 +5407,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1name(JNIEnv *env
         return (jint)-1;
     }
 
-    res = tox_self_set_name(tox_global, (uint8_t *)utf8.bytes, (size_t)utf8.length, &error);
+    res = tox_self_set_name(tox, (uint8_t *)utf8.bytes, (size_t)utf8.length, &error);
     jni_release_java_utf8_bytes(env, &utf8);
     return (jint)res;
 
@@ -5351,7 +5419,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1status_1message(
         jobject status_message)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-1;
     }
@@ -5369,7 +5438,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1status_1message(
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_SET_INFO error;
-    bool res = tox_self_set_status_message(tox_global, (uint8_t *)pBytes, (size_t)plength, &error);
+    bool res = tox_self_set_status_message(tox, (uint8_t *)pBytes, (size_t)plength, &error);
 
     (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
     (*env)->DeleteLocalRef(env, stringJbytes);
@@ -5382,7 +5451,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1status_1message(
     // TODO: UTF-8
     s = (*env)->GetStringUTFChars(env, status_message, NULL);
     TOX_ERR_SET_INFO error;
-    bool res = tox_self_set_status_message(tox_global, (uint8_t *)s, (size_t)strlen(s), &error);
+    bool res = tox_self_set_status_message(tox, (uint8_t *)s, (size_t)strlen(s), &error);
     (*env)->ReleaseStringUTFChars(env, status_message, s);
     return (jint)res;
 
@@ -5394,12 +5463,13 @@ JNIEXPORT void JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1status(JNIEnv *env, jobject thiz, jint status)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return;
     }
 
-    tox_self_set_status(tox_global, (TOX_USER_STATUS)status);
+    tox_self_set_status(tox, (TOX_USER_STATUS)status);
 }
 
 
@@ -5408,13 +5478,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1typing(JNIEnv *e
         jint typing)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-1;
     }
 
     TOX_ERR_SET_TYPING error;
-    bool res = tox_self_set_typing(tox_global, (uint32_t)friend_number, (bool)typing, &error);
+    bool res = tox_self_set_typing(tox, (uint32_t)friend_number, (bool)typing, &error);
     return (jint)res;
 }
 
@@ -5423,13 +5494,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1connection_1st
         jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)TOX_CONNECTION_NONE;
     }
 
     TOX_ERR_FRIEND_QUERY error;
-    TOX_CONNECTION res = tox_friend_get_connection_status(tox_global, (uint32_t)friend_number, &error);
+    TOX_CONNECTION res = tox_friend_get_connection_status(tox, (uint32_t)friend_number, &error);
     return (jint)res;
 }
 
@@ -5438,7 +5510,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1connection_1ip
         jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
@@ -5454,7 +5527,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1get_1connection_1ip
 #define IP_STR_MAX_STR_LEN (((39 + 1 + 5 + 2) * 6) + 10)
     char ip_str[IP_STR_MAX_STR_LEN + 1];
     CLEAR(ip_str);
-    tox_friend_get_connection_ip(tox_global, (uint32_t)friend_number, (uint8_t *)ip_str);
+    tox_friend_get_connection_ip(tox, (uint32_t)friend_number, (uint8_t *)ip_str);
     jstring js1 = c_safe_string_from_java((char *)ip_str, IP_STR_MAX_STR_LEN);
     return js1;
 }
@@ -5463,17 +5536,18 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1friend_1delete(JNIEnv *env, jobject thiz, jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)false;
     }
 
     TOX_ERR_FRIEND_DELETE error;
 #ifdef TOX_HAVE_TOXUTIL
-    bool res = tox_utils_friend_delete(tox_global, (uint32_t)friend_number, &error);
+    bool res = tox_utils_friend_delete(tox, (uint32_t)friend_number, &error);
     return (jint)res;
 #else
-    bool res = tox_friend_delete(tox_global, (uint32_t)friend_number, &error);
+    bool res = tox_friend_delete(tox, (uint32_t)friend_number, &error);
     return (jint)res;
 #endif
 }
@@ -5482,14 +5556,15 @@ JNIEXPORT jstring JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1name(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
     uint8_t name[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_SELF_NAME, tox_global, 0, 0, name, sizeof(name));
+    const long length = tox_text_read(&TOX_TEXT_SELF_NAME, tox, 0, 0, name, sizeof(name));
     if (length < 0)
     {
         return NULL;
@@ -5502,12 +5577,13 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1name_1size(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)0;
     }
 
-    long long l = (long long)tox_self_get_name_size(tox_global);
+    long long l = (long long)tox_self_get_name_size(tox);
     return (jlong)(unsigned long long)l;
 }
 
@@ -5515,7 +5591,12 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1status_1message_1size(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    long long l = (long long)tox_self_get_status_message_size(tox_global);
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
+    long long l = (long long)tox_self_get_status_message_size(tox);
     return (jlong)(unsigned long long)l;
 }
 
@@ -5523,9 +5604,14 @@ JNIEXPORT jstring JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1status_1message(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name.
     uint8_t message[TOX_MAX_STATUS_MESSAGE_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_SELF_STATUS, tox_global, 0, 0, message, sizeof(message));
+    const long length = tox_text_read(&TOX_TEXT_SELF_STATUS, tox, 0, 0, message, sizeof(message));
     if (length < 0)
     {
         return NULL;
@@ -5539,8 +5625,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1control(JNIEnv *env, 
         jlong file_number, jint control)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
     TOX_ERR_FILE_CONTROL error;
-    bool res = tox_file_control(tox_global, (uint32_t)friend_number, (uint32_t)file_number, (TOX_FILE_CONTROL)control,
+    bool res = tox_file_control(tox, (uint32_t)friend_number, (uint32_t)file_number, (TOX_FILE_CONTROL)control,
                                 &error);
 
     if(res == true)
@@ -5599,8 +5690,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1seek(JNIEnv *env, job
         jlong file_number, jlong position)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
     TOX_ERR_FILE_SEEK error;
-    bool res = tox_file_seek(tox_global, (uint32_t)friend_number, (uint32_t)file_number, (uint64_t)position, &error);
+    bool res = tox_file_seek(tox, (uint32_t)friend_number, (uint32_t)file_number, (uint64_t)position, &error);
 
     if(res != true)
     {
@@ -5653,6 +5749,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1get_1file_1id(JNIEnv 
         jlong file_number, jobject file_id_buffer)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
     uint8_t *file_id_buffer_c = NULL;
     long capacity = 0;
 
@@ -5670,7 +5771,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1get_1file_1id(JNIEnv 
     }
 
     TOX_ERR_FILE_GET error;
-    bool res = tox_file_get_file_id(tox_global, (uint32_t)friend_number, (uint32_t)file_number, file_id_buffer_c, &error);
+    bool res = tox_file_get_file_id(tox, (uint32_t)friend_number, (uint32_t)file_number, file_id_buffer_c, &error);
 
     if(res != true)
     {
@@ -5686,7 +5787,8 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1sending_1active(JNIEnv *env, jobject thiz, jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return -1;
     }
@@ -5698,7 +5800,8 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1receiving_1active(JNIEnv *env, jobject thiz, jlong friend_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return -1;
     }
@@ -5711,6 +5814,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1send(JNIEnv *env, job
         jlong kind, jlong file_size, jobject file_id_buffer, jstring file_name, jlong filename_length)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
     uint8_t *file_id_buffer_c = NULL;
     long capacity = 0;
 
@@ -5732,7 +5840,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1send(JNIEnv *env, job
     const char *filename_str = NULL;
     filename_str = (*env)->GetStringUTFChars(env, file_name, NULL);
     TOX_ERR_FILE_SEND error;
-    uint32_t res = tox_file_send(tox_global, (uint32_t)friend_number, (uint32_t)kind, (uint64_t)file_size, file_id_buffer_c,
+    uint32_t res = tox_file_send(tox, (uint32_t)friend_number, (uint32_t)kind, (uint64_t)file_size, file_id_buffer_c,
                                  (uint8_t *)filename_str, (size_t)filename_length, &error);
     (*env)->ReleaseStringUTFChars(env, file_name, filename_str);
 
@@ -5773,6 +5881,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1send_1chunk(JNIEnv *e
         jlong file_number, jlong position, jobject data_buffer, jlong data_length)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
     uint8_t *data_buffer_c = NULL;
     long capacity = 0;
 
@@ -5784,7 +5897,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1file_1send_1chunk(JNIEnv *e
     data_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, data_buffer);
     capacity = (*env)->GetDirectBufferCapacity(env, data_buffer);
     TOX_ERR_FILE_SEND_CHUNK error;
-    bool res = tox_file_send_chunk(tox_global, (uint32_t)friend_number, (uint32_t)file_number, (uint64_t)position,
+    bool res = tox_file_send_chunk(tox, (uint32_t)friend_number, (uint32_t)file_number, (uint64_t)position,
                                    data_buffer_c,
                                    (size_t)data_length, &error);
 
@@ -5843,24 +5956,26 @@ JNIEXPORT void JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1set_1nospam(JNIEnv *env, jobject thiz, jlong nospam)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return;
     }
 
-    tox_self_set_nospam(tox_global, (uint32_t)nospam);
+    tox_self_set_nospam(tox, (uint32_t)nospam);
 }
 
 JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1self_1get_1nospam(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return -1;
     }
 
-    uint32_t nospam = tox_self_get_nospam(tox_global);
+    uint32_t nospam = tox_self_get_nospam(tox);
     return (jlong)nospam;
 }
 
@@ -5996,7 +6111,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1messagev2_1get_1sync_1messa
     uint8_t *raw_message_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, raw_message_buffer);
     // long raw_message_buffer_capacity = (*env)->GetDirectBufferCapacity(env, raw_message_buffer);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -6033,7 +6149,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1messagev2_1get_1sync_1messa
     uint8_t *raw_message_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, raw_message_buffer);
     // long raw_message_buffer_capacity = (*env)->GetDirectBufferCapacity(env, raw_message_buffer);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
@@ -6179,7 +6296,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1join_1av_1groupchat(JNIEn
         jobject cookie_buffer, jlong cookie_length)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
@@ -6195,12 +6313,12 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1join_1av_1groupchat(JNIEn
     cookie_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, cookie_buffer);
     capacity = (*env)->GetDirectBufferCapacity(env, cookie_buffer);
 
-    int32_t res = toxav_join_av_groupchat(tox_global, (uint32_t)friend_number, cookie_buffer_c, (size_t)cookie_length,
+    int32_t res = toxav_join_av_groupchat(tox, (uint32_t)friend_number, cookie_buffer_c, (size_t)cookie_length,
                                         group_audio_callback_func, (void *)NULL);
 
     if (res != -1)
     {
-        toxav_groupchat_disable_av(tox_global, (uint32_t)res);
+        toxav_groupchat_disable_av(tox, (uint32_t)res);
     }
 
     return (jlong)res;
@@ -6211,16 +6329,17 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_toxav_1add_1av_1groupchat(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
 
-    int32_t res = toxav_add_av_groupchat(tox_global, group_audio_callback_func, (void *)NULL);
+    int32_t res = toxav_add_av_groupchat(tox, group_audio_callback_func, (void *)NULL);
     
     if (res != -1)
     {
-        toxav_groupchat_disable_av(tox_global, (uint32_t)res);
+        toxav_groupchat_disable_av(tox, (uint32_t)res);
     }
     
     return (jlong)res;
@@ -6499,12 +6618,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1groupchat_1enable_1av(JNI
     // dbg(9, "toxav_1groupchat_1enable_1av:END");
     pthread_mutex_unlock(&group_audio___mutex);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
 
-    int32_t res = toxav_groupchat_enable_av(tox_global, (uint32_t)conference_number, group_audio_callback_func, (void *)NULL);
+    int32_t res = toxav_groupchat_enable_av(tox, (uint32_t)conference_number, group_audio_callback_func, (void *)NULL);
     return (jlong)res;
 }
 
@@ -6523,13 +6643,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1groupchat_1disable_1av(JN
     dbg(9, "toxav_1groupchat_1disable_1av:END");
     pthread_mutex_unlock(&group_audio___mutex);
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         dbg(9, "toxav_1groupchat_1disable_1av:RET:01");
         return (jlong)-2;
     }
 
-    int32_t res = toxav_groupchat_disable_av(tox_global, (uint32_t)conference_number);
+    int32_t res = toxav_groupchat_disable_av(tox, (uint32_t)conference_number);
     dbg(9, "toxav_1groupchat_1disable_1av:099:res=%d gnum=%d", res, conference_number);
     return (jlong)res;
 }
@@ -6539,12 +6660,13 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_toxav_1groupchat_1av_1enabled(JNIEnv *env, jobject thiz, jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
 
-    bool res = toxav_groupchat_av_enabled(tox_global, (uint32_t)conference_number);
+    bool res = toxav_groupchat_av_enabled(tox, (uint32_t)conference_number);
 
     if (res == false)
     {
@@ -6575,7 +6697,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1group_1send_1audio(JNIEnv
         jlong groupnumber, jlong sample_count, jint channels, jlong sampling_rate)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-2;
     }
@@ -6583,7 +6706,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1group_1send_1audio(JNIEnv
     if(audio_buffer_pcm_1)
     {
         int16_t *pcm = (int16_t *)audio_buffer_pcm_1;
-        int res = toxav_group_send_audio(tox_global, (uint32_t)groupnumber, pcm, (size_t)sample_count,
+        int res = toxav_group_send_audio(tox, (uint32_t)groupnumber, pcm, (size_t)sample_count,
                                           (uint8_t)channels, (uint32_t)sampling_rate);
 
         if (res == 0)
@@ -6630,8 +6753,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1delete(JNIEnv *
         jlong conference_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-1;
+    }
     TOX_ERR_CONFERENCE_DELETE error;
-    bool res = tox_conference_delete(tox_global, (uint32_t)conference_number, &error);
+    bool res = tox_conference_delete(tox, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_DELETE_OK)
     {
@@ -6648,6 +6776,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1join(JNIEnv *en
         jobject cookie_buffer, jlong cookie_length)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
     uint8_t *cookie_buffer_c = NULL;
     long capacity = 0;
 
@@ -6662,7 +6795,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1join(JNIEnv *en
     // dbg(0, "tox_conference_join:cookie start byte=%d", (int)cookie_buffer_c[0]);
     // dbg(0, "tox_conference_join:cookie end byte=%d", (int)cookie_buffer_c[cookie_length - 1]);
     TOX_ERR_CONFERENCE_JOIN error;
-    uint32_t res = tox_conference_join(tox_global, (uint32_t)friend_number, cookie_buffer_c, (size_t)cookie_length, &error);
+    uint32_t res = tox_conference_join(tox, (uint32_t)friend_number, cookie_buffer_c, (size_t)cookie_length, &error);
 
     if(error != TOX_ERR_CONFERENCE_JOIN_OK)
     {
@@ -6733,6 +6866,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1send_1message(J
         jlong conference_number, jint type, jobject message)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
 
 #ifdef JAVA_LINUX
 
@@ -6747,7 +6885,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1send_1message(J
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_CONFERENCE_SEND_MESSAGE error;
-    bool res = tox_conference_send_message(tox_global, (uint32_t)conference_number, (int)type, (uint8_t *)pBytes,
+    bool res = tox_conference_send_message(tox, (uint32_t)conference_number, (int)type, (uint8_t *)pBytes,
                                            (size_t)plength, &error);
     (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
     (*env)->DeleteLocalRef(env, stringJbytes);
@@ -6758,7 +6896,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1send_1message(J
     // TODO: UTF-8
     message_str = (*env)->GetStringUTFChars(env, message, NULL);
     TOX_ERR_CONFERENCE_SEND_MESSAGE error;
-    bool res = tox_conference_send_message(tox_global, (uint32_t)conference_number, (int)type, (uint8_t *)message_str,
+    bool res = tox_conference_send_message(tox, (uint32_t)conference_number, (int)type, (uint8_t *)message_str,
                                            (size_t)strlen(message_str), &error);
     (*env)->ReleaseStringUTFChars(env, message, message_str);
 
@@ -6803,6 +6941,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1set_1title(JNIE
         jlong conference_number, jobject title)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
 
 #ifdef JAVA_LINUX
 
@@ -6817,7 +6960,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1set_1title(JNIE
     jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
 
     TOX_ERR_CONFERENCE_TITLE error;
-    bool res = tox_conference_set_title(tox_global, (uint32_t)conference_number, (uint8_t *)pBytes,
+    bool res = tox_conference_set_title(tox, (uint32_t)conference_number, (uint8_t *)pBytes,
                                            (size_t)plength, &error);
     (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
     (*env)->DeleteLocalRef(env, stringJbytes);
@@ -6828,7 +6971,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1set_1title(JNIE
     // TODO: UTF-8
     title_str = (*env)->GetStringUTFChars(env, title, NULL);
     TOX_ERR_CONFERENCE_TITLE error;
-    bool res = tox_conference_set_title(tox_global, (uint32_t)conference_number, (uint8_t *)title_str,
+    bool res = tox_conference_set_title(tox, (uint32_t)conference_number, (uint8_t *)title_str,
                                            (size_t)strlen(title_str), &error);
     (*env)->ReleaseStringUTFChars(env, title, title_str);
 
@@ -6872,13 +7015,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1type(JNIEn
         jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-2;
     }
 
     TOX_ERR_CONFERENCE_GET_TYPE error;
-    TOX_CONFERENCE_TYPE type = tox_conference_get_type(tox_global, (uint32_t)conference_number, &error);
+    TOX_CONFERENCE_TYPE type = tox_conference_get_type(tox, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_GET_TYPE_OK)
     {
@@ -6896,7 +7040,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1get_1publ
         jlong conference_number, jlong peer_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -6904,7 +7049,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1get_1publ
     jstring result;
     uint8_t public_key[TOX_PUBLIC_KEY_SIZE];
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    bool res = tox_conference_peer_get_public_key(tox_global, (uint32_t)conference_number, (uint32_t)peer_number,
+    bool res = tox_conference_peer_get_public_key(tox, (uint32_t)conference_number, (uint32_t)peer_number,
                public_key, &error);
 
     if(res == false)
@@ -6931,13 +7076,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1count(JNI
         jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    uint32_t res = tox_conference_peer_count(tox_global, (uint32_t)conference_number, &error);
+    uint32_t res = tox_conference_peer_count(tox, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -6973,13 +7119,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    uint32_t res = tox_conference_offline_peer_count(tox_global, (uint32_t)conference_number, &error);
+    uint32_t res = tox_conference_offline_peer_count(tox, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -7016,13 +7163,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1get_1name
         jlong conference_number, jlong peer_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    size_t res = tox_conference_peer_get_name_size(tox_global, (uint32_t)conference_number, (uint32_t)peer_number, &error);
+    size_t res = tox_conference_peer_get_name_size(tox, (uint32_t)conference_number, (uint32_t)peer_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -7062,10 +7210,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1get_1name
         jlong conference_number, jlong peer_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_friend_get_name; a copy toxcore fails is "-1", as
     // before.
     uint8_t name[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_PEER_NAME, tox_global, (uint32_t)conference_number,
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_PEER_NAME, tox, (uint32_t)conference_number,
                                       (uint32_t)peer_number, name, sizeof(name));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -7088,8 +7241,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1peer_1number_1i
         jlong conference_number, jlong peer_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-1;
+    }
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    bool res = tox_conference_peer_number_is_ours(tox_global, (uint32_t)conference_number, (uint32_t)peer_number, &error);
+    bool res = tox_conference_peer_number_is_ours(tox, (uint32_t)conference_number, (uint32_t)peer_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -7106,13 +7264,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number, jlong offline_peer_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    size_t res = tox_conference_offline_peer_get_name_size(tox_global, (uint32_t)conference_number, (uint32_t)offline_peer_number, &error);
+    size_t res = tox_conference_offline_peer_get_name_size(tox, (uint32_t)conference_number, (uint32_t)offline_peer_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -7145,9 +7304,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number, jlong offline_peer_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
     uint8_t name[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_OFFLINE_PEER_NAME, tox_global, (uint32_t)conference_number,
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_OFFLINE_PEER_NAME, tox, (uint32_t)conference_number,
                                       (uint32_t)offline_peer_number, name, sizeof(name));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -7167,7 +7331,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number, jlong offline_peer_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7175,7 +7340,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
     jstring result;
     uint8_t public_key[TOX_PUBLIC_KEY_SIZE];
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    bool res = tox_conference_offline_peer_get_public_key(tox_global, (uint32_t)conference_number, (uint32_t)offline_peer_number,
+    bool res = tox_conference_offline_peer_get_public_key(tox, (uint32_t)conference_number, (uint32_t)offline_peer_number,
                public_key, &error);
 
     if(res == false)
@@ -7199,13 +7364,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1offline_1peer_1
         jlong conference_number, jlong offline_peer_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_PEER_QUERY error;
-    uint64_t res = tox_conference_offline_peer_get_last_active(tox_global, (uint32_t)conference_number, (uint32_t)offline_peer_number, &error);
+    uint64_t res = tox_conference_offline_peer_get_last_active(tox, (uint32_t)conference_number, (uint32_t)offline_peer_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_PEER_QUERY_OK)
     {
@@ -7249,13 +7415,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1title_1siz
         jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     TOX_ERR_CONFERENCE_TITLE error;
-    size_t res = tox_conference_get_title_size(tox_global, (uint32_t)conference_number, &error);
+    size_t res = tox_conference_get_title_size(tox, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_TITLE_OK)
     {
@@ -7302,7 +7469,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1title(JNIE
         jlong conference_number)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7310,7 +7478,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1title(JNIE
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name; toxcore keeps a title
     // as long as a name.
     uint8_t title[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_TITLE, tox_global, (uint32_t)conference_number, 0, title,
+    const long length = tox_text_read(&TOX_TEXT_CONFERENCE_TITLE, tox, (uint32_t)conference_number, 0, title,
                                       sizeof(title));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -7334,7 +7502,12 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1chatlist_1size(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    size_t res = tox_conference_get_chatlist_size(tox_global);
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
+    size_t res = tox_conference_get_chatlist_size(tox);
     // dbg(9, "tox_conference_get_chatlist_size=%d", (int)res);
     return (jlong)(unsigned long long)res;
 }
@@ -7348,9 +7521,14 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1chatlist(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
     uint32_t numconferences = 0;
-    uint32_t *conferences_list = tox_list_read(&TOX_LIST_CONFERENCES, tox_global, 0, &numconferences);
+    uint32_t *conferences_list = tox_list_read(&TOX_LIST_CONFERENCES, tox, 0, &numconferences);
     if (conferences_list == NULL)
     {
         return NULL;
@@ -7366,7 +7544,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1id(JNIEnv 
         jlong conference_number, jobject cookie_buffer)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -7381,7 +7560,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1get_1id(JNIEnv 
 
     cookie_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, cookie_buffer);
     capacity = (*env)->GetDirectBufferCapacity(env, cookie_buffer);
-    bool res = tox_conference_get_id(tox_global, (uint32_t)conference_number, (uint8_t *)cookie_buffer_c);
+    bool res = tox_conference_get_id(tox, (uint32_t)conference_number, (uint8_t *)cookie_buffer_c);
 
     if(res == true)
     {
@@ -7406,13 +7585,14 @@ JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1new(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     TOX_ERR_CONFERENCE_NEW error;
-    uint32_t res = tox_conference_new(tox_global, &error);
+    uint32_t res = tox_conference_new(tox, &error);
 
     if(error != TOX_ERR_CONFERENCE_NEW_OK)
     {
@@ -7448,8 +7628,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1conference_1invite(JNIEnv *
         jlong friend_number, jlong conference_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jint)-99;
+    }
     TOX_ERR_CONFERENCE_INVITE error;
-    bool res = tox_conference_invite(tox_global, (uint32_t)friend_number, (uint32_t)conference_number, &error);
+    bool res = tox_conference_invite(tox, (uint32_t)friend_number, (uint32_t)conference_number, &error);
 
     if(error != TOX_ERR_CONFERENCE_INVITE_OK)
     {
@@ -7495,13 +7680,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1peer_1id(
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     Tox_Err_Group_Self_Query error;
-    uint32_t own_peer_id = tox_group_self_get_peer_id(tox_global, (uint32_t)group_number, &error);
+    uint32_t own_peer_id = tox_group_self_get_peer_id(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_SELF_QUERY_OK)
     {
@@ -7522,14 +7708,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1leave(JNIEnv *env, j
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     // TODO: acutally use 'part_message'
     Tox_Err_Group_Leave error;
-    bool res = tox_group_leave(tox_global, (uint32_t)group_number, NULL, 0, &error);
+    bool res = tox_group_leave(tox, (uint32_t)group_number, NULL, 0, &error);
 
     if(res == false)
     {
@@ -7550,13 +7737,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1disconnect(JNIEnv *e
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Disconnect error;
-    bool res = tox_group_disconnect(tox_global, (uint32_t)group_number, &error);
+    bool res = tox_group_disconnect(tox, (uint32_t)group_number, &error);
 
     if(res == false)
     {
@@ -7577,7 +7765,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1set_1name(JNIE
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -7619,7 +7808,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1set_1name(JNIE
         return (jint)-21;
     }
 
-    res = tox_group_self_set_name(tox_global,
+    res = tox_group_self_set_name(tox,
             (uint32_t)group_number,
             (uint8_t *)pBytes, (size_t)plength,
             &error);
@@ -7647,7 +7836,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1name(JNIE
     return (jstring)NULL;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7655,7 +7845,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1name(JNIE
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name; toxcore keeps a
     // nick as long as a name (MAX_GC_NICK_SIZE).
     uint8_t name[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_GROUP_SELF_NAME, tox_global, (uint32_t)group_number, 0, name,
+    const long length = tox_text_read(&TOX_TEXT_GROUP_SELF_NAME, tox, (uint32_t)group_number, 0, name,
                                       sizeof(name));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -7681,7 +7871,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1public_1k
 #else
     jstring result;
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7689,7 +7880,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1public_1k
     uint8_t key_bin[TOX_GROUP_PEER_PUBLIC_KEY_SIZE];
     CLEAR(key_bin);
     Tox_Err_Group_Self_Query error;
-    bool res = tox_group_self_get_public_key(tox_global, (uint32_t)group_number, key_bin, &error);
+    bool res = tox_group_self_get_public_key(tox, (uint32_t)group_number, key_bin, &error);
 
     if(res == false)
     {
@@ -7716,6 +7907,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
     uint8_t *chat_id_buffer_c = NULL;
     long capacity = 0;
 
@@ -7757,7 +7953,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
         return (jlong)-99;
     }
 
-    res = tox_group_join(tox_global,
+    res = tox_group_join(tox,
                          chat_id_buffer_c,
                          (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                          password_bytes.bytes, password_bytes.length,
@@ -7820,7 +8016,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1savedpeer_1get_1publ
 #else
     jstring result;
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7828,7 +8025,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1savedpeer_1get_1publ
     uint8_t key_bin[TOX_GROUP_PEER_PUBLIC_KEY_SIZE];
     CLEAR(key_bin);
     Tox_Err_Group_Peer_Query error;
-    bool res = tox_group_savedpeer_get_public_key(tox_global, (uint32_t)group_number, (uint32_t)slot_number, key_bin, &error);
+    bool res = tox_group_savedpeer_get_public_key(tox, (uint32_t)group_number, (uint32_t)slot_number, key_bin, &error);
 
     if(res == false)
     {
@@ -7857,7 +8054,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1public_1k
 #else
     jstring result;
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
@@ -7865,7 +8063,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1public_1k
     uint8_t key_bin[TOX_GROUP_PEER_PUBLIC_KEY_SIZE];
     CLEAR(key_bin);
     Tox_Err_Group_Peer_Query error;
-    bool res = tox_group_peer_get_public_key(tox_global, (uint32_t)group_number, (uint32_t)peer_id, key_bin, &error);
+    bool res = tox_group_peer_get_public_key(tox, (uint32_t)group_number, (uint32_t)peer_id, key_bin, &error);
 
     if(res == false)
     {
@@ -7893,7 +8091,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1by_1public_1ke
     return (jlong)-1;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-1;
     }
@@ -7919,7 +8118,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1by_1public_1ke
     (*env)->ReleaseStringUTFChars(env, public_key_str, s);
     toxpk_hex_to_bin(public_key_bin, public_key_str2);
     Tox_Err_Group_Peer_Query error;
-    uint32_t peernum = tox_group_peer_by_public_key(tox_global, (uint32_t)group_number, (uint8_t *)public_key_bin, &error);
+    uint32_t peernum = tox_group_peer_by_public_key(tox, (uint32_t)group_number, (uint8_t *)public_key_bin, &error);
 
     if(public_key_str2)
     {
@@ -7946,14 +8145,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1name(JNIE
     return (jstring)NULL;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_group_self_get_name.
     uint8_t title[TOX_MAX_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_GROUP_PEER_NAME, tox_global, (uint32_t)group_number, (uint32_t)peer_id,
+    const long length = tox_text_read(&TOX_TEXT_GROUP_PEER_NAME, tox, (uint32_t)group_number, (uint32_t)peer_id,
                                       title, sizeof(title));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -7978,14 +8178,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1name(JNIEnv *en
     return (jstring)NULL;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
     uint8_t title[TOX_GROUP_MAX_GROUP_NAME_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_GROUP_NAME, tox_global, (uint32_t)group_number, 0, title,
+    const long length = tox_text_read(&TOX_TEXT_GROUP_NAME, tox, (uint32_t)group_number, 0, title,
                                       sizeof(title));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -8010,14 +8211,15 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1topic(JNIEnv *e
     return (jstring)NULL;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jstring)NULL;
     }
 
     // KHANDAQ (task 48, docs/NETWORK.md rule 62): as tox_conference_peer_get_name.
     uint8_t title[TOX_GROUP_MAX_TOPIC_LENGTH];
-    const long length = tox_text_read(&TOX_TEXT_GROUP_TOPIC, tox_global, (uint32_t)group_number, 0, title,
+    const long length = tox_text_read(&TOX_TEXT_GROUP_TOPIC, tox, (uint32_t)group_number, 0, title,
                                       sizeof(title));
 
     if (length == TOX_TEXT_NO_COPY)
@@ -8041,7 +8243,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1set_1topic(JNIEnv *e
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -8096,7 +8299,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1set_1topic(JNIEnv *e
         return (jint)-21;
     }
 
-    res = tox_group_set_topic(tox_global,
+    res = tox_group_set_topic(tox,
             (uint32_t)group_number,
             (uint8_t *)pBytes, (size_t)plength,
             &error);
@@ -8123,13 +8326,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1mod_1kick_1peer(JNIE
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Mod_Kick_Peer error;
-    uint32_t res = tox_group_mod_kick_peer(tox_global, (uint32_t)group_number, (uint32_t)peer_id, &error);
+    uint32_t res = tox_group_mod_kick_peer(tox, (uint32_t)group_number, (uint32_t)peer_id, &error);
 
     if (error != TOX_ERR_GROUP_MOD_KICK_PEER_OK)
     {
@@ -8150,13 +8354,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1mod_1set_1role(JNIEn
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Mod_Set_Role error;
-    uint32_t res = tox_group_mod_set_role(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (Tox_Group_Role)role, &error);
+    uint32_t res = tox_group_mod_set_role(tox, (uint32_t)group_number, (uint32_t)peer_id, (Tox_Group_Role)role, &error);
 
     if (error != TOX_ERR_GROUP_MOD_SET_ROLE_OK)
     {
@@ -8176,13 +8381,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1peer_1limit(JNI
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_State_Queries error;
-    uint16_t res = tox_group_get_peer_limit(tox_global, (uint32_t)group_number, &error);
+    uint16_t res = tox_group_get_peer_limit(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
     {
@@ -8202,13 +8408,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1voice_1state(JN
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_State_Queries error;
-    uint16_t res = tox_group_get_voice_state(tox_global, (uint32_t)group_number, &error);
+    uint16_t res = tox_group_get_voice_state(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
     {
@@ -8229,13 +8436,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1voice_
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Founder_Set_Voice_State error;
-    bool res = tox_group_founder_set_voice_state(tox_global, (uint32_t)group_number, (Tox_Group_Voice_State)voice_state, &error);
+    bool res = tox_group_founder_set_voice_state(tox, (uint32_t)group_number, (Tox_Group_Voice_State)voice_state, &error);
 
     if (error != TOX_ERR_GROUP_FOUNDER_SET_VOICE_STATE_OK)
     {
@@ -8256,7 +8464,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1peer_1
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -8267,7 +8476,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1peer_1
     }
 
     Tox_Err_Group_Founder_Set_Peer_Limit error;
-    bool res = tox_group_founder_set_peer_limit(tox_global, (uint32_t)group_number, (uint16_t)max_peers, &error);
+    bool res = tox_group_founder_set_peer_limit(tox, (uint32_t)group_number, (uint16_t)max_peers, &error);
 
     if (error != TOX_ERR_GROUP_FOUNDER_SET_PEER_LIMIT_OK)
     {
@@ -8288,7 +8497,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1passwo
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -8303,7 +8513,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1passwo
         return (jint)-99;
     }
 
-    res = tox_group_founder_set_password(tox_global, (uint32_t)group_number,
+    res = tox_group_founder_set_password(tox, (uint32_t)group_number,
                                          (password == NULL) ? NULL : password_bytes.bytes,
                                          (password == NULL) ? 0 : password_bytes.length, &error);
     jni_release_java_bytes(&password_bytes);
@@ -8327,13 +8537,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password_1size(
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     Tox_Err_Group_State_Queries error;
-    const size_t res = tox_group_get_password_size(tox_global, (uint32_t)group_number, &error);
+    const size_t res = tox_group_get_password_size(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
     {
@@ -8355,13 +8566,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password(JNIEnv
 #ifndef HAVE_TOX_NGC
     return NULL;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
 
     Tox_Err_Group_State_Queries error;
-    const size_t size = tox_group_get_password_size(tox_global, (uint32_t)group_number, &error);
+    const size_t size = tox_group_get_password_size(tox, (uint32_t)group_number, &error);
 
     if ((error != TOX_ERR_GROUP_STATE_QUERIES_OK) || (size > TOX_GROUP_MAX_PASSWORD_SIZE))
     {
@@ -8371,7 +8583,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password(JNIEnv
     uint8_t password[TOX_GROUP_MAX_PASSWORD_SIZE];
     jbyteArray out = NULL;
 
-    if ((size == 0) || tox_group_get_password(tox_global, (uint32_t)group_number, password, &error))
+    if ((size == 0) || tox_group_get_password(tox, (uint32_t)group_number, password, &error))
     {
         if (error == TOX_ERR_GROUP_STATE_QUERIES_OK)
         {
@@ -8396,13 +8608,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1topic_
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Founder_Set_Topic_Lock error;
-    bool res = tox_group_founder_set_topic_lock(tox_global, (uint32_t)group_number, (Tox_Group_Topic_Lock)topic_lock, &error);
+    bool res = tox_group_founder_set_topic_lock(tox, (uint32_t)group_number, (Tox_Group_Topic_Lock)topic_lock, &error);
 
     if (error != TOX_ERR_GROUP_FOUNDER_SET_TOPIC_LOCK_OK)
     {
@@ -8420,13 +8633,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1privac
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Founder_Set_Privacy_State error;
-    bool res = tox_group_founder_set_privacy_state(tox_global, (uint32_t)group_number,
+    bool res = tox_group_founder_set_privacy_state(tox, (uint32_t)group_number,
             (Tox_Group_Privacy_State)privacy_state, &error);
 
     if (error != TOX_ERR_GROUP_FOUNDER_SET_PRIVACY_STATE_OK)
@@ -8444,13 +8658,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1topic_1lock(JNI
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_State_Queries error;
-    Tox_Group_Topic_Lock res = tox_group_get_topic_lock(tox_global, (uint32_t)group_number, &error);
+    Tox_Group_Topic_Lock res = tox_group_get_topic_lock(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
     {
@@ -8468,13 +8683,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1connectio
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Peer_Query error;
-    uint32_t res = tox_group_peer_get_connection_status(tox_global, (uint32_t)group_number, (uint32_t)peer_id, &error);
+    uint32_t res = tox_group_peer_get_connection_status(tox, (uint32_t)group_number, (uint32_t)peer_id, &error);
 
     if (error != TOX_ERR_GROUP_PEER_QUERY_OK)
     {
@@ -8494,13 +8710,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1self_1get_1role(JNIE
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Self_Query error;
-    uint32_t res = tox_group_self_get_role(tox_global, (uint32_t)group_number, &error);
+    uint32_t res = tox_group_self_get_role(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_SELF_QUERY_OK)
     {
@@ -8520,13 +8737,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1get_1role(JNIE
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Peer_Query error;
-    Tox_Group_Role peer_role = tox_group_peer_get_role(tox_global, (uint32_t)group_number, (uint32_t)peer_id, &error);
+    Tox_Group_Role peer_role = tox_group_peer_get_role(tox, (uint32_t)group_number, (uint32_t)peer_id, &error);
 
     if (error != TOX_ERR_GROUP_PEER_QUERY_OK)
     {
@@ -8547,7 +8765,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1chat_1id(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -8562,7 +8781,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1chat_1id(JNIEnv
 
     chat_id_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, chat_id_buffer);
     capacity = (*env)->GetDirectBufferCapacity(env, chat_id_buffer);
-    bool res = tox_group_get_chat_id(tox_global, (uint32_t)group_number, (uint8_t *)chat_id_buffer_c, NULL);
+    bool res = tox_group_get_chat_id(tox, (uint32_t)group_number, (uint8_t *)chat_id_buffer_c, NULL);
 
     if(res == true)
     {
@@ -8583,7 +8802,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1by_1chat_1id(JNIEnv 
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
@@ -8598,7 +8818,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1by_1chat_1id(JNIEnv 
 
     chat_id_buffer_c = (uint8_t *)(*env)->GetDirectBufferAddress(env, chat_id_buffer);
     capacity = (*env)->GetDirectBufferCapacity(env, chat_id_buffer);
-    long res = tox_group_by_chat_id(tox_global, (uint8_t *)chat_id_buffer_c, NULL);
+    long res = tox_group_by_chat_id(tox, (uint8_t *)chat_id_buffer_c, NULL);
 
     if(res == (long)(UINT32_MAX))
     {
@@ -8615,9 +8835,14 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1grouplist(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 63): counted and written by one call of toxcore's (tox_reads.h).
     uint32_t numgroups = 0;
-    uint32_t *groups_list = tox_list_read(&TOX_LIST_GROUPS, tox_global, 0, &numgroups);
+    uint32_t *groups_list = tox_list_read(&TOX_LIST_GROUPS, tox, 0, &numgroups);
     if (groups_list == NULL)
     {
         return NULL;
@@ -8634,12 +8859,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1number_1groups(
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
-    uint32_t res = tox_group_get_number_groups(tox_global);
+    uint32_t res = tox_group_get_number_groups(tox);
     return (jlong)res;
 #endif
 }
@@ -8648,10 +8874,15 @@ JNIEXPORT jlongArray JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1peerlist(JNIEnv *env, jobject thiz, jlong group_number)
 {
     TRACE_LOGGER();
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return NULL;
+    }
     // KHANDAQ (task 48, docs/NETWORK.md rule 63): the members the group confirmed, counted and written by one call
     // of toxcore's (tox_reads.h).
     uint32_t numpeers = 0;
-    uint32_t *peer_list = tox_list_read(&TOX_LIST_GROUP_PEERS, tox_global, (uint32_t)group_number, &numpeers);
+    uint32_t *peer_list = tox_list_read(&TOX_LIST_GROUP_PEERS, tox, (uint32_t)group_number, &numpeers);
     if (peer_list == NULL)
     {
         return NULL;
@@ -8668,13 +8899,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1peer_1count(JNIEnv *
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     Tox_Err_Group_Peer_Query error;
-    size_t res = tox_group_peer_count(tox_global, (uint32_t)group_number, &error);
+    size_t res = tox_group_peer_count(tox, (uint32_t)group_number, &error);
     if (error != TOX_ERR_GROUP_PEER_QUERY_OK)
     {
         return (jlong)-98;
@@ -8693,13 +8925,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1offline_1peer_1count
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
 
     Tox_Err_Group_Peer_Query error;
-    size_t res = tox_group_offline_peer_count(tox_global, (uint32_t)group_number, &error);
+    size_t res = tox_group_offline_peer_count(tox, (uint32_t)group_number, &error);
     if (error != TOX_ERR_GROUP_PEER_QUERY_OK)
     {
         return (jlong)-98;
@@ -8718,13 +8951,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1privacy_1state(
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_State_Queries error;
-    uint32_t res = tox_group_get_privacy_state(tox_global, (uint32_t)group_number, &error);
+    uint32_t res = tox_group_get_privacy_state(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
     {
@@ -8744,13 +8978,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1is_1connected(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Is_Connected error;
-    int32_t res = tox_group_is_connected(tox_global, (uint32_t)group_number, &error);
+    int32_t res = tox_group_is_connected(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_IS_CONNECTED_OK)
     {
@@ -8778,17 +9013,19 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1video_1decode(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
-    if(global_toxav_valid != true)
+    if(__atomic_load_n(&global_toxav_valid, __ATOMIC_SEQ_CST) != true)
     {
         return (jint)-99;
     }
 
-    if (tox_av_ngc_vcoders_global == NULL)
+    TOX_TAKE_VCODERS(vcoders);
+    if (vcoders == NULL)
     {
         return (jint)-99;
     }
@@ -8825,7 +9062,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1video_1decode(JNIEnv
     int32_t y_stride;
     int32_t u_stride;
     int32_t v_stride;
-    bool res = toxav_ngc_video_decode(tox_av_ngc_vcoders_global,
+    bool res = toxav_ngc_video_decode(vcoders,
                                       (uint8_t *)enc_c, encoded_frame_size_bytes,
                                       width, height,
                                       (uint8_t *)y_c, (uint8_t *)u_c, (uint8_t *)v_c,
@@ -8868,17 +9105,19 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1video_1encode(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
-    if(global_toxav_valid != true)
+    if(__atomic_load_n(&global_toxav_valid, __ATOMIC_SEQ_CST) != true)
     {
         return (jint)-99;
     }
 
-    if (tox_av_ngc_vcoders_global == NULL)
+    TOX_TAKE_VCODERS(vcoders);
+    if (vcoders == NULL)
     {
         return (jint)-99;
     }
@@ -8894,7 +9133,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1video_1encode(JNIEnv
     jbyte *enc_c = (*env)->GetByteArrayElements(env, encoded_frame_bytes, 0);
 
     uint32_t encoded_frame_size_bytes = 0;
-    bool res = toxav_ngc_video_encode(tox_av_ngc_vcoders_global,
+    bool res = toxav_ngc_video_encode(vcoders,
                                       vbitrate,
                                       max_quantizer,
                                       width, height,
@@ -8926,17 +9165,19 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1audio_1encode(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
-    if(global_toxav_valid != true)
+    if(__atomic_load_n(&global_toxav_valid, __ATOMIC_SEQ_CST) != true)
     {
         return (jint)-99;
     }
 
-    if (tox_av_ngc_acoders_global == NULL)
+    TOX_TAKE_ACODERS(acoders);
+    if (acoders == NULL)
     {
         return (jint)-99;
     }
@@ -8950,7 +9191,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1audio_1encode(JNIEnv
     jbyte *enc_c = (*env)->GetByteArrayElements(env, encoded_frame_bytes, 0);
 
     uint32_t encoded_frame_size_bytes = 0;
-    bool res = toxav_ngc_audio_encode(tox_av_ngc_acoders_global,
+    bool res = toxav_ngc_audio_encode(acoders,
                                       (const int16_t *)pcm_c,
                                       (const int32_t)sample_count_per_frame,
                                       (uint8_t *)enc_c, &encoded_frame_size_bytes);
@@ -8979,17 +9220,19 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1audio_1decode(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
-    if(global_toxav_valid != true)
+    if(__atomic_load_n(&global_toxav_valid, __ATOMIC_SEQ_CST) != true)
     {
         return (jint)-99;
     }
 
-    if (tox_av_ngc_acoders_global == NULL)
+    TOX_TAKE_ACODERS(acoders);
+    if (acoders == NULL)
     {
         return (jint)-99;
     }
@@ -9027,7 +9270,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1ngc_1audio_1decode(JNIEnv
     jbyte *pcm_decoded_c = (*env)->GetByteArrayElements(env, pcm_decoded, 0);
     jbyte *enc_c = (*env)->GetByteArrayElements(env, encoded_frame_bytes, 0);
 
-    int samples_decoded = toxav_ngc_audio_decode(tox_av_ngc_acoders_global,
+    int samples_decoded = toxav_ngc_audio_decode(acoders,
                                                 (const uint8_t *)enc_c, encoded_frame_size_bytes,
                                                 (int16_t *)pcm_decoded_c);
 
@@ -9053,7 +9296,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1custom_1packet
 #ifndef HAVE_TOX_NGC
     return (jint)-100;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-101;
     }
@@ -9066,7 +9310,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1custom_1packet
 
     jbyte *data2 = (*env)->GetByteArrayElements(env, data, 0);
     Tox_Err_Group_Send_Custom_Packet error;
-    bool res = tox_group_send_custom_packet(tox_global,
+    bool res = tox_group_send_custom_packet(tox,
                                             (uint32_t)group_number,
                                             lossless_b,
                                             (const uint8_t *)data2,
@@ -9097,7 +9341,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1custom_1privat
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
@@ -9110,7 +9355,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1custom_1privat
 
     jbyte *data2 = (*env)->GetByteArrayElements(env, data, 0);
     Tox_Err_Group_Send_Custom_Private_Packet error;
-    bool res = tox_group_send_custom_private_packet(tox_global,
+    bool res = tox_group_send_custom_private_packet(tox,
                                             (uint32_t)group_number,
                                             (uint32_t)peer_id,
                                             lossless_b,
@@ -9137,13 +9382,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1reconnect(JNIEnv *en
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Reconnect error;
-    bool res = tox_group_reconnect(tox_global, (uint32_t)group_number, &error);
+    bool res = tox_group_reconnect(tox, (uint32_t)group_number, &error);
 
     if (error != TOX_ERR_GROUP_RECONNECT_OK)
     {
@@ -9163,13 +9409,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1friend(JNIEn
 #ifndef HAVE_TOX_NGC
     return (jint)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jint)-99;
     }
 
     Tox_Err_Group_Invite_Friend error;
-    bool res = tox_group_invite_friend(tox_global, (uint32_t)group_number, (uint32_t)friend_number, &error);
+    bool res = tox_group_invite_friend(tox, (uint32_t)group_number, (uint32_t)friend_number, &error);
 
     if (error != TOX_ERR_GROUP_INVITE_FRIEND_OK)
     {
@@ -9187,7 +9434,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1peer_1connectio
         jlong group_number, jlong peer_id)
 {
     TRACE_LOGGER();
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return NULL;
     }
@@ -9203,7 +9451,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1peer_1connectio
 #define IP_STR_MAX_STR_LEN (((39 + 1 + 5 + 2) * 6) + 10)
     char ip_str[IP_STR_MAX_STR_LEN + 1];
     CLEAR(ip_str);
-    tox_group_get_peer_connection_ip(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (uint8_t *)ip_str);
+    tox_group_get_peer_connection_ip(tox, (uint32_t)group_number, (uint32_t)peer_id, (uint8_t *)ip_str);
     jstring js1 = c_safe_string_from_java((char *)ip_str, IP_STR_MAX_STR_LEN);
     return js1;
 }
@@ -9218,7 +9466,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1new(JNIEnv *env, job
     return (jlong)-99;
 #else
 
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-99;
     }
@@ -9248,7 +9497,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1new(JNIEnv *env, job
     jbyte* pBytes2 = (*env)->GetByteArrayElements(env, stringJbytes2, NULL);
 
     Tox_Err_Group_New error;
-    uint32_t res = tox_group_new(tox_global, privacy_state,
+    uint32_t res = tox_group_new(tox, privacy_state,
                     (uint8_t *)pBytes, (size_t)plength,
                     (uint8_t *)pBytes2, (size_t)plength2,
                     &error);
@@ -9280,7 +9529,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1new(JNIEnv *env, job
         return (jlong)-22;
     }
 
-    uint32_t res = tox_group_new(tox_global, privacy_state,
+    uint32_t res = tox_group_new(tox, privacy_state,
                     (uint8_t *)group_name_utf8.bytes, (size_t)group_name_utf8.length,
                     (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                     &error);
@@ -9310,7 +9559,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
-    if(tox_global == NULL)
+    TOX_TAKE(tox);
+    if(tox == NULL)
     {
         return (jlong)-2;
     }
@@ -9350,7 +9600,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
         return (jlong)-99;
     }
 
-    res = tox_group_invite_accept(tox_global, (uint32_t)friend_number,
+    res = tox_group_invite_accept(tox, (uint32_t)friend_number,
                                  invite_data_buffer_c, (size_t)invite_data_length,
                                  (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                                  password_bytes.bytes, password_bytes.length,
@@ -9386,6 +9636,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1message(JNIEnv
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
 
     if(message == NULL)
     {
@@ -9403,7 +9658,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1message(JNIEnv
     {
         return (jlong)-99;
     }
-    res = tox_group_send_message(tox_global, (uint32_t)group_number, (int)type, message_bytes.bytes,
+    res = tox_group_send_message(tox, (uint32_t)group_number, (int)type, message_bytes.bytes,
                                  message_bytes.length, &message_id, &error);
     jni_release_java_bytes(&message_bytes);
 
@@ -9451,6 +9706,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
 
     if(message == NULL)
     {
@@ -9467,7 +9727,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
     {
         return (jlong)-99;
     }
-    res = tox_group_send_private_message(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (int)type,
+    res = tox_group_send_private_message(tox, (uint32_t)group_number, (uint32_t)peer_id, (int)type,
                                          message_bytes.bytes, message_bytes.length, &error);
     jni_release_java_bytes(&message_bytes);
 
@@ -9535,6 +9795,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
 #ifndef HAVE_TOX_NGC
     return (jlong)-99;
 #else
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return (jlong)-99;
+    }
 
     if(message == NULL)
     {
@@ -9578,7 +9843,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
     {
         return (jlong)-99;
     }
-    res = tox_group_send_private_message_by_peerpubkey(tox_global, (uint32_t)group_number,
+    res = tox_group_send_private_message_by_peerpubkey(tox, (uint32_t)group_number,
                                                        (const uint8_t *)peer_public_key_bin, (int)type,
                                                        message_bytes.bytes, message_bytes.length, &error);
     jni_release_java_bytes(&message_bytes);
@@ -9960,8 +10225,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1answer(JNIEnv *env, jobje
         jlong audio_bit_rate, jlong video_bit_rate)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     TOXAV_ERR_ANSWER error;
-    bool res = toxav_answer(tox_av_global, (uint32_t)friend_number, (uint32_t)audio_bit_rate, (uint32_t)video_bit_rate,
+    bool res = toxav_answer(av, (uint32_t)friend_number, (uint32_t)audio_bit_rate, (uint32_t)video_bit_rate,
                             &error);
     return (jint)res;
 }
@@ -9971,7 +10241,12 @@ JNIEXPORT jlong JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_toxav_1iteration_1interval(JNIEnv *env, jobject thiz)
 {
     TRACE_LOGGER();
-    long long l = (long long)toxav_iteration_interval(tox_av_global);
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jlong)-99;
+    }
+    long long l = (long long)toxav_iteration_interval(av);
     // dbg(9, "toxav_iteration_interval=%lld", (long long)l);
     return (jlong)(unsigned long long)l;
 }
@@ -9982,6 +10257,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1call(JNIEnv *env, jobject
         jlong audio_bit_rate, jlong video_bit_rate)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     // clear jni incoming audio buffer
     if (audio_buffer_pcm_2 != NULL)
     {
@@ -9992,7 +10272,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1call(JNIEnv *env, jobject
     pthread_mutex_unlock(&group_audio___mutex);
 
     TOXAV_ERR_CALL error;
-    bool res = toxav_call(tox_av_global, (uint32_t)friend_number, (uint32_t)audio_bit_rate, (uint32_t)video_bit_rate,
+    bool res = toxav_call(av, (uint32_t)friend_number, (uint32_t)audio_bit_rate, (uint32_t)video_bit_rate,
                           &error);
     return (jint)res;
 }
@@ -10003,8 +10283,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1bit_1rate_1set(JNIEnv *en
         jlong audio_bit_rate, jlong video_bit_rate)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     TOXAV_ERR_BIT_RATE_SET error;
-    bool res = toxav_bit_rate_set(tox_av_global, (uint32_t)friend_number, (uint32_t)audio_bit_rate,
+    bool res = toxav_bit_rate_set(av, (uint32_t)friend_number, (uint32_t)audio_bit_rate,
                                   (uint32_t)video_bit_rate, &error);
     return (jint)res;
 }
@@ -10016,8 +10301,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1option_1set(JNIEnv *env, 
         jlong option, jlong value)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     TOXAV_ERR_OPTION_SET error;
-    int res = toxav_option_set(tox_av_global, (uint32_t)friend_number, (TOXAV_OPTIONS_OPTION)option, (int32_t)value,
+    int res = toxav_option_set(av, (uint32_t)friend_number, (TOXAV_OPTIONS_OPTION)option, (int32_t)value,
                                &error);
     return (jint)res;
 }
@@ -10028,9 +10318,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1call_1control(JNIEnv *env
         jint control)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     // dbg(9, "JNI:toxav_call_control:ENTER");
     TOXAV_ERR_CALL_CONTROL error;
-    bool res = toxav_call_control(tox_av_global, (uint32_t)friend_number, (TOXAV_CALL_CONTROL)control, &error);
+    bool res = toxav_call_control(av, (uint32_t)friend_number, (TOXAV_CALL_CONTROL)control, &error);
     // dbg(9, "JNI:toxav_call_control:FINISHED");
     return (jint)res;
 }
@@ -10043,7 +10338,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1uv_1r
         jlong friend_number, jint frame_width_px, jint frame_height_px)
 {
     TRACE_LOGGER();
-    if(tox_av_global == NULL)
+    TOX_TAKE_AV(av);
+    if(av == NULL)
     {
         return (jint)-99;
     }
@@ -10058,7 +10354,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1uv_1r
     video_buffer_2_u = (uint8_t *)(video_buffer_2 + video_buffer_2_y_size + video_buffer_2_u_size);
     // reversed -----------
     // reversed -----------
-    bool res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+    bool res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                       (uint16_t)frame_height_px,
                                       (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10066,7 +10362,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1uv_1r
     {
         // yieldcpu(1); // sleep 1 ms
 
-        res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+        res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                      (uint16_t)frame_height_px,
                                      (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10074,7 +10370,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1uv_1r
         {
             yieldcpu(1); // sleep 1 ms
 
-            res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+            res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                          (uint16_t)frame_height_px,
                                          (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10106,7 +10402,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame(JNIEnv
         jlong friend_number, jint frame_width_px, jint frame_height_px)
 {
     TRACE_LOGGER();
-    if(tox_av_global == NULL)
+    TOX_TAKE_AV(av);
+    if(av == NULL)
     {
         return (jint)-99;
     }
@@ -10118,7 +10415,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame(JNIEnv
     video_buffer_2_u = (uint8_t *)(video_buffer_2 + video_buffer_2_y_size);
     video_buffer_2_v = (uint8_t *)(video_buffer_2 + video_buffer_2_y_size + video_buffer_2_u_size);
     // dbg(9, "toxav_video_send_frame:fn=%d,video_buffer_2=%p,w=%d,h=%d", (int)friend_number, video_buffer_2, (int)frame_width_px, (int)frame_height_px);
-    bool res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+    bool res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                       (uint16_t)frame_height_px,
                                       (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10126,7 +10423,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame(JNIEnv
     {
         // yieldcpu(1); // sleep 1 ms
 
-        res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+        res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                      (uint16_t)frame_height_px,
                                      (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10134,7 +10431,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame(JNIEnv
         {
             yieldcpu(1); // sleep 1 ms
 
-            res = toxav_video_send_frame(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+            res = toxav_video_send_frame(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                          (uint16_t)frame_height_px,
                                          (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error);
 
@@ -10151,7 +10448,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1age(J
         jlong friend_number, jint frame_width_px, jint frame_height_px, jint age_ms)
 {
     TRACE_LOGGER();
-    if(tox_av_global == NULL)
+    TOX_TAKE_AV(av);
+    if(av == NULL)
     {
         return (jint)-99;
     }
@@ -10163,7 +10461,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1age(J
     video_buffer_2_u = (uint8_t *)(video_buffer_2 + video_buffer_2_y_size);
     video_buffer_2_v = (uint8_t *)(video_buffer_2 + video_buffer_2_y_size + video_buffer_2_u_size);
     // dbg(9, "toxav_video_send_frame_age:fn=%d,video_buffer_2=%p,w=%d,h=%d", (int)friend_number, video_buffer_2, (int)frame_width_px, (int)frame_height_px);
-    bool res = toxav_video_send_frame_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+    bool res = toxav_video_send_frame_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                       (uint16_t)frame_height_px,
                                       (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error, (uint32_t)age_ms);
 
@@ -10171,7 +10469,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1age(J
     {
         // yieldcpu(1); // sleep 1 ms
 
-        res = toxav_video_send_frame_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+        res = toxav_video_send_frame_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                      (uint16_t)frame_height_px,
                                      (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error, (uint32_t)age_ms);
 
@@ -10179,7 +10477,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1age(J
         {
             yieldcpu(1); // sleep 1 ms
 
-            res = toxav_video_send_frame_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+            res = toxav_video_send_frame_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                          (uint16_t)frame_height_px,
                                          (uint8_t *)video_buffer_2, video_buffer_2_u, video_buffer_2_v, &error, (uint32_t)age_ms + 1);
 
@@ -10195,13 +10493,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264_
         jlong friend_number, jint frame_width_px, jint frame_height_px, jlong data_len, jint age_ms)
 {
     TRACE_LOGGER();
-    if(tox_av_global == NULL)
+    TOX_TAKE_AV(av);
+    if(av == NULL)
     {
         return (jint)-99;
     }
 
     TOXAV_ERR_SEND_FRAME error;
-    bool res = toxav_video_send_frame_h264_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+    bool res = toxav_video_send_frame_h264_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                            (uint16_t)frame_height_px,
                                            (uint8_t *)video_buffer_2,
                                            (uint32_t)data_len, &error, (uint32_t)age_ms);
@@ -10209,7 +10508,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264_
     if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
     {
         // yieldcpu(1); // sleep 1 ms
-        res = toxav_video_send_frame_h264_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+        res = toxav_video_send_frame_h264_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                           (uint16_t)frame_height_px,
                                           (uint8_t *)video_buffer_2,
                                           (uint32_t)data_len, &error, (uint32_t)(age_ms));
@@ -10217,7 +10516,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264_
         if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
         {
             yieldcpu(1); // sleep 1 ms
-            res = toxav_video_send_frame_h264_age(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+            res = toxav_video_send_frame_h264_age(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                               (uint16_t)frame_height_px,
                                               (uint8_t *)video_buffer_2,
                                               (uint32_t)data_len, &error, (uint32_t)(age_ms + 1));
@@ -10234,13 +10533,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264(
         jlong friend_number, jint frame_width_px, jint frame_height_px, jlong data_len)
 {
     TRACE_LOGGER();
-    if(tox_av_global == NULL)
+    TOX_TAKE_AV(av);
+    if(av == NULL)
     {
         return (jint)-99;
     }
 
     TOXAV_ERR_SEND_FRAME error;
-    bool res = toxav_video_send_frame_h264(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+    bool res = toxav_video_send_frame_h264(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                            (uint16_t)frame_height_px,
                                            (uint8_t *)video_buffer_2,
                                            (uint32_t)data_len, &error);
@@ -10248,7 +10548,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264(
     if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
     {
         // yieldcpu(1); // sleep 1 ms
-        res = toxav_video_send_frame_h264(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+        res = toxav_video_send_frame_h264(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                           (uint16_t)frame_height_px,
                                           (uint8_t *)video_buffer_2,
                                           (uint32_t)data_len, &error);
@@ -10256,7 +10556,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1video_1send_1frame_1h264(
         if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
         {
             yieldcpu(1); // sleep 1 ms
-            res = toxav_video_send_frame_h264(tox_av_global, (uint32_t)friend_number, (uint16_t)frame_width_px,
+            res = toxav_video_send_frame_h264(av, (uint32_t)friend_number, (uint16_t)frame_width_px,
                                               (uint16_t)frame_height_px,
                                               (uint8_t *)video_buffer_2,
                                               (uint32_t)data_len, &error);
@@ -10294,9 +10594,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1audio_1send_1frame(JNIEnv
         jlong friend_number, jlong sample_count, jint channels, jlong sampling_rate)
 {
     TRACE_LOGGER();
+    TOX_TAKE_AV(av);
+    if (av == NULL)
+    {
+        return (jint)-99;
+    }
     TOXAV_ERR_SEND_FRAME error = 0;
 
-    if(global_toxav_valid != true)
+    if(__atomic_load_n(&global_toxav_valid, __ATOMIC_SEQ_CST) != true)
     {
         return (jint)TOXAV_ERR_SEND_FRAME_FRIEND_NOT_IN_CALL;
     }
@@ -10314,25 +10619,25 @@ Java_com_zoffcc_applications_trifa_MainActivity_toxav_1audio_1send_1frame(JNIEnv
             (int8_t)pcm[3], (int8_t)pcm[4], (int8_t)pcm[5],
             (int8_t)pcm[6]);
 #endif
-        bool res = toxav_audio_send_frame(tox_av_global, (uint32_t)friend_number, pcm, (size_t)sample_count,
+        bool res = toxav_audio_send_frame(av, (uint32_t)friend_number, pcm, (size_t)sample_count,
                                           (uint8_t)channels, (uint32_t)sampling_rate, &error);
 
 
         if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
         {
-            res = toxav_audio_send_frame(tox_av_global, (uint32_t)friend_number, pcm, (size_t)sample_count,
+            res = toxav_audio_send_frame(av, (uint32_t)friend_number, pcm, (size_t)sample_count,
                                               (uint8_t)channels, (uint32_t)sampling_rate, &error);
 
             if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
             {
                 // yieldcpu(1); // sleep 1 ms
-                res = toxav_audio_send_frame(tox_av_global, (uint32_t)friend_number, pcm, (size_t)sample_count,
+                res = toxav_audio_send_frame(av, (uint32_t)friend_number, pcm, (size_t)sample_count,
                                                   (uint8_t)channels, (uint32_t)sampling_rate, &error);
 
                 if ((res == false) && (error == TOXAV_ERR_SEND_FRAME_SYNC))
                 {
                     yieldcpu(1); // sleep 1 ms
-                    res = toxav_audio_send_frame(tox_av_global, (uint32_t)friend_number, pcm, (size_t)sample_count,
+                    res = toxav_audio_send_frame(av, (uint32_t)friend_number, pcm, (size_t)sample_count,
                                                       (uint8_t)channels, (uint32_t)sampling_rate, &error);
                 }
 
@@ -10488,9 +10793,14 @@ void videocall_audio_read_buffer(uint32_t num_samples, int16_t *ret_buffer)
 
 void group_audio_alloc_peer_buffer(uint32_t global_group_audio_acitve_number)
 {    
+    TOX_TAKE(tox);
+    if (tox == NULL)
+    {
+        return;
+    }
     TOX_ERR_CONFERENCE_PEER_QUERY error;
     // dbg(9, "tox_conference_peer_count:START");
-    uint32_t num_peers = tox_conference_peer_count(tox_global,
+    uint32_t num_peers = tox_conference_peer_count(tox,
                                         global_group_audio_acitve_number,
                                         &error);
     // dbg(9, "tox_conference_peer_count:END");

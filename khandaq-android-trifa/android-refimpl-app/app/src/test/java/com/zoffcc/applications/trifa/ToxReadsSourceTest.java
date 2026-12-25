@@ -119,7 +119,7 @@ public class ToxReadsSourceTest
         {
             final String body = flat(function(c, PREFIX + text[0] + "("));
             final Matcher room = Pattern.compile("uint8_t (\\w+)\\[" + text[3] + "\\]; const long length = "
-                                                 + "tox_text_read\\(&" + text[2] + ", tox_global, [^;]*, \\1, "
+                                                 + "tox_text_read\\(&" + text[2] + ", tox, [^;]*, \\1, "
                                                  + "sizeof\\(\\1\\)\\);").matcher(body);
             assertTrue(text[0] + ": " + body, room.find());
             assertTrue(text[0] + ": " + body, body.contains("c_safe_string_from_java((char *)" + room.group(1)
@@ -152,7 +152,7 @@ public class ToxReadsSourceTest
         for (final String[] list : LISTS)
         {
             final String body = flat(function(c, PREFIX + list[0] + "("));
-            assertTrue(list[0] + ": " + body, body.contains("= tox_list_read(&" + list[2] + ", tox_global, "));
+            assertTrue(list[0] + ": " + body, body.contains("= tox_list_read(&" + list[2] + ", tox, "));
             assertTrue(list[0] + ": " + body, body.contains("jlongArray result = tox_list_to_java(env, "));
             assertEquals(list[1], 0, count(c, list[1] + "("));
             assertEquals(list[3], 1, count(h, list[3] + "("));

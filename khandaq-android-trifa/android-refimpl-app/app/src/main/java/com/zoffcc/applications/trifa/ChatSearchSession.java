@@ -304,8 +304,15 @@ final class ChatSearchSession<M>
         this.results = results;
         if (bar != null)
         {
-            bar.older.setOnClickListener(v -> older());
-            bar.newer.setOnClickListener(v -> newer());
+            // KHANDAQ (APP-13 a11): TalkBack's focus on Up or Down goes to the message the step brings up.
+            bar.older.setOnClickListener(v -> ReplyTargetJump.follow(v, () -> {
+                older();
+                return true;
+            }));
+            bar.newer.setOnClickListener(v -> ReplyTargetJump.follow(v, () -> {
+                newer();
+                return true;
+            }));
             if (bar.list != null)
             {
                 bar.list.setOnClickListener(v -> toggleList());

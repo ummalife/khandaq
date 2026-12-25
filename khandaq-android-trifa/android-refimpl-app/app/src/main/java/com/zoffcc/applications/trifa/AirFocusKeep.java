@@ -260,6 +260,17 @@ public final class AirFocusKeep
         }
     }
 
+    /**
+     * KHANDAQ (APP-13 a11): whether TalkBack's focus stands on {@code view} or on a view in it, all of them shown, as a
+     * press of it is made (ReplyTargetJump.follow: a quote, a button, a row of a list).
+     */
+    static boolean spokenWithin(@NonNull final View view)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return accessibility != null && accessibility.isEnabled() && spokenIn(view);
+    }
+
     /** Whether TalkBack's focus stands on {@code view} or on a view in it, all of them shown. */
     private static boolean spokenIn(@NonNull final View view)
     {
@@ -402,9 +413,10 @@ public final class AirFocusKeep
      * The element of {@code view} TalkBack comes to first, as it reads a row of a list: the view itself when it is a
      * control or reads words, its own or those of the elements in it that are no controls (a card's title, time and
      * text, read as one); else the first such element in it. Shown and of importance to accessibility; null for none.
+     * KHANDAQ (APP-13 a11): also the entry a jump to a message gives TalkBack's focus to (ReplyTargetJump).
      */
     @Nullable
-    private static View firstRead(@NonNull final View view)
+    static View firstRead(@NonNull final View view)
     {
         if (view.getVisibility() != View.VISIBLE)
         {

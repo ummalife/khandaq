@@ -53,6 +53,7 @@ public class SpokenFocusSitesTest
     private static final String ASKED = "The field the person asked for";
     private static final String REFUSED = "A field refused";
     private static final String KEYS = "Next and Done of the keyboard";
+    private static final String WENT = "The message the person went to";
     /**
      * Every place kept: its file (its path under the package of the app, else under src/main/java) and method, how
      * many the method has, and the row of section 5 it says or its reason.
@@ -127,6 +128,7 @@ public class SpokenFocusSitesTest
             {"PinActivity.refuse", "1", REFUSED},
             {"PinActivity.showKey", "1", ROW + "Each step of the PIN and the recovery key"},
             {"PinKeys.on", "1", BACK},
+            {"ReplyTargetJump.flash", "1", WENT},
             {"SetPasswordActivity.check_password_validity", "1", REFUSED},
             {"SetPasswordActivity.onPostExecute", "1", REFUSED},
             {"SettingsActivity.edit", "1", OPENS},

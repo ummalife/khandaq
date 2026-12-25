@@ -17,6 +17,7 @@ import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -32,6 +33,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -56,6 +59,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -82,11 +86,12 @@ import static org.junit.Assert.assertTrue;
  * and the card of a link, drawn anew at Add to contacts, gives the focus that stood on Add, TalkBack's or a keyboard's,
  * to Open chat in its place and says "Request sent" by its line after it (APP-13 a2), the focus on Show the whole ID
  * going to Hide the ID; the line of the verdict of New contact says a change of its kind once, and not each key
- * (APP-13 a3); and the link of New contact that offers a member of a group a request gives the focus on it,
- * TalkBack's or a keyboard's, to the line of the verdict as the offer waits and the link goes (APP-13 a7). No profile
- * is made, so Tox never starts and a request never goes: UDP and the local network are
- * off before the app's first start, and the card's actions are the test's, which only write down what was asked. No
- * call is made and no camera opens: the call's own layout stands over the app's first screen.
+ * (APP-13 a3); the link of New contact that offers a member of a group a request gives the focus on it, TalkBack's or
+ * a keyboard's, to the line of the verdict as the offer waits and the link goes (APP-13 a7); and the message a quote
+ * brings up, near it or far off, takes TalkBack's focus that stood on the quote as it glows, which a focus elsewhere
+ * and a keyboard's do not follow (APP-13 a11). No profile is made, so Tox never starts and a request never goes: UDP
+ * and the local network are off before the app's first start, and the card's actions are the test's, which only write
+ * down what was asked. No call is made and no camera opens: the call's own layout stands over the app's first screen.
  */
 @RunWith(AndroidJUnit4.class)
 public class SpokenPlacesDeviceTest
@@ -105,6 +110,14 @@ public class SpokenPlacesDeviceTest
     private static final String MEMBER = "Amina";
     private static final String GROUP = "Book club";
     private static final String GROUP_ID = "6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A6A11E57A";
+    /** The rows of the log of the jumps (APP-13 a11), each an entry of ours as the log draws it. */
+    private static final int ROWS = 40;
+    /** A message a few rows under the top of the log: the glide has it from its start. */
+    private static final int NEAR = 12;
+    /** A message past ReplyTargetJump.GLIDE_ROWS rows under the last row shown: the log jumps near it, then glides. */
+    private static final int FAR = 30;
+    /** Past the glide and the post after it that lights the message and gives the focus (ReplyTargetJump.flash). */
+    private static final long JUMP_MS = 2500L;
     /** Past the words a view keeps for a screen reader (SpokenOnce.SAYING_MS), so each show stands alone. */
     private static final long AFTER_MS = SpokenOnce.SAYING_MS + 500L;
     /** The ids AirCallStageController finds in its screen. */
@@ -828,6 +841,98 @@ public class SpokenPlacesDeviceTest
         }
     }
 
+    // ---- the message a press brings up (APP-13 a11) ----
+
+    /**
+     * TalkBack's double tap on a quote, as the service makes it (the click of the node its focus stands on): the
+     * message the quote names comes to the middle of the log and glows, and TalkBack's focus goes to the entry of its
+     * row, which speaks for it (ReplyReturn.tap, ReplyTargetJump.follow), and to no row it passes on its way.
+     */
+    @Test
+    public void a_quote_with_talkbacks_focus_gives_it_to_the_message_it_brings_up_as_it_glows()
+    {
+        jumpWithTalkBacksFocus(NEAR);
+    }
+
+    /** The same past GLIDE_ROWS rows: the log jumps near the message first, then glides the rest of the way. */
+    @Test
+    public void a_quote_with_talkbacks_focus_gives_it_to_a_message_far_off_after_the_jump_and_the_glide()
+    {
+        jumpWithTalkBacksFocus(FAR);
+    }
+
+    /**
+     * The quote pressed while TalkBack's focus stands elsewhere, as a switch or a finger's tap may press it: the
+     * message glows, and the focus stays where it stood.
+     */
+    @Test
+    public void a_quote_pressed_with_talkbacks_focus_elsewhere_moves_none()
+    {
+        final Jumps chat = putJumps(NEAR);
+        spoken(true);
+        focusOn(chat.elsewhere);
+        final String stood = serviceFocusWords();
+        final List<Seen> went = during(chat.quote::performClick, () -> "", JUMP_MS);
+        log("a quote pressed with TalkBack's focus elsewhere", went);
+        assertEquals("the quote pressed once", 1, chat.pressed.get());
+        assertTrue("the message brought up", onMain(() -> chat.shows(NEAR)));
+        assertEquals("no focus given: " + went, -1, first(went, Seen::focused));
+        assertEquals("TalkBack's focus stays where it stood", stood, serviceFocusWords());
+        assertTrue("nothing said: " + went, told(went, s -> true).isEmpty());
+    }
+
+    /** The quote pressed with a keyboard's focus on it: the message glows, and the keyboard's focus stays there. */
+    @Test
+    public void a_quote_pressed_with_a_keyboards_focus_moves_none()
+    {
+        instr.setInTouchMode(false);
+        try
+        {
+            final Jumps chat = putJumps(NEAR);
+            assertFalse("a keyboard's window", onMain(chat.quote::isInTouchMode));
+            onMain(chat.quote::requestFocus);
+            settle();
+            assertTrue("a keyboard's focus on the quote", onMain(chat.quote::isFocused));
+            final List<Seen> seen = listen(() -> "");
+            instr.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+            SystemClock.sleep(JUMP_MS);
+            final List<Seen> went = stop(seen);
+            log("a quote pressed with a keyboard's focus on it", went);
+            assertEquals("the quote pressed once", 1, chat.pressed.get());
+            assertTrue("the message brought up", onMain(() -> chat.shows(NEAR)));
+            assertTrue("a keyboard's focus stays on the quote", onMain(chat.quote::isFocused));
+            assertEquals("no TalkBack's focus given: " + went, -1, first(went, Seen::focused));
+        }
+        finally
+        {
+            instr.setInTouchMode(true);
+        }
+    }
+
+    /** TalkBack's focus on the quote of a log whose quote names the message at {@code target}, and its double tap. */
+    private void jumpWithTalkBacksFocus(final int target)
+    {
+        final Jumps chat = putJumps(target);
+        spoken(true);
+        focusOn(chat.quote);
+        final List<Seen> seen = listen(() -> "");
+        final AccessibilityNodeInfo node = ui.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        assertNotNull("TalkBack's focus found by the service", node);
+        assertTrue("TalkBack's double tap on the quote", node.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        SystemClock.sleep(JUMP_MS);
+        final List<Seen> went = stop(seen);
+        log("a quote with TalkBack's focus on it, its message the row " + target, went);
+        assertEquals("the quote pressed once", 1, chat.pressed.get());
+        assertTrue("the message brought up", onMain(() -> chat.shows(target)));
+        final String words = onMain(() -> chat.wordsOf(target));
+        assertTrue("TalkBack's focus given to the entry of the message, " + words + ": " + went,
+                   first(went, s -> s.focused() && "layout_message_container".equals(s.id) && words.equals(s.words))
+                   >= 0);
+        assertEquals("and to nothing else: " + went, -1, first(went, s -> s.focused() && !words.equals(s.words)));
+        assertEquals("the focus stays on it", words, serviceFocusWords());
+        assertTrue("nothing said: " + went, told(went, s -> true).isEmpty());
+    }
+
     // ---- the places ----
 
     /**
@@ -888,6 +993,156 @@ public class SpokenPlacesDeviceTest
         m.send_retries = 0;
         m.resend_count = 1;
         return m;
+    }
+
+    /**
+     * The log of the jumps of APP-13 a11 over the app's first screen (Jumps), its top rows shown: no chat, no profile,
+     * the messages the test's alone.
+     */
+    private Jumps putJumps(final int target)
+    {
+        final Activity screen = firstScreen();
+        final Jumps chat = onMain(() -> {
+            final Jumps made = new Jumps(screen, target);
+            takeAway(put);
+            put = made.root;
+            screen.addContentView(made.root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                          Gravity.CENTER));
+            return made;
+        });
+        settle();
+        assertTrue("the log shows its first row", onMain(() -> chat.shows(0)));
+        assertFalse("and not the message", onMain(() -> chat.shows(target)));
+        return chat;
+    }
+
+    /** TalkBack's focus put on {@code view}, as the person's swipe brings it there. */
+    private static void focusOn(final View view)
+    {
+        onMain(() -> view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus there; the service has it on " + serviceFocusWords(),
+                   onMain(view::isAccessibilityFocused));
+    }
+
+    /**
+     * A log of a chat for the jumps of APP-13 a11: the quote of a reply, whose press goes to the message at its target
+     * through ReplyReturn.tap as the quote of a bubble's does (ChatBubbleUiHelper.bind_reply_quote), a line elsewhere,
+     * and under them a list of ROWS entries of ours as the log draws them (air_entry_text, AirTranscript.prepare and
+     * bindText, their holders' listeners), a few of them shown. Made on the main thread.
+     */
+    private static final class Jumps
+    {
+        final LinearLayout root;
+        final TextView quote;
+        final TextView elsewhere;
+        final RecyclerView list;
+        /** The quote's presses. */
+        final AtomicInteger pressed = new AtomicInteger();
+
+        Jumps(final Activity screen, final int target)
+        {
+            root = new LinearLayout(screen);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackgroundColor(Color.WHITE);
+            list = new RecyclerView(screen);
+            list.setLayoutManager(new LinearLayoutManager(screen));
+            list.setAdapter(new Entries());
+            quote = line(screen, "Reply to Message " + target);
+            AirUi.markAsButton(quote);
+            quote.setFocusable(true);
+            quote.setOnClickListener(v -> {
+                pressed.incrementAndGet();
+                ReplyReturn.tap(v, new MessageReplyHelper.ReplyMeta(), meta -> ReplyTargetJump.show(list, target));
+            });
+            elsewhere = line(screen, "Elsewhere on the screen");
+            root.addView(quote, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(elsewhere, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                  ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(
+                    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 320f,
+                                              screen.getResources().getDisplayMetrics()))));
+        }
+
+        private static TextView line(final Activity screen, final String words)
+        {
+            final TextView line = new TextView(screen);
+            line.setText(words);
+            line.setTextColor(Color.BLACK);
+            final int pad = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16f,
+                                                                 screen.getResources().getDisplayMetrics()));
+            line.setPadding(pad, pad, pad, pad);
+            return line;
+        }
+
+        /** Whether the row of {@code position} is laid out within the list's height. Main thread. */
+        boolean shows(final int position)
+        {
+            final RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(position);
+            return (row != null) && (row.itemView.getHeight() > 0) && (row.itemView.getBottom() > 0)
+                   && (row.itemView.getTop() < list.getHeight());
+        }
+
+        /** What the entry of the row of {@code position} says; "" for none laid out. Main thread. */
+        String wordsOf(final int position)
+        {
+            final RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(position);
+            final View entry = (row == null) ? null : row.itemView.findViewById(R.id.layout_message_container);
+            return ((entry == null) || (entry.getContentDescription() == null)) ? ""
+                                                                                : entry.getContentDescription()
+                                                                                       .toString();
+        }
+    }
+
+    /** The entries of the log of the jumps: "Message 0" to "Message 39", texts of ours delivered a minute apart. */
+    private static final class Entries extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+    {
+        private final long first = System.currentTimeMillis() - ROWS * 60_000L;
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int type)
+        {
+            final View made = LayoutInflater.from(parent.getContext()).inflate(R.layout.air_entry_text, parent, false);
+            final EmojiTextViewLinks text = made.findViewById(R.id.m_text);
+            AirTranscript.prepare(made, text);
+            // As its holder hangs them (MessageListHolder_text_outgoing_read): a tap and a long press open it.
+            final View container = made.findViewById(R.id.layout_message_container);
+            container.setOnClickListener(v -> {
+            });
+            container.setOnLongClickListener(v -> true);
+            return new RecyclerView.ViewHolder(made)
+            {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position)
+        {
+            final Message m = new Message();
+            m.id = 100L + position;
+            m.direction = 1;
+            m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+            m.tox_friendpubkey = KEY;
+            m.message_id = 100L + position;
+            m.read = true;
+            m.text = "Message " + position;
+            m.sent_timestamp = first + position * 60_000L;
+            m.rcvd_timestamp = m.sent_timestamp;
+            final EmojiTextViewLinks text = holder.itemView.findViewById(R.id.m_text);
+            final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(m.text);
+            AirTranscript.beforeText(text, m, parsed);
+            text.setAutoLinkText(parsed.bodyText);
+            AirTranscript.bindText(holder.itemView, m, parsed, false);
+        }
+
+        @Override
+        public int getItemCount()
+        {
+            return ROWS;
+        }
     }
 
     /** The app's first screen, opened for the test: the runner finishes every screen as a test starts. */

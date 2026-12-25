@@ -355,7 +355,11 @@ final class ChatSearchList implements ChatSearchSession.Results
         {
             final ChatSearchSession.Hit hit = hits.get(position);
             bind(holder.itemView, hit, query, hit.id == current);
-            holder.itemView.setOnClickListener(v -> onTap.accept(hit.id));
+            // KHANDAQ (APP-13 a11): TalkBack's focus on the row goes to the message it brings up in the log.
+            holder.itemView.setOnClickListener(v -> ReplyTargetJump.follow(v, () -> {
+                onTap.accept(hit.id);
+                return true;
+            }));
         }
 
         @Override

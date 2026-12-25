@@ -5121,7 +5121,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         // KHANDAQ (owner, 29.11): back to the latest reply a tap on a quote left first, as in Telegram; with none
         // left, to the end of the chat.
         final MessageListFragment shown = MainActivity.message_list_fragment;
-        if ((shown != null) && shown.back_to_reply())
+        // KHANDAQ (APP-13 a11): TalkBack's focus on the button goes to the reply it brings up (ReplyTargetJump.follow).
+        if ((shown != null) && ReplyTargetJump.follow(v, shown::back_to_reply))
         {
             return;
         }

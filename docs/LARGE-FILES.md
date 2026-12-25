@@ -120,6 +120,14 @@ URI and cannot be resumed. It goes: every file is copied in chunks (section 4).
 **Verdicts.** Vectors: `verdicts`. A size of 0 is "empty"; over the cap is "tooLarge". Otherwise a person gets "send",
 and a group gets "v1" up to 200 MiB and "v2" above.
 
+**An empty file.** A file of 0 bytes is refused at once, to a person and in a group, on every way a file is chosen
+(File, a share, a forward, the send of picked media), before the core takes it:
+- It is named, in words of its own (section 7), never as too large.
+- Nothing of it goes, and no sound of a send plays for it.
+- The other files of the same Send go.
+- Android counts a file whose provider gives no size by its copy (section 4). Its entry stands from Send while it is
+  copied, and goes with those words once the copy ends before its first byte.
+
 ### Automatic download
 
 One rule on every client, for a person's file and a group file alike. A file of theirs either comes by itself or waits
@@ -403,6 +411,7 @@ frozen; nothing runs for a file off screen, and one back on screen is drawn agai
 |---|---|---|---|
 | The file wasn't sent | Файл не отправлен | لم يُرسَل الملف | 文件未发送 |
 | %1 (%2) is too large: a file can be up to %3. | %1 (%2) слишком большой: можно отправить файл до %3. | %1 (%2) كبير جدًا: يمكن إرسال ملف حتى %3. | %1（%2）太大：可发送的文件最大为 %3。 |
+| %1 is empty: there is nothing to send. | Файл %1 пустой: отправлять нечего. | الملف %1 فارغ: لا يوجد ما يُرسل. | %1 是空文件，没有可发送的内容。 |
 | Not enough space: %1 needs %2, %3 free. | Не хватает места: %1 нужно %2, свободно %3. | لا توجد مساحة كافية: يحتاج %1 إلى %2، والمتاح %3. | 空间不足：%1 需要 %2，可用 %3。 |
 | Their Khandaq takes files up to %1. | Их Khandaq принимает файлы до %1. | يقبل Khandaq لديهم ملفات حتى %1. | 对方的 Khandaq 只接收最大 %1 的文件。 |
 | %1 (%2): update Khandaq to get this file. | %1 (%2): обновите Khandaq, чтобы получить этот файл. | %1 (%2): حدّث Khandaq لتحصل على هذا الملف. | %1（%2）：请更新 Khandaq 以接收此文件。 |

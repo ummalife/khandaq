@@ -9773,6 +9773,13 @@ public class MainActivity extends KqActivity
             GroupLiveSignature.onPacket(group_number, peer_id, data, length);
             return;
         }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the map of a member's text of more than one message (02
+        // 6E), which makes its parts one message.
+        if (GroupWholeMap.isWholeMap(data, length))
+        {
+            GroupWholeReceive.onPacket(group_number, peer_id, data, length);
+            return;
+        }
         // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): a member's signature of a file it
         // sent to the group whole (01 11).
         if (GroupFileSignature.isFileSignature(data, length))

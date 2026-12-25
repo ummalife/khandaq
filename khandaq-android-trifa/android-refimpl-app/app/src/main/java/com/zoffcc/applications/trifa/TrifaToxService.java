@@ -1642,6 +1642,9 @@ public class TrifaToxService extends Service
                     e.printStackTrace();
                 }
 
+                // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): every map of a whole that waits ends now, as at
+                // its 60 s, and the texts it took notify: none waits into the next session.
+                GroupWholeReceive.sessionEnds();
                 // KHANDAQ (task 48, docs/NETWORK.md rule 20): each text still held back as the notice of a large
                 // file goes back to the receive path now, while toxcore still has its group and its sender, rather
                 // than with its pass dropped once the queue has closed.

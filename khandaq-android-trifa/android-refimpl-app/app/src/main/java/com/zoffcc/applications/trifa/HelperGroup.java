@@ -11694,12 +11694,9 @@ public class HelperGroup
                 }
                 if (stop.result != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
                 {
+                    // A refusal stops the whole at the part refused (7.1): the parts from it on wait as its rest
+                    // (pending_part_went); refused its first, the message waits whole.
                     Log.w(TAG, "flush_pending_group_messages:failed id=" + pending_msg.id + " res=" + stop.result);
-                    // A refusal: the parts of the whole that went are messages of their own (7.1).
-                    if ((pending_msg.id > 0L) && (pending_msg.whole_first == pending_msg.id))
-                    {
-                        GroupWholeBook.unbind(group_identifier, pending_msg.id);
-                    }
                 }
                 break;
             }
@@ -11715,15 +11712,16 @@ public class HelperGroup
      * toxcore, in the group's lane. The first takes the message's row, with its words and its id, the first of a whole
      * when map, its map as it went, is there (7.9, GroupWholeBook); each part after it is a row of its own, a
      * millisecond after the one before, a part of that whole. Each goes with what every text of the group goes with. A
-     * part after the first that waits for the group: the parts from it on wait as rows of their own, in their order,
-     * written here in the lane, the rest of the whole when there is one.
+     * part after the first that did not go, as it waits for the group or as toxcore refused it: the parts from it on
+     * wait as rows of their own, in their order, written here in the lane, the rest of the whole when there is one. So
+     * no word of the message is lost, its row having taken the words of its first part.
      */
     private static void pending_part_went(@NonNull final String group_identifier, @NonNull final GroupMessage row,
                                           @NonNull final java.util.List<String> parts, final int index,
                                           final long message_id, @Nullable final byte[] map)
     {
         final boolean first_of_whole = (row.id > 0L) && (row.whole_first == row.id);
-        if ((message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED) && (index > 0))
+        if ((index > 0) && !HelperFriend.is_group_text_send_success(message_id))
         {
             for (int k = index; k < parts.size(); k++)
             {

@@ -457,6 +457,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 46, GRP-31): the rules of a member list hidden from ordinary members.
   src/model/air/airgrouphiddenlist.cpp
   src/model/air/airgrouphiddenlist.h
+  # KHANDAQ (task 51, GRP-33): the rules of a group's moderation (docs/GROUP-MODERATION.md).
+  src/model/air/airgroupmoderation.cpp
+  src/model/air/airgroupmoderation.h
   src/model/air/airownsent.cpp
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp

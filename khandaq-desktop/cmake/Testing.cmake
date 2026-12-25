@@ -347,6 +347,10 @@ auto_test(model airgrouphiddenlist "" "")
 target_compile_definitions(test_airgrouphiddenlist PRIVATE
   KHANDAQ_GROUP_HIDDEN_LIST_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/hidden_list_vectors.json")
 auto_test(model grouphiddenlistservice "" "")
+# KHANDAQ (task 51, GRP-33): the moderation of a group, on every case of its vectors that is an app's.
+auto_test(model airgroupmoderation "" "")
+target_compile_definitions(test_airgroupmoderation PRIVATE
+  KHANDAQ_GROUP_MODERATION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_moderation_vectors.json")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")

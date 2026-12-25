@@ -212,14 +212,65 @@ final class ForumTopicScreens
         });
     }
 
+    /**
+     * KHANDAQ (MED-29; 12.15 rule 51): the message {@code id} the gallery of the group went to from {@code shown},
+     * General or a topic on {@code screen}, whose log does not hold it: the place of the group it stands in opens at it
+     * on this screen, in place of the one shown (singleTop: GroupMessageListActivity.onNewIntent), the list of topics
+     * under it as before; {@code notHere}, on the main thread, for a message of the place shown or one not on this
+     * device. Its place and that place's title are read off the main thread; nothing once the screen goes.
+     */
+    static void openGalleryMessage(final Activity screen, final String groupId, final ForumTopicPlace shown,
+                                   final long id, final Runnable notHere)
+    {
+        READS.execute(() -> {
+            final ForumTopicPlace there = elsewhere(shown, placeOfRowIfHere(id));
+            if (there != null)
+            {
+                held(groupId);
+            }
+            final String title = (there == null) ? null : titleIfRead(screen, groupId, there);
+            screen.runOnUiThread(() -> {
+                if (screen.isFinishing() || screen.isDestroyed())
+                {
+                    return;
+                }
+                if (there == null)
+                {
+                    notHere.run();
+                    return;
+                }
+                screen.startActivity(landed(placeIntent(screen, groupId, there, title), id));
+            });
+        });
+    }
+
+    /**
+     * The place of the group a message that stands in {@code stands} opens in from a screen of {@code shown}; null
+     * where the screen's own log is its place (the group as before and its feed show every row, General and a topic
+     * their own), and for a message not here ({@code stands} null).
+     */
+    @Nullable
+    static ForumTopicPlace elsewhere(final ForumTopicPlace shown, @Nullable final ForumTopicPlace stands)
+    {
+        return ((stands == null) || shown.showsEveryRow() || stands.equals(shown)) ? null : stands;
+    }
+
     /** The place the row {@code id} stands in, as it keeps it; General for a row not here. Off the main thread. */
     static ForumTopicPlace placeOfRow(final long id)
+    {
+        final ForumTopicPlace place = placeOfRowIfHere(id);
+        return (place == null) ? ForumTopicPlace.GENERAL : place;
+    }
+
+    /** The place the row {@code id} stands in, as it keeps it; null for a row not here. Off the main thread. */
+    @Nullable
+    static ForumTopicPlace placeOfRowIfHere(final long id)
     {
         for (final Object[] row : OrmaDatabase.run_query_rows_with_args(PLACE_OF_ROW_SQL, 1, id))
         {
             return ForumTopicPlace.ofTopic((row[0] instanceof String) ? (String) row[0] : null);
         }
-        return ForumTopicPlace.GENERAL;
+        return null;
     }
 
     /**

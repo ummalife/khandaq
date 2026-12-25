@@ -27,6 +27,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -246,6 +247,22 @@ public class ForumTopicScreenReadsTest
         assertEquals(ForumTopicPlace.GENERAL, ForumTopicScreens.placeOfRow(Long.MAX_VALUE));
         final String plan = AppSchemaForTest.plan(db, ForumTopicScreens.PLACE_OF_ROW_SQL, String.valueOf(rowId(597)));
         assertTrue(plan, plan.matches("SEARCH (TABLE )?GroupMessage USING INTEGER PRIMARY KEY \\(rowid=\\?\\)"));
+    }
+
+    /**
+     * KHANDAQ (MED-29, rule 51): a message chosen in the gallery over General or a topic, which its log does not hold,
+     * is read for its place by the same one statement: the place it stands in, or none for a row not here (gone since),
+     * which is said not here rather than opening General.
+     */
+    @Test
+    public void a_message_chosen_in_the_gallery_over_a_place_is_read_for_its_place_or_none_when_it_is_not_here()
+    {
+        statements[0] = 0;
+        assertEquals(ForumTopicPlace.ofTopic(LESSONS), ForumTopicScreens.placeOfRowIfHere(rowId(597)));
+        assertEquals(1, statements[0]);
+        assertEquals(ForumTopicPlace.ofTopic(QUESTIONS), ForumTopicScreens.placeOfRowIfHere(rowId(598)));
+        assertEquals(ForumTopicPlace.GENERAL, ForumTopicScreens.placeOfRowIfHere(rowId(599)));
+        assertNull(ForumTopicScreens.placeOfRowIfHere(Long.MAX_VALUE));
     }
 
     private long rowId(final int i)

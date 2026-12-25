@@ -225,6 +225,36 @@ public class ChatGalleryReturnTest
     }
 
     /**
+     * KHANDAQ (MED-29): a person's conversation paused under the gallery keeps the message of its own chat for its log,
+     * taken once as the log resumes; another person's, a group's of the same key and none keep nothing.
+     */
+    @Test
+    public void a_person_s_conversation_paused_keeps_the_message_of_its_chat_once()
+    {
+        final MessageListFragment shown = MainActivity.message_list_fragment;
+        final boolean filesOnly = MessageListFragment.show_only_files;
+        final MessageListActivity chat = Robolectric.buildActivity(MessageListActivity.class).get();
+        try
+        {
+            chat.friend_pubkey = AMINA;
+            MainActivity.message_list_fragment = null;
+            MessageListFragment.show_only_files = false;
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(AMINA, false, 42L));
+            assertEquals(42L, chat.take_landing());
+            assertEquals(ChatGalleryReturn.NONE, chat.take_landing());
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(OMAR, false, 43L));
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(AMINA, true, 44L));
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_CANCELED, null);
+            assertEquals(ChatGalleryReturn.NONE, chat.take_landing());
+        }
+        finally
+        {
+            MainActivity.message_list_fragment = shown;
+            MessageListFragment.show_only_files = filesOnly;
+        }
+    }
+
+    /**
      * KHANDAQ (MED-29): the conversation of a group, paused under its dossier and then under the gallery, as onPause
      * leaves it: group_id says "-1", the group on screen is the one it keeps, and MainActivity holds no log. The
      * dossier's Files opened the gallery of "-1", which holds nothing, and the gallery's message of the group was read

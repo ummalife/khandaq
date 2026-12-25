@@ -162,6 +162,11 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
     long friendnum = -1;
     long friendnum_prev = -1;
     String friend_pubkey = null;
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the message the gallery of this chat went to, waiting
+     * for the log, which takes it once as it resumes ({@link #take_landing}); ChatGalleryReturn.NONE for none.
+     */
+    private long landing = ChatGalleryReturn.NONE;
     static final int MEDIAPICK_ID_001 = 8002;
     // KHANDAQ (#17): camera capture (photo/video) result codes + the URI we hand the camera app.
     static final int CAMERA_PHOTO_ID = 8021;
@@ -3985,7 +3990,9 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
     /**
      * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this chat went to one of its messages. A
      * log the files filter cut down shows the whole chat again; the log onResume loads brings the message up (or says
-     * it is not on this device). A result of another chat, or none, leaves the conversation as it was.
+     * it is not on this device). A result of another chat, or none, leaves the conversation as it was. The result comes
+     * before onResume, the log's fragment paused and not MainActivity's: the message waits on the screen for the log,
+     * which takes it as it resumes ({@link #take_landing}).
      */
     private void on_gallery_result(final int resultCode, @Nullable final Intent data)
     {
@@ -4010,11 +4017,15 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
             MessageListFragment.search_messages_text = null;
         }
-        final MessageListFragment log = MainActivity.message_list_fragment;
-        if (log != null)
-        {
-            log.land_gallery_message(id);
-        }
+        landing = id;
+    }
+
+    /** KHANDAQ (MED-29): the message the log loaded on the return brings up, taken once; ChatGalleryReturn.NONE. */
+    long take_landing()
+    {
+        final long taken = landing;
+        landing = ChatGalleryReturn.NONE;
+        return taken;
     }
 
     private void enterChatSearchMode()

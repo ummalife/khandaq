@@ -132,6 +132,10 @@ jobs:
           sig_key_sites=$(grep -c apply_khandaq_gc_sig_key.py /root/work/circle_scripts/deps.sh)
           echo "wired at $sig_key_sites site(s)"
           [ "$sig_key_sites" -eq 4 ]
+          echo "=== confirm the onion self patch is wired into deps.sh (4 ABIs) ==="
+          onion_self_sites=$(grep -c apply_khandaq_onion_self.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $onion_self_sites site(s)"
+          [ "$onion_self_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -301,6 +305,12 @@ jobs:
                 rc=1
               fi
             done
+            if grep -q 'KHANDAQ (onion self)' "$tree/toxcore/onion_client.c"; then
+              echo "onion self present in $tree/toxcore/onion_client.c"
+            else
+              echo "ERROR: onion self MISSING in $tree/toxcore/onion_client.c: the node would announce to itself"
+              rc=1
+            fi
           done
           echo "checked $trees patched toxcore tree(s)"
           if [ "$trees" -eq 0 ]; then

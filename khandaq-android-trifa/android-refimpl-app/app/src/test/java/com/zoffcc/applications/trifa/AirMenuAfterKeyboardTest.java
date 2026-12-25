@@ -13,9 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -53,6 +53,9 @@ public class AirMenuAfterKeyboardTest
     private static final String NOT_WHERE_THE_KEYBOARD_LEFT_IT =
             "the menu is placed by the message where the keyboard left it";
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Activity screen;
     private FrameLayout room;
     private RecyclerView log;
@@ -68,7 +71,7 @@ public class AirMenuAfterKeyboardTest
     public void setUp()
     {
         framesOnTheClock();
-        screen = Robolectric.buildActivity(Activity.class).setup().get();
+        screen = screens.build(Activity.class).setup().get();
         room = new FrameLayout(screen);
         room.setPadding(0, 0, 0, KEYBOARD);
         log = new RecyclerView(screen);

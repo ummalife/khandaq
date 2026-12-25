@@ -27,10 +27,10 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -60,6 +60,9 @@ import static org.junit.Assert.assertTrue;
 public class SelectTapPicksTest
 {
     private static final int ROW = 100;
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private InMemoryOrma db;
     @Nullable
@@ -102,7 +105,7 @@ public class SelectTapPicksTest
             note.id = db.insertIntoMessage(note);
             notes.add(note);
         }
-        final NotesChat chat = Robolectric.buildActivity(NotesChat.class).setup().get();
+        final NotesChat chat = screens.build(NotesChat.class).setup().get();
         final Context words = words(chat);
         chat.show(words, notes);
         frames(5);

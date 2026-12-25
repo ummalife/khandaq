@@ -11,9 +11,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -51,6 +51,9 @@ public class ReplyTargetJumpEndTest
     /** The chat of the glide below: its end eight rows past the reply gone back to. */
     private static final int SHORT = 46;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private RecyclerView list;
     private LinearLayoutManager layout;
 
@@ -69,7 +72,7 @@ public class ReplyTargetJumpEndTest
     /** As above, on the chats' own layout ({@code log}: AirArrival.LogLayout) or a plain one. */
     private void chat(final int rows, final int folded, final boolean log)
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         list = new RecyclerView(screen);
         layout = log ? new AirArrival.LogLayout(screen) : new LinearLayoutManager(screen);
         layout.setStackFromEnd(true);

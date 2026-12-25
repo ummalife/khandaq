@@ -21,10 +21,10 @@ import com.zoffcc.applications.sorm.GroupMessage;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -63,6 +63,10 @@ public class TheirVideosAskedForTest
     private static final String WORDS = "Video downloaded";
     /** Each test its own message: what one asked for is never another's. */
     private static long nextId = 4711L;
+
+    @Rule
+    public final Screens screens = new Screens();
+
     private ActivityController<Activity> screen;
     private Context context;
     private FrameLayout row;
@@ -73,7 +77,7 @@ public class TheirVideosAskedForTest
     @Before
     public void setUp() throws Exception
     {
-        screen = Robolectric.buildActivity(Activity.class).setup();
+        screen = screens.build(Activity.class).setup();
         context = TheirFileBeforeBytesTest.appResources(screen.get());
         row = newRow();
         screen.get().setContentView(row);

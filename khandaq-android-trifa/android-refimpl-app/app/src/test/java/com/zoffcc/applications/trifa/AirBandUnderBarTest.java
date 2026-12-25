@@ -9,10 +9,10 @@ import android.widget.LinearLayout;
 import android.widget.Toolbar;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -35,6 +35,9 @@ public class AirBandUnderBarTest
     private static final int SAFE_TOP = 63;
     private static final int BAR = 176;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Activity screen;
     private FrameLayout window;
     private LinearLayout column;
@@ -42,7 +45,7 @@ public class AirBandUnderBarTest
     @Before
     public void setUp()
     {
-        screen = Robolectric.buildActivity(Activity.class).setup().get();
+        screen = screens.build(Activity.class).setup().get();
         window = new FrameLayout(screen);
         column = new LinearLayout(screen);
         column.setOrientation(LinearLayout.VERTICAL);

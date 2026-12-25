@@ -5,9 +5,9 @@ import android.view.View;
 import android.widget.TextView;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -38,6 +38,10 @@ public class GroupPhotoInItsCallTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String OTHER = "AB".repeat(32);
+
+    @Rule
+    public final Screens screens = new Screens();
+
     private Context context;
     private Map<String, ChatBubbleUiHelper.AvatarMeta> photos;
 
@@ -121,7 +125,7 @@ public class GroupPhotoInItsCallTest
     public void a_photo_changed_during_the_call_shows_on_both_faces_at_once()
     {
         final String open = GroupMessageListActivity.group_id;
-        final GroupMessageListActivity chat = Robolectric.buildActivity(GroupMessageListActivity.class).get();
+        final GroupMessageListActivity chat = screens.build(GroupMessageListActivity.class).get();
         try
         {
             GroupMessageListActivity.group_id = GROUP;
@@ -175,7 +179,7 @@ public class GroupPhotoInItsCallTest
     public void khandaq_community_keeps_its_logo_through_a_read()
     {
         final String open = GroupMessageListActivity.group_id;
-        final GroupMessageListActivity chat = Robolectric.buildActivity(GroupMessageListActivity.class).get();
+        final GroupMessageListActivity chat = screens.build(GroupMessageListActivity.class).get();
         try
         {
             final String community = KhandaqCommunity.CHAT_ID;

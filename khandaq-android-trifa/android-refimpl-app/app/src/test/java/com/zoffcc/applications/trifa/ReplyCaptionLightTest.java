@@ -15,9 +15,9 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -54,6 +54,9 @@ public class ReplyCaptionLightTest
     /** The light of a message in frames of 16 ms. */
     private static final int LIGHT = (int) (ReplyTargetJump.FLASH_MS / 16);
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Context context;
     private String savedToxId;
 
@@ -85,7 +88,7 @@ public class ReplyCaptionLightTest
                                            (i == 21) ? SEA : ("message " + i)));
         }
         framesOnTheClock();
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         final Context tokens = BubbleTokens.context(screen, 1f);
         final Context strings = context;
         final MessagelistAdapter adapter = new MessagelistAdapter(strings, log)

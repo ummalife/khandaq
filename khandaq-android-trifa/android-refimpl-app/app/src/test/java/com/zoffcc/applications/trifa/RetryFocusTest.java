@@ -17,9 +17,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -61,6 +61,9 @@ public class RetryFocusTest
     public static class Chat extends ComponentActivity
     {
     }
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private ActivityController<Chat> screen;
     private AccessibilityManager accessibility;
@@ -402,7 +405,7 @@ public class RetryFocusTest
     private void open(final boolean finger)
     {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(finger);
-        screen = Robolectric.buildActivity(Chat.class).setup();
+        screen = screens.build(Chat.class).setup();
         final Context context = screen.get();
         final Button back = new Button(context);
         back.setText("Back");

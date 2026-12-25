@@ -9,10 +9,10 @@ import android.text.Editable;
 import android.text.TextPaint;
 import android.text.TextWatcher;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -53,10 +53,13 @@ public class AirSelectBarTest
     private static final int PHONE_DP = 360;
     private static final float FONT_SCALE = 1.3f;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     @Test
     public void the_count_is_said_once_per_change_and_forward_copy_and_delete_wait_for_one()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final AirSelectBar bar = AirFieldHoldTest.bar(activity, picked -> "Selected: " + picked, itemId -> {
         });
         final int[] changes = {0};
@@ -99,7 +102,7 @@ public class AirSelectBarTest
     @Test
     public void its_buttons_are_forward_copy_and_delete_of_the_selection_bar()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final List<Integer> acted = new ArrayList<>();
         final AirSelectBar bar = AirFieldHoldTest.bar(activity, picked -> "", acted::add);
         bar.count(1);
@@ -112,10 +115,10 @@ public class AirSelectBarTest
     @Test
     public void the_chat_is_found_through_the_wrappers_of_its_context_and_a_conference_is_none()
     {
-        final SelectChat chat = Robolectric.buildActivity(SelectChat.class).setup().get();
+        final SelectChat chat = screens.build(SelectChat.class).setup().get();
         assertSame(chat, AirSelectBar.hostOf(chat));
         assertSame(chat, AirSelectBar.hostOf(new ContextWrapper(chat)));
-        assertNull(AirSelectBar.hostOf(Robolectric.buildActivity(Activity.class).setup().get()));
+        assertNull(AirSelectBar.hostOf(screens.build(Activity.class).setup().get()));
         assertNull(AirSelectBar.hostOf(null));
         assertFalse("a conference keeps its items at the top", AirSelectBar.Host.class.isAssignableFrom(
                 ConferenceMessageListActivity.class));

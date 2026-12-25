@@ -15,9 +15,9 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -44,6 +44,9 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = {30, 32, 33, 34})
 public class SpokenChangesTest
 {
+    @Rule
+    public final Screens screens = new Screens();
+
     private ActivityController<Activity> screen;
     private ShadowAccessibilityManager accessibility;
     private FrameLayout root;
@@ -55,7 +58,7 @@ public class SpokenChangesTest
     @Before
     public void setUp()
     {
-        screen = Robolectric.buildActivity(Activity.class).create();
+        screen = screens.build(Activity.class).create();
         final Context context = screen.get();
         root = new FrameLayout(context)
         {

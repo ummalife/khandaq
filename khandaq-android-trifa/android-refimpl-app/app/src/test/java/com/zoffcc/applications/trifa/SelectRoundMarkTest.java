@@ -25,10 +25,10 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -62,6 +62,9 @@ public class SelectRoundMarkTest
     /** The mark, a badge, 20, and 12 after it, as the list moves its rows aside for its marks (CNT-07). */
     private static final int MARK = 20;
     private static final int ROOM = MARK + 12;
+
+    @Rule
+    public final Screens screens = new Screens();
 
     /** The context of a row: the tokens, in a conversation's screen (attached, never made). */
     private Context chat;
@@ -112,7 +115,7 @@ public class SelectRoundMarkTest
         // The app's manifest says android:supportsRtl; without the flag a view never resolves right to left.
         app.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         framesOnTheClock();
-        chat = BubbleTokens.context(Robolectric.buildActivity(MessageListActivity.class).get(), 1f,
+        chat = BubbleTokens.context(screens.build(MessageListActivity.class).get(), 1f,
                                     SelectRoundMarkTest::glyph);
         MessageListActivity.amode = null;
     }
@@ -248,7 +251,7 @@ public class SelectRoundMarkTest
     @Test
     public void the_room_comes_once_in_the_layout_time_and_at_once_with_reduced_motion()
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         final Row r = row(AirBubbleRow.Side.START, 100);
         final FrameLayout root = new FrameLayout(screen);
         root.addView(r.row, new FrameLayout.LayoutParams(LOG, ViewGroup.LayoutParams.WRAP_CONTENT));

@@ -24,10 +24,10 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -63,6 +63,9 @@ public class VoiceRecordingBarSpeechTest
     /** The pane's words in English (res/values), as a phone in English says them. */
     private static final String RECORDING = "Recording a voice message";
     private static final String LOCKED = "Recording locked: tap the button to send";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private ActivityController<Activity> screen;
     private AccessibilityManager accessibility;
@@ -360,7 +363,7 @@ public class VoiceRecordingBarSpeechTest
     private void open(final boolean finger)
     {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(finger);
-        screen = Robolectric.buildActivity(Activity.class).setup();
+        screen = screens.build(Activity.class).setup();
         final Context context = new GroupRelayedHistoryTest.AppStrings(screen.get());
         final LinearLayout root = new LinearLayout(context)
         {

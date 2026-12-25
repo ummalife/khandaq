@@ -36,7 +36,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -80,6 +79,9 @@ public class AirEditHistoryTest
     private static final long T0 = 1766300000000L;
     /** Always removed by the emoji rules (tools/emoji/emoji_vectors.json, offered). */
     private static final String BEER = "\uD83C\uDF7A";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -465,7 +467,7 @@ public class AirEditHistoryTest
             chip.setOnClickListener(v -> taken.add("chip"));
             frame.addView(chip, at(24, 20, 164, 40));
 
-            final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+            final Activity screen = screens.build(Activity.class).setup().get();
             final FrameLayout root = new FrameLayout(screen);
             root.addView(row, new FrameLayout.LayoutParams(360, ViewGroup.LayoutParams.WRAP_CONTENT));
             screen.setContentView(root);
@@ -682,7 +684,7 @@ public class AirEditHistoryTest
     @Test
     public void while_messages_are_being_selected_a_tap_on_the_mark_picks_the_message()
     {
-        final Activity chat = Robolectric.buildActivity(MessageListActivity.class).get();
+        final Activity chat = screens.build(MessageListActivity.class).get();
         final Resources both = context.getResources();
         final Context inChat = new ContextWrapper(chat)
         {

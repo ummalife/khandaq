@@ -5,9 +5,9 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
@@ -27,6 +27,9 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = {28, 34})
 public class EntryRefreshOnScreenTest
 {
+    @Rule
+    public final Screens screens = new Screens();
+
     private int drawn;
     private View row;
 
@@ -39,7 +42,7 @@ public class EntryRefreshOnScreenTest
     @Test
     public void a_row_is_drawn_each_second_on_screen_only_and_at_once_when_back()
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         final FrameLayout list = new FrameLayout(screen);
         screen.setContentView(list);
         row = BubbleRows.row(BubbleTokens.context(screen, 1f), 100);

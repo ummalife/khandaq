@@ -25,7 +25,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
@@ -73,6 +72,9 @@ public class MediaViewerTurnsTest
 {
     private static final String VIEWER = "src/main/java/com/zoffcc/applications/trifa/MediaAlbumViewer.java";
     private static final String RES = "src/main/res/";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -149,7 +151,7 @@ public class MediaViewerTurnsTest
         assertEquals(View.GONE, one.previous.getVisibility());
         assertEquals(View.GONE, one.next.getVisibility());
         // A photo of no album: no page waits for its viewer.
-        final Viewer alone = new Viewer(Robolectric.buildActivity(Shown.class).setup(), "alone");
+        final Viewer alone = new Viewer(screens.build(Shown.class).setup(), "alone");
         MediaAlbumViewer.attach(alone.activity, 701L, null);
         assertEquals(View.GONE, alone.previous.getVisibility());
         assertEquals(View.GONE, alone.next.getVisibility());
@@ -454,9 +456,9 @@ public class MediaViewerTurnsTest
         }
     }
 
-    private static Activity chat()
+    private Activity chat()
     {
-        return Robolectric.buildActivity(Activity.class).setup().get();
+        return screens.build(Activity.class).setup().get();
     }
 
     /** The chat opens the viewer on the item {@code at} of the three, and the viewer comes. */
@@ -467,7 +469,7 @@ public class MediaViewerTurnsTest
     }
 
     /** The viewer the last tap opened, come up with its page. */
-    private static Viewer opened(final String name)
+    private Viewer opened(final String name)
     {
         final Intent intent = started();
         assertNotNull("a viewer opened", intent);
@@ -475,16 +477,16 @@ public class MediaViewerTurnsTest
         return attached(intent, name);
     }
 
-    private static Viewer attached(final Intent intent, final String name)
+    private Viewer attached(final Intent intent, final String name)
     {
         return attached(intent, name, false);
     }
 
     /** The viewer that opened, its window with the focus before it attaches when {@code focused}. */
-    private static Viewer attached(final Intent intent, final String name, final boolean focused)
+    private Viewer attached(final Intent intent, final String name, final boolean focused)
     {
         assertEquals(ImageviewerActivity_SD.class.getName(), intent.getComponent().getClassName());
-        final Viewer viewer = new Viewer(Robolectric.buildActivity(Shown.class, intent).setup(), name);
+        final Viewer viewer = new Viewer(screens.build(Shown.class, intent).setup(), name);
         if (focused)
         {
             viewer.focus(true);

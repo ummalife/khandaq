@@ -12,9 +12,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -79,9 +79,12 @@ public class AirRowHairlineTest
         }
     }
 
-    private static RecyclerView list(final int direction, final int inset)
+    @Rule
+    public final Screens screens = new Screens();
+
+    private RecyclerView list(final int direction, final int inset)
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         // The app's manifest says supportsRtl; the bare Application of the test says it here.
         screen.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         final RecyclerView list = new RecyclerView(screen);

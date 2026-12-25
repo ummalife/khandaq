@@ -7,9 +7,9 @@ import android.os.Build;
 
 import androidx.preference.PreferenceManager;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
@@ -35,6 +35,9 @@ public class RecentMediaAccessTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     @Test
     public void each_android_asks_for_its_own_permissions()
@@ -63,7 +66,7 @@ public class RecentMediaAccessTest
     @Config(sdk = 27)
     public void android_8_asks_for_storage_at_the_tap_and_fills_after_allow()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final AtomicInteger filled = new AtomicInteger();
         RecentMediaAccess.tap(activity, filled::incrementAndGet);
         assertEquals(0, filled.get());
@@ -82,7 +85,7 @@ public class RecentMediaAccessTest
     @Config(sdk = 30)
     public void android_11_refused_keeps_the_tile()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final AtomicInteger filled = new AtomicInteger();
         RecentMediaAccess.tap(activity, filled::incrementAndGet);
         assertTrue(RecentMediaAccess.onResult(activity, RecentMediaAccess.REQUEST_RECENT));
@@ -93,7 +96,7 @@ public class RecentMediaAccessTest
     @Test
     public void android_14_counts_the_photos_the_person_chose()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         assertFalse(RecentMediaAccess.readable(activity));
         final AtomicInteger filled = new AtomicInteger();
         RecentMediaAccess.tap(activity, filled::incrementAndGet);
@@ -124,7 +127,7 @@ public class RecentMediaAccessTest
     @Test
     public void select_more_asks_again_and_reads_the_row_again()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         assertFalse(RecentMediaAccess.partial(activity));
         Shadows.shadowOf(activity.getApplication())
                .grantPermissions(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
@@ -155,7 +158,7 @@ public class RecentMediaAccessTest
     @Config(sdk = 30)
     public void below_14_access_is_never_partial()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         Shadows.shadowOf(activity.getApplication()).grantPermissions(Manifest.permission.READ_EXTERNAL_STORAGE);
         assertTrue(RecentMediaAccess.readable(activity));
         assertFalse(RecentMediaAccess.partial(activity));
@@ -199,7 +202,7 @@ public class RecentMediaAccessTest
     @Test
     public void readable_fills_without_a_question()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         Shadows.shadowOf(activity.getApplication()).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES);
         final AtomicInteger filled = new AtomicInteger();
         RecentMediaAccess.tap(activity, filled::incrementAndGet);

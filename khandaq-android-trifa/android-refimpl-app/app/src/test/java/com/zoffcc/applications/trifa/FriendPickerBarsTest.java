@@ -4,9 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.view.Window;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -29,9 +29,12 @@ public class FriendPickerBarsTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final int GROUND = 0xFF336699;
 
-    private static void bothBarsStandOnTheGround(final boolean lightTheme)
+    @Rule
+    public final Screens screens = new Screens();
+
+    private void bothBarsStandOnTheGround(final boolean lightTheme)
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         AirScreenActivity.styleBars(screen, GROUND);
         final Window window = screen.getWindow();
         assertEquals(GROUND, window.getStatusBarColor());

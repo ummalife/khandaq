@@ -1026,6 +1026,16 @@ static void case_the_lines_of_the_entries_that_go_past_the_limit_are_one_then_on
     check(lines_with("past the limit, 1 went for them") == 2 &&
               lines_with("; 3 line(s) like this not written since the last") == 1,
           "not one line an hour after the first, with the 3 lines not written");
+    for (uint8_t i = 0; i < 2; i++) {
+        const Mod_Entry ban = entry_of(MOD_BAN, (uint8_t)(0x26 + i), NOW);
+        send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    }
+    at_ms(7200000);
+    const Mod_Entry eighth = entry_of(MOD_BAN, 0x28, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &eighth, 1);
+    check(lines_with("past the limit, 1 went for them") == 3 &&
+              lines_with("; 2 line(s) like this not written since the last") == 1,
+          "not a third line an hour after the second, with the 2 lines not written since the second");
 }
 
 /* Rule 16's lines of the entries that it lets go as they came, the same way. */
@@ -1054,6 +1064,39 @@ static void case_the_lines_of_the_entries_that_rule_16_lets_go_as_they_came_are_
               logged("entries from 11111111: past the limit, 1 not taken: ban 44444444; 10 line(s) like this not "
                      "written since the last"),
           "not one line an hour after the first, with the 10 lines not written");
+    for (int i = 0; i < 2; i++) {
+        send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    }
+    at_ms(7200000);
+    send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    check(lines_with("past the limit, 1 not taken") == 3 &&
+              logged("entries from 11111111: past the limit, 1 not taken: ban 44444444; 2 line(s) like this not "
+                     "written since the last"),
+          "not a third line an hour after the second, with the 2 lines not written since the second");
+}
+
+/* Rule 16's two lines are kept apart: an entry let go as it came, a minute after the line of an entry that went for
+ * one taken, has the first line of its own kind. */
+static void case_the_two_lines_of_rule_16_are_each_the_first_of_their_kind_within_an_hour(void)
+{
+    static Mod_Entry full[MOD_LIMIT_REGISTERS];
+    full[0] = entry_of(MOD_BAN, 0x31, NOW - 2000);
+    for (uint32_t i = 1; i < MOD_LIMIT_REGISTERS; i++) {
+        full[i] = entry_indexed(MOD_BAN, i, NOW + MOD_CLOCK_SLACK_SECONDS);
+    }
+    file_of(full, MOD_LIMIT_REGISTERS);
+    start();
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    const Mod_Entry taken = entry_of(MOD_BAN, 0x21, NOW);
+    send_entries(m1, MOD_FLAG_CHANGE, &taken, 1);
+    check(logged("entries from 11111111: past the limit, 1 went for them: ban 31313131"),
+          "no line of the entry that went for the one taken");
+    at_ms(60000);
+    const Mod_Entry let_go = entry_of(MOD_BAN, 0x44, NOW - 1);
+    send_entries(m1, MOD_FLAG_CHANGE, &let_go, 1);
+    check(mod_store_banned(&keeper.store, key_of(0x21)) && !mod_store_banned(&keeper.store, key_of(0x44)) &&
+              logged("entries from 11111111: past the limit, 1 not taken: ban 44444444"),
+          "no first line of the entry let go as it came, a minute after the line of the entry that went");
 }
 
 static void case_the_role_kept_for_a_moderator_gone(void)
@@ -2827,6 +2870,8 @@ static const Case CASES[] = {
      case_the_lines_of_the_entries_that_go_past_the_limit_are_one_then_one_an_hour},
     {"the-lines-of-the-entries-that-rule-16-lets-go-as-they-came-are-one-then-one-an-hour",
      case_the_lines_of_the_entries_that_rule_16_lets_go_as_they_came_are_one_then_one_an_hour},
+    {"the-two-lines-of-rule-16-are-each-the-first-of-their-kind-within-an-hour",
+     case_the_two_lines_of_rule_16_are_each_the_first_of_their_kind_within_an_hour},
     {"the-role-kept-for-a-moderator-gone", case_the_role_kept_for_a_moderator_gone},
     {"packets-that-do-not-read", case_packets_that_do_not_read},
     {"a-moderator-seen-before-a-restart-is-one-after-it", case_a_moderator_seen_before_a_restart_is_one_after_it},

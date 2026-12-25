@@ -123,9 +123,14 @@ enum ChatListContent {
         }
         // KHANDAQ (names, docs/NAMES.md §8): display-safe text (no bidi or invisible controls, one line); a topic with
         // nothing left gives way to the name.
-        // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
-        let title = NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
-        return title.map(EmojiShown.drawn).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide, before one of the two is taken: a topic of
+        // nothing but such emoji gives way to the name too, as on Android (HelperGroup.get_effective_group_title).
+        for raw in [chat.groupTopic, chat.groupName] {
+            if let title = NameDisplay.text(raw).map(EmojiShown.drawn), !EmojiRules.isBlank(title) {
+                return title
+            }
+        }
+        return nil
     }
 
     // KHANDAQ (audit F-6): a history-synced row whose author could not be resolved at insert time

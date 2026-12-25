@@ -491,7 +491,13 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     and a push wake at most once per 5 minutes) and on a desktop wake (rule 21), the app calls
     `tox_khandaq_forget_tcp_relay_stalls`: every count goes to 0, no stall counts for the next 60 s,
     and every connected relay is pinged at the next `tox_iterate`. A new network or a sleep breaks
-    every socket at once, which says nothing of any relay.
+    every socket at once, which says nothing of any relay. toxcore counts the 60 s from its own time,
+    which moves only in `tox_iterate`. On iOS the loop stands still while the app is suspended, the
+    device awake or asleep, and a forget made at the return before the loop's first `tox_iterate`
+    counted them from before the pause: the stalls the pause brought counted all the same. `OCTTox`
+    makes the forget once more right after the next `tox_iterate`, so the 60 s count from toxcore's
+    time after the pause, whether the device was awake (as before rule 65) or asleep (since rule 65,
+    toxcore's clock counts the sleep). **Tests:** `OCTToxStallForgetTests`.
 20. Every tox call of a pass runs on the thread that calls `tox_iterate`: the desktop core thread
     (under `coreLoopLock`), the iOS tox queue (`performBlockOnToxQueue`), the Android tox thread.
     toxcore locks itself in every client: in zoff99's fork that Android pins and in the copies of it

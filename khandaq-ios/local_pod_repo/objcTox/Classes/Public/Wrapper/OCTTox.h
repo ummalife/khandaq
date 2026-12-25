@@ -213,7 +213,9 @@
 /**
  * KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): toxcore forgets the stalls of every relay of our own connections,
  * counts none for the next 60 s, and has every connected relay pinged at the next tox_iterate
- * (tox_khandaq_forget_tcp_relay_stalls). Call it on the tox_iterate queue (performBlockOnToxQueue:).
+ * (tox_khandaq_forget_tcp_relay_stalls). The forget is made once more right after the next tox_iterate, so that after
+ * the loop stood still the 60 s count from toxcore's time after the pause. Call it on the tox_iterate queue
+ * (performBlockOnToxQueue:).
  */
 - (void)forgetTCPRelayStalls;
 

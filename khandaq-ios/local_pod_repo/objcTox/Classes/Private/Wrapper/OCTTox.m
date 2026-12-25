@@ -397,6 +397,20 @@ static OCTToxLongTexts *OCTToxLongTextsOf(id tox)
     return longTexts;
 }
 
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): where the watch of the friends after a return
+/// stands.
+typedef NS_ENUM(NSInteger, OCTToxAfterReturnPhase) {
+    /// No watch: nothing counts.
+    OCTToxAfterReturnPhaseNone,
+    /// Watched, and no tox_iterate began since: one that runs began before the return. Only a drop counts.
+    OCTToxAfterReturnPhaseWatched,
+    /// The first tox_iterate that began after the watch runs: what it takes waited in the sockets through the time
+    /// away. Only a drop counts.
+    OCTToxAfterReturnPhaseFirstIterate,
+    /// That tox_iterate ended: a packet counts too.
+    OCTToxAfterReturnPhaseCounting,
+};
+
 NSString *const kOCTToxFriendAfterReturnNotification = @"OCTToxFriendAfterReturnNotification";
 NSString *const kOCTToxAfterReturnFriendNumberKey = @"friendNumber";
 NSString *const kOCTToxAfterReturnDroppedKey = @"dropped";
@@ -414,10 +428,12 @@ NSString *const kOCTToxAfterReturnWatchKey = @"watch";
     /// tox_iterate; the forget is made once more right after the next one (forgetTCPRelayStallsAgainIfDue).
     atomic_bool _stallsForgetAgainDue;
     /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): the watch of the friends after a return, under
-    /// _afterReturnLock: the number of the last one (watchFriendsAfterReturn; 0 while there was none), the friends a
-    /// packet of whom counted since, and those whose link toxcore dropped since.
+    /// _afterReturnLock: the number of the last one (watchFriendsAfterReturn; 0 while there was none), its phase
+    /// (friendsWatchIterateBegins, friendsWatchIterated), the friends a packet of whom counted since, and those whose
+    /// link toxcore dropped since.
     os_unfair_lock _afterReturnLock;
     NSUInteger _afterReturnWatch;
+    OCTToxAfterReturnPhase _afterReturnPhase;
     NSMutableIndexSet *_heardAfterReturn;
     NSMutableIndexSet *_droppedAfterReturn;
 }
@@ -606,8 +622,10 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
             }
 
             [strongSelf.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
+            [strongSelf friendsWatchIterateBegins];
             tox_iterate(strongSelf.tox, (__bridge void *)self);
             [strongSelf forgetTCPRelayStallsAgainIfDue];
+            [strongSelf friendsWatchIterated];
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs toxcore, and from nothing else.
             [strongSelf passKeepalives];
 
@@ -703,8 +721,10 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     }
     [self performSyncBlockOnToxQueue:^{
         [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxUptimeClock()];
+        [self friendsWatchIterateBegins];
         tox_iterate(self.tox, (__bridge void *)self);
         [self forgetTCPRelayStallsAgainIfDue];
+        [self friendsWatchIterated];
     }];
 }
 
@@ -856,6 +876,7 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 {
     os_unfair_lock_lock(&_afterReturnLock);
     const NSUInteger watch = ++_afterReturnWatch;
+    _afterReturnPhase = OCTToxAfterReturnPhaseWatched;
     [_heardAfterReturn removeAllIndexes];
     [_droppedAfterReturn removeAllIndexes];
     os_unfair_lock_unlock(&_afterReturnLock);
@@ -883,15 +904,18 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
 /**
  * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): from a callback, on the tox queue: a packet of the
- * friend came (`dropped` NO), or toxcore dropped their link (YES). Returns the number of the watch when it is the
- * first of its kind since the watch that counts, the one to tell; 0 otherwise.
+ * friend came (`dropped` NO), or toxcore dropped their link (YES). A drop counts from the watch on, a packet once the
+ * first tox_iterate that began after the watch ended (friendsWatchIterated). Returns the number of the watch when it
+ * is the first of its kind that counts since the watch, the one to tell; 0 otherwise.
  */
 - (NSUInteger)noteFriendAfterReturn:(OCTToxFriendNumber)friendNumber dropped:(BOOL)dropped
 {
     NSUInteger tell = 0;
 
     os_unfair_lock_lock(&_afterReturnLock);
-    if (_afterReturnWatch > 0) {
+    const BOOL counts = dropped ? (_afterReturnPhase != OCTToxAfterReturnPhaseNone)
+                                : (_afterReturnPhase == OCTToxAfterReturnPhaseCounting);
+    if (counts) {
         NSMutableIndexSet *noted = dropped ? _droppedAfterReturn : _heardAfterReturn;
         if (! [noted containsIndex:friendNumber]) {
             [noted addIndex:friendNumber];
@@ -901,6 +925,35 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     os_unfair_lock_unlock(&_afterReturnLock);
 
     return tell;
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): right before a tox_iterate. The first one to begin
+ * after watchFriendsAfterReturn is the first of the return: one that ran as the watch came began before it, as iOS
+ * may freeze the app in the middle of a tox_iterate, and may have read its sockets before the time away. The tox
+ * queue only.
+ */
+- (void)friendsWatchIterateBegins
+{
+    os_unfair_lock_lock(&_afterReturnLock);
+    if (_afterReturnPhase == OCTToxAfterReturnPhaseWatched) {
+        _afterReturnPhase = OCTToxAfterReturnPhaseFirstIterate;
+    }
+    os_unfair_lock_unlock(&_afterReturnLock);
+}
+
+/**
+ * KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): right after a tox_iterate. The first of the return
+ * took what waited in the sockets through the time away: sent before the return, by a friend who may have gone
+ * since, it did not count; from now on a packet does. The tox queue only.
+ */
+- (void)friendsWatchIterated
+{
+    os_unfair_lock_lock(&_afterReturnLock);
+    if (_afterReturnPhase == OCTToxAfterReturnPhaseFirstIterate) {
+        _afterReturnPhase = OCTToxAfterReturnPhaseCounting;
+    }
+    os_unfair_lock_unlock(&_afterReturnLock);
 }
 
 #pragma mark -  Properties

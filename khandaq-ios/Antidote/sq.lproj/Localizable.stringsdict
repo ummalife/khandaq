@@ -642,5 +642,21 @@
 			<string>lidhur së fundi %d min më parë</string>
 		</dict>
 	</dict>
+	<key>air_delete_messages_question</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Të fshihet %d mesazh?</string>
+			<key>other</key>
+			<string>Të fshihen %d mesazhe?</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

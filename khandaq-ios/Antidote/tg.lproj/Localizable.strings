@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d паём аллакай худкор нест карда шуда буд.";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "Амалҳои дигар";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "Нест кардани ҳамаи паёмҳои %@";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "Манъ кардани %@";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "Идома додан";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "%@ манъ карда шуд";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "Манъ кардан";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "%@ манъ карда шавад?";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "Ӯ аз гурӯҳ хориҷ карда мешавад ва ҳар дафъае ки бо ҳамин калид баргардад, боз хориҷ карда мешавад. Паёмҳояш мемонанд. Дубора пайвастан бо калиди нав манъ карда намешавад.";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "Аз манъ баровардан";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "%@ аз манъ бароварда шавад?";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "%@ дигар манъ нест";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "Манъшудагон";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "Ҳеҷ кас манъ нашудааст";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "Шуморо аз ин гурӯҳ хориҷ карданд.";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "Шуморо дар ин гурӯҳ манъ карданд.";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "Асосгузор ҷавоб надод";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "Иҷро нашуд. Боз кӯшиш кунед.";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "Ин паём нест карда шавад?";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "%d паём нест карда шавад?";

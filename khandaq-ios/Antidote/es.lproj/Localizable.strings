@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d mensajes ya se habían eliminado automáticamente.";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "Más acciones";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "Eliminar todo de %@";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "Bloquear a %@";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "Continuar";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "Se bloqueó a %@";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "Bloquear";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "¿Bloquear a %@?";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "Se le expulsa del grupo, y se le vuelve a expulsar cada vez que regrese con esta clave. Sus mensajes se quedan. No se impide que vuelva a unirse con una clave nueva.";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "Desbloquear";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "¿Desbloquear a %@?";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "Se desbloqueó a %@";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "Bloqueados";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "No hay nadie bloqueado";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "Te han expulsado de este grupo.";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "Te han bloqueado en este grupo.";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "El fundador no respondió";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "No se ha podido hacer. Inténtalo de nuevo.";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "¿Eliminar este mensaje?";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "¿Eliminar %d mensajes?";

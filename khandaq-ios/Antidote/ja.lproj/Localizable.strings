@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d件のメッセージはすでに自動削除されていました。";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "その他の操作";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "%@のメッセージをすべて削除";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "%@の参加を禁止";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "続ける";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "%@の参加を禁止しました";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "参加を禁止";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "%@の参加を禁止しますか？";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "グループから削除され、この公開鍵で戻るたびに再び削除されます。メッセージは残ります。新しい公開鍵での再参加は止められません。";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "禁止を解除";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "%@の参加禁止を解除しますか？";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "%@の参加禁止を解除しました";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "参加禁止";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "参加を禁止されている人はいません";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "このグループから削除されました。";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "このグループへの参加を禁止されました。";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "創設者から応答がありませんでした";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "完了できませんでした。もう一度お試しください。";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "このメッセージを削除しますか？";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "%d件のメッセージを削除しますか？";

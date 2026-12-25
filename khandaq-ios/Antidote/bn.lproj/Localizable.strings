@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%dটি মেসেজ আগেই স্বয়ংক্রিয়ভাবে মুছে গিয়েছিল।";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "আরও কাজ";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "%@-এর পাঠানো সব মুছুন";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "%@-কে নিষিদ্ধ করুন";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "চালিয়ে যান";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "%@-কে নিষিদ্ধ করা হয়েছে";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "নিষিদ্ধ করুন";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "%@-কে নিষিদ্ধ করবেন?";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "তাঁকে গ্রুপ থেকে সরিয়ে দেওয়া হবে, আর এই কি দিয়ে যতবার ফিরে আসবেন, ততবার আবার সরিয়ে দেওয়া হবে। তাঁর মেসেজগুলো থেকে যাবে। নতুন কি দিয়ে আবার যোগ দেওয়া আটকানো হয় না।";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "নিষেধাজ্ঞা তুলুন";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "%@-এর নিষেধাজ্ঞা তুলবেন?";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "%@ আর নিষিদ্ধ নন";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "নিষিদ্ধ";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "কেউ নিষিদ্ধ নন";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "আপনাকে এই গ্রুপ থেকে সরিয়ে দেওয়া হয়েছে।";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "আপনাকে এই গ্রুপ থেকে নিষিদ্ধ করা হয়েছে।";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "প্রতিষ্ঠাতা উত্তর দেননি";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "সম্পন্ন হয়নি। আবার চেষ্টা করুন।";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "এই মেসেজটি মুছবেন?";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "%dটি মেসেজ মুছবেন?";

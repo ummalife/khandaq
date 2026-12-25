@@ -642,5 +642,21 @@
 			<string>khadka ku jiray %d daqiiqo ka hor</string>
 		</dict>
 	</dict>
+	<key>air_delete_messages_question</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ma tirtirtaa %d fariin?</string>
+			<key>other</key>
+			<string>Ma tirtirtaa %d fariimood?</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

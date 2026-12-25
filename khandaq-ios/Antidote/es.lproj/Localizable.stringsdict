@@ -722,5 +722,23 @@
 			<string>última conexión hace %d minutos</string>
 		</dict>
 	</dict>
+	<key>air_delete_messages_question</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>¿Eliminar %d mensaje?</string>
+			<key>many</key>
+			<string>¿Eliminar %d mensajes?</string>
+			<key>other</key>
+			<string>¿Eliminar %d mensajes?</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

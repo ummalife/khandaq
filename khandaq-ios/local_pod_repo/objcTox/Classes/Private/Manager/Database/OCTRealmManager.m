@@ -2780,6 +2780,29 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                  groupMsgIdHashHex:(NSString *)groupMsgIdHashHex
                               groupTransferProgress:(float)groupTransferProgress
 {
+    return [self addGroupMessageWithFileName:fileName
+                                    fileSize:fileSize
+                                    filePath:filePath
+                                    fileType:fileType
+                                        chat:chat
+                                      peerId:peerId
+                                     fileUTI:fileUTI
+                           groupMsgIdHashHex:groupMsgIdHashHex
+                       groupTransferProgress:groupTransferProgress
+                                dateInterval:[[NSDate date] timeIntervalSince1970]];
+}
+
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(NSString *)fileUTI
+                                 groupMsgIdHashHex:(NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval
+{
     NSParameterAssert(fileName);
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
@@ -2798,7 +2821,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageFile.groupTransferProgress = groupTransferProgress;
 
     OCTMessageAbstract *messageAbstract = [OCTMessageAbstract new];
-    messageAbstract.dateInterval = [[NSDate date] timeIntervalSince1970];
+    messageAbstract.dateInterval = dateInterval;
     messageAbstract.sortTimestamp = messageAbstract.dateInterval; // KHANDAQ (#H5)
     messageAbstract.senderUniqueIdentifier = nil;
     messageAbstract.groupSenderPeerId = peerId;

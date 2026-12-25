@@ -219,6 +219,15 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  */
 @property (nonatomic, copy, nullable) void (^groupOwnRowsWritten)(OCTChat *_Nonnull chat, int64_t lastMs);
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): asked, as the row of a file of ours to the group is written, the
+ * time in ms since 1970 it is dated by: that of a text of ours of one message written now (GroupWholeSend.dated), so
+ * that no file of ours stands among the messages of a text of ours. Its packets say the whole seconds of it (created,
+ * docs/LARGE-FILES.md section 12), and the rows of its caption are dated after it. Asked on the thread the file is
+ * handed over on, once nothing refuses it before its row. nil: now.
+ */
+@property (nonatomic, copy, nullable) int64_t (^groupFileDated)(OCTChat *_Nonnull chat);
+
 - (void)sendFileAtPath:(NSString *)filePath
                 toChat:(OCTChat *)chat
           moveToUploads:(BOOL)moveToUploads

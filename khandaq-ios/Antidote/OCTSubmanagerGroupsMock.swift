@@ -535,6 +535,9 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     /// KHANDAQ (task 50, MSG-44): told the last of the rows of ours objcTox dated itself (the rows of a caption).
     var groupOwnRowsWritten: ((OCTChat, Int64) -> Void)?
 
+    /// KHANDAQ (task 50, MSG-44): the time a file of ours is dated by, in ms (as a text of ours of one message).
+    var groupFileDated: ((OCTChat) -> Int64)?
+
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: nil, successBlock: successBlock, failureBlock: failureBlock)
     }

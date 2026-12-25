@@ -10,8 +10,8 @@ import Foundation
 /// time t it was written, by which objcTox dates message m t + 16m ms and its part k k ms after it. t is the device's
 /// clock, but never before the floor the text before it left in the same group, 16 ms past each of its messages, so
 /// that the rows of two texts never stand among each other (GroupWholeSend.dated on Android), nor a text among the rows
-/// of a caption, which objcTox dates 1 + j ms after its file. The floors are kept in memory, one a group, by its chat
-/// id in any case, or by its chat while it has none.
+/// of a caption, which objcTox dates 1 + j ms after its file. A file of ours is dated so too, as a text of one
+/// message. The floors are kept in memory, one a group, by its chat id in any case, or by its chat while it has none.
 enum GroupWholeSend {
     /// The ms from a message of a text of ours to the next in their rows.
     static let messageMs: Int64 = 16
@@ -89,9 +89,13 @@ enum GroupWholeSend {
     }
 
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the floors kept here are those of the rows of ours that
-    /// objcTox dates itself in `groups`, the groups submanager of the app (AutomationCoordinator): the rows of a
-    /// caption, after its file, move them on (rowsWritten).
+    /// objcTox writes in `groups`, the groups submanager of the app (AutomationCoordinator): a file of ours is dated
+    /// as a text of one message (dated), and the rows of its caption, which objcTox dates after it, move them on
+    /// (rowsWritten).
     static func shareFloors(with groups: OCTSubmanagerGroups) {
+        groups.groupFileDated = { chat in
+            dated(chat, messages: 1)
+        }
         groups.groupOwnRowsWritten = { chat, lastMs in
             rowsWritten(in: chat, upTo: lastMs)
         }

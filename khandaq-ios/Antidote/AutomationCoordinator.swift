@@ -97,8 +97,9 @@ class AutomationCoordinator: NSObject {
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited for its group whole goes in the
         // parts the app cuts it in as it goes, its head whole in the first (AirTextLimit.groupParts(ofWaiting:)).
         submanagerGroups?.partsOfGroupText = { AirTextLimit.groupParts(ofWaiting: $0) }
-        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of ours objcTox dates itself, those of a caption
-        // after its file, keep the floors of the texts of ours: no text of ours stands among them.
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a file of ours is dated as a text of ours of one message,
+        // and the rows of its caption, which objcTox dates after it, keep the floors of the texts of ours: no text of
+        // ours stands among them, nor a file of ours among the messages of a text.
         if let groups = submanagerGroups {
             GroupWholeSend.shareFloors(with: groups)
         }

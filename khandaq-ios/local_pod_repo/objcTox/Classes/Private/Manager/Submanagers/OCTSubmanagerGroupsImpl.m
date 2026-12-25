@@ -426,6 +426,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @synthesize groupPhotoClean = _groupPhotoClean;
 @synthesize partsOfGroupText = _partsOfGroupText;
 @synthesize groupOwnRowsWritten = _groupOwnRowsWritten;
+@synthesize groupFileDated = _groupFileDated;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -2511,6 +2512,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         : [OCTNgcGroupFileTransfer generateMsgIdHex];
     NSString *fileUTI = [self fileUTIFromFileName:fileName];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): dated as a text of ours of one message, by the app, once
+    // nothing refuses it before its row: never among the messages of a text of ours. Its packets say the time.
+    int64_t (^fileDated)(OCTChat *) = self.groupFileDated;
+    const NSTimeInterval writtenAt = fileDated ? (NSTimeInterval)fileDated(chat) / 1000.0
+                                               : [[NSDate date] timeIntervalSince1970];
 
     OCTMessageAbstract *message = [realmManager addGroupMessageWithFileName:fileName
                                                                    fileSize:fileSize
@@ -2520,7 +2526,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                      peerId:0
                                                                    fileUTI:fileUTI
                                                         groupMsgIdHashHex:msgIdHex
-                                                     groupTransferProgress:0.0f];
+                                                     groupTransferProgress:0.0f
+                                                              dateInterval:writtenAt];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer it keeps its end; it goes after each BEGIN.
     [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:NO];
     // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the caption held right after it is dated after its row.

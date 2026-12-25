@@ -7,6 +7,7 @@
  * "N cases, F failed"; exits 1 when any fails.
  */
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -92,6 +93,7 @@ typedef struct {
     char *mods_file; /* moderators.txt, as file */
     size_t mods_file_len;
     unsigned mods_writes;
+    unsigned mods_tries; /* writes of moderators.txt, whether they went or not */
     bool mods_write_fails;
     char lines[WORLD_LINES][KEEPER_LOG_LINE];
     size_t line_count;
@@ -296,13 +298,16 @@ static bool world_write_text(char **text, size_t *text_len, unsigned *writes, co
     return true;
 }
 
-static bool world_write(void *ctx, const char *file, const uint8_t *data, size_t len)
+/* A write that fails gives ENOSPC, as a disk that is full. */
+static bool world_write(void *ctx, const char *file, const uint8_t *data, size_t len, int *error)
 {
     (void)ctx;
+    *error = ENOSPC;
     if (strcmp(file, KEEPER_FILE) == 0) {
         return !w.write_fails && world_write_text(&w.file, &w.file_len, &w.writes, data, len);
     }
     if (strcmp(file, KEEPER_MODERATORS_FILE) == 0) {
+        w.mods_tries++;
         return !w.mods_write_fails && world_write_text(&w.mods_file, &w.mods_file_len, &w.mods_writes, data, len);
     }
     return false;
@@ -826,6 +831,9 @@ static void case_not_written_not_taken(void)
     check(keeper_held(&keeper) == 0, "held %zu though moderation.txt was not written", keeper_held(&keeper));
     check(logged("entries from 11111111: 1 of 1 not taken, moderation.txt was not written"),
           "no line of the entry not written");
+    char why[KEEPER_LOG_LINE];
+    snprintf(why, sizeof why, "cannot write moderation.txt: %s", strerror(ENOSPC));
+    check(logged(why), "no line of the write that failed, with its reason");
     w.write_fails = false;
     send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
     check(keeper_held(&keeper) == 1, "held %zu once written, not 1", keeper_held(&keeper));
@@ -1142,12 +1150,60 @@ static void case_a_write_of_moderators_txt_that_fails_keeps_the_moderator_and_go
     const Mod_Entry ban = entry_of(MOD_BAN, 0x12, NOW);
     send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
     check(keeper_held(&keeper) == 0, "a moderator not written to moderators.txt was not kept as one in memory");
-    check(lines_with("moderators.txt was not written") == 2, "no line of each write of moderators.txt that failed");
+    check(w.mods_tries == 1 && lines_with("cannot write moderators.txt") == 1,
+          "%u writes of moderators.txt and %zu lines of them, not 1 and 1, before a minute", w.mods_tries,
+          lines_with("cannot write moderators.txt"));
     w.mods_write_fails = false;
     const World_Peer *u = add_peer(0x21, MOD_ROLE_USER);
     keeper_peer_joined(&keeper, u->id);
+    check(w.mods_tries == 1, "moderators.txt was written again at a role before a minute");
+    at_ms(60000);
     check(w.mods_writes == 1 && mods_are((const uint8_t[]){0x12, 0x11}, 2),
-          "moderators.txt was not written again at the next role that toxcore gave");
+          "moderators.txt was not written again a minute after the write that failed");
+}
+
+/* A write of moderators.txt that fails goes again at most once a minute, whatever comes meanwhile, and on its own
+ * from the tick: a line at the first failure, then at most one an hour, and one when a write goes again. */
+static void case_a_write_of_moderators_txt_that_fails_goes_again_once_a_minute_and_is_logged_once_an_hour(void)
+{
+    start();
+    w.mods_write_fails = true;
+    const World_Peer *m1 = add_peer(0x11, MOD_ROLE_MODERATOR);
+    keeper_peer_joined(&keeper, m1->id);
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW);
+    for (int i = 0; i < 30; i++) {
+        send_entries(m1, MOD_FLAG_CHANGE, &ban, 1);
+    }
+    char first[KEEPER_LOG_LINE];
+    snprintf(first, sizeof first,
+             "cannot write moderators.txt: %s; it is written again at most once a minute, and this is logged at "
+             "most once an hour",
+             strerror(ENOSPC));
+    check(w.mods_tries == 1, "%u writes of moderators.txt at a join and 30 packets of a moderator, not 1",
+          w.mods_tries);
+    check(lines_with("cannot write moderators.txt") == 1 && logged(first),
+          "not one line of the first write that failed");
+    at_ms(59999);
+    check(w.mods_tries == 1, "moderators.txt was written again before a minute");
+    at_ms(60000);
+    check(w.mods_tries == 2, "moderators.txt was not written again a minute after, with no role that toxcore gave");
+    for (uint64_t minute = 2; minute <= 60; minute++) {
+        at_ms(minute * 60000);
+    }
+    char hour[KEEPER_LOG_LINE];
+    snprintf(hour, sizeof hour, "cannot write moderators.txt: %s; 61 writes in a row failed", strerror(ENOSPC));
+    check(w.mods_tries == 61, "%u writes of moderators.txt in an hour that failed, not 61", w.mods_tries);
+    check(lines_with("cannot write moderators.txt") == 2 && logged(hour),
+          "%zu lines of the writes that failed in an hour, not 2 with the one of the hour",
+          lines_with("cannot write moderators.txt"));
+    w.mods_write_fails = false;
+    at_ms(61 * 60000);
+    check(w.mods_tries == 62 && mods_are((const uint8_t[]){0x11}, 1),
+          "moderators.txt was not written once it could be");
+    check(logged("moderators.txt written again, after 61 write(s) that failed"),
+          "no line of the write that went again");
+    at_ms(62 * 60000);
+    check(w.mods_tries == 62 && lines_with("moderators.txt written again") == 1, "written again with nothing new");
 }
 
 /* --- the state at a join (rule 24) --- */
@@ -2610,6 +2666,8 @@ static const Case CASES[] = {
      case_lines_of_moderators_txt_that_are_not_keys_are_ignored},
     {"a-write-of-moderators-txt-that-fails-keeps-the-moderator-and-goes-again",
      case_a_write_of_moderators_txt_that_fails_keeps_the_moderator_and_goes_again},
+    {"a-write-of-moderators-txt-that-fails-goes-again-once-a-minute-and-is-logged-once-an-hour",
+     case_a_write_of_moderators_txt_that_fails_goes_again_once_a_minute_and_is_logged_once_an_hour},
     {"the-state-to-a-peer-that-joins", case_the_state_to_a_peer_that_joins},
     {"no-state-to-an-observer", case_no_state_to_an_observer},
     {"no-state-with-nothing-held", case_no_state_with_nothing_held},

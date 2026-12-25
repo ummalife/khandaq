@@ -93,8 +93,8 @@ typedef struct {
     uint32_t (*random)(void *ctx, uint32_t bound);
     /* A file of the data dir, whole: KEEPER_READ_*; *data is malloc'd. */
     int (*read)(void *ctx, const char *file, uint8_t **data, size_t *len);
-    /* A file of the data dir, written whole and then renamed into place. */
-    bool (*write)(void *ctx, const char *file, const uint8_t *data, size_t len);
+    /* A file of the data dir, written whole and then renamed into place; for one that fails, *error is errno. */
+    bool (*write)(void *ctx, const char *file, const uint8_t *data, size_t len, int *error);
     void (*log)(void *ctx, const char *line);
 } Keeper_Ops;
 
@@ -335,7 +335,8 @@ static inline bool keeper_write(Keeper *k, const Mod_Store *store)
         text[off++] = '\n';
     }
     text[off] = '\0';
-    const bool ok = k->ops->write(k->ops->ctx, KEEPER_FILE, (const uint8_t *)text, off);
+    int error = 0;
+    const bool ok = k->ops->write(k->ops->ctx, KEEPER_FILE, (const uint8_t *)text, off, &error);
     free(text);
     return ok;
 }
@@ -367,7 +368,8 @@ static inline void keeper_write_moderators(Keeper *k)
             text[off++] = '\n';
         }
         text[off] = '\0';
-        ok = k->ops->write(k->ops->ctx, KEEPER_MODERATORS_FILE, (const uint8_t *)text, off);
+        int error = 0;
+        ok = k->ops->write(k->ops->ctx, KEEPER_MODERATORS_FILE, (const uint8_t *)text, off, &error);
         free(text);
     }
     k->moderators_unwritten = !ok;

@@ -1587,15 +1587,22 @@ static int founder_read(void *ctx, const char *file, uint8_t **data, size_t *len
     return KEEPER_READ_ERROR;
 }
 
-static bool founder_write(void *ctx, const char *file, const uint8_t *data, size_t len)
+static bool founder_keeper_write(void *ctx, const char *file, const uint8_t *data, size_t len, int *error)
 {
     char path[PATH_MAX];
     state_path(file, path);
     if (!write_file_atomic(path, data, len)) {
-        log_line("cannot write %s: %s", file, strerror(errno));
+        *error = errno;
+        log_line("cannot write %s: %s", file, strerror(*error));
         return false;
     }
     return true;
+}
+
+static bool founder_write(void *ctx, const char *file, const uint8_t *data, size_t len)
+{
+    int error = 0;
+    return founder_keeper_write(ctx, file, data, len, &error);
 }
 
 static void founder_log(void *ctx, const char *line)
@@ -1646,7 +1653,7 @@ static const Keeper_Ops g_keeper_ops = {
     .mono_ms = founder_mono_ms,
     .random = founder_random,
     .read = founder_read,
-    .write = founder_write,
+    .write = founder_keeper_write,
     .log = founder_log,
 };
 

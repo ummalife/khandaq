@@ -362,5 +362,6 @@ is what the owner asked), with the additions under the table.
   action of a screen reader and the chip's motion found the message of each row drawn again by its id, a query of the
   log and a search of the row in it, three to five times a row, and every touch once; a group asked for each row too
   whether we left it, which objcTox reads on the queue of its database and waits for. A row keeps its message as it is
-  drawn since (section 7), checked by `QuickReactionLookupTests`. Android looks nothing up as it binds a row
-  (`AirQuickReaction.attachGroup` keeps what to ask, and asks it at a touch); the desktop draws no action.
+  drawn since (section 7), checked by `QuickReactionLookupTests`, and a message is found again by its key, with no
+  query of the log run (`PortraitChatController.loggedEntry`, `LogEntryByKeyTests`). Android looks nothing up as it
+  binds a row (`AirQuickReaction.attachGroup` keeps what to ask, and asks it at a touch); the desktop draws no action.

@@ -223,6 +223,20 @@ static bool data_file_contains(const char *file, const char *needle)
     return found;
 }
 
+typedef struct {
+    const char *file;
+    const char *needle;
+    bool present;
+} File_Wait;
+
+/* Until a file of the founder holds needle, or no longer holds it. The founder writes it after a change that
+ * toxcore sends at once, so a role seen does not say that the file is written yet. */
+static bool p_file(void *ctx)
+{
+    const File_Wait *w = ctx;
+    return data_file_contains(w->file, w->needle) == w->present;
+}
+
 /* ---- nodes ------------------------------------------------------------------------------------ */
 
 static void remember_text(Node *node, const uint8_t *text, size_t len)
@@ -1168,7 +1182,8 @@ static Node *run_admin_key(Node *admin)
     check(wait_for(p_role, &self, 240000), "the bot makes the second admin's own key a moderator");
     char line[2 * KEY_HEX_LEN + 16];
     snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
-    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt links the second admin to that key");
+    File_Wait key_line = {"admin-keys.txt", line, true}; /* what line holds when it is waited for */
+    check(wait_for(p_file, &key_line, EFFECT_MS), "admin-keys.txt links the second admin to that key");
     check(second->proof_yes == 1, "the second admin said yes once, about its own key");
 
     char note[320];
@@ -1214,9 +1229,10 @@ static Node *run_admin_key(Node *admin)
           "the second admin's key comes back to the group");
     self.role = TOX_GROUP_ROLE_MODERATOR;
     check(wait_for(p_role, &self, 150000), "the bot makes it a moderator again at its join");
-    check(!data_file_contains("muted.txt", key_hex), "and takes it off muted.txt");
+    File_Wait unmuted = {"muted.txt", key_hex, false};
+    check(wait_for(p_file, &unmuted, EFFECT_MS), "and takes it off muted.txt");
     snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
-    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link gave the role again");
+    check(wait_for(p_file, &key_line, EFFECT_MS), "admin-keys.txt says that the link gave the role again");
     spin(40000);
     check(self_role(second) == TOX_GROUP_ROLE_MODERATOR, "it stays a moderator: nothing mutes it again");
     check(second->text_count == texts, "the second admin still got no reply");
@@ -1325,12 +1341,14 @@ static void run_role_asks(Node *admin, const uint8_t member_key[KEY_SIZE], const
     const unsigned again_before = founder_log_count(AGAIN_LINE);
     const unsigned texts = second->text_count;
     Role_Wait self = {second, NULL, TOX_GROUP_ROLE_USER, false};
+    spin(61000); /* past the minute of the eleven, of which this ask would be too many as well (rule 53) */
     check(ask_role(admin, g_chat_id, key, MOD_ROLE_USER, MOD_RESULT_DONE),
           "Make member of the second admin's key from the app is done");
     check(wait_for(p_role, &self, EFFECT_MS), "the second admin sees itself as user");
     char line[2 * KEY_HEX_LEN + 16];
     snprintf(line, sizeof line, "%s %s other\n", pk_hex, key_hex);
-    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link no longer gave the role");
+    File_Wait key_line = {"admin-keys.txt", line, true}; /* what line holds when it is waited for */
+    check(wait_for(p_file, &key_line, EFFECT_MS), "admin-keys.txt says that the link no longer gave the role");
     if (g_founder_log) {
         char asked[96];
         char whose[96];
@@ -1348,7 +1366,7 @@ static void run_role_asks(Node *admin, const uint8_t member_key[KEY_SIZE], const
     self.role = TOX_GROUP_ROLE_MODERATOR;
     check(wait_for(p_role, &self, 150000), "the bot makes it a moderator again at its join");
     snprintf(line, sizeof line, "%s %s link\n", pk_hex, key_hex);
-    check(data_file_contains("admin-keys.txt", line), "admin-keys.txt says that the link gave the role again");
+    check(wait_for(p_file, &key_line, EFFECT_MS), "admin-keys.txt says that the link gave the role again");
     check(second->text_count == texts, "the second admin got no reply to the role that the first admin asked");
     check(second->words == second->bot_connections && second->words_other == 0,
           "the founder gave the second admin its word once a connection");

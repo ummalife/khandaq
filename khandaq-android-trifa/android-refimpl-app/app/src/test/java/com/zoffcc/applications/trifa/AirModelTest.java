@@ -910,6 +910,39 @@ public class AirModelTest
         assertFalse(unread.pinMarkShows());
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): what a row draws of its own beside a chat's row (the tile
+     * and the lock of a row of the list of topics) goes with it through every copy, and a change of it alone draws the
+     * row again, as one of its title does; any other row draws nothing of its own.
+     */
+    @Test
+    public void what_a_row_draws_of_its_own_goes_through_every_copy_and_draws_it_again_when_it_changes()
+    {
+        final Entry plain = entry("lessons", "Lessons", EntryKind.GROUP);
+        assertEquals("", plain.decor);
+        assertSame(plain, plain.withDecor(null));
+        assertSame(plain, plain.withDecor(""));
+        final String book = "\uD83D\uDCDA|3|false";
+        final Entry tiled = plain.withDecor(book);
+        assertEquals(book, tiled.decor);
+        assertSame(tiled, tiled.withDecor(book));
+        for (final Entry copy : Arrays.asList(tiled.withPin(1), tiled.withPreview("Amina", AirModel.PreviewMedia.PHOTO),
+                                              tiled.withBadges(new ChatBadges.Summary(1, 1, "\u2764\uFE0F", "m1", 1L,
+                                                                                      0, "", 0L)),
+                                              tiled.withMuted(true), tiled.withReach(Reach.DIRECT),
+                                              tiled.known(NetworkState.OFFLINE)))
+        {
+            assertEquals(book, copy.decor);
+        }
+        assertTrue(tiled.sameRow(plain.withDecor(book)));
+        assertEquals(tiled, plain.withDecor(book));
+        assertEquals(tiled.hashCode(), plain.withDecor(book).hashCode());
+        final Entry closed = tiled.withDecor("\uD83D\uDCDA|3|true");
+        assertFalse(tiled.sameRow(closed));
+        assertNotEquals(tiled, closed);
+        assertFalse(tiled.sameRow(plain));
+    }
+
     // ---- fixtures ----
 
     /** Khandaq Community's row as AirRepository.groupEntry makes it: pinned while the person is in it. */

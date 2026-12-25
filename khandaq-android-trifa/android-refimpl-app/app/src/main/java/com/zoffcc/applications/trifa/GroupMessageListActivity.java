@@ -205,6 +205,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     volatile ForumTopicPlace forum_place = ForumTopicPlace.GROUP;
     /** Where the saved state keeps the place, with the group ("saved_group_id"). */
     static final String SAVED_PLACE = "saved_forum_place";
+    /**
+     * KHANDAQ (GRP-16, 12.15): the message the log loaded first brings up (ForumTopicScreens.EXTRA_LANDING), taken
+     * once by the log's fragment ({@link #take_landing}); ChatGalleryReturn.NONE for none.
+     */
+    private long landing = ChatGalleryReturn.NONE;
     //
     static com.vanniktech.emoji.EmojiEditText ml_new_group_message = null;
     private GroupMentionInputController groupMentionInputController = null;
@@ -433,6 +438,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place the intent opens, or the one kept, before the
         // log's fragment is made with the layout below; none opens the feed of a group with topics, every row of it.
         forum_place = ForumTopicPlace.of(place_value, ForumTopicPlaces.knowsTopicsOf(group_id));
+        // KHANDAQ (GRP-16, 12.15; MED-29): the message the gallery of the dossier alone went to; none once the screen
+        // is made again, which shows the log where it was.
+        landing = (savedInstanceState == null) ? intent.getLongExtra(ForumTopicScreens.EXTRA_LANDING,
+                                                                     ChatGalleryReturn.NONE)
+                                               : ChatGalleryReturn.NONE;
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         setContentView(R.layout.activity_group_message_list);
@@ -1453,6 +1463,10 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
 
         MainActivity.group_message_list_activity = this;
+        // KHANDAQ (GRP-16, 12.15): a change of the topics held while the screen was away was told to the screen in
+        // front alone (ForumTopicScreens.heldChanged): its title is read again as it comes back, not the one its opener
+        // gave.
+        read_place_title();
         if (airPanel != null)
         {
             // E21: what a viewer or a picker in front could not do, said under the field now it is back.
@@ -2136,6 +2150,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         return forum_place;
     }
 
+    /** KHANDAQ (GRP-16, 12.15): the message the log loaded first brings up, taken once; ChatGalleryReturn.NONE. */
+    long take_landing()
+    {
+        final long taken = landing;
+        landing = ChatGalleryReturn.NONE;
+        return taken;
+    }
+
     /**
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): whether this screen, in front, shows every row of the
      * group {@code group}: the group as before, or its feed. A row that comes is then read as it comes, as before;
@@ -2654,8 +2676,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 // (reply header + [KQ|m|…] mention block); dumping it back would leak markers into
                 // the input field AND the persisted draft.
                 final String restored = GroupMentionHelper.cleanForClipboard(wire.substring(unsent_start));
-                ml_new_group_message.setText(restored);
-                ml_new_group_message.setSelection(Math.min(restored.length(), ml_new_group_message.length()));
+                // KHANDAQ (GRP-16, 12.15): into the field only on a screen of the place it was written in: the field
+                // is that of the screen made last, which may show another place by now and keep the text as its draft.
+                final GroupMessageListActivity field_screen = groupActivityFrom(ml_new_group_message.getContext());
+                if ((field_screen != null) && send_chat_id.equals(field_screen.chat_id()))
+                {
+                    ml_new_group_message.setText(restored);
+                    ml_new_group_message.setSelection(Math.min(restored.length(), ml_new_group_message.length()));
+                }
                 ChatDraftHelper.save_group_draft(send_chat_id, restored);
             }
             catch (Exception ignored)

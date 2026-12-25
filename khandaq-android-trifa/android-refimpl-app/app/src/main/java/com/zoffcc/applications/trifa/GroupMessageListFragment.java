@@ -772,6 +772,13 @@ public class GroupMessageListFragment extends Fragment
             {
                 current_group_id = mla.get_current_group_id();
                 current_place = mla.get_current_place();
+                // KHANDAQ (GRP-16, 12.15): the message the gallery of the dossier alone went to, brought up by the log
+                // loaded below, as the gallery's return does in the conversation (on_gallery_result).
+                final long landing = mla.take_landing();
+                if (landing != ChatGalleryReturn.NONE)
+                {
+                    land_gallery_message(landing);
+                }
             }
         }
         catch (Exception e)

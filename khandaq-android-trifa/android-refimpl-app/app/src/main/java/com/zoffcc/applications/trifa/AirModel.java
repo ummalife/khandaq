@@ -563,6 +563,12 @@ final class AirModel
          * off after its preview; its marks stay as they are (docs/DESIGN-chatlist-badges.md §3, f8).
          */
         final boolean muted;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): what the row draws of its own beside a chat's row (the
+         * tile and the lock of a row of the list of topics, ForumTopicScreens.Tile), "" for any other: a change of it
+         * draws the row again, as one of its title does.
+         */
+        final String decor;
 
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
@@ -581,7 +587,7 @@ final class AirModel
         {
             this(id, kind, title, reach, preview, "", PreviewMedia.NONE, previewStyle, lastDelivery, timeText,
                  activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0,
-                 "", 0, false);
+                 "", 0, false, "");
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
@@ -590,7 +596,7 @@ final class AirModel
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
                       final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
                       final int reactionCount, final String reactionEmoji, final int mentionCount,
-                      final boolean muted)
+                      final boolean muted, final String decor)
         {
             this.id = id;
             this.kind = kind;
@@ -614,6 +620,7 @@ final class AirModel
             this.reactionEmoji = (this.reactionCount > 0 && reactionEmoji != null) ? reactionEmoji : "";
             this.mentionCount = Math.max(0, mentionCount);
             this.muted = muted;
+            this.decor = decor == null ? "" : decor;
         }
 
         /**
@@ -628,7 +635,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, rank,
-                             reactionCount, reactionEmoji, mentionCount, muted);
+                             reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         /**
@@ -645,7 +652,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, muted);
+                             reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
@@ -660,7 +667,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactions, emoji, mentions, muted);
+                             reactions, emoji, mentions, muted, decor);
         }
 
         /** KHANDAQ (redesign v2, C02): the same row, muted now or not (ChatMute.isMuted of its muted_until). */
@@ -672,7 +679,20 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, mutedNow);
+                             reactionCount, reactionEmoji, mentionCount, mutedNow, decor);
+        }
+
+        /** KHANDAQ (GRP-16): the same row with what it draws of its own ({@link #decor}). */
+        Entry withDecor(final String own)
+        {
+            final String shown = own == null ? "" : own;
+            if (shown.equals(decor))
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount, muted, shown);
         }
 
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
@@ -764,7 +784,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, now, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, muted);
+                             reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         @Override
@@ -793,7 +813,7 @@ final class AirModel
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
                    && reactionCount == that.reactionCount && mentionCount == that.mentionCount
-                   && reactionEmoji.equals(that.reactionEmoji) && muted == that.muted;
+                   && reactionEmoji.equals(that.reactionEmoji) && muted == that.muted && decor.equals(that.decor);
         }
 
         @Override
@@ -801,7 +821,7 @@ final class AirModel
         {
             return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle,
                                 lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey,
-                                tone, pinRank, reactionCount, reactionEmoji, mentionCount, muted);
+                                tone, pinRank, reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         @Override

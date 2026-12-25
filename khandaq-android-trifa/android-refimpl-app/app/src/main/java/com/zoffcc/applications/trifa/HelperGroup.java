@@ -1267,6 +1267,8 @@ public class HelperGroup
         OnlineAsks.groupGone(group_identifier);
         // KHANDAQ (task 48, PWR-03): and when their files were last asked for.
         forget_group_peer_files_asked_in_group(group_identifier);
+        // KHANDAQ (GRP-16, rule 42): and it is no group with topics any more, however it was left.
+        ForumTopicPlaces.groupGone(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -7405,9 +7407,11 @@ public class HelperGroup
         }
         // KHANDAQ (parity GRP-08, section 2): with Only when someone mentions you, a text to the group that does not
         // mention us is counted without a notification or its sound; a message private to us gets through, and the
-        // group on screen keeps its message_in (show_msg_notification).
+        // group on screen keeps its message_in (show_msg_notification). KHANDAQ (GRP-16, 12.15): whatever place of it
+        // the screen shows: General or a topic counts the rows of the other places, which kept do_badge_update.
         else if (do_badge_update && GroupAttention.switchQuietsNow(
-                is_private_message ? GroupAttention.Kind.PRIVATE : GroupAttention.Kind.TEXT, self_mentioned))
+                is_private_message ? GroupAttention.Kind.PRIVATE : GroupAttention.Kind.TEXT, self_mentioned)
+                 && !HelperMsgNotification.is_viewing_group_chat(group_id))
         {
             do_notification = false;
         }
@@ -14353,12 +14357,13 @@ public class HelperGroup
             }
 
             // KHANDAQ (parity GRP-09, GRP-08; docs/DESIGN-group-mentions-hidden.md): as for a text of the member, and a
-            // file mentions nobody.
+            // file mentions nobody. KHANDAQ (GRP-16, 12.15): the group on screen keeps its sound, whatever its place.
             if (GroupHiddenMembers.isHidden(group_id, peer_pubkey))
             {
                 do_notification = false;
             }
-            else if (do_badge_update && GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false))
+            else if (do_badge_update && GroupAttention.switchQuietsNow(GroupAttention.Kind.FILE, false)
+                     && !HelperMsgNotification.is_viewing_group_chat(group_id))
             {
                 do_notification = false;
             }

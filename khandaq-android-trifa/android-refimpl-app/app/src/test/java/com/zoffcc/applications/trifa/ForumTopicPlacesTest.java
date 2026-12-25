@@ -673,4 +673,47 @@ public class ForumTopicPlacesTest
             GroupHiddenMembers.useStoreForTest(null);
         }
     }
+
+    /**
+     * Rule 42 (12.15): an event of a member hidden here puts no group into topics either, whatever its author's role:
+     * in a group this device knows no topics of it stands in General, out of sight, the topic it names read for
+     * nothing, so that a text made as an event by anybody hidden here turns no group into one with topics; taken by
+     * the role of its author (rule 9) it still opens or changes its topic. In a group with topics it stands in the
+     * topic it names (rule 8).
+     */
+    @Test
+    public void an_event_of_a_member_hidden_here_puts_no_group_into_topics()
+    {
+        final String[] stored = {null};
+        GroupHiddenMembers.useStoreForTest(new GroupHiddenMembers.Store()
+        {
+            @Override
+            public String read()
+            {
+                return stored[0];
+            }
+
+            @Override
+            public void write(final String value)
+            {
+                stored[0] = value;
+            }
+        });
+        try
+        {
+            assertTrue(GroupHiddenMembers.setHidden(GROUP, AMINA, true));
+            final String closed = "[KQ|tc|5e36ec6f20716a9c|close|1798106400||]\nTopic closed: \u00abNews\u00bb";
+            final Kept kept = new Kept();
+            assertNull(kept.store(text(AMINA, T, closed)).forum_topic);
+            assertFalse(ForumTopicPlaces.knowsTopicsOf(GROUP));
+            // The same event of a member shown here stands in the topic it names, and puts the group into topics.
+            assertEquals(NEWS, kept.store(text(OMAR, T + 1_000L, closed)).forum_topic);
+            assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
+            assertEquals(NEWS, kept.store(text(AMINA, T + 2_000L, closed)).forum_topic);
+        }
+        finally
+        {
+            GroupHiddenMembers.useStoreForTest(null);
+        }
+    }
 }

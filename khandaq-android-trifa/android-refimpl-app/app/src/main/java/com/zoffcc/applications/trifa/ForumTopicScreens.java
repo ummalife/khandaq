@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -7,6 +8,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
@@ -42,6 +44,11 @@ final class ForumTopicScreens
 
     /** The extra of a place's intent that carries the title its opener showed, until the screen reads its own. */
     static final String EXTRA_TITLE = "forum_topic_title";
+    /**
+     * The extra of a place's intent that carries the message its log loaded first brings up (GroupMessage.id), as the
+     * gallery's message is in the conversation (MED-29): the place opened from the gallery of the dossier alone.
+     */
+    static final String EXTRA_LANDING = "forum_topic_landing";
     /** Where Show as messages is kept for a group on this device, beside the pins of its chats. */
     static final String FEED_KEY_PREFIX = "forum_feed:";
     /** What stands between a topic's title and the author of its last message in the row of the group (§5). */
@@ -70,6 +77,8 @@ final class ForumTopicScreens
     static final String UNREAD_SQL = "SELECT `forum_topic`, count(*) FROM `GroupMessage` WHERE `id` IN (SELECT `id` "
                                      + "FROM `GroupMessage` WHERE `group_identifier` = ? AND is_new + 0 = 1) "
                                      + "GROUP BY `forum_topic`";
+    /** The place a row stands in, by its id (the primary key). */
+    static final String PLACE_OF_ROW_SQL = "SELECT `forum_topic` FROM `GroupMessage` WHERE `id` = ?";
 
     /** The reads of the screens of topics, one after the other, off the main thread. */
     static final ExecutorService READS = Executors.newSingleThreadExecutor(runnable -> {
@@ -145,22 +154,72 @@ final class ForumTopicScreens
     /**
      * A place of the group opened from outside its list (a message found in the list of chats): the list under it, so
      * that back leads to the list as from a row of it; with Show as messages on, the feed alone, where it stands too.
+     * {@code landing}: the message its log loaded first brings up, {@link ChatGalleryReturn#NONE} for none.
      */
     static void openPlace(final Context context, final String groupId, final ForumTopicPlace place,
-                          @Nullable final String title)
+                          @Nullable final String title, final long landing)
     {
         if (showsAsMessages(context, groupId))
         {
-            context.startActivity(placeIntent(context, groupId, ForumTopicPlace.FEED, null));
+            context.startActivity(landed(placeIntent(context, groupId, ForumTopicPlace.FEED, null), landing));
             return;
         }
         final Intent list = listIntent(context, groupId);
-        final Intent opened = placeIntent(context, groupId, place, title);
+        final Intent opened = landed(placeIntent(context, groupId, place, title), landing);
         if (!(context instanceof android.app.Activity))
         {
             opened.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         context.startActivities(new Intent[]{list, opened});
+    }
+
+    /** A place of the group opened from outside its list, at no message ({@link #openPlace}). */
+    static void openPlace(final Context context, final String groupId, final ForumTopicPlace place,
+                          @Nullable final String title)
+    {
+        openPlace(context, groupId, place, title, ChatGalleryReturn.NONE);
+    }
+
+    private static Intent landed(final Intent intent, final long landing)
+    {
+        if (landing != ChatGalleryReturn.NONE)
+        {
+            intent.putExtra(EXTRA_LANDING, landing);
+        }
+        return intent;
+    }
+
+    /**
+     * KHANDAQ (12.15; MED-29): the message {@code id} that the gallery of the group's dossier went to (the dossier
+     * alone, AirGroupDossierActivity.openAlone), opened in the place it stands in, at the message, the list of the
+     * topics under it ({@link #openPlace}); then {@code then}, on the main thread. Its place and its title are read
+     * off the main thread.
+     */
+    static void openMessage(final Activity activity, final String groupId, final long id, final Runnable then)
+    {
+        READS.execute(() -> {
+            final ForumTopicPlace place = placeOfRow(id);
+            held(groupId);
+            final String title = titleIfRead(activity, groupId, place);
+            activity.runOnUiThread(() -> {
+                if (activity.isDestroyed())
+                {
+                    return;
+                }
+                openPlace(activity, groupId, place, title, id);
+                then.run();
+            });
+        });
+    }
+
+    /** The place the row {@code id} stands in, as it keeps it; General for a row not here. Off the main thread. */
+    static ForumTopicPlace placeOfRow(final long id)
+    {
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(PLACE_OF_ROW_SQL, 1, id))
+        {
+            return ForumTopicPlace.ofTopic((row[0] instanceof String) ? (String) row[0] : null);
+        }
+        return ForumTopicPlace.GENERAL;
     }
 
     /**
@@ -428,12 +487,13 @@ final class ForumTopicScreens
     /**
      * The author part of the row of a group in the list of chats (§5, decision 4): the topic its last message stands
      * in, then its author ("Topic › Author"); the topic alone for a message with no author shown, the author alone in
-     * General. Off the main thread (AirRepository).
+     * General. KHANDAQ (rule 42, 12.15): the author alone too in a group this device knows no topics of, a group left
+     * here included. Off the main thread (AirRepository).
      */
     static String previewAuthor(final Context context, final String groupId, final GroupMessage last,
                                 final String author)
     {
-        if (!ForumTopicRules.isTopicId(last.forum_topic))
+        if (!ForumTopicRules.isTopicId(last.forum_topic) || !ForumTopicPlaces.knowsTopicsOf(groupId))
         {
             return author;
         }
@@ -503,6 +563,12 @@ final class ForumTopicScreens
             this.tone = tone;
             this.closed = closed;
         }
+
+        /** What the row draws of its own, as its entry compares it (AirModel.Entry.decor): a change draws it again. */
+        String key()
+        {
+            return glyph + '|' + tone + '|' + closed;
+        }
     }
 
     /** The rows of the list of a group's topics, read off the main thread: General first, then its topics. */
@@ -569,6 +635,9 @@ final class ForumTopicScreens
         final Map<String, Integer> unread = unreadByPlace(g);
         final Set<String> hidden = GroupHiddenMembers.keysIn(g);
         final ChatBadgeBook book = ChatBadgeBook.get();
+        // KHANDAQ (12.15): the mute of the group on every row, as on its row in the list of chats; a topic has none of
+        // its own yet (3c).
+        final boolean muted = ChatMute.isMutedNow(groupMutedUntil(g));
         final List<AirModel.Entry> entries = new ArrayList<>(order.size());
         final Map<String, Tile> tiles = new HashMap<>();
         for (final String id : order)
@@ -597,6 +666,8 @@ final class ForumTopicScreens
             final int tone = AirModel.Tone.index(general ? g : id);
             final Integer count = unread.get(id);
             final String entryId = entryId(g, id);
+            final Tile tile = new Tile(general ? GENERAL_GLYPH : glyph(topic, title), tone,
+                                       (topic != null) && topic.closed);
             entries.add(new AirModel.Entry(entryId, AirModel.EntryKind.GROUP, title, AirModel.Reach.OWN_NODE, preview,
                                            style, AirRepository.groupDelivery(last),
                                            activity > 0L ? ChatListUiHelper.format_chat_list_time(
@@ -604,11 +675,26 @@ final class ForumTopicScreens
                                            activity, 0, (count == null) ? 0 : count, false, null, tone)
                                 .withPreview(parts.author, parts.media)
                                 .withBadges((book == null) ? ChatBadges.Summary.NONE
-                                                           : book.summary(ChatBadgeBook.groupChat(place.viewId(g)))));
-            tiles.put(entryId, new Tile(general ? GENERAL_GLYPH : glyph(topic, title), tone,
-                                        (topic != null) && topic.closed));
+                                                           : book.summary(ChatBadgeBook.groupChat(place.viewId(g))))
+                                .withMuted(muted).withDecor(tile.key()));
+            tiles.put(entryId, tile);
         }
         return new ListRead(entries, tiles, groupTitle);
+    }
+
+    /** The muted_until of the group's row, 0 for none. Off the main thread. */
+    static long groupMutedUntil(final String groupId)
+    {
+        try
+        {
+            final List<GroupDB> rows = TrifaToxService.orma.selectFromGroupDB().group_identifierEq(groupId).toList();
+            return ((rows == null) || rows.isEmpty()) ? 0L : rows.get(0).muted_until;
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "groupMutedUntil:EE:" + e.getClass().getSimpleName());
+            return 0L;
+        }
     }
 
     /** The time of the latest message here of each topic of the group, in ms, as the chat shows it. Off main. */
@@ -651,6 +737,12 @@ final class ForumTopicScreens
         if (raw.isEmpty())
         {
             return raw;
+        }
+        // KHANDAQ (task 31, 12.15): without the unread messages past their auto-delete end, as the group's
+        // (AutoDeleteGroup.unread): the unread of its places add up to its own.
+        for (final Map.Entry<String, Integer> ended : AutoDeleteGroup.endedUnreadByPlace(key).entrySet())
+        {
+            raw.computeIfPresent(placeKey(ended.getKey()), (place, n) -> Math.max(0, n - ended.getValue()));
         }
         return ForwardLineUi.countedGroupUnreadByPlace(key, MediaAlbumUi.countedGroupUnreadByPlace(key, raw));
     }

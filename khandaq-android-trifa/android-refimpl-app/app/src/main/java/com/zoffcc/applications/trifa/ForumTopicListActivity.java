@@ -15,9 +15,11 @@ import com.zoffcc.applications.sorm.GroupDB;
 
 import org.khandaq.messenger.R;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,6 +47,9 @@ public final class ForumTopicListActivity extends AirScreenActivity
 
     /** The extra of the intent that opens the list: the group's id. */
     static final String EXTRA_GROUP = "forum_topic_group";
+
+    /** The lists of topics open, on the main thread: a Leave or a Delete closes its group's ({@link #closeFor}). */
+    private static final List<WeakReference<ForumTopicListActivity>> OPEN = new ArrayList<>();
 
     private final Handler main = new Handler(Looper.getMainLooper());
     @Nullable
@@ -117,6 +122,7 @@ public final class ForumTopicListActivity extends AirScreenActivity
             finish();
             return;
         }
+        OPEN.add(new WeakReference<>(this));
         final RecyclerView list = findViewById(R.id.air_forum_topic_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new AirAdapter(new AirAdapter.Listener()
@@ -175,6 +181,42 @@ public final class ForumTopicListActivity extends AirScreenActivity
             AirRepository.chatWatcher = null;
         }
         super.onStop();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        for (final Iterator<WeakReference<ForumTopicListActivity>> open = OPEN.iterator(); open.hasNext(); )
+        {
+            final ForumTopicListActivity list = open.next().get();
+            if ((list == null) || (list == this))
+            {
+                open.remove();
+            }
+        }
+        super.onDestroy();
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the group {@code groupId} was left or deleted here
+     * (AirGroupDossierActivity): its list of topics closes too, whatever stands over it, so that the list of chats
+     * comes back as before the topics, and no list of a group left stays behind with its topics gone. Main thread.
+     */
+    static void closeFor(@Nullable final String groupId)
+    {
+        final String key = ForumTopicScreens.key(groupId);
+        if (key == null)
+        {
+            return;
+        }
+        for (final WeakReference<ForumTopicListActivity> open : new ArrayList<>(OPEN))
+        {
+            final ForumTopicListActivity list = open.get();
+            if ((list != null) && key.equals(list.groupId) && !list.isFinishing())
+            {
+                list.finish();
+            }
+        }
     }
 
     @Override

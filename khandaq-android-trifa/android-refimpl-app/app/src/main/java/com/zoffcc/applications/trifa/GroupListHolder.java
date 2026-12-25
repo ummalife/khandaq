@@ -398,6 +398,14 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                 switch (id)
                 {
                     case R.id.item_info:
+                        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): a group with topics has no one
+                        // conversation to open under its dossier, whose feed would read every place: its dossier
+                        // alone, which reads nothing.
+                        if (ForumTopicPlaces.knowsTopicsOf(f2.group_identifier))
+                        {
+                            AirGroupDossierActivity.openAlone(v.getContext(), f2.group_identifier);
+                            break;
+                        }
                         // KHANDAQ (task 19A, APP-09): as a contact's, Information of a group opens its conversation
                         // with the group dossier over it; the old info screen is the dossier's "Group settings".
                         Intent intent = new Intent(v.getContext(), GroupMessageListActivity.class);

@@ -1166,6 +1166,32 @@ final class AutoDeleteGroup
         }
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the unread messages of the group past their end and here
+     * still, by the place each stands in (its forum_topic as kept, null for General): what the unread of each place
+     * counts less, as {@link #unread} does for the group's. Empty for none, and for Khandaq Community, which has none.
+     */
+    static Map<String, Integer> endedUnreadByPlace(@Nullable final String groupId)
+    {
+        if (noTimer(groupId))
+        {
+            return new HashMap<>();
+        }
+        try
+        {
+            synchronized (AutoDeleteFriend.LOCK)
+            {
+                return AutoDeleteFriend.store.endedUnreadByPlace(AutoDeleteBook.groupChat(groupId),
+                                                                 groupId.toLowerCase(Locale.ROOT),
+                                                                 System.currentTimeMillis());
+            }
+        }
+        catch (Exception e)
+        {
+            return new HashMap<>();
+        }
+    }
+
     /** The sweep of AutoDeleteFriend found an end of a group due: its message goes from this device. */
     static void goes(final long messageId)
     {

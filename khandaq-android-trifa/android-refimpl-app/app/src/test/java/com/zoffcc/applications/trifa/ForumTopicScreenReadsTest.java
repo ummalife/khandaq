@@ -230,6 +230,24 @@ public class ForumTopicScreenReadsTest
         assertEquals("row 601", ForumTopicScreens.newestOfGeneral(GROUP, Collections.emptySet()).text);
     }
 
+    /**
+     * KHANDAQ (12.15, rule 51): a message chosen in the gallery of the dossier alone opens in the place it stands in,
+     * read by its id, the primary key, in one statement: a topic's row in its topic, General's in General, and a row
+     * not here (gone since) in General.
+     */
+    @Test
+    public void a_message_chosen_in_the_gallery_of_the_dossier_alone_opens_in_its_own_place()
+    {
+        statements[0] = 0;
+        assertEquals(ForumTopicPlace.ofTopic(LESSONS), ForumTopicScreens.placeOfRow(rowId(597)));
+        assertEquals(1, statements[0]);
+        assertEquals(ForumTopicPlace.ofTopic(QUESTIONS), ForumTopicScreens.placeOfRow(rowId(598)));
+        assertEquals(ForumTopicPlace.GENERAL, ForumTopicScreens.placeOfRow(rowId(599)));
+        assertEquals(ForumTopicPlace.GENERAL, ForumTopicScreens.placeOfRow(Long.MAX_VALUE));
+        final String plan = AppSchemaForTest.plan(db, ForumTopicScreens.PLACE_OF_ROW_SQL, String.valueOf(rowId(597)));
+        assertTrue(plan, plan.matches("SEARCH (TABLE )?GroupMessage USING INTEGER PRIMARY KEY \\(rowid=\\?\\)"));
+    }
+
     private long rowId(final int i)
     {
         return AppSchemaForTest.number(db, "SELECT id FROM GroupMessage WHERE group_identifier = ? AND text = ?", GROUP,

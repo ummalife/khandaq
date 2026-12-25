@@ -479,7 +479,9 @@ final class FavoritesChatHelper
             return -1L;
         }
 
-        final long now = System.currentTimeMillis();
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): after the last note of a text kept right before it, which
+        // may say a second to come, as a file of ours to a person (DirectTextStamps); a note kept next goes after it.
+        final long now = DirectTextStamps.OUTGOING.fileSentTimestamp(CHAT_ID, System.currentTimeMillis());
         final Message m = new Message();
         m.tox_friendpubkey = CHAT_ID;
         m.direction = 1;

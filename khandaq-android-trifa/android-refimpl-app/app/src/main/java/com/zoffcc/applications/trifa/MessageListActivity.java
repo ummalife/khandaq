@@ -3243,8 +3243,13 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         // KHANDAQ (0.2.56): the files of one Send are written one right after the other now, not after their
         // copies; each gets a later sent time than the one before, which keeps their order in the chat and in
         // the transfer queue.
-        m.sent_timestamp = preparing ? OutgoingFilePreparation.ACTIVE.sentTimestamp(System.currentTimeMillis())
-                                     : System.currentTimeMillis();
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.5): and no earlier than right after the last message of the text sent
+        // to the person before it, which may say a second to come; a text written next goes after it.
+        final long now = System.currentTimeMillis();
+        m.sent_timestamp = preparing
+                           ? DirectTextStamps.OUTGOING.fileSentTimestamp(m.tox_friendpubkey, now,
+                                                                         OutgoingFilePreparation.ACTIVE::sentTimestamp)
+                           : DirectTextStamps.OUTGOING.fileSentTimestamp(m.tox_friendpubkey, now);
         m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, ofw.filename_wrapped, ofw.file_size_wrapped);
         m.storage_frame_work = false;
         m.sent_push = 0;
@@ -3745,7 +3750,10 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
             m.ft_outgoing_started = false;
             m.ft_outgoing_queued = false;
             m.filename_fullpath = filepath;
-            m.sent_timestamp = System.currentTimeMillis();
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.5): no earlier than right after the text sent to the person before
+            // it, as a file whose copy is made first.
+            m.sent_timestamp = DirectTextStamps.OUTGOING.fileSentTimestamp(m.tox_friendpubkey,
+                                                                           System.currentTimeMillis());
             m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, filename, file_size);
             m.storage_frame_work = true;
             album_item_row(m);

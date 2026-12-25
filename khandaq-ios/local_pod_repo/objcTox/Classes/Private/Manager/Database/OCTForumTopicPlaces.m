@@ -23,6 +23,25 @@ const NSUInteger kOCTForumTopicRowsPerWalk = 1000;
 
 /// The latest time in ms a row may say: past it a time is none (MessageReplyHelper.replyDateMs).
 static const double kOCTFTLatestMs = 9.0e18;
+/// The rows of a group one pass of a walk through them reads for its next writes, at most: a walk of n rows passes
+/// through them n / kOCTFTRowsPerWalkPass times and once more, whatever its writes.
+static const NSUInteger kOCTFTRowsPerWalkPass = 10000;
+
+/// What a pass of a walk through the rows of its group read for its next writes: the ids of the rows after the one its
+/// record named, in the order of the walk, and how far its writes went in them.
+@interface OCTForumTopicWalkPass : NSObject
+/// The profile and the chat of the walk, and the value of its record its next write goes on from.
+@property (copy, nonatomic) NSString *profile;
+@property (copy, nonatomic) NSString *chatId;
+@property (copy, nonatomic) NSString *record;
+@property (copy, nonatomic) NSArray<NSString *> *ids;
+@property (assign, nonatomic) NSUInteger next;
+/// Whether no row of the group came after the last of `ids` as the pass went through them.
+@property (assign, nonatomic) BOOL last;
+@end
+
+@implementation OCTForumTopicWalkPass
+@end
 
 static id<OCTForumTopicPlacer> sOCTForumTopicPlacer;
 /// The groups this device knows to have topics, by the unique identifier of their chat (task 48).
@@ -37,6 +56,8 @@ static NSUInteger sOCTForumTopicTimesWritten;
 static NSUInteger sOCTForumTopicWalkPasses;
 static BOOL sOCTForumTopicRecordsWalkedRows;
 static NSMutableArray<NSString *> *sOCTForumTopicWalkedRowIds;
+/// The pass the next write of a walk goes on with, nil when none: read again when it does not go on from its record.
+static OCTForumTopicWalkPass *sOCTForumTopicWalkPass;
 
 /// A time of a row in ms as a reply carries it (MessageReplyHelper.replyDateMs): 0 for none.
 static int64_t OCTFTMs(NSTimeInterval interval)
@@ -109,6 +130,27 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     dated.messageUniqueIdentifier = messageId;
     [realm addObject:dated];
     return YES;
+}
+
+/// The order of a walk: the ids of the rows as they are written, character by character.
+static NSComparisonResult OCTFTWalkOrder(NSString *one, NSString *other)
+{
+    return [one compare:other options:NSLiteralSearch];
+}
+
+/// The id of the last row a walk went over as its record `record` says it ("<rows walked>|<the id of the last one>",
+/// "0|" before its first write), nil before its first write; `walked` the rows it went over.
+static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
+{
+    *walked = 0;
+    const NSRange bar = record != nil ? [record rangeOfString:@"|"] : NSMakeRange(NSNotFound, 0);
+    if (bar.location == NSNotFound) {
+        return nil;
+    }
+    const long long count = [record substringToIndex:bar.location].longLongValue;
+    *walked = count > 0 ? (NSUInteger)count : 0;
+    NSString *lastId = [record substringFromIndex:NSMaxRange(bar)];
+    return lastId.length > 0 ? lastId : nil;
 }
 
 @implementation OCTForumTopicPlaces
@@ -287,30 +329,108 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     }
 }
 
-/// Where the walk of `rows`, `count` of them in the order of the profile's table, goes on, as its record says ("<rows
-/// walked>|<the id of the last one>"): after the last row it walked, found again by its id when rows before it came or
-/// went; from the first row when that row went too.
-+ (NSUInteger)walkOfRows:(RLMResults<OCTMessageAbstract *> *)rows
-                   count:(NSUInteger)count
-              goesOnFrom:(NSString *)value
-                   realm:(RLMRealm *)realm
+/// The profile of `realm`, by its file.
++ (NSString *)profileOfRealm:(RLMRealm *)realm
 {
-    NSArray<NSString *> *parts = [value componentsSeparatedByString:@"|"];
-    const long long walked = parts.count == 2 ? parts.firstObject.longLongValue : 0;
-    NSString *lastId = parts.count == 2 ? parts.lastObject : nil;
-    if (walked <= 0 || lastId.length == 0) {
-        return 0;
+    RLMRealmConfiguration *configuration = realm.configuration;
+    return configuration.fileURL.path ?: (configuration.inMemoryIdentifier ?: @"");
+}
+
+/// One pass through the rows of the group of the chat `chatId`: the ids of the rows after `afterId` (from the first
+/// when nil) in the order of the walk, kOCTFTRowsPerWalkPass of them at most, the lowest kept as it goes; `last` says
+/// whether no row came after them.
++ (NSArray<NSString *> *)idsOfRowsOfChat:(NSString *)chatId
+                                   after:(nullable NSString *)afterId
+                                   realm:(RLMRealm *)realm
+                                    last:(BOOL *)last
+{
+    [self countWalkPass];
+    RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:realm
+                                                                          where:@"chatUniqueIdentifier == %@ "
+                                                                                @"AND groupSystemMessage == NO",
+                                                                                chatId];
+    const NSUInteger most = kOCTFTRowsPerWalkPass;
+    NSComparator order = ^NSComparisonResult(NSString *one, NSString *other) {
+        return OCTFTWalkOrder(one, other);
+    };
+    NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:2 * most];
+    // Once the ids were cut to the lowest `most`, the highest of them: a row past it is not among the next ones.
+    NSString *bound = nil;
+    BOOL beyond = NO;
+    for (OCTMessageAbstract *row in rows) {
+        @autoreleasepool {
+            NSString *rowId = row.uniqueIdentifier;
+            if (rowId.length == 0 || (afterId != nil && OCTFTWalkOrder(rowId, afterId) != NSOrderedDescending)) {
+                continue;
+            }
+            if (bound != nil && OCTFTWalkOrder(rowId, bound) != NSOrderedAscending) {
+                beyond = YES;
+                continue;
+            }
+            [ids addObject:rowId];
+            if (ids.count >= 2 * most) {
+                [ids sortUsingComparator:order];
+                [ids removeObjectsInRange:NSMakeRange(most, ids.count - most)];
+                bound = ids.lastObject;
+                beyond = YES;
+            }
+        }
     }
-    if ((unsigned long long)walked <= count && [rows[(NSUInteger)walked - 1].uniqueIdentifier isEqualToString:lastId]) {
-        return (NSUInteger)walked;
+    [ids sortUsingComparator:order];
+    if (ids.count > most) {
+        [ids removeObjectsInRange:NSMakeRange(most, ids.count - most)];
+        beyond = YES;
     }
-    OCTMessageAbstract *last = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:lastId];
-    if (last != nil) {
-        // The rows looked through for it.
-        [self countWalkPass];
+    *last = ! beyond;
+    return [ids copy];
+}
+
+/// The rows the next write of the walk of the chat `chatId` takes, for the value `record` of its record: those the pass
+/// read before when its writes went on from that value and it has some left or is the last, else read now by a pass
+/// through the rows of the group after the row the record names.
++ (OCTForumTopicWalkPass *)passOfWalkOfChat:(NSString *)chatId
+                                     record:(nullable NSString *)record
+                                    profile:(NSString *)profile
+                                      realm:(RLMRealm *)realm
+{
+    NSString *value = record ?: @"";
+    @synchronized(self) {
+        OCTForumTopicWalkPass *kept = sOCTForumTopicWalkPass;
+        if (kept != nil && [kept.profile isEqualToString:profile] && [kept.chatId isEqualToString:chatId]
+            && [kept.record isEqualToString:value] && (kept.next < kept.ids.count || kept.last)) {
+            return kept;
+        }
     }
-    const NSUInteger index = last != nil ? [rows indexOfObject:last] : NSNotFound;
-    return index != NSNotFound ? index + 1 : 0;
+    NSUInteger walked = 0;
+    NSString *afterId = OCTFTWalkRecordLastId(value, &walked);
+    BOOL last = NO;
+    OCTForumTopicWalkPass *pass = [OCTForumTopicWalkPass new];
+    pass.profile = profile;
+    pass.chatId = chatId;
+    pass.record = value;
+    pass.ids = [self idsOfRowsOfChat:chatId after:afterId realm:realm last:&last];
+    pass.next = 0;
+    pass.last = last;
+    return pass;
+}
+
+/// The pass of a walk its next write goes on with: `pass` from `next` on, for the value `record` of its record; none
+/// when `pass` is nil.
++ (void)keepWalkPass:(nullable OCTForumTopicWalkPass *)pass record:(nullable NSString *)record next:(NSUInteger)next
+{
+    OCTForumTopicWalkPass *kept = nil;
+    if (pass != nil && record != nil) {
+        kept = [OCTForumTopicWalkPass new];
+        kept.profile = pass.profile;
+        kept.chatId = pass.chatId;
+        kept.record = record;
+        kept.ids = pass.ids;
+        kept.next = next;
+        kept.last = pass.last;
+    }
+    @synchronized(self) {
+        sOCTForumTopicWalkPass = kept;
+    }
 }
 
 + (BOOL)keepTimesOfWaitingRowsInRealm:(RLMRealm *)realm
@@ -320,38 +440,60 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     }
     BOOL more = NO;
     @autoreleasepool {
-        const uint64_t began = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
-        [realm beginWriteTransaction];
-        OCTNgcKeyValue *walk = [self waitingWalksInRealm:realm].firstObject;
-        if (walk == nil) {
-            [realm cancelWriteTransaction];
+        // The walk and the rows its write takes, read before the write: a pass through the rows of its group, outside
+        // the write, when the one read before does not go on from its record.
+        OCTNgcKeyValue *waiting = [self waitingWalksInRealm:realm].firstObject;
+        if (waiting == nil) {
             return NO;
         }
-        NSString *chatId = [walk.uniqueIdentifier substringFromIndex:kOCTForumTopicWalkPrefix.length];
-        RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:realm
-                                                                              where:@"chatUniqueIdentifier == %@ "
-                                                                                    @"AND groupSystemMessage == NO",
-                                                                                    chatId];
-        const NSUInteger count = rows.count;
-        // The count goes through the rows of the group, and so does the list the batch and its start are read from.
-        [self countWalkPass];
-        [self countWalkPass];
-        const NSUInteger from = MIN(count, [self walkOfRows:rows count:count goesOnFrom:walk.value realm:realm]);
-        const NSUInteger end = MIN(count, from + kOCTForumTopicRowsPerWalk);
-        // The rows of this write, taken before any of it is written.
-        NSMutableArray<OCTMessageAbstract *> *batch = [NSMutableArray arrayWithCapacity:end - from];
-        for (NSUInteger index = from; index < end; index++) {
-            [batch addObject:rows[index]];
+        NSString *chatId = [waiting.uniqueIdentifier substringFromIndex:kOCTForumTopicWalkPrefix.length];
+        NSString *profile = [self profileOfRealm:realm];
+        OCTForumTopicWalkPass *pass = [self passOfWalkOfChat:chatId record:waiting.value profile:profile realm:realm];
+        const BOOL records = self.recordsWalkedRows;
+        const uint64_t began = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+        [realm beginWriteTransaction];
+        OCTNgcKeyValue *walk = [self walkOfChat:chatId realm:realm];
+        if (walk == nil) {
+            // Gone meanwhile with the rows of its chat; another may wait.
+            more = [self waitingWalksInRealm:realm].count > 0;
+            [realm cancelWriteTransaction];
+            return more;
         }
+        if (! [walk.value isEqualToString:pass.record]) {
+            // Another write moved the walk meanwhile: its rows are read again, in this write, from its record as it is.
+            pass = [self passOfWalkOfChat:chatId record:walk.value profile:profile realm:realm];
+        }
+        NSUInteger walkedBefore = 0;
+        NSString *lastId = OCTFTWalkRecordLastId(walk.value, &walkedBefore);
+        const NSUInteger from = MIN(pass.next, pass.ids.count);
+        const NSUInteger end = MIN(pass.ids.count, from + kOCTForumTopicRowsPerWalk);
+        // The rows of this write, in the order of the walk: the order the record goes on by.
+        NSArray<NSString *> *batch = [pass.ids subarrayWithRange:NSMakeRange(from, end - from)];
+        NSMutableArray<NSString *> *went = records ? [NSMutableArray arrayWithCapacity:batch.count] : nil;
+        NSUInteger walked = 0;
         NSUInteger written = 0;
-        for (OCTMessageAbstract *row in batch) {
-            written += [self keepTimesOfRow:row chat:chatId realm:realm];
+        for (NSString *rowId in batch) {
+            @autoreleasepool {
+                OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:rowId];
+                // A row deleted since the pass is not walked.
+                if (row == nil || row.isInvalidated || row.groupSystemMessage
+                    || ! [row.chatUniqueIdentifier isEqualToString:chatId]) {
+                    continue;
+                }
+                written += [self keepTimesOfRow:row chat:chatId realm:realm];
+                walked++;
+                [went addObject:rowId];
+            }
         }
-        if (end >= count) {
+        const BOOL ends = end >= pass.ids.count && pass.last;
+        NSString *record = nil;
+        if (ends) {
             [realm deleteObject:walk];
         }
         else {
-            walk.value = [NSString stringWithFormat:@"%lu|%@", (unsigned long)end, batch.lastObject.uniqueIdentifier];
+            record = [NSString stringWithFormat:@"%lu|%@", (unsigned long)(walkedBefore + walked),
+                                                batch.lastObject ?: (lastId ?: @"")];
+            walk.value = record;
         }
         more = [self waitingWalksInRealm:realm].count > 0;
         NSError *error = nil;
@@ -359,20 +501,18 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
             if (realm.inWriteTransaction) {
                 [realm cancelWriteTransaction];
             }
+            [self keepWalkPass:nil record:nil next:0];
             return NO;
         }
         const NSTimeInterval took = (NSTimeInterval)(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - began) / 1e9;
+        [self keepWalkPass:(ends ? nil : pass) record:record next:end];
         @synchronized(self) {
-            sOCTForumTopicRowsWalked += batch.count;
-            sOCTForumTopicMostRowsWalked = MAX(sOCTForumTopicMostRowsWalked, batch.count);
+            sOCTForumTopicRowsWalked += walked;
+            sOCTForumTopicMostRowsWalked = MAX(sOCTForumTopicMostRowsWalked, walked);
             sOCTForumTopicLongestWalkWrite = MAX(sOCTForumTopicLongestWalkWrite, took);
             sOCTForumTopicTimesWritten += written;
-            if (sOCTForumTopicRecordsWalkedRows) {
-                for (OCTMessageAbstract *row in batch) {
-                    if (! row.isInvalidated) {
-                        [sOCTForumTopicWalkedRowIds addObject:row.uniqueIdentifier];
-                    }
-                }
+            if (went != nil) {
+                [sOCTForumTopicWalkedRowIds addObjectsFromArray:went];
             }
         }
     }
@@ -402,6 +542,8 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     }
     @synchronized(self) {
         [sOCTForumTopicKnown unionSet:chats];
+        // A walk of the profile goes on from its record alone: what a pass read before the profile opened is not taken.
+        sOCTForumTopicWalkPass = nil;
     }
 }
 
@@ -420,6 +562,7 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     @synchronized(self) {
         [sOCTForumTopicKnown removeAllObjects];
         [sOCTForumTopicWalksWanted removeAllObjects];
+        sOCTForumTopicWalkPass = nil;
     }
 }
 

@@ -64,6 +64,13 @@ final class MessageReplyHelper
         /** KHANDAQ (B1): the picture whose caption it quotes was saved empty: its label in place of the words. */
         @Nullable
         ReplyHeads.Picture pictureNow;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the topic of the message of the group it answers,
+         * which the reply goes into with the block of that topic (ForumTopicPlace.sendsInto); null for General and for
+         * a reply to a person. Never on the wire as itself: the block of each part says it. The draft keeps it.
+         */
+        @Nullable
+        String forumTopic;
     }
 
     /**

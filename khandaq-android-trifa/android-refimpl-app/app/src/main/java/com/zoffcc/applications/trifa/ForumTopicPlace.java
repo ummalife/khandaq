@@ -156,6 +156,22 @@ final class ForumTopicPlace
     }
 
     /**
+     * KHANDAQ (rule 53, §6): the topic that a text written here goes into, its block opening it (12.2): that of the
+     * message of the group its reply answers, none for one of General, wherever it is written; with no reply, or a
+     * quote of words alone, the place's: a topic's id, none for General, the feed and a group without topics. Null for
+     * none, as General writes no block.
+     */
+    @Nullable
+    String sendsInto(@Nullable final MessageReplyHelper.ReplyMeta reply)
+    {
+        if ((reply != null) && (reply.localMessageId > 0L))
+        {
+            return ForumTopicRules.isTopicId(reply.forumTopic) ? reply.forumTopic : null;
+        }
+        return (kind == Kind.TOPIC) ? topic : null;
+    }
+
+    /**
      * The id that this place's draft, the reply begun in it and its pins are kept by: a topic's group and its id, the
      * group's own for every other place.
      */

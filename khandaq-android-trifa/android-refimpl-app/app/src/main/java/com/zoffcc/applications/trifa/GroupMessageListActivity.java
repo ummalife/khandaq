@@ -2831,11 +2831,15 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): messages of up to 4096 characters, the reply header and
             // the mention block in the first and counted in none, each in parts of up to 1372 bytes cut as 7.2
             // says, as the queue cuts a text that waited (AirGroupModel.textMessages), its parts after their map.
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the topic it goes into, that of the message its
+            // reply answers, else the place's (none for General), read before the reply is taken into the text: its
+            // block opens every part, which holds 1348 bytes after it (12.2 rules 2 and 3).
+            final String topic = forum_place.sendsInto(ChatReplyPreviewController.peekPending());
             final java.util.List<GroupMentionHelper.MentionEntry> mentions =
                     GroupMentionHelper.collectMentionsForOutgoing(normalized, group_id);
             String withMentions = GroupMentionHelper.encodeMentionsBlock(normalized, mentions);
             if (!AirGroupModel.headFits(MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(),
-                                                                  withMentions), normalized))
+                                                                  withMentions), normalized, topic))
             {
                 withMentions = normalized;
             }
@@ -2868,7 +2872,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     e.printStackTrace();
                 }
 
-                final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(msg);
+                final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(msg, topic);
                 final List<int[]> ranges = new ArrayList<>();
                 for (final MessageSplitter.GroupCut message : messages)
                 {
@@ -2903,7 +2907,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                         final GroupWholeSend.Stop stop = GroupWholeSend.sendText(
                                 send_group_id, group_num, wire, messages, t,
                                 (words, sent_timestamp, message_id_tox) -> own_group_text_row(
-                                        send_group_id, self_pubkey, row_role, words, sent_timestamp, message_id_tox));
+                                        send_group_id, self_pubkey, row_role, words, sent_timestamp, message_id_tox),
+                                topic);
                         final int unsent_start = (stop.at < ranges.size()) ? ranges.get(stop.at)[0] : wire.length();
                         runOnUiThread(() -> finish_group_text_send(send_group_id, send_chat_id, wire, unsent_start,
                                                                    stop.result));

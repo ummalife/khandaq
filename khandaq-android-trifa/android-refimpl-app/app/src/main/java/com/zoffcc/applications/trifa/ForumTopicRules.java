@@ -144,6 +144,26 @@ final class ForumTopicRules
         return (block.topic == null) ? text : block.rest;
     }
 
+    /**
+     * The block that {@code text} opens with, as the text holds it: its 23 characters, and the line feed right after
+     * them when one is there (rule 4); "" for a text that opens with none. What follows it is the rest.
+     */
+    static String blockOf(@Nullable final String text)
+    {
+        if (text == null)
+        {
+            return "";
+        }
+        final Block block = readBlock(text);
+        return (block.topic == null) ? "" : text.substring(0, text.length() - block.rest.length());
+    }
+
+    /** Rule 1: the block of {@code topic}, its line feed with it; "" for null, as General writes none (rule 2). */
+    static String blockFor(@Nullable final String topic)
+    {
+        return (topic == null) ? "" : writeBlock(topic, "");
+    }
+
     /** Rule 1: the block of {@code topic}, its line feed, then the message as it is written without one. */
     static String writeBlock(final String topic, final String text)
     {

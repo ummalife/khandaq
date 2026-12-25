@@ -32,6 +32,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -357,6 +358,15 @@ public class GroupWholeSendTest
         assertEquals(topicParts(block, reply, header.length()), replyParts);
         assertTrue(replyParts.get(0).startsWith(block + header));
         assertFalse(replyParts.get(1).contains(header));
+        // A head of 1030 bytes and more changes the cut (7.2): it stays whole in the first part, after the block, with
+        // words after it.
+        final String mentions = GroupTextCutTest.mentionHead(1100);
+        final String withMentions = mentions + words;
+        final List<String> mentionParts = GroupWholeSend.partsOf(block + withMentions);
+        assertEquals(topicParts(block, withMentions, mentions.length()), mentionParts);
+        assertNotEquals(topicParts(block, withMentions, 0), mentionParts);
+        assertTrue(mentionParts.get(0).startsWith(block + mentions));
+        assertTrue(mentionParts.get(0).length() > block.length() + mentions.length());
 
         final String one = block + "Is the lesson at five?";
         assertEquals(Collections.singletonList(one), GroupWholeSend.partsOf(one));

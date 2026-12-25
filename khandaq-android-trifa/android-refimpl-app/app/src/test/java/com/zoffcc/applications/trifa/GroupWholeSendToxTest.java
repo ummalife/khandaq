@@ -547,6 +547,80 @@ public class GroupWholeSendToxTest
         assertArrayEquals(mapOf(words), entry.map);
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): a long text from the field to a topic goes as
+     * its map and its parts, cut in the 1348 bytes a part has after the block (AirGroupModel.textMessages): the block
+     * opens every part as it goes and in its row, which stands in the topic, and the map is of the parts without it.
+     * The book keeps the block and the words of the whole (docs/LONG-TEXTS.md 7.4).
+     */
+    @Test
+    public void a_long_text_of_a_topic_from_the_field_goes_with_its_block_in_every_part_and_none_in_its_map()
+    {
+        useBook();
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(LONG, TOPIC);
+        final List<String> words = wordsOfTopic(LONG);
+        assertEquals(1, messages.size());
+        assertEquals(words, partsOf(LONG, messages.get(0)));
+        final GroupWholeSend.Stop stop = GroupWholeSend.sendText(group, Tox.group, LONG, messages,
+                                                                 GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        assertEquals(3, stop.at);
+        assertEquals(0L, stop.result);
+        final List<String> parts = withBlock(words);
+        final List<String> events = new ArrayList<>();
+        events.add("map " + String.join("|", words));
+        events.add(parts.get(0) + " (wakes)");
+        events.addAll(parts.subList(1, 3));
+        assertEquals(events, wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        assertOneWhole(rows);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TOPIC, row.forum_topic);
+            assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row.message_id_tox);
+        }
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(rows.get(0).id);
+        assertNotNull(entry);
+        assertEquals(TOPIC_BLOCK + LONG, entry.words);
+        assertArrayEquals(mapOf(words), entry.map);
+    }
+
+    /**
+     * What waits of a text of a topic waits with its block: the rest of a whole whose second part waits, each row of
+     * it with the block, and a text that waits whole, which then goes from the queue as a text of the topic.
+     */
+    @Test
+    public void what_waits_of_a_text_of_a_topic_waits_with_its_block()
+    {
+        final GroupWholeSendTest.Wire wire = useWire();
+        final List<String> parts = withBlock(wordsOfTopic(LONG));
+        wire.waitsAt = parts.get(1);
+        GroupWholeSend.sendText(group, Tox.group, LONG, AirGroupModel.textMessages(LONG, TOPIC),
+                                GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        assertEquals(Arrays.asList("map " + String.join("|", wordsOfTopic(LONG)), parts.get(0) + " (wakes)",
+                                   "waits " + parts.get(1)), wire.events);
+        final List<GroupMessage> rows = ownRows();
+        assertEquals(parts, texts(rows));
+        assertOneWhole(rows);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(1).message_id_tox);
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(2).message_id_tox);
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TOPIC, row.forum_topic);
+        }
+
+        final String other = "Is the lesson at five? " + LONG;
+        wire.waits = true;
+        GroupWholeSend.sendText(group, Tox.group, other, AirGroupModel.textMessages(other, TOPIC),
+                                GroupWholeSend.dated(group, 1), fieldRows(), TOPIC);
+        final List<GroupMessage> after = ownRows().subList(3, ownRows().size());
+        assertEquals(Collections.singletonList(TOPIC_BLOCK + other), texts(after));
+        assertEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, after.get(0).message_id_tox);
+        assertEquals(TOPIC, after.get(0).forum_topic);
+        assertEquals(withBlock(wordsOfTopic(other)), GroupWholeSend.partsOf(after.get(0).text));
+    }
+
     /** A text of a topic that fits one message goes from the queue as it waited, its block and all, with no map. */
     @Test
     public void a_short_text_of_a_topic_that_waited_goes_as_it_is()
@@ -1180,6 +1254,62 @@ public class GroupWholeSendToxTest
         }
         assertTrue(GroupWholeSend.restWaits(group));
         return rows;
+    }
+
+    /** KHANDAQ (GRP-16): the words of each part of text in a topic, cut in the 1348 bytes a part has after a block. */
+    private static List<String> wordsOfTopic(final String text)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : MessageSplitter.groupPartRanges(text, 0, AirGroupModel.COMPOSE_LIMIT_BYTES - 24))
+        {
+            out.add(text.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
+    /** Each part as it goes in the topic: the block, then its words. */
+    private static List<String> withBlock(final List<String> words)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String part : words)
+        {
+            out.add(TOPIC_BLOCK + part);
+        }
+        return out;
+    }
+
+    /** The words of each part of message, cut from text. */
+    private static List<String> partsOf(final String text, final MessageSplitter.GroupCut message)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final int[] part : message.parts)
+        {
+            out.add(text.substring(part[0], part[1]));
+        }
+        return out;
+    }
+
+    /** Our row of a text from the field, as the chat writes it (GroupMessageListActivity.own_group_text_row). */
+    private GroupWholeSend.Rows fieldRows()
+    {
+        return (words, sentTimestamp, messageIdTox) -> {
+            final GroupMessage m = new GroupMessage();
+            m.is_new = false;
+            m.tox_group_peer_pubkey = Tox.self.toUpperCase(Locale.ROOT);
+            m.direction = 1;
+            m.TOX_MESSAGE_TYPE = 0;
+            m.read = true;
+            m.private_message = 0;
+            m.group_identifier = group;
+            m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+            m.sent_timestamp = sentTimestamp;
+            m.rcvd_timestamp = sentTimestamp;
+            m.text = words;
+            m.message_id_tox = messageIdTox;
+            m.was_synced = false;
+            m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+            return m;
+        };
     }
 
     /** The map the wire of the test gives for these parts (GroupWholeSendTest.Wire.map). */

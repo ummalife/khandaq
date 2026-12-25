@@ -1937,6 +1937,26 @@
         <translation>Les membres rejoignent le groupe sur invitation : la clé n’est donc pas affichée.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Partager le lien</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Rejoignez « %1 » sur Khandaq : %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Rejoignez le groupe sur Khandaq : %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Le mot de passe n’est pas dans le lien : envoyez-le à part.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Pas de notifications pour les nouveaux messages de ce groupe ; le nombre de non lus reste visible dans la liste.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Une clé de groupe compte 64 caractères : de 0 à 9 et de A à F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>C’est l’ID d’une personne, pas une clé de groupe. Une personne s’ajoute avec « Nouveau contact ».</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

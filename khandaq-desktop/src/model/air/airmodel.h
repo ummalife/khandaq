@@ -638,6 +638,35 @@ QString cleanToxId(const QString& raw);
  */
 QString cleanHex(const QString& raw, int length);
 
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md section 7): what the key field of Join a group takes from a text,
+ * as both phones read it (Android AirGroupKeyVerdict): the key of a group's link of today, the web
+ * or the app form (Links::groupKeyIn), else a key or the start of one as cleanHex reads it, the
+ * legacy link of a group's QR code too. A person's whole ID gives no key, bare, grouped, after tox:
+ * or in their link: a run of 76 hex characters or more holds one, and its first 64 would be that
+ * person's key. Nor does a link of ours that does not open (Links::isOursRefused), though its body
+ * holds a key: a damaged one, or one of a newer Khandaq. The field keeps such a text as it came,
+ * and Join says why it waits.
+ */
+struct GroupKeyText
+{
+    enum class Refusal
+    {
+        None,
+        /** A person's whole ID: a person is added with New contact. */
+        Person,
+        /** A link of ours that does not open. */
+        Link,
+    };
+
+    /** Upper case, at most 64 characters; empty when refused. */
+    QString hex;
+    Refusal refusal = Refusal::None;
+
+    bool refused() const;
+    static GroupKeyText of(const QString& raw);
+};
+
 /** Groups of four, the way an ID is read aloud and compared. */
 QString groupedHex(const QString& hex);
 
@@ -666,7 +695,8 @@ QString commandIdCandidate(const QString& raw);
  * 64 characters is a group key and the start of a Tox ID alike, so both are offered, New contact
  * first; the key of a group in the list is that group alone, and the key of a contact, of a
  * request or your own is never a group to join. "khandaq:group:" in front, as in the QR code of a
- * group, makes it a group key alone.
+ * group, makes it a group key alone. KHANDAQ (GRP-30): so does a group's link of today, alone or in
+ * its invitation (Links::groupKeyIn).
  */
 struct CommandOffer
 {

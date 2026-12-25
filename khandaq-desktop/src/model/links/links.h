@@ -104,6 +104,12 @@ Link parseLink(const QString& text);
  */
 Link findLink(const QString& text, QString* foundWord = nullptr);
 /**
+ * KHANDAQ (GRP-30, §6): the key of the group whose link of today, the web or the app form, is the
+ * first link in text, alone or in its invitation (Android KhandaqLink.groupKeyIn); "" for any other
+ * text: a person's link, the legacy forms (read where they always were), one that does not open.
+ */
+QString groupKeyIn(const QString& text);
+/**
  * Whether an entry point of the app (an argument, IPC, macOS, the paste button) takes text as a
  * link: it names one of our schemes, or parse_link takes it or refuses it as ours (damaged, or
  * for a newer Khandaq).

@@ -75,6 +75,11 @@ struct AirGroupInfo
     /** KHANDAQ (parity GRP-05): what the founder changes; the role and voice come from here. */
     AirGroupSetupInfo setup;
     /**
+     * KHANDAQ (GRP-30, docs/LINKS.md section 5): the name the group's link carries, as the phones
+     * name a group (Air::groupLinkName, which GroupChatForm asks); empty for a link with no name.
+     */
+    QString linkName;
+    /**
      * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left and kept the history
      * of: the dossier shows its name, its key (privacy says whether it shared it) and the members this
      * device saw last, whose rows open nothing, with Delete in place of Leave the group.
@@ -134,6 +139,10 @@ struct AirGroupInfo
  * a message now (or the members, while you may not write), by role and online first, with a search
  * from 20 members; the group key with Copy, Invite and QR and who can join; notifications; Leave
  * the group with its consequence. A member's row opens what may be done to them, each asked once.
+ * KHANDAQ (GRP-30, docs/LINKS.md section 5): under the key and Invite, the group's link, as on the
+ * phones: Copy link, and Share link with what Share profile offers, the invitation and the QR code
+ * as a picture and as a file; the QR code is the link, also of a group we left; under them, while
+ * the group has a password, that the link does not carry it.
  * KHANDAQ (inbox #105): of an open group the members are all this device has seen; in every group
  * the ones not seen for long stand at the end, under a heading of their own.
  * A group by invitation only shows no key, only that members join by invitation, and Invite; the
@@ -161,6 +170,11 @@ public:
     static AirDialog* askDelete(QWidget* anchor, const QString& name, std::function<void()> onDelete);
 
     void setInfo(const AirGroupInfo& info);
+    /**
+     * KHANDAQ (GRP-30): Save QR code of Share link, once its dialog gave path: the picture of Copy
+     * QR code goes there, and a toast says so, or a notice that it could not.
+     */
+    void applySaveQr(const QString& path);
     const AirGroupInfo& groupInfo() const;
     /**
      * KHANDAQ (parity MSG-14, 02.12.2026): the panel "Files" of the history section opens over the
@@ -289,6 +303,16 @@ private:
     /** Lays the rows made again out now, and scrolls the row of place back to where it stood. */
     void keepListPlace(const ListPlace& place);
     void refreshInvite();
+    /**
+     * KHANDAQ (GRP-30): the group's link with linkName while the group is open to anyone with its
+     * key and that is known (privacyKnown), else empty.
+     */
+    QString groupLink() const;
+    /** KHANDAQ (GRP-30): the code of that link, twelve pixels a module, as Share profile's. */
+    QImage qrPicture() const;
+    /** KHANDAQ (GRP-30): the menu of Share link under it, from its start edge, as Share profile. */
+    void showShareMenu();
+    void saveQr();
     void confirm(const Air::GroupMember& member, Air::MemberAction action);
     /**
      * KHANDAQ (GRP-02, rule 6): What is this bot?: Automated client, what such a client is with its
@@ -364,6 +388,11 @@ private:
     AirButton* copyButton = nullptr;
     AirButton* inviteButton = nullptr;
     AirButton* qrButton = nullptr;
+    /** KHANDAQ (GRP-30): Copy link and Share link, shown or hidden whole. */
+    QWidget* linkRow = nullptr;
+    AirButton* copyLinkButton = nullptr;
+    AirButton* shareLinkButton = nullptr;
+    QLabel* linkPasswordNote = nullptr;
 
     QWidget* inviteBox = nullptr;
     QLabel* inviteNote = nullptr;

@@ -1937,6 +1937,26 @@
         <translation>Xubnuhu waxay ku biiraan casuumaad, sidaa darteed furaha lama muujiyo.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>La wadaag xiriiriyaha</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Ku biir kooxda “%1” ee Khandaq: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Ku biir kooxda ku jirta Khandaq: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Erayga sirta ah kuma jiro xiriiriyaha: si gaar ah u dir.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Ogeysiis looma helo fariimaha cusub ee kooxdan; tirada aan la akhrin waxay ku jiraysaa liiska.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Furaha kooxdu wuxuu leeyahay 64 xaraf: 0 ilaa 9 iyo A ilaa F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Kani waa ID qof, ma aha furaha koox. Qof waxaa lagu daraa “Xiriir cusub”.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

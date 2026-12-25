@@ -1937,6 +1937,26 @@
         <translation>Endam bi vexwendinê tevlî dibin, ji ber vê kilîl nayê nîşandan.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Girêdanê parve bikin</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Li Khandaq tevlî koma «%1» bibin: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Li Khandaq tevlî komê bibin: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Şîfre ne di girêdanê de ye: wê cuda bişînin.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Ji bo peyamên nû yên vê komê agahdarî tune; hejmara nexwendiyan di lîsteyê de dimîne.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Kilîla komê 64 tîp e: 0 heta 9 û A heta F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Ev ID-ya kesekî ye, ne kilîla komê. Kes bi «Têkiliya nû» tê zêdekirin.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

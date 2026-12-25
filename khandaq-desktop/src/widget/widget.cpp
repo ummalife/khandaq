@@ -8581,14 +8581,13 @@ void Widget::setupLinkCard()
     connect(linkCard, &AirLinkCard::openGroupRequested, this, [this](const QString& key) {
         openAirEntry(AirSource::groupEntryId(GroupId(QByteArray::fromHex(key.toLatin1()))));
     });
-    // Join goes the way of New group's join by key (joinAirGroup).
+    // KHANDAQ (GRP-30, docs/LINKS.md section 7): Join goes through Join a group with the key, which
+    // asks for a password the founder set before anything is sent, as on the phones, and joins by
+    // key (joinAirGroup). The card goes first: the focus it gives back to the command line as it
+    // closes then goes on to the form.
     connect(linkCard, &AirLinkCard::joinRequested, this, [this](const QString& groupKey) {
-        if (core->joinGroupByChatIdHex(groupKey) == std::numeric_limits<uint32_t>::max()) {
-            linkCard->joinFailed();
-            return;
-        }
         linkCard->close();
-        openJoinedGroup(GroupId(QByteArray::fromHex(groupKey.toLatin1())));
+        openJoinGroup(groupKey);
     });
     connect(linkCard, &AirLinkCard::enterIdRequested, this, [this] { openNewContact(QString()); });
     connect(linkCard, &AirLinkCard::updateRequested, this,

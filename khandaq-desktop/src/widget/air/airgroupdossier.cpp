@@ -24,6 +24,7 @@
 #include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airyou.h"
+#include "src/model/links/links.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
@@ -41,11 +42,16 @@
 #include <QBoxLayout>
 #include <QClipboard>
 #include <QDateTime>
+#include <QDir>
+#include <QFileDialog>
 #include <QFocusEvent>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QMenu>
+#include <QPointer>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
@@ -73,6 +79,25 @@ QLabel* makeLabel(TextRole role, Color color, QWidget* parent, bool wrap = true)
     label->setFont(air().font(role));
     AirPaint::textColor(label, air().color(color));
     return label;
+}
+
+/** KHANDAQ (GRP-30): pixels a module of the picture Copy QR code and Save QR code give. */
+constexpr int qrPictureModule = 12;
+
+/**
+ * KHANDAQ (GRP-30): the file Save QR code of a group's link suggests: the name the link carries,
+ * the characters no file name may hold made "_", else the app's, as Share profile of the second
+ * space.
+ */
+QString qrFileName(const QString& name)
+{
+    static const QRegularExpression unsafe(QStringLiteral("[\\\\/:*?\"<>|]"));
+    static const QRegularExpression nothing(QStringLiteral("^[.\\s]*$"));
+    QString base = QString(name).replace(unsafe, QStringLiteral("_"));
+    if (nothing.match(base).hasMatch()) {
+        base = QStringLiteral("Khandaq");
+    }
+    return base + QStringLiteral(".png");
 }
 
 /** The two columns of sections stack once the dossier is narrower than this. */
@@ -214,6 +239,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     keyActions->addWidget(qrButton);
     keyActions->addStretch();
     body->addLayout(keyActions);
+    qrButton->setObjectName(QStringLiteral("groupQr"));
 
     // Invite: the contacts, those online first, and the button that sends the invitations.
     inviteBox = new QWidget(pageWidget);
@@ -237,6 +263,26 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     inviteColumn->addWidget(inviteWhy);
     inviteBox->hide();
     body->addWidget(inviteBox);
+
+    // KHANDAQ (GRP-30, docs/LINKS.md section 5): the group's link under its key and Invite, as on
+    // the phones: Copy link, and Share link with what Share profile offers. A widget of its own,
+    // hidden whole: a bare layout with all its parts hidden squeezes the column (privacyRow). Under
+    // it, while the group has a password, that the link does not carry it.
+    linkRow = new QWidget(pageWidget);
+    auto* const linkActions = new QHBoxLayout(linkRow);
+    linkActions->setContentsMargins(0, Space::s4, 0, 0);
+    linkActions->setSpacing(Space::s8);
+    copyLinkButton = new AirButton(AirButton::Kind::Plain, linkRow);
+    copyLinkButton->setObjectName(QStringLiteral("groupCopyLink"));
+    shareLinkButton = new AirButton(AirButton::Kind::Plain, linkRow);
+    shareLinkButton->setObjectName(QStringLiteral("groupShareLink"));
+    linkActions->addWidget(copyLinkButton);
+    linkActions->addWidget(shareLinkButton);
+    linkActions->addStretch();
+    body->addWidget(linkRow);
+    linkPasswordNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    linkPasswordNote->setObjectName(QStringLiteral("groupLinkPasswordNote"));
+    body->addWidget(linkPasswordNote);
 
     // Who can join with the key, and what follows from it.
     body = section(right, &privacyTitle);
@@ -349,10 +395,22 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         if (!info.privacyKnown || info.privacy != Air::GroupPrivacy::Open) {
             return;
         }
+        // KHANDAQ (GRP-30): the code is the group's link, as on the phones; the key alone, as
+        // before, should no link come of it.
+        const QString link = groupLink();
         showAirQr(this, AirStrings::text(Text::GroupQrHeading).arg(Names::isolate(info.name)),
-                  QStringLiteral("khandaq:group:") + info.groupKey,
+                  link.isEmpty() ? QStringLiteral("khandaq:group:") + info.groupKey : link,
                   AirStrings::text(Text::GroupQrSubtitle));
     });
+    connect(copyLinkButton, &AirButton::clicked, this, [this] {
+        const QString link = groupLink();
+        if (link.isEmpty()) {
+            return;
+        }
+        QApplication::clipboard()->setText(link);
+        AirToast::post(this, AirStrings::text(Text::YouLinkCopied));
+    });
+    connect(shareLinkButton, &AirButton::clicked, this, &AirGroupDossier::showShareMenu);
     connect(inviteButton, &AirButton::clicked, this, [this] {
         inviteBox->setVisible(!inviteBox->isVisible());
         if (inviteBox->isVisible()) {
@@ -563,7 +621,13 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
         open ? Air::keyGroups(info.groupKey).join(QLatin1Char(' ')) : QString());
     keyText->setVisible(open);
     copyButton->setVisible(open);
-    qrButton->setVisible(open && !left);
+    // KHANDAQ (GRP-30, docs/LINKS.md section 5): the link and its QR code wherever the key is
+    // shown, of a group we left too, as on the phones; that its password is not in it, only while
+    // we are in the group and it has one as its settings say (AirGroupSetup).
+    qrButton->setVisible(open);
+    linkRow->setVisible(open);
+    const bool password = info.setup.hasPassword || !info.setup.password.isEmpty();
+    linkPasswordNote->setVisible(open && !left && password);
     keyHidden->setVisible(known && !open);
     // The founder alone may change who can join (toxcore refuses anyone else): a switch for the
     // founder, the words for everyone else.
@@ -623,6 +687,9 @@ void AirGroupDossier::retranslate()
     copyButton->setText(AirStrings::text(Text::GroupCopyKey));
     inviteButton->setText(AirStrings::text(Text::GroupInvite));
     qrButton->setText(AirStrings::text(Text::DossierQr));
+    copyLinkButton->setText(AirStrings::text(Text::YouCopyLink));
+    shareLinkButton->setText(AirStrings::text(Text::GroupShareLink));
+    linkPasswordNote->setText(AirStrings::text(Text::GroupLinkNoPassword));
     keyHidden->setText(AirStrings::text(Text::GroupKeyHidden));
     privacyTitle->setText(AirStrings::text(Text::NewGroupPrivacy));
     privacySwitchLabel->setText(AirStrings::text(Text::PrivacyOpen));
@@ -679,6 +746,7 @@ void AirGroupDossier::restyle()
         {keyTitle, TextRole::Label, Color::Ink3},
         {keyText, TextRole::Mono, Color::Ink},
         {keyHidden, TextRole::Body, Color::Ink2},
+        {linkPasswordNote, TextRole::Caption, Color::Ink2},
         {privacyTitle, TextRole::Label, Color::Ink3},
         {privacyText, TextRole::Body, Color::Ink},
         {privacySwitchLabel, TextRole::Body, Color::Ink},
@@ -942,6 +1010,91 @@ void AirGroupDossier::refreshInvite()
     sendInvites->setEnabled(count > 0);
     inviteWhy->setText(count > 0 ? QString() : AirStrings::text(Text::InviteChooseFirst));
     inviteWhy->setVisible(count == 0 && !info.candidates.isEmpty());
+}
+
+QString AirGroupDossier::groupLink() const
+{
+    if (!info.privacyKnown || info.privacy != Air::GroupPrivacy::Open) {
+        return QString();
+    }
+    return Links::buildLink(QLatin1String(Links::groupKind), info.groupKey, info.linkName);
+}
+
+QImage AirGroupDossier::qrPicture() const
+{
+    const QString link = groupLink();
+    return link.isEmpty() ? QImage() : Air::qrImage(Air::qrModules(link), qrPictureModule);
+}
+
+void AirGroupDossier::showShareMenu()
+{
+    if (groupLink().isEmpty()) {
+        return;
+    }
+    auto* const menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->setObjectName(QStringLiteral("groupShareMenu"));
+    const auto add = [menu](const char* name, Text words) {
+        QAction* const action = menu->addAction(AirStrings::text(words));
+        action->setObjectName(QLatin1String(name));
+        return action;
+    };
+    connect(add("groupCopyInvitation", Text::YouCopyInvitation), &QAction::triggered, this, [this] {
+        const QString link = groupLink();
+        if (link.isEmpty()) {
+            return;
+        }
+        // As Android's GroupLink.shareText: the name kept apart from the words around it.
+        const QString named = Names::isolate(info.linkName);
+        QApplication::clipboard()->setText(
+            info.linkName.isEmpty() ? AirStrings::text(Text::GroupInvitationUnnamed).arg(link)
+                                    : AirStrings::text(Text::GroupInvitationText).arg(named, link));
+        AirToast::post(this, AirStrings::text(Text::YouInvitationCopied));
+    });
+    connect(add("groupCopyQr", Text::YouCopyQr), &QAction::triggered, this, [this] {
+        const QImage picture = qrPicture();
+        if (picture.isNull()) {
+            return;
+        }
+        QApplication::clipboard()->setImage(picture);
+        AirToast::post(this, AirStrings::text(Text::YouQrCopied));
+    });
+    connect(add("groupSaveQr", Text::YouSaveQr), &QAction::triggered, this,
+            &AirGroupDossier::saveQr);
+    const QRect button = shareLinkButton->rect();
+    const QPoint start =
+        layoutDirection() == Qt::RightToLeft ? button.bottomRight() : button.bottomLeft();
+    menu->popup(shareLinkButton->mapToGlobal(start + QPoint(0, Space::s4)));
+}
+
+void AirGroupDossier::saveQr()
+{
+    // The dialog of the system, over the window, as Share profile's: a name typed without .png
+    // gets it, so the file opens with what made it.
+    const QPointer<AirGroupDossier> self(this);
+    QFileDialog dialog(window(), AirStrings::text(Text::YouSaveQr),
+                       QDir::home().filePath(qrFileName(info.linkName)),
+                       AirStrings::text(Text::YouQrFilter));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setDefaultSuffix(QStringLiteral("png"));
+    if (dialog.exec() != QDialog::Accepted || !self) {
+        return;
+    }
+    applySaveQr(dialog.selectedFiles().value(0));
+}
+
+void AirGroupDossier::applySaveQr(const QString& path)
+{
+    const QImage picture = qrPicture();
+    if (path.isEmpty() || picture.isNull()) {
+        return;
+    }
+    if (picture.save(path, "PNG")) {
+        AirToast::post(this, AirStrings::text(Text::YouQrSaved));
+    } else {
+        AirDialog::notice(this, AirStrings::text(Text::YouQrSaveFailedTitle),
+                          AirStrings::text(Text::YouNotWritable));
+    }
 }
 
 void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint& globalPos,

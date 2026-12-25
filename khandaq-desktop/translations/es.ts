@@ -1937,6 +1937,26 @@
         <translation>Los miembros se unen con invitación, así que la clave no se muestra.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Compartir enlace</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Únete a «%1» en Khandaq: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Únete al grupo en Khandaq: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>La contraseña no está en el enlace: envíala por separado.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Sin notificaciones de los mensajes nuevos de este grupo; el contador de no leídos sigue en la lista.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Una clave de grupo tiene 64 caracteres: del 0 al 9 y de la A a la F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Esto es el ID de una persona, no una clave de grupo. Las personas se añaden con «Nuevo contacto».</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

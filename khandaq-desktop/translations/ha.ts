@@ -1937,6 +1937,26 @@
         <translation>Membobi suna shiga ta gayyata, don haka ba a nuna maɓallin.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Raba mahaɗi</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Ku shiga rukunin “%1” a Khandaq: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Ku shiga rukunin a Khandaq: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Kalmar sirri ba ta cikin mahaɗin: ku aika ta daban.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Babu sanarwa ga sababbin saƙonnin wannan rukuni; adadin waɗanda ba a karanta ba yana nan a jerin.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Maɓallin rukuni yana da haruffa 64: 0 zuwa 9 da A zuwa F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Wannan ID na mutum ne, ba maɓallin rukuni ba. Ana ƙara mutum ta “Sabon abokin hulɗa”.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

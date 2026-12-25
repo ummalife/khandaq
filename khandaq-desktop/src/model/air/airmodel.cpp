@@ -21,6 +21,7 @@
 
 #include "src/core/toxid.h"
 #include "src/model/air/airlocation.h"
+#include "src/model/links/links.h"
 #include "src/model/names/namerules.h"
 
 #include <QCollator>
@@ -1096,6 +1097,25 @@ bool isAllHex(const QString& text)
 {
     return std::all_of(text.cbegin(), text.cend(), isHexDigit);
 }
+
+/** The length of the longest run of hex digits in text, which is upper case; its start in start. */
+int longestHexRun(const QString& text, int* start = nullptr)
+{
+    int bestStart = 0;
+    int bestLength = 0;
+    int run = 0;
+    for (int i = 0; i < text.size(); ++i) {
+        run = isHexDigit(text.at(i)) ? run + 1 : 0;
+        if (run > bestLength) {
+            bestLength = run;
+            bestStart = i - run + 1;
+        }
+    }
+    if (start) {
+        *start = bestStart;
+    }
+    return bestLength;
+}
 } // namespace
 
 QString standaloneToxAddress(const QString& raw)
@@ -1121,15 +1141,7 @@ QString cleanHex(const QString& raw, int length)
     const QString text = compactAddress(raw);
     // A whole ID somewhere in a sentence ("my ID: ..."): that run, not the hex letters of the words.
     int bestStart = 0;
-    int bestLength = 0;
-    int run = 0;
-    for (int i = 0; i < text.size(); ++i) {
-        run = isHexDigit(text.at(i)) ? run + 1 : 0;
-        if (run > bestLength) {
-            bestLength = run;
-            bestStart = i - run + 1;
-        }
-    }
+    const int bestLength = longestHexRun(text, &bestStart);
     if (bestLength >= length) {
         return text.mid(bestStart, length);
     }
@@ -1145,6 +1157,37 @@ QString cleanHex(const QString& raw, int length)
         }
     }
     return hex;
+}
+
+bool GroupKeyText::refused() const
+{
+    return refusal != Refusal::None;
+}
+
+GroupKeyText GroupKeyText::of(const QString& raw)
+{
+    GroupKeyText read;
+    read.hex = Links::groupKeyIn(raw);
+    if (!read.hex.isEmpty()) {
+        return read;
+    }
+    const QString compact = compactAddress(raw);
+    // The legacy link of a group's QR code: compactAddress has taken "khandaq:" off. With its key
+    // in groups of four, the word the link reader sees is a damaged link; the phones take the
+    // prefix off before they read the key.
+    const bool legacy = (compact.startsWith(QLatin1String("GROUP:"))
+                         || compact.startsWith(QLatin1String("GROUP/")))
+                        && isAllHex(compact.mid(6));
+    if (!legacy && Links::isOursRefused(Links::findLink(raw).code)) {
+        read.refusal = Refusal::Link;
+        return read;
+    }
+    if (longestHexRun(compact) >= toxAddressHexLength) {
+        read.refusal = Refusal::Person;
+        return read;
+    }
+    read.hex = cleanHex(raw, toxKeyHexLength);
+    return read;
 }
 
 QString groupedHex(const QString& hex)
@@ -1181,6 +1224,13 @@ QString commandIdCandidate(const QString& raw)
 CommandOffer CommandOffer::of(const QString& raw, const KeyTest& isGroup, const KeyTest& isContact)
 {
     CommandOffer offer;
+    // KHANDAQ (GRP-30): a group's link of today, alone or in its invitation, is that group's key.
+    const QString linked = Links::groupKeyIn(raw);
+    if (!linked.isEmpty()) {
+        offer.groupKey = linked;
+        offer.groupListed = isGroup && isGroup(linked);
+        return offer;
+    }
     // The link of a group's QR code: compactAddress has taken "khandaq:" off already.
     const QString groupLink = QStringLiteral("GROUP:");
     const QString compact = compactAddress(raw);

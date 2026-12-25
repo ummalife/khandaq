@@ -463,12 +463,14 @@ void AirNewGroup::refreshCreate()
 
 QString AirNewGroup::groupKey() const
 {
-    return Air::cleanHex(keyField->text(), Air::toxKeyHexLength);
+    // KHANDAQ (GRP-30): the key of a group's link too, and none of a person's ID.
+    return Air::GroupKeyText::of(keyField->text()).hex;
 }
 
 void AirNewGroup::refreshJoin()
 {
-    const QString key = groupKey();
+    const Air::GroupKeyText read = Air::GroupKeyText::of(keyField->text());
+    const QString key = read.hex;
     const bool whole = key.size() == Air::toxKeyHexLength;
     const bool known = whole && lookup.hasGroup && lookup.hasGroup(key);
     // KHANDAQ (parity GRP-05): a group in the list that refused our password is joined again with
@@ -486,8 +488,11 @@ void AirNewGroup::refreshJoin()
     AirPaint::textColor(passwordNote, air().color(fits ? Color::Ink3 : Color::Danger));
     passwordNote->setVisible(!fits || !asks);
     joinButton->setEnabled(whole && fits && (asks ? !password.isEmpty() : !known));
-    const bool explain = !whole && !key.isEmpty();
-    joinWhy->setText(explain ? AirStrings::text(Text::JoinKeyBad) : QString());
+    // KHANDAQ (GRP-30): a text kept as it came says why: a person's ID, or no key (the phones').
+    const bool explain = !whole && (!key.isEmpty() || read.refused());
+    const Text why =
+        read.refusal == Air::GroupKeyText::Refusal::Person ? Text::JoinKeyPerson : Text::JoinKeyBad;
+    joinWhy->setText(explain ? AirStrings::text(why) : QString());
     joinWhy->setVisible(explain);
 }
 

@@ -1921,6 +1921,26 @@
         <translation>Üyeler davetle katılır, bu yüzden anahtar gösterilmez.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Bağlantıyı paylaş</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Khandaq’ta “%1” grubuna katılın: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Khandaq’ta gruba katılın: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Parola bağlantıda yok: ayrıca gönderin.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Bu grubun yeni mesajları için bildirim gelmez; okunmamış sayısı listede kalır.</translation>
@@ -2179,6 +2199,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Grup anahtarı 64 karakterdir: 0 ile 9 arası rakamlar ve A ile F arası harfler.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Bu bir grup anahtarı değil, bir kişinin ID’si. Kişiler “Yeni kişi” ile eklenir.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

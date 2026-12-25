@@ -451,6 +451,11 @@ const Source sources[] = {
     {Text::GroupQrHeading, QT_TRANSLATE_NOOP3("Air", "Group %1", "title of the QR code of a group key")},
     {Text::GroupQrSubtitle, QT_TRANSLATE_NOOP3("Air", "Scan to find the group by its key", "under the QR code of a group key")},
     {Text::GroupKeyHidden, QT_TRANSLATE_NOOP3("Air", "Members join by invitation, so the key is not shown.", "group dossier of a group by invitation only, in place of the group key")},
+    // KHANDAQ (GRP-30, docs/LINKS.md section 5): in the words of Android.
+    {Text::GroupShareLink, QT_TRANSLATE_NOOP3("Air", "Share link", "group dossier: a menu of the ways to share the group's link, https://khandaq.org/g#...")},
+    {Text::GroupInvitationText, QT_TRANSLATE_NOOP3("Air", "Join «%1» on Khandaq: %2", "group dossier, Share link: the sentence Copy invitation copies; %1 is the group's name, %2 its link")},
+    {Text::GroupInvitationUnnamed, QT_TRANSLATE_NOOP3("Air", "Join the group on Khandaq: %1", "group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link")},
+    {Text::GroupLinkNoPassword, QT_TRANSLATE_NOOP3("Air", "The password is not in the link: send it separately.", "group dossier, under Share link, while the group has a password")},
     {Text::GroupMutedNote, QT_TRANSLATE_NOOP3("Air", "No notifications for new messages of this group; the unread count stays in the list.", "group dossier, under Mute")},
     {Text::GroupUnmutedNote, QT_TRANSLATE_NOOP3("Air", "New messages of this group come with a notification.", "group dossier, under Mute")},
     {Text::GroupLeave, QT_TRANSLATE_NOOP3("Air", "Leave the group", "group dossier button")},
@@ -520,6 +525,7 @@ const Source sources[] = {
     {Text::JoinTitle, QT_TRANSLATE_NOOP3("Air", "Join a group", "title of the panel while it joins by key")},
     {Text::JoinKeyNote, QT_TRANSLATE_NOOP3("Air", "A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.", "join by key: under the field")},
     {Text::JoinKeyBad, QT_TRANSLATE_NOOP3("Air", "A group key has 64 characters: 0 to 9 and A to F.", "join by key: why Join waits")},
+    {Text::JoinKeyPerson, QT_TRANSLATE_NOOP3("Air", "This is a person's ID, not a group key. A person is added with New contact.", "join by key: why Join waits for a person's ID or link; New contact is the panel that adds a person")},
     {Text::JoinAlready, QT_TRANSLATE_NOOP3("Air", "You are in this group already.", "join by key: the key is of a group in the list")},
     {Text::JoinOpen, QT_TRANSLATE_NOOP3("Air", "Open the group", "join by key: opens the group that is in the list already")},
     // KHANDAQ (parity CNT-03): in the words of Android.

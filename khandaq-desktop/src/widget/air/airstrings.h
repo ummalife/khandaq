@@ -416,6 +416,12 @@ enum class Text
     GroupQrHeading,
     GroupQrSubtitle,
     GroupKeyHidden,
+    // KHANDAQ (GRP-30, docs/LINKS.md section 5): the link of a group in its dossier, in the words
+    // of Android (strings_links.xml).
+    GroupShareLink,
+    GroupInvitationText,
+    GroupInvitationUnnamed,
+    GroupLinkNoPassword,
     GroupMutedNote,
     GroupUnmutedNote,
     GroupLeave,
@@ -482,6 +488,8 @@ enum class Text
     JoinTitle,
     JoinKeyNote,
     JoinKeyBad,
+    // KHANDAQ (GRP-30): a person's ID in the key field, in the words of Android.
+    JoinKeyPerson,
     JoinAlready,
     JoinOpen,
     // KHANDAQ (parity CNT-03): a QR code read from a picture.

@@ -1937,6 +1937,26 @@
         <translation>غړي د بلنې له لارې ورګډېږي، نو کیلي نه ښودل کېږي.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>لینک شریکول</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>په Khandaq کې «%1» ګروپ ته ورګډ شئ: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>په Khandaq کې ګروپ ته ورګډ شئ: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>پاسورډ په لینک کې نشته: هغه جلا ولېږئ.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>د دې ګروپ د نویو پیغامونو لپاره خبرتیاوې نشته؛ د نالوستو شمېر په لېست کې پاتې کېږي.</translation>
@@ -2195,6 +2215,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>د ګروپ کیلي 64 توري لري: له 0 څخه تر 9 پورې او له A څخه تر F پورې.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>دا د یو کس ID دی، د ګروپ کیلي نه. کس د «نوې اړیکه» له لارې زیاتېږي.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

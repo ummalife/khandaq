@@ -1921,6 +1921,26 @@
         <translation>Anggota bergabung dengan undangan, jadi kuncinya tidak ditampilkan.</translation>
     </message>
     <message>
+        <source>Share link</source>
+        <comment>group dossier: a menu of the ways to share the group&apos;s link, https://khandaq.org/g#...</comment>
+        <translation>Bagikan tautan</translation>
+    </message>
+    <message>
+        <source>Join «%1» on Khandaq: %2</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies; %1 is the group&apos;s name, %2 its link</comment>
+        <translation>Gabung ke grup “%1” di Khandaq: %2</translation>
+    </message>
+    <message>
+        <source>Join the group on Khandaq: %1</source>
+        <comment>group dossier, Share link: the sentence Copy invitation copies for a group with no name; %1 is its link</comment>
+        <translation>Gabung ke grup di Khandaq: %1</translation>
+    </message>
+    <message>
+        <source>The password is not in the link: send it separately.</source>
+        <comment>group dossier, under Share link, while the group has a password</comment>
+        <translation>Kata sandi tidak ada di tautan: kirimkan secara terpisah.</translation>
+    </message>
+    <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
         <translation>Tidak ada notifikasi untuk pesan baru grup ini; jumlah pesan belum dibaca tetap terlihat di daftar.</translation>
@@ -2179,6 +2199,11 @@
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
         <comment>join by key: why Join waits</comment>
         <translation>Kunci grup terdiri dari 64 karakter: 0 sampai 9 dan A sampai F.</translation>
+    </message>
+    <message>
+        <source>This is a person&apos;s ID, not a group key. A person is added with New contact.</source>
+        <comment>join by key: why Join waits for a person&apos;s ID or link; New contact is the panel that adds a person</comment>
+        <translation>Ini ID seseorang, bukan kunci grup. Orang ditambahkan lewat “Kontak baru”.</translation>
     </message>
     <message>
         <source>You are in this group already.</source>

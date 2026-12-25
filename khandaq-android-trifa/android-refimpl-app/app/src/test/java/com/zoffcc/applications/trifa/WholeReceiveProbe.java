@@ -37,7 +37,7 @@ final class WholeReceiveProbe
             this.groupId = groupId;
             notifies = (Boolean) field(first, "notifies");
             title = (String) field(first, "title");
-            topic = (String) fieldOrNull(first, "topic");
+            topic = (String) field(first, "topic");
             peerKey = (String) field(first, "peerKey");
             text = (String) field(first, "text");
             sentAt = (Long) field(first, "sentAt");
@@ -126,23 +126,16 @@ final class WholeReceiveProbe
 
     /**
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): as {@link #text}, with the topic its row stands in
-     * (null for General), which the receive path hands over as the place of its notification. Where the receive path
-     * hands over none yet, the topic goes nowhere.
+     * (null for General), which the receive path hands over as the place of its notification.
      */
     boolean textIn(final String groupId, final long row, final String member, final String words,
                    final boolean notifies, final String title, final String topic, final long sentAt,
                    final long messageId)
     {
-        final Class<?>[] withTopic = {String.class, long.class, String.class, String.class, boolean.class,
-                                      String.class, String.class, long.class, long.class};
-        if (has("text", withTopic))
-        {
-            return (Boolean) call("text", withTopic, groupId, row, member, words, notifies, title, topic, sentAt,
-                                  messageId);
-        }
         return (Boolean) call("text", new Class<?>[]{String.class, long.class, String.class, String.class,
-                                                     boolean.class, String.class, long.class, long.class},
-                              groupId, row, member, words, notifies, title, sentAt, messageId);
+                                                     boolean.class, String.class, String.class, long.class,
+                                                     long.class},
+                              groupId, row, member, words, notifies, title, topic, sentAt, messageId);
     }
 
     /** The session ends. */
@@ -203,19 +196,6 @@ final class WholeReceiveProbe
         }
     }
 
-    private static boolean has(final String name, final Class<?>[] types)
-    {
-        try
-        {
-            type().getDeclaredMethod(name, types);
-            return true;
-        }
-        catch (NoSuchMethodException e)
-        {
-            return false;
-        }
-    }
-
     private static Object call(final String name, final Class<?>[] types, final Object... args)
     {
         try
@@ -246,20 +226,6 @@ final class WholeReceiveProbe
         {
             throw new AssertionError("no field " + name + " in what GroupWholeReceive held of a text: " + e, e);
         }
-    }
-
-    /** The field, or null where what GroupWholeReceive held of a text has none of that name. */
-    private static Object fieldOrNull(final Object of, final String name)
-    {
-        try
-        {
-            of.getClass().getDeclaredField(name);
-        }
-        catch (NoSuchFieldException e)
-        {
-            return null;
-        }
-        return field(of, name);
     }
 
     private static RuntimeException rethrown(final InvocationTargetException e)

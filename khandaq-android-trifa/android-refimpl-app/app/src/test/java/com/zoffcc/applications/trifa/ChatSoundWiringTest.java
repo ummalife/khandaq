@@ -54,7 +54,7 @@ public class ChatSoundWiringTest
                                       "static void show_msg_notification(final String nf_title, final String nf_text, "
                                       + "final String nf_key, final long sent_at_ms, @Nullable final String "
                                       + "group_peer_key, @Nullable final PushPreviewSeen.Event event)"));
-        final int read = show.indexOf("final String chat_sound = ChatMuteStore.readSound(nf_key);");
+        final int read = show.indexOf("final String chat_sound = ChatMuteStore.readSound(chat_key);");
         assertTrue(read > 0);
         // Read before the work that goes to the main thread.
         assertTrue(read < show.indexOf("Runnable myRunnable = new Runnable()"));
@@ -69,7 +69,7 @@ public class ChatSoundWiringTest
         assertEquals(4, withSound);
         assertEquals(3, count(show, "play_message_sound_only(chat_sound);"));
         assertEquals(0, count(show, "play_message_sound_only();"));
-        assertTrue(show.contains("nf_key, nf_title, chat_sound));"));
+        assertTrue(show.contains("chat_key, nf_title, chat_sound));"));
         assertTrue(show.contains("if (ChatSound.VIBRATE.equals(chat_sound) || ("));
         // A conference on screen asks its own sound too.
         assertTrue(code("trifa/MainActivity.java").contains(

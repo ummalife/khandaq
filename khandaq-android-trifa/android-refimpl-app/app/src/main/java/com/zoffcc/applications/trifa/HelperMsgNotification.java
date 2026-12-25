@@ -191,13 +191,22 @@ public class HelperMsgNotification
     /** Every chat notification this app has up, posted by this process or by an earlier one. */
     private static void cancel_all_chat_notifications(final NotificationManager nm)
     {
+        cancel_chat_notifications(nm, MSG_NOTIFICATION_TAG_PREFIX);
+    }
+
+    /**
+     * The message notifications up whose tag starts with {@code tag_prefix}, whoever posted them; KHANDAQ (GRP-16,
+     * 12.15, rule 65): every chat's, or every topic's of a group.
+     */
+    private static void cancel_chat_notifications(final NotificationManager nm, final String tag_prefix)
+    {
         try
         {
+            final String prefix = SpaceNotifications.tag(tag_prefix);
             for (final android.service.notification.StatusBarNotification posted : nm.getActiveNotifications())
             {
                 final String tag = posted.getTag();
-                if ((posted.getId() == MSG_NOTIFICATION_ID) && (tag != null)
-                    && tag.startsWith(SpaceNotifications.tag(MSG_NOTIFICATION_TAG_PREFIX)))
+                if ((posted.getId() == MSG_NOTIFICATION_ID) && (tag != null) && tag.startsWith(prefix))
                 {
                     NotificationGroup.cancel(nm, tag, MSG_NOTIFICATION_ID);
                 }
@@ -205,7 +214,7 @@ public class HelperMsgNotification
         }
         catch (Exception e)
         {
-            Log.i(TAG, "cancel_all_chat_notifications:EE:" + e.getMessage());
+            Log.i(TAG, "cancel_chat_notifications:EE:" + e.getMessage());
         }
     }
 
@@ -644,6 +653,70 @@ public class HelperMsgNotification
         remove_msg_notification(null);
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 65): what opening the place {@code place} of the group
+     * takes away: the notification of General or of a topic, its own and no other; for the feed, and for the group as
+     * before, which show every row of it, the notification of every place of the group, General's and each topic's,
+     * posted by this process or by the push handler in another.
+     */
+    static synchronized void remove_place_notification(final String group_id, final ForumTopicPlace place)
+    {
+        if (!is_chat_key(group_id) || (place == null))
+        {
+            return;
+        }
+        if (place.showsEveryRow())
+        {
+            final java.util.Iterator<String> keys = global_active_notifications.iterator();
+            while (keys.hasNext())
+            {
+                final String key = keys.next();
+                if ((ForumTopicNotify.topicOf(key) != null) && group_id.equalsIgnoreCase(ForumTopicNotify.chatOf(key)))
+                {
+                    keys.remove();
+                }
+            }
+            remove_topic_notifications(group_id);
+        }
+        change_msg_notification(NOTIFICATION_EDIT_ACTION_REMOVE.value, place.chatId(group_id), null, null);
+    }
+
+    /** The notification of every topic of the group, posted by this process or by an earlier one (rule 65). */
+    private static void remove_topic_notifications(final String group_id)
+    {
+        final Runnable cancel = () -> {
+            try
+            {
+                cancel_chat_notifications((NotificationManager) context_s.getSystemService(
+                        Context.NOTIFICATION_SERVICE), msg_notification_tag(group_id + ForumTopicPlace.SEPARATOR));
+                final java.util.Iterator<String> shown = last_shown_by_key.keySet().iterator();
+                while (shown.hasNext())
+                {
+                    final String key = shown.next();
+                    if ((ForumTopicNotify.topicOf(key) != null)
+                        && group_id.equalsIgnoreCase(ForumTopicNotify.chatOf(key)))
+                    {
+                        shown.remove();
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "remove_topic_notifications:EE:" + e.getMessage());
+            }
+        };
+        try
+        {
+            if (main_handler_s != null)
+            {
+                main_handler_s.post(cancel);
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
     // KHANDAQ #200: key == null cancels the legacy shared slot AND every per-chat notification we posted;
     // key != null cancels just that one conversation's notification (used when its chat is opened).
     static void remove_msg_notification(final String key)
@@ -917,6 +990,12 @@ public class HelperMsgNotification
                                       @Nullable final PushPreviewSeen.Event event)
     {
         Log.i(TAG, "noti_and_badge:show_notification:");
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 61, 63 and 65): the notification of a place of a
+        // group is the place's own, under its key (nf_key): its marks, its rate, its tap and its tag. Its chat is the
+        // group (chat_key): the sound, the member who wrote, the photo, the channel and whether the chat is on screen
+        // are the group's. The title names the place after the group, read here, off the main thread.
+        final String chat_key = ForumTopicNotify.chatOf(nf_key);
+        final String place_title = ForumTopicNotify.placeTitle(context_s, nf_key);
         // KHANDAQ (0.2.64): a push preview already sounded for this event (PushPreviewReceiver), by its event key or,
         // for a text or a file that went without one, by the marks the chat's notification holds. That notification
         // may be brought up to date, silently, while it is up; nothing else: no band, no sound. The marks of the
@@ -971,7 +1050,7 @@ public class HelperMsgNotification
         {
             try
             {
-                member_name = HelperGroup.tox_group_peer_get_name__wrapper(nf_key, group_peer_key);
+                member_name = HelperGroup.tox_group_peer_get_name__wrapper(chat_key, group_peer_key);
             }
             catch (Throwable ignored)
             {
@@ -980,7 +1059,7 @@ public class HelperMsgNotification
         }
         final String group_member = member_name;
         // KHANDAQ (sounds v2, 30.11): the chat's own sound (docs/SOUNDS.md, rule 10), read here off the main thread.
-        final String chat_sound = ChatMuteStore.readSound(nf_key);
+        final String chat_sound = ChatMuteStore.readSound(chat_key);
         Runnable myRunnable = new Runnable()
         {
             @Override
@@ -991,13 +1070,13 @@ public class HelperMsgNotification
                     final boolean appInForeground = MainActivity.main_activity_resumed &&
                                                     (MainActivity.main_activity_s != null) &&
                                                     (!MainActivity.main_activity_s.isFinishing());
-                    final boolean chat_on_screen = is_viewing_chat(nf_key);
+                    final boolean chat_on_screen = is_viewing_chat(chat_key);
 
                     // KHANDAQ (redesign, E22): the band takes the place of the notification and of the
                     // sound-only path below; a gate, a call or a locked phone keep those paths.
                     if (band != null)
                     {
-                        switch (AirBand.messageOutcome(nf_key, sent_at_ms))
+                        switch (AirBand.messageOutcome(chat_key, sent_at_ms))
                         {
                             case BAND:
                                 if (AirBand.show(band))
@@ -1074,7 +1153,7 @@ public class HelperMsgNotification
                             // -- notification -----------------
                             NotificationCompat.Builder b = NotificationGroup.builder(context_s, nm,
                                     message_channel_id(context_s, nm, PREF__notification_sound,
-                                                       vibrate_now, nf_key, nf_title, chat_sound));
+                                                       vibrate_now, chat_key, nf_title, chat_sound));
 
                             b.setContentIntent(pendingIntent);
                             // KHANDAQ (redesign v2, C12): the app's mark as every other notification of it, in the
@@ -1112,7 +1191,8 @@ public class HelperMsgNotification
                             // contact or the group and says only what came; No sender name says the words under
                             // "Khandaq", without the contact, the group, who wrote or the photo; Normal as before.
                             final boolean names = PREF__notification_level != NotifyLevel.NO_SENDER;
-                            final String senderLabel = names ? resolve_sender_label(nf_title, nf_key) : null;
+                            final String senderLabel = names ? ForumTopicNotify.titled(resolve_sender_label(nf_title,
+                                    chat_key), place_title) : null;
                             final String genericBody = context_s.getString(
                                     reaction ? R.string.push_preview_new_reaction
                                              : R.string.MainActivity_notification_new_message2);
@@ -1148,7 +1228,7 @@ public class HelperMsgNotification
                                 try
                                 {
                                     final android.graphics.Bitmap largeIcon =
-                                            get_friend_notification_large_icon(context_s, nf_key);
+                                            get_friend_notification_large_icon(context_s, chat_key);
                                     if (largeIcon != null)
                                     {
                                         b.setLargeIcon(largeIcon);
@@ -1272,6 +1352,18 @@ public class HelperMsgNotification
         if (OPEN_REQUESTS_KEY.equals(key))
         {
             AirBand.openRequests(c);
+            return;
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 64): the notification of a place opens that place
+        // over the list of the topics; a topic's key in a group this device knows no topics of opens its group, as
+        // before.
+        if (ForumTopicNotify.openPlace(c, key))
+        {
+            return;
+        }
+        if (ForumTopicNotify.topicOf(key) != null)
+        {
+            open_chat_from_notification_key(c, ForumTopicNotify.chatOf(key));
             return;
         }
         try

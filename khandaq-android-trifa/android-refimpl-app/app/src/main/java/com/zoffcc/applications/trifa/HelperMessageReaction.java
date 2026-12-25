@@ -1122,8 +1122,10 @@ public class HelperMessageReaction
             {
                 body = NameRules.isolate(peername) + ": " + body; // docs/NAMES.md §6.2
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): in the notification of the place where the
+            // message it reacts to stands.
             HelperMsgNotification.change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,
-                                                          groupIdentifier, groupname, body, 0L, null,
+                                                          ForumTopicPlace.chatIdOfRow(gm), groupname, body, 0L, null,
                                                           PushPreviewSeen.forReaction(anchorHex, emoji));
         }
         catch (Exception e)

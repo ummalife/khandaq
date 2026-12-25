@@ -298,6 +298,16 @@ final class PushPreviewSender
     // ---- the wake of a group message ----
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 62): whether a text of ours to a group wakes anybody:
+     * every text but an event of the topics, which a member who takes it shows as a line of its topic and nobody is
+     * told of. One that only looks like an event wakes as a text, as it notifies as one.
+     */
+    static boolean wakesForText(@Nullable final String text)
+    {
+        return ForumTopicRules.readEvent(text).event == null;
+    }
+
+    /**
      * KHANDAQ (0.2.69, group message wakes): a text of ours went to a group, toxcore gave it its message id
      * (HelperGroup.send_group_text_message_resilient). Private messages, edits and history sync go other ways and wake
      * nobody, and so does a text that waited, when it goes: it woke when it began to wait (wakeForWaitingGroupText).
@@ -305,7 +315,7 @@ final class PushPreviewSender
     static void wakeForGroupText(final long groupNumber, final String groupIdentifier, final String text,
                                  final long messageId)
     {
-        if (!PushPreviewPeers.usable() || (groupIdentifier == null)
+        if (!wakesForText(text) || !PushPreviewPeers.usable() || (groupIdentifier == null)
             || !HelperFriend.is_group_text_send_success(messageId))
         {
             return;
@@ -353,7 +363,7 @@ final class PushPreviewSender
      */
     static void wakeForWaitingGroupText(final String groupIdentifier, final String text)
     {
-        if (!PushPreviewPeers.usable() || (groupIdentifier == null))
+        if (!wakesForText(text) || !PushPreviewPeers.usable() || (groupIdentifier == null))
         {
             return;
         }

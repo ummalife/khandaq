@@ -46,6 +46,12 @@ final class GroupWholeReceive
         /** The group's name, the title of its notification. */
         @Nullable
         final String title;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): the topic its row stands in, the place of its
+         * notification; null for General. A whole notifies in its first part's, every part opening with its block.
+         */
+        @Nullable
+        final String topic;
         /** Its author's key in the group. */
         final String peerKey;
         /** Its words as toxcore gave them, as stored. */
@@ -55,11 +61,12 @@ final class GroupWholeReceive
         /** Toxcore's id of it, the event of a push that woke for it (PushPreviewSeen). */
         final long messageId;
 
-        Alert(final boolean notifies, @Nullable final String title, final String peerKey, final String text,
-              final long sentAt, final long messageId)
+        Alert(final boolean notifies, @Nullable final String title, @Nullable final String topic,
+              final String peerKey, final String text, final long sentAt, final long messageId)
         {
             this.notifies = notifies;
             this.title = title;
+            this.topic = topic;
             this.peerKey = peerKey;
             this.text = text;
             this.sentAt = sentAt;
@@ -111,8 +118,9 @@ final class GroupWholeReceive
             final PushPreviewSeen.Event event = PushPreviewSeen.forGroupText(first.messageId, first.peerKey,
                                                                              PushPreviewSender.previewText(first.text),
                                                                              first.text);
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, groupId, first.title, shown, first.sentAt,
-                                    first.peerKey, event);
+            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,
+                                    ForumTopicPlace.ofTopic(first.topic).chatId(groupId), first.title, shown,
+                                    first.sentAt, first.peerKey, event);
         }
     };
 
@@ -210,13 +218,14 @@ final class GroupWholeReceive
 
     /**
      * A text of member to the group, stored at row by the receive path (HelperGroup), its words as toxcore gave them;
-     * notifies, title, sentAt and messageId are what it would notify with as a message of its own. False when a map of
-     * its author takes it, its notification held, and when it is a part of the whole it made, which notified here; true
-     * when it is a message of its own now, which the receive path notifies as before.
+     * notifies, title, topic (the place it stands in, null for General), sentAt and messageId are what it would notify
+     * with as a message of its own. False when a map of its author takes it, its notification held, and when it is a
+     * part of the whole it made, which notified here; true when it is a message of its own now, which the receive path
+     * notifies as before.
      */
     static boolean text(@Nullable final String groupId, final long row, @Nullable final String member,
                         @Nullable final String words, final boolean notifies, @Nullable final String title,
-                        final long sentAt, final long messageId)
+                        @Nullable final String topic, final long sentAt, final long messageId)
     {
         if (groupId == null || row < 0 || member == null || words == null)
         {
@@ -233,7 +242,7 @@ final class GroupWholeReceive
                 return true;
             }
             w = wire;
-            HELD.put(row, new Alert(notifies, title, member, words, sentAt, messageId));
+            HELD.put(row, new Alert(notifies, title, topic, member, words, sentAt, messageId));
             due = take(group, receiver.text(row, member, GroupTextBytes.of(words), w.now()));
             if (receiver.firstEnd() < 0)
             {

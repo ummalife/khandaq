@@ -98,7 +98,8 @@ final class AirBandView extends LinearLayout
             tile.showPhoto(true);
             ChatBubbleUiHelper.load_peer_photo(context, content.photo, tile.photoView());
         }
-        else if (content.opens == AirBand.Content.Opens.GROUP && KhandaqCommunity.isCommunity(content.chatKey))
+        else if (content.opens == AirBand.Content.Opens.GROUP
+                 && KhandaqCommunity.isCommunity(ForumTopicNotify.chatOf(content.chatKey)))
         {
             tile.showCommunityLogo(); // KHANDAQ (0.2.60)
         }

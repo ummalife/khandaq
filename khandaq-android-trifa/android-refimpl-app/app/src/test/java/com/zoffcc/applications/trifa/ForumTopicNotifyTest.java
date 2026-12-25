@@ -383,6 +383,8 @@ public class ForumTopicNotifyTest
                 out.add("other " + screen);
             }
         }
+        // The newest comes first (ShadowInstrumentation.getNextStartedActivity): in the order they were started.
+        Collections.reverse(out);
         return out;
     }
 

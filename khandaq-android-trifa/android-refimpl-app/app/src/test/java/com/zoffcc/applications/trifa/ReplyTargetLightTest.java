@@ -11,9 +11,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -47,6 +47,9 @@ public class ReplyTargetLightTest
     /** The light in frames of 16 ms. */
     private static final int LIGHT = (int) (ReplyTargetJump.FLASH_MS / 16);
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private RecyclerView list;
 
     /**
@@ -56,7 +59,7 @@ public class ReplyTargetLightTest
     private void chat(final int rows, final int folded)
     {
         framesOnTheClock();
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         list = new RecyclerView(screen);
         final LinearLayoutManager layout = new LinearLayoutManager(screen);
         layout.setStackFromEnd(folded > 0);

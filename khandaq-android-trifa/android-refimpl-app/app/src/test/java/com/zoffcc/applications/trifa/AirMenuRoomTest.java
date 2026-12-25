@@ -28,10 +28,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -83,6 +83,9 @@ public class AirMenuRoomTest
     /** The line of a day and the gap above the first message of a run. */
     private static final int DAY = 31;
     private static final int RUN = 12;
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private Chat chat;
     private View message;
@@ -229,7 +232,7 @@ public class AirMenuRoomTest
     @Test
     public void the_full_list_of_reactions_is_as_high_as_the_room_at_most()
     {
-        final View plate = AirReactionList.plate(Robolectric.buildActivity(Activity.class).setup().get(), 293);
+        final View plate = AirReactionList.plate(screens.build(Activity.class).setup().get(), 293);
         final int[][] rooms = {{395, 293}, {293, 293}, {264, 264}};
         for (final int[] room : rooms)
         {
@@ -348,7 +351,7 @@ public class AirMenuRoomTest
         for (int part = 0; part < held.length; part++)
         {
             RuntimeEnvironment.setQualifiers(PHONE);
-            chat = Robolectric.buildActivity(Chat.class).setup().get();
+            chat = screens.build(Chat.class).setup().get();
             final RecyclerView log = new RecyclerView(chat);
             final LinearLayoutManager newest = new LinearLayoutManager(chat);
             newest.setStackFromEnd(true);
@@ -456,7 +459,7 @@ public class AirMenuRoomTest
     private void open(final String room, final int messageTop, final boolean ours)
     {
         RuntimeEnvironment.setQualifiers(room);
-        chat = Robolectric.buildActivity(Chat.class).setup().get();
+        chat = screens.build(Chat.class).setup().get();
         final FrameLayout log = new FrameLayout(chat);
         message = new View(chat);
         final FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

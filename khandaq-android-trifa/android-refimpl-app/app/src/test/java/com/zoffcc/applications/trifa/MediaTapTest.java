@@ -22,9 +22,9 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -61,6 +61,9 @@ public class MediaTapTest
     private static final String PHOTO = "context.getString(R.string.media_label_photo));";
     private static final String VIDEO = "context.getString(R.string.media_label_video));";
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Activity activity;
     private ViewGroup row;
     private ImageButton picture;
@@ -72,7 +75,7 @@ public class MediaTapTest
     @Before
     public void setUp()
     {
-        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity = screens.build(Activity.class).setup().get();
         row = new FrameLayout(activity);
         row.setOnClickListener(v -> chosen++);
         row.setOnLongClickListener(v -> {

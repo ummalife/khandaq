@@ -22,9 +22,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -62,6 +62,9 @@ public class AcceptedCardFocusTest
     private static final String ADAPTER = "src/main/java/com/zoffcc/applications/trifa/AirAdapter.java";
     /** Accept on every card has one id, as air_request_accept in the app. */
     private static final int ACCEPT = 0x0a19;
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private ActivityController<Activity> screen;
     private AccessibilityManager accessibility;
@@ -363,7 +366,7 @@ public class AcceptedCardFocusTest
     private void open(final boolean finger, final String... names)
     {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(finger);
-        screen = Robolectric.buildActivity(Activity.class).setup();
+        screen = screens.build(Activity.class).setup();
         final Context context = screen.get();
         list = new RecyclerView(context);
         list.setLayoutManager(new LinearLayoutManager(context));

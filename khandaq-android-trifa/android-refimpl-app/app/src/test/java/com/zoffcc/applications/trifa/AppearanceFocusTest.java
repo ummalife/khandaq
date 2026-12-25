@@ -27,9 +27,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -250,6 +250,9 @@ public class AppearanceFocusTest
         }
     }
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Application app;
     private SharedPreferences prefs;
     private AccessibilityManager accessibility;
@@ -438,7 +441,7 @@ public class AppearanceFocusTest
     @Test
     public void every_remake_of_the_theme_that_names_no_control_leaves_none_kept()
     {
-        final Counting activity = Robolectric.buildActivity(Counting.class).create().get();
+        final Counting activity = screens.build(Counting.class).create().get();
 
         AirFocusKeep.keepAcrossRemake("theme:sand");
         ThemeTransitionHelper.recreateWithCrossfade(activity);
@@ -615,7 +618,7 @@ public class AppearanceFocusTest
     {
         final ProfileAppearanceTest.Row row = new ProfileAppearanceTest.Row(null);
         ProfileAppearance.open(row, null, false);
-        final ActivityController<Pausing> controller = Robolectric.buildActivity(Pausing.class).setup();
+        final ActivityController<Pausing> controller = screens.build(Pausing.class).setup();
         controller.windowFocusChanged(true);
         idle(100L);
         final Pausing screen = controller.get();
@@ -670,7 +673,7 @@ public class AppearanceFocusTest
 
     private ActivityController<Screen> open()
     {
-        final ActivityController<Screen> controller = Robolectric.buildActivity(Screen.class).setup();
+        final ActivityController<Screen> controller = screens.build(Screen.class).setup();
         controller.windowFocusChanged(true);
         idle(100L);
         return controller;

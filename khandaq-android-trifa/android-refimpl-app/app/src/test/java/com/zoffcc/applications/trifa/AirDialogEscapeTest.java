@@ -18,9 +18,9 @@ import androidx.activity.ComponentDialog;
 import androidx.activity.OnBackPressedCallback;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -49,6 +49,9 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = {30, 32, 33, 34})
 public class AirDialogEscapeTest
 {
+    @Rule
+    public final Screens screens = new Screens();
+
     private Activity screen;
 
     @Before
@@ -60,7 +63,7 @@ public class AirDialogEscapeTest
                                                  "setEnableOnBackInvokedCallback",
                                                  ReflectionHelpers.ClassParameter.from(boolean.class, true));
         }
-        screen = Robolectric.buildActivity(Activity.class).setup().get();
+        screen = screens.build(Activity.class).setup().get();
     }
 
     /** What every dialog of AirUi.showDialog is: AndroidX's AlertDialog, a ComponentDialog with its own Back. */

@@ -11,9 +11,9 @@ import com.vanniktech.emoji.EmojiManager;
 import com.vanniktech.emoji.google.GoogleEmojiProvider;
 
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -50,6 +50,9 @@ public class ChatLinkWordsTest
     /** A word that is an e-mail address: something, @, and something with a dot, no @word, no web address. */
     private static final Pattern MAIL = Pattern.compile("(?!https?://|www\\.|pic\\.)[^@\\s:/]+@[^@\\s]+\\.[^@\\s]+");
 
+    @Rule
+    public final Screens screens = new Screens();
+
     @BeforeClass
     public static void installTheSet()
     {
@@ -59,7 +62,7 @@ public class ChatLinkWordsTest
     @Test
     public void the_words_of_a_message_link_what_the_shared_vectors_say() throws Exception
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final List<String> failures = new ArrayList<>();
         for (final JsonElement e : WebAddressVectors.cases())
         {
@@ -91,7 +94,7 @@ public class ChatLinkWordsTest
         // The group's own binding (GroupMentionHelper.bindMessageText), with no group: no member's @handle is known,
         // so an @word is a word as any other. A member's mention opens the member (DESIGN-group-contacts-private-
         // mentions.md) and is none of these cases.
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final List<String> failures = new ArrayList<>();
         for (final String id : new String[]{"hashtag-and-mention", "hashtags-alone", "mentions-alone",
                                             "hashtag-in-an-address"})

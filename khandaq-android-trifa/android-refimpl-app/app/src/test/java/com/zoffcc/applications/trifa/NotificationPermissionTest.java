@@ -12,9 +12,9 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -47,6 +47,9 @@ public class NotificationPermissionTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String POST = Manifest.permission.POST_NOTIFICATIONS;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Application app;
 
     @Before
@@ -66,9 +69,9 @@ public class NotificationPermissionTest
     }
 
     /** A main screen, made (a first start, or again after a theme, a language or an imported look). */
-    private static Activity screen()
+    private Activity screen()
     {
-        final ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        final ActivityController<Activity> controller = screens.build(Activity.class).setup();
         return controller.get();
     }
 

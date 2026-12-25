@@ -19,9 +19,9 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -68,6 +68,9 @@ public class AirMenuHighlightRowsTest
     private static final int TAP = 14;
     private static final int IN_TAP = 5;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private List<Message> log;
     private RecyclerView list;
     private Entries entries;
@@ -76,7 +79,7 @@ public class AirMenuHighlightRowsTest
     private void chat(final int count)
     {
         framesOnTheClock();
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         log = new ArrayList<>();
         for (int id = 1; id <= count; id++)
         {

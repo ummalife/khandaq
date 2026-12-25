@@ -10,9 +10,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -232,10 +232,13 @@ public class PinKeysTest
         }
     }
 
+    @Rule
+    public final Screens screens = new Screens();
+
     /** A keyboard's focus on key 5 of the lock, then a try: the keys go off, and the framework moves the focus. */
-    private static Keys tried(final boolean kept)
+    private Keys tried(final boolean kept)
     {
-        final Keys keys = Robolectric.buildActivity(Keys.class).setup().get();
+        final Keys keys = screens.build(Keys.class).setup().get();
         keys.kept = kept;
         assertTrue(keys.key(5).requestFocus());
         assertTrue(keys.getCurrentFocus() == keys.key(5));
@@ -287,16 +290,16 @@ public class PinKeysTest
         assertFalse(gone.key(5).isFocused());
 
         // Keys turned off and on with no keyboard's focus on them take no focus.
-        final Keys none = Robolectric.buildActivity(Keys.class).setup().get();
+        final Keys none = screens.build(Keys.class).setup().get();
         assertTrue(none.other.requestFocus());
         none.setInputEnabled(false);
         none.setInputEnabled(true);
         assertTrue(none.other.isFocused());
     }
 
-    private static Page page(final boolean routed)
+    private Page page(final boolean routed)
     {
-        final Page page = Robolectric.buildActivity(Page.class).setup().get();
+        final Page page = screens.build(Page.class).setup().get();
         page.routed = routed;
         page.focusTheScroll();
         return page;
@@ -345,7 +348,7 @@ public class PinKeysTest
                 seen.append('<');
             }
         };
-        final View key = new View(Robolectric.buildActivity(Activity.class).setup().get());
+        final View key = new View(screens.build(Activity.class).setup().get());
         assertTrue(PinKeys.route(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_5), key, keypad));
         assertTrue("its up too", PinKeys.route(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_5), key, keypad));
         assertTrue("a held key types once", PinKeys.route(

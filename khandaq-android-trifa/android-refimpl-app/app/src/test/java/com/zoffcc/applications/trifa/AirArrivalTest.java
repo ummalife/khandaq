@@ -16,9 +16,9 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -73,6 +73,9 @@ public class AirArrivalTest
         }
     }
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private final List<Entry> log = new ArrayList<>();
     private long lastKey = 0L;
     private Context context;
@@ -102,7 +105,7 @@ public class AirArrivalTest
     /** A chat of {@code count} messages on a window, at its end; {@code told}: its list hears of each row, as in a group. */
     private void chat(final int count, final int height, final boolean told)
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         context = BubbleTokens.context(screen, 1f);
         for (int i = 0; i < count; i++)
         {
@@ -432,7 +435,7 @@ public class AirArrivalTest
     @Test
     public void the_first_frame_never_moves()
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         context = BubbleTokens.context(screen, 1f);
         list = new RecyclerView(context);
         layout = new AirArrival.LogLayout(context);

@@ -12,10 +12,10 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -44,6 +44,9 @@ import static org.robolectric.Shadows.shadowOf;
 public class DeleteProfileTest
 {
     private static final String KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private Context app;
     private SharedPreferences prefs;
@@ -124,7 +127,7 @@ public class DeleteProfileTest
         profile();
         TRIFAGlobals.PREF__DB_secrect_key__user_hash = KEY;
         assertEquals("a restart of the phone would start it", StartGate.Row.START, gate());
-        final Activity you = Robolectric.buildActivity(YouScreen.class).setup().get();
+        final Activity you = screens.build(YouScreen.class).setup().get();
         ProfileDetailsActivity.logOut = () -> {
             logOuts.incrementAndGet();
             startedAtLogOut = shadowOf(you).peekNextStartedActivity();

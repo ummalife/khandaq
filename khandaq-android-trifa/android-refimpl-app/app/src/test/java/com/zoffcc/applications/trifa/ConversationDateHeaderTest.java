@@ -14,9 +14,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -46,6 +46,9 @@ public class ConversationDateHeaderTest
     private static final long FADE_IN_MS = 120L;
     private static final long FADE_OUT_MS = 280L;
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private TextView plate;
     private ConversationDateHeader header;
 
@@ -53,7 +56,7 @@ public class ConversationDateHeaderTest
     public void setUp()
     {
         // On a screen, as in a chat: a view not in a window keeps what it was given to run later until it is in one.
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         plate = new TextView(screen);
         plate.setText("");
         plate.setVisibility(View.INVISIBLE);
@@ -186,7 +189,7 @@ public class ConversationDateHeaderTest
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void a_day_the_log_gives_while_it_is_laid_out_gets_the_plate_its_size()
     {
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity screen = screens.build(Activity.class).setup().get();
         final RelativeLayout frame = new RelativeLayout(screen);
         final RecyclerView log = new RecyclerView(screen);
         log.setLayoutManager(new LinearLayoutManager(screen));

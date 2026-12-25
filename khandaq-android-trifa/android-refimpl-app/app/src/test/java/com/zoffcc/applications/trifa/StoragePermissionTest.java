@@ -5,9 +5,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Build;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
@@ -32,6 +32,9 @@ public class StoragePermissionTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
+    @Rule
+    public final Screens screens = new Screens();
+
     @Test
     public void only_android_8_and_9_need_it_to_save()
     {
@@ -47,7 +50,7 @@ public class StoragePermissionTest
     @Config(sdk = 27)
     public void android_8_asks_at_the_save_and_saves_after_the_answer()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final AtomicInteger saved = new AtomicInteger();
         StoragePermission.whenSaving(activity, saved::incrementAndGet);
         assertEquals("nothing saved before the answer", 0, saved.get());
@@ -65,7 +68,7 @@ public class StoragePermissionTest
     @Config(sdk = 27)
     public void android_8_with_the_permission_saves_at_once()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         Shadows.shadowOf(activity.getApplication()).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         final AtomicInteger saved = new AtomicInteger();
         StoragePermission.whenSaving(activity, saved::incrementAndGet);
@@ -77,7 +80,7 @@ public class StoragePermissionTest
     @Config(sdk = 34)
     public void android_10_and_later_save_through_mediastore_and_ask_nothing()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final AtomicInteger saved = new AtomicInteger();
         StoragePermission.whenSaving(activity, saved::incrementAndGet);
         assertEquals(1, saved.get());

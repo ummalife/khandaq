@@ -19,9 +19,9 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -57,6 +57,9 @@ public class DeclinedCardFocusTest
 {
     private static final String FRAGMENT = "src/main/java/com/zoffcc/applications/trifa/AirFragment.java";
     private static final String ADAPTER = "src/main/java/com/zoffcc/applications/trifa/AirAdapter.java";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private ActivityController<Activity> screen;
     private AccessibilityManager accessibility;
@@ -229,7 +232,7 @@ public class DeclinedCardFocusTest
     /** The list of {@code names} alone on a screen, its rows laid out. */
     private void open(final String... names)
     {
-        screen = Robolectric.buildActivity(Activity.class).setup();
+        screen = screens.build(Activity.class).setup();
         final Context context = screen.get();
         list = new RecyclerView(context);
         list.setLayoutManager(new LinearLayoutManager(context));

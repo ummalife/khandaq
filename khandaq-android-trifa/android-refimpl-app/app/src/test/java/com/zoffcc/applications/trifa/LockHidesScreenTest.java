@@ -12,9 +12,9 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -42,6 +42,9 @@ import static org.robolectric.Shadows.shadowOf;
 public class LockHidesScreenTest
 {
     private static final String PIN = PinActivity.class.getName();
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private Application app;
     private SharedPreferences prefs;
@@ -110,11 +113,11 @@ public class LockHidesScreenTest
         pinLock(60);
         newProcess();
         // The main screen the system makes again after the process died: the PIN comes over it.
-        final ActivityController<Activity> main = Robolectric.buildActivity(Activity.class).setup();
+        final ActivityController<Activity> main = screens.build(Activity.class).setup();
         assertEquals("the PIN over the main screen", PIN, nextStarted());
         assertFalse("the main screen under the PIN", shown(main.get()));
         // A chat of the same start (a notification) comes over it, under the same PIN, and is hidden as well.
-        final ActivityController<Activity> chat = Robolectric.buildActivity(Activity.class).setup();
+        final ActivityController<Activity> chat = screens.build(Activity.class).setup();
         main.pause().stop();
         assertEquals(PIN, nextStarted());
         assertFalse("the chat under the PIN", shown(chat.get()));
@@ -137,7 +140,7 @@ public class LockHidesScreenTest
     public void a_screen_left_past_the_interval_shows_nothing_under_the_pin_and_shows_again_after_it()
     {
         pinLock(0);
-        final ActivityController<Activity> main = Robolectric.buildActivity(Activity.class).setup();
+        final ActivityController<Activity> main = screens.build(Activity.class).setup();
         assertNull("no PIN in a process unlocked before", nextStarted());
         assertTrue(shown(main.get()));
 
@@ -161,7 +164,7 @@ public class LockHidesScreenTest
         // shown again at its resume would still have been hidden for that moment.
         // No lock: a new process and the way back from away show everything, and nothing is asked.
         newProcess();
-        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).create().start();
+        final ActivityController<Activity> screen = screens.build(Activity.class).create().start();
         assertTrue("no lock, a new process", shown(screen.get()));
         screen.postCreate(null).resume().visible();
         screen.pause().stop().restart();
@@ -185,7 +188,7 @@ public class LockHidesScreenTest
                                                                     CrashActivity.class))
         {
             newProcess();
-            final Activity first = Robolectric.buildActivity(exempt).get();
+            final Activity first = screens.build(exempt).get();
             dispatch("dispatchActivityStarted", first);
             assertNull(exempt.getSimpleName() + ": no PIN at a cold start", nextStarted());
             assertTrue(exempt.getSimpleName() + " at a cold start", shown(first));
@@ -197,10 +200,10 @@ public class LockHidesScreenTest
         AppLockHelper.markProcessUnlocked();
         for (final Class<? extends Activity> exempt : Arrays.asList(CallingActivity.class, CrashActivity.class))
         {
-            final Activity left = Robolectric.buildActivity(Activity.class).setup().get();
+            final Activity left = screens.build(Activity.class).setup().get();
             dispatch("dispatchActivityPaused", left);
             dispatch("dispatchActivityStopped", left);
-            final Activity after = Robolectric.buildActivity(exempt).get();
+            final Activity after = screens.build(exempt).get();
             dispatch("dispatchActivityStarted", after);
             assertTrue(exempt.getSimpleName() + " after the interval", shown(after));
             dispatch("dispatchActivityResumed", after);

@@ -16,9 +16,9 @@ import com.vanniktech.emoji.EmojiManager;
 import com.vanniktech.emoji.google.GoogleEmojiProvider;
 
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -44,6 +44,9 @@ public class LinkTapTest
 {
     private static final String PAGE = "https://example.com/page";
 
+    @Rule
+    public final Screens screens = new Screens();
+
     @BeforeClass
     public static void installTheSet()
     {
@@ -53,7 +56,7 @@ public class LinkTapTest
     @Test
     public void the_bubble_shows_the_links_of_the_shared_vectors() throws Exception
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final List<String> failures = new ArrayList<>();
         for (final JsonElement e : WebAddressVectors.cases())
         {
@@ -102,7 +105,7 @@ public class LinkTapTest
     @Test
     public void the_mail_the_hashtags_and_the_mentions_are_found_as_before()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final EmojiTextViewLinks bubble = bubble(activity, "#news " + PAGE + "! me@example.org @isa",
                                                  AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL,
                                                  AutoLinkMode.MODE_HASHTAG, AutoLinkMode.MODE_MENTION);
@@ -115,7 +118,7 @@ public class LinkTapTest
     }
 
     /** What a tap on {@code link} of {@code words} opens, as the holders open what the bubble gives them. */
-    private static List<String> opened(final String words, final String link)
+    private List<String> opened(final String words, final String link)
     {
         final List<String> opened = new ArrayList<>();
         final EmojiTextViewLinks bubble = shown(words, opened);
@@ -123,9 +126,9 @@ public class LinkTapTest
         return opened;
     }
 
-    private static EmojiTextViewLinks shown(final String words, final List<String> opened)
+    private EmojiTextViewLinks shown(final String words, final List<String> opened)
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final EmojiTextViewLinks bubble = bubble(activity, words, AutoLinkMode.MODE_URL);
         bubble.setAutoLinkOnClickListener((mode, matched) -> {
             assertEquals(AutoLinkMode.MODE_URL, mode);

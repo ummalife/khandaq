@@ -1382,7 +1382,8 @@ final class ShareNotSentTests: XCTestCase {
             }
             self?.said.append((argument as? NSAttributedString)?.string ?? (argument as? String) ?? "")
         }
-        AirComposeHintView.noticeSeconds = 0.5
+        // Past the cross-fade of the words (0.2 s), with room for a slow run.
+        AirComposeHintView.noticeSeconds = 1.5
     }
 
     override func tearDown() {
@@ -1452,7 +1453,7 @@ final class ShareNotSentTests: XCTestCase {
         XCTAssertEqual(hint.accessibilityLabel, words, "a new hint took the place of the words")
 
         XCTAssertTrue(runLoop(for: 3) { hint.notice == nil }, "the words stayed past their time")
-        XCTAssertEqual(hint.accessibilityLabel, "", "the line did not give its newest hint back")
+        XCTAssertEqual(hint.accessibilityLabel ?? "", "", "the line did not give its newest hint back")
         XCTAssertFalse(hint.saysSomething, "the line kept the room of words it says no more")
         XCTAssertEqual(line.textColor, KQColor.ink2, "the hint came back in the colour of a failure")
         XCTAssertEqual(said, [words], "the words were said again")

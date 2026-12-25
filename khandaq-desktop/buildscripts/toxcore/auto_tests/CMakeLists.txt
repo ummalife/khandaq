@@ -68,6 +68,9 @@ auto_test(group_roaming)
 auto_test(group_save)
 # KHANDAQ (gc oob handshake, saved address): a member keeps the address it knew of a peer that came back without one.
 auto_test(group_saved_peer_address)
+# KHANDAQ (gc sig key): a peer whose encryption key is not that of its signature key is not taken into the group; a
+# moderator stays one and kicks, a newcomer joins, and the founder logs such handshakes at most once a minute.
+auto_test(group_sig_key)
 auto_test(group_state)
 #auto_test(group_sync) # Does timeout.
 auto_test(group_tcp)

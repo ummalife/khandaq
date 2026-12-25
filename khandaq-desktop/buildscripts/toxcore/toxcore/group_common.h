@@ -359,6 +359,11 @@ typedef struct GC_Chat {
     uint64_t    connection_cooldown_timer;
     bool        block_handshakes;
 
+    /* KHANDAQ (gc sig key): the handshakes dropped since the last line about them in the log, because the
+     * encryption key of their peer is not that of their signature key, and when that line was written. */
+    uint32_t    sig_key_mismatches;
+    uint64_t    last_sig_key_mismatch_log;
+
     int32_t     saved_invites[MAX_GC_SAVED_INVITES];
     uint8_t     saved_invites_index;
 

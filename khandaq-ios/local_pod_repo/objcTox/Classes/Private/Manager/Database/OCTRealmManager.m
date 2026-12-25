@@ -2251,6 +2251,130 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     }];
 }
 
+/// KHANDAQ (task 50): a row of a part of a text of ours to the group, dated `ms`: one toxcore took with `messageId`, or
+/// one that waits for the group.
+static OCTMessageAbstract *OCTOwnGroupTextRow(NSString *text,
+                                             OCTToxMessageType type,
+                                             OCTChat *chat,
+                                             BOOL went,
+                                             OCTToxMessageId messageId,
+                                             int64_t ms)
+{
+    OCTMessageText *messageText = [OCTMessageText new];
+    messageText.text = text;
+    messageText.isDelivered = went;
+    messageText.type = type;
+    messageText.messageId = went ? messageId : 0;
+    messageText.groupPeerName = nil;
+
+    OCTMessageAbstract *messageAbstract = [OCTMessageAbstract new];
+    messageAbstract.dateInterval = (NSTimeInterval)ms / 1000.0;
+    messageAbstract.sortTimestamp = messageAbstract.dateInterval; // KHANDAQ (#H5)
+    if (went) {
+        // KHANDAQ (#60): live messages dedup on their own time (== dateInterval here).
+        messageAbstract.groupSyncDedupTimestamp = messageAbstract.dateInterval;
+    }
+    messageAbstract.senderUniqueIdentifier = nil;
+    messageAbstract.groupSenderPeerId = 0;
+    messageAbstract.groupPendingSend = ! went;
+    messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
+    messageAbstract.messageText = messageText;
+    return messageAbstract;
+}
+
+- (NSArray<OCTMessageAbstract *> *)addOwnGroupTexts:(NSArray<NSString *> *)texts
+                                               type:(OCTToxMessageType)type
+                                               chat:(OCTChat *)chat
+                                         messageIds:(NSArray<NSNumber *> *)messageIds
+                                            firstMs:(int64_t)firstMs
+{
+    NSParameterAssert(texts);
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:texts.count];
+    [texts enumerateObjectsUsingBlock:^(NSString *text, NSUInteger k, BOOL *stop) {
+        const BOOL went = k < messageIds.count;
+        const OCTToxMessageId messageId = went ? (OCTToxMessageId)messageIds[k].unsignedIntValue : 0;
+        [rows addObject:OCTOwnGroupTextRow(text, type, chat, went, messageId, firstMs + (int64_t)k)];
+    }];
+    if (rows.count == 0) {
+        return rows;
+    }
+
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+
+        for (OCTMessageAbstract *row in rows) {
+            [self.realm addObject:row];
+        }
+        // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
+        if (! chat.isInvalidated) {
+            chat.lastMessage = rows.lastObject;
+            chat.lastActivityDateInterval = rows.lastObject.dateInterval;
+        }
+
+        [self.realm commitWriteTransaction];
+    });
+
+    return rows;
+}
+
+- (NSArray<OCTMessageAbstract *> *)splitGroupPendingMessage:(OCTMessageAbstract *)message
+                                                  intoParts:(NSArray<NSString *> *)parts
+                                                 messageIds:(NSArray<NSNumber *> *)messageIds
+                                                       chat:(OCTChat *)chat
+{
+    NSParameterAssert(message);
+    NSParameterAssert(parts);
+    NSParameterAssert(chat);
+
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:parts.count];
+
+    dispatch_sync(self.queue, ^{
+        if (message.isInvalidated || ! message.messageText || parts.count == 0) {
+            return;
+        }
+        const int64_t firstMs = (int64_t)llround(message.dateInterval * 1000.0);
+        const OCTToxMessageType type = message.messageText.type;
+
+        [self.realm beginWriteTransaction];
+
+        const BOOL firstWent = messageIds.count > 0;
+        message.messageText.text = parts.firstObject;
+        message.groupPendingSend = ! firstWent;
+        if (firstWent) {
+            message.messageText.isDelivered = YES;
+            message.messageText.messageId = (OCTToxMessageId)messageIds.firstObject.unsignedIntValue;
+        }
+        [rows addObject:message];
+
+        for (NSUInteger k = 1; k < parts.count; k++) {
+            const BOOL went = k < messageIds.count;
+            OCTMessageAbstract *row = OCTOwnGroupTextRow(parts[k], type, chat, went,
+                                                         went ? (OCTToxMessageId)messageIds[k].unsignedIntValue : 0,
+                                                         firstMs + (int64_t)k);
+            // A text under a timer ends whole: each part keeps the end its text kept.
+            row.autoDeleteExpires = message.autoDeleteExpires;
+            row.autoDeleteSource = message.autoDeleteSource;
+            row.autoDeleteSent = message.autoDeleteSent;
+            row.autoDeletePeriod = message.autoDeletePeriod;
+            [self.realm addObject:row];
+            [rows addObject:row];
+        }
+
+        OCTMessageAbstract *last = rows.lastObject;
+        if (! chat.isInvalidated && last.dateInterval >= chat.lastActivityDateInterval) {
+            chat.lastMessage = last;
+            chat.lastActivityDateInterval = last.dateInterval;
+        }
+
+        [self.realm commitWriteTransaction];
+    });
+
+    return rows;
+}
+
 - (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text inChat:(OCTChat *)chat
 {
     return [self addGroupSystemMessageWithText:text payload:nil inChat:chat];

@@ -259,36 +259,36 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         // goes as several, in order.
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as the messages of section 2, of up to 4096 characters each, the
         // header of a reply and the block of the members it mentions in the first and counted in none, each in parts of
-        // up to 1372 bytes cut as 7.2 says.
-        sendParts(of: outgoing,
-                  rows: AirTextLimit.groupRows(ofComposed: outgoing, body: text, room: AirGroupComposeLimit.bytes),
-                  from: 0,
+        // up to 1372 bytes cut as 7.2 says, handed to the group whole with the time it was written (GroupWholeSend).
+        sendWhole(outgoing,
+                  as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text, room: AirGroupComposeLimit.bytes),
                   clearing: view)
     }
 
-    /// Sends the parts of `outgoing` that `rows` give, in UTF-16 code units, from `index` on, one after another. The
-    /// field is cleared once the first is taken; a part refused after that puts the words from that part on back
-    /// into it (docs/LONG-TEXTS.md 7.1).
-    private func sendParts(of outgoing: String, rows: [Range<Int>], from index: Int, clearing view: ChatInputView) {
-        guard rows.indices.contains(index) else {
+    /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend). With `view`, the field it was typed in: the
+    /// field is cleared once the text was taken, and a part refused after the first puts the words from that part on
+    /// back into it (docs/LONG-TEXTS.md 7.1).
+    private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut],
+                           clearing view: ChatInputView? = nil) {
+        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
         let whole = outgoing as NSString
-        let part = whole.substring(with: NSRange(location: rows[index].lowerBound, length: rows[index].count))
-        submanagerGroups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in
-            DispatchQueue.main.async {
-                if index == 0 {
-                    view.text = ""
-                    self.saveEnteredText()
-                    // KHANDAQ (sounds, 29.11.2026): message_out, once for the send (docs/SOUNDS.md, rule 2).
-                    AlertAudioPlayer.shared.playMessageSent()
-                }
-                self.sendParts(of: outgoing, rows: rows, from: index + 1, clearing: view)
+        let rows = messages.flatMap { $0.parts }
+        GroupWholeSend.send(outgoing, as: messages, to: chat, with: groups, taken: {
+            guard let view = view else {
+                return
             }
-        }, failureBlock: { error in
             DispatchQueue.main.async {
-                if index > 0 {
-                    view.text = whole.substring(from: rows[index].lowerBound)
+                view.text = ""
+                self.saveEnteredText()
+                // KHANDAQ (sounds, 29.11.2026): message_out, once for the send (docs/SOUNDS.md, rule 2).
+                AlertAudioPlayer.shared.playMessageSent()
+            }
+        }, refused: { part, error in
+            DispatchQueue.main.async {
+                if let view = view, part > 0, rows.indices.contains(part) {
+                    view.text = whole.substring(from: rows[part].lowerBound)
                     self.saveEnteredText()
                 }
                 // E21: without an error the words still say what failed.
@@ -578,7 +578,7 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         if let plan = plan {
             OCTPushPreview.setAlbumCaption(trimmedCaption.isEmpty ? nil : trimmedCaption, forAlbumIdHex: plan.shape.album)
         }
-        let steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
+        var steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
             stageBatchItem(items[index], replyHeader: replyHeader, msgIdHex: plan?.itemIds[index], staged: staged, settled: settled)
         }, holdCaption: { [self] caption in
             holdCaptionRows(caption)
@@ -599,6 +599,13 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         }, playSent: {
             AlertAudioPlayer.shared.playMessageSent()
         })
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): with no file that went, the caption is a text of ours, whole, with
+        // the block of the members it mentions (captionTextComposer).
+        steps.sendText = { [self] caption in
+            let outgoing = captionTextComposer?(caption) ?? caption
+            sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
+                                                               room: AirGroupComposeLimit.bytes))
+        }
         GroupMediaBatch(count: items.count, caption: caption, replyHeader: replyHeader, steps: steps).start()
     }
 
@@ -724,8 +731,8 @@ private extension ChatGroupInputViewManager {
                 let taken = self.sendFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
                                               replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                 // A file the core refused on the spot was refused for the group (we may not send, it is gone): the
-                // next one would be too.
-                staged?(taken ? .staged : .stopped)
+                // next one would be too. KHANDAQ (task 50): the caption still goes, as a text, if no file went.
+                staged?(taken ? .staged : .refused)
             }
         }
     }
@@ -848,7 +855,7 @@ private extension ChatGroupInputViewManager {
                 switch result {
                 case .success(let preparedURL):
                     let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
-                    staged?(taken ? .staged : .stopped)
+                    staged?(taken ? .staged : .refused)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
                     staged?(.skipped)
@@ -1001,8 +1008,13 @@ private extension ChatGroupInputViewManager {
 
 // KHANDAQ: send a one-shot location into the group (parity with 1:1 + Android).
 extension ChatGroupInputViewManager: LocationSharingChat {
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours as any other, handed to the group whole and dated
+    /// after the text before it (GroupWholeSend).
     func sendLocationMessage(_ payload: String) {
-        submanagerGroups.sendMessage(to: chat, text: payload, type: .normal, successBlock: { _ in }, failureBlock: { error in
+        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
+            return
+        }
+        GroupWholeSend.send(payload, to: chat, with: groups, refused: { _, error in
             DispatchQueue.main.async {
                 if let error = error as NSError? {
                     handleErrorWithType(.sendMessageToFriend, error: error)

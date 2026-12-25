@@ -21,9 +21,12 @@ final class GroupMediaBatch {
         case staged
         /// This item does not go (its photo could not be encoded, its video prepared); the next one does.
         case skipped
-        /// Neither this item nor the rest go: the person called it off, or the core refused the file on the spot.
+        /// Neither this item nor the rest go, and the caption only under a file that went: the person called it off,
+        /// the screen is gone, or, in a forward, the core refused the file on the spot.
         case stopped
-        /// KHANDAQ (task 50, red check of I-A2): as stopped.
+        /// Neither this item nor the rest go: the core refused the file on the spot (we may not send, the group is
+        /// gone). KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the caption still goes, as a text of ours, when no file
+        /// went (Steps.sendText).
         case refused
     }
 
@@ -42,7 +45,8 @@ final class GroupMediaBatch {
         /// Sends the caption now, as a caption of the file before it.
         let sendCaption: (_ caption: String) -> Void
         let playSent: () -> Void
-        /// KHANDAQ (task 50, red check of I-A2): not asked yet.
+        /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): sends the caption as a text of ours with no file, whole
+        /// (GroupWholeSend), when no file of the send went; nil sends it as sendCaption does.
         var sendText: ((_ text: String) -> Void)? = nil
     }
 
@@ -61,6 +65,8 @@ final class GroupMediaBatch {
     private var replyHeader: String?
     private var next = 0
     private var stopped = false
+    /// The core refused a file on the spot: the batch stopped, but not at the person's word.
+    private var refused = false
     private var started = false
     private var lastStaged: Int?
     private var settled = Set<Int>()
@@ -113,8 +119,11 @@ final class GroupMediaBatch {
             lastStaged = index
         case .skipped:
             break
-        case .stopped, .refused:
+        case .stopped:
             stopped = true
+        case .refused:
+            stopped = true
+            refused = true
         }
         stageNext()
     }
@@ -141,10 +150,11 @@ final class GroupMediaBatch {
             return
         }
         guard let last = lastStaged else {
-            // Nothing went: the words still do, as a text, unless the person stopped the send.
+            // Nothing went: the words still do, as a text of ours, unless the person stopped the send (as Android sends
+            // a caption whose files were all refused).
             captionState = .done
-            if !stopped {
-                steps.sendCaption(caption)
+            if !stopped || refused {
+                (steps.sendText ?? steps.sendCaption)(caption)
             }
             return
         }

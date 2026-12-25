@@ -1033,10 +1033,15 @@ extension MessageForwarder {
     }
 
     /// The comment of a forward, as a text of the composer of `chat`: in parts as the composer cuts a long one; kept in
-    /// Saved Messages as a note of ours.
+    /// Saved Messages as a note of ours. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): to a group a text of ours with no
+    /// file, handed over whole (GroupWholeSend).
     static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager) {
         if chat.isSavedMessages {
             manager.objects.addSavedNotes(words, to: chat)
+            return
+        }
+        if chat.isGroup {
+            GroupWholeSend.send(words, to: chat, with: manager.groups)
             return
         }
         sendPlainCaption(words, to: chat, manager: manager)

@@ -786,22 +786,45 @@ enum AirTextLimit {
     /// mentions, in front of it, or `body` itself; that head is in the first part and counted in none. A `composed`
     /// that does not end with `body` has its head read from it (headUnits(of:)), as messages(ofComposed:body:) does.
     static func groupRows(ofComposed composed: String, body: String, room: Int) -> [Range<Int>] {
+        return groupMessages(ofComposed: composed, body: body, room: room).flatMap { $0.parts }
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages and parts of a text the field of a group put together,
+    /// as groupRows reads its head: the text the field hands the group whole (GroupWholeSend).
+    static func groupMessages(ofComposed composed: String, body: String, room: Int) -> [GroupCut] {
         let length = composed.utf16.count
         let bodyLength = body.utf16.count
         let endsWithBody = bodyLength > 0 && bodyLength <= length
             && composed.utf16.suffix(bodyLength).elementsEqual(body.utf16)
         let head = endsWithBody ? length - bodyLength : headUnits(of: composed)
-        return groupMessages(of: composed, headUnits: head, room: room).flatMap { $0.parts }
+        return groupMessages(of: composed, headUnits: head, room: room)
     }
 
-    /// KHANDAQ (task 50, red check of I-A2): no head of a text of ours to a group yet.
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): how many units open a text of ours to a group before its words, its
+    /// head: the header of a reply and the block of the members it mentions, as they stand in the text
+    /// (GroupMentionHelper.editableParts), else the header lines of a forward; 0 for none (GroupWholeSend.headOf on
+    /// Android). A text sent from the field knows its words, and its head is what stands before them (groupRows).
     static func groupHead(of text: String) -> Int {
+        let length = text.utf16.count
+        let markup = GroupMentionHelper.editableParts(text).markup.utf16
+        if !markup.isEmpty, markup.count <= length, text.utf16.starts(with: markup) {
+            return markup.count
+        }
+        if let words = ForwardHeaders.parse(text)?.words, words.utf16.count < length {
+            return length - words.utf16.count
+        }
         return 0
     }
 
-    /// KHANDAQ (task 50, red check of I-A2): no cut of a text that waited yet; it goes whole.
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the parts a text of ours that waited for the group whole goes as when
+    /// it goes: one message, cut as 7.2 cuts it (groupPartRanges), its head (groupHead) whole in the first part while
+    /// it holds fewer than 1372 bytes; none for an empty text. objcTox asks it as it sends the queue
+    /// (OCTSubmanagerGroups.partsOfGroupText); GroupWholeSend.partsOf on Android.
     static func groupParts(ofWaiting text: String) -> [String] {
-        return text.isEmpty ? [] : [text]
+        let whole = text as NSString
+        return groupPartRanges(of: text, headUnits: groupHead(of: text), room: AirGroupComposeLimit.bytes).map {
+            whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count))
+        }
     }
 
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): where each part of one message of a group lies in it, in UTF-16 code

@@ -322,7 +322,16 @@ extension ChatGroupController {
         }
         // KHANDAQ (28.11.2026): an edit goes whole, in one packet with the markup it keeps.
         if let edit = messageEditor?.session {
-            hintView.setCounter(text: AirComposeLimit.editCounterText(for: text, head: edit.parts.markup))
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a text that waits for the group changes where it waits
+            // and goes later as any text: the characters of its words against 4096, the markup it keeps not counted;
+            // past them by how many, in the colour of a fault, as in a chat with a person.
+            if messageEditor?.changesInPlace == true {
+                let said = AirTextLimit.counter(of: text, edit: true)
+                hintView.setCounter(text: said.map { AirTextLimit.words(of: $0) }, warning: said?.isOver ?? false)
+            }
+            else {
+                hintView.setCounter(text: AirComposeLimit.editCounterText(for: text, head: edit.parts.markup))
+            }
             chatInputView.sendBlocked = false
             return
         }

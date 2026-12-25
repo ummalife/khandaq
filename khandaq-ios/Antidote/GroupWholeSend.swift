@@ -4,8 +4,13 @@
 
 import Foundation
 
-/// KHANDAQ (task 50, red check of I-A2): no dates of 7.1 and no whole yet; each part of a text to a group goes as a
-/// text of its own, as before.
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours to a group with no file (from the field, a
+/// forward and its comment, a share, the location pin, a caption whose files all stayed behind) leaves the app in one
+/// hand-over to objcTox (OCTSubmanagerGroups sendText): its messages of section 2, each in the parts 7.2 cuts, and the
+/// time t it was written, by which objcTox dates message m t + 16m ms and its part k k ms after it. t is the device's
+/// clock, but never before the floor the text before it left in the same group, 16 ms past each of its messages, so
+/// that the rows of two texts never stand among each other (GroupWholeSend.dated on Android). The floors are kept in
+/// memory, one a group, by its chat id in any case, or by its chat while it has none.
 enum GroupWholeSend {
     /// The ms from a message of a text of ours to the next in their rows.
     static let messageMs: Int64 = 16
@@ -16,52 +21,70 @@ enum GroupWholeSend {
     /// The clock texts are dated by: the device's; a test sets one of its own.
     static var clock: () -> Int64 = deviceClock
 
-    /// KHANDAQ (task 50, red check of I-A2): now, with no floor.
+    private static let lock = NSLock()
+    private static var floors: [String: Int64] = [:]
+
+    /// The time t of a text of ours to `chat` of `messages` messages, written now: now, and no earlier than 16 ms past
+    /// each message of the text before it in the group; it leaves the floor 16 ms past each message of this one, one at
+    /// the least.
     static func dated(_ chat: OCTChat, messages: Int) -> Int64 {
-        return clock()
+        let key = floorKey(of: chat)
+        let now = clock()
+        lock.lock()
+        defer { lock.unlock() }
+        let t = max(now, floors[key] ?? now)
+        floors[key] = t + messageMs * Int64(max(1, messages))
+        return t
     }
 
-    /// KHANDAQ (task 50, red check of I-A2): the parts of `messages` one after another, each a text of its own.
+    /// `text` to the group as `messages` (AirTextLimit.groupMessages), dated now (dated), in one hand-over, on the
+    /// calling thread. `taken` runs once the text was taken, all of it or the parts before one refused; `refused`, with
+    /// the part refused, counted over all the parts of the text, and why, once a part was refused: the parts before it
+    /// went and stay messages of their own, and nothing of the text from it on is kept. Both run before this returns.
     static func send(_ text: String,
                      as messages: [AirTextLimit.GroupCut],
                      to chat: OCTChat,
                      with groups: OCTSubmanagerGroups,
                      taken: (() -> Void)? = nil,
                      refused: ((_ part: Int, _ error: Error?) -> Void)? = nil) {
-        let whole = text as NSString
-        let parts = messages.flatMap { $0.parts }.map {
-            whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count))
+        guard !messages.isEmpty, !chat.isInvalidated else {
+            return
         }
-        send(parts, from: 0, to: chat, with: groups, taken: taken, refused: refused)
+        let whole = text as NSString
+        let words = messages.map { message in
+            message.parts.map { whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+        }
+        groups.sendText(to: chat, messages: words, writtenMs: dated(chat, messages: words.count), successBlock: { _ in
+            taken?()
+        }, failureBlock: { part, error in
+            if part > 0 {
+                taken?()
+            }
+            refused?(Int(part), error)
+        })
     }
 
-    /// KHANDAQ (task 50, red check of I-A2): `text` cut as groupMessages cuts it.
+    /// `text` to the group as section 2 and 7.2 cut it, its head (AirTextLimit.groupHead, or `headUnits` when the
+    /// sender knows it) in the first part and counted in none; as above.
     static func send(_ text: String,
+                     headUnits: Int? = nil,
                      to chat: OCTChat,
                      with groups: OCTSubmanagerGroups,
                      taken: (() -> Void)? = nil,
                      refused: ((_ part: Int, _ error: Error?) -> Void)? = nil) {
-        let messages = AirTextLimit.groupMessages(of: text, headUnits: AirTextLimit.groupHead(of: text),
+        let messages = AirTextLimit.groupMessages(of: text, headUnits: headUnits ?? AirTextLimit.groupHead(of: text),
                                                   room: AirGroupComposeLimit.bytes)
         send(text, as: messages, to: chat, with: groups, taken: taken, refused: refused)
     }
 
-    private static func send(_ parts: [String],
-                             from index: Int,
-                             to chat: OCTChat,
-                             with groups: OCTSubmanagerGroups,
-                             taken: (() -> Void)?,
-                             refused: ((_ part: Int, _ error: Error?) -> Void)?) {
-        guard parts.indices.contains(index), !chat.isInvalidated else {
-            return
+    /// The group's chat id in lower case; while it has none, its chat's.
+    private static func floorKey(of chat: OCTChat) -> String {
+        if let id = chat.groupChatIdHex, !id.isEmpty {
+            return id.lowercased()
         }
-        groups.sendMessage(to: chat, text: parts[index], type: .normal, successBlock: { _ in
-            if index == 0 {
-                taken?()
-            }
-            send(parts, from: index + 1, to: chat, with: groups, taken: taken, refused: refused)
-        }, failureBlock: { error in
-            refused?(index, error)
-        })
+        if let unique = chat.uniqueIdentifier, !unique.isEmpty {
+            return "chat " + unique
+        }
+        return "object \(ObjectIdentifier(chat).hashValue)"
     }
 }

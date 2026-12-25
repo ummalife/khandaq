@@ -179,11 +179,12 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * a part of at most kOCTToxGroupMaxMessageLength bytes. Message m is dated writtenMs + 16m and its part k
  * writtenMs + 16m + k, in ms since 1970 (the dates of 7.1; the app keeps the floor of each group, GroupWholeSend). A
  * message of one part goes as a text of its own. One of more goes as its map (OCTGroupWholeMap, 02 6E), signed with our
- * history-signing key of the group, right before toxcore takes its first part, then its other parts, in one block of
- * the tox queue: no other text of ours goes between the map and its last part. With no signing key, or parts no map
- * names, no map goes, and the parts go as messages of their own. Each part that went is a row of its own with the id
- * toxcore gave it; the 02 69, 02 51 and 02 68 of the parts of a message go after its last part, in their order. Each
- * message that went wakes the members away once, with its first part.
+ * history-signing key of the group, right before the first try of its first part at which the group is ready, then
+ * its parts, in one block of the tox queue: no other text of ours goes between the map and its last part. A try that
+ * toxcore refuses sends no map again. With no signing key, or parts no map names, no map goes, and the parts go as
+ * messages of their own. Each part that went is a row of its own with the id toxcore gave it; the 02 69, 02 51 and
+ * 02 68 of the parts of a message go after its last part, in their order. Each message that went wakes the members
+ * away once, with its first part.
  *
  * What waits for the group, as -sendMessageToChat:text:... has a text wait: when the first part of a message waits, the
  * message waits whole, one row of all its words dated as the message, which wakes the members away with its first part

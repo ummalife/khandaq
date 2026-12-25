@@ -2021,14 +2021,13 @@ private extension ActiveSessionCoordinator {
                         toxManager.objects.addSavedNotes(text, to: chat)
                     }
                     else if chat.isGroup {
-                        for part in AirComposeLimit.parts(of: text) {
-                            toxManager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in
-                            }, failureBlock: { error in
-                                DispatchQueue.main.async {
-                                    handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
-                                }
-                            })
-                        }
+                        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours with no file, handed to the group
+                        // whole (GroupWholeSend).
+                        GroupWholeSend.send(text, to: chat, with: toxManager.groups, refused: { _, error in
+                            DispatchQueue.main.async {
+                                handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
+                            }
+                        })
                     }
                     else {
                         sendSharedText(AirTextLimit.messages(of: text), toPerson: chat)

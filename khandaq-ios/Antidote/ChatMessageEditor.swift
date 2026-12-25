@@ -195,9 +195,15 @@ final class ChatMessageEditor {
         return session?.draft
     }
 
-    /// KHANDAQ (task 50, red check of I-A2): never yet.
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): whether the edit changes a text of ours that never left where
+    /// it waits, by the way it has now: its words count as those of a new text, 4096 characters of them, its markup not
+    /// counted (the counter under the field), and it goes later as any text does.
     var changesInPlace: Bool {
-        return false
+        guard let session = session, inPlace != nil, let message = message(session.messageId),
+              !message.isInvalidated else {
+            return false
+        }
+        return way(of: message, session: session) == .inPlace
     }
 
     private weak var inputView: ChatInputView?
@@ -319,11 +325,11 @@ final class ChatMessageEditor {
             // bytes of text (AirComposeLimit.bytes: toxcore keeps 38 of its 1372 for the id and the time of msgV3), as
             // Android counts it; 1372 let a text through that could not go whole as one message.
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): to a person by the limit of an edit, 4096 characters of words
-            // (`refusal`): a text that waits goes as any long text does, whole in chunks or in parts. A group keeps the
-            // room of one message.
-            let waitsWithIt = rules == .direct ? refusal == nil : text.utf8.count <= AirComposeLimit.bytes
-            guard waitsWithIt else {
-                onRefused?(refusal ?? String(localized: "chat_edit_too_long"))
+            // (`refusal`): a text that waits goes as any long text does, whole in chunks or in parts. KHANDAQ (task 50,
+            // MSG-44, 7.6 rule 2): in a group by the same 4096 characters of words, its markup not counted: a text that
+            // waits for its group goes as a whole of more than one message of the group.
+            if let tooLong = rules == .direct ? refusal : ChatMessageEditor.refusalOfAWaitingText(body: body) {
+                onRefused?(tooLong)
                 return .tooLong
             }
             changing = true
@@ -371,6 +377,15 @@ final class ChatMessageEditor {
             return AirTextLimit.words(of: counter)
         }
         return text.utf8.count > Int(kOCTFriendEditTextBytesMax) ? String(localized: "chat_edit_too_long") : nil
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): why the change in place of a text that waits for its group
+    /// cannot be saved, in the words of the counter under the field; nil while its words (`body`) hold 4096 characters.
+    static func refusalOfAWaitingText(body: String) -> String? {
+        guard let counter = AirTextLimit.counter(of: body, edit: true), counter.isOver else {
+            return nil
+        }
+        return AirTextLimit.words(of: counter)
     }
 
     /// The cross of the bar, leaving the chat, or a reply chosen meanwhile: nothing is saved.

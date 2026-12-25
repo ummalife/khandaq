@@ -333,6 +333,74 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
                                                 chat:(OCTChat *)chat;
 @end
 
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what came of the tries of one message of a text of ours to the
+/// group (-tryGroupParts:...).
+@interface OCTGroupPartsTry : NSObject
+/// The ids toxcore gave the parts it took, in their order.
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *ids;
+/// Whether the part after them waits for the group, nobody being able to get it now. NO when toxcore refused it.
+@property (nonatomic, assign) BOOL waits;
+/// Why toxcore took that part not.
+@property (nonatomic, strong, nullable) NSError *error;
+/// The group's number, as the tries left it.
+@property (nonatomic, assign) OCTToxGroupNumber groupNumber;
+/// Our key in the group and its chat id as toxcore took the first part, for the ledger of what we sent.
+@property (nonatomic, copy, nullable) NSString *selfKeyHex;
+@property (nonatomic, copy, nullable) NSString *chatIdHex;
+@end
+
+@implementation OCTGroupPartsTry
+@end
+
+/// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the ms from a message of a text of ours to the next in their rows, the
+/// most parts a map names; the part k of a message is dated k ms after it.
+static const int64_t kOCTGroupWholeMessageMs = 16;
+
+/// The bytes toxcore takes for a part of a text.
+static NSUInteger OCTGroupPartBytes(NSString *part)
+{
+    return [part lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+}
+
+/// Whether `parts` are `text` put together, each one message of the group at most, 16 at the most: the parts of the
+/// app's cut (partsOfGroupText) a text that waited whole goes as.
+static BOOL OCTGroupPartsMakeText(NSArray<NSString *> *_Nullable parts, NSString *text)
+{
+    if (parts.count == 0 || parts.count > kOCTGroupWholeMapCountMax) {
+        return NO;
+    }
+    NSMutableString *joined = [NSMutableString stringWithCapacity:text.length];
+    for (NSString *part in parts) {
+        const NSUInteger bytes = OCTGroupPartBytes(part);
+        if (bytes == 0 || bytes > kOCTToxGroupMaxMessageLength) {
+            return NO;
+        }
+        [joined appendString:part];
+    }
+    return [joined isEqualToString:text];
+}
+
+/// A text that waited whole in parts of one message of the group each, every part cut after the last whole character
+/// that fits (+[OCTTox utf8LengthOfMessage:fittingLength:]); none for words that are not UTF-8.
+static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
+{
+    NSMutableArray<NSString *> *parts = [NSMutableArray new];
+    NSString *rest = text;
+    while (rest.length > 0) {
+        NSData *utf8 = [rest dataUsingEncoding:NSUTF8StringEncoding];
+        const NSUInteger fitting = [OCTTox utf8LengthOfMessage:rest fittingLength:kOCTToxGroupMaxMessageLength];
+        NSString *part = (utf8.length > 0 && fitting > 0)
+            ? [[NSString alloc] initWithBytes:utf8.bytes length:fitting encoding:NSUTF8StringEncoding]
+            : nil;
+        if (part.length == 0 || part.length > rest.length) {
+            return @[];
+        }
+        [parts addObject:part];
+        rest = [rest substringFromIndex:part.length];
+    }
+    return parts;
+}
+
 @implementation OCTSubmanagerGroupsImpl
 @synthesize dataSource = _dataSource;
 @synthesize delegate = _delegate;
@@ -1962,40 +2030,338 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 }
 
-/// KHANDAQ (task 50, red check of I-A2): no map and no dates yet; each part goes as a text of its own, as before.
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours to the group, `messages` the messages it goes as
+ * and the parts of each, written at `writtenMs`. Each message goes as -sendMessageToChat:... sends a text, dated
+ * `writtenMs` + 16 ms for each message before it: one of one part as a text of its own; one of more parts as its map
+ * (02 6E), right before the first try at which the group is ready, then its parts, one right after the other in one
+ * block of the tox queue, so that no other text of ours goes among them, each a row of its own dated k ms after its
+ * message. After the last part that went, of each part its 02 69, its 02 51 and, under a timer, its 02 68; the push
+ * wake once, with the first part.
+ *
+ * A message whose first part waits for the group waits whole, one row of all its words, and wakes the members away with
+ * its first part; the messages after it wait whole too, and wake nobody. When a part after the first waits, the parts
+ * from it on wait, each a row of its own dated as it would have gone, and the queue sends them before the texts after
+ * them. A part refused stops the text: the parts that went stay messages of their own, and nothing of the text from
+ * that part on is kept.
+ */
 - (void)sendTextToChat:(OCTChat *)chat
               messages:(NSArray<NSArray<NSString *> *> *)messages
              writtenMs:(int64_t)writtenMs
           successBlock:(void (^)(NSArray<OCTMessageAbstract *> *rows))successBlock
           failureBlock:(void (^)(NSUInteger refusedAt, NSError *error))failureBlock
 {
-    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
-    NSUInteger index = 0;
+    NSParameterAssert(chat);
+    NSParameterAssert(messages);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    void (^refuse)(NSUInteger, NSError *) = ^(NSUInteger refusedAt, NSError *error) {
+        if (failureBlock) {
+            failureBlock(refusedAt, error);
+        }
+    };
+
+    // As a text of one part (-sendMessageToChat:...): a part toxcore would refuse at any time is refused before
+    // anything of the text goes, whatever the group; so is a message of no part.
     for (NSArray<NSString *> *parts in messages) {
+        NSUInteger shortest = parts.count > 0 ? NSUIntegerMax : 0;
+        NSUInteger longest = 0;
         for (NSString *part in parts) {
-            __block BOOL refused = NO;
-            [self sendMessageToChat:chat
-                               text:part
-                               type:OCTToxMessageTypeNormal
-                       successBlock:^(OCTMessageAbstract *message) {
-                if (message) {
-                    [rows addObject:message];
-                }
-            }
-                       failureBlock:^(NSError *error) {
-                refused = YES;
-                if (failureBlock) {
-                    failureBlock(index, error);
-                }
-            }];
-            if (refused) {
-                return;
-            }
-            index++;
+            shortest = MIN(shortest, OCTGroupPartBytes(part));
+            longest = MAX(longest, OCTGroupPartBytes(part));
+        }
+        if (longest > kOCTToxGroupMaxMessageLength) {
+            refuse(0, [OCTTox createErrorWithCode:OCTToxErrorGroupSendMessageTooLong
+                                      description:@"Cannot send group message"
+                                    failureReason:@"Message is too long"]);
+            return;
+        }
+        if (shortest == 0) {
+            refuse(0, [OCTTox createErrorWithCode:OCTToxErrorGroupSendMessageEmpty
+                                      description:@"Cannot send group message"
+                                    failureReason:@"Message is empty"]);
+            return;
         }
     }
+
+    NSString *peerName = [self defaultGroupPeerName];
+    NSError *error = nil;
+
+    if (! [self prepareChatForGroupActivity:chat peerName:peerName error:&error] ||
+        ! [self precheckCanSendInChat:chat error:&error]) {
+        refuse(0, error);
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // As a text of one part: what can go of the queue goes first, and while something of it still waits for somebody
+    // to get it, the text waits behind it.
+    BOOL waits = ! [self flushPendingGroupMessagesForChat:chat];
+    const BOOL ownNodeLets = [self ownNodeLetsGroupGoForChat:chat];
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    NSUInteger firstPart = 0;
+
+    for (NSUInteger m = 0; m < messages.count; firstPart += messages[m].count, m++) {
+        NSArray<NSString *> *parts = messages[m];
+        const int64_t messageMs = writtenMs + kOCTGroupWholeMessageMs * (int64_t)m;
+
+        if (waits) {
+            // It waits whole. Only a text that waits from its first message on wakes the members away, with it.
+            OCTMessageAbstract *row = [self queueOwnGroupText:[parts componentsJoinedByString:@""]
+                                                      dated:messageMs
+                                                       chat:chat
+                                                 wakingWith:(m == 0 ? parts.firstObject : nil)];
+            if (row) {
+                [rows addObject:row];
+            }
+            continue;
+        }
+
+        NSData *map = parts.count > 1 ? [self wholeMapOfParts:parts groupNumber:(OCTToxGroupNumber)chat.groupNumber]
+                                      : nil;
+        OCTGroupPartsTry *tried = [self tryGroupParts:parts
+                                                  map:map
+                                                 chat:chat
+                                          ownNodeLets:ownNodeLets
+                                             peerName:peerName];
+        const NSUInteger went = tried.ids.count;
+
+        if (went == 0) {
+            if (! tried.waits) {
+                refuse(firstPart, tried.error);
+                return;
+            }
+            OCTMessageAbstract *row = [self queueOwnGroupText:[parts componentsJoinedByString:@""]
+                                                      dated:messageMs
+                                                       chat:chat
+                                                 wakingWith:parts.firstObject];
+            if (row) {
+                [rows addObject:row];
+            }
+            waits = YES;
+            continue;
+        }
+
+        for (NSUInteger k = 0; k < went; k++) {
+            [self recordOwnGroupText:parts[k]
+                           messageId:(OCTToxMessageId)tried.ids[k].unsignedIntValue
+                          selfKeyHex:tried.selfKeyHex
+                           chatIdHex:tried.chatIdHex];
+        }
+        // The rest waits as its parts when nobody can get its first now; a refused part is kept not.
+        NSArray<NSString *> *kept = tried.waits ? parts : [parts subarrayWithRange:NSMakeRange(0, went)];
+        NSArray<OCTMessageAbstract *> *made = [realmManager addOwnGroupTexts:kept
+                                                                        type:OCTToxMessageTypeNormal
+                                                                        chat:chat
+                                                                  messageIds:tried.ids
+                                                                     firstMs:messageMs];
+        [self followOwnGroupParts:made went:went chat:chat groupNumber:tried.groupNumber];
+        [self wakeAwayContactsForGroupTextWithMessageId:tried.ids.firstObject.unsignedIntValue
+                                                   text:parts.firstObject
+                                            groupNumber:tried.groupNumber];
+        [rows addObjectsFromArray:made];
+
+        if (went < parts.count) {
+            if (! tried.waits) {
+                refuse(firstPart + went, tried.error);
+                return;
+            }
+            OCTLogInfo(@"NGC group text waits from its part %lu of %lu chat=%@",
+                       (unsigned long)went, (unsigned long)parts.count, chat.uniqueIdentifier);
+            waits = YES;
+        }
+    }
+
     if (successBlock) {
         successBlock(rows);
+    }
+}
+
+/// KHANDAQ (task 50): a message of a text of ours that waits for the group whole, its row dated `ms`; with
+/// `wakeWords`, the first part of a text that begins to wait, the members away are woken now (0.2.69).
+- (nullable OCTMessageAbstract *)queueOwnGroupText:(NSString *)text
+                                            dated:(int64_t)ms
+                                             chat:(OCTChat *)chat
+                                       wakingWith:(nullable NSString *)wakeWords
+{
+    OCTMessageAbstract *row = [[self.dataSource managerGetRealmManager] addOwnGroupTexts:@[text]
+                                                                                    type:OCTToxMessageTypeNormal
+                                                                                    chat:chat
+                                                                              messageIds:@[]
+                                                                                 firstMs:ms].firstObject;
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 3.3): a text that waits keeps counting from when it was written.
+    [self autoDeleteOwnGroupMessage:row inChat:chat sendEnd:NO];
+    OCTLogInfo(@"NGC group message queued until the group is connected chat=%@", chat.uniqueIdentifier);
+    if (wakeWords.length > 0) {
+        [self wakeAwayContactsForWaitingGroupText:wakeWords groupNumber:(OCTToxGroupNumber)chat.groupNumber];
+    }
+    return row;
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.3): our map of the parts of one message to the group, signed with our signing
+ * key of the group; nil for parts no map names (one, more than 16, more than 13660 bytes) or with no key of ours in the
+ * group, and the parts go without it. It resolves the key (-prepareKeyForGroupNumber:), which reads the profile: never
+ * from inside the tox queue's block that sends the parts.
+ */
+- (nullable NSData *)wholeMapOfParts:(NSArray<NSString *> *)parts groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    if (parts.count < kOCTGroupWholeMapCountMin || (int32_t)groupNumber < 0) {
+        return nil;
+    }
+    NSMutableArray<NSData *> *bytes = [NSMutableArray arrayWithCapacity:parts.count];
+    for (NSString *part in parts) {
+        NSData *data = [part dataUsingEncoding:NSUTF8StringEncoding];
+        if (! data) {
+            return nil;
+        }
+        [bytes addObject:data];
+    }
+    NSData *signedBytes = [OCTGroupWholeMap signedBytesOfParts:bytes];
+    if (! signedBytes) {
+        return nil;
+    }
+    [self setupSignedHistoryIfNeeded];
+    NSData *signature = [self.signedHistory wholeMapSignatureForGroupNumber:groupNumber signedBytes:signedBytes];
+    return signature ? [OCTGroupWholeMap packetWithSignedBytes:signedBytes signature:signature] : nil;
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): one message of a text of ours to the group, `parts` its words in their
+ * order, tried as -sendMessageToChat:... tries a text: our own node first, then up to four tries of the first part, the
+ * group reconnected before each after the first; nobody gets it while the members are not confirmed. `map` goes once,
+ * right before the first try at which the group is ready. The parts after the first are tried once each, right after
+ * it in the same block of the tox queue.
+ */
+- (OCTGroupPartsTry *)tryGroupParts:(NSArray<NSString *> *)parts
+                                map:(nullable NSData *)map
+                               chat:(OCTChat *)chat
+                        ownNodeLets:(BOOL)ownNodeLets
+                           peerName:(NSString *)peerName
+{
+    OCTGroupPartsTry *tried = [OCTGroupPartsTry new];
+    tried.ids = [NSMutableArray arrayWithCapacity:parts.count];
+    tried.waits = YES;
+    tried.groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    NSMutableArray<NSNumber *> *ids = tried.ids;
+    __block BOOL mapWent = (map == nil);
+    BOOL waitsForConnection = ! ownNodeLets;
+
+    for (NSUInteger attempt = 0; ownNodeLets && attempt < 4; attempt++) {
+        if (attempt > 0) {
+            [self prepareChatForGroupActivity:chat peerName:peerName error:nil];
+            tried.groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+            const OCTToxGroupNumber again = tried.groupNumber;
+
+            [self performSyncOnToxQueue:^(OCTTox *tox) {
+                [tox groupReconnectWithGroupNumber:again error:nil];
+            }];
+        }
+
+        const OCTToxGroupNumber groupNumber = tried.groupNumber;
+        const BOOL firstAttempt = (attempt == 0);
+        __block BOOL ready = NO;
+        __block NSError *partError = nil;
+        __block NSString *selfKeyHex = nil;
+        __block NSString *chatIdHex = nil;
+
+        // KHANDAQ (group connection): as for a text of one part, a part goes only while somebody in the group gets it.
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
+            ready = OCTGroupIsReadyToSend(tox, groupNumber, connectionStatus);
+
+            if (ready) {
+                if (! mapWent) {
+                    mapWent = YES;
+                    [tox groupSendCustomPacket:map groupNumber:groupNumber lossless:YES error:nil];
+                }
+                partError = [self sendGroupParts:parts type:OCTToxMessageTypeNormal groupNumber:groupNumber
+                                           onTox:tox ids:ids];
+                if (ids.count > 0) {
+                    selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+                    chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+                }
+            }
+            else if (connectionStatus < 0 && firstAttempt &&
+                     ! [self isGroupHeldByRefusalWithGroupNumber:groupNumber onTox:tox]) {
+                // Disconnected: reconnect it and wait for the connection, as for a text of one part.
+                [tox groupReconnectWithGroupNumber:groupNumber error:nil];
+            }
+        }];
+
+        if (! ready) {
+            waitsForConnection = YES;
+            break;
+        }
+
+        tried.error = partError;
+        if (ids.count > 0) {
+            tried.selfKeyHex = selfKeyHex;
+            tried.chatIdHex = chatIdHex;
+            break;
+        }
+
+        if (partError != nil &&
+            partError.code != OCTToxErrorGroupSendMessageDisconnected &&
+            partError.code != OCTToxErrorGroupSendMessageGroupNotFound &&
+            partError.code != OCTToxErrorGroupSendMessageFailSend) {
+            break;
+        }
+    }
+
+    if (ids.count < parts.count) {
+        // A part after the first is tried no more: it waits when nobody can get it now, as the first does.
+        tried.waits = (ids.count == 0 && waitsForConnection) || [self shouldQueueGroupMessageForError:tried.error];
+    }
+    return tried;
+}
+
+/// KHANDAQ (task 50): on the tox queue, `parts` from the first `ids` holds no id of, each as a text of the group, until
+/// toxcore takes one not; `ids` takes the id of each it took. Why it took that part not, nil when it took them all.
+- (nullable NSError *)sendGroupParts:(NSArray<NSString *> *)parts
+                                type:(OCTToxMessageType)type
+                         groupNumber:(OCTToxGroupNumber)groupNumber
+                               onTox:(OCTTox *)tox
+                                 ids:(NSMutableArray<NSNumber *> *)ids
+{
+    while (ids.count < parts.count) {
+        uint32_t messageId = 0;
+        NSError *error = nil;
+        if (! [tox groupSendMessage:parts[ids.count]
+                               type:type
+                        groupNumber:groupNumber
+                          messageId:&messageId
+                              error:&error]) {
+            return error;
+        }
+        [ids addObject:@(messageId)];
+    }
+    return nil;
+}
+
+/**
+ * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): what goes with the parts toxcore took of a message of ours, `rows` their
+ * rows and the first `went` of them taken, after the last part that went: of each, its 02 69 when it went more than
+ * 10 s after it was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5, rule 2), its 02 51 with the time its row holds and the
+ * id toxcore gave it (DESIGN-ngc-signed-history-sync.md section 11, rule 1) and, under our own timer, its 02 68
+ * (docs/AUTO-DELETE.md 6.2). A row that waits keeps counting its end. Then one sync of the history.
+ */
+- (void)followOwnGroupParts:(NSArray<OCTMessageAbstract *> *)rows
+                       went:(NSUInteger)went
+                       chat:(OCTChat *)chat
+                groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    [rows enumerateObjectsUsingBlock:^(OCTMessageAbstract *row, NSUInteger k, BOOL *stop) {
+        if (k < went) {
+            [self sendWrittenTimeOfGroupMessageId:(uint32_t)row.messageText.messageId
+                                        writtenAt:row.dateInterval
+                                      groupNumber:groupNumber];
+            [self sendLiveSignatureOfGroupMessage:row groupNumber:groupNumber];
+        }
+        [self autoDeleteOwnGroupMessage:row inChat:chat sendEnd:(k < went)];
+    }];
+    if (went > 0) {
+        [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
     }
 }
 
@@ -12257,6 +12623,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return YES;
     }
 
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): one longer than a message of the group waited whole, and goes
+    // as a whole.
+    if (OCTGroupPartBytes(text) > kOCTToxGroupMaxMessageLength) {
+        return [self flushPendingGroupWhole:pendingMessage chat:chat groupNumber:groupNumber realmManager:realmManager];
+    }
+
     __block BOOL ready = NO;
     __block BOOL sent = NO;
     __block uint32_t messageId = 0;
@@ -12314,6 +12686,94 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     // KHANDAQ (0.2.69, group message wakes): nobody is woken now. The text woke the away contacts when it began to
     // wait (-sendMessageToChat:...), and one queued before 0.2.69 wakes nobody.
     return YES;
+}
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited whole and is longer than a message of
+ * the group goes as its parts cut from its words as they are now, as the app cuts them (partsOfGroupText) or, without
+ * a cut that is its words, after the last whole character that fits; its map right before the first part, and the
+ * parts one right after the other in one block of the tox queue. Its row becomes the first part and each part after it
+ * a row of its own, dated k ms after it (OCTRealmManager splitGroupPendingMessage:...); then of each part that went its
+ * 02 69, 02 51 and 02 68, and nobody is woken: the members away were when it began to wait.
+ *
+ * As a text of one part: NO when nobody can get its first part now, and it waits whole. When a part after the first
+ * waits, the parts from it on wait as rows of their own, and so does what was written after them (NO). One toxcore
+ * refuses stays queued, its first part as the whole and a later one as the rows of the parts from it on, and what was
+ * written after it does not wait for it (YES).
+ */
+- (BOOL)flushPendingGroupWhole:(OCTMessageAbstract *)pendingMessage
+                          chat:(OCTChat *)chat
+                   groupNumber:(OCTToxGroupNumber)groupNumber
+                  realmManager:(OCTRealmManager *)realmManager
+{
+    NSString *text = pendingMessage.messageText.text;
+    const OCTToxMessageType type = pendingMessage.messageText.type;
+    NSArray<NSString *> *(^cut)(NSString *) = self.partsOfGroupText;
+    NSArray<NSString *> *parts = cut ? cut(text) : nil;
+
+    if (! OCTGroupPartsMakeText(parts, text)) {
+        parts = OCTGroupPartsByCharacters(text);
+    }
+    if (parts.count == 0) {
+        OCTLogInfo(@"NGC pending group text has no parts chat=%@", chat.uniqueIdentifier);
+        return YES;
+    }
+
+    NSData *map = [self wholeMapOfParts:parts groupNumber:groupNumber];
+    NSMutableArray<NSNumber *> *ids = [NSMutableArray arrayWithCapacity:parts.count];
+    __block BOOL ready = NO;
+    __block NSError *error = nil;
+    __block NSString *selfKeyHex = nil;
+    __block NSString *chatIdHex = nil;
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
+        ready = OCTGroupIsReadyToSend(tox, groupNumber, connectionStatus);
+
+        if (! ready) {
+            return;
+        }
+        if (map) {
+            [tox groupSendCustomPacket:map groupNumber:groupNumber lossless:YES error:nil];
+        }
+        error = [self sendGroupParts:parts type:type groupNumber:groupNumber onTox:tox ids:ids];
+        if (ids.count > 0) {
+            selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+            chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+        }
+    }];
+
+    if (! ready) {
+        return NO;
+    }
+
+    const BOOL restWaits = ids.count < parts.count && [self shouldQueueGroupMessageForError:error];
+
+    if (ids.count == 0) {
+        if (restWaits) {
+            return NO;
+        }
+        OCTLogInfo(@"NGC pending group message send failed chat=%@ error=%@", chat.uniqueIdentifier, error);
+        return YES;
+    }
+
+    for (NSUInteger k = 0; k < ids.count; k++) {
+        [self recordOwnGroupText:parts[k]
+                       messageId:(OCTToxMessageId)ids[k].unsignedIntValue
+                      selfKeyHex:selfKeyHex
+                       chatIdHex:chatIdHex];
+    }
+    NSArray<OCTMessageAbstract *> *rows = [realmManager splitGroupPendingMessage:pendingMessage
+                                                                       intoParts:parts
+                                                                      messageIds:ids
+                                                                            chat:chat];
+    [self followOwnGroupParts:rows went:ids.count chat:chat groupNumber:groupNumber];
+
+    if (ids.count < parts.count) {
+        OCTLogInfo(@"NGC pending group text went to its part %lu of %lu chat=%@ error=%@",
+                   (unsigned long)ids.count, (unsigned long)parts.count, chat.uniqueIdentifier, error);
+    }
+    return ! restWaits;
 }
 
 - (void)flushPendingGroupFileMessage:(OCTMessageAbstract *)pendingMessage

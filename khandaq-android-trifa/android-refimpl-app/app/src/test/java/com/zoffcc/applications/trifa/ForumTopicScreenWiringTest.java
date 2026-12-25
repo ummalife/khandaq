@@ -408,6 +408,135 @@ public class ForumTopicScreenWiringTest
                                    "context.startActivities(new Intent[]{list, opened});");
     }
 
+    /**
+     * Information of the row of a group with topics reads nothing (12.15). It opened the conversation of the group with
+     * the dossier over it, which for a group with topics is its feed, and the feed read every unread row of every
+     * place. It opens the dossier alone, over the list of chats: its Files opens the gallery over it, and a message
+     * there opens the place it stands in, at the message, with the list of topics under it.
+     */
+    @Test
+    public void information_of_a_group_with_topics_opens_its_dossier_alone_and_reads_nothing()
+    {
+        // A screen of a group with topics opened with no place is its feed.
+        assertEquals(ForumTopicPlace.FEED, ForumTopicPlace.of(null, true));
+        final String row = ChatPinsTest.bare(ChatPinsTest.body(source("GroupListHolder.java"),
+                                                               "private static void show_row_menu_now("));
+        final String info = row.substring(row.indexOf("caseR.id.item_info:"), row.indexOf("caseR.id.item_leave:"));
+        ChatPinsTest.assertInOrder(info, "if(ForumTopicPlaces.knowsTopicsOf(f2.group_identifier)){"
+                                         + "AirGroupDossierActivity.openAlone(v.getContext(),f2.group_identifier);"
+                                         + "break;}",
+                                   "Intentintent=newIntent(v.getContext(),GroupMessageListActivity.class);");
+        final String dossier = source("AirGroupDossierActivity.java");
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(dossier, "static void openAlone(")),
+                                   "intent.putExtra(EXTRA_GROUP_ID,groupId);", "intent.putExtra(EXTRA_ALONE,true);",
+                                   "context.startActivity(intent);");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "protected void onCreate("))
+                               .contains("alone=getIntent().getBooleanExtra(EXTRA_ALONE,false);"));
+        // Files: the gallery over the dossier, with no conversation under it to open it.
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(dossier, "private void finishWith(")),
+                                   "if(alone&&ACTION_FILES.equals(action)){ChatGalleryReturn.open(this,groupId,true);"
+                                   + "return;}", "setResult(RESULT_OK,", "finish();");
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(dossier, "protected void onActivityResult(")),
+                                   "if(requestCode==ChatGalleryReturn.REQUEST_CODE){",
+                                   "finallongid=ChatGalleryReturn.messageFor(resultCode,data,groupId,true);",
+                                   "ForumTopicScreens.openMessage(this,groupId,id,this::finish);", "return;}",
+                                   "GroupInvite.picked(");
+        // The place of the message, read off the main thread, opens at it, as the gallery's message comes up in the
+        // log loaded on the return.
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(source("ForumTopicScreens.java"), "static void openMessage("),
+                                   "READS.execute(", "placeOfRow(id)", "openPlace(activity, groupId, place, title, id);",
+                                   "then.run();");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListActivity.java"),
+                                                       "protected void onCreate(Bundle savedInstanceState)"))
+                               .contains("landing=(savedInstanceState==null)?intent.getLongExtra("
+                                         + "ForumTopicScreens.EXTRA_LANDING,ChatGalleryReturn.NONE)"
+                                         + ":ChatGalleryReturn.NONE;"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListFragment.java"),
+                                                                       "public void onResume()")),
+                                   "current_place=mla.get_current_place();", "finallonglanding=mla.take_landing();",
+                                   "if(landing!=ChatGalleryReturn.NONE){land_gallery_message(landing);}",
+                                   "open_log.resumed();");
+    }
+
+    /**
+     * A Leave or a Delete from the dossier, over a topic, General, the feed or alone, closes the group's list of topics
+     * too (12.15): the list of chats comes back, as before the topics, and not a list of a group left, whose topics
+     * went with it. The screen under the dossier goes as before.
+     */
+    @Test
+    public void a_leave_or_a_delete_from_the_dossier_closes_the_list_of_its_group_too()
+    {
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("AirGroupDossierActivity.java"),
+                                                                       "private void finishWith(")),
+                                   "if(ACTION_LEFT.equals(action)){ForumTopicListActivity.closeFor(groupId);}",
+                                   "setResult(RESULT_OK,", "finish();");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListActivity.java"),
+                                                       "private void on_group_dossier_result("))
+                               .contains("if(AirGroupDossierActivity.ACTION_LEFT.equals(action)){finish();}"));
+        final String list = source("ForumTopicListActivity.java");
+        assertTrue(ChatPinsTest.body(list, "protected void onCreate(").contains("OPEN.add(new WeakReference<>(this));"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(list, "static void closeFor("), "for (", "list.finish();");
+    }
+
+    /**
+     * With Only when someone mentions you, a group on screen keeps its short sound for a text and a file that do not
+     * mention us, whatever place of it the screen shows (12.15), as before the topics: General or a topic counts the
+     * rows of the other places as unread, and that took the sound away. A row that history sync brings has none on
+     * screen, as before.
+     */
+    @Test
+    public void a_group_on_screen_keeps_its_short_sound_with_only_mentions_whatever_place_it_shows()
+    {
+        final String helper = source("HelperGroup.java");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper,
+                                                       "static void android_tox_callback_group_message_cb_method_wrapper("))
+                               .contains("elseif(do_badge_update&&GroupAttention.switchQuietsNow(is_private_message?"
+                                         + "GroupAttention.Kind.PRIVATE:GroupAttention.Kind.TEXT,self_mentioned)"
+                                         + "&&!HelperMsgNotification.is_viewing_group_chat(group_id)){"
+                                         + "do_notification=false;}"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper, "static void handle_incoming_group_file(long group_number,"))
+                               .contains("elseif(do_badge_update&&GroupAttention.switchQuietsNow("
+                                         + "GroupAttention.Kind.FILE,false)"
+                                         + "&&!HelperMsgNotification.is_viewing_group_chat(group_id)){"
+                                         + "do_notification=false;}"));
+        for (final String sync : new String[]{"static boolean group_message_add_from_sync(",
+                                              "private static boolean group_file_add_from_sync("})
+        {
+            ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(helper, sync)),
+                                       "if(group_message_list_activity.get_current_group_id().equalsIgnoreCase(",
+                                       "do_notification=false;", "group_message_list_activity.shows_every_row_of(");
+        }
+    }
+
+    /**
+     * A text refused comes back to the field only on a screen of the place it was written in (12.15): the field is that
+     * of the screen opened last, which may show another place by then, whose draft it became as that screen went. It
+     * comes back to the draft of its own place either way.
+     */
+    @Test
+    public void a_text_refused_comes_back_to_the_field_only_on_a_screen_of_its_place()
+    {
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source("GroupMessageListActivity.java"),
+                                                                       "private void finish_group_text_send(")),
+                                   "finalGroupMessageListActivityfield_screen=groupActivityFrom("
+                                   + "ml_new_group_message.getContext());",
+                                   "if((field_screen!=null)&&send_chat_id.equals(field_screen.chat_id())){"
+                                   + "ml_new_group_message.setText(restored);",
+                                   "}ChatDraftHelper.save_group_draft(send_chat_id,restored);");
+    }
+
+    /**
+     * A topic renamed while its screen was away is told to the screen in front alone (ForumTopicScreens.heldChanged):
+     * the screen reads its title again as it comes back, and does not keep the one its opener gave it (12.15).
+     */
+    @Test
+    public void the_title_of_a_topic_renamed_while_its_screen_was_away_is_read_as_it_comes_back()
+    {
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(source("GroupMessageListActivity.java"),
+                                                     "protected void onResume()"),
+                                   "MainActivity.group_message_list_activity = this;", "read_place_title();");
+    }
+
     /** The first index at or after {@code from} that is not white space. */
     private static int skipBlanks(final String text, final int from)
     {

@@ -512,7 +512,8 @@ public class ForumTopicMigrationTest
             assertTrue(ForumTopicPlaces.knowsTopicsOf(holding));
             assertTrue(ForumTopicPlaces.knowsTopicsOf(third.toUpperCase(Locale.ROOT)));
             assertFalse(ForumTopicPlaces.knowsTopicsOf(stale));
-            assertEquals(4, statements[0]);
+            // KHANDAQ (rule 42, 12.15): and the groups we left, read once.
+            assertEquals(5, statements[0]);
         }
         finally
         {
@@ -532,6 +533,45 @@ public class ForumTopicMigrationTest
             final String held = AppSchemaForTest.plan(db, ForumTopicPlaces.GROUPS_HOLDING_TOPICS_SQL);
             assertTrue(analyzed + ": " + held, held.matches("SCAN (TABLE )?ForumTopic USING COVERING INDEX "
                                                             + "sqlite_autoindex_ForumTopic_1"));
+        }
+    }
+
+    /**
+     * Rule 42 (12.15): a group we left is read as no group with topics as a profile opens, as it was left: its rows in
+     * topics and its row of the topics held count for nothing. The groups we left are read once.
+     */
+    @Test
+    public void a_group_we_left_is_read_as_no_group_with_topics_as_a_profile_opens()
+    {
+        history();
+        final String third = String.format(Locale.ROOT, "%064x", 0xA102L);
+        db.execSQL("UPDATE GroupMessage SET forum_topic = '5e36ec6f20716a9c' WHERE group_identifier = ? "
+                   + "AND id % 50 = 0", new Object[]{third});
+        final String holding = String.format(Locale.ROOT, "%064x", 0xA103L);
+        db.execSQL(ForumTopicBook.SCHEMA_SQL);
+        db.execSQL("INSERT INTO ForumTopic (group_identifier, topic_id, named_at, title) VALUES (?, ?, 1798106400, ?)",
+                   new Object[]{holding, "71ff5caae09d3612", "Lessons"});
+        for (final String group : new String[]{GROUP, third, holding})
+        {
+            final ContentValues row = new ContentValues(AppSchemaForTest.required(db, "GroupDB"));
+            row.put("group_identifier", group);
+            row.put("group_we_left", GROUP.equals(group) ? 0 : 1);
+            assertTrue(db.insert("GroupDB", null, row) != -1);
+        }
+        final Connection sqldb = OrmaDatabase.sqldb;
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+        });
+        try
+        {
+            ForumTopicPlaces.readGroupsWithTopics();
+            assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
+            assertFalse(ForumTopicPlaces.knowsTopicsOf(third));
+            assertFalse(ForumTopicPlaces.knowsTopicsOf(holding));
+        }
+        finally
+        {
+            OrmaDatabase.sqldb = sqldb;
+            ForumTopicPlaces.everythingGone();
         }
     }
 

@@ -13,10 +13,12 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.SQLiteMode;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -225,5 +228,147 @@ public class ForumTopicScreenReadsTest
         row(GROUP, ROWS + 1, null, true);
         ChatListUiHelper.invalidate_group_last_message(GROUP);
         assertEquals("row 601", ForumTopicScreens.newestOfGeneral(GROUP, Collections.emptySet()).text);
+    }
+
+    private long rowId(final int i)
+    {
+        return AppSchemaForTest.number(db, "SELECT id FROM GroupMessage WHERE group_identifier = ? AND text = ?", GROUP,
+                                       "row " + i);
+    }
+
+    /**
+     * KHANDAQ (task 31, 12.15): an unread message past its auto-delete end is no unread of its place, as it is none of
+     * its group's in the list of chats (AutoDeleteGroup.unread): the unread of the places of a group add up to its own.
+     */
+    @Test
+    public void an_unread_message_past_its_auto_delete_end_is_no_unread_of_its_place()
+    {
+        for (final String one : AutoDeleteBook.SCHEMA_SQL.split(";"))
+        {
+            if (!one.trim().isEmpty())
+            {
+                db.execSQL(one);
+            }
+        }
+        final AutoDeleteBook.Store kept = AutoDeleteFriend.store;
+        final AutoDeleteBook.DatabaseStore ends = new AutoDeleteBook.DatabaseStore();
+        AutoDeleteFriend.useStoreForTest(ends);
+        try
+        {
+            final long now = System.currentTimeMillis();
+            // The last unread row of Lessons ended a second ago; one of Questions ends tomorrow.
+            ends.putEnd(AutoDeleteBook.groupChat(GROUP), rowId(597), now - 1_000L, true);
+            ends.putEnd(AutoDeleteBook.groupChat(GROUP), rowId(598), now + 86_400_000L, true);
+            final Map<String, Integer> unread = ForumTopicScreens.unreadByPlace(GROUP);
+            assertEquals(Integer.valueOf(UNREAD_OF_A_PLACE), unread.get(ForumTopicRules.GENERAL));
+            assertEquals(Integer.valueOf(UNREAD_OF_A_PLACE - 1), unread.get(LESSONS));
+            assertEquals(Integer.valueOf(UNREAD_OF_A_PLACE), unread.get(QUESTIONS));
+            ChatListUiHelper.invalidate_unread_count_group(GROUP);
+            assertEquals(UNREAD_ROWS - 1, ChatListUiHelper.cached_group_unread_count(GROUP));
+        }
+        finally
+        {
+            AutoDeleteFriend.useStoreForTest(kept);
+            ChatListUiHelper.invalidate_unread_count_group(GROUP);
+        }
+    }
+
+    private static final long NOW_S = T / 1000L;
+
+    private static ForumTopicListRules.Topic topic(final String icon, final boolean closed, final long namedS,
+                                                   final long stateS)
+    {
+        final byte[] opener = new byte[32];
+        java.util.Arrays.fill(opener, (byte) 0x22);
+        return new ForumTopicListRules.Topic(NOW_S, opener, namedS, icon.getBytes(StandardCharsets.UTF_8),
+                                             "Lessons".getBytes(StandardCharsets.UTF_8), stateS, closed);
+    }
+
+    /** The group's row, muted until {@code mutedUntil}, Lessons held, and a name on its members' rows. */
+    private void listed(final long mutedUntil)
+    {
+        final ContentValues group = new ContentValues(AppSchemaForTest.required(db, "GroupDB"));
+        group.put("group_identifier", GROUP);
+        group.put("muted_until", mutedUntil);
+        assertTrue(db.insert("GroupDB", null, group) != -1);
+        db.execSQL("UPDATE GroupMessage SET tox_group_peername = 'Amina'");
+        db.execSQL(ForumTopicBook.SCHEMA_SQL);
+        ForumTopicScreens.heldChanged(null);
+        ForumTopicBook.offer(GROUP, LESSONS, topic("\uD83D\uDCDA", false, NOW_S, NOW_S));
+    }
+
+    private static ForumTopicScreens.ListRead list()
+    {
+        return ForumTopicScreens.readList(new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication()),
+                                          GROUP, "Group");
+    }
+
+    private static AirModel.Entry lessons(final ForumTopicScreens.ListRead read)
+    {
+        for (final AirModel.Entry entry : read.entries)
+        {
+            if (entry.id.equals(ForumTopicScreens.entryId(GROUP, LESSONS)))
+            {
+                return entry;
+            }
+        }
+        throw new AssertionError("no row of Lessons in " + read.entries);
+    }
+
+    /**
+     * KHANDAQ (12.15): every row of the list of topics shows the mute of its group, as the row of the group in the list
+     * of chats does, until a topic has a mute of its own (3c): its notifications are the group's.
+     */
+    @Test
+    public void every_row_of_the_list_of_topics_shows_the_mute_of_its_group()
+    {
+        listed(ChatMute.FOREVER);
+        try
+        {
+            final ForumTopicScreens.ListRead muted = list();
+            assertEquals(3, muted.entries.size());
+            for (final AirModel.Entry entry : muted.entries)
+            {
+                assertTrue(entry.id, entry.muted);
+            }
+            db.execSQL("UPDATE GroupDB SET muted_until = 0 WHERE group_identifier = ?", new Object[]{GROUP});
+            for (final AirModel.Entry entry : list().entries)
+            {
+                assertFalse(entry.id, entry.muted);
+            }
+        }
+        finally
+        {
+            ForumTopicBook.forget(GROUP);
+            ForumTopicPlaces.everythingGone();
+            ForumTopicScreens.heldChanged(null);
+        }
+    }
+
+    /**
+     * KHANDAQ (12.15): a topic closed, or given another icon, with no message since, draws its row again: what the row
+     * draws of its own (its glyph, its lock) is part of what makes it the same row (AirModel.Entry.sameRow), as its
+     * title is.
+     */
+    @Test
+    public void a_topic_closed_or_given_another_icon_draws_its_row_again()
+    {
+        listed(0L);
+        try
+        {
+            final AirModel.Entry open = lessons(list());
+            assertTrue(open.sameRow(lessons(list())));
+            ForumTopicBook.offer(GROUP, LESSONS, topic("\uD83D\uDCDA", true, NOW_S, NOW_S + 60L));
+            final AirModel.Entry closed = lessons(list());
+            assertFalse(open.sameRow(closed));
+            ForumTopicBook.offer(GROUP, LESSONS, topic("\u2B50", true, NOW_S + 120L, NOW_S + 60L));
+            assertFalse(closed.sameRow(lessons(list())));
+        }
+        finally
+        {
+            ForumTopicBook.forget(GROUP);
+            ForumTopicPlaces.everythingGone();
+            ForumTopicScreens.heldChanged(null);
+        }
     }
 }

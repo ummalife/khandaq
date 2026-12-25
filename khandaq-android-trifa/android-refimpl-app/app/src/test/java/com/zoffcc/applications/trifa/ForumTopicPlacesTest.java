@@ -631,4 +631,46 @@ public class ForumTopicPlacesTest
             TrifaToxService.orma = open;
         }
     }
+
+    /**
+     * Rule 42 (12.15): a row of a member hidden here puts no group into topics. In a group this device knows no topics
+     * of it stands in General, its block or the id of its file read for nothing, as it will when the profile opens
+     * again; in a group with topics it stands where it would, out of sight as every row of a member hidden here.
+     */
+    @Test
+    public void a_row_of_a_member_hidden_here_puts_no_group_into_topics()
+    {
+        final String[] stored = {null};
+        GroupHiddenMembers.useStoreForTest(new GroupHiddenMembers.Store()
+        {
+            @Override
+            public String read()
+            {
+                return stored[0];
+            }
+
+            @Override
+            public void write(final String value)
+            {
+                stored[0] = value;
+            }
+        });
+        try
+        {
+            assertTrue(GroupHiddenMembers.setHidden(GROUP, AMINA, true));
+            final Kept kept = new Kept();
+            assertNull(kept.store(text(AMINA, T, in(LESSONS, "Hello"))).forum_topic);
+            assertNull(kept.store(file(AMINA, T + 1_000L, PHOTO_OF_QA, "sea.jpg")).forum_topic);
+            assertFalse(ForumTopicPlaces.knowsTopicsOf(GROUP));
+            // A member shown here puts it into topics, as before; a hidden member's row stands where it would then.
+            assertEquals(LESSONS, kept.store(text(OMAR, T + 2_000L, in(LESSONS, "Hello"))).forum_topic);
+            assertTrue(ForumTopicPlaces.knowsTopicsOf(GROUP));
+            assertEquals(LESSONS, kept.store(text(AMINA, T + 3_000L, in(LESSONS, "Hello"))).forum_topic);
+            assertEquals(QA, kept.store(file(AMINA, T + 4_000L, PHOTO_OF_QA, "sea.jpg")).forum_topic);
+        }
+        finally
+        {
+            GroupHiddenMembers.useStoreForTest(null);
+        }
+    }
 }

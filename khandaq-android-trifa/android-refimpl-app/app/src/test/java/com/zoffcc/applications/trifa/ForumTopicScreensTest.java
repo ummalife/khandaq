@@ -226,6 +226,19 @@ public class ForumTopicScreensTest
                      ForumTopicScreens.previewAuthor(context, GROUP, row(QUESTIONS, "hi"), "Amina"));
     }
 
+    /**
+     * Rule 42 (12.15): the row of a group this device knows no topics of says the author of its last message alone,
+     * wherever that message stood: a group left here, whose topics went with it, as a group that never had any.
+     */
+    @Test
+    public void the_row_of_a_group_with_no_topics_known_says_the_author_alone()
+    {
+        ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", false));
+        ForumTopicPlaces.everythingGone();
+        assertEquals("Amina", ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Amina"));
+        assertEquals("", ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), ""));
+    }
+
     @Test
     public void an_event_taken_says_its_line_in_the_words_of_this_device()
     {

@@ -184,6 +184,57 @@ public class GroupReplyRightTest
                    && topic < controller.indexOf("answerPrivately(context, message);", start));
     }
 
+    /** A text of ours in General that reached the group a minute ago, chosen alone, under Amina's. */
+    private static GroupMessage ownTextChosen()
+    {
+        chosen(false);
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = GROUP;
+        m.direction = 1;
+        m.message_id_tox = "e5f60718";
+        m.text = "the time of the meeting, at four";
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = System.currentTimeMillis() - 60_000L;
+        m.sync_confirmations = 1;
+        m.id = TrifaToxService.orma.insertIntoGroupMessage(m);
+        MainActivity.selected_group_messages.clear();
+        MainActivity.selected_group_messages.add(m.id);
+        MainActivity.selected_group_messages_text_only.clear();
+        MainActivity.selected_group_messages_text_only.add(m.id);
+        return m;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): every edit of a text of a topic carries its block
+     * again, which stage 3b writes. Until then a text of ours in a topic gets no Edit, in the menu or the Select bar,
+     * from its topic or the feed, and no edit of it goes: the save asks the same way. A text of ours in General is
+     * edited as before.
+     */
+    @Test
+    public void a_text_of_ours_in_a_topic_gets_no_edit_before_a_topic_takes_text()
+    {
+        final List<Long> textsBefore = new ArrayList<>(MainActivity.selected_group_messages_text_only);
+        try
+        {
+            final GroupMessage ours = ownTextChosen();
+            final long now = System.currentTimeMillis();
+            assertEquals(HelperMessageEdit.EditWay.PACKET, HelperMessageEdit.groupEditWayHere(ours, now));
+            assertTrue(HelperMessageEdit.canEditCurrentSelection());
+            TrifaToxService.orma.updateGroupMessage().idEq(ours.id).forum_topic("a1b2c3d4e5f60718").execute();
+            ours.forum_topic = "a1b2c3d4e5f60718";
+            assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.groupEditWayHere(ours, now));
+            assertFalse(HelperMessageEdit.canEditCurrentSelection());
+            assertTrue(HelperMessageEdit.editBlockReasonForCurrentSelection() != 0);
+            assertEquals(HelperMessageEdit.SaveOutcome.NO_WAY,
+                         HelperMessageEdit.saveGroupEdit(0L, ours, "the time of the meeting, at five"));
+        }
+        finally
+        {
+            MainActivity.selected_group_messages_text_only.clear();
+            MainActivity.selected_group_messages_text_only.addAll(textsBefore);
+        }
+    }
+
     @Test
     public void a_role_toxcore_does_not_say_yet_leaves_reply_offered()
     {

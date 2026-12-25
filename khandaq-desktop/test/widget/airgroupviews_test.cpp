@@ -47,6 +47,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -59,6 +60,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTranslator>
 #include <QVBoxLayout>
@@ -568,6 +570,7 @@ private slots:
     void anOpenGroupSharesItsLinkUnderItsKey();
     void aGroupWeLeftSharesItsLinkAndItsQrCode();
     void theLinkSaysUnderItThatThePasswordIsNotInIt();
+    void theLinkOfAGroupCarriesItsNameIntoItsInvitationAndItsFile();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void aContactsPrivateConversationShowsNoKeyInTheGroup();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
@@ -785,6 +788,10 @@ void TestAirGroupViews::joiningTakesAWholeKeyAndKnowsTheGroupsInTheList()
  */
 void TestAirGroupViews::aPersonsIdInTheKeyFieldStaysAsItCame()
 {
+    // The words of Android's air_join_key_person.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::JoinKeyPerson)),
+             QStringLiteral("This is a person's ID, not a group key. ")
+                 + QStringLiteral("A person is added with New contact."));
     Window window;
     window.panel->openJoin();
     auto* const key = part<AirTextField>(window.panel.get(), "joinGroupKey");
@@ -800,6 +807,8 @@ void TestAirGroupViews::aPersonsIdInTheKeyFieldStaysAsItCame()
         window.panel->openJoin(person);
         QCOMPARE(key->text(), person);
         QVERIFY(!join->isEnabled());
+        QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinKeyPerson)));
+        QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinKeyBad)));
         join->click();
         QTest::keyClick(key->edit(), Qt::Key_Return);
         QVERIFY(joins.isEmpty());
@@ -2929,6 +2938,10 @@ void TestAirGroupViews::theLinkSaysUnderItThatThePasswordIsNotInIt()
     auto* const note = part<QLabel>(dossier, "groupLinkPasswordNote");
     QVERIFY(note);
     QVERIFY(note->isVisibleTo(dossier));
+    // The words of Android's link_group_password_note.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupLinkNoPassword)),
+             QStringLiteral("The password is not in the link: send it separately."));
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupLinkNoPassword));
     const auto top = [dossier](const QWidget* one) { return one->mapTo(dossier, QPoint()).y(); };
     QVERIFY(top(part<QWidget>(dossier, "groupShareLink")) < top(note));
 
@@ -2950,6 +2963,87 @@ void TestAirGroupViews::theLinkSaysUnderItThatThePasswordIsNotInIt()
         dossier->setInfo(info);
         QVERIFY2(!note->isVisibleTo(dossier), left ? "left" : "by invitation only");
     }
+}
+
+/**
+ * KHANDAQ (GRP-30, docs/LINKS.md sections 5 and 13): the link of an open group carries the name
+ * GroupChatForm gives it (AirGroupInfo::linkName) into Copy link, its QR code and its invitation,
+ * which says it as Android's GroupLink.shareText does; with no name, it invites to the group. Save
+ * QR code suggests that name for its file, one a file can carry, and writes the picture Copy QR
+ * code copies, or says that it could not.
+ */
+void TestAirGroupViews::theLinkOfAGroupCarriesItsNameIntoItsInvitationAndItsFile()
+{
+    // The words of Android's link_group_share, link_group_share_text_format and
+    // link_group_share_text_unnamed_format.
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupShareLink)),
+             QStringLiteral("Share link"));
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupInvitationText)),
+             QStringLiteral("Join «%1» on Khandaq: %2"));
+    QCOMPARE(QString::fromUtf8(AirStrings::source(Text::GroupInvitationUnnamed)),
+             QStringLiteral("Join the group on Khandaq: %1"));
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.linkName = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.members =
+        Air::sortedRoster({member(1, QStringLiteral("Amina"), Air::GroupRole::Member, true, true)});
+    info.reach = Air::GroupReach::make(1, 1, 0, true);
+    dossier->setInfo(info);
+    dossier->open();
+    QCOMPARE(part<AirButton>(dossier, "groupShareLink")->text(),
+             AirStrings::text(Text::GroupShareLink));
+
+    part<AirButton>(dossier, "groupCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), namedGroupLink);
+    auto* const qr = part<AirButton>(dossier, "groupQr");
+    QCOMPARE(shownQr([qr] { qr->click(); }), QStringList{namedGroupLink});
+    QVERIFY(shareLink(dossier, "groupCopyInvitation"));
+    QCOMPARE(QApplication::clipboard()->text(),
+             AirStrings::text(Text::GroupInvitationText)
+                 .arg(Names::isolate(QStringLiteral("Study circle")), namedGroupLink));
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Study circle.png"));
+    // What a file cannot be named, and a name of nothing but dots.
+    info.linkName = QStringLiteral("Study/circle: 2025?");
+    dossier->setInfo(info);
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Study_circle_ 2025_.png"));
+    info.linkName = QStringLiteral("..");
+    dossier->setInfo(info);
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Khandaq.png"));
+
+    info.linkName.clear();
+    dossier->setInfo(info);
+    part<AirButton>(dossier, "groupCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), groupLink);
+    QVERIFY(shareLink(dossier, "groupCopyInvitation"));
+    QCOMPARE(QApplication::clipboard()->text(),
+             AirStrings::text(Text::GroupInvitationUnnamed).arg(groupLink));
+    QCOMPARE(suggestedQrFileName(dossier), QStringLiteral("Khandaq.png"));
+
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("circle.png"));
+    dossier->applySaveQr(path);
+    QCOMPARE(QImage(path).convertToFormat(QImage::Format_RGB32),
+             Air::qrImage(Air::qrModules(groupLink), 12).convertToFormat(QImage::Format_RGB32));
+    QVERIFY(toasts(dossier).contains(AirStrings::text(Text::YouQrSaved)));
+    dossier->applySaveQr(folder.filePath(QStringLiteral("none/circle.png")));
+    AirDialog* notice = nullptr;
+    for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+        if (dialog->isVisible()) {
+            notice = dialog;
+        }
+    }
+    QVERIFY(notice);
+    QVERIFY(showsText(notice, AirStrings::text(Text::YouQrSaveFailedTitle)));
+    QVERIFY(showsText(notice, AirStrings::text(Text::YouNotWritable)));
+    QVERIFY(!QFileInfo::exists(folder.filePath(QStringLiteral("none/circle.png"))));
 }
 
 void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()

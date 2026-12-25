@@ -299,14 +299,14 @@ final class VideoMessageSession {
     /// The cap a circle is made under; the tests put a lower one to reach the encode once more.
     static var cap: Int64 = VideoMessage.Limits.capBytes
 
-    /// Leaving the conversation: a recording is cancelled and a preview deleted; nothing goes.
+    /// Leaving the conversation: a recording is cancelled and a preview deleted; nothing goes, and no focus moves.
     func tearDown() {
         recordingFrames.stop()
         recorder?.cancel()
         recorder = nil
-        takeDown(recordingView)
+        takeDown(recordingView, leaving: true)
         recordingView = nil
-        dismissPreview(discard: true)
+        dismissPreview(discard: true, leaving: true)
     }
 
     // MARK: - The preview
@@ -337,9 +337,9 @@ final class VideoMessageSession {
     }
 
     /// Delete on the preview asks nothing: recording again is as easy.
-    func dismissPreview(discard: Bool) {
+    func dismissPreview(discard: Bool, leaving: Bool = false) {
         previewView?.stop()
-        takeDown(previewView)
+        takeDown(previewView, leaving: leaving)
         previewView = nil
         if discard {
             pending?.discard()
@@ -375,8 +375,23 @@ final class VideoMessageSession {
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, view)
     }
 
-    private func takeDown(_ view: UIView?) {
-        view?.removeFromSuperview()
+    /// KHANDAQ (APP-13 i18, docs/SPOKEN.md section 5): a screen reader's focus in the overlay, on the live circle's
+    /// Switch camera or on the preview, comes back to the camera button of the field as the overlay goes, as Android's
+    /// does; a focus elsewhere stays, and the session's tearDown (`leaving`) moves none.
+    private func takeDown(_ view: UIView?, leaving: Bool = false) {
+        guard let view = view else {
+            return
+        }
+        let focused = !leaving && view.superview != nil && VideoMessageSession.holdsFocus(view)
+        view.removeFromSuperview()
+        if focused {
+            (field as? ChatInputView)?.focusTheRecordButton()
+        }
+    }
+
+    /// Whether a screen reader's focus stands on `view` or on a view in it (ChatInputView.isFocused).
+    private static func holdsFocus(_ view: UIView) -> Bool {
+        return ChatInputView.isFocused(view) || view.subviews.contains { holdsFocus($0) }
     }
 }
 

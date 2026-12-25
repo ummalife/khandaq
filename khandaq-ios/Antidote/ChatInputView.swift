@@ -724,6 +724,7 @@ extension ChatInputView {
         guard isVoiceRecording, !recordingLocked else { return }
         // KHANDAQ (accessibility I-09, 23.12.2026): the row over a held voice note goes; a screen reader's focus on its
         // Lock goes to Pause, which takes Lock's place as Android's does, and one on its Cancel to the bar's Cancel.
+        // KHANDAQ (APP-13 i18): a circle has no Pause: its Lock gives the focus to Stop, as Android's.
         let focusFromLock = recordingHints.map { ChatInputView.isFocused($0.lockButton) } ?? false
         let focusFromCancel = recordingHints.map { ChatInputView.isFocused($0.cancelButton) } ?? false
         recordingLocked = true
@@ -737,7 +738,8 @@ extension ChatInputView {
         recordingTimerLabel.alpha = 1.0
         updateRecordingWords()
         if focusFromLock {
-            ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingPauseButton)
+            let lockGoesTo: UIView? = recordingIsVideo ? recordingSendButton : recordingPauseButton
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, lockGoesTo)
         }
         else if focusFromCancel {
             ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingCancelButton)
@@ -821,6 +823,15 @@ extension ChatInputView {
         guard isVoiceRecording else { return }
         recordingEndedByControl = true
         finishVoiceRecording(cancelled: true)
+    }
+
+    /// KHANDAQ (APP-13 i18, docs/SPOKEN.md section 5): a screen reader's focus in the overlay of a circle comes back to
+    /// the camera button as the overlay goes (VideoMessageSession.takeDown), as Android's does.
+    func focusTheRecordButton() {
+        guard !voiceButton.isHidden else {
+            return
+        }
+        ChatInputView.post(UIAccessibilityLayoutChangedNotification, voiceButton)
     }
 
     /// KHANDAQ design (Figma): start a voice recording from the "+" attachment menu (tap to start;

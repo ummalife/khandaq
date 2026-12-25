@@ -295,6 +295,35 @@ The desktop (parity SYS-01, 14.12.2026) takes files another program hands it, an
   there (the list, or the album of two or more photos and videos with its caption), and nothing goes before its Send.
   A share that comes while one is asked joins it; Cancel and Esc drop it.
 
+### 7.1 Reading what was shared (SYS-01, 25.12.2026)
+
+A file another app shares on a phone may be read only while the share lasts. On Android the right to read it belongs
+to the share screen and ends soon after that screen closes; the provider refuses a file read later. Before this, a
+file shared to one person or group was copied for sending after the screen had closed: its row came and went, and the
+log of the copy said only that no file of its name was there.
+
+- **Android, one person or group.** The share screen opens the files before it sends them, off the main thread, all
+  at once, each within 30 s, and says "Preparing the file" meanwhile. The copy for sending reads the file opened for
+  it, with the name and the size its provider gave then (`SharedSources`); the paths that send it take that name
+  before they ask the provider, which refuses once the right has ended. At most 40 files are held open at once in
+  the app: a phone before Android 10 gives a process 1024 descriptors, and its sockets and its database take a part of
+  them. A share of more than 40 files to one chat is copied into the app while the screen stays, as a share to several
+  chats is. A file held is closed when no copy of its share began for 30 minutes (the copies go one after another,
+  and a provider that fetches a file can take minutes), and the first one held is closed for a new one when all 40
+  places are taken.
+- **What is said.** A file that could not be opened, or not within 30 s, does not go, and "The file was not sent. Try
+  again" stands under the field of the chat, which opens either way; the others go in their order. The share screen
+  closed while its files are being opened, or a newer share coming: nothing goes, and what was opened is closed.
+  Cancel at the question of a long send to a group closes what was held for it. A copy whose file its provider
+  refuses writes the provider's words in the log, not that a file is missing.
+- **Several chats and Saved Messages.** Copied into the app while the share screen stays, as before.
+- **iOS.** The share extension copies each file into the container of the app group before it closes, so the app
+  reads its own copies. A file it cannot read among others is left out without a word; next, it is said, as on
+  Android.
+- **The desktop.** It gets paths, which no right of a share limits, and reads them at Send; a file it cannot read is
+  said with its name. A group file of more than one packet that passes that check and then cannot be opened in its
+  send is said as a group not connected; next, the words of a file not read.
+
 ## 8. Edge cases
 
 - **The source changes while the picker is open:** what goes is read at Send. A message deleted since is left out and

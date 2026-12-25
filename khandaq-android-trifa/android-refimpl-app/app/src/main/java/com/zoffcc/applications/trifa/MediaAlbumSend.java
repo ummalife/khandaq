@@ -4,8 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
-import androidx.documentfile.provider.DocumentFile;
-
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -97,18 +95,7 @@ final class MediaAlbumSend
     /** The name the attachment path gives the file of {@code uri}, as it resolves it (MessageListActivity.add_attachment). */
     private static String displayName(final Context context, final Uri uri)
     {
-        String name = null;
-        try
-        {
-            final DocumentFile doc = DocumentFile.fromSingleUri(context, uri);
-            if (doc != null)
-            {
-                name = doc.getName();
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
+        final String name = HelperFiletransfer.provider_display_name(context, uri);
         final String resolved = HelperFiletransfer.resolve_attachment_display_name(context, uri, name);
         // A file name is shown as plain text (docs/NAMES.md): what the album's names are told apart by.
         return NameRules.sanitizeDisplayText(resolved);

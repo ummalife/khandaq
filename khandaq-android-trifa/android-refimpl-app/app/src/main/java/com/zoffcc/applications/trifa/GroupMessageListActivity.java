@@ -24,10 +24,8 @@ import org.khandaq.messenger.R;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.ImageFormat;
 import android.graphics.drawable.Drawable;
@@ -49,7 +47,6 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
-import android.provider.DocumentsContract;
 import android.util.Log;
 import android.util.Size;
 import android.view.KeyEvent;
@@ -103,7 +100,6 @@ import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.documentfile.provider.DocumentFile;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_in;
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_out;
@@ -2780,50 +2776,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 return null;
             }
 
-            String fileName = null;
-
-            try
-            {
-                DocumentFile documentFile = DocumentFile.fromSingleUri(c, data.getData());
-                if (documentFile != null)
-                {
-                    fileName = documentFile.getName();
-                }
-
-                ContentResolver cr = c.getApplicationContext().getContentResolver();
-                Cursor metaCursor = cr.query(data.getData(), null, null, null, null);
-                if (metaCursor != null)
-                {
-                    try
-                    {
-                        if (metaCursor.moveToFirst())
-                        {
-                            int j;
-                            for (j = 0; j < metaCursor.getColumnNames().length; j++)
-                            {
-                                if (metaCursor.getColumnName(j).equals(DocumentsContract.Document.COLUMN_DISPLAY_NAME))
-                                {
-                                    if (metaCursor.getString(j) != null)
-                                    {
-                                        if (metaCursor.getString(j).length() > 0)
-                                        {
-                                            fileName = metaCursor.getString(j);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        metaCursor.close();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
+            final String fileName = HelperFiletransfer.provider_display_name(c, data.getData());
 
             final String fileName_ = MediaAlbumSend.nameFor(
                     data, HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName));
@@ -2873,59 +2826,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
         try
         {
-            String fileName = null;
-
-            try
-            {
-                DocumentFile documentFile = DocumentFile.fromSingleUri(c, data.getData());
-
-                fileName = documentFile.getName();
-                // HelperGeneric.logI(TAG, "file_attach_for_send:documentFile:fileName=" + fileName);
-                // HelperGeneric.logI(TAG, "file_attach_for_send:documentFile:fileLength=" + documentFile.length());
-
-                ContentResolver cr = c.getApplicationContext().getContentResolver();
-                Cursor metaCursor = cr.query(data.getData(), null, null, null, null);
-                if (metaCursor != null)
-                {
-                    try
-                    {
-                        if (metaCursor.moveToFirst())
-                        {
-                            String file_path = metaCursor.getString(0);
-                            // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:fp=" + file_path);
-                            // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:column names=" +
-                            //            metaCursor.getColumnNames().length);
-                            int j;
-                            for (j = 0; j < metaCursor.getColumnNames().length; j++)
-                            {
-                                // HelperGeneric.logI(TAG, "file_attach_for_send:metaCursor_path:column name=" +
-                                //           metaCursor.getColumnName(j));
-                                // HelperGeneric.logI(TAG,
-                                //       "file_attach_for_send:metaCursor_path:column data=" + metaCursor.getString(j));
-                                if (metaCursor.getColumnName(j).equals(DocumentsContract.Document.COLUMN_DISPLAY_NAME))
-                                {
-                                    if (metaCursor.getString(j) != null)
-                                    {
-                                        if (metaCursor.getString(j).length() > 0)
-                                        {
-                                            fileName = metaCursor.getString(j);
-                                            // HelperGeneric.logI(TAG, "file_attach_for_send:filename new=" + fileName);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        metaCursor.close();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
+            final String fileName = HelperFiletransfer.provider_display_name(c, data.getData());
 
             final String fileName_ = HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName);
             // KHANDAQ (MED-25): a file the person chose goes as a file on the threads below too (OutgoingMedia).

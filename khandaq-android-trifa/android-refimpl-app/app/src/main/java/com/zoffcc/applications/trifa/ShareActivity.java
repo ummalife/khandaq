@@ -63,6 +63,9 @@ public class ShareActivity extends KqActivity
     @Nullable
     private String previewChatId = null;
     private int previewChatType = 0;
+    /** KHANDAQ (SYS-01): the opening of the files of the share to one chat (holdThen) while it runs, else null. */
+    @Nullable
+    private SharedSources.Preparation preparing = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -91,6 +94,8 @@ public class ShareActivity extends KqActivity
      */
     private void handleShare(final Intent incoming)
     {
+        // KHANDAQ (SYS-01): the files of the share before it, still being opened, go nowhere.
+        stopPreparing();
         intent = incoming;
         action = intent.getAction();
         type = intent.getType();
@@ -189,7 +194,13 @@ public class ShareActivity extends KqActivity
         intent = shared;
         action = shared.getAction();
         type = shared.getType();
-        if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty()))
+        final ArrayList<Uri> uris = sharedStreams(shared);
+        // KHANDAQ (SYS-01): to a person or a group, the files of a share are held open until they are copied
+        // (holdThen); more than are held at once (SharedSources.MAX_HELD) go as to several chats, copied while this
+        // screen stays.
+        if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty())
+            && ((chats.get(0).kind == AirForwardTargets.Kind.SAVED) || "text/plain".equals(type)
+                || (uris.size() <= SharedSources.MAX_HELD)))
         {
             final AirForwardTargets.Chat chat = chats.get(0);
             switch (chat.kind)
@@ -217,23 +228,6 @@ public class ShareActivity extends KqActivity
             AirForwardSend.sendReady(this, ready, chats, comment);
             finishUnlessNewerShare();
             return;
-        }
-        final ArrayList<Uri> uris = new ArrayList<>();
-        if (Intent.ACTION_SEND_MULTIPLE.equals(action))
-        {
-            final ArrayList<Uri> many = shared.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-            if (many != null)
-            {
-                uris.addAll(many);
-            }
-        }
-        else
-        {
-            final Uri one = shared.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (one != null)
-            {
-                uris.add(one);
-            }
         }
         final ArrayList<Uri> safe = new ArrayList<>();
         for (final Uri uri : uris)
@@ -277,6 +271,39 @@ public class ShareActivity extends KqActivity
         }, "khandaq-share-copy");
         copy.setDaemon(true);
         copy.start();
+    }
+
+    /**
+     * The files a share hands over, as it names them: several for SEND_MULTIPLE, else at most one; none when its
+     * extras cannot be read.
+     */
+    private static ArrayList<Uri> sharedStreams(final Intent shared)
+    {
+        final ArrayList<Uri> uris = new ArrayList<>();
+        try
+        {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(shared.getAction()))
+            {
+                final ArrayList<Uri> many = shared.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (many != null)
+                {
+                    uris.addAll(many);
+                }
+            }
+            else
+            {
+                final Uri one = shared.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (one != null)
+                {
+                    uris.add(one);
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            HelperGeneric.logI(TAG, "sharedStreams:EE:" + e.getMessage());
+        }
+        return uris;
     }
 
     /** What was shared, to the one chat chosen: {@code item_type} 0 a person, 2 a group, Saved Messages. */
@@ -589,28 +616,41 @@ public class ShareActivity extends KqActivity
             }
             Intent intent_fixup = new Intent();
             intent_fixup.setData(imageUri);
+            // KHANDAQ (SYS-01): opened first, while this screen may read it (holdThen).
+            final List<Uri> one = Collections.singletonList(imageUri);
             if (type == 0)
             {
-                // Intent { dat=content://com.android.providers.media.documents/document/image:12345 flg=0x43 }
-                add_attachment(this, intent_fixup, intent, tox_friend_by_public_key__wrapper(id), false);
-                // KHANDAQ (sounds, 29.11): the shared file goes: message_out.
-                KhandaqSounds.messageSent();
-                MessageListActivity.show_messagelist_for_friend(this, id, null);
+                holdThen(one, held -> {
+                    if (!held.uris.isEmpty())
+                    {
+                        // Intent { dat=content://com.android.providers.media.documents/document/image:12345 flg=0x43 }
+                        add_attachment(this, intent_fixup, intent, tox_friend_by_public_key__wrapper(id), false);
+                        // KHANDAQ (sounds, 29.11): the shared file goes: message_out.
+                        KhandaqSounds.messageSent();
+                    }
+                    MessageListActivity.show_messagelist_for_friend(this, id, null);
+                    // close this share activity
+                    this.finish();
+                });
             }
             else if (type == 2)
             {
-                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file that takes more than 15 minutes asks first
-                // (task 24, D2), and this screen waits for the answer.
-                final List<Uri> one = Collections.singletonList(imageUri);
-                GroupLongSend.sendOrAsk(this, id, one, GroupLongSend.files(this, one, () -> {
-                    add_attachment_ngc(this, intent_fixup, intent, id, false);
-                    KhandaqSounds.messageSent();
-                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
-                }, this::finish));
-                return;
+                holdThen(one, held -> {
+                    if (held.uris.isEmpty())
+                    {
+                        openChosen(id, type);
+                        this.finish();
+                        return;
+                    }
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file that takes more than 15 minutes asks
+                    // first (task 24, D2), and this screen waits for the answer.
+                    GroupLongSend.sendOrAsk(this, id, one, closingIfLeft(held, GroupLongSend.files(this, one, () -> {
+                        add_attachment_ngc(this, intent_fixup, intent, id, false);
+                        KhandaqSounds.messageSent();
+                        GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                    }, this::finish)));
+                });
             }
-            // close this share activity
-            this.finish();
         }
     }
 
@@ -634,28 +674,36 @@ public class ShareActivity extends KqActivity
             {
                 return;
             }
-            if (type == 0)
-            {
-                MediaSendPreviewHelper.dispatchAttachments(this, imageUris,
-                        MediaSendPreviewHelper.TARGET_FRIEND,
-                        tox_friend_by_public_key__wrapper(id), null, false);
-                MessageListActivity.show_messagelist_for_friend(this, id, null);
-            }
-            else if (type == 2)
-            {
-                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks first
-                // (task 24, D2), and this screen waits for the answer.
-                final List<Uri> shared = imageUris;
-                GroupLongSend.sendOrAsk(this, id, shared, GroupLongSend.files(this, shared, () -> {
-                    MediaSendPreviewHelper.dispatchAttachments(this, shared,
-                            MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);
-                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
-                }, this::finish));
-                return;
-            }
-            // close this share activity
-            this.finish();
+            // KHANDAQ (SYS-01): opened first, while this screen may read them (holdThen).
+            holdThen(imageUris, held -> sendShared(held, id, type));
         }
+    }
+
+    /** The files of a share opened for one chat (holdThen), each a file of its own: to it, and it opens. */
+    private void sendShared(final SharedSources.Prepared held, final String id, final int type)
+    {
+        final List<Uri> imageUris = held.uris;
+        if (type == 0)
+        {
+            MediaSendPreviewHelper.dispatchAttachments(this, imageUris,
+                    MediaSendPreviewHelper.TARGET_FRIEND,
+                    tox_friend_by_public_key__wrapper(id), null, false);
+            MessageListActivity.show_messagelist_for_friend(this, id, null);
+        }
+        else if (type == 2)
+        {
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks first
+            // (task 24, D2), and this screen waits for the answer.
+            final List<Uri> shared = imageUris;
+            GroupLongSend.sendOrAsk(this, id, shared, closingIfLeft(held, GroupLongSend.files(this, shared, () -> {
+                MediaSendPreviewHelper.dispatchAttachments(this, shared,
+                        MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);
+                GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+            }, this::finish)));
+            return;
+        }
+        // close this share activity
+        this.finish();
     }
 
     /** KHANDAQ (task 14): opens the preview for the photos and videos shared; false when they are not all such. */
@@ -692,32 +740,146 @@ public class ShareActivity extends KqActivity
         previewChatId = null;
         if ((id != null) && (resultCode == RESULT_OK))
         {
-            try
+            // KHANDAQ (SYS-01): what the preview holds, the files shared and those it added, opened first (holdThen).
+            final ArrayList<Uri> uris = (data == null) ? null
+                                        : data.getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST);
+            if ((uris != null) && !uris.isEmpty())
             {
-                if (type == 2)
-                {
-                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks
-                    // first (task 24, D2), and this screen waits for the answer before it goes.
-                    MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                               id, false,
-                                                               () -> GroupMessageListActivity.show_messagelist_for_id(
-                                                                       this, id, null),
-                                                               this::finishUnlessNewerShare);
-                    return;
-                }
-                else
-                {
-                    MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_FRIEND,
-                                                               tox_friend_by_public_key__wrapper(id), null, false);
-                    MessageListActivity.show_messagelist_for_friend(this, id, null);
-                }
-            }
-            catch (Exception e)
-            {
-                HelperGeneric.logI(TAG, "onPreviewResult:EE:" + e.getMessage());
+                holdThen(uris, held -> sendPreviewed(id, type, data, held));
+                return;
             }
         }
         finishUnlessNewerShare();
+    }
+
+    /** KHANDAQ (task 14): what the preview held, opened (holdThen), to the chat chosen, which opens. */
+    private void sendPreviewed(final String id, final int type, final Intent data, final SharedSources.Prepared held)
+    {
+        if (held.uris.isEmpty())
+        {
+            openChosen(id, type);
+            finishUnlessNewerShare();
+            return;
+        }
+        // Those that could not be opened do not go (SharedSources.prepare said so).
+        data.putParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST, new ArrayList<>(held.uris));
+        try
+        {
+            if (type == 2)
+            {
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks
+                // first (task 24, D2), and this screen waits for the answer before it goes; Cancel closes the files
+                // held for it.
+                MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
+                                                           id, false,
+                                                           () -> GroupMessageListActivity.show_messagelist_for_id(
+                                                                   this, id, null),
+                                                           held::release, this::finishUnlessNewerShare);
+                return;
+            }
+            else
+            {
+                MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_FRIEND,
+                                                           tox_friend_by_public_key__wrapper(id), null, false);
+                MessageListActivity.show_messagelist_for_friend(this, id, null);
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "onPreviewResult:EE:" + e.getMessage());
+        }
+        finishUnlessNewerShare();
+    }
+
+    /**
+     * KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md section 7.1): the files of a share to one person or group are
+     * opened before they go, while this screen holds the right to read them, which ends with it: their copies for
+     * sending came later, on the threads that stage them once the chat is open, and the provider refused them. This
+     * screen says it prepares them meanwhile; {@code send} gets those opened, in their order. One that could not be
+     * opened, or not within SharedSources.OPEN_TIMEOUT_MS, does not go, and the chat that opens says so. When this
+     * screen closes first, or a newer share comes, nothing goes, and what was opened is closed.
+     */
+    private void holdThen(final List<Uri> uris, final SharedSources.Sending send)
+    {
+        stopPreparing();
+        t1.setText(R.string.air_file_preparing);
+        preparing = SharedSources.prepare(this, uris, SharedSources.OPEN_TIMEOUT_MS,
+                                          getString(R.string.air_file_prepare_failed), held -> {
+                    preparing = null;
+                    try
+                    {
+                        send.send(held);
+                    }
+                    catch (Exception e)
+                    {
+                        // As deliverTo, which ran the send before: said in the log, and this screen does not stay.
+                        HelperGeneric.logI(TAG, "holdThen:EE:" + e.getMessage());
+                        finishUnlessNewerShare();
+                    }
+                });
+    }
+
+    private void stopPreparing()
+    {
+        if (preparing != null)
+        {
+            preparing.cancel();
+            preparing = null;
+        }
+    }
+
+    /** KHANDAQ (SYS-01): a send left at its question (Cancel) closes the files held for it. */
+    private static GroupLongSend.Sends closingIfLeft(final SharedSources.Prepared held, final GroupLongSend.Sends sends)
+    {
+        return new GroupLongSend.Sends()
+        {
+            private boolean went = false;
+
+            @Override
+            public void toGroup()
+            {
+                went = true;
+                sends.toGroup();
+            }
+
+            @Override
+            public void toPerson(final String publicKey, final long friendNumber)
+            {
+                went = true;
+                sends.toPerson(publicKey, friendNumber);
+            }
+
+            @Override
+            public void done()
+            {
+                if (!went)
+                {
+                    held.release();
+                }
+                sends.done();
+            }
+        };
+    }
+
+    /** The chat chosen opens, with nothing sent: it says why (SharedSources.prepare). */
+    private void openChosen(final String id, final int type)
+    {
+        if (type == 2)
+        {
+            GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+        }
+        else
+        {
+            MessageListActivity.show_messagelist_for_friend(this, id, null);
+        }
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        // KHANDAQ (SYS-01): closed while its files were being opened: nothing goes, and they are closed.
+        stopPreparing();
+        super.onDestroy();
     }
 
     /** Not when a newer share opened its own list meanwhile (singleTask closed the preview for it). */

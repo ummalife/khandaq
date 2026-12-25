@@ -370,9 +370,10 @@ public class MediaAlbumWiringTest
                       "if(requestCode==MediaSendPreviewHelper.REQUEST_PREVIEW){onPreviewResult(resultCode,data);",
                       "privatevoidonPreviewResult(", "previewChatId=null;if((id!=null)&&(resultCode==RESULT_OK))",
                       // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): to a group, a long send asks first, and the
-                      // share waits for the answer before it opens the group and goes.
+                      // share waits for the answer before it opens the group and goes. KHANDAQ (SYS-01): a send left
+                      // at the question closes the files held for it (SharedSourcesWiringTest).
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
-                      + "false,()->GroupMessageListActivity.show_messagelist_for_id(this,id,null),"
+                      + "false,()->GroupMessageListActivity.show_messagelist_for_id(this,id,null),held::release,"
                       + "this::finishUnlessNewerShare);",
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_FRIEND,");
         assertTrue(java("MediaSendPreviewHelper.java").contains(

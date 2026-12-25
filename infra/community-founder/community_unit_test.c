@@ -252,7 +252,7 @@ static void test_peers(void)
     one[0].role = TOX_GROUP_ROLE_USER;
     snprintf(one[0].nick, sizeof one[0].nick, "%s", "Aisha");
     format_peers(one, 1, out, sizeof out);
-    check(strcmp(out, "1 member online:\n12343434 user Aisha") == 0, "/peers with one member");
+    check(strcmp(out, "1 member online:\n1234343434343434 user Aisha") == 0, "/peers with one member, a tag of 16");
 
     Member three[3];
     memset(three, 0, sizeof three);
@@ -263,7 +263,8 @@ static void test_peers(void)
     fill_key(three[2].key, 0x10, 0x00);
     three[2].role = TOX_GROUP_ROLE_MODERATOR;
     format_peers(three, 3, out, sizeof out);
-    check(strcmp(out, "3 members online:\n10000000 moderator -\n20000000 user -\n30000000 observer -") == 0,
+    check(strcmp(out, "3 members online:\n1000000000000000 moderator -\n2000000000000000 user -\n"
+                      "3000000000000000 observer -") == 0,
           "/peers sorted by role, empty nicks shown as -");
 
     Member *many = calloc(45, sizeof *many);

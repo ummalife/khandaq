@@ -82,6 +82,8 @@ typedef struct {
     bool (*is_admin)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* The key comes off the founder's muted keys, as /mod takes a key off them. */
     void (*unmute)(void *ctx, const uint8_t key[KEY_SIZE]);
+    /* Whether the key is banned here, by the entries that the founder keeps (rule 54). */
+    bool (*banned)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* Packet 162 to a contact, lossless, by the key of their Tox ID. */
     bool (*send_contact)(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len);
     /* A monotonic clock in ms. */

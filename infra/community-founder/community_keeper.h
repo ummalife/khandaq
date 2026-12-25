@@ -42,6 +42,9 @@
 #define KEEPER_LOG_PER_HOUR 20
 #define KEEPER_LOG_LINE     512
 
+/* The keys that toxcore gave as moderators, one a line in 64 hex digits (rule 54). */
+#define KEEPER_MODERATORS_FILE "moderators.txt"
+
 enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
 
 /* What the keeper asks of toxcore (about the founder's group), of the clocks and of the data dir. Roles
@@ -135,6 +138,8 @@ typedef enum {
     KEEPER_COMMAND_NONE,       /* no member that toxcore lists, and no key banned here, has the prefix */
     KEEPER_COMMAND_AMBIGUOUS,  /* more than one of those keys has it */
     KEEPER_COMMAND_ADMINS_KEY, /* a ban or a purge of a key that rule 48 links to an admin on the list */
+    KEEPER_COMMAND_SHORT,      /* a ban by a prefix of fewer than 16 digits */
+    KEEPER_COMMAND_CONFIRM,    /* a purge by a prefix: no entry, the reply gives the whole key */
 } Keeper_Command_Outcome;
 
 typedef struct {

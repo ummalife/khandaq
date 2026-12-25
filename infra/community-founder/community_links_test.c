@@ -66,6 +66,8 @@ typedef struct {
     size_t admin_count;
     uint8_t muted[WORLD_MUTED][KEY_SIZE]; /* the founder's muted keys, muted.txt */
     size_t muted_count;
+    uint8_t banned[WORLD_MUTED][KEY_SIZE]; /* the keys banned here, as the keeper holds them */
+    size_t banned_count;
     unsigned remutes; /* members the founder's own pass over muted.txt made observers */
     World_Sent sent[WORLD_SENT];
     size_t sent_count;
@@ -203,6 +205,17 @@ static void world_unmute(void *ctx, const uint8_t key[KEY_SIZE])
     }
 }
 
+static bool world_banned(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    (void)ctx;
+    for (size_t i = 0; i < w.banned_count; i++) {
+        if (memcmp(w.banned[i], key, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool world_send_contact(void *ctx, const uint8_t key[KEY_SIZE], const uint8_t *data, size_t len)
 {
     (void)ctx;
@@ -283,6 +296,7 @@ static const Links_Ops world_ops = {
     .set_role = world_set_role,
     .is_admin = world_is_admin,
     .unmute = world_unmute,
+    .banned = world_banned,
     .send_contact = world_send_contact,
     .mono_ms = world_mono_ms,
     .read = world_read,
@@ -339,6 +353,23 @@ static void offline(uint8_t seed)
 static void mute(uint8_t seed)
 {
     memset(w.muted[w.muted_count++], seed, KEY_SIZE);
+}
+
+/* A key banned here, and one unbanned. */
+static void ban(uint8_t seed)
+{
+    memset(w.banned[w.banned_count++], seed, KEY_SIZE);
+}
+
+static void unban(uint8_t seed)
+{
+    for (size_t i = 0; i < w.banned_count; i++) {
+        if (w.banned[i][0] == seed) {
+            memmove(&w.banned[i], &w.banned[i + 1], (w.banned_count - i - 1) * sizeof w.banned[0]);
+            w.banned_count--;
+            return;
+        }
+    }
 }
 
 static bool is_muted(uint8_t seed)
@@ -976,6 +1007,48 @@ static void case_a_role_toxcore_refuses_is_tried_again_at_the_next_join(void)
     at_ms(6000);
     check(sets_of(0x0A, MOD_ROLE_MODERATOR) == 1 && file_is_line(A1, 0x0A, LINKS_GAVE),
           "not made a moderator at the next join");
+}
+
+/* Rule 48: a key banned here is not made a moderator; its line stays, and the log says so at each join. */
+static void case_a_linked_key_banned_here_is_not_made_a_moderator_until_it_is_unbanned(void)
+{
+    file_line(A1, 0x0A, LINKS_GAVE);
+    admin(A1);
+    ban(0x0A);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(0);
+    check(w.set_count == 0 && role_of(0x0A) == MOD_ROLE_USER, "a linked key banned here was made a moderator");
+    check(logged("0A0A0A0A, the key of admin A1A1A1A1, is banned here: not made a moderator"),
+          "no line of the linked key banned here");
+    check(file_is_line(A1, 0x0A, LINKS_GAVE) && w.writes == 0, "the line of the key banned here changed");
+    leave(0x0A);
+    join(0x0A, MOD_ROLE_OBSERVER);
+    at_ms(1000);
+    check(w.set_count == 0 && lines_with("is banned here: not made a moderator") == 2,
+          "a linked key banned here was made a moderator, or not logged, at its next join");
+    leave(0x0A);
+    unban(0x0A);
+    join(0x0A, MOD_ROLE_USER);
+    at_ms(2000);
+    check(sets_of(0x0A, MOD_ROLE_MODERATOR) == 1, "the linked key was not made a moderator once unbanned");
+}
+
+/* Rule 48: a yes about a key banned here links it, and the link makes it no moderator. */
+static void case_a_yes_about_a_key_banned_here_links_it_and_gives_no_role(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    ban(0x0A);
+    online(A1);
+    at_ms(0);
+    clock_ms(500);
+    check(yes_from(A1, 0x0A), "the yes was not taken as member proof");
+    at_ms(500);
+    check(w.set_count == 0 && role_of(0x0A) == MOD_ROLE_USER, "a yes made a key banned here a moderator");
+    check(links_held(&links) == 1 && file_is_line(A1, 0x0A, LINKS_DID_NOT),
+          "the link of a key banned here was not kept, or its line says that the link gave the role");
 }
 
 static void case_a_role_set_by_a_command_is_the_commands(void)
@@ -1736,6 +1809,33 @@ static void case_a_role_that_is_theirs_already_and_one_that_toxcore_refuses(void
     check(logged("admin A1A1A1A1 asked to make 0B0B0B0B a moderator: toxcore refused"), "the refusal was not logged");
 }
 
+/* Rule 53: never making a key banned here a moderator, checked before a role that is theirs already. */
+static void case_a_role_asked_never_makes_a_key_banned_here_a_moderator(void)
+{
+    admin(A1);
+    start();
+    join(0x0A, MOD_ROLE_USER);
+    join(0x0B, MOD_ROLE_MODERATOR);
+    join(0x0C, MOD_ROLE_MODERATOR);
+    ban(0x0A);
+    ban(0x0B);
+    ban(0x0C);
+    online(A1);
+    ask_from(A1, CHAT, 0x0A, MOD_ROLE_MODERATOR, 1);
+    ask_from(A1, CHAT, 0x0B, MOD_ROLE_MODERATOR, 2);
+    ask_from(A1, CHAT, 0x0C, MOD_ROLE_USER, 3);
+    at_ms(0);
+    check(result_is(A1, 0, 1, MOD_RESULT_NOT_ALLOWED) && role_of(0x0A) == MOD_ROLE_USER,
+          "a role asked made a key banned here a moderator, or was not answered 02");
+    check(result_is(A1, 1, 2, MOD_RESULT_NOT_ALLOWED),
+          "a moderator banned here asked a moderator was not answered 02, before 03");
+    check(result_is(A1, 2, 3, MOD_RESULT_DONE) && role_of(0x0C) == MOD_ROLE_USER,
+          "Make member of a moderator banned here was not done");
+    check(w.set_count == 1, "%zu roles set, not the one member made", w.set_count);
+    check(logged("admin A1A1A1A1 asked to make 0A0A0A0A a moderator: not allowed, banned here"),
+          "the role asked of a key banned here was not logged");
+}
+
 static void case_a_role_asked_takes_the_key_off_the_muted_keys(void)
 {
     admin(A1);
@@ -1961,6 +2061,10 @@ static const Case CASES[] = {
     {"a-linked-key-is-made-a-moderator-again-at-its-join", case_a_linked_key_is_made_a_moderator_again_at_its_join},
     {"a-role-toxcore-refuses-is-tried-again-at-the-next-join",
      case_a_role_toxcore_refuses_is_tried_again_at_the_next_join},
+    {"a-linked-key-banned-here-is-not-made-a-moderator-until-it-is-unbanned",
+     case_a_linked_key_banned_here_is_not_made_a_moderator_until_it_is_unbanned},
+    {"a-yes-about-a-key-banned-here-links-it-and-gives-no-role",
+     case_a_yes_about_a_key_banned_here_links_it_and_gives_no_role},
     {"a-role-set-by-a-command-is-the-commands", case_a_role_set_by_a_command_is_the_commands},
     {"a-new-key-of-an-admin-takes-the-link", case_a_new_key_of_an_admin_takes_the_link},
     {"a-yes-about-an-older-key-leaves-the-link", case_a_yes_about_an_older_key_leaves_the_link},
@@ -2022,6 +2126,8 @@ static const Case CASES[] = {
      case_a_role_asked_of_a_key_not_listed_or_of_the_founder_itself},
     {"a-role-that-is-theirs-already-and-one-that-toxcore-refuses",
      case_a_role_that_is_theirs_already_and_one_that_toxcore_refuses},
+    {"a-role-asked-never-makes-a-key-banned-here-a-moderator",
+     case_a_role_asked_never_makes_a_key_banned_here_a_moderator},
     {"a-role-asked-takes-the-key-off-the-muted-keys", case_a_role_asked_takes_the_key_off_the_muted_keys},
     {"make-member-of-the-key-of-another-admin-is-done-and-it-is-a-moderator-at-its-next-join",
      case_make_member_of_the_key_of_another_admin_is_done_and_it_is_a_moderator_at_its_next_join},

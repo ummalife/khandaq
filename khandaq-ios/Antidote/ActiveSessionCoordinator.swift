@@ -932,6 +932,9 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             }
             return
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of the share that was not read goes to none of
+        // them, and the toast of the result says so once, until it is closed; the rest goes to each in its order.
+        let notRead = ShareInboxStorage.filesNotRead(payload.items, at: ShareInboxStorage.absolutePath(for:)) > 0
         var outcomes: [ForwardTargets.Outcome] = []
         for (target, chat) in chats {
             if !words.isEmpty {
@@ -941,7 +944,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             outcomes.append(ForwardTargets.Outcome(id: target.id, title: target.title, went: true, refusal: ""))
         }
         finishShare(payload)
-        MessageForwarder.told(ForwardTargets.result(outcomes, deleted: 0), opening: nil, in: rootViewController().view.window)
+        MessageForwarder.told(ForwardTargets.result(outcomes, deleted: 0, notRead: notRead), opening: nil,
+                              in: rootViewController().view.window)
     }
 
     /// KHANDAQ (QA 2026-11-13): on an iPhone the list's Cancel also answers a tap beside the list, and it
@@ -974,6 +978,15 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     }
 
     private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of the share that was not read does not go, and
+        // the chat says so under its field once, as Android does; the rest goes in its order. Counted before anything
+        // goes: a file sent leaves the inbox.
+        let notRead = ShareInboxStorage.filesNotRead(payload.items, at: ShareInboxStorage.absolutePath(for:)) > 0
+        let tellNotRead = { (chatId: String?) in
+            if notRead, let chatId = chatId {
+                SharedMediaHandoff.shared.handNotice(String(localized: "air_file_prepare_failed"), toChat: chatId)
+            }
+        }
         // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the photos and videos shared to a person or a group go through
         // the chat's send preview, as from the attach sheet, and from there as one album; the rest goes as before.
         // Saved Messages keeps every file as it came.
@@ -983,6 +996,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         guard toPreview.contains(true), let chatId = chat.uniqueIdentifier else {
             sendSharePayload(payload, to: chat)
             finishShare(payload)
+            tellNotRead(chat.uniqueIdentifier)
             showChat(chat)
             return
         }
@@ -999,6 +1013,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                     return
                 }
                 SharedMediaHandoff.shared.hand(read.items, problem: read.refusal, toChat: chatId)
+                // After the photos: their preview comes first, and the words under the field once it is gone.
+                tellNotRead(chatId)
                 if !read.unread.isEmpty, let chat = self.toxManager.objects.object(withUniqueIdentifier: chatId, for: .chat) as? OCTChat {
                     var unread = payload
                     unread.items = read.unread
@@ -2020,6 +2036,8 @@ private extension ActiveSessionCoordinator {
 
                 case .file:
                     let path = ShareInboxStorage.absolutePath(for: item) ?? openedFile
+                    // KHANDAQ (SYS-01): a file the share extension could not read has nothing here; the chat it went
+                    // to says so (deliverShare).
                     guard var filePath = path else {
                         continue
                     }

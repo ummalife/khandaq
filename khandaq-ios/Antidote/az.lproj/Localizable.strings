@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Bunu Khandaq-a ötürmək alınmadı.";
 
+"air_file_prepare_failed" = "Faylı göndərmək alınmadı. Yenidən cəhd edin";
+
 "air_settings_import_message_device" = "Tətbiq bu profildən çıxır və fayldakı profili açır. Bu profil cihazda qalır və yenidən parolsuz açılır.";
 
 "air_password_set_title" = "Parol təyin et";

@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Muny Khandaq-a geçirip bolmady.";
 
+"air_file_prepare_failed" = "Faýly iberip bolmady. Täzeden synanyşyň";
+
 "air_settings_import_message_device" = "Programma bu profilden çykýar we faýldaky profili açýar. Bu profil enjamda galýar we ýene parolsyz açylýar.";
 
 "air_password_set_title" = "Parol goý";

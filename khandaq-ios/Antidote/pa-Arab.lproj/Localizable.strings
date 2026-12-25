@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "ایہہ Khandaq تک نہیں اپڑایا جا سکیا۔";
 
+"air_file_prepare_failed" = "فائل نہیں گئی۔ فیر کوشش کرو";
+
 "air_settings_import_message_device" = "ایپ ایس پروفائل توں لاگ آؤٹ کر کے فائل والا پروفائل کھولدی اے۔ ایہہ پروفائل ڈیوائس اُتے رہندا اے تے فیر پاس ورڈ بغیر کھلدا اے۔";
 
 "air_password_set_title" = "پاس ورڈ رکھو";

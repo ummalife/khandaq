@@ -1182,7 +1182,13 @@ final class AirQuietButton: UIControl {
 /// a line of its own under the words, so a long name keeps the width of the line.
 /// KHANDAQ (task 42, the compact composer): it takes room only while it says something, its line and 6 under it;
 /// saying nothing, it is 0 high and the composer's row is the whole composer.
+/// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): for a while it says a failure in place of the hint, as Android's
+/// AirComposerNotice does under the field (showNotice).
 final class AirComposeHintView: UIView {
+    /// How long the words of a notice stand in place of the hint, as Android's AirComposerNotice.SHOW_MS; the tests
+    /// shorten it.
+    static var noticeSeconds: TimeInterval = 6
+
     private let dot = UIView()
     private let label = airLabel(.caption, color: KQColor.ink2)
     private let counter = airLabel(.caption, color: KQColor.ink3)
@@ -1200,6 +1206,10 @@ final class AirComposeHintView: UIView {
     private(set) var hint = AirComposeHint(text: "", dot: .none)
     /// Whether the line says something now, its words or the length counter, and so takes its room.
     private(set) var saysSomething = true
+    /// The words that stand in place of the hint now (showNotice); nil while the hint shows.
+    private(set) var notice: String?
+    /// The end of the time of the words of the notice.
+    private var noticeEnd: DispatchWorkItem?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1271,8 +1281,18 @@ final class AirComposeHintView: UIView {
             return
         }
         hint = newHint
+        // KHANDAQ (SYS-01): the words of a notice keep the line; the newest hint comes back after them (endNotice).
+        guard notice == nil else {
+            return
+        }
+        showHint(animated: animated)
+    }
+
+    /// The line says `hint`.
+    private func showHint(animated: Bool) {
+        let newHint = hint
         let apply = {
-            self.label.text = newHint.text
+            self.write(newHint.text, failure: false)
             switch newHint.dot {
                 case .live:
                     self.dot.backgroundColor = KQColor.live
@@ -1293,6 +1313,63 @@ final class AirComposeHintView: UIView {
         }
         updateRoom()
         updateAccessibility()
+    }
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): `words` in place of the hint for noticeSeconds, in the
+    /// colour of a failure and without the dot, as Android's AirComposerNotice says a failure under the field ("The
+    /// file was not sent. Try again"). They cross-fade in as a hint does, and the line says them to VoiceOver once they
+    /// show, after what VoiceOver says, through the lock's gate (docs/SPOKEN.md); their time, or typing in the field
+    /// (endNotice), gives the line back to the newest hint.
+    func showNotice(_ words: String) {
+        guard !words.isEmpty else {
+            return
+        }
+        noticeEnd?.cancel()
+        notice = words
+        let apply = {
+            self.write(words, failure: true)
+            self.dot.isHidden = true
+        }
+        let shown: (Bool) -> Void = { [weak self] _ in
+            guard let self = self, self.notice == words, self.window != nil else {
+                return
+            }
+            SpokenGate.say(words, from: self, queued: true) { [weak self] in
+                self?.notice == words
+            }
+        }
+        if window != nil {
+            UIView.transition(with: self, duration: KQMotion.duration(KQMotion.state),
+                              options: [.transitionCrossDissolve, .allowUserInteraction], animations: apply,
+                              completion: shown)
+        }
+        else {
+            apply()
+        }
+        updateRoom()
+        updateAccessibility()
+        let end = DispatchWorkItem { [weak self] in
+            self?.endNotice()
+        }
+        noticeEnd = end
+        DispatchQueue.main.asyncAfter(deadline: .now() + AirComposeHintView.noticeSeconds, execute: end)
+    }
+
+    /// The words of the notice end now, and the line gives the newest hint back; nothing while none stands.
+    func endNotice() {
+        guard notice != nil else {
+            return
+        }
+        noticeEnd?.cancel()
+        noticeEnd = nil
+        notice = nil
+        showHint(animated: true)
+    }
+
+    /// The words of the line: a hint in the second ink, a notice in the colour of a failure.
+    private func write(_ words: String, failure: Bool) {
+        label.text = words
+        label.textColor = failure ? KQColor.danger : KQColor.ink2
     }
 
     /// `remaining` from AirComposeLimit; nil hides the counter.
@@ -1318,7 +1395,7 @@ final class AirComposeHintView: UIView {
     /// The line's room while it says something; none, and the words' row hidden, while it says nothing. The screen's
     /// log stands on the composer, so it moves with it and its last message stays right over the composer.
     private func updateRoom() {
-        let says = !hint.text.isEmpty || !counter.isHidden
+        let says = notice != nil || !hint.text.isEmpty || !counter.isHidden
         guard says != saysSomething else {
             return
         }
@@ -1355,7 +1432,7 @@ final class AirComposeHintView: UIView {
     }
 
     private func updateAccessibility() {
-        var parts = [hint.text]
+        var parts = [notice ?? hint.text]
         if !counter.isHidden, let text = counter.text {
             parts.append(text)
         }

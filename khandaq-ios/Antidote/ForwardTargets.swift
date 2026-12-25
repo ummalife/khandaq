@@ -255,6 +255,9 @@ enum ForwardTargets {
             case notSent
             /// "A deleted message was not forwarded".
             case deleted
+            /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): "The file was not sent. Try again": a file of a
+            /// share to several chats that was not read.
+            case notRead
         }
 
         let kind: Kind
@@ -268,7 +271,7 @@ enum ForwardTargets {
         /// The chat that opens: the one chosen, when it was one and took something; nil to stay.
         let open: String?
         let lines: [ToastLine]
-        /// The toast stays until it is closed: it names a chat.
+        /// The toast stays until it is closed: it names a chat, or says a file of a share was not sent.
         let held: Bool
         /// The sent sound plays, once: something went.
         let sound: Bool
@@ -276,8 +279,8 @@ enum ForwardTargets {
 
     /// One chat chosen that took something opens; else the person stays. The toast counts the chats something went to,
     /// when more than one was chosen; names each chat that did not take all of it, with why; and says when a message
-    /// deleted meanwhile was left out.
-    static func result(_ outcomes: [Outcome], deleted: Int) -> Result {
+    /// deleted meanwhile was left out. `notRead`: a file of the share was not read (SYS-01), said once, last.
+    static func result(_ outcomes: [Outcome], deleted: Int, notRead: Bool = false) -> Result {
         let went = outcomes.filter { $0.went }.count
         let one = outcomes.count == 1
         var lines: [ToastLine] = []
@@ -292,7 +295,10 @@ enum ForwardTargets {
         if deleted > 0 {
             lines.append(ToastLine(kind: .deleted, count: 0, title: "", refusal: ""))
         }
+        if notRead {
+            lines.append(ToastLine(kind: .notRead, count: 0, title: "", refusal: ""))
+        }
         let open = (one && went > 0) ? outcomes[0].id : nil
-        return Result(open: open, lines: lines, held: named, sound: went > 0)
+        return Result(open: open, lines: lines, held: named || notRead, sound: went > 0)
     }
 }

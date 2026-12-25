@@ -846,6 +846,8 @@ extension ChatInputView {
 
 extension ChatInputView: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
+        // KHANDAQ (SYS-01): typing gives the line under the field back to the conversation, as on Android.
+        hintView?.endNotice()
         ChatInputView.keepTypedEmoji(in: textView)
         updateViews()
         updateTextviewHeight(textView)

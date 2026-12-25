@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Das konnte nicht an Khandaq übergeben werden.";
 
+"air_file_prepare_failed" = "Die Datei wurde nicht gesendet. Versuchen Sie es erneut";
+
 "air_settings_import_message_device" = "Die App meldet sich von diesem Profil ab und öffnet das aus der Datei. Dieses Profil bleibt auf dem Gerät und öffnet sich wieder ohne Passwort.";
 
 "air_password_set_title" = "Passwort festlegen";

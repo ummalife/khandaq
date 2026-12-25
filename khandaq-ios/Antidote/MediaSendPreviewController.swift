@@ -38,6 +38,11 @@ final class SharedMediaHandoff {
     }
 
     private var waiting: [String: Handed] = [:]
+    /// KHANDAQ (SYS-01): the words each chat says under its field as it comes on screen (handNotice).
+    private var notices: [String: String] = [:]
+    /// A look again, for each chat, at whether what stands over it went: an alert or a sheet over a chat that stays on
+    /// screen brings no viewDidAppear as it goes.
+    private var noticeLooks: [String: DispatchWorkItem] = [:]
 
     /// `problem`: the first refusal of what was shared; one that waits already stays. `caption`: the caption of the
     /// preview, kept when one waits already.
@@ -59,11 +64,31 @@ final class SharedMediaHandoff {
         return waiting.removeValue(forKey: chatId)
     }
 
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): `words` for the chat a share went to, said under its field
+    /// once it is on screen with nothing over it, after the preview of the share's photos, as Android's
+    /// AirComposerNotice says them once the conversation is back: "The file was not sent. Try again". Newer words take
+    /// the place of those that wait.
+    func handNotice(_ words: String, toChat chatId: String) {
+        guard !words.isEmpty else {
+            return
+        }
+        notices[chatId] = words
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    func takeNotice(forChat chatId: String) -> String? {
+        noticeLooks.removeValue(forKey: chatId)?.cancel()
+        return notices.removeValue(forKey: chatId)
+    }
+
     /// KHANDAQ (task 18, I9): another space opens: nothing waits for a chat of the closed one, and the copies of its
     /// videos (previewItems), which no preview will take now, go.
     func forgetAll() {
         let gone = waiting.values.flatMap { $0.items }
         waiting = [:]
+        notices = [:]
+        noticeLooks.values.forEach { $0.cancel() }
+        noticeLooks = [:]
         for case .video(let url, _) in gone {
             try? FileManager.default.removeItem(at: url)
         }
@@ -85,6 +110,35 @@ final class SharedMediaHandoff {
         }
         if let handed = take(forChat: chatId) {
             open(handed)
+        }
+    }
+
+    /// KHANDAQ (SYS-01): hands the words that wait for `chatId` to `show` once `host` is on screen with nothing over
+    /// it, once. What the share put over the chat goes first: its question going away, the preview of its photos, an
+    /// alert of a file refused; the words look again every half second while something stays over a chat on screen.
+    func deliverNotice(toChat chatId: String, over host: UIViewController?, show: @escaping (String) -> Void) {
+        guard notices[chatId] != nil, let host = host, host.isViewLoaded, host.view.window != nil else {
+            return
+        }
+        if let presented = host.presentedViewController {
+            let again = DispatchWorkItem { [weak self, weak host] in
+                self?.deliverNotice(toChat: chatId, over: host, show: show)
+            }
+            noticeLooks.removeValue(forKey: chatId)?.cancel()
+            noticeLooks[chatId] = again
+            if presented.isBeingDismissed, let transition = presented.transitionCoordinator,
+               transition.animate(alongsideTransition: nil, completion: { _ in
+                   if !again.isCancelled {
+                       again.perform()
+                   }
+               }) {
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: again)
+            return
+        }
+        if let words = takeNotice(forChat: chatId) {
+            show(words)
         }
     }
 

@@ -3073,6 +3073,8 @@
 
 "air_share_ext_failed" = "Imeshindwa kupitisha hiki kwa Khandaq.";
 
+"air_file_prepare_failed" = "Faili haikutumwa. Jaribu tena";
+
 "air_settings_import_message_device" = "Programu itaondoka kwenye wasifu huu na kufungua ule ulio kwenye faili. Wasifu huu unabaki kwenye kifaa na utafunguka tena bila nenosiri.";
 
 "air_password_set_title" = "Weka nenosiri";

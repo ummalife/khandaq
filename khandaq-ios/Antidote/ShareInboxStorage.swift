@@ -44,16 +44,30 @@ enum ShareInboxStorage {
 
     /// What a share holds, for the question where it goes: its texts and the names of its files, one a
     /// line, the first four. A long text gives its first 300 characters, ended at a word where it can be.
+    /// KHANDAQ (SYS-01): a file that could not be read is not named: it does not go.
     static func summary(of payload: ShareInboxPayload) -> String {
         let lines = payload.items.compactMap { item -> String? in
             switch item.type {
                 case .text:
                     return item.text.map { shortened($0, to: 300) }
                 case .file:
-                    return item.fileName
+                    return canGo(item) ? item.fileName : nil
             }
         }
         return lines.prefix(4).joined(separator: "\n")
+    }
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): whether `item` can go: a text, or a file with its copy in
+    /// the inbox. A file the share extension could not read keeps its place in the share without a copy, so that the
+    /// chat it goes to says it was not sent.
+    static func canGo(_ item: ShareInboxItem) -> Bool {
+        return item.type == .text || item.relativePath != nil
+    }
+
+    /// KHANDAQ (SYS-01): how many files of `items` have nothing to send at `path`: not read by the share extension, or
+    /// sealed and not opened. They do not go, and the share says so in Android's words (air_file_prepare_failed).
+    static func filesNotRead(_ items: [ShareInboxItem], at path: (ShareInboxItem) -> String?) -> Int {
+        return items.filter { $0.type == .file && path($0) == nil }.count
     }
 
     static func shortened(_ text: String, to limit: Int) -> String {
@@ -94,7 +108,9 @@ enum ShareInboxStorage {
 
     @discardableResult
     static func savePendingShare(_ payload: ShareInboxPayload) -> Bool {
-        guard let manifestURL = manifestURL() else {
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a share with nothing that can go, files none of which the
+        // extension could read, is not kept: the extension says so at once, and no chat is asked for it.
+        guard payload.items.contains(where: canGo), let manifestURL = manifestURL() else {
             return false
         }
         // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.6): with the app's key in the group, the share is sealed for it.
@@ -410,9 +426,13 @@ enum ShareInboxSeal {
               let json = try? JSONEncoder().encode(payload) else {
             return false
         }
+        // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file the extension could not read has no copy to seal
+        // and keeps its place in the share; before, it refused the whole share.
         for item in payload.items where item.type == .file {
-            guard let relative = item.relativePath,
-                  sealFile(at: container.appendingPathComponent(relative), key: key) else {
+            guard let relative = item.relativePath else {
+                continue
+            }
+            guard sealFile(at: container.appendingPathComponent(relative), key: key) else {
                 return false
             }
         }
@@ -761,6 +781,8 @@ enum ShareInboxCollector {
     }
 
     /// One provider, read as the first type of `readOrder` it has; nothing when it has none of them.
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): one that has one and could not be read gives a file not read
+    /// (notRead) in its place, which the chat it goes to says was not sent; before, it gave nothing.
     static func read(_ provider: NSItemProvider, completion: @escaping ([ShareInboxItem]) -> Void) {
         guard let type = readOrder.first(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) }) else {
             completion([])
@@ -781,7 +803,8 @@ enum ShareInboxCollector {
                     readContent(of: provider, as: content, completion: completion)
                 }
                 else {
-                    completion([])
+                    // A file keeps its place; a link that did not come is a text, which says nothing, as before.
+                    completion(type == .fileURL ? notRead(named: provider.suggestedName) : [])
                 }
                 return
             }
@@ -817,26 +840,29 @@ enum ShareInboxCollector {
             return !type.conforms(to: .url) && type.conforms(to: .data)
         }
         guard let identifier = content else {
-            completion([])
+            completion(notRead(named: name))
             return
         }
         provider.loadFileRepresentation(forTypeIdentifier: identifier) { copy, _ in
             guard let copy = copy else {
-                completion([])
+                completion(notRead(named: name))
                 return
             }
-            completion(stored(ShareInboxStorage.storeFile(from: copy, suggestedName: name)))
+            completion(stored(ShareInboxStorage.storeFile(from: copy, suggestedName: name), orNotRead: name))
         }
     }
 
     /// What one answer of a provider holds, in whatever form it came. A file is copied into the inbox
-    /// while the answer lasts: the system may remove its copy afterwards.
+    /// while the answer lasts: the system may remove its copy afterwards. KHANDAQ (SYS-01): a file that could not be
+    /// kept, or no answer in a form a share is read in, gives a file not read; a text that did not come, which has no
+    /// name, says nothing, as before.
     static func items(from item: NSSecureCoding?, readAs type: UTType, provider: NSItemProvider) -> [ShareInboxItem] {
         if let url = item as? URL {
             guard url.isFileURL else {
                 return textItems(url.absoluteString)
             }
-            return stored(ShareInboxStorage.storeFile(from: url, suggestedName: url.lastPathComponent))
+            return stored(ShareInboxStorage.storeFile(from: url, suggestedName: url.lastPathComponent),
+                          orNotRead: url.lastPathComponent)
         }
         if let text = item as? String {
             return textItems(text)
@@ -845,11 +871,11 @@ enum ShareInboxCollector {
             return textItems(text.string)
         }
         if let image = item as? UIImage {
-            guard let data = UIImageJPEGRepresentation(image, 0.9) else {
-                return []
-            }
             let name = fileName(provider.suggestedName, extension: "jpg", fallback: "photo")
-            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name))
+            guard let data = UIImageJPEGRepresentation(image, 0.9) else {
+                return notRead(named: name)
+            }
+            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name), orNotRead: name)
         }
         if let data = item as? Data {
             if type == .plainText, let text = String(data: data, encoding: .utf8) {
@@ -858,9 +884,19 @@ enum ShareInboxCollector {
             let name = fileName(provider.suggestedName,
                                 extension: registeredExtension(of: provider, conformingTo: type),
                                 fallback: type == .image ? "photo" : (type == .movie ? "video" : "shared_file"))
-            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name))
+            return stored(ShareInboxStorage.storeFileData(data, suggestedName: name), orNotRead: name)
         }
-        return []
+        if type == .plainText, (provider.suggestedName ?? "").isEmpty {
+            return []
+        }
+        return notRead(named: provider.suggestedName)
+    }
+
+    /// KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file that could not be read, in its place among the
+    /// others: no copy in the inbox, under the name it had where it is known. It does not go, and the chat it goes to
+    /// says so.
+    static func notRead(named name: String?) -> [ShareInboxItem] {
+        return [ShareInboxItem(type: .file, text: nil, fileName: name, relativePath: nil)]
     }
 
     /// A text as one item, without the blank space around it; nothing for a blank one.
@@ -899,8 +935,9 @@ enum ShareInboxCollector {
         return result
     }
 
-    private static func stored(_ item: ShareInboxItem?) -> [ShareInboxItem] {
-        return item.map { [$0] } ?? []
+    /// The file kept in the inbox, or one not read under `name` when it could not be kept.
+    private static func stored(_ item: ShareInboxItem?, orNotRead name: String?) -> [ShareInboxItem] {
+        return item.map { [$0] } ?? notRead(named: name)
     }
 
     /// The name a file of plain data is kept under: the one the provider suggests, or `fallback`, with

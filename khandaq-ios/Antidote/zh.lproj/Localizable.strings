@@ -1684,6 +1684,7 @@
 "air_share_ext_preparing" = "正在准备发送";
 "air_share_ext_open_app" = "已准备好。打开 Khandaq，选择发送给谁。";
 "air_share_ext_failed" = "无法把它交给 Khandaq。";
+"air_file_prepare_failed" = "文件未发送，请重试";
 "air_settings_import_message_device" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后无需密码即可再次打开。";
 "air_password_set_title" = "设置密码";
 "air_password_set_body" = "这个档案目前用这台设备钥匙串中的密钥打开。设置密码后，可以把它转移到其他设备。密码无法找回：没有服务器。";

@@ -1198,4 +1198,166 @@ class ShareInboxTests: XCTestCase {
         XCTAssertTrue(lines[0].hasSuffix("word"), "the text was cut inside a word")
         XCTAssertEqual(lines[1], "notes.txt")
     }
+
+    // MARK: - SYS-01: a file the extension could not read (docs/DESIGN-forward-multi.md section 7.1)
+
+    /// What the collector gives for `extensionItems`, once every provider has answered.
+    private func collected(_ extensionItems: [NSExtensionItem]) -> [ShareInboxItem] {
+        let done = expectation(description: "collected")
+        var items = [ShareInboxItem]()
+        ShareInboxCollector.collect(extensionItems) { result in
+            items = result
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 10)
+        return items
+    }
+
+    /// A folder of the test's own, removed as the test ends.
+    private func folder() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("share-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        return directory
+    }
+
+    /// A file the extension could not read keeps its place among the others: a file with no copy in the inbox, under
+    /// the name its provider gave, so that the chat it goes to says it was not sent; the others are read in their
+    /// order. Before, it was left out without a word.
+    func testAFileThatCouldNotBeReadKeepsItsPlaceAmongTheOthers() throws {
+        let notes = try folder().appendingPathComponent("notes.txt")
+        try Data("Lesson at nine".utf8).write(to: notes)
+        let refused = NSItemProvider()
+        refused.suggestedName = "Lessons.pdf"
+        refused.registerDataRepresentation(forTypeIdentifier: UTType.pdf.identifier, visibility: .all) { completion in
+            completion(nil, CocoaError(.fileReadNoPermission))
+            return nil
+        }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let item = NSExtensionItem()
+        item.attachments = [
+            try XCTUnwrap(NSItemProvider(contentsOf: notes)),
+            refused,
+            NSItemProvider(item: picture as NSData, typeIdentifier: UTType.png.identifier),
+        ]
+
+        let items = collected([item])
+
+        XCTAssertEqual(items.map { $0.type }, [.file, .file, .file], "the file that could not be read was left out")
+        XCTAssertEqual(items.map { $0.fileName }, ["notes.txt", "Lessons.pdf", "photo.png"], "not in the order given")
+        XCTAssertEqual(items.map { $0.relativePath == nil }, [false, true, false],
+                       "not only the file that could not be read is without a copy in the inbox")
+        for file in items where file.relativePath != nil {
+            let path = try XCTUnwrap(ShareInboxStorage.absolutePath(for: file))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "\(file.fileName ?? "") is not in the inbox")
+        }
+    }
+
+    /// A file gone by the time the extension reads it is kept as one not read, after the text that came with it.
+    func testAFileGoneBeforeItIsReadIsKeptAsNotRead() throws {
+        let plan = try folder().appendingPathComponent("plan.txt")
+        try Data("Meet at the station".utf8).write(to: plan)
+        let gone = try XCTUnwrap(NSItemProvider(contentsOf: plan))
+        try FileManager.default.removeItem(at: plan)
+        let item = NSExtensionItem()
+        item.attributedContentText = NSAttributedString(string: "For the lesson")
+        item.attachments = [gone]
+
+        let items = collected([item])
+
+        XCTAssertEqual(items.map { $0.type }, [.text, .file], "the file that was gone was left out")
+        guard items.count == 2 else {
+            return
+        }
+        XCTAssertEqual(items[0].text, "For the lesson")
+        XCTAssertNil(items[1].relativePath, "a file that was gone has a copy in the inbox")
+    }
+
+    /// The sealed inbox (spaces on, docs/DESIGN-spaces.md 9.6) keeps a share with a file that could not be read: its
+    /// other files are sealed and it is kept, the file not read in its place. Before, a file without a copy refused the
+    /// whole share, and nothing of it went.
+    func testASealedShareKeepsAFileThatWasNotRead() throws {
+        let container = try folder()
+        let inbox = container.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true, attributes: nil)
+        let keychain = ShareTestKeychain()
+        XCTAssertNotNil(ShareInboxSeal.publish(in: container, keychain: keychain))
+        try Data("Lesson at nine".utf8).write(to: inbox.appendingPathComponent("notes.txt"))
+        let payload = ShareInboxPayload(version: 1, createdAt: 1_765_000_000, items: [
+            ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt"),
+            ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil),
+        ])
+
+        XCTAssertTrue(ShareInboxSeal.sealShare(payload, in: container), "a file not read refused the whole share")
+        XCTAssertTrue(ShareInboxSeal.isSealedFile(inbox.appendingPathComponent("notes.txt")),
+                      "the file that was read is in the clear in the group")
+        let opened = try XCTUnwrap(ShareInboxSeal.openShare(in: container, keychain: keychain),
+                                   "the share was not kept")
+        XCTAssertEqual(opened.items.map { $0.fileName }, ["notes.txt", "Lessons.pdf"])
+        XCTAssertEqual(opened.items.map { $0.relativePath }, ["inbox/notes.txt", nil])
+    }
+
+    /// The question of where a share goes does not name a file that could not be read: that file does not go.
+    func testTheQuestionOfAShareDoesNotNameAFileThatWasNotRead() {
+        let payload = ShareInboxPayload(version: 1, createdAt: 1, items: [
+            ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil),
+            ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil),
+            ShareInboxItem(type: .file, text: nil, fileName: "notes.txt", relativePath: "inbox/notes.txt"),
+        ])
+        XCTAssertEqual(ShareInboxStorage.summary(of: payload), "For the lesson\nnotes.txt",
+                       "the question names a file that does not go")
+    }
+
+    /// A share of files none of which could be read has nothing to go: it is not kept, and the sheet of the extension
+    /// says so at once. One with something to go is kept with the file not read in its place, sealed or not.
+    func testAShareWithNothingToGoIsNotKept() throws {
+        let notRead = ShareInboxItem(type: .file, text: nil, fileName: "Lessons.pdf", relativePath: nil)
+        let nothing = ShareInboxPayload(version: 1, createdAt: 1, items: [notRead])
+        XCTAssertFalse(ShareInboxStorage.savePendingShare(nothing), "a share with nothing to go was kept")
+        XCTAssertNil(ShareInboxStorage.loadPendingShare(), "a share with nothing to go waits for a chat")
+
+        let text = ShareInboxItem(type: .text, text: "For the lesson", fileName: nil, relativePath: nil)
+        let some = ShareInboxPayload(version: 1, createdAt: 2, items: [text, notRead])
+        XCTAssertTrue(ShareInboxStorage.savePendingShare(some), "a share with a text and a file not read was not kept")
+        let kept = try XCTUnwrap(ShareInboxStorage.loadPendingShare(),
+                                 "a share with a text and a file not read is lost")
+        XCTAssertEqual(kept.items.map { $0.type }, [.text, .file])
+        XCTAssertEqual(kept.items.map { $0.relativePath }, [nil, nil])
+    }
+
+    /// The words of a file of a share that was not sent are Android's (air_file_prepare_failed): its English, Russian,
+    /// Arabic and Chinese word for word, and a translation of their own in every language the app offers.
+    func testTheWordsOfAFileNotSentAreAndroidsInEveryLanguage() throws {
+        let android = ["en": "The file was not sent. Try again", "ru": "Файл не отправился. Попробуйте ещё раз",
+                       "ar": "لم يُرسل الملف. حاول مرة أخرى", "zh": "文件未发送，请重试"]
+        let missing = "\u{1}missing"
+        for language in AppLanguageList.offered {
+            let table = try XCTUnwrap(AppStrings.table(language), "the app holds no words of \(language)")
+            let words = table.localizedString(forKey: "air_file_prepare_failed", value: missing, table: nil)
+            XCTAssertNotEqual(words, missing, "\(language) has no words for a file of a share that was not sent")
+            if let same = android[language] {
+                XCTAssertEqual(words, same, "\(language): not Android's words")
+            }
+        }
+    }
+}
+
+/// The app's private key of the sealed inbox, kept in memory for a test.
+private final class ShareTestKeychain: ShareInboxKeychain {
+    private var data: Data?
+
+    func read() -> Data? {
+        return data
+    }
+
+    func write(_ key: Data) -> Bool {
+        data = key
+        return true
+    }
 }

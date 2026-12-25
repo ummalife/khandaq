@@ -38,6 +38,24 @@ public class SpaceNotificationsWiringTest
     }
 
     /**
+     * KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.2): the notifications of a call under way and of a group's audio,
+     * the services' own, go by the space's rules too, set on the builder that each of their notifications comes from
+     * (the updates, the microphone, the photo put in later).
+     */
+    @Test
+    public void the_notifications_of_calls_under_way_go_through_the_space_s_rules()
+    {
+        assertTrue(body(code(JAVA + "CallAudioService.java"),
+                        "privatenotification_and_builderbuildNotification(intplaybackStatus)").contains(
+                "b.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);"
+                + "SpaceNotifications.underWay(this,b,R.string.notification_call_text);"));
+        assertTrue(body(code(JAVA + "GroupGroupAudioService.java"),
+                        "privatengc_notification_and_builderbuildNotification(intplaybackStatus)").contains(
+                "b.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);"
+                + "SpaceNotifications.underWay(this,b,R.string.notification_group_video_text);"));
+    }
+
+    /**
      * KHANDAQ (SEC-05, R2 A6): the second space registers push by route ids only. It keeps no token (none in its
      * database, none for a relay of its own, no token address); it holds the device's in memory while neither its
      * level nor the main space's is Off, for its route id and its contacts' capabilities, and Firebase starts for it

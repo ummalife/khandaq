@@ -9,6 +9,7 @@ import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
 
 import org.khandaq.messenger.R;
 
@@ -153,6 +154,21 @@ public final class SpaceNotifications
         b.setNumber(0);
         b.setGroup(null);
         return b.build();
+    }
+
+    /**
+     * KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.2): the notification of something under way, a call or a group's
+     * audio, as the space this process runs may show it, set on the builder {@code b} each of its notifications comes
+     * from; {@code text} the words of its public version. Here still as it is in either space.
+     */
+    static void underWay(@NonNull final Context context, @NonNull final NotificationCompat.Builder b, final int text)
+    {
+        underWay(context, wordsOf(context), b, text);
+    }
+
+    static void underWay(@NonNull final Context context, @NonNull final Words words,
+                         @NonNull final NotificationCompat.Builder b, final int text)
+    {
     }
 
     /** "Khandaq", "New message": what the device's lock screen shows of it (9.2). */

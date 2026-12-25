@@ -74,6 +74,17 @@ final class SpaceCalls
     }
 
     /**
+     * KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.4): whether the notification of a call under way keeps the person,
+     * or the group of a group call, to the call, its photo too; {@code cameIn} whether the call came in
+     * (HelperCall.callCameIn), never a group's. Here still a call that came in where the call's notification keeps
+     * who calls to itself (notificationHidesCaller).
+     */
+    static boolean ongoingHidesPerson(@NonNull final Context context, final boolean cameIn)
+    {
+        return cameIn && notificationHidesCaller(context);
+    }
+
+    /**
      * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): whether the call screen stands over a lock: the phone's lock
      * screen, or the app's lock, its PIN asked or owed (AppLockHelper.isLockDue).
      */

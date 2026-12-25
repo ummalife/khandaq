@@ -64,6 +64,9 @@ typedef struct {
      * key, and name the name that their contact gives itself, made fit for one line. */
     bool (*admin_of)(void *ctx, const uint8_t key[KEY_SIZE], uint8_t admin[KEY_SIZE], char name[MEMBER_NICK_MAX + 1]);
     bool (*kick)(void *ctx, uint32_t peer_id);
+    /* Before the founder removes an observer: toxcore lifts the mute as it removes them (gc_kick_peer), and
+     * the key stays muted for when it comes back, as after /kick. */
+    void (*keep_muted)(void *ctx, const uint8_t key[KEY_SIZE]);
     /* Unix seconds, and a monotonic clock in ms. */
     uint64_t (*unix_now)(void *ctx);
     uint64_t (*mono_ms)(void *ctx);

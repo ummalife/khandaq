@@ -72,6 +72,9 @@ typedef struct {
     unsigned kick_events[WORLD_KICKS];
     size_t kick_count;
     bool kick_fails;
+    uint8_t kept_muted[WORLD_KICKS][KEY_SIZE];
+    unsigned kept_muted_events[WORLD_KICKS];
+    size_t kept_muted_count;
     uint64_t unix_s;
     uint64_t mono;
     uint32_t randoms[WORLD_RANDOMS]; /* given in turn; 0 once they run out */
@@ -163,6 +166,15 @@ static bool world_kick(void *ctx, uint32_t peer_id)
     w.kick_events[w.kick_count] = ++w.events;
     w.kicks[w.kick_count++] = peer_id;
     return true;
+}
+
+static void world_keep_muted(void *ctx, const uint8_t key[KEY_SIZE])
+{
+    (void)ctx;
+    if (w.kept_muted_count < WORLD_KICKS) {
+        memcpy(w.kept_muted[w.kept_muted_count], key, KEY_SIZE);
+        w.kept_muted_events[w.kept_muted_count++] = ++w.events;
+    }
 }
 
 static bool world_send_group(void *ctx, const uint8_t *data, size_t len)
@@ -282,6 +294,7 @@ static const Keeper_Ops world_ops = {
     .connected = world_connected,
     .admin_of = world_admin_of,
     .kick = world_kick,
+    .keep_muted = world_keep_muted,
     .unix_now = world_unix_now,
     .mono_ms = world_mono_ms,
     .random = world_random,
@@ -1984,6 +1997,61 @@ static void case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty(vo
           "the days of /bans: \"%s\"", g_reply);
 }
 
+/* --- the mute of an observer removed --- */
+
+/* Whether the n-th key kept muted is the key of seed, kept before the n-th removal. */
+static bool kept_muted_before_removal(size_t n, uint8_t seed)
+{
+    uint8_t key[KEY_SIZE];
+    memset(key, seed, KEY_SIZE);
+    return w.kept_muted_count > n && memcmp(w.kept_muted[n], key, KEY_SIZE) == 0 &&
+           (w.kick_count <= n || w.kept_muted_events[n] < w.kick_events[n]);
+}
+
+static void case_a_ban_of_an_observer_keeps_their_mute_before_the_removal(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_OBSERVER);
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.removed && w.kept_muted_count == 1 && kept_muted_before_removal(0, 0x31),
+          "an observer banned and removed was not kept muted before the removal");
+}
+
+static void case_a_ban_of_an_observer_toxcore_does_not_remove_keeps_their_mute_too(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_OBSERVER);
+    w.kick_fails = true;
+    const Keeper_Act_Result r = act(MOD_BAN, 0x31);
+    check(r.listed && !r.removed && w.kept_muted_count == 1 && kept_muted_before_removal(0, 0x31),
+          "an observer banned that toxcore did not remove was not kept muted");
+}
+
+static void case_a_ban_of_a_member_or_a_moderator_and_a_purge_keep_no_mute(void)
+{
+    start();
+    add_peer(0x31, MOD_ROLE_USER);
+    add_peer(0x32, MOD_ROLE_MODERATOR);
+    add_peer(0x33, MOD_ROLE_OBSERVER);
+    act(MOD_BAN, 0x31);
+    act(MOD_BAN, 0x32);
+    act(MOD_PURGE, 0x33);
+    check(w.kick_count == 2 && w.kept_muted_count == 0,
+          "a member or a moderator banned, or an observer purged, was kept muted");
+}
+
+static void case_the_removal_of_a_banned_observer_at_its_join_keeps_their_mute(void)
+{
+    const Mod_Entry ban = entry_of(MOD_BAN, 0x41, NOW - 10);
+    file_of(&ban, 1);
+    start();
+    const World_Peer *b = add_peer(0x41, MOD_ROLE_OBSERVER);
+    keeper_peer_joined(&keeper, b->id);
+    at_ms(3000);
+    check(w.kick_count == 1 && w.kept_muted_count == 1 && kept_muted_before_removal(0, 0x41),
+          "an observer banned and removed at its join was not kept muted before the removal");
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -2083,6 +2151,14 @@ static const Case CASES[] = {
     {"the-hour-counts-a-prefix-of-more-than-one-key", case_the_hour_counts_a_prefix_of_more_than_one_key},
     {"the-days-of-bans-by-the-civil-calendar-and-a-nick-left-empty",
      case_the_days_of_bans_by_the_civil_calendar_and_a_nick_left_empty},
+    {"a-ban-of-an-observer-keeps-their-mute-before-the-removal",
+     case_a_ban_of_an_observer_keeps_their_mute_before_the_removal},
+    {"a-ban-of-an-observer-toxcore-does-not-remove-keeps-their-mute-too",
+     case_a_ban_of_an_observer_toxcore_does_not_remove_keeps_their_mute_too},
+    {"a-ban-of-a-member-or-a-moderator-and-a-purge-keep-no-mute",
+     case_a_ban_of_a_member_or_a_moderator_and_a_purge_keep_no_mute},
+    {"the-removal-of-a-banned-observer-at-its-join-keeps-their-mute",
+     case_the_removal_of_a_banned_observer_at_its_join_keeps_their_mute},
 };
 
 int main(void)

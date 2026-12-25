@@ -134,21 +134,4 @@ public class ForumTopicPlaceTest
         assertFalse(ForumTopicPlace.GENERAL.titles());
         assertFalse(ForumTopicPlace.ofTopic(LESSONS).titles());
     }
-
-    /**
-     * A topic takes nothing written in it before this version writes its block (stage 3b): what was written in it went
-     * to General. Every other place takes it as before, the feed as General; a value that is no topic's id is General.
-     */
-    @Test
-    public void every_place_but_a_topic_takes_what_is_written_in_it()
-    {
-        assertTrue(ForumTopicPlace.GROUP.writes());
-        assertTrue(ForumTopicPlace.FEED.writes());
-        assertTrue(ForumTopicPlace.GENERAL.writes());
-        assertFalse(ForumTopicPlace.ofTopic(LESSONS).writes());
-        assertFalse(ForumTopicPlace.of(QUESTIONS, true).writes());
-        assertTrue(ForumTopicPlace.of(QUESTIONS, false).writes());
-        assertTrue(ForumTopicPlace.ofTopic(ForumTopicRules.NONE).writes());
-        assertTrue(ForumTopicPlace.ofTopic(null).writes());
-    }
 }

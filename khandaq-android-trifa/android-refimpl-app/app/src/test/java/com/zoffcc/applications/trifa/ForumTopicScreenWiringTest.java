@@ -261,37 +261,75 @@ public class ForumTopicScreenWiringTest
     }
 
     /**
-     * Nothing written in a topic goes before the block of a topic is written (stage 3b): it went to General, and stood
-     * there. Until then a topic takes no text and no file. Send and the paperclip return before anything, whatever
-     * calls them (Enter on a keyboard too). Where we may write in the group, the field of a topic and the line under it
-     * give way, with no bar, from before the first read of the group on; a reply begun goes with them. A group left or
-     * read only keeps its bar, whose words are true in a topic too.
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): a topic takes what is written in it, with its
+     * block (12.2) and the tags of its files (12.4), as every place does. A topic closed takes nothing of a member who
+     * is no manager: where we may write in the group, the bar of a read-only group, The topic is closed, stands in
+     * place of its field, from before the first read of the group on, and a reply begun goes with the field. Send, the
+     * paperclip, a voice note and a circle say so and send nothing into a topic closed to us, a reply begun before it
+     * closed either: Send keeps the text in the field with its reply, whatever calls it (Enter too). A Save of an edit
+     * begun before its topic closed says so. The screen of General reads the topics too: a reply its draft keeps goes
+     * into a topic.
      */
     @Test
-    public void a_text_written_in_a_topic_does_not_go_to_general()
+    public void a_topic_takes_what_is_written_in_it_and_one_closed_to_us_nothing()
     {
         final String screen = source("GroupMessageListActivity.java");
-        final String guard = "{if(!forum_place.writes()){return;}";
-        final String send = ChatPinsTest.bare(
-                ChatPinsTest.body(screen, "synchronized public void send_message_onclick("));
-        assertTrue(send, send.startsWith(guard));
+        assertFalse(source("ForumTopicPlace.java").contains("boolean writes()"));
+        assertFalse(screen.contains("forum_place.writes()"));
+        final String closed = "{AirComposerNotice.say(getString(R.string.forum_topic_closed),false);return;}";
+        ChatPinsTest.assertInOrder(
+                ChatPinsTest.bare(ChatPinsTest.body(screen, "synchronized public void send_message_onclick(")),
+                "if(ChatReplyPreviewController.isEditActive())",
+                "AirComposerNotice.say(getString(ForumTopicScreens.closedToUs(egm.group_identifier,egm.forum_topic)"
+                + "?R.string.forum_topic_closed:HelperMessageEdit.noWayReason(HelperMessageEdit.groupEditFacts(egm,"
+                + "System.currentTimeMillis()))),false);",
+                "finalStringtopic=forum_place.sendsInto(ChatReplyPreviewController.peekPending());",
+                "if(ForumTopicScreens.closedToUs(group_id,topic))" + closed,
+                "msg=ChatReplyPreviewController.composeOutgoingText(withMentions);");
         final String attach = ChatPinsTest.bare(ChatPinsTest.body(screen, "public void send_attatchment(View view)"));
-        assertTrue(attach, attach.startsWith(guard));
+        assertTrue(attach, attach.startsWith("{if(ForumTopicScreens.closedToUs(group_id,forum_place.sendsInto("
+                                             + "ChatReplyPreviewController.peekPending())))" + closed));
+        final String files = "if(ForumTopicScreens.closedToUs(groupid,HelperFileReply.topicForGroupSend(groupid))){";
+        final String reply = "finalHelperFileReply.SendReplyreply=HelperFileReply.forGroupFile(groupid);";
+        ChatPinsTest.assertInOrder(
+                ChatPinsTest.bare(ChatPinsTest.body(screen, "static void send_group_voice_recording_file(")),
+                files + "AirComposerNotice.say(context.getString(R.string.forum_topic_closed),false);return;}", reply);
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(screen),
+                                   "finalCircleRecorder.Hostcircle_host=newCircleRecorder.Host(){",
+                                   files + "say(R.string.forum_topic_closed);return;}", reply);
         ChatPinsTest.assertInOrder(
                 ChatPinsTest.bare(ChatPinsTest.body(screen, "protected void onCreate(Bundle savedInstanceState)")),
-                "airPanel=newAirGroupPanel(this);", "airPanel.placeWrites=()->forum_place.writes();",
+                "airPanel=newAirGroupPanel(this);",
+                "airPanel.placeClosed=()->ForumTopicScreens.closedToUs(shown_group_id(),forum_place.topic);",
                 "airPanel.showFirst(group_id);");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(screen, "void read_place_title()"))
+                           .startsWith("{if(forum_place.kind==ForumTopicPlace.Kind.GROUP){return;}"));
         final String panel = source("AirGroupPanel.java");
         final String away = "composer.setVisibility(View.GONE);hintRow.setVisibility(View.GONE);";
         ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(panel, "void showFirst(final String groupId)")),
-                                   "if(!placeWrites.getAsBoolean()){" + away + "}",
+                                   "if(placeClosed.getAsBoolean()){" + away + "}",
                                    "finalSnapshotlast=LAST_SHOWN.get(");
         ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(panel, "void show(final Snapshot s)")),
                                    "finalbooleanwrites=s.right==AirGroupModel.ComposeRight.WRITE;",
                                    "==GroupLeaveSteps.Field.LEFT_BAR)",
-                                   "elseif(writes&&!placeWrites.getAsBoolean()){if((composer.getVisibility()"
+                                   "elseif(writes&&placeClosed.getAsBoolean()){if((composer.getVisibility()"
                                    + "==View.VISIBLE)||searchHolds){ChatReplyPreviewController.clear();}" + away
-                                   + "readOnly.setVisibility(View.GONE);}elseif(writes){");
+                                   + "readOnly.setVisibility(View.VISIBLE);setText(readOnlyText,activity.getString("
+                                   + "R.string.forum_topic_closed));ask.setVisibility(View.GONE);"
+                                   + "readOnlyWhy.setVisibility(View.GONE);}elseif(writes){");
+    }
+
+    /**
+     * Rule 53: no swipe answers a message of a topic closed to us, as no Reply in its menu does (GroupReplyRightTest
+     * asks the menu, the Select bar and the start of a reply).
+     */
+    @Test
+    public void a_message_of_a_topic_closed_to_us_gets_no_swipe()
+    {
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(source("GroupMessageListFragment.java")),
+                                   "publicObjectmessageKeyAt(intposition){",
+                                   "if(ForumTopicScreens.closedToUs(m.group_identifier,m.forum_topic)){returnnull;}",
+                                   "returnReplySwipeCallback.messageKey(m.id,m);");
     }
 
     @Test

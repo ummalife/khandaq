@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.database.sqlite.SQLiteDatabase;
+
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.InMemoryOrma;
@@ -7,12 +9,19 @@ import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -37,7 +46,13 @@ public class GroupReplyRightTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String TOPIC = "a1b2c3d4e5f60718";
 
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    private SQLiteDatabase topics;
+    private Connection sqldbBefore;
     private OrmaDatabase ormaBefore;
     private AirLiveOverride.Source sourceBefore;
     private final List<Long> selectedBefore = new ArrayList<>();
@@ -93,6 +108,13 @@ public class GroupReplyRightTest
                 return new long[]{1, 0};
             }
         };
+        // The topics held here (ForumTopicBook), none yet.
+        topics = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "topics.db"), null);
+        topics.execSQL(ForumTopicBook.SCHEMA_SQL);
+        sqldbBefore = OrmaDatabase.sqldb;
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(topics, () -> {
+        });
+        ForumTopicScreens.heldChanged(null);
     }
 
     @After
@@ -102,6 +124,20 @@ public class GroupReplyRightTest
         AirLiveOverride.source = sourceBefore;
         MainActivity.selected_group_messages.clear();
         MainActivity.selected_group_messages.addAll(selectedBefore);
+        ForumTopicScreens.heldChanged(null);
+        OrmaDatabase.sqldb = sqldbBefore;
+        topics.close();
+    }
+
+    /** The topic TOPIC held here, closed or open as of {@code at}, and read as the screen of the group reads it. */
+    private static void held(final boolean closed, final long at)
+    {
+        final byte[] opener = new byte[32];
+        Arrays.fill(opener, (byte) 0x22);
+        ForumTopicBook.offer(GROUP, TOPIC, new ForumTopicListRules.Topic(at, opener, at, new byte[0],
+                                                                         "Lessons".getBytes(StandardCharsets.UTF_8),
+                                                                         at, closed));
+        ForumTopicScreens.held(GROUP);
     }
 
     /** Amina's message to the group, or to us privately, chosen. */
@@ -155,19 +191,29 @@ public class GroupReplyRightTest
     }
 
     /**
-     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §6): a reply stands in the topic of what it quotes, and a topic takes
-     * no text before its block is written (stage 3b, ForumTopicScreenWiringTest): a message of a topic gets no Reply,
-     * in the menu, the Select bar or by a swipe, in its topic or in the feed, so that no reply meant for a topic goes to
-     * General. A message of General gets one as before, and so does a private message, which stands in no topic.
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): a message of a topic gets Reply as one of General does, in
+     * the menu, the Select bar and by a swipe, in its topic or in the feed: the reply goes into its topic, with the
+     * block. A member who is no manager gets none to a message of a topic closed; a founder and a moderator get one,
+     * and so does a role toxcore does not say yet. A private message stands in no topic.
      */
     @Test
-    public void a_message_of_a_topic_gets_no_reply_before_a_topic_takes_text() throws Exception
+    public void a_message_of_a_topic_closed_gets_a_reply_from_a_manager_alone() throws Exception
     {
         final GroupMessage aminas = chosen(false);
         role = AirGroupModel.ROLE_USER;
+        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic(TOPIC).execute();
         assertTrue(HelperReply.canReplyToCurrentSelection());
-        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic("a1b2c3d4e5f60718").execute();
+        held(false, 1_798_106_400L);
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        held(true, 1_798_106_460L);
         assertFalse(HelperReply.canReplyToCurrentSelection());
+        role = AirGroupModel.ROLE_MODERATOR;
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        role = AirGroupModel.ROLE_FOUNDER;
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        role = -1;
+        assertTrue(HelperReply.canReplyToCurrentSelection());
+        role = AirGroupModel.ROLE_USER;
         // A place that is no topic's id is General (12.8).
         TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic(ForumTopicRules.GENERAL).execute();
         assertTrue(HelperReply.canReplyToCurrentSelection());
@@ -179,7 +225,8 @@ public class GroupReplyRightTest
         final int start = controller.indexOf("static void startReplyToGroupMessage(");
         final int right = controller.indexOf(
                 "if (!HelperGroup.group_may_reply(message.group_identifier, message.private_message != 0))", start);
-        final int topic = controller.indexOf("if (!ForumTopicPlace.ofTopic(message.forum_topic).writes())", start);
+        final int topic = controller.indexOf(
+                "if (ForumTopicScreens.closedToUs(message.group_identifier, message.forum_topic))", start);
         assertTrue(start > 0 && right > start && topic > right
                    && topic < controller.indexOf("answerPrivately(context, message);", start));
     }
@@ -205,28 +252,38 @@ public class GroupReplyRightTest
     }
 
     /**
-     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): every edit of a text of a topic carries its block
-     * again, which stage 3b writes. Until then a text of ours in a topic gets no Edit, in the menu or the Select bar,
-     * from its topic or the feed, and no edit of it goes: the save asks the same way. A text of ours in General is
-     * edited as before.
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, rule 53): a text of ours in a topic is edited as
+     * one of General is, in the menu and the Select bar, from its topic or the feed: the edit keeps the block before
+     * its words, as it keeps the head of a reply, and the Save takes the same way. A member who is no manager gets no
+     * Edit of a text of ours in a topic closed, the menu says why, and the Save of one begun before it closed goes
+     * nowhere; a moderator edits it.
      */
     @Test
-    public void a_text_of_ours_in_a_topic_gets_no_edit_before_a_topic_takes_text()
+    public void a_text_of_ours_in_a_topic_closed_gets_an_edit_from_a_manager_alone()
     {
         final List<Long> textsBefore = new ArrayList<>(MainActivity.selected_group_messages_text_only);
         try
         {
             final GroupMessage ours = ownTextChosen();
             final long now = System.currentTimeMillis();
+            final String block = ForumTopicRules.blockFor(TOPIC);
+            ours.text = block + ours.text;
+            ours.forum_topic = TOPIC;
+            TrifaToxService.orma.updateGroupMessage().idEq(ours.id).text(ours.text).forum_topic(TOPIC).execute();
+            assertEquals("the time of the meeting, at four", HelperMessageEdit.groupEditBody(ours.text));
+            assertEquals(block + "the time of the meeting, at five",
+                         HelperMessageEdit.editedGroupText(ours, "the time of the meeting, at five"));
             assertEquals(HelperMessageEdit.EditWay.PACKET, HelperMessageEdit.groupEditWayHere(ours, now));
             assertTrue(HelperMessageEdit.canEditCurrentSelection());
-            TrifaToxService.orma.updateGroupMessage().idEq(ours.id).forum_topic("a1b2c3d4e5f60718").execute();
-            ours.forum_topic = "a1b2c3d4e5f60718";
+            held(true, 1_798_106_400L);
             assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.groupEditWayHere(ours, now));
             assertFalse(HelperMessageEdit.canEditCurrentSelection());
-            assertTrue(HelperMessageEdit.editBlockReasonForCurrentSelection() != 0);
+            assertEquals(R.string.forum_topic_closed, HelperMessageEdit.editBlockReasonForCurrentSelection());
             assertEquals(HelperMessageEdit.SaveOutcome.NO_WAY,
-                         HelperMessageEdit.saveGroupEdit(0L, ours, "the time of the meeting, at five"));
+                         HelperMessageEdit.saveGroupEdit(0L, ours, block + "the time of the meeting, at five"));
+            role = AirGroupModel.ROLE_MODERATOR;
+            assertEquals(HelperMessageEdit.EditWay.PACKET, HelperMessageEdit.groupEditWayHere(ours, now));
+            assertTrue(HelperMessageEdit.canEditCurrentSelection());
         }
         finally
         {

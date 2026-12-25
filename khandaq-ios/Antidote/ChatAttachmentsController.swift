@@ -566,7 +566,8 @@ extension ChatAttachmentsController {
                                lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                now: Date().timeIntervalSince1970,
                                selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
-                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                               checkingAfterReturn: ReturnCheck.shared.friendChecking(friend.friendNumber))
             .known(ownNode: AirSelfNetwork.state).isLive
     }
 

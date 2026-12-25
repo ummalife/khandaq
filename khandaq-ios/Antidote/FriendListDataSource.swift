@@ -127,9 +127,11 @@ class FriendListDataSource: NSObject {
                 model.hideStatus = true
 
                 // KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): while our own node is not online nothing of
-                // the others is known: no dot and no word of presence.
+                // the others is known: no dot and no word of presence. KHANDAQ (iOS return to the network,
+                // docs/NETWORK.md rule 69): "Connecting..." while nothing of them was heard since a return.
+                let checking = ReturnCheck.shared.friendChecking(friend.friendNumber)
                 let presence = AirSelfNetwork.state.isOnline
-                    ? FriendPresenceFormatter.presence(for: friend)
+                    ? FriendPresenceFormatter.presence(for: friend, checkingAfterReturn: checking)
                     : FriendPresence(text: "", isOnline: false)
                 model.accessibilityLabel = friend.displayName
                 model.accessibilityValue = presence.text

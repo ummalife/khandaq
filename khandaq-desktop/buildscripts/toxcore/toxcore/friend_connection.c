@@ -47,6 +47,8 @@ struct Friend_Conn {
 
     uint64_t ping_lastrecv;
     uint64_t ping_lastsent;
+    // KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came, over all of its links.
+    uint32_t alive_received;
     uint64_t share_relays_lastsent;
 
     Friend_Conn_Callbacks callbacks[MAX_FRIEND_CONNECTION_CALLBACKS];
@@ -506,6 +508,7 @@ static int handle_packet(void *object, int number, const uint8_t *data, uint16_t
 
     if (data[0] == PACKET_ID_ALIVE) {
         friend_con->ping_lastrecv = mono_time_get(fr_c->mono_time);
+        ++friend_con->alive_received;
         return 0;
     }
 
@@ -792,6 +795,22 @@ int friend_connection_crypt_connection_id(const Friend_Connections *fr_c, int fr
     }
 
     return friend_con->crypt_connection_id;
+}
+
+/** KHANDAQ (docs/NETWORK.md rule 69): how many PACKET_ID_ALIVE of the friend came since the connection was made. It
+ * wraps around.
+ *
+ * @return 0 when there is no such connection.
+ */
+uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon_id)
+{
+    const Friend_Conn *const friend_con = get_conn(fr_c, friendcon_id);
+
+    if (friend_con == nullptr) {
+        return 0;
+    }
+
+    return friend_con->alive_received;
 }
 
 /** @brief Create a new friend connection.

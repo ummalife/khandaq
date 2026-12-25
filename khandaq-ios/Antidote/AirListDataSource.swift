@@ -762,7 +762,8 @@ private extension AirListDataSource {
                                         now: now,
                                         selfLinkSettling: linkSettling,
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
-                                        approximate: OnlineSeenNow.contact(friend))
+                                        approximate: OnlineSeenNow.contact(friend),
+                                        checkingAfterReturn: ReturnCheck.shared.friendChecking(friend.friendNumber))
                 .known(ownNode: ownNode)
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
@@ -925,7 +926,8 @@ private extension AirListDataSource {
                                     now: now,
                                     selfLinkSettling: linkSettling,
                                     askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
-                                    approximate: OnlineSeenNow.contact(friend))
+                                    approximate: OnlineSeenNow.contact(friend),
+                                    checkingAfterReturn: ReturnCheck.shared.friendChecking(friend.friendNumber))
                 .known(ownNode: ownNode)
             title = names[friend.publicKey] ?? friend.displayName
         }

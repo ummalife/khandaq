@@ -39,11 +39,17 @@ enum SelfConnectionTracker {
 }
 
 enum FriendPresenceFormatter {
-    static func presence(for friend: OCTFriend) -> FriendPresence {
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): `checkingAfterReturn`: nothing of the contact was
+    /// heard since a return to the screen (ReturnCheck): linked as toxcore says, they read "Connecting...", with no
+    /// dot.
+    static func presence(for friend: OCTFriend, checkingAfterReturn: Bool = false) -> FriendPresence {
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, 12.7): of a contact whose presence shows approximately, no dot
         // and the approximate words in place of "online", "connecting" and any time.
         if OnlineSeenNow.contact(friend) {
             return FriendPresence(text: (OnlineSeenNow.words(of: friend, ownNode: .direct) ?? .long).text, isOnline: false)
+        }
+        if checkingAfterReturn && friend.connectionStatus != .none {
+            return FriendPresence(text: String(localized: "connecting_label"), isOnline: false)
         }
         let userStatus = UserStatus(connectionStatus: friend.connectionStatus, userStatus: friend.status)
 

@@ -705,6 +705,11 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [self resyncAllFriendConnectionStatuses];
 }
 
+- (NSUInteger)watchAfterReturn
+{
+    return [[self.dataSource managerGetTox] watchFriendsAfterReturn];
+}
+
 - (OCTFriend *)ensureFriendForFriendNumber:(OCTToxFriendNumber)friendNumber
 {
     OCTTox *tox = [self.dataSource managerGetTox];

@@ -80,10 +80,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             // KHANDAQ (RU wave 1, C5): in front again, the passes go at full speed; slow before, one goes now.
             // docs/NETWORK.md rule 13: offline, coming to the front starts over at once, however short the time away.
             // docs/NETWORK.md rule 67: after more than 30 s away, the relays are checked first.
+            let away = enteredBackgroundAt.map { Date().timeIntervalSince($0) }
             AppDelegate.reconnectForReturn(toxManager.bootstrap,
                                            status: toxManager.user.connectionStatus,
-                                           away: enteredBackgroundAt.map { Date().timeIntervalSince($0) })
+                                           away: away)
             toxManager.friends.refreshConnectionStatuses()
+            // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): after more than 30 s away, our node and the
+            // contacts toxcore lists online read connecting until somebody is heard from.
+            if AppDelegate.backgroundedLong(away) {
+                session.checkPresenceAfterReturn()
+            }
             // KHANDAQ (task 10, power P2): a push to our own device only serves Longer Background Mode; without it
             // the push woke the app again, for nothing, right after it came to the front.
             if UserDefaultsManager().LongerbgMode {
@@ -445,6 +451,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     coordinator.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap, restricted: restricted)
   }
 
+  /// More than 30 s away from the screen (`away`; nil: not known): what toxcore lists connected may have died while the
+  /// app was suspended or the device slept. The relays are checked (docs/NETWORK.md rule 67), and our node and the
+  /// contacts read connecting until somebody is heard from (rule 69).
+  static func backgroundedLong(_ away: TimeInterval?) -> Bool {
+    return away.map { $0 > 30 } ?? false
+  }
+
   /// The return to the screen from the background, `away` seconds after the app went there (nil: not known).
   /// docs/NETWORK.md rule 67: after more than 30 s away, our node online or not, the relays are checked first: toxcore
   /// forgets their stalls and pings each connected one, and for 15 s a pass takes no word of toxcore's that our node is
@@ -456,7 +469,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                  away: TimeInterval?,
                                  restricted: RestrictedNetworkMode = .shared,
                                  coordinator: ReconnectBackoffCoordinator = .shared) {
-    let backgroundedLong = away.map { $0 > 30 } ?? false
+    let backgroundedLong = AppDelegate.backgroundedLong(away)
     if backgroundedLong {
       bootstrap.checkRelaysAfterReturn()
     }

@@ -75,13 +75,16 @@ enum AirNetworkState: Equatable {
     /// No network at all: whatever is sent waits on this device.
     case offline
 
-    /// `restricted`: the restricted-network mode is on; it turns connecting into restricted.
-    init(connection: OCTToxConnectionStatus, networkReachable: Bool, restricted: Bool = false) {
+    /// `restricted`: the restricted-network mode is on; it turns connecting into restricted. KHANDAQ (iOS return to the
+    /// network, docs/NETWORK.md rule 69): `checkingAfterReturn`: back on the screen, nobody was heard from yet
+    /// (ReturnCheck): online as toxcore says reads connecting.
+    init(connection: OCTToxConnectionStatus, networkReachable: Bool, restricted: Bool = false,
+         checkingAfterReturn: Bool = false) {
         switch connection {
             case .UDP:
-                self = .direct
+                self = checkingAfterReturn ? .connecting : .direct
             case .TCP:
-                self = .relay
+                self = checkingAfterReturn ? .connecting : .relay
             case .none:
                 if !networkReachable {
                     self = .offline
@@ -107,8 +110,11 @@ enum AirSelfNetwork {
 
     private(set) static var state: AirNetworkState = .connecting
 
-    static func update(_ newState: AirNetworkState) {
-        guard newState != state else {
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): `contactsChanged`: what reads connecting of the
+    /// contacts after a return changed (ReturnCheck); it is announced with our node as it was, and the screens read
+    /// their rows again.
+    static func update(_ newState: AirNetworkState, contactsChanged: Bool = false) {
+        guard newState != state || contactsChanged else {
             return
         }
         state = newState
@@ -346,7 +352,8 @@ enum AirReach: Equatable {
     case pending
     /// Not linked yet, but active within the last day while our own node has only just come online:
     /// their link is most likely still being set up (KHANDAQ #178), so the row says so instead of a
-    /// stale "last seen".
+    /// stale "last seen". KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): or linked as toxcore says,
+    /// while nothing of them was heard since a return to the screen (ReturnCheck).
     case connecting
     /// A group and how many of its members are online; zero when nobody is or it is not connected.
     case group(online: Int)
@@ -444,23 +451,30 @@ enum AirReach: Equatable {
 
     /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3; on Android AirPresence): whether a contact is online as a
     /// list of people says it, with the dot on the tile and in words: the link to them is up, straight or through a
-    /// relay, and our own node is online. The rows of the chat list say the same by `friend` and `known`.
-    static func isOnline(connection: OCTToxConnectionStatus, ownNode: AirNetworkState = AirSelfNetwork.state) -> Bool {
-        return connection != .none && ownNode.isOnline
+    /// relay, and our own node is online. The rows of the chat list say the same by `friend` and `known`. KHANDAQ (iOS
+    /// return to the network, docs/NETWORK.md rule 69): not while nothing of them was heard since a return to the
+    /// screen (`checkingAfterReturn`, ReturnCheck).
+    static func isOnline(connection: OCTToxConnectionStatus, ownNode: AirNetworkState = AirSelfNetwork.state,
+                         checkingAfterReturn: Bool = false) -> Bool {
+        return connection != .none && ownNode.isOnline && !checkingAfterReturn
     }
 
     /// `selfLinkSettling`: our own node came online less than a minute ago
     /// (SelfConnectionTracker.friendLinksMayStillBeConnecting). `askedAt`: for a contact made by
     /// accepting their request, when it came (AirLocalStore.askedAt); nil for a contact made by our own
     /// request. KHANDAQ (PRS-02): `approximate`: what shows of their presence is approximate (OnlineSeenNow.contact).
+    /// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): `checkingAfterReturn`: nothing of them was heard
+    /// since a return to the screen (ReturnCheck): linked as toxcore says, they read connecting.
     static func friend(connection: OCTToxConnectionStatus,
                        lastSeenOnlineInterval: TimeInterval,
                        now: TimeInterval,
                        selfLinkSettling: Bool = false,
                        askedAt: Date? = nil,
-                       approximate: Bool = false) -> AirReach {
+                       approximate: Bool = false,
+                       checkingAfterReturn: Bool = false) -> AirReach {
         return link(connection: connection, lastSeenOnlineInterval: lastSeenOnlineInterval, now: now,
-                    selfLinkSettling: selfLinkSettling, askedAt: askedAt).shownAs(approximately: approximate)
+                    selfLinkSettling: selfLinkSettling, askedAt: askedAt, checkingAfterReturn: checkingAfterReturn)
+            .shownAs(approximately: approximate)
     }
 
     /// KHANDAQ (PRS-02): the contact's reach as toxcore has it, however it shows (`friend`).
@@ -468,12 +482,13 @@ enum AirReach: Equatable {
                              lastSeenOnlineInterval: TimeInterval,
                              now: TimeInterval,
                              selfLinkSettling: Bool,
-                             askedAt: Date?) -> AirReach {
+                             askedAt: Date?,
+                             checkingAfterReturn: Bool) -> AirReach {
         switch connection {
             case .UDP:
-                return .direct
+                return checkingAfterReturn ? .connecting : .direct
             case .TCP:
-                return .relay
+                return checkingAfterReturn ? .connecting : .relay
             case .none:
                 // KHANDAQ (QA 2026-11-14, F2): toxcore has no last-online time for anyone who has not
                 // connected since being added, also when they asked us and we accepted, and that read as

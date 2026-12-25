@@ -91,8 +91,10 @@ struct AirPickPerson: Equatable {
         return zip(friends.allObjects(), people).map { friend, person in
             let asked = store.askedAt(publicKey: friend.publicKey)?.timeIntervalSince1970 ?? 0
             let approximate = OnlineSeenNow.contact(friend)
+            // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 69): nothing of them heard since a return.
+            let checking = ReturnCheck.shared.friendChecking(friend.friendNumber)
             return AirPickPerson(person: person,
-                                 isConnected: !approximate && friend.connectionStatus != .none,
+                                 isConnected: !approximate && !checking && friend.connectionStatus != .none,
                                  isMutedForGood: ChatMute.isForever(store.mutedUntil(contactKey: friend.publicKey)),
                                  lastSeen: approximate ? 0 : (friend.lastSeenOnlineInterval > 0 ? friend.lastSeenOnlineInterval : asked),
                                  isApproximate: approximate)

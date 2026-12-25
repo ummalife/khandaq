@@ -473,6 +473,41 @@ awake. What iOS does is come back to the network fast once the app is in front a
     180 s, as in front), the task ends at 25 s, as before. Android and the desktop keep their link in the background
     and are unchanged.
     **Tests:** `BackgroundStayTests`.
+69. **The status after a return says connecting until somebody is heard from.** Back on the screen after more than
+    30 s, toxcore's word that our node and a friend are online is as old as the time away: a link that died while the
+    app was suspended or the device slept counts until toxcore finds it dead, after its 32 s for a quiet link, and what
+    waited in the sockets through the time away counts as heard at the wake (rule 65). Now, right after the friends'
+    links are read again from toxcore, `OCTTox` watches the friends: a packet of a friend counts once the first
+    `tox_iterate` to begin after the watch has ended (a message, a read receipt or a lossless packet, keepalives among
+    them, or for 32 s on toxcore's clock the alive packet that the toxcore of every client sends each friend it is
+    linked with every 8 to 9 s; what that `tox_iterate` takes waited in the sockets and does not count), and toxcore
+    dropping a friend's link counts from the watch on. The first of each, for each friend, is told on the main queue
+    with the number of the watch, and the app takes only those of the watch of the last return (`ReturnCheck`). Our
+    node reads connecting until a packet of any friend counts, until the relays' check of the return is over (15 s,
+    rule 67) with toxcore still saying it is online, or until toxcore says it went offline; online after that is new.
+    A friend toxcore lists online at the return reads connecting ("Connecting...", no dot) until a packet of theirs
+    counts or toxcore drops their link (a link it brings up after that is new), 32 s at most; a friend not online then
+    reads as toxcore says. A friend whose link lived through the time away is heard within 9 s, by the alive packet
+    if nothing else. A friend who dropped the link on their side while the app was away, after 32 s with nothing of
+    ours, sends nothing on it, and their new handshake is refused while our side keeps the old link: they read
+    connecting until toxcore drops it, 32 s at most. It changes what shows, the marks of messages and the tray with
+    it; sending, files, calls and the passes go by the links as toxcore has them. A shorter time away, or one not
+    known, checks nothing. The iPad's status view, the connection pill and the band of no network read toxcore's
+    status as before. Android and the desktop keep their link in the background and are unchanged.
+    **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
+    friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
+    toxcore, the same bytes:
+
+    | Where | Files |
+    |-------|-------|
+    | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `friend_connection.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_alive_received_test.c` and `auto_test(khandaq_alive_received)` in `auto_tests/CMakeLists.txt` |
+    | toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
+    | toxcore, Android | none: no Android code reads the count, and its patches do not add it |
+    | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `alive-count` |
+    | iOS | `objcTox/Classes/Public/Wrapper/OCTTox.h` and `Private/Wrapper/OCTTox.m` (the watch) |
+
+    **Tests:** `khandaq_alive_received` (toxcore), `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
+    `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`.
 
 ## Wave 2
 

@@ -5512,3 +5512,21 @@ void tox_get_all_udp_connections(const Tox *tox, char *report)
     print_all_udp_connections(tox->m, report);
     tox_unlock(tox);
 }
+
+uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
+        Tox_Err_Friend_Query *error)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+
+    if (!m_friend_exists(tox->m, friend_number)) {
+        tox_unlock(tox);
+        SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_FRIEND_NOT_FOUND);
+        return 0;
+    }
+
+    const uint32_t received = friend_con_alive_received(tox->m->fr_c, tox->m->friendlist[friend_number].friendcon_id);
+    tox_unlock(tox);
+    SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_OK);
+    return received;
+}

@@ -2229,9 +2229,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 /**
  * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): one message of a text of ours to the group, `parts` its words in their
  * order, tried as -sendMessageToChat:... tries a text: our own node first, then up to four tries of the first part, the
- * group reconnected before each after the first; nobody gets it while the members are not confirmed. `map` goes once,
- * right before the first try at which the group is ready. The parts after the first are tried once each, right after
- * it in the same block of the tox queue.
+ * group reconnected before each after the first; nobody gets it while the members are not confirmed. `map` goes right
+ * before each try of the first part at which the group is ready, in the same block of the tox queue, so that nothing of
+ * ours goes between a map and the parts after it; a try toxcore refuses leaves its map with no part, which a receiver
+ * passes over (7.4). The parts after the first are tried once each, right after it in the same block of the tox queue.
  */
 - (OCTGroupPartsTry *)tryGroupParts:(NSArray<NSString *> *)parts
                                 map:(nullable NSData *)map
@@ -2244,7 +2245,6 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     tried.waits = YES;
     tried.groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     NSMutableArray<NSNumber *> *ids = tried.ids;
-    __block BOOL mapWent = (map == nil);
     BOOL waitsForConnection = ! ownNodeLets;
 
     for (NSUInteger attempt = 0; ownNodeLets && attempt < 4; attempt++) {
@@ -2271,8 +2271,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             ready = OCTGroupIsReadyToSend(tox, groupNumber, connectionStatus);
 
             if (ready) {
-                if (! mapWent) {
-                    mapWent = YES;
+                if (map && ids.count == 0) {
                     [tox groupSendCustomPacket:map groupNumber:groupNumber lossless:YES error:nil];
                 }
                 partError = [self sendGroupParts:parts type:OCTToxMessageTypeNormal groupNumber:groupNumber
@@ -12483,6 +12482,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         || current.messageText.messageId != 0) {
         return NO;
     }
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a caption goes with its file in messages of the group of its
+    // own and is never a whole: it takes no words longer than one message of the group.
+    if (current.isCaption && OCTGroupPartBytes(text) > kOCTToxGroupMaxMessageLength) {
+        return NO;
+    }
     [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
         theMessage.messageText.text = text;
     }];
@@ -12624,8 +12628,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }
 
     // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): one longer than a message of the group waited whole, and goes
-    // as a whole.
-    if (OCTGroupPartBytes(text) > kOCTToxGroupMaxMessageLength) {
+    // as a whole; never a caption, which goes as one message of its own, as before, and is never a whole.
+    if (! pendingMessage.isCaption && OCTGroupPartBytes(text) > kOCTToxGroupMaxMessageLength) {
         return [self flushPendingGroupWhole:pendingMessage chat:chat groupNumber:groupNumber realmManager:realmManager];
     }
 

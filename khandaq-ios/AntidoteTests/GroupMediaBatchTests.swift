@@ -181,8 +181,8 @@ final class GroupMediaBatchTests: XCTestCase {
                        ["text Words"])
     }
 
-    /// KHANDAQ (task 50): the core refused the first file on the spot: nothing more is begun, and the words still go,
-    /// as a text of ours, as Android sends them.
+    /// KHANDAQ (task 50): the first file was refused for its size: nothing more is begun, and the words still go, as a
+    /// text of ours, as Android sends them.
     func testACaptionWhoseFileTheCoreRefusedGoesAsAText() {
         let log = Log()
         let batch = makeBatch(count: 3, caption: "Gone", log: log, asText: true)
@@ -193,7 +193,8 @@ final class GroupMediaBatchTests: XCTestCase {
         XCTAssertEqual(log.events, ["sound", "stage 0", "staged 0", "text Gone"])
     }
 
-    /// KHANDAQ (task 50): the person called the send off: no caption goes, as a text neither.
+    /// KHANDAQ (task 50): the person called the send off, or the group refused its file on the spot: no caption goes,
+    /// as a text neither.
     func testACaptionOfASendCalledOffGoesNowhere() {
         let log = Log()
         let batch = makeBatch(count: 3, caption: "Gone", log: log, asText: true)
@@ -204,8 +205,8 @@ final class GroupMediaBatchTests: XCTestCase {
         XCTAssertEqual(log.events, ["sound", "stage 0", "staged 0"])
     }
 
-    /// KHANDAQ (task 50): the core refused a file after two went: nothing more is begun, and the caption stands under the
-    /// last that went.
+    /// KHANDAQ (task 50): a file was refused for its size after two went: nothing more is begun, and the caption stands
+    /// under the last that went.
     func testARefusedBatchKeepsTheCaptionOfTheFilesThatWent() {
         let log = Log()
         let batch = makeBatch(count: 4, caption: "Kept", log: log, asText: true)

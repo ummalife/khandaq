@@ -325,7 +325,15 @@ extension ChatGroupController {
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a text that waits for the group changes where it waits
             // and goes later as any text: the characters of its words against 4096, the markup it keeps not counted;
             // past them by how many, in the colour of a fault, as in a chat with a person.
-            if messageEditor?.changesInPlace == true {
+            // KHANDAQ (task 50, MSG-44, 7.1): a caption is never a whole: its bytes with its markup against the room of
+            // one message, as its Save counts them.
+            if messageEditor?.changesACaptionInPlace == true {
+                let left = AirComposeLimit.bytes - edit.parts.markup.utf8.count - text.utf8.count
+                hintView.setCounter(text: AirComposeLimit.editCounterText(for: text, head: edit.parts.markup,
+                                                                          maxBytes: AirComposeLimit.bytes),
+                                    warning: left < 0)
+            }
+            else if messageEditor?.changesInPlace == true {
                 let said = AirTextLimit.counter(of: text, edit: true)
                 hintView.setCounter(text: said.map { AirTextLimit.words(of: $0) }, warning: said?.isOver ?? false)
             }

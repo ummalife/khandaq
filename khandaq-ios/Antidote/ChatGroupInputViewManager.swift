@@ -663,6 +663,85 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     }
 }
 
+// KHANDAQ (task 50, MSG-44): a file of a send of picked media handed to the core, as GroupMediaBatch takes it.
+extension ChatGroupInputViewManager {
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): sendFileAtPath, by what became of the file, as a
+    /// GroupMediaBatch takes it: `.staged` once the core took it; `.refused` when it was refused for its size, its own
+    /// cause, and its caption may still go as a text of ours; `.stopped` when the core refused it on the spot for the
+    /// group (we left it, it is gone, we may not send there) or for this device (it could not be moved into its place
+    /// or sealed): a caption as a text would meet the same refusal, and the one alert of the file says why.
+    func stageFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil,
+                         settled: (() -> Void)? = nil) -> GroupMediaBatch.Staged {
+        // KHANDAQ (task 14): a file over the cap of a group is refused here, named and weighed, on every way it comes
+        // (File, a share, a forward): the core moved it out of its place first, then refused it as "File is too large
+        // (max 200 MB).".
+        if let refusal = AirFileLimits.groupRefusal(forFileAt: filePath) {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
+            settled?()
+            return .refused
+        }
+        var refused = false
+        // Why, when the core refused it inside the call.
+        var refusal: NSError?
+        // KHANDAQ (inbox #77): a caption goes right after the file's offer, as from Android and the desktop: a member
+        // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,
+        // over a slow relay, it came as a message of its own. A file that waits for the group has no offer yet: its
+        // caption goes from the success block, at once, and waits behind it, as before. A caption is the batch's
+        // (GroupMediaBatch), which this tells once; on the main queue, where the blocks run.
+        var settledOnce = false
+        let settle = {
+            guard !settledOnce else {
+                return
+            }
+            settledOnce = true
+            settled?()
+        }
+        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                                  offeredBlock: { _ in
+            settle()
+        }, successBlock: { _ in
+            // The file message now exists, so a caption sent now lands right after it and merges into its bubble.
+            DispatchQueue.main.async { settle() }
+        }, failureBlock: { error in
+            refused = true
+            refusal = error as NSError?
+            DispatchQueue.main.async {
+                settle()
+                guard let error = error as NSError? else {
+                    UIAlertController.showErrorWithMessage(String(localized: "group_file_send_failed"), retryBlock: nil)
+                    return
+                }
+
+                if ChatGroupInputViewManager.isRefusedForItsSize(error) {
+                    UIAlertController.showErrorWithMessage(String(localized: "group_file_too_large"), retryBlock: nil)
+                    return
+                }
+
+                // Only toxcore's errors carry its codes. An imported enum takes any number, so every other error
+                // was read as a custom packet's too: the transfer's cancel (4 of OCTNgcGroupFileTransferErrorDomain)
+                // said "You do not have permission to send messages in this group." The rest go to errorAlert.
+                if error.domain == kOCTToxErrorDomain,
+                   let customError = OCTToxErrorGroupSendCustomPacket(rawValue: error.code) {
+                    let (title, message) = customError.strings()
+                    UIAlertController.showWithTitle(title, message: message, retryBlock: nil)
+                    return
+                }
+
+                handleErrorWithType(.sendFileToFriend, error: error)
+            }
+        })
+        guard refused else {
+            return .staged
+        }
+        return ChatGroupInputViewManager.isRefusedForItsSize(refusal) ? .refused : .stopped
+    }
+
+    /// Whether the core refused a file for its size (FileTooLarge of OCTNgcGroupFileTransferErrorDomain).
+    static func isRefusedForItsSize(_ error: NSError?) -> Bool {
+        return error?.domain == "OCTNgcGroupFileTransferErrorDomain" && error?.code == 1
+    }
+}
+
 private extension ChatGroupInputViewManager {
     func presentPhotoLibraryPicker() {
         if #available(iOS 14.0, *) {
@@ -689,18 +768,20 @@ private extension ChatGroupInputViewManager {
         presentingViewController.present(controller, animated: true, completion: nil)
     }
 
-    /// True once the core took the file (sendFileAtPath).
-    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, msgIdHex: String? = nil,
-                      settled: (() -> Void)? = nil) -> Bool {
+    /// The file of `data` written where the core takes it from and handed to it: what became of it, as
+    /// stageFileAtPath says. One that could not be written was refused by this device, as one the core could not move
+    /// into its place (`.stopped`).
+    func stageFileData(_ data: Data, fileName: String, replyHeader: String? = nil, msgIdHex: String? = nil,
+                       settled: (() -> Void)? = nil) -> GroupMediaBatch.Staged {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
 
         do {
             try data.write(to: tempURL)
-            return sendFileAtPath(tempURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
+            return stageFileAtPath(tempURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
         }
         catch {
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
-            return false
+            return .stopped
         }
     }
 
@@ -728,11 +809,11 @@ private extension ChatGroupInputViewManager {
                 // write path, and any name-keyed bookkeeping), which let a later photo appear in an earlier
                 // photo's message. Videos already use a unique name and never swapped — mirror that.
                 // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 7): the name every client gives media.
-                let taken = self.sendFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
-                                              replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
-                // A file the core refused on the spot was refused for the group (we may not send, it is gone): the
-                // next one would be too. KHANDAQ (task 50): the caption still goes, as a text, if no file went.
-                staged?(taken ? .staged : .refused)
+                // A file refused on the spot stops the batch: the next one would be refused too. KHANDAQ (task 50,
+                // docs/LONG-TEXTS.md 7.1): the caption goes as a text, if no file went, only when the file was refused
+                // for its size (stageFileAtPath).
+                staged?(self.stageFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
+                                           replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled))
             }
         }
     }
@@ -854,8 +935,8 @@ private extension ChatGroupInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
-                    staged?(taken ? .staged : .refused)
+                    staged?(self.stageFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                                                 settled: settled))
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
                     staged?(.skipped)
@@ -915,62 +996,7 @@ private extension ChatGroupInputViewManager {
     /// it failed.
     @discardableResult
     func sendFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil) -> Bool {
-        // KHANDAQ (task 14): a file over the cap of a group is refused here, named and weighed, on every way it comes
-        // (File, a share, a forward): the core moved it out of its place first, then refused it as "File is too large
-        // (max 200 MB).".
-        if let refusal = AirFileLimits.groupRefusal(forFileAt: filePath) {
-            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
-            settled?()
-            return false
-        }
-        var refused = false
-        // KHANDAQ (inbox #77): a caption goes right after the file's offer, as from Android and the desktop: a member
-        // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,
-        // over a slow relay, it came as a message of its own. A file that waits for the group has no offer yet: its
-        // caption goes from the success block, at once, and waits behind it, as before. A caption is the batch's
-        // (GroupMediaBatch), which this tells once; on the main queue, where the blocks run.
-        var settledOnce = false
-        let settle = {
-            guard !settledOnce else {
-                return
-            }
-            settledOnce = true
-            settled?()
-        }
-        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                                  offeredBlock: { _ in
-            settle()
-        }, successBlock: { _ in
-            // The file message now exists, so a caption sent now lands right after it and merges into its bubble.
-            DispatchQueue.main.async { settle() }
-        }, failureBlock: { error in
-            refused = true
-            DispatchQueue.main.async {
-                settle()
-                guard let error = error as NSError? else {
-                    UIAlertController.showErrorWithMessage(String(localized: "group_file_send_failed"), retryBlock: nil)
-                    return
-                }
-
-                if error.domain == "OCTNgcGroupFileTransferErrorDomain", error.code == 1 {
-                    UIAlertController.showErrorWithMessage(String(localized: "group_file_too_large"), retryBlock: nil)
-                    return
-                }
-
-                // Only toxcore's errors carry its codes. An imported enum takes any number, so every other error
-                // was read as a custom packet's too: the transfer's cancel (4 of OCTNgcGroupFileTransferErrorDomain)
-                // said "You do not have permission to send messages in this group." The rest go to errorAlert.
-                if error.domain == kOCTToxErrorDomain,
-                   let customError = OCTToxErrorGroupSendCustomPacket(rawValue: error.code) {
-                    let (title, message) = customError.strings()
-                    UIAlertController.showWithTitle(title, message: message, retryBlock: nil)
-                    return
-                }
-
-                handleErrorWithType(.sendFileToFriend, error: error)
-            }
-        })
-        return !refused
+        return stageFileAtPath(filePath, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled) == .staged
     }
 
     func isMovieMediaType(_ type: String) -> Bool {

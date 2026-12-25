@@ -22,11 +22,13 @@ final class GroupMediaBatch {
         /// This item does not go (its photo could not be encoded, its video prepared); the next one does.
         case skipped
         /// Neither this item nor the rest go, and the caption only under a file that went: the person called it off,
-        /// the screen is gone, or, in a forward, the core refused the file on the spot.
+        /// the screen is gone, or the core refused the file on the spot for the group (we left it, it is gone, we may
+        /// not send there) or for this device (it could not be moved into its place or sealed), and in a forward for
+        /// any cause. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a caption as a text would meet the same refusal, and
+        /// the one alert of the file says why.
         case stopped
-        /// Neither this item nor the rest go: the core refused the file on the spot (we may not send, the group is
-        /// gone). KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the caption still goes, as a text of ours, when no file
-        /// went (Steps.sendText).
+        /// Neither this item nor the rest go: the file was refused for its size, its own cause. KHANDAQ (task 50,
+        /// docs/LONG-TEXTS.md 7.1): the caption still goes, as a text of ours, when no file went (Steps.sendText).
         case refused
     }
 
@@ -65,7 +67,7 @@ final class GroupMediaBatch {
     private var replyHeader: String?
     private var next = 0
     private var stopped = false
-    /// The core refused a file on the spot: the batch stopped, but not at the person's word.
+    /// A file was refused for its size: the batch stopped, but not at the person's word nor for the group.
     private var refused = false
     private var started = false
     private var lastStaged: Int?
@@ -150,8 +152,9 @@ final class GroupMediaBatch {
             return
         }
         guard let last = lastStaged else {
-            // Nothing went: the words still do, as a text of ours, unless the person stopped the send (as Android sends
-            // a caption whose files were all refused).
+            // Nothing went: the words still do, as a text of ours, when the send went to its end or a file was refused
+            // for its size (as Android sends a caption whose files were all refused); not when it was stopped, by the
+            // person, the screen or a refusal on the spot for the group or this device.
             captionState = .done
             if !stopped || refused {
                 (steps.sendText ?? steps.sendCaption)(caption)

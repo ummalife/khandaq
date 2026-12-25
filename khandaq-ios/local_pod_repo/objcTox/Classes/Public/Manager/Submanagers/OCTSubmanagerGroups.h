@@ -712,7 +712,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03): the words of a text of ours that waits for its
  * group (groupPendingSend, no message id yet) changed where it waits, on the main queue, where the queue of the group
  * is sent from: it goes with the new words, no packet, no "edited" mark. YES when it still waited and changed; NO when
- * it had left meanwhile or is gone.
+ * it had left meanwhile or is gone. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): NO also for a caption and words
+ * longer than one message of the group: a caption is never a whole.
  */
 - (BOOL)changeQueuedGroupMessage:(OCTMessageAbstract *)message toText:(NSString *)text;
 

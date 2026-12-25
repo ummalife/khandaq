@@ -6,6 +6,9 @@ import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
+import java.util.Collection;
+import java.util.Collections;
+
 /** Encode/decode Telegram-style reply metadata embedded in plain message text. */
 final class MessageReplyHelper
 {
@@ -426,13 +429,33 @@ final class MessageReplyHelper
      */
     static boolean repliesTo(@Nullable final String rawText, @Nullable final String pubkey)
     {
-        if (rawText == null || pubkey == null)
+        return (pubkey != null) && repliesToOneOf(rawText, Collections.singletonList(pubkey));
+    }
+
+    /**
+     * KHANDAQ (parity GRP-15): whether a text is a reply to a message written with one of the given keys (our keys in a
+     * group: the one we have now and those we had there before a rejoin), as {@link #repliesTo} asks of one key.
+     */
+    static boolean repliesToOneOf(@Nullable final String rawText, @Nullable final Collection<String> pubkeys)
+    {
+        if (rawText == null || pubkeys == null || pubkeys.isEmpty())
         {
             return false;
         }
         final ReplyMeta reply = parse(rawText).reply;
         final String tail = (reply == null) ? "" : authorTail(reply);
-        return !tail.isEmpty() && tail.equalsIgnoreCase(pubkeyTail(pubkey.trim()));
+        if (tail.isEmpty())
+        {
+            return false;
+        }
+        for (final String pubkey : pubkeys)
+        {
+            if (pubkey != null && tail.equalsIgnoreCase(pubkeyTail(pubkey.trim())))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable

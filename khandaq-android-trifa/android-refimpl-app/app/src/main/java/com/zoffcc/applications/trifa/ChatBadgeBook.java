@@ -16,6 +16,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -338,11 +339,10 @@ final class ChatBadgeBook
         }
         if (m.direction == 1 || m.private_message == 1)
         {
-            // Ours, or private to us: never a mention (rule 2.2.3); our key in the group is not asked for.
+            // Ours, or private to us: never a mention (rule 2.2.3); our keys in the group are not asked for.
             return;
         }
-        final String self = selfKeys.ofGroup(m.group_identifier);
-        if (mentionsUs(m, self))
+        if (mentionsUs(m, ourKeysIn(m.group_identifier)))
         {
             // KHANDAQ (GRP-16): kept by the place the message stands in (its place is known as it is stored).
             book.addMention(groupChatOf(m), rowId, m.sent_timestamp, m.tox_group_peer_pubkey);
@@ -362,7 +362,7 @@ final class ChatBadgeBook
         // Unseen: still new here, as the chat list counts it; a message that came while its chat was open is taken
         // as seen (the edit does not know whether it was on the screen).
         switch (ChatBadges.mentionAfterEdit(book.holdsMention(chat, entry), m.is_new,
-                                            mentionsUs(m, selfKeys.ofGroup(m.group_identifier))))
+                                            mentionsUs(m, ourKeysIn(m.group_identifier))))
         {
             case ADD:
                 book.addMention(chat, m.id, m.sent_timestamp, m.tox_group_peer_pubkey);
@@ -440,18 +440,41 @@ final class ChatBadgeBook
         keysBlocked(keys);
     }
 
-    /** Whether a message of a group is an unread mention of us as it comes, {@code self} our key in its group. */
-    static boolean mentionsUs(final GroupMessage m, @Nullable final String self)
+    /**
+     * KHANDAQ (parity GRP-15, docs/DESIGN-chatlist-badges.md 2.2 rule 1): our keys in a group, in upper case and each
+     * once: the one toxcore gives now and those this profile had there before a rejoin, as OwnGroupKeys keeps them (the
+     * one we have now is among them). NGC gives a new key at every join, and the history sync hands the texts of before
+     * over again. iOS counts the same keys (chatBadgeOurKeysInChat: of objcTox).
+     */
+    static Set<String> ourKeysIn(@Nullable final String groupIdentifier)
+    {
+        final Set<String> keys = new LinkedHashSet<>();
+        final String now = selfKeys.ofGroup(groupIdentifier);
+        if (now != null && !now.trim().isEmpty())
+        {
+            keys.add(now.trim().toUpperCase(Locale.ROOT));
+        }
+        for (final String kept : OwnGroupKeys.keysOf(groupIdentifier))
+        {
+            keys.add(kept.toUpperCase(Locale.ROOT));
+        }
+        return keys;
+    }
+
+    /**
+     * Whether a message of a group is an unread mention of us as it comes, {@code ourKeys} our keys in its group
+     * ({@link #ourKeysIn}): a message under any of them is ours, one that lists any of them or replies to a message
+     * under any of them names us.
+     */
+    static boolean mentionsUs(final GroupMessage m, final Collection<String> ourKeys)
     {
         final ChatBadges.MentionFacts facts = new ChatBadges.MentionFacts();
         facts.group = true;
-        facts.ours = (m.direction == 1)
-                     || (self != null && m.tox_group_peer_pubkey != null
-                         && self.trim().equalsIgnoreCase(m.tox_group_peer_pubkey.trim()));
+        facts.ours = (m.direction == 1) || ChatBadges.isOneOf(m.tox_group_peer_pubkey, ourKeys);
         facts.isPrivate = m.private_message == 1;
         facts.authorBlocked = blocked.is(m.tox_group_peer_pubkey);
-        facts.keyListed = ChatBadges.keyListed(m.text, self);
-        facts.repliesToUs = MessageReplyHelper.repliesTo(m.text, self);
+        facts.keyListed = ChatBadges.keyListed(m.text, ourKeys);
+        facts.repliesToUs = MessageReplyHelper.repliesToOneOf(m.text, ourKeys);
         return ChatBadges.mentionsUs(facts);
     }
 

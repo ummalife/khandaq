@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.LongUnaryOperator;
 
 /**
  * KHANDAQ (0.2.56): the sent times of the texts to one person, and with them their msgV3 stamps. Every send and
@@ -24,6 +25,14 @@ import java.util.Map;
  * offer of its file (DirectCaptionHold) goes with the second it goes in, after the last text sent to the person, as a
  * text written then; its row keeps its own sent time, which the chat stands it by. A resend of it after that carries
  * its row's second again; the person's device keeps one copy, by its msgV3 hash.
+ *
+ * <p>KHANDAQ (task 50, docs/LONG-TEXTS.md 4.5): the files of ours to the person go by these times too. The row of a
+ * file was dated by the clock, so a file sent or forwarded right after a text of several messages stood among them in
+ * its author's log, and a caption written right after it under the last of them, where DirectCaptionHold took it for
+ * no caption. A file now goes no earlier than MIN_GAP_MS after the last text to the person, so the wake of the file
+ * still finds its own row, and a millisecond after the file before it; a file dated past the clock holds the next
+ * text to the person after it, as a text does. A file with nothing ahead of the clock is dated by the clock and
+ * moves no text. In memory too: after a restart the first file goes at the clock.
  */
 final class DirectTextStamps
 {
@@ -42,6 +51,9 @@ final class DirectTextStamps
 
     /** Friend public key, upper case, to the sent time of the last text written to them. */
     private final Map<String, Long> lastSentMs = new HashMap<>();
+
+    /** Friend public key, upper case, to the sent time of the last file of ours to them dated past the clock. */
+    private final Map<String, Long> lastFileMs = new HashMap<>();
 
     /**
      * The sent time of a text written at nowMs after a text to the same person sent at lastSentMs (0 for none).
@@ -73,8 +85,9 @@ final class DirectTextStamps
     synchronized long firstSentTimestamp(final String friendPubkey, final int parts, final long nowMs)
     {
         final String key = key(friendPubkey);
-        final Long last = lastSentMs.get(key);
-        final long first = sentTimestampAfter(last == null ? 0L : last, nowMs);
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.5): and after the last file to them dated past the clock.
+        final long last = Math.max(kept(lastSentMs.get(key), nowMs), kept(lastFileMs.get(key), nowMs));
+        final long first = sentTimestampAfter(last, nowMs);
         lastSentMs.put(key, MessageSplitter.partSentTimestamp(first, Math.max(parts, 1) - 1));
         return first;
     }
@@ -93,8 +106,55 @@ final class DirectTextStamps
         }
     }
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.5): the sent time of a file of ours to friendPubkey written at nowMs,
+     * which its row is dated by: no earlier than MIN_GAP_MS after the last text to that person, which may say a
+     * second to come, nor than a millisecond after the last file to them dated past the clock. {@code copies} dates
+     * it from the clock (OutgoingFilePreparation.ACTIVE for an entry whose copy is still to be made, which keeps the
+     * entries of one Send apart); it is given the clock, not that floor, so the floor of one person moves no file of
+     * another. A file dated past the clock, by either, holds the next text to the person after it.
+     */
+    synchronized long fileSentTimestamp(final String friendPubkey, final long nowMs, final LongUnaryOperator copies)
+    {
+        final String key = key(friendPubkey);
+        final long floor = Math.max(after(lastSentMs.get(key), MIN_GAP_MS, nowMs),
+                                    after(lastFileMs.get(key), 1L, nowMs));
+        final long sent = Math.max(floor, copies.applyAsLong(nowMs));
+        if (sent > nowMs)
+        {
+            final Long file = lastFileMs.get(key);
+            if ((file == null) || (sent > file))
+            {
+                lastFileMs.put(key, sent);
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * As above, for a file the clock alone dates otherwise: one whose copy was made before its row, a file kept in
+     * Saved Messages.
+     */
+    synchronized long fileSentTimestamp(final String friendPubkey, final long nowMs)
+    {
+        return fileSentTimestamp(friendPubkey, nowMs, LongUnaryOperator.identity());
+    }
+
     private static String key(final String friendPubkey)
     {
         return friendPubkey == null ? "" : friendPubkey.toUpperCase(Locale.ROOT);
+    }
+
+    /** lastMs, or 0 when there is none or it is MAX_LEAD_SEC or more ahead of nowMs: a clock set back lets it go. */
+    private static long kept(final Long lastMs, final long nowMs)
+    {
+        return ((lastMs == null) || (lastMs <= 0L) || (lastMs / 1000L - nowMs / 1000L >= MAX_LEAD_SEC)) ? 0L : lastMs;
+    }
+
+    /** nowMs, or gapMs after lastMs when that is later and lastMs is kept. */
+    private static long after(final Long lastMs, final long gapMs, final long nowMs)
+    {
+        final long last = kept(lastMs, nowMs);
+        return (last == 0L) ? nowMs : Math.max(nowMs, last + gapMs);
     }
 }

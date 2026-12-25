@@ -789,7 +789,7 @@ private extension ChatGroupInputViewManager {
 // KHANDAQ (task 50, MSG-44 I-A2): a photo of a send of picked media, encoded for the group and handed to the core;
 // internal, as stageFileAtPath is, so that a test hands one over with no batch to tell.
 extension ChatGroupInputViewManager {
-    /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says.
+    /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says; with no `staged` the photo goes all the same.
     func sendImageData(_ image: UIImage, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
                        staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         // KHANDAQ (large media): scaling and encoding a full-size photo takes a noticeable moment; it
@@ -815,9 +815,11 @@ extension ChatGroupInputViewManager {
                 // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 7): the name every client gives media.
                 // A file refused on the spot stops the batch: the next one would be refused too. KHANDAQ (task 50,
                 // docs/LONG-TEXTS.md 7.1): the caption goes as a text, if no file went, only when the file was refused
-                // for its size (stageFileAtPath).
-                staged?(self.stageFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
-                                           replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled))
+                // for its size (stageFileAtPath). Handed over first: an optional call skips its argument when there is
+                // nobody to tell (no `staged`).
+                let outcome = self.stageFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
+                                                 replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
+                staged?(outcome)
             }
         }
     }
@@ -941,8 +943,11 @@ private extension ChatGroupInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    staged?(self.stageFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                                                 settled: settled))
+                    // KHANDAQ (task 50, MSG-44 I-A2): handed over first, then told: on Retry there is nobody to
+                    // tell (no `staged`), and an optional call skips its argument.
+                    let outcome = self.stageFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                                                       settled: settled)
+                    staged?(outcome)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
                     staged?(.skipped)

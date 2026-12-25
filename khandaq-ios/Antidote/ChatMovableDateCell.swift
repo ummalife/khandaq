@@ -1340,18 +1340,6 @@ enum MessageForwarder {
         return steps
     }
 
-    /// The messages a forwarded text goes as: the header line, then the body, in parts that each fit one
-    /// message of `maxBytes`, the header riding on the first. KHANDAQ (review 0.2.56): it went as one, and
-    /// the forward of a part of a long text, with the header added, no longer fit: a group refused it, a
-    /// chat with a person cut its end off.
-    static func forwardTextParts(header: String, body: String, maxBytes: Int) -> [String] {
-        let text = header + "\n" + body
-        guard text.utf8.count > maxBytes else {
-            return [text]
-        }
-        return AirComposeLimit.parts(of: body, head: header + "\n", maxBytes: maxBytes)
-    }
-
     /// The name a forwarded file goes out under: the one it was sent or received with, not the on-disk
     /// one. The file store appends " 2" to keep disk names unique, so a voice note stored as
     /// "voice.file 2.m4a" lost its ".file.m4a" marker and arrived as a plain file. That name came from

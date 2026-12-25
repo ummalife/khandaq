@@ -672,6 +672,96 @@ public class GroupWholeSendToxTest
     }
 
     /**
+     * 7.1: a file of ours sent in the millisecond of a text of several messages stands after all of them, as a text of
+     * one message (GroupWholeSend.datedFile), and a text sent as the file copies, before the rows of its caption are
+     * written, stands 2 ms past the last of them: no row of ours stands among the messages of a text, nor between a
+     * file and its caption.
+     */
+    @Test
+    public void a_file_stands_after_the_text_before_it_and_a_text_sent_as_it_copies_after_its_caption()
+    {
+        useWire();
+        final long t0 = System.currentTimeMillis();
+        GroupWholeSend.useClockForTest(() -> t0);
+        final String text = GroupWholeSendTest.repeat("Salam alaikum wa rahmatullah. ", 400).trim();
+        final int messages = AirGroupModel.textMessages(text).size();
+        assertTrue(messages > 1);
+        MediaSendPreviewHelper.sendGroupCaption(context, group, text);
+        final List<GroupMessage> before = ownRows();
+        assertFalse(before.isEmpty());
+        final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
+                                                         1200).trim();
+        final int rows = AirGroupModel.textParts(caption, caption).size();
+        assertTrue(rows > GroupWholeSend.MESSAGE_MS);
+
+        final long file = GroupFileFloorTest.datedFile(group, rows);
+        assertEquals(t0 + GroupWholeSend.MESSAGE_MS * messages, file);
+        for (final GroupMessage row : before)
+        {
+            assertTrue(row.text, row.sent_timestamp < file);
+        }
+        MediaSendPreviewHelper.sendGroupCaption(context, group, "Salam");
+        final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, caption, file);
+        try
+        {
+            assertEquals(rows, held.size());
+            for (int j = 0; j < rows; j++)
+            {
+                assertEquals(file + 1L + j, (long) held.get(j));
+            }
+            final List<GroupMessage> salam = new ArrayList<>();
+            for (final GroupMessage row : ownRows())
+            {
+                if ("Salam".equals(row.text))
+                {
+                    salam.add(row);
+                }
+            }
+            assertEquals(1, salam.size());
+            assertEquals(file + rows + 2L, salam.get(0).sent_timestamp);
+        }
+        finally
+        {
+            for (final long at : held)
+            {
+                GroupCaptionHold.drop(group, at);
+            }
+        }
+    }
+
+    /**
+     * 7.1: the rows a batch keeps room for (MediaSendPreviewHelper.groupCaptionRows) are the rows its caption is
+     * written in, whether it goes at its file's offer or is written with the batch to wait for it.
+     */
+    @Test
+    public void a_caption_is_written_in_as_many_rows_as_its_batch_keeps_room_for()
+    {
+        useWire();
+        final String caption = GroupWholeSendTest.repeat("\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ",
+                                                         1200).trim();
+        MediaSendPreviewHelper.sendGroupCaption(context, group, caption, FILE_SENT);
+        assertEquals(GroupFileFloorTest.groupCaptionRows(caption), ownRows().size());
+        long file = FILE_SENT;
+        for (final String waiting : new String[]{"With its photo", "  With its photo \n", caption,
+                                                 GroupWholeSendTest.repeat("\uD83C\uDF19 ", 3000)})
+        {
+            file += 100_000L;
+            final List<Long> held = MediaSendPreviewHelper.writeWaitingGroupCaption(group, waiting, file);
+            try
+            {
+                assertEquals(waiting.length() + " chars", GroupFileFloorTest.groupCaptionRows(waiting), held.size());
+            }
+            finally
+            {
+                for (final long at : held)
+                {
+                    GroupCaptionHold.drop(group, at);
+                }
+            }
+        }
+    }
+
+    /**
      * 7.1: a part after the first of a whole of ours refused: the parts that went are messages of their own, and the
      * book forgets the whole. Nothing of it waits, and nothing waits behind it.
      */

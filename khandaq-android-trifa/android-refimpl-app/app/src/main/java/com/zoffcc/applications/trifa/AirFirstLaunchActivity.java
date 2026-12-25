@@ -108,6 +108,9 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private AirSettingRow moveButton;
     /** "Have an invitation link?" under Move a profile (the kit's start). */
     private TextView inviteLink;
+    /** Its Paste and the line under it, which its tap brings (as iOS's AirInvitePasteView collapsed). */
+    private LinearLayout invitePaste;
+    private TextView inviteNote;
     private TextView moveNote;
 
     /** KHANDAQ (redesign v2): the link that turns the page to making the profile with no password, and back. */
@@ -237,6 +240,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     protected void onStop()
     {
         super.onStop();
+        endInvitationWords();
         if (!busy && !isChangingConfigurations() && isFinishing())
         {
             forgetPasswords();
@@ -358,21 +362,49 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         page.addView(moveNote, spaced(R.dimen.kq_space_2));
         // KHANDAQ (links, task 11; W3): "Have an invitation link?" under Move a profile, as the kit's start, the words
         // the invitation page names (docs/LINKS.md §9.2). The link waits as pending until the profile is made
-        // (AirIdReadyActivity.keepInvitation); nothing is read before the tap.
+        // (AirIdReadyActivity.keepInvitation). As iOS's AirInvitePasteView collapsed (26.12.2026), the link's tap
+        // reads nothing: it brings Paste and the line under it, and only Paste's tap reads the clipboard.
         inviteLink = AirScreenKit.linkButton(this, getString(R.string.link_paste_question), R.drawable.kq_ic_link);
-        inviteLink.setContentDescription(getString(R.string.link_paste_button));
-        inviteLink.setOnClickListener(v -> pasteInvitation());
+        inviteLink.setOnClickListener(v -> openInvitation());
         final LinearLayout.LayoutParams inviteParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         inviteParams.gravity = Gravity.CENTER_HORIZONTAL;
         inviteParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
         page.addView(inviteLink, inviteParams);
+        invitePaste = AirScreenKit.softButton(this, getString(R.string.link_paste_button), R.drawable.kq_ic_clipboard,
+                                              false);
+        invitePaste.setOnClickListener(v -> pasteInvitation());
+        invitePaste.setVisibility(View.GONE);
+        final LinearLayout.LayoutParams pasteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pasteParams.gravity = Gravity.CENTER_HORIZONTAL;
+        pasteParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        page.addView(invitePaste, pasteParams);
+        inviteNote = AirStepKit.fieldNote(this, getString(R.string.air_first_invite_note));
+        inviteNote.setVisibility(View.GONE);
+        page.addView(inviteNote, spaced(R.dimen.kq_space_6));
         return page;
     }
 
     /**
-     * "Have an invitation link?": the first link in the clipboard, read in the tap's handler only, waits as pending
-     * and opens once the profile is made; said under the link, as is what is wrong with the text.
+     * "Have an invitation link?", as iOS's AirInvitePasteView collapsed: Paste and the line under it come, the line
+     * saying what to paste, and the focus of TalkBack or of a keyboard goes on to Paste. Nothing is read here.
+     */
+    private void openInvitation()
+    {
+        if (invitePaste.getVisibility() == View.VISIBLE)
+        {
+            return;
+        }
+        invitePaste.setVisibility(View.VISIBLE);
+        AirStepKit.showHint(inviteNote, getString(R.string.air_first_invite_note));
+        AirFocusKeep.pass(inviteLink, invitePaste);
+    }
+
+    /**
+     * Paste under "Have an invitation link?": the first link in the clipboard, read in the tap's handler only, waits
+     * as pending and opens once the profile is made. With nothing to paste the line says again what to paste; what
+     * is wrong with a pasted text is said on it, as on iOS.
      */
     private void pasteInvitation()
     {
@@ -390,10 +422,27 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         {
             Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
         }
+        if (text == null || text.toString().trim().isEmpty())
+        {
+            AirUi.sayOnLine(inviteNote, getString(R.string.air_first_invite_note), false);
+            return;
+        }
         final KhandaqLink.Result found = AirIdReadyActivity.keepInvitation(this, text,
                                                                            System.currentTimeMillis() / 1000L);
-        AirUi.sayUnder(inviteLink, found.ok ? getString(R.string.air_first_invite_note)
-                                            : getString(LinkCardActivity.errorText(found.message())), !found.ok);
+        AirUi.sayOnLine(inviteNote, found.ok ? getString(R.string.air_first_invite_note)
+                                             : getString(LinkCardActivity.errorText(found.message())), !found.ok);
+    }
+
+    /**
+     * What a paste said does not outlive the page on the screen: leaving the screen or the name page, the line goes
+     * back to what to paste, and Paste stays for a link copied meanwhile.
+     */
+    private void endInvitationWords()
+    {
+        if (inviteNote != null && inviteNote.getVisibility() == View.VISIBLE)
+        {
+            AirStepKit.showHint(inviteNote, getString(R.string.air_first_invite_note));
+        }
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): the name as it is kept, normalized; "" while it is empty or breaks a rule. */
@@ -1111,6 +1160,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     {
         final int from = page;
         page = target;
+        if (from == PAGE_NAME && target != PAGE_NAME)
+        {
+            endInvitationWords();
+        }
         if (from == PAGE_IMPORT && target != PAGE_IMPORT)
         {
             picked = null;

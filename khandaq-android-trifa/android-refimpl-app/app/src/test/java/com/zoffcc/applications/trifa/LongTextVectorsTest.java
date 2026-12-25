@@ -265,6 +265,8 @@ public class LongTextVectorsTest
         assertNull("an id that is no hex", WholeRelayedProbe.packet(map, author, Arrays.asList(ids.get(0),
                                                                                                ids.get(1),
                                                                                                "0000000g")));
+        assertNull("an id of 3 bytes", WholeRelayedProbe.packet(map, author, Arrays.asList(ids.get(0), ids.get(1),
+                                                                                           "000003")));
         assertNull("a key short", WholeRelayedProbe.packet(map, author.substring(2), ids));
         assertNull("a map that is none", WholeRelayedProbe.packet(Arrays.copyOf(map, map.length - 1), author, ids));
     }

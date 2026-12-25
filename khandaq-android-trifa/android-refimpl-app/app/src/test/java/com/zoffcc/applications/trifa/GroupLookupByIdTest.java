@@ -87,6 +87,9 @@ public class GroupLookupByIdTest
         // KHANDAQ (task 50): the rows of ours that wait for a group, read before a text of ours goes to it
         // (GroupWholeSend.restWaits); its plan takes the index of the id.
         LOOKUPS_WITH_ID.put("GroupWholeSend.java", 1);
+        // KHANDAQ (task 50): the first text of an author under an id that a map of the history names
+        // (GroupWholeRelayed); its plan takes the index of the id.
+        LOOKUPS_WITH_ID.put("GroupWholeRelayed.java", 1);
     }
 
     @Rule

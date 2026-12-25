@@ -271,6 +271,18 @@ final class GroupWholeReceive
         act(w, due, -1L);
     }
 
+    /**
+     * KHANDAQ (docs/LONG-TEXTS.md 7.5): whether a map of the group that waits took the text stored at row, its
+     * notification held: a map of the history makes no whole of it (GroupWholeRelayed).
+     */
+    static boolean holds(final long row)
+    {
+        synchronized (LOCK)
+        {
+            return HELD.containsKey(row);
+        }
+    }
+
     /** The pass of the timer, on the tox thread: the maps past their 60 s end, and the timer is set for the next. */
     private static void timer()
     {

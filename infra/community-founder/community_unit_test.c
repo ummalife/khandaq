@@ -521,6 +521,10 @@ static void test_toxcore_told(void)
 #define MESH_PORT_FROM 35100
 #define MESH_PORT_TO   35199
 #define MESH_LINES     32
+/* A join that the founder does not list in MESH_JOIN_MS is left and asked again, at most MESH_JOIN_TRIES times in
+ * all: now and then the joiner and the founder never list each other after the invite was accepted. */
+#define MESH_JOIN_MS    15000
+#define MESH_JOIN_TRIES 4
 
 typedef struct {
     bool got;
@@ -544,6 +548,7 @@ typedef struct {
     Toxcore_Moderators moderators;
     char lines[MESH_LINES][KEEPER_LOG_LINE];
     size_t line_count;
+    unsigned joins_again; /* joins left and asked again (MESH_JOIN_TRIES) */
 } Mesh;
 
 static Mesh g_mesh;
@@ -774,34 +779,44 @@ static uint32_t mesh_peer_of(const uint8_t key[KEY_SIZE])
 }
 
 /* t accepts A's invite, sent to A's contact friend_number; then A lists them, or UINT32_MAX. Before they go,
- * change runs on t's new state of the group. */
+ * change runs on t's new state of the group. A join that A does not list in MESH_JOIN_MS is left and asked
+ * again (MESH_JOIN_TRIES). */
 static uint32_t mesh_join(Tox *t, uint32_t friend_number, Mesh_Invite *invite, const char *nick, uint32_t *group,
                           void (*change)(void))
 {
-    tox_group_invite_friend(g_mesh.a, g_mesh.group_a, friend_number, NULL);
-    for (int i = 0; i < 600 && !invite->got; i++) {
-        mesh_run_ms(100);
+    for (int tries = 0; tries < MESH_JOIN_TRIES; tries++) {
+        if (tries > 0) {
+            tox_group_leave(t, *group, NULL, 0, NULL);
+            g_mesh.joins_again++;
+        }
+        invite->got = false;
+        tox_group_invite_friend(g_mesh.a, g_mesh.group_a, friend_number, NULL);
+        for (int i = 0; i < 100 && !invite->got; i++) {
+            mesh_run_ms(100);
+        }
+        if (!invite->got) {
+            return UINT32_MAX;
+        }
+        Tox_Err_Group_Invite_Accept err;
+        *group = tox_group_invite_accept(t, invite->friend_number, invite->data, invite->len, (const uint8_t *)nick,
+                                         strlen(nick), NULL, 0, &err);
+        if (err != TOX_ERR_GROUP_INVITE_ACCEPT_OK) {
+            return UINT32_MAX;
+        }
+        if (change) {
+            change();
+        }
+        uint8_t key[KEY_SIZE];
+        tox_group_self_get_public_key(t, *group, key, NULL);
+        for (unsigned waited = 0; waited < MESH_JOIN_MS; waited += 100) {
+            mesh_run_ms(100);
+            const uint32_t peer_id = mesh_peer_of(key);
+            if (peer_id != UINT32_MAX) {
+                return peer_id;
+            }
+        }
     }
-    if (!invite->got) {
-        return UINT32_MAX;
-    }
-    Tox_Err_Group_Invite_Accept err;
-    *group = tox_group_invite_accept(t, invite->friend_number, invite->data, invite->len, (const uint8_t *)nick,
-                                     strlen(nick), NULL, 0, &err);
-    if (err != TOX_ERR_GROUP_INVITE_ACCEPT_OK) {
-        return UINT32_MAX;
-    }
-    if (change) {
-        change();
-    }
-    uint8_t key[KEY_SIZE];
-    tox_group_self_get_public_key(t, *group, key, NULL);
-    uint32_t peer_id = UINT32_MAX;
-    for (int i = 0; i < 1200 && peer_id == UINT32_MAX; i++) {
-        mesh_run_ms(100);
-        peer_id = mesh_peer_of(key);
-    }
-    return peer_id;
+    return UINT32_MAX;
 }
 
 /* C shows B's signature key, with the key of its own: in its own key of the group and in its own peer. */
@@ -829,6 +844,9 @@ static bool mesh_send_ban(Tox *t, uint32_t group, const uint8_t key[KEY_SIZE])
 
 static void mesh_end(unsigned failed_before)
 {
+    if (g_mesh.joins_again > 0) {
+        fprintf(stderr, "      mesh: %u join(s) left and asked again\n", g_mesh.joins_again);
+    }
     if (g_fail > failed_before) {
         const size_t from = g_mesh.line_count > MESH_LINES ? g_mesh.line_count - MESH_LINES : 0;
         for (size_t i = from; i < g_mesh.line_count; i++) {

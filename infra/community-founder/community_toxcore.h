@@ -7,7 +7,8 @@
  * toxcore lists a moderator by the signature half of their key (MOD_LIST_ENTRY_SIZE), and gives a member's key
  * (tox_group_peer_get_public_key) as the encryption half, which it makes from the signature half
  * (create_extended_keypair). The keys of moderators.txt are made the same way, and the founder takes a peer for a
- * moderator only when toxcore's list of moderators holds their key, made the same way (rule 54).
+ * moderator only when toxcore's list of moderators holds their key, made the same way (rule 54): for the keeper and
+ * the links, and in the members it lists for /peers and the commands of rule 55.
  *
  * Included by the founder and its unit test alone: they link toxcore.
  */
@@ -18,6 +19,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <sodium.h>
@@ -146,6 +149,80 @@ static inline bool toxcore_peer(Toxcore_Moderators *m, const Tox *tox, uint32_t 
     }
     *role = (int)r;
     return true;
+}
+
+/* The members online as the founder lists them for /peers and the commands of rule 55, the founder itself too when
+ * include_self is set: the key toxcore gives, the role the founder takes them for (toxcore_peer) and the nick made
+ * fit for a line. NULL with *count 0 when there is nobody (or no memory). From the thread that runs tox_iterate. */
+static inline Member *toxcore_members(Toxcore_Moderators *m, const Tox *tox, uint32_t group_number, bool include_self,
+                                      size_t *count)
+{
+    *count = 0;
+    Tox_Err_Group_Peer_Query err;
+    const uint32_t n = tox_group_peer_count(tox, group_number, &err);
+    if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return NULL;
+    }
+    uint32_t *ids = calloc(n ? n : 1, sizeof *ids);
+    Member *members = calloc((size_t)n + 1, sizeof *members);
+    if (!ids || !members) {
+        free(ids);
+        free(members);
+        return NULL;
+    }
+    if (n > 0) {
+        tox_group_get_peerlist(tox, group_number, ids, &err);
+        if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
+            free(ids);
+            free(members);
+            return NULL;
+        }
+    }
+    Tox_Err_Group_Self_Query serr;
+    const uint32_t self_id = tox_group_self_get_peer_id(tox, group_number, &serr);
+    const bool self_known = serr == TOX_ERR_GROUP_SELF_QUERY_OK;
+    size_t got = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        if (self_known && ids[i] == self_id) {
+            continue; /* added last, below, when asked for */
+        }
+        Member *x = &members[got];
+        Tox_Err_Group_Peer_Query perr;
+        if (!tox_group_peer_get_public_key(tox, group_number, ids[i], x->key, &perr)) {
+            continue;
+        }
+        x->role = tox_group_peer_get_role(tox, group_number, ids[i], &perr);
+        if (perr != TOX_ERR_GROUP_PEER_QUERY_OK) {
+            continue;
+        }
+        x->peer_id = ids[i];
+        uint8_t nick[TOX_MAX_NAME_LENGTH];
+        const size_t nick_len = tox_group_peer_get_name_size(tox, group_number, ids[i], &perr);
+        if (perr == TOX_ERR_GROUP_PEER_QUERY_OK && nick_len <= sizeof nick &&
+            tox_group_peer_get_name(tox, group_number, ids[i], nick, &perr)) {
+            member_nick_clean(nick, nick_len, x->nick);
+        } else {
+            member_nick_clean(NULL, 0, x->nick);
+        }
+        got++;
+    }
+    free(ids);
+    if (include_self && self_known) {
+        Member *x = &members[got];
+        if (tox_group_self_get_public_key(tox, group_number, x->key, NULL)) {
+            x->peer_id = self_id;
+            x->role = tox_group_self_get_role(tox, group_number, NULL);
+            x->is_self = true;
+            snprintf(x->nick, sizeof x->nick, "%s", COMMUNITY_SELF_NICK);
+            got++;
+        }
+    }
+    if (got == 0) {
+        free(members);
+        return NULL;
+    }
+    *count = got;
+    return members;
 }
 
 /* Whether a line about this key is due at now_ms: at most one in TOXCORE_TOLD_MS about a key, and about at most

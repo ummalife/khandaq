@@ -876,11 +876,15 @@ extension MessageForwarder {
                             let next = index
                             let waits = chat.isGroup && next < one.sends.count
                             let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
-                            if forward(album, to: chat, manager: manager, unprepared: keep, then: rest) {
+                            // KHANDAQ (task 50, section 6): an album the group refused before any item went names
+                            // its chat with why.
+                            var why = String(localized: "group_file_send_failed")
+                            if forward(album, to: chat, manager: manager, failed: failed, unprepared: keep, then: rest,
+                                       wentNowhere: { why = $0 }) {
                                 handed = true
                             }
                             else {
-                                refusal = String(localized: "group_file_send_failed")
+                                refusal = why
                             }
                             if waits {
                                 return

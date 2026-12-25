@@ -202,10 +202,12 @@ extension MessageForwarder {
     }
 
     /// Forwards `album` to `chat`: as a new album, kept in Saved Messages as one too. True when anything went. KHANDAQ
-    /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): `then` as forwardAlbum's.
+    /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): `then` as forwardAlbum's. KHANDAQ (task 50): `failed` and
+    /// `wentNowhere` too.
     @discardableResult
     static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
-                        unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
+                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil, then: (() -> Void)? = nil,
+                        wentNowhere: ((_ why: String) -> Void)? = nil) -> Bool {
         let items = forwardableItems(of: album, manager: manager)
         guard !items.isEmpty else {
             then?()
@@ -222,10 +224,10 @@ extension MessageForwarder {
                 let header = forwardedLine(of: album.anchor, lineText: kept, words: nil, toSaved: false,
                                            manager: manager)
                 return forwardAlbum(items, caption: line, isLine: true, header: header, to: chat, manager: manager,
-                                    unprepared: unprepared, then: then)
+                                    failed: failed, unprepared: unprepared, then: then, wentNowhere: wentNowhere)
             }
-            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, unprepared: unprepared,
-                                then: then)
+            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, failed: failed,
+                                unprepared: unprepared, then: then, wentNowhere: wentNowhere)
         }
         let steps = savedSteps(of: album, to: chat, manager: manager)
         keepInSaved(steps)
@@ -328,11 +330,16 @@ extension MessageForwarder {
     /// than an album holds, or items not copied) sends each with a line of its own, `header` (the line when nil) over
     /// each but the last, the line over the last, as its caption goes with its last file. `then` runs once, on the
     /// main queue, when the line went or will not: in a group the rest of a forward waits for it, so that nothing
-    /// comes between the album and its line; at once elsewhere.
+    /// comes between the album and its line; at once elsewhere. KHANDAQ (task 50, docs/DESIGN-forward-multi.md
+    /// section 6): an album whose first item a group refused on the spot goes nowhere, its line neither, as on
+    /// Android: false, and `wentNowhere` hears why before it returns. Before, a line longer than an album's caption
+    /// went after it all the same, in parts, as a text of ours with no file. `failed` hears, with why, of an item
+    /// refused after one went, as of a file forwarded alone.
     @discardableResult
     static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, isLine: Bool = false,
                              header: String? = nil, to chat: OCTChat, manager: OCTManager,
-                             unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
+                             failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
+                             then: (() -> Void)? = nil, wentNowhere: ((_ why: String) -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
             let next = thenOnce
@@ -347,11 +354,11 @@ extension MessageForwarder {
               let shaped = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
             if isLine, let line = caption {
                 return forwardOneByOne(items, line: line, header: header ?? line, to: chat, manager: manager,
-                                       unprepared: unprepared, then: done)
+                                       failed: failed, unprepared: unprepared, then: done)
             }
             var handed = false
             for item in items {
-                handed = forward(item, to: chat, manager: manager, unprepared: unprepared) || handed
+                handed = forward(item, to: chat, manager: manager, failed: failed, unprepared: unprepared) || handed
             }
             if handed, let caption = caption {
                 sendPlainCaption(caption, to: chat, manager: manager)
@@ -372,8 +379,11 @@ extension MessageForwarder {
         OCTPushPreview.setForwardedName(named, words: nil, forIdHex: plan.shape.album)
 
         let batchCaption = fits ? (caption ?? "") : ""
+        // KHANDAQ (task 50): whether an item went, the core refusing one on the spot inside the call, and why the
+        // group refused the first; to a person every item is handed over.
+        var stagedAny = !chat.isGroup
+        var refusal: String?
         if chat.isGroup {
-            var stagedAny = false
             let steps = GroupMediaBatch.Steps(stage: { index, _, staged, settled in
                 var settledOnce = false
                 let settle = {
@@ -386,12 +396,22 @@ extension MessageForwarder {
                     }
                 }
                 var refused = false
-                manager.groups.sendFile(atPath: files[index].path, to: chat, moveToUploads: true, replyHeader: nil,
+                let path = files[index].path
+                let name = (path as NSString).lastPathComponent
+                let bytes = AirFileLimits.byteCount(atPath: path)
+                manager.groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil,
                                         msgIdHex: plan.itemIds[index],
                                         offeredBlock: { _ in settle() },
                                         successBlock: { _ in settle() },
-                                        failureBlock: { _ in
+                                        failureBlock: { error in
                                             refused = true
+                                            let why = groupFileRefusal(error, name: name, bytes: bytes)
+                                            if stagedAny {
+                                                failed?(why)
+                                            }
+                                            else {
+                                                refusal = why
+                                            }
                                             settle()
                                         })
                 if !refused {
@@ -432,23 +452,27 @@ extension MessageForwarder {
                 }, failureBlock: { _ in })
             }
         }
-        if !fits, let caption = caption {
-            // A caption longer than an album's goes after it, as plain text.
+        if !fits, let caption = caption, stagedAny {
+            // A caption longer than an album's goes after it, as plain text, once an item of it went.
             sendPlainCaption(caption, to: chat, manager: manager)
+        }
+        if !stagedAny {
+            wentNowhere?(refusal ?? String(localized: "group_file_send_failed"))
         }
         // The rest of a forward goes on now, unless a group waits for the caption held above.
         if !chat.isGroup || batchCaption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             done()
         }
-        return true
+        return stagedAny
     }
 
     /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the items of an album forwarded that go as files of
     /// their own, each with a line of its own tied to it: `header` over each but the last, `line` over the last. In a
     /// group each waits for the line of the one before it, so that nothing comes between a file and its line; `then`
     /// runs once, when the last line went or will not. True when any went that went at once (in a group, the first).
+    /// KHANDAQ (task 50): `failed` as for a file forwarded alone.
     private static func forwardOneByOne(_ items: [OCTMessageAbstract], line: String, header: String, to chat: OCTChat,
-                                        manager: OCTManager, unprepared: Unprepared?,
+                                        manager: OCTManager, failed: ((String) -> Void)?, unprepared: Unprepared?,
                                         then: @escaping () -> Void) -> Bool {
         var handed = false
         func go(_ index: Int) {
@@ -461,11 +485,11 @@ extension MessageForwarder {
             if let forwardId = ForwardLine.newForwardId(),
                let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
                 went = forward(items[index], line: index == items.count - 1 ? line : header, forwardId: forwardId,
-                               lineTag: lineTag, to: chat, manager: manager, failed: nil, unprepared: unprepared,
+                               lineTag: lineTag, to: chat, manager: manager, failed: failed, unprepared: unprepared,
                                then: chat.isGroup ? next : {})
             }
             else {
-                went = forward(items[index], to: chat, manager: manager, unprepared: unprepared)
+                went = forward(items[index], to: chat, manager: manager, failed: failed, unprepared: unprepared)
                 if chat.isGroup {
                     next()
                 }

@@ -16,6 +16,8 @@
 @class OCTGroupPeer;
 @class OCTNgcHistoryLongPart;
 @class OCTSettingsStorageObject;
+@class OCTForumTopicHeld;
+@class OCTForumTopicOffer;
 @class RLMResults;
 @class RLMRealm;
 
@@ -833,5 +835,24 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 /// §2.3: a key blocked takes its marks, reactions and mentions, in every chat. actor in upper case.
 - (void)removeChatBadgesOfActor:(NSString *)actor;
+
+#pragma mark -  KHANDAQ (GRP-16) the topics held for each group (OCTForumTopicBook, docs/DESIGN-group-topics.md 12.5)
+
+/// The topics the profile holds for the group of the chat id `groupId`, by id; none for an id that is none.
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldOfGroupId:(nullable NSString *)groupId;
+
+/**
+ * Rules 18, 19 and 9 in one write: `topic` merged into what the profile holds for the topic `topicId` of the group of the
+ * chat id `groupId`, within the limit, and `row`, the row of the event that set it, kept as an event taken
+ * (forumTopicTaken) unless the outcome is limit. Unchanged, with nothing written, for an id of a group or of a topic that
+ * is none; nil when the write failed, which changed neither.
+ */
+- (nullable OCTForumTopicOffer *)offerForumTopic:(OCTForumTopicHeld *)topic
+                                         topicId:(NSString *)topicId
+                                         groupId:(NSString *)groupId
+                                      markingRow:(nullable OCTMessageAbstract *)row;
+
+/// Rule 21: leaving the group forgets what the profile holds for it, in a write of its own; none when it held none.
+- (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
 
 @end

@@ -575,6 +575,11 @@ static BOOL OCTFTIsOp(NSString *op)
     return YES;
 }
 
++ (NSString *)textOfUtf8:(NSData *)raw
+{
+    return [self validUtf8:raw] ? OCTFTStringOfValidUtf8(raw) : nil;
+}
+
 + (NSString *)base64url:(NSData *)raw
 {
     NSString *standard = [raw base64EncodedStringWithOptions:0];

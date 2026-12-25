@@ -5200,4 +5200,23 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
     [self.realm deleteObjects:messages];
 }
 
+#pragma mark -  KHANDAQ (GRP-16) the topics held for each group (OCTForumTopicBook, docs/DESIGN-group-topics.md 12.5)
+
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldOfGroupId:(NSString *)groupId
+{
+    return @{};
+}
+
+- (OCTForumTopicOffer *)offerForumTopic:(OCTForumTopicHeld *)topic
+                                topicId:(NSString *)topicId
+                                groupId:(NSString *)groupId
+                             markingRow:(OCTMessageAbstract *)row
+{
+    return nil;
+}
+
+- (void)forgetForumTopicsOfGroupId:(NSString *)groupId
+{
+}
+
 @end

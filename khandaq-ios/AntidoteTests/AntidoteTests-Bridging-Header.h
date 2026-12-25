@@ -1817,3 +1817,19 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                                                   payload:(nonnull NSString *)payload
                                                    inChat:(nonnull OCTChat *)chat;
 @end
+
+// 25.12.2026 (GRP-16, docs/DESIGN-group-topics.md rule 9 of 12.3 and 12.5): the topics a device holds for a group, from
+// their own headers: their rules, which ForumTopicListVectorTests runs against the vectors, the events of the rows of a
+// group as they are stored (OCTForumTopics), and what the profile holds of them, through the realm manager
+// (ForumTopicHeldTests). The topics read back are of the app's classes: the dictionary is read as it comes. objcTox is
+// unchanged by these declarations.
+#import <objcTox/OCTForumTopicListRules.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTForumTopics.h"
+@interface OCTRealmManager (ForumTopicsHeld)
+- (nonnull NSDictionary *)forumTopicsHeldOfGroupId:(nullable NSString *)groupId;
+- (nullable OCTForumTopicOffer *)offerForumTopic:(nonnull OCTForumTopicHeld *)topic
+                                         topicId:(nonnull NSString *)topicId
+                                         groupId:(nonnull NSString *)groupId
+                                      markingRow:(nullable OCTMessageAbstract *)row;
+- (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
+@end

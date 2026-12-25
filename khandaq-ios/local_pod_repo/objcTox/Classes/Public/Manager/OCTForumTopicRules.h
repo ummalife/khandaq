@@ -179,6 +179,9 @@ typedef NS_ENUM(NSInteger, OCTForumTopicKind) {
 /// sequence cut short.
 + (BOOL)validUtf8:(NSData *)bytes NS_SWIFT_NAME(validUtf8(_:));
 
+/// The text of bytes that validUtf8: takes, every code point as it is (a U+FEFF that opens them too); nil for others.
++ (nullable NSString *)textOfUtf8:(NSData *)raw NS_SWIFT_NAME(text(ofUtf8:));
+
 /// base64url without padding (RFC 4648 section 5).
 + (NSString *)base64url:(NSData *)raw NS_SWIFT_NAME(base64url(_:));
 

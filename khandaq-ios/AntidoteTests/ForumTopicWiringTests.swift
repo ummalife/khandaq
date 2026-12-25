@@ -245,16 +245,16 @@ final class ForumTopicWiringTests: XCTestCase {
     // MARK: - Sources
 
     /// A file of the app's sources (khandaq-ios/...).
-    private static func source(_ path: String) throws -> String {
+    static func source(_ path: String) throws -> String {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    private static var root: URL {
+    static var root: URL {
         return URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     }
 
     /// The files under `directory` (of khandaq-ios) whose names end with `ending`, by their paths from khandaq-ios.
-    private static func files(in directory: String, ending: String) throws -> [String] {
+    static func files(in directory: String, ending: String) throws -> [String] {
         let base = root.appendingPathComponent(directory)
         guard let walk = FileManager.default.enumerator(atPath: base.path) else {
             throw NSError(domain: "ForumTopicWiringTests", code: 1, userInfo: [NSLocalizedDescriptionKey: directory])
@@ -268,7 +268,7 @@ final class ForumTopicWiringTests: XCTestCase {
 
     /// The methods of an Objective-C implementation by their selectors: the lines of each body, between the line "{"
     /// under its signature and the line "}" that closes it.
-    private static func methods(of source: String) -> [String: String] {
+    static func methods(of source: String) -> [String: String] {
         let lines = source.components(separatedBy: "\n")
         var found: [String: String] = [:]
         var index = 0
@@ -298,7 +298,7 @@ final class ForumTopicWiringTests: XCTestCase {
     }
 
     /// The selector of an Objective-C signature: its pieces, each with its colon; the name alone without arguments.
-    private static func selector(of signature: String) -> String {
+    static func selector(of signature: String) -> String {
         var pieces: [String] = []
         var from = signature.startIndex
         while let piece = signature.range(of: "[A-Za-z_][A-Za-z0-9_]*:\\s*\\(", options: .regularExpression,
@@ -313,13 +313,13 @@ final class ForumTopicWiringTests: XCTestCase {
         return pieces.joined()
     }
 
-    private static func count(_ needle: String, in text: String) -> Int {
+    static func count(_ needle: String, in text: String) -> Int {
         return text.components(separatedBy: needle).count - 1
     }
 
     /// `parts` are in `text`, each once more after the one before it.
-    private static func assertInOrder(_ text: String, _ parts: [String], file: StaticString = #filePath,
-                                      line: UInt = #line) throws {
+    static func assertInOrder(_ text: String, _ parts: [String], file: StaticString = #filePath,
+                              line: UInt = #line) throws {
         var from = text.startIndex
         for part in parts {
             let found = try XCTUnwrap(text.range(of: part, range: from..<text.endIndex), "\(part) after the one before",

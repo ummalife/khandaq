@@ -259,7 +259,7 @@ public class GroupFileFloorTest
                       + ".add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply));",
                       "handles.add(handle);}});", "if(handles.isEmpty()){",
                       "MediaSendPreviewHelper.writeWaitingGroupCaption(last.groupId,caption,fileSentTimestamp("
-                      + "last.groupId,last.msgIdHash));");
+                      + "last.groupId,last.msgIdHash),ForumTopicRules.fileTopic(last.msgIdHash,true));");
         assertEquals(stage.indexOf("GroupWholeSend.filesWithCaption("),
                      stage.lastIndexOf("GroupWholeSend.filesWithCaption("));
     }

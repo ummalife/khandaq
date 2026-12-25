@@ -623,6 +623,48 @@ final class ForumTopicRules
         return ZERO_ID.contentEquals(topic) ? null : topic.toString();
     }
 
+    /**
+     * Rules 12 and 13: the id that a file of ours takes in the topic {@code topic}, made from the id that it would take
+     * in General, which reads as its document says (ForwardLine.read). An album's item keeps its tag, with bit 2 of its
+     * flags and the topic in bytes 16 to 23; a forwarded file keeps its tag, with bit 0 of byte 13 and the topic in
+     * bytes 14 to 21; a circle keeps its tag, with bit 1 of its flags and the topic in bytes 20 to 27. Any other id
+     * becomes the topic tag: "KQT", version 1, the topic, and the 20 bytes the id ends with, as random as it was made.
+     * The id as it is for no topic (General), for one that is no topic id and for an id that is not 32 bytes of hex.
+     * Upper-case hex, as the rows keep the id of a file.
+     */
+    static String fileIdIn(@Nullable final String idHex, @Nullable final String topic)
+    {
+        final byte[] id = ForwardLine.bytes(idHex);
+        if (!isTopicId(topic) || (id == null) || (id.length != FILE_ID_BYTES))
+        {
+            return idHex;
+        }
+        final String kind = ForwardLine.read(idHex).kind;
+        final int at;
+        if ("album".equals(kind))
+        {
+            id[ALBUM_FLAGS_AT] |= ALBUM_TOPIC_BIT;
+            at = ALBUM_TOPIC_AT;
+        }
+        else if ("forward".equals(kind))
+        {
+            id[FORWARD_FLAGS_AT] |= FORWARD_TOPIC_BIT;
+            at = FORWARD_TOPIC_AT;
+        }
+        else if ("circle".equals(kind))
+        {
+            id[CIRCLE_FLAGS_AT] |= CIRCLE_TOPIC_BIT;
+            at = CIRCLE_TOPIC_AT;
+        }
+        else
+        {
+            System.arraycopy(TOPIC_TAG, 0, id, 0, TOPIC_TAG.length);
+            at = TOPIC_TAG.length;
+        }
+        System.arraycopy(ForwardLine.bytes(topic), 0, id, at, TOPIC_ID_BYTES);
+        return ForwardLine.hex(id);
+    }
+
     // ---- where a message stands (12.8) ----
 
     /** A message of a group as rule 33 reads it. */

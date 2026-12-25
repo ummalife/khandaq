@@ -318,10 +318,22 @@ final class HelperFileReply
     static final class SendReply
     {
         private final AtomicReference<String> header;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4 and rule 53): the topic that every file of the send goes
+         * into, its id carrying it (ForumTopicRules.fileIdIn); null for General and for a send to a person.
+         */
+        @Nullable
+        final String topic;
 
         SendReply(@Nullable final String header)
         {
+            this(header, null);
+        }
+
+        SendReply(@Nullable final String header, @Nullable final String topic)
+        {
             this.header = new AtomicReference<>(header);
+            this.topic = topic;
         }
 
         /** The header for the row being written: the first time only, null after and for a send with no reply. */
@@ -417,13 +429,46 @@ final class HelperFileReply
     @Nullable
     static String takeForGroupFile(@Nullable final String groupId)
     {
+        return (chatShowing(groupId) == null) ? null : ChatReplyPreviewController.takeReplyForFile();
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4 and rule 53): the topic that a send to the group on screen
+     * goes into, as it is confirmed: that of the message the bar's reply answers, else that of the place on screen
+     * (ForumTopicPlace.sendsInto); null for General, and for a group that is not on screen.
+     */
+    @Nullable
+    static String topicForGroupSend(@Nullable final String groupId)
+    {
+        final GroupMessageListActivity chat = chatShowing(groupId);
+        if (chat == null)
+        {
+            return null;
+        }
+        return chat.get_current_place().sendsInto(ChatReplyPreviewController.peekPending());
+    }
+
+    /**
+     * A send of files to the group on screen, as it is confirmed: the topic it goes into (topicForGroupSend), read
+     * before the bar gives its reply up, and that reply for the first of its files that writes its row.
+     */
+    static SendReply forGroupFile(@Nullable final String groupId)
+    {
+        final String topic = topicForGroupSend(groupId);
+        return new SendReply(takeForGroupFile(groupId), topic);
+    }
+
+    /** The screen of the group when it shows {@code groupId} now; null for none. */
+    @Nullable
+    private static GroupMessageListActivity chatShowing(@Nullable final String groupId)
+    {
         final GroupMessageListActivity chat = MainActivity.group_message_list_activity;
         if (!GroupMessageListActivity.is_valid_group_id(groupId) || (chat == null)
             || !groupId.equalsIgnoreCase(chat.get_current_group_id()))
         {
             return null;
         }
-        return ChatReplyPreviewController.takeReplyForFile();
+        return chat;
     }
 
     /** Right after tox_file_send offered our file to the friend: its reply goes after it, each time it is offered. */

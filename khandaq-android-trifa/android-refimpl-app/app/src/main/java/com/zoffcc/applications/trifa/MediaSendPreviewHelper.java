@@ -442,7 +442,9 @@ public final class MediaSendPreviewHelper
             else if (captionText != null)
             {
                 // Every file was refused: the caption goes as a text, as it did when the group refused them later.
-                sendGroupCaption(context, groupId, captionText);
+                // KHANDAQ (GRP-16): into the topic the files would have gone into.
+                sendGroupCaption(context, groupId, captionText, 0L,
+                                 activityPeer ? HelperFileReply.topicForGroupSend(groupId) : null);
                 return;
             }
             // KHANDAQ (owner task 4): two to twenty photos and videos with "Group" on go as one album.
@@ -737,8 +739,10 @@ public final class MediaSendPreviewHelper
     // or showing a DIFFERENT group by then, so routing through the activity could drop the text or post
     // it into the wrong chat. fileSentTimestamp: when the row of its file was sent, 0 for a text that goes
     // with no file (captionFirstTimestamp).
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): topic is the one it goes into, null for General: every
+    // part of it opens with the block of that topic, cut in the room a part has after it.
     static void sendGroupCaption(final Context context, final String groupId, final String caption,
-                                 final long fileSentTimestamp)
+                                 final long fileSentTimestamp, @Nullable final String topic)
     {
         if (groupId == null || groupId.isEmpty() || "-1".equals(groupId)
                 || caption == null || caption.trim().isEmpty())
@@ -751,7 +755,8 @@ public final class MediaSendPreviewHelper
         // to it before.
         if (GroupWholeSend.onMainThread())
         {
-            GroupWholeSend.offMain().execute(() -> sendGroupCaption(context, groupId, caption, fileSentTimestamp));
+            GroupWholeSend.offMain().execute(() -> sendGroupCaption(context, groupId, caption, fileSentTimestamp,
+                                                                    topic));
             return;
         }
 
@@ -764,7 +769,7 @@ public final class MediaSendPreviewHelper
             {
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): no file goes with it (a forwarded text, the location pin,
                 // a caption whose files were all refused): a text, which goes as one from the field does.
-                sendGroupText(groupId, trimmed);
+                sendGroupText(groupId, trimmed, topic);
                 return;
             }
 
@@ -772,14 +777,15 @@ public final class MediaSendPreviewHelper
             // the field does (AirGroupModel.textParts). It was cut at tox_max_message_length() chars, which
             // lost its end, and a Cyrillic caption of that many chars was twice the bytes toxcore takes, so
             // it was refused and not sent at all.
-            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed);
+            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed, topic);
 
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
             // KHANDAQ (task 50): in the group's lane, so no part of it goes between the map of a whole of ours and
             // its last part.
             GroupWholeSend.inLane(groupId, () -> sendCaptionParts(groupId, group_num, trimmed, parts,
-                                                                  first_sent_timestamp));
+                                                                  first_sent_timestamp,
+                                                                  ForumTopicRules.blockFor(topic)));
         }
         catch (Exception e)
         {
@@ -791,20 +797,22 @@ public final class MediaSendPreviewHelper
      * The parts of a caption with its file, cut and dated as sendGroupCaption says, one message of the group each.
      * While a text of ours waits for the group that a pass of the queue would send (docs/LONG-TEXTS.md 7.1,
      * GroupWholeSend.queueWaits), the rest of a whole of ours among them, all its parts wait behind it, as they wait
-     * while the group takes no text.
+     * while the group takes no text. Each part opens with block, that of its topic, "" for none.
      */
     private static void sendCaptionParts(final String groupId, final long group_num, final String trimmed,
-                                         final List<int[]> parts, final long first_sent_timestamp)
+                                         final List<int[]> parts, final long first_sent_timestamp,
+                                         final String block)
     {
         try
         {
             if (GroupWholeSend.queueWaits(groupId))
             {
-                GroupWholeSend.waits(groupId, trimmed.substring(parts.get(0)[0], parts.get(0)[1]), true);
+                GroupWholeSend.waits(groupId, block + trimmed.substring(parts.get(0)[0], parts.get(0)[1]), true);
                 for (int j = 0; j < parts.size(); j++)
                 {
                     HelperGroup.insert_into_group_message_db(
-                            ownGroupTextRow(groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
+                            ownGroupTextRow(groupId, group_num,
+                                            block + trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
                                             first_sent_timestamp + j, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), true);
                 }
                 HelperGroup.schedule_pending_group_message_flush(groupId);
@@ -812,7 +820,7 @@ public final class MediaSendPreviewHelper
             }
             for (int i = 0; i < parts.size(); i++)
             {
-                final String msg = trimmed.substring(parts.get(i)[0], parts.get(i)[1]);
+                final String msg = block + trimmed.substring(parts.get(i)[0], parts.get(i)[1]);
                 final long message_id = HelperGroup.send_group_text_message_resilient(groupId, group_num, msg);
                 final boolean queued = (message_id == HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED);
                 if (!queued && (message_id < 0))
@@ -836,7 +844,8 @@ public final class MediaSendPreviewHelper
                     // reached the group but never appeared in the sender's own chat, not even after
                     // reopening it (the group activity's own send path has always recorded both).
                     HelperGroup.insert_into_group_message_db(
-                            ownGroupTextRow(groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
+                            ownGroupTextRow(groupId, group_num,
+                                            block + trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
                                             first_sent_timestamp + j,
                                             queued ? HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX
                                                    : HelperGeneric.fourbytes_of_long_to_hex(message_id)), true);
@@ -861,19 +870,19 @@ public final class MediaSendPreviewHelper
      * as one message of the group or as its parts right after their map, the members away woken with its first part,
      * its rows dated when it goes and written as its parts come back (GroupWholeSend.sendText). A message whose first
      * part waits for the group waits whole, the rest of one whose first part went part by part; a refusal stops the
-     * text.
+     * text. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): into the topic topic, null for none,
+     * cut in the room a part has after its block, which opens every part (GroupWholeSend.sendText).
      */
-    private static void sendGroupText(final String groupId, final String text)
+    private static void sendGroupText(final String groupId, final String text, @Nullable final String topic)
     {
-        final List<MessageSplitter.GroupCut> messages = MessageSplitter.groupMessages(
-                text, GroupWholeSend.headOf(text), AirGroupModel.COMPOSE_LIMIT_BYTES);
+        final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(text, topic);
         final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
         final GroupWholeSend.Stop stop = GroupWholeSend.sendText(groupId, group_num, text, messages,
                                                                  GroupWholeSend.dated(groupId, messages.size()),
                                                                  (words, sent_timestamp, message_id_tox) ->
                                                                          ownGroupTextRow(groupId, group_num, words,
                                                                                          sent_timestamp,
-                                                                                         message_id_tox));
+                                                                                         message_id_tox), topic);
         if ((stop.result != 0L) && (stop.result != HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
             && (stop.result != GroupWholeSend.LANE_IN_USE))
         {
@@ -887,7 +896,7 @@ public final class MediaSendPreviewHelper
      */
     static void sendGroupCaption(final Context context, final String groupId, final String caption)
     {
-        sendGroupCaption(context, groupId, caption, 0L);
+        sendGroupCaption(context, groupId, caption, 0L, null);
     }
 
     /**
@@ -913,7 +922,7 @@ public final class MediaSendPreviewHelper
      * while the files of the batch before it went, often for minutes, and was lost with the app closed meanwhile.
      */
     static List<Long> writeWaitingGroupCaption(final String groupId, final String caption,
-                                               final long fileSentTimestamp)
+                                               final long fileSentTimestamp, @Nullable final String topic)
     {
         final List<Long> written = new ArrayList<>();
         if (groupId == null || groupId.isEmpty() || "-1".equals(groupId)
@@ -924,14 +933,16 @@ public final class MediaSendPreviewHelper
         try
         {
             final String trimmed = caption.trim();
-            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): in a topic, every part with its block.
+            final String block = ForumTopicRules.blockFor(topic);
+            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed, topic);
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
             for (int j = 0; j < parts.size(); j++)
             {
                 final long at = first_sent_timestamp + j;
                 final com.zoffcc.applications.sorm.GroupMessage m = ownGroupTextRow(
-                        groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]), at,
+                        groupId, group_num, block + trimmed.substring(parts.get(j)[0], parts.get(j)[1]), at,
                         HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
                 // Held before it is written: no flush of the group finds it written and free to go.
                 GroupCaptionHold.hold(groupId, at);

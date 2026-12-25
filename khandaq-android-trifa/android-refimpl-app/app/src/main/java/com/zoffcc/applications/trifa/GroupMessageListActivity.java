@@ -1707,8 +1707,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             {
                 return;
             }
-            final HelperFileReply.SendReply reply =
-                    new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid));
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic it goes into, its tag carrying it.
+            final HelperFileReply.SendReply reply = HelperFileReply.forGroupFile(groupid);
             final GroupOutgoingFileHandle handle = MediaAlbumSend.writing(new String[]{tagHex, name},
                     () -> add_outgoing_file(GroupMessageListActivity.this, groupid, file.getParent(), file.getName(),
                                             null, file.length(), false, true, true, true, reply));
@@ -1757,8 +1757,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:add to FT queue");
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:file_size_in_bytes=" + f2.length());
             // KHANDAQ (owner, 28.11): the note answers what the bar quotes; taken now, before its copy is made.
-            final HelperFileReply.SendReply reply =
-                    new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid));
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic it goes into.
+            final HelperFileReply.SendReply reply = HelperFileReply.forGroupFile(groupid);
             final GroupOutgoingFileHandle handle = add_outgoing_file(context, groupid, f2.getParent(), f2.getName(),
                     null, f2.length(), false, true, true, true, reply);
             if (handle == null)
@@ -2383,12 +2383,16 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                         // sent or waiting for the group to connect. Its result was dropped: a pin shared into a
                         // group not connected yet was lost, and one sent at once never showed in our own chat.
                         // Off the main thread: a send to a group still connecting waits for it a little.
+                        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): into the place on screen, with the
+                        // block of its topic; it takes no reply.
+                        final String topic = forum_place.sendsInto(null);
                         final String pin = HelperLocationMessage.encode(latitude, longitude);
                         final android.content.Context app = getApplicationContext();
                         // KHANDAQ (sounds, 29.11): a location sent: message_out.
                         KhandaqSounds.messageSent();
-                        final Thread send = new Thread(() -> MediaSendPreviewHelper.sendGroupCaption(app, gid, pin),
-                                                       "grp-location-send");
+                        final Thread send = new Thread(
+                                () -> MediaSendPreviewHelper.sendGroupCaption(app, gid, pin, 0L, topic),
+                                "grp-location-send");
                         send.setDaemon(true);
                         send.start();
                     }
@@ -3024,8 +3028,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     HelperGeneric.logI(TAG, "add_outgoing_file:activity_group_num:true");
                     // KHANDAQ (owner, 28.11): the reply is taken as the send is confirmed, on the UI thread, not
                     // after the copy the thread below makes.
-                    final HelperFileReply.SendReply reply =
-                            new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid_local));
+                    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic it goes into.
+                    final HelperFileReply.SendReply reply = HelperFileReply.forGroupFile(groupid_local);
                     final Thread t = new Thread()
                     {
                         @Override
@@ -5653,16 +5657,19 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         m.filesize = size_at_send;
 
         // KHANDAQ (owner task 4): an album's item takes its tagged id (MediaAlbumSend), any other file a new one.
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4 rules 12 and 13): in a topic the id carries it, an album's
+        // item and a circle in their tags, any other file as the topic tag (ForumTopicRules.fileIdIn).
+        final String topic = (reply == null) ? null : reply.topic;
         final String album_item_id = MediaAlbumSend.writingItemId();
         if (album_item_id != null)
         {
-            m.msg_id_hash = album_item_id.toUpperCase(java.util.Locale.ROOT);
+            m.msg_id_hash = ForumTopicRules.fileIdIn(album_item_id, topic).toUpperCase(java.util.Locale.ROOT);
         }
         else
         {
             ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
             MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
-            m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
+            m.msg_id_hash = ForumTopicRules.fileIdIn(bytebuffer_to_hexstring(hash_bytes, true), topic);
         }
         m.message_id_tox = "";
         // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes. Its send took

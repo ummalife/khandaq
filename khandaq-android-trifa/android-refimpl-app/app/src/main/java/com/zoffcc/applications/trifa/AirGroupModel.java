@@ -862,7 +862,17 @@ final class AirGroupModel
      */
     static List<int[]> textParts(final String wire, final String body)
     {
-        return MessageSplitter.ranges(wire, headChars(wire, body), COMPOSE_LIMIT_BYTES);
+        return textParts(wire, body, null);
+    }
+
+    /**
+     * As textParts, for a caption that goes into the topic topic, null for none. KHANDAQ (GRP-16,
+     * docs/DESIGN-group-topics.md 12.2 rules 2 and 3): the block of the topic opens every part, so each part holds
+     * the 1348 bytes left after it; wire is the text without it.
+     */
+    static List<int[]> textParts(final String wire, final String body, final String topic)
+    {
+        return MessageSplitter.ranges(wire, headChars(wire, body), roomAfter(ForumTopicRules.blockFor(topic)));
     }
 
     /**

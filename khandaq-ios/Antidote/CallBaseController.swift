@@ -13,7 +13,7 @@ import SnapKit
 class CallBaseController: UIViewController {
     let theme: Theme
 
-    let callerName: String
+    var callerName: String
 
     /// The head: the name, the state and the link; on a call without video the person's tile too.
     var topContainer: UIView!

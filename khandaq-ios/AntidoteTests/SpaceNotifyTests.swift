@@ -128,6 +128,54 @@ final class SpaceNotifyTests: XCTestCase {
         XCTAssertTrue(ProviderDelegate.providerConfiguration.includesCallsInRecents, "the main space's calls as before")
     }
 
+    /// SEC-05 (DESIGN-spaces.md 9.4): the main space rings at every level; at No sender name, and at Off, which never
+    /// shows more, CallKit says "Incoming call", and so does the call screen while the app's lock is up; past the lock
+    /// it names the caller as usual. The second space keeps its rules: no ring at Off, and at No sender name "Incoming
+    /// call" on CallKit and on the call screen, lock or not.
+    func testWhereACallKeepsWhoCallsToItself() {
+        XCTAssertEqual(SpaceCalls.kept(level: .noSender, secondSpace: false), .overLock)
+        XCTAssertEqual(SpaceCalls.kept(level: .off, secondSpace: false), .overLock,
+                       "Off shows no more than No sender name")
+        XCTAssertEqual(SpaceCalls.kept(level: .noText, secondSpace: false), .nowhere)
+        XCTAssertEqual(SpaceCalls.kept(level: .normal, secondSpace: false), .nowhere)
+        XCTAssertNil(SpaceCalls.kept(level: .off, secondSpace: true))
+        XCTAssertEqual(SpaceCalls.kept(level: .noSender, secondSpace: true), .everywhere)
+        XCTAssertEqual(SpaceCalls.kept(level: .noText, secondSpace: true), .nowhere)
+        XCTAssertEqual(SpaceCalls.kept(level: .normal, secondSpace: true), .nowhere)
+
+        XCTAssertTrue(CallerKept.nowhere.callKitNames)
+        XCTAssertFalse(CallerKept.overLock.callKitNames)
+        XCTAssertFalse(CallerKept.everywhere.callKitNames)
+        for lockUp in [false, true] {
+            XCTAssertTrue(CallerKept.nowhere.screenNames(lockUp: lockUp))
+            XCTAssertFalse(CallerKept.everywhere.screenNames(lockUp: lockUp))
+        }
+        XCTAssertFalse(CallerKept.overLock.screenNames(lockUp: true))
+        XCTAssertTrue(CallerKept.overLock.screenNames(lockUp: false), "past the lock as usual")
+    }
+
+    /// SEC-05: CallKit is given the caller as the call keeps them; the call screen is given the person and shows
+    /// them as the call keeps them now: as it rings, once answered, and again as the app's lock comes or goes.
+    func testCallKitAndTheCallScreenShowWhatTheCallKeeps() throws {
+        let coordinator = Self.bare(try Self.source("Antidote/CallCoordinator.swift"))
+        for line in ["guard let kept = SpaceCalls.kept(level: UserDefaultsManager().notificationLevel,"
+                         + " secondSpace: OpenSpace.current != nil) else {",
+                     "let nickname = kept.callKitNames ? name : String(localized: \"air_call_incoming\")",
+                     "AppDelegate.shared.displayIncomingCall(uuid: callKitUUID, callerKey: callerKey,"
+                         + " callerName: nickname,",
+                     "let controller = CallIncomingController(theme: theme, callerName: name)",
+                     "controller.person = AirCallPerson(name: name, friend: call.caller)",
+                     "startActiveCallWithCall(call, controller: controller, kept: kept)",
+                     "activeCall!.kept = kept",
+                     "showCaller(on: controller, of: activeCall!)",
+                     "showCaller(on: activeController!, of: activeCall)",
+                     "let named = activeCall.kept.screenNames(lockUp: PinAuthorizationCoordinator.isLockScreenShown)",
+                     ": AirCallPerson(name: \"\", friend: nil)",
+                     "name: .khandaqLockCoverDidChange, object: nil)"] {
+            XCTAssertTrue(coordinator.contains(Self.bare(line)), line)
+        }
+    }
+
     // MARK: - Push
 
     /// The extension finds the space by its M: a preview sealed under the second space's M opens only with its items,
@@ -217,6 +265,20 @@ final class SpaceNotifyTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// A file of the repository's iOS app, from the folder of the tests.
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// `text` without its spaces and line ends.
+    private static func bare(_ text: String) -> String {
+        return text.filter { !$0.isWhitespace }
+    }
 
     /// A preview as a contact's client seals it for this device (PushPreviewTests' seal, with another M).
     private func seal(_ fields: [String: Any], masterKey: Data, sender: String) throws -> String {

@@ -43,6 +43,8 @@
 #define KEY_SIZE    32
 #define KEY_HEX_LEN (2 * KEY_SIZE)
 #define KEY_TAG_LEN 8
+/* A tag where an admin reads it, and the digits that /ban and /mod take at least (rule 55). */
+#define SHOWN_TAG_LEN 16
 
 _Static_assert(KEY_SIZE == TOX_PUBLIC_KEY_SIZE, "Tox public key size");
 _Static_assert(KEY_SIZE == TOX_GROUP_PEER_PUBLIC_KEY_SIZE, "group peer key size");
@@ -127,6 +129,13 @@ static inline bool hex_to_bin(const char *hex, uint8_t *out, size_t len)
 static inline void key_tag(const uint8_t *key, char out[KEY_TAG_LEN + 1])
 {
     bin_to_hex(key, KEY_TAG_LEN / 2, out);
+}
+
+/* First 16 hex digits of a key, as an admin reads it in /peers, /bans and every reply (rule 55): too many for
+ * another key to be made with them, unlike the 8 of the log. */
+static inline void key_shown_tag(const uint8_t *key, char out[SHOWN_TAG_LEN + 1])
+{
+    bin_to_hex(key, SHOWN_TAG_LEN / 2, out);
 }
 
 /* Cut a UTF-8 string to at most max bytes without splitting a code point. */
@@ -558,8 +567,8 @@ static inline size_t format_peers(Member *members, size_t count, char *out, size
         buf_append(out, cap, &off, "%zu member%s online:\n", count, count == 1 ? "" : "s");
     }
     for (size_t i = 0; i < shown; i++) {
-        char tag[KEY_TAG_LEN + 1];
-        key_tag(members[i].key, tag);
+        char tag[SHOWN_TAG_LEN + 1];
+        key_shown_tag(members[i].key, tag);
         buf_append(out, cap, &off, "%s %s %s\n", tag, role_name(members[i].role),
                    members[i].nick[0] ? members[i].nick : "-");
     }

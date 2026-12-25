@@ -6,7 +6,10 @@
  *   - it sends its state to a peer that joins (rule 24);
  *   - at a join of its own it asks the managers whose states differ (rule 25);
  *   - it answers asks (rule 27);
- *   - it removes a banned peer that joins (rule 28);
+ *   - it removes a banned peer that joins (rule 28), and, as the founder, a banned moderator that joins and a
+ *     banned key that toxcore makes a member or an observer while it is in the group (rule 54);
+ *   - it keeps the keys that toxcore gives as moderators in moderators.txt, so that a moderator's entry about one
+ *     of them who is not online is not taken, after a restart too (rule 54);
  *   - it makes the entries of its admins' /ban, /unban and /purge (rule 55): held and written at once, sent
  *     to the group (rule 23), and a member banned removed while toxcore lists them (rule 8, step 3).
  *
@@ -17,7 +20,8 @@
  * the main loop, by keeper_tick or keeper_act, never inside toxcore.
  *
  * The log holds counts, reasons and 8-hex key tags only. What is passed over or dropped is logged at
- * most KEEPER_LOG_PER_HOUR times an hour; entries taken and members removed are always logged.
+ * most KEEPER_LOG_PER_HOUR times an hour; entries taken, entries gone past a limit and members removed
+ * are always logged. The replies of the commands give 16-hex tags, and the nick while toxcore lists the key.
  */
 
 #ifndef KHANDAQ_COMMUNITY_KEEPER_H
@@ -42,8 +46,10 @@
 #define KEEPER_LOG_PER_HOUR 20
 #define KEEPER_LOG_LINE     512
 
-/* The keys that toxcore gave as moderators, one a line in 64 hex digits (rule 54). */
+/* The keys that toxcore gave as moderators, one a line in 64 hex digits (rule 54), at most KEEPER_MODERATORS of
+ * them: toxcore's own list of moderators holds 100. */
 #define KEEPER_MODERATORS_FILE "moderators.txt"
+#define KEEPER_MODERATORS      256
 
 enum { KEEPER_READ_OK, KEEPER_READ_MISSING, KEEPER_READ_ERROR };
 
@@ -91,6 +97,7 @@ typedef struct {
     Keeper_Due_Kind kind;
     uint8_t key[KEY_SIZE];
     uint64_t at_ms;
+    bool at_change; /* a removal set by a change of role, not by a join (rule 54) */
 } Keeper_Due;
 
 /* Rule 1: the role of a key that toxcore does not list now is the one kept for it. The founder keeps the
@@ -107,8 +114,10 @@ typedef struct {
     unsigned states;
     unsigned asks;
     unsigned answers;
-    unsigned removed;
-    unsigned made;          /* entries of the commands (rule 55) */
+    unsigned removed;           /* at a join (rule 28) */
+    unsigned removed_at_change; /* after a change of role (rule 54) */
+    unsigned gone;              /* entries that rule 16 let go for one taken or made */
+    unsigned made;              /* entries of the commands (rule 55) */
     unsigned made_not_sent; /* of those, the ones that toxcore did not send to the group */
     unsigned not_made;      /* commands that made no entry */
     unsigned banned_out;    /* members removed by a ban of a command */
@@ -138,13 +147,13 @@ typedef enum {
     KEEPER_COMMAND_NONE,       /* no member that toxcore lists, and no key banned here, has the prefix */
     KEEPER_COMMAND_AMBIGUOUS,  /* more than one of those keys has it */
     KEEPER_COMMAND_ADMINS_KEY, /* a ban or a purge of a key that rule 48 links to an admin on the list */
-    KEEPER_COMMAND_SHORT,      /* a ban by a prefix of fewer than 16 digits */
+    KEEPER_COMMAND_SHORT,      /* a ban by a prefix of fewer than SHOWN_TAG_LEN digits */
     KEEPER_COMMAND_CONFIRM,    /* a purge by a prefix: no entry, the reply gives the whole key */
 } Keeper_Command_Outcome;
 
 typedef struct {
     Keeper_Command_Outcome outcome;
-    uint8_t key[KEY_SIZE]; /* the key named, for ACTED and ADMINS_KEY */
+    uint8_t key[KEY_SIZE]; /* the key named, for ACTED, ADMINS_KEY and CONFIRM */
     size_t matches;        /* for AMBIGUOUS: how many keys have the prefix */
     Keeper_Act_Result act; /* for ACTED */
 } Keeper_Command;
@@ -172,6 +181,10 @@ typedef struct {
     Keeper_Role roles[KEEPER_ROLES];
     size_t role_count;
     size_t role_next;
+    uint8_t moderators[KEEPER_MODERATORS][KEY_SIZE]; /* moderators.txt, in the order the keys came */
+    size_t moderator_count;
+    bool moderators_readable;  /* false: moderators.txt was there and could not be read, so it is never written */
+    bool moderators_unwritten; /* its last write failed: it is written again at the next role that toxcore gives */
     Keeper_Counts hour;
     unsigned logged; /* lines of what is passed over or dropped, this hour */
 } Keeper;
@@ -219,6 +232,7 @@ static inline void keeper_init(Keeper *k, const Keeper_Ops *ops)
     memset(k, 0, sizeof *k);
     k->ops = ops;
     k->readable = true;
+    k->moderators_readable = true;
     mod_store_init(&k->store);
     mod_asks_joined(&k->asks);
     mod_pace_init(&k->pace, true);
@@ -230,6 +244,16 @@ static inline size_t keeper_held(const Keeper *k)
     return k->held;
 }
 
+static inline const char *keeper_kind_name(uint8_t kind)
+{
+    switch (kind) {
+        case MOD_BAN: return "ban";
+        case MOD_UNBAN: return "unban";
+        case MOD_PURGE: return "purge";
+        default: return "deletion";
+    }
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 /* moderation.txt: one entry a line, its 74 bytes in hex, in ascending order of the bytes          */
 /* ---------------------------------------------------------------------------------------------- */
@@ -237,7 +261,7 @@ static inline size_t keeper_held(const Keeper *k)
 /* Every line that reads as an entry (rules 18 and 20) is offered to the store as it would be taken
  * (rules 12 and 16); any other line is ignored. A file that is there and cannot be read leaves the
  * keeper taking and writing nothing, so that the entries in it are never written over. */
-static inline void keeper_load(Keeper *k)
+static inline void keeper_load_entries(Keeper *k)
 {
     uint8_t *data = NULL;
     size_t len = 0;
@@ -304,11 +328,143 @@ static inline bool keeper_write(Keeper *k, const Mod_Store *store)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+/* moderators.txt: the keys that toxcore gives as moderators (rule 54)                             */
+/* ---------------------------------------------------------------------------------------------- */
+
+static inline bool keeper_is_moderator(const Keeper *k, const uint8_t key[KEY_SIZE])
+{
+    for (size_t i = 0; i < k->moderator_count; i++) {
+        if (memcmp(k->moderators[i], key, KEY_SIZE) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Whole, one key a line in the order they came; a write that fails goes again at the next role. */
+static inline void keeper_write_moderators(Keeper *k)
+{
+    char *text = malloc(k->moderator_count * (KEY_HEX_LEN + 1) + 1);
+    bool ok = false;
+    if (text) {
+        size_t off = 0;
+        for (size_t i = 0; i < k->moderator_count; i++) {
+            bin_to_hex(k->moderators[i], KEY_SIZE, text + off);
+            off += KEY_HEX_LEN;
+            text[off++] = '\n';
+        }
+        text[off] = '\0';
+        ok = k->ops->write(k->ops->ctx, KEEPER_MODERATORS_FILE, (const uint8_t *)text, off);
+        free(text);
+    }
+    k->moderators_unwritten = !ok;
+    if (!ok) {
+        keeper_detail(k, "%s was not written: again with the next role that toxcore gives", KEEPER_MODERATORS_FILE);
+    }
+}
+
+/* Each line of 64 hex digits is a key, in the order of the lines; any other line is ignored, and so is a key past
+ * KEEPER_MODERATORS. A file that is there and cannot be read is never written, and while it cannot be read a key
+ * that toxcore does not list counts as a moderator. */
+static inline void keeper_load_moderators(Keeper *k)
+{
+    uint8_t *data = NULL;
+    size_t len = 0;
+    const int r = k->ops->read(k->ops->ctx, KEEPER_MODERATORS_FILE, &data, &len);
+    if (r == KEEPER_READ_MISSING) {
+        free(data);
+        return;
+    }
+    if (r != KEEPER_READ_OK) {
+        free(data);
+        k->moderators_readable = false;
+        keeper_log(k, "%s could not be read: it is not written, and a key that toxcore does not list counts as a "
+                      "moderator, until it can be",
+                   KEEPER_MODERATORS_FILE);
+        return;
+    }
+    unsigned ignored = 0;
+    unsigned past = 0;
+    size_t at = 0;
+    while (at < len) {
+        size_t end = at;
+        while (end < len && data[end] != '\n') {
+            end++;
+        }
+        size_t n = end - at;
+        while (n > 0 && is_ascii_space(data[at + n - 1])) {
+            n--;
+        }
+        uint8_t key[KEY_SIZE];
+        if (n == 0) {
+            /* an empty line */
+        } else if (n != KEY_HEX_LEN || !hex_to_bin((const char *)data + at, key, KEY_SIZE)) {
+            ignored++;
+        } else if (keeper_is_moderator(k, key)) {
+            /* the key again */
+        } else if (k->moderator_count == KEEPER_MODERATORS) {
+            past++;
+        } else {
+            memcpy(k->moderators[k->moderator_count++], key, KEY_SIZE);
+        }
+        at = end + 1;
+    }
+    free(data);
+    if (ignored > 0) {
+        keeper_log(k, "%s: %u line(s) ignored, not a key", KEEPER_MODERATORS_FILE, ignored);
+    }
+    if (past > 0) {
+        keeper_log(k, "%s: %u key(s) past the %d it holds, not read", KEEPER_MODERATORS_FILE, past,
+                   KEEPER_MODERATORS);
+    }
+}
+
+/* moderation.txt and moderators.txt, at the start. */
+static inline void keeper_load(Keeper *k)
+{
+    keeper_load_entries(k);
+    keeper_load_moderators(k);
+}
+
+/* The role that toxcore gives a key: moderators.txt holds it as a moderator and not as any other role, written
+ * at each change, and at any role while the write before failed. */
+static inline void keeper_keep_moderator(Keeper *k, const uint8_t key[KEY_SIZE], bool moderator)
+{
+    if (!k->moderators_readable) {
+        return;
+    }
+    size_t i = 0;
+    while (i < k->moderator_count && memcmp(k->moderators[i], key, KEY_SIZE) != 0) {
+        i++;
+    }
+    bool changed = false;
+    if (moderator && i == k->moderator_count) {
+        if (k->moderator_count < KEEPER_MODERATORS) {
+            memcpy(k->moderators[k->moderator_count++], key, KEY_SIZE);
+            changed = true;
+        } else {
+            char tag[KEY_TAG_LEN + 1];
+            key_tag(key, tag);
+            keeper_detail(k, "%s holds %d keys already: %s is a moderator in memory only", KEEPER_MODERATORS_FILE,
+                          KEEPER_MODERATORS, tag);
+        }
+    } else if (!moderator && i < k->moderator_count) {
+        memmove(&k->moderators[i], &k->moderators[i + 1], (k->moderator_count - i - 1) * sizeof k->moderators[0]);
+        k->moderator_count--;
+        changed = true;
+    }
+    if (changed || k->moderators_unwritten) {
+        keeper_write_moderators(k);
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 /* roles (rules 1 and 14)                                                                          */
 /* ---------------------------------------------------------------------------------------------- */
 
 static inline void keeper_keep_role(Keeper *k, const uint8_t key[KEY_SIZE], int role)
 {
+    keeper_keep_moderator(k, key, role == MOD_ROLE_MODERATOR);
     for (size_t i = 0; i < k->role_count; i++) {
         if (memcmp(k->roles[i].key, key, KEY_SIZE) == 0) {
             k->roles[i].role = role;
@@ -326,17 +482,26 @@ static inline void keeper_keep_role(Keeper *k, const uint8_t key[KEY_SIZE], int 
     slot->role = role;
 }
 
-/* The role of an entry's key: ours for our own key, toxcore's while it lists the key, else the one kept,
- * else member. */
+/* The role of an entry's key (rule 54), in this order: ours for our own key; moderator for a key that rule 48
+ * links to an admin on the list, whatever toxcore gives; toxcore's while it lists the key; moderator for a key in
+ * moderators.txt, and for any key while moderators.txt cannot be read; the role kept in memory; else member. */
 static inline int keeper_role_of(Keeper *k, const uint8_t key[KEY_SIZE], const uint8_t *self)
 {
     if (self && memcmp(key, self, KEY_SIZE) == 0) {
         return k->ops->self_role(k->ops->ctx);
     }
+    uint8_t admin[KEY_SIZE];
+    char name[MEMBER_NICK_MAX + 1];
+    if (k->ops->admin_of(k->ops->ctx, key, admin, name)) {
+        return MOD_ROLE_MODERATOR;
+    }
     uint32_t peer_id;
     int role;
     if (k->ops->find(k->ops->ctx, key, &peer_id, &role)) {
         return role;
+    }
+    if (!k->moderators_readable || keeper_is_moderator(k, key)) {
+        return MOD_ROLE_MODERATOR;
     }
     for (size_t i = 0; i < k->role_count; i++) {
         if (memcmp(k->roles[i].key, key, KEY_SIZE) == 0) {
@@ -424,6 +589,10 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
         char reasons[KEEPER_LOG_LINE / 2];
         size_t off = 0;
         reasons[0] = '\0';
+        char went[KEEPER_LOG_LINE - 96]; /* rule 16: the entries that went for those taken, by kind and tag */
+        size_t went_off = 0;
+        went[0] = '\0';
+        size_t went_count = 0;
         size_t taken = 0;
         size_t not_taken = 0;
         k->working = k->store;
@@ -434,6 +603,13 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
             const Mod_Taken t = mod_take(sender_role, sender, target, read.entries[i].raw, now, &k->working);
             if (t.outcome == MOD_TAKE_TAKEN) {
                 taken++;
+                if (t.has_gone) {
+                    char gone_tag[KEY_TAG_LEN + 1];
+                    key_tag(mod_entry_key(&t.gone), gone_tag);
+                    buf_append(went, sizeof went, &went_off, "%s%s %s", went_count > 0 ? ", " : "",
+                               keeper_kind_name(mod_entry_kind(&t.gone)), gone_tag);
+                    went_count++;
+                }
             } else if (t.outcome == MOD_TAKE_DROPPED || t.outcome == MOD_TAKE_PASSED_OVER) {
                 not_taken++;
                 buf_append(reasons, sizeof reasons, &off, "%s%s", off > 0 ? ", " : "", t.reason);
@@ -450,6 +626,10 @@ static inline void keeper_take_entries(Keeper *k, const uint8_t sender[KEY_SIZE]
             k->hour.taken += (unsigned)taken;
             keeper_log(k, "entries from %s: %zu of %zu taken, %zu held%s%s", tag, taken, read.count, k->held,
                        not_taken > 0 ? "; not taken: " : "", reasons);
+            if (went_count > 0) {
+                k->hour.gone += (unsigned)went_count;
+                keeper_log(k, "entries from %s: past the limit, %zu went for them: %s", tag, went_count, went);
+            }
         } else if (not_taken > 0) {
             keeper_detail(k, "entries from %s: none of %zu taken; not taken: %s", tag, read.count, reasons);
         }
@@ -534,8 +714,9 @@ static inline bool keeper_packet(Keeper *k, uint32_t peer_id, const uint8_t *dat
 
 /* Something to do for a key at a time; one of a kind for a key waits at once. A join again moves the state to
  * its own time (rule 24 counts from a join), and leaves a removal at the time of the join before: a peer that
- * joins again and again is still removed (rule 28). */
-static inline void keeper_due(Keeper *k, Keeper_Due_Kind kind, const uint8_t key[KEY_SIZE], uint64_t at_ms)
+ * joins again and again is still removed (rule 28). at_change: a removal set by a change of role (rule 54). */
+static inline void keeper_due(Keeper *k, Keeper_Due_Kind kind, const uint8_t key[KEY_SIZE], uint64_t at_ms,
+                              bool at_change)
 {
     for (size_t i = 0; i < k->due_count; i++) {
         if (k->due[i].kind == kind && memcmp(k->due[i].key, key, KEY_SIZE) == 0) {
@@ -553,6 +734,7 @@ static inline void keeper_due(Keeper *k, Keeper_Due_Kind kind, const uint8_t key
     d->kind = kind;
     memcpy(d->key, key, KEY_SIZE);
     d->at_ms = at_ms;
+    d->at_change = at_change;
 }
 
 /* Rule 28: the ban of this key, private, with no flag. */
@@ -567,8 +749,20 @@ static inline void keeper_send_ban(Keeper *k, uint32_t peer_id, const uint8_t ke
     k->ops->send_private(k->ops->ctx, peer_id, packet, n);
 }
 
-/* Our role and theirs as toxcore gives them at the join; one made member is a member by that itself, and
- * is no join for rule 28. */
+/* Rule 28, and rule 54 for the founder, which removes a banned moderator too as a member, 3 s after: gc_kick_peer
+ * makes them a member first. Whether a peer of this role is removed, and when. */
+static inline bool keeper_removes(int ours, bool banned, int role, Mod_Ban_Join *ban)
+{
+    if (mod_ban_join(ours, banned, role, ban)) {
+        return true;
+    }
+    return ours == MOD_ROLE_FOUNDER && banned && role == MOD_ROLE_MODERATOR &&
+           mod_ban_join(ours, banned, MOD_ROLE_USER, ban);
+}
+
+/* Our role and theirs as toxcore gives them at the join, or at a change of role (join false). One made member is
+ * a member by that itself (rule 24), and for a device no join for rule 28; the founder removes a banned key made a
+ * member or an observer while it is in the group as at a join (rule 54). */
 static inline void keeper_joined(Keeper *k, uint32_t peer_id, const uint8_t key[KEY_SIZE], int role, bool join)
 {
     if (k->held == 0) {
@@ -577,15 +771,15 @@ static inline void keeper_joined(Keeper *k, uint32_t peer_id, const uint8_t key[
     const int ours = k->ops->self_role(k->ops->ctx);
     const uint64_t now = k->ops->mono_ms(k->ops->ctx);
     Mod_Ban_Join ban;
-    if (join && mod_ban_join(ours, mod_store_banned(&k->store, key), role, &ban)) {
+    if ((join || ours == MOD_ROLE_FOUNDER) && keeper_removes(ours, mod_store_banned(&k->store, key), role, &ban)) {
         /* At once, and again right before the removal: the first can come before its toxcore knows our role. */
         keeper_send_ban(k, peer_id, key);
         const uint32_t jitter = k->ops->random(k->ops->ctx, ban.jitter_seconds * 1000u + 1u);
-        keeper_due(k, KEEPER_DUE_REMOVAL, key, now + ban.after_seconds * UINT64_C(1000) + jitter);
+        keeper_due(k, KEEPER_DUE_REMOVAL, key, now + ban.after_seconds * UINT64_C(1000) + jitter, !join);
     }
     if (mod_sends_state(ours, k->held, role)) {
         const uint32_t jitter = k->ops->random(k->ops->ctx, MOD_JOIN_JITTER_SECONDS * 1000u + 1u);
-        keeper_due(k, KEEPER_DUE_STATE, key, now + MOD_JOIN_DELAY_SECONDS * UINT64_C(1000) + jitter);
+        keeper_due(k, KEEPER_DUE_STATE, key, now + MOD_JOIN_DELAY_SECONDS * UINT64_C(1000) + jitter, false);
     }
 }
 
@@ -601,8 +795,8 @@ static inline void keeper_peer_joined(Keeper *k, uint32_t peer_id)
     keeper_joined(k, peer_id, key, role, true);
 }
 
-/* A peer's new role, by a manager's event or by our own change: kept (rule 1); one made member counts as
- * a peer that joins (rule 24). */
+/* A peer's new role, by a manager's event or by our own change: kept (rules 1 and 54); one made member counts
+ * as a peer that joins (rule 24), and the founder removes a banned key made a member or an observer (rule 54). */
 static inline void keeper_role_changed(Keeper *k, uint32_t peer_id, int role)
 {
     uint8_t key[KEY_SIZE];
@@ -611,8 +805,8 @@ static inline void keeper_role_changed(Keeper *k, uint32_t peer_id, int role)
         return;
     }
     keeper_keep_role(k, key, role);
-    if (role == MOD_ROLE_USER) {
-        keeper_joined(k, peer_id, key, MOD_ROLE_USER, false);
+    if (role == MOD_ROLE_USER || role == MOD_ROLE_OBSERVER) {
+        keeper_joined(k, peer_id, key, role, false);
     }
 }
 
@@ -636,23 +830,32 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
         }
         return;
     }
-    /* Still a manager, still banned here, still a member or an observer. */
+    /* Still a manager, still banned here, still a member or an observer, or a moderator on the founder. */
     Mod_Ban_Join ban;
-    if (!mod_ban_join(ours, mod_store_banned(&k->store, d->key), role, &ban)) {
+    if (!keeper_removes(ours, mod_store_banned(&k->store, d->key), role, &ban)) {
         return;
     }
     keeper_send_ban(k, peer_id, d->key);
     char tag[KEY_TAG_LEN + 1];
     key_tag(d->key, tag);
+    const char *when = d->at_change ? "after a change of role" : "at its join";
     if (role == MOD_ROLE_OBSERVER) {
         k->ops->keep_muted(k->ops->ctx, d->key); /* toxcore lifts the mute as it removes them */
     }
-    if (k->ops->kick(k->ops->ctx, peer_id)) {
-        k->hour.removed++;
-        keeper_log(k, "removed %s at its join: banned", tag);
-    } else {
-        keeper_log(k, "could not remove %s at its join", tag);
+    if (!k->ops->kick(k->ops->ctx, peer_id)) {
+        keeper_log(k, "could not remove %s %s", tag, when);
+        return;
     }
+    if (d->at_change) {
+        k->hour.removed_at_change++;
+    } else {
+        k->hour.removed++;
+    }
+    /* toxcore made a moderator a member before it removed them (gc_kick_peer): kept so (rules 1 and 54). */
+    if (role == MOD_ROLE_MODERATOR) {
+        keeper_keep_role(k, d->key, MOD_ROLE_USER);
+    }
+    keeper_log(k, "removed %s %s: banned", tag, when);
 }
 
 /* From the main loop: what waits for its time, in the order it came, and an ask whose 10 s ran out. */
@@ -681,16 +884,37 @@ static inline void keeper_tick(Keeper *k)
 /* the entries of the commands (rule 55)                                                           */
 /* ---------------------------------------------------------------------------------------------- */
 
-static inline const char *keeper_kind_name(uint8_t kind)
-{
-    return kind == MOD_BAN ? "ban" : kind == MOD_UNBAN ? "unban" : "purge";
-}
-
 /* What keeper_act did not do, counted and kept in out. */
 static inline void keeper_act_not(Keeper *k, Keeper_Act_Result *out, Keeper_Act act)
 {
     out->act = act;
     k->hour.not_made++;
+}
+
+/* What keeper_act refuses before it looks at what is held, counted and kept in out: an entry while the group is
+ * not connected (rule 3), one about the founder's own key (rule 14), and any while moderation.txt cannot be read.
+ * Without its own key the founder could not tell rule 14's case: as not connected. */
+static inline bool keeper_act_refused(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
+{
+    memset(out, 0, sizeof *out);
+    uint8_t self[KEY_SIZE];
+    if (!k->ops->connected(k->ops->ctx) || !k->ops->self_key(k->ops->ctx, self)) {
+        keeper_act_not(k, out, KEEPER_ACT_NOT_CONNECTED);
+        return true;
+    }
+    if (memcmp(self, key, KEY_SIZE) == 0) {
+        keeper_act_not(k, out, KEEPER_ACT_OWN_KEY);
+        return true;
+    }
+    if (!k->readable) {
+        char tag[KEY_TAG_LEN + 1];
+        key_tag(key, tag);
+        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
+        keeper_log(k, "the %s of %s by a command was not kept: %s could not be read", keeper_kind_name(kind), tag,
+                   KEEPER_FILE);
+        return true;
+    }
+    return false;
 }
 
 /* A ban, an unban or a purge of key that an admin's command makes, from the main loop (rule 55): not while
@@ -701,25 +925,12 @@ static inline void keeper_act_not(Keeper *k, Keeper_Act_Result *out, Keeper_Act 
  * 3), a moderator too, whom toxcore makes a member first. */
 static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZE], Keeper_Act_Result *out)
 {
-    memset(out, 0, sizeof *out);
+    if (keeper_act_refused(k, kind, key, out)) {
+        return;
+    }
     char tag[KEY_TAG_LEN + 1];
     key_tag(key, tag);
     const char *what = keeper_kind_name(kind);
-    /* Without its own key the founder could not tell rule 14's case: as not connected. */
-    uint8_t self[KEY_SIZE];
-    if (!k->ops->connected(k->ops->ctx) || !k->ops->self_key(k->ops->ctx, self)) {
-        keeper_act_not(k, out, KEEPER_ACT_NOT_CONNECTED);
-        return;
-    }
-    if (memcmp(self, key, KEY_SIZE) == 0) {
-        keeper_act_not(k, out, KEEPER_ACT_OWN_KEY);
-        return;
-    }
-    if (!k->readable) {
-        keeper_act_not(k, out, KEEPER_ACT_NOT_KEPT);
-        keeper_log(k, "the %s of %s by a command was not kept: %s could not be read", what, tag, KEEPER_FILE);
-        return;
-    }
     const bool banned = mod_store_banned(&k->store, key);
     if ((kind == MOD_BAN && banned) || (kind == MOD_UNBAN && !banned)) {
         keeper_act_not(k, out, KEEPER_ACT_ALREADY);
@@ -749,7 +960,9 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
     if (has_gone) {
         char gone_tag[KEY_TAG_LEN + 1];
         key_tag(mod_entry_key(&gone), gone_tag);
-        keeper_log(k, "the %s of %s by a command: %zu held; an entry went for it: %s", what, tag, k->held, gone_tag);
+        k->hour.gone++;
+        keeper_log(k, "the %s of %s by a command: %zu held; an entry went for it: %s %s", what, tag, k->held,
+                   keeper_kind_name(mod_entry_kind(&gone)), gone_tag);
     } else {
         keeper_log(k, "the %s of %s by a command: %zu held", what, tag, k->held);
     }
@@ -787,6 +1000,13 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
 static inline size_t keeper_bans(const Keeper *k, Mod_Entry *out)
 {
     return mod_store_bans(&k->store, out);
+}
+
+/* Whether the key is banned here: neither a link (rule 48) nor a role asked (rule 53) nor /mod makes it a
+ * moderator. */
+static inline bool keeper_banned(const Keeper *k, const uint8_t key[KEY_SIZE])
+{
+    return mod_store_banned(&k->store, key);
 }
 
 static inline bool keeper_listed(const Member *members, size_t count, const uint8_t key[KEY_SIZE])
@@ -833,8 +1053,26 @@ static inline Prefix_Match keeper_named(const Keeper *k, const char *arg, const 
     return n == 0 ? PREFIX_NONE : n == 1 ? PREFIX_ONE : PREFIX_AMBIGUOUS;
 }
 
-/* The reply of what keeper_act did with the key of tag. */
-static inline void keeper_act_reply(uint8_t kind, const char *tag, const Keeper_Act_Result *r, char *reply,
+/* How a reply names a key (rule 55): its tag of 16 digits, and its nick while toxcore lists it with one. */
+#define KEEPER_NAMED_MAX (SHOWN_TAG_LEN + 3 + MEMBER_NICK_MAX)
+
+static inline void keeper_named_as(const uint8_t key[KEY_SIZE], const Member *members, size_t count,
+                                   char out[KEEPER_NAMED_MAX + 1])
+{
+    key_shown_tag(key, out);
+    for (size_t i = 0; i < count; i++) {
+        if (memcmp(members[i].key, key, KEY_SIZE) == 0) {
+            if (members[i].nick[0] != '\0') {
+                size_t off = SHOWN_TAG_LEN;
+                buf_append(out, KEEPER_NAMED_MAX + 1, &off, " (%s)", members[i].nick);
+            }
+            return;
+        }
+    }
+}
+
+/* The reply of what keeper_act did with the key that named names, as keeper_named_as gives it. */
+static inline void keeper_act_reply(uint8_t kind, const char *named, const Keeper_Act_Result *r, char *reply,
                                     size_t cap, size_t *off)
 {
     switch (r->act) {
@@ -842,32 +1080,32 @@ static inline void keeper_act_reply(uint8_t kind, const char *tag, const Keeper_
             buf_append(reply, cap, off, "the group is not connected now: try again in a moment");
             return;
         case KEEPER_ACT_OWN_KEY:
-            buf_append(reply, cap, off, "%s is the bot itself", tag);
+            buf_append(reply, cap, off, "%s is the bot itself", named);
             return;
         case KEEPER_ACT_NOT_KEPT:
             buf_append(reply, cap, off, "not done: the bot could not keep the entry");
             return;
         case KEEPER_ACT_ALREADY:
             if (kind == MOD_BAN) {
-                buf_append(reply, cap, off, "%s is already banned", tag);
+                buf_append(reply, cap, off, "%s is already banned", named);
             } else {
-                buf_append(reply, cap, off, "%s is not banned", tag);
+                buf_append(reply, cap, off, "%s is not banned", named);
             }
             return;
         case KEEPER_ACT_DONE:
             break;
     }
     if (kind == MOD_BAN) {
-        buf_append(reply, cap, off, "%s is banned", tag);
+        buf_append(reply, cap, off, "%s is banned", named);
         if (r->removed) {
             buf_append(reply, cap, off, " and removed from the group");
         } else if (r->listed) {
             buf_append(reply, cap, off, "; toxcore did not remove them, they are removed when they next join");
         }
     } else if (kind == MOD_UNBAN) {
-        buf_append(reply, cap, off, "%s is unbanned: they can join again", tag);
+        buf_append(reply, cap, off, "%s is unbanned: they can join again", named);
     } else {
-        buf_append(reply, cap, off, "%s: their messages up to now are deleted", tag);
+        buf_append(reply, cap, off, "%s: their messages up to now are deleted", named);
     }
     if (!r->sent) {
         buf_append(reply, cap, off, "; toxcore did not send it to the group now, members get it when they next join");
@@ -875,9 +1113,11 @@ static inline void keeper_act_reply(uint8_t kind, const char *tag, const Keeper_
 }
 
 /* An admin's /ban, /unban or /purge with its argument, from the main loop (rule 55); members are those that
- * toxcore lists now, the bot among them. A ban or a purge of a key that rule 48 links to an admin on the list is
- * refused, as the link would make that key a moderator again at its next join; an unban never is. The reply for
- * the admin goes into reply, of cap bytes. */
+ * toxcore lists now, the bot among them. A ban takes a prefix of SHOWN_TAG_LEN digits at least, or a whole key. A
+ * ban or a purge of a key that rule 48 links to an admin on the list is refused, as the link would make that key a
+ * moderator again at its next join; an unban never is. A purge by a prefix makes nothing: after the refusals of a
+ * purge by the whole key, the reply names the key and gives it whole, to send /purge with. The reply for the admin
+ * goes into reply, of cap bytes. */
 static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, const Member *members, size_t count,
                                   Keeper_Command *out, char *reply, size_t cap)
 {
@@ -889,8 +1129,21 @@ static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, cons
     if (arg[0] == '\0') {
         out->outcome = KEEPER_COMMAND_USAGE;
         k->hour.not_made++;
-        buf_append(reply, cap, &off, "usage: /%s <key prefix from /peers or /bans, or a whole key>",
-                   keeper_kind_name(kind));
+        if (kind == MOD_BAN) {
+            buf_append(reply, cap, &off, "usage: /ban <%d or more hex digits from /peers or /bans, or a whole key>",
+                       SHOWN_TAG_LEN);
+        } else {
+            buf_append(reply, cap, &off, "usage: /%s <key prefix from /peers or /bans, or a whole key>",
+                       keeper_kind_name(kind));
+        }
+        return;
+    }
+    if (kind == MOD_BAN && key_prefix_valid(arg) && strlen(arg) < SHOWN_TAG_LEN) {
+        out->outcome = KEEPER_COMMAND_SHORT;
+        k->hour.not_made++;
+        buf_append(reply, cap, &off,
+                   "not done: /ban takes %d or more hex digits, as /peers and /bans show them, or a whole key",
+                   SHOWN_TAG_LEN);
         return;
     }
     switch (keeper_named(k, arg, members, count, out->key, &out->matches)) {
@@ -912,22 +1165,37 @@ static inline void keeper_command(Keeper *k, uint8_t kind, const char *arg, cons
         case PREFIX_ONE:
             break;
     }
-    char tag[KEY_TAG_LEN + 1];
-    key_tag(out->key, tag);
+    char named[KEEPER_NAMED_MAX + 1];
+    keeper_named_as(out->key, members, count, named);
     uint8_t admin[KEY_SIZE];
     char name[MEMBER_NICK_MAX + 1];
     if (kind != MOD_UNBAN && k->ops->admin_of(k->ops->ctx, out->key, admin, name)) {
         out->outcome = KEEPER_COMMAND_ADMINS_KEY;
         k->hour.not_made++;
-        char admin_tag[KEY_TAG_LEN + 1];
-        key_tag(admin, admin_tag);
+        char admin_tag[SHOWN_TAG_LEN + 1];
+        key_shown_tag(admin, admin_tag);
         buf_append(reply, cap, &off, "not done: %s is the group key of admin %s (%s); take them off admins.txt first",
-                   tag, admin_tag, name);
+                   named, admin_tag, name);
         return;
     }
     out->outcome = KEEPER_COMMAND_ACTED;
+    if (kind == MOD_PURGE && strlen(arg) != KEY_HEX_LEN) {
+        if (keeper_act_refused(k, kind, out->key, &out->act)) {
+            keeper_act_reply(kind, named, &out->act, reply, cap, &off);
+            return;
+        }
+        out->outcome = KEEPER_COMMAND_CONFIRM;
+        k->hour.not_made++;
+        char whole[KEY_HEX_LEN + 1];
+        bin_to_hex(out->key, KEY_SIZE, whole);
+        buf_append(reply, cap, &off,
+                   "nothing deleted yet: /purge deletes all messages of %s in the group, and that cannot be undone. "
+                   "To do it, send\n/purge %s",
+                   named, whole);
+        return;
+    }
     keeper_act(k, kind, out->key, &out->act);
-    keeper_act_reply(kind, tag, &out->act, reply, cap, &off);
+    keeper_act_reply(kind, named, &out->act, reply, cap, &off);
 }
 
 /* The day in UTC of a unix time, as 2025-12-22: the civil calendar counted from 1970-01-01. */
@@ -963,9 +1231,9 @@ static inline void keeper_bans_reply(Keeper *k, const Member *members, size_t co
     const size_t shown = n < KEEPER_BANS_LINES ? n : KEEPER_BANS_LINES;
     for (size_t i = 0; i < shown; i++) {
         const Mod_Entry *b = &k->spare[i];
-        char tag[KEY_TAG_LEN + 1];
+        char tag[SHOWN_TAG_LEN + 1];
         char day[64]; /* room for any u64: a year of 20 digits, a month and a day of as many to the compiler */
-        key_tag(mod_entry_key(b), tag);
+        key_shown_tag(mod_entry_key(b), tag);
         keeper_utc_day(mod_entry_at(b), day, sizeof day);
         buf_append(out, cap, &off, "\n%s %s", tag, day);
         for (size_t j = 0; j < count; j++) {
@@ -986,8 +1254,9 @@ static inline void keeper_hour(Keeper *k)
     const Keeper_Counts *c = &k->hour;
     keeper_log(k,
                "moderation, last hour: taken %u, not taken %u, packets dropped %u, states %u, asks %u, answers %u, "
-               "removed at a join %u; held %zu",
-               c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed, k->held);
+               "removed at a join %u, removed after a change of role %u, gone past the limit %u; held %zu",
+               c->taken, c->not_taken, c->packets_dropped, c->states, c->asks, c->answers, c->removed,
+               c->removed_at_change, c->gone, k->held);
     keeper_log(k,
                "moderation by commands, last hour: entries made %u, not sent to the group %u, commands that made "
                "none %u, removed after a ban %u",

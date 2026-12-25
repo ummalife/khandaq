@@ -2012,6 +2012,10 @@ static const char *command_outcome(const Keeper_Command *c, uint8_t kind)
             return "more than one key has the prefix";
         case KEEPER_COMMAND_ADMINS_KEY:
             return "refused, the group key of an admin";
+        case KEEPER_COMMAND_SHORT:
+            return "refused, fewer than 16 digits";
+        case KEEPER_COMMAND_CONFIRM:
+            return "a prefix: nothing done, the whole key given";
         case KEEPER_COMMAND_ACTED:
             break;
     }
@@ -2043,7 +2047,8 @@ static void cmd_moderation(uint32_t fn, const char *admin, uint8_t kind, const c
     keeper_command(&g_keeper, kind, arg, members, count, &c, reply, sizeof reply);
     free(members);
     send_reply(fn, reply);
-    if (c.outcome == KEEPER_COMMAND_ACTED || c.outcome == KEEPER_COMMAND_ADMINS_KEY) {
+    if (c.outcome == KEEPER_COMMAND_ACTED || c.outcome == KEEPER_COMMAND_ADMINS_KEY ||
+        c.outcome == KEEPER_COMMAND_CONFIRM) {
         char tag[KEY_TAG_LEN + 1];
         key_tag(c.key, tag);
         log_line("admin %s: /%s %s: %s", admin, keeper_kind_name(kind), tag, command_outcome(&c, kind));

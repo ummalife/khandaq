@@ -1506,9 +1506,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
      * KHANDAQ (task 18; SEC-05; docs/DESIGN-spaces.md 9.4): the person of the call as the screen may show them now:
      * their name and photo, or "Incoming call" without either where the level keeps who calls to itself
      * (SpaceCalls.screenHidesCaller): in the second space at No sender name; in the main space at No sender name and
-     * at Off while the screen stands over a lock, the phone's or the app's. Again as the screen comes back, as its
-     * window has the focus again and as the phone's lock goes: the person shows once the lock has gone from over the
-     * screen, and goes as one comes over it.
+     * at Off, for a call that came in, while the screen stands over a lock, the phone's or the app's. Again as the
+     * screen comes back, as its window has the focus again and as the phone's lock goes: the person shows once the
+     * lock has gone from over the screen, and goes as one comes over it.
      */
     private void show_person()
     {

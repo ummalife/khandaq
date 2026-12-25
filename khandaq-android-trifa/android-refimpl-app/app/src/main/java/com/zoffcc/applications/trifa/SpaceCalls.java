@@ -12,9 +12,9 @@ import androidx.preference.PreferenceManager;
  * level. Off: it does not ring, no call screen and no notification, and it stays a missed call in the space's log once
  * the caller gives up. No text and Normal: the call screen and its notification name who calls, as in the main space.
  * No sender name: "Incoming call", without the name or the avatar. KHANDAQ (SEC-05): the main space rings at every
- * level; at No sender name, and at Off, which never shows more, its call's notification names nobody, nor does its
- * call screen while it stands over a lock, the phone's or the app's. Past the lock the screen names the caller as
- * before.
+ * level; at No sender name, and at Off, which never shows more, its call's notification names nobody, nor does the
+ * call screen of a call that came in while it stands over a lock, the phone's or the app's. Past the lock the screen
+ * names the caller as before, and our own call names who we call as before.
  */
 final class SpaceCalls
 {
@@ -61,7 +61,8 @@ final class SpaceCalls
     /**
      * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): whether the call screen keeps who calls to itself, {@code overLock}
      * whether it stands over a lock (overLock): in the second space at No sender name, over a lock or not
-     * (hidesCaller); in the main space at No sender name and at Off, over a lock only.
+     * (hidesCaller); in the main space at No sender name and at Off, for a call that came in (HelperCall.callCameIn)
+     * and over a lock only. Our own call is not one: the screen's word for a person kept to it is "Incoming call".
      */
     static boolean screenHidesCaller(@NonNull final Context context, final boolean overLock)
     {
@@ -69,7 +70,7 @@ final class SpaceCalls
         {
             return hidesCaller(context);
         }
-        return overLock && mainKeepsCaller(context);
+        return overLock && HelperCall.callCameIn() && mainKeepsCaller(context);
     }
 
     /**

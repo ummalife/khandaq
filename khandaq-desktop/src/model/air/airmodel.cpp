@@ -1182,8 +1182,15 @@ GroupKeyText GroupKeyText::of(const QString& raw)
         read.refusal = Refusal::Link;
         return read;
     }
-    if (longestHexRun(compact) >= toxAddressHexLength) {
+    // A run of 76 is a person's ID. Any other run past a key's 64 is no key, as Android reads it
+    // (NOT_KEY): not its first 64, which the field took before.
+    const int run = longestHexRun(compact);
+    if (run == toxAddressHexLength) {
         read.refusal = Refusal::Person;
+        return read;
+    }
+    if (run > toxKeyHexLength) {
+        read.refusal = Refusal::NotKey;
         return read;
     }
     read.hex = cleanHex(raw, toxKeyHexLength);

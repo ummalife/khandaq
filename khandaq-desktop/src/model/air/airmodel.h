@@ -643,10 +643,11 @@ QString cleanHex(const QString& raw, int length);
  * as both phones read it (Android AirGroupKeyVerdict): the key of a group's link of today, the web
  * or the app form (Links::groupKeyIn), else a key or the start of one as cleanHex reads it, the
  * legacy link of a group's QR code too. A person's whole ID gives no key, bare, grouped, after tox:
- * or in their link: a run of 76 hex characters or more holds one, and its first 64 would be that
- * person's key. Nor does a link of ours that does not open (Links::isOursRefused), though its body
- * holds a key: a damaged one, or one of a newer Khandaq. The field keeps such a text as it came,
- * and Join says why it waits.
+ * or in their link: a run of 76 hex characters is one, and its first 64 would be that person's
+ * key. Nor does any other run past a key's 64, as Android reads it (NOT_KEY), and not its first
+ * 64; nor a link of ours that does not open (Links::isOursRefused), though its body holds a key:
+ * a damaged one, or one of a newer Khandaq. The field keeps such a text as it came, and Join says
+ * why it waits.
  */
 struct GroupKeyText
 {
@@ -657,6 +658,8 @@ struct GroupKeyText
         Person,
         /** A link of ours that does not open. */
         Link,
+        /** More hex than a key has that is not a person's 76: no key (Android's NOT_KEY). */
+        NotKey,
     };
 
     /** Upper case, at most 64 characters; empty when refused. */

@@ -382,8 +382,9 @@ key, and a person's link there says it is a person's; the command line takes it 
 which it offers alone (Android puts its web form on the line, iOS opens Join a group with it). The
 legacy forms are read there as before. The desktop does the same since 25.12.2026 (`Air::GroupKeyText`):
 its key field keeps a person's ID or link as it came, with Android's line under Join, and another link of
-ours that does not open, with the line of what a group key is; its command line offers the group of a link,
-the group's row when it is in the list, else Join a group with its key.
+ours that does not open, or hex past a key's 64 characters that is not a person's 76 (Android's
+`NOT_KEY`; it took the first 64 before), with the line of what a group key is; its command line offers the
+group of a link, the group's row when it is in the list, else Join a group with its key.
 
 Every card shows the key label (`#A1B2C3`, NAMES §5.2) and "Show the whole ID". A hint is shown as
 `display_name` with «Имя указано в ссылке» / “Name given in the link” under it; an empty

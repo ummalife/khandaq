@@ -227,6 +227,27 @@ final class GroupWholeMap
     }
 
     /**
+     * Rule 2: whether a map of member, its author, is taken in the group. It is dropped when the author's
+     * history-signing key is known here and the signature does not verify with it; a map whose author's key is not
+     * known yet is taken unchecked: the group's connection says who sent it, as it says who sent a text
+     * (GroupWholeReceiver).
+     */
+    static boolean admits(@Nullable final String groupId, @Nullable final String member, @Nullable final Read map)
+    {
+        if (groupId == null || member == null || map == null)
+        {
+            return false;
+        }
+        final GroupLiveSignature.Keys k;
+        synchronized (LOCK)
+        {
+            k = keys;
+        }
+        final byte[] hsk = k.theirs(groupId, member);
+        return hsk == null || verifies(NgcHskStore.fromHex(groupId), NgcHskStore.fromHex(member), map, hsk);
+    }
+
+    /**
      * Our map of the parts of one message to the group, signed: right before toxcore takes the first of them
      * (GroupWholeSend). False when it did not go: no key of ours in the group, no signature, parts no map names, or
      * toxcore refused the packet. The parts go all the same, and a member shows them as messages of their own.

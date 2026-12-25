@@ -417,6 +417,16 @@ a map gives back notify then, each as a message of its own. The checks that take
 without its id (iOS has two, of 15 and 45 s), pass a text that a waiting map takes as its next part: two parts of a
 whole may hold the same words. A copy by its id is dropped as before, and no map takes it.
 
+While a map waits, a text it took is shown as it came, a message of its own: in the log and the chat list, counted
+unread and marked for a mention of us as any text; only its notification waits. When the whole is made, its rows
+become one message where the first stands: the first shows the whole's words, the others leave the log, the chat list
+and the search, and they count as unread, or as a mention of us, no more, so that the whole is unread when its first
+part is. A map that ends with no whole leaves its texts shown as they are, each notifying then.
+
+The maps that wait are kept in memory alone. When a client stops they end as at their 60 s, the texts they took
+notifying then; after a restart none waits, and a text one took before it stays a message of its own, its
+notification not given, which the history may make a part of its whole (7.5).
+
 **The search** (docs/CHAT-SEARCH.md, and the search of all chats) looks in a whole's words as in one text: a word in
 any of its parts finds the whole, and so does a word a cut went through; the whole is found once.
 

@@ -537,9 +537,10 @@ typedef struct {
 } Mesh_Invite;
 
 /* The founder A with the keeper, as khandaq_community.c runs it; B, whom it makes a moderator; D, a member; and C,
- * who joins with B's signature key put in its own state of the group and a key of its own. A toxcore that takes a
- * group peer only with the encryption key of its signature key does not take C. D stands for such a peer with any
- * toxcore, by its role changed to moderator in A's toxcore (mesh_set_role_on_a), only in this test. */
+ * who asks to join with B's signature key put in its own state of the group and a key of its own, which toxcore
+ * does not take, as it takes a group peer only with the encryption key of its signature key. D stands for a peer
+ * whom toxcore gives as a moderator while its list of moderators does not hold their key, by its role changed to
+ * moderator in A's toxcore (mesh_set_role_on_a), only in this test. */
 typedef struct {
     Tox *all[MESH_NODES + 4];
     size_t count;
@@ -547,7 +548,7 @@ typedef struct {
     uint32_t group_a, group_b, group_c, group_d;
     uint32_t peer_b, peer_c, peer_d; /* on A */
     Mesh_Invite invite_b, invite_c, invite_d;
-    unsigned packets_b, packets_c, packets_d; /* the custom packets of B, C and D on A */
+    unsigned packets_b, packets_d; /* the custom packets of B and D on A */
     Keeper keeper;
     bool keeper_on;
     Toxcore_Moderators moderators;
@@ -726,7 +727,6 @@ static void mesh_on_packet(Tox *tox, uint32_t group_number, uint32_t peer_id, co
         return;
     }
     g_mesh.packets_b += peer_id == g_mesh.peer_b;
-    g_mesh.packets_c += peer_id == g_mesh.peer_c;
     g_mesh.packets_d += peer_id == g_mesh.peer_d;
     keeper_packet(&g_mesh.keeper, peer_id, data, length);
 }
@@ -939,40 +939,6 @@ static void mesh_end(unsigned failed_before)
     g_mesh.count = 0;
 }
 
-/* C, whom toxcore on A took with B's signature key: toxcore gives C as a moderator, and the founder takes C for a
- * member, in /peers too, takes no ban of D from C and keeps no key of C as a moderator's. */
-static void mesh_check_c(const uint8_t key_b[KEY_SIZE], const uint8_t key_d[KEY_SIZE])
-{
-    mesh_run_ms(3000);
-    uint8_t key_c[KEY_SIZE];
-    tox_group_self_get_public_key(g_mesh.c, g_mesh.group_c, key_c, NULL);
-    check(tox_group_peer_get_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_b, NULL) == TOX_GROUP_ROLE_MODERATOR &&
-              tox_group_peer_get_role(g_mesh.a, g_mesh.group_a, g_mesh.peer_c, NULL) == TOX_GROUP_ROLE_MODERATOR &&
-              memcmp(key_b, key_c, KEY_SIZE) != 0,
-          "mesh: toxcore on the founder gives B as a moderator, and C, with B's signature key and a key of its own");
-
-    uint8_t key[KEY_SIZE];
-    int role = MOD_ROLE_NONE;
-    bool unheld = true;
-    check(toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, g_mesh.peer_b, key, &role, &unheld) &&
-              role == MOD_ROLE_MODERATOR && !unheld,
-          "toxcore: the founder takes B for a moderator");
-    check(toxcore_peer(&g_mesh.moderators, g_mesh.a, g_mesh.group_a, g_mesh.peer_c, key, &role, &unheld) &&
-              role == MOD_ROLE_USER && unheld,
-          "toxcore: the founder takes C for a member, whom toxcore gives as a moderator");
-    check(mesh_peers_show(key_b, "moderator") && mesh_peers_show(key_c, "user"),
-          "mesh: /peers on the founder gives B as a moderator and C as a member");
-
-    const bool sent_c = mesh_send_ban(g_mesh.c, g_mesh.group_c, key_d);
-    for (int i = 0; i < 200 && g_mesh.packets_c == 0; i++) {
-        mesh_run_ms(100);
-    }
-    mesh_run_ms(1000);
-    check(sent_c && g_mesh.packets_c > 0, "mesh: the founder got C's packet with a ban of D");
-    check(!mod_store_banned(&g_mesh.keeper.store, key_d), "mesh: the founder took no ban of D from C");
-    check(!keeper_is_moderator(&g_mesh.keeper, key_c), "mesh: the founder keeps no key of C as a moderator's");
-}
-
 /* D stands for a peer whom toxcore on A gives as a moderator while its list of moderators does not hold their key,
  * by its role changed to moderator in A's toxcore; the list holds B's signature key alone. The founder takes D for
  * a member, in /peers and in its members for the commands too, takes no ban from D and keeps no key of D as a
@@ -1023,11 +989,10 @@ static void mesh_check_d(const uint8_t key_b[KEY_SIZE], const uint8_t key_d[KEY_
     mesh_set_role_on_a(key_d, GR_USER);
 }
 
-/* The founder A takes for a member a peer whom toxcore gives as a moderator while its list of moderators does not
- * hold their key: C, who joins with B's signature key, when toxcore takes C; and with any toxcore D, whose role the
- * test changes to moderator in A's toxcore. Their ban is not taken, their key is not kept as a moderator's, /peers
- * gives them as members, and B is a moderator still, whose ban of D is taken (rule 54). A toxcore that takes a
- * group peer only with the encryption key of its signature key does not take C, and the founder does not see C. */
+/* toxcore on the founder A does not take C, who asks to join with B's signature key, and the founder does not see
+ * C. A takes for a member a peer whom toxcore gives as a moderator while its list of moderators does not hold their
+ * key: D, whose role the test changes to moderator in A's toxcore. D's ban is not taken, D's key is not kept as a
+ * moderator's, /peers gives D as a member, and B is a moderator still, whose ban of D is taken (rule 54). */
 static void test_toxcore_moderator_on_a_mesh(void)
 {
     const unsigned failed_before = g_fail;
@@ -1112,22 +1077,15 @@ static void test_toxcore_moderator_on_a_mesh(void)
     uint8_t key_d[KEY_SIZE];
     tox_group_self_get_public_key(g_mesh.b, g_mesh.group_b, key_b, NULL);
     tox_group_self_get_public_key(g_mesh.d, g_mesh.group_d, key_d, NULL);
-    if (g_mesh.peer_c != UINT32_MAX) {
-        fprintf(stderr, "      mesh: toxcore on the founder took C, with B's signature key\n");
-        mesh_check_c(key_b, key_d);
-    } else {
-        fprintf(stderr, "      mesh: toxcore on the founder did not take C, with B's signature key\n");
-    }
+    check(g_mesh.peer_c == UINT32_MAX, "mesh: toxcore on the founder did not take C, with B's signature key");
     mesh_check_d(key_b, key_d);
-    if (g_mesh.peer_c == UINT32_MAX) {
-        size_t count = 0;
-        Member *members = mesh_members(false, &count);
-        const bool listed = count == 2 && mesh_role_among(members, count, key_b) >= 0 &&
-                            mesh_role_among(members, count, key_d) >= 0;
-        free(members);
-        check(mesh_lists_alone(key_b, key_d) && listed,
-              "mesh: the founder does not see C: its toxcore and its /peers list B and D alone");
-    }
+    size_t count = 0;
+    Member *members = mesh_members(false, &count);
+    const bool listed = count == 2 && mesh_role_among(members, count, key_b) >= 0 &&
+                        mesh_role_among(members, count, key_d) >= 0;
+    free(members);
+    check(mesh_lists_alone(key_b, key_d) && listed,
+          "mesh: the founder does not see C: its toxcore and its /peers list B and D alone");
 
     uint8_t key[KEY_SIZE];
     int role = MOD_ROLE_NONE;

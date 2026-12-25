@@ -115,6 +115,22 @@ const uint8_t *get_chat_id(const uint8_t *key)
     return key + ENC_PUBLIC_KEY_SIZE;
 }
 
+// KHANDAQ (gc sig key): as TokTok c-toxcore has it since 76b9029950.
+bool validate_sig_pk(const uint8_t *enc_pk, const uint8_t *sig_pk)
+{
+#ifdef VANILLA_NACL
+    return false;
+#else
+    uint8_t expected_enc_pk[ENC_PUBLIC_KEY_SIZE];
+
+    if (crypto_sign_ed25519_pk_to_curve25519(expected_enc_pk, sig_pk) != 0) {
+        return false;
+    }
+
+    return memcmp(expected_enc_pk, enc_pk, ENC_PUBLIC_KEY_SIZE) == 0;
+#endif
+}
+
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
 static uint8_t *crypto_malloc(size_t bytes)
 {

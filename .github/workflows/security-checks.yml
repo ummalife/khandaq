@@ -665,6 +665,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-bounded-reads.py
           python3 scripts/check-bounded-reads.py --self-test
+      # KHANDAQ (gc sig key): every copy of toxcore (and the Android script) must drop a group handshake whose
+      # encryption key is not the one its signature key gives, before its peer is added or looked up, as TokTok
+      # c-toxcore does since 76b9029950, and log such handshakes at most once a minute; each check must catch the
+      # mutant made for it.
+      - name: Every toxcore copy must take a group peer only with the encryption key of its signature key
+        run: |
+          set -euo pipefail
+          python3 scripts/check-gc-sig-key.py
+          python3 scripts/check-gc-sig-key.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

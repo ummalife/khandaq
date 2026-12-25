@@ -6022,6 +6022,43 @@ static bool is_ack_of_old_oob_request(const GC_Connection *gconn, uint8_t packet
            && gconn->is_pending_handshake_response && gconn->received_message_id == 1;
 }
 
+/* KHANDAQ (gc sig key): a group takes a handshake request or response only when the encryption key of its sender
+ * is the one its signature key gives (validate_sig_pk()), as TokTok c-toxcore does since 76b9029950. Our own keys
+ * come from create_extended_keypair(), which derives the encryption key from the signature key, as in every client
+ * of c-toxcore. A handshake whose keys do not match is dropped before its peer is added or its connection touched,
+ * and the group writes at most one line a minute about such handshakes, with their number since the line before.
+ */
+#define GC_SIG_KEY_MISMATCH_LOG_INTERVAL 60
+
+/** @brief Counts a handshake dropped because the encryption key of its peer is not that of the signature key it
+ * carries, and logs the number dropped since the last such line, at most once every
+ * GC_SIG_KEY_MISMATCH_LOG_INTERVAL seconds for the group.
+ */
+non_null()
+static void note_sig_key_mismatch(GC_Chat *chat)
+{
+    // A text with no effect at run time, by which scripts/check-gc-sig-key.py --binary tells a library built with
+    // the change; read here, so that no linker drops it.
+    __attribute__((used)) static const char kq_gc_sig_key_marker[] = "khandaq-gc-sig-key-1";
+    (void)*(const volatile char *)kq_gc_sig_key_marker;
+
+    if (chat->sig_key_mismatches < UINT32_MAX) {
+        ++chat->sig_key_mismatches;
+    }
+
+    if (chat->last_sig_key_mismatch_log != 0
+            && !mono_time_is_timeout(chat->mono_time, chat->last_sig_key_mismatch_log,
+                                     GC_SIG_KEY_MISMATCH_LOG_INTERVAL)) {
+        return;
+    }
+
+    LOGGER_WARNING(chat->log, "group %d: %u handshake(s) dropped since the last such line: a peer whose "
+                   "encryption key is not that of its signature key is not taken into the group",
+                   chat->group_number, chat->sig_key_mismatches);
+    chat->sig_key_mismatches = 0;
+    chat->last_sig_key_mismatch_log = mono_time_get(chat->mono_time);
+}
+
 // KHANDAQ (gc held broadcasts, inbox #78): defined below, next to keep_unsent_broadcasts().
 non_null() static bool handshake_request_is_current(const GC_Connection *gconn, const uint8_t *sender_session_pk);
 
@@ -6033,13 +6070,19 @@ non_null() static bool handshake_request_is_current(const GC_Connection *gconn, 
  * Returns -1 on failure.
  */
 non_null()
-static int handle_gc_handshake_response(const GC_Chat *chat, const uint8_t *sender_pk, const uint8_t *data,
+static int handle_gc_handshake_response(GC_Chat *chat, const uint8_t *sender_pk, const uint8_t *data,
                                         uint16_t length)
 {
     // this should be checked at lower level; this is a redundant defense check. Ideally we should
     // guarantee that this can never happen in the future.
     if (length < ENC_PUBLIC_KEY_SIZE + SIG_PUBLIC_KEY_SIZE + 1) {
         LOGGER_FATAL(chat->log, "Invalid handshake response size (%u)", length);
+        return -1;
+    }
+
+    // KHANDAQ (gc sig key): before the peer is looked up, so that every response dropped for its keys is counted.
+    if (!validate_sig_pk(sender_pk, data + ENC_PUBLIC_KEY_SIZE)) {
+        note_sig_key_mismatch(chat);
         return -1;
     }
 
@@ -6462,6 +6505,13 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
     ++chat->connection_O_metre;
 
     const uint8_t *public_sig_key = data + ENC_PUBLIC_KEY_SIZE;
+
+    // KHANDAQ (gc sig key): before the peer is added or its connection touched, and counted in the metre above as
+    // any request.
+    if (!validate_sig_pk(sender_pk, public_sig_key)) {
+        note_sig_key_mismatch(chat);
+        return -1;
+    }
 
     const uint8_t request_type = data[ENC_PUBLIC_KEY_SIZE + SIG_PUBLIC_KEY_SIZE];
     const uint8_t join_type = data[ENC_PUBLIC_KEY_SIZE + SIG_PUBLIC_KEY_SIZE + 1];

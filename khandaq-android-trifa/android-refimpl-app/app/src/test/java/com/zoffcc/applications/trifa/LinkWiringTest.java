@@ -153,8 +153,9 @@ public class LinkWiringTest
     }
 
     /**
-     * §9.2: the clipboard is read in the tap's handler, and nowhere else on the first page, which offers "Have an
-     * invitation link?" since W3 (the kit's start); the ID page no longer does.
+     * §9.2: the clipboard is read in the handler of Paste's tap, and nowhere else on the first page, which offers
+     * "Have an invitation link?" since W3 (the kit's start); the ID page no longer does. The link's own tap reads
+     * nothing: it brings Paste, as iOS's AirInvitePasteView collapsed (26.12.2026).
      */
     @Test
     public void the_first_launch_page_reads_the_clipboard_only_on_the_tap()
@@ -164,10 +165,92 @@ public class LinkWiringTest
         final String paste = body(page, "private void pasteInvitation()");
         assertTrue(paste.contains("getPrimaryClip()"));
         assertTrue(bare(paste).contains(bare("AirIdReadyActivity.keepInvitation(this, text,")));
-        assertTrue(bare(page).contains(bare("inviteLink.setOnClickListener(v -> pasteInvitation());")));
+        assertTrue(bare(page).contains(bare("invitePaste.setOnClickListener(v -> pasteInvitation());")));
+        assertFalse(bare(page).contains(bare("inviteLink.setOnClickListener(v -> pasteInvitation());")));
         final String idPage = code("AirIdReadyActivity.java");
         assertEquals(0, count(idPage, "getPrimaryClip()"));
         assertFalse(idPage.contains("pasteInvitation"));
+    }
+
+    /**
+     * §9.2 (26.12.2026, as iOS's AirInvitePasteView collapsed): "Have an invitation link?" brings Paste and the line
+     * under it, hidden until then, the line saying what to paste, and gives the focus of TalkBack or of a keyboard
+     * to Paste; a second tap does nothing, and the link's tap reads and keeps nothing.
+     */
+    @Test
+    public void the_invitation_link_brings_paste_and_its_line_and_reads_nothing()
+    {
+        final String page = code("AirFirstLaunchActivity.java");
+        final String build = bare(body(page, "private View buildNamePage()"));
+        final int link = build.indexOf(bare("page.addView(inviteLink, inviteParams);"));
+        final int paste = build.indexOf(bare("invitePaste = AirScreenKit.softButton(this, "
+                                             + "getString(R.string.link_paste_button), "
+                                             + "R.drawable.kq_ic_clipboard, false);"));
+        final int pasteAdded = build.indexOf(bare("page.addView(invitePaste, pasteParams);"));
+        final int note = build.indexOf(bare("inviteNote = AirStepKit.fieldNote(this, "
+                                            + "getString(R.string.air_first_invite_note));"));
+        final int noteAdded = build.indexOf(bare("page.addView(inviteNote, spaced(R.dimen.kq_space_6));"));
+        assertTrue("Paste, then its line, under the link",
+                   link > 0 && paste > link && pasteAdded > paste && note > pasteAdded && noteAdded > note);
+        assertTrue(build.contains(bare("inviteLink.setOnClickListener(v -> openInvitation());")));
+        final String hidden = build.substring(paste, noteAdded);
+        assertTrue("hidden until the link's tap", hidden.contains(bare("invitePaste.setVisibility(View.GONE);"))
+                   && hidden.contains(bare("inviteNote.setVisibility(View.GONE);")));
+        final String open = bare(body(page, "private void openInvitation()"));
+        assertTrue("a second tap does nothing",
+                   open.startsWith(bare("if (invitePaste.getVisibility() == View.VISIBLE) { return; }")));
+        assertTrue(open.contains(bare("invitePaste.setVisibility(View.VISIBLE);")));
+        assertTrue(open.contains(bare("AirStepKit.showHint(inviteNote, getString(R.string.air_first_invite_note));")));
+        assertTrue("the focus goes on to Paste, as VoiceOver's on iOS",
+                   open.contains(bare("AirFocusKeep.pass(inviteLink, invitePaste);")));
+        for (final String read : new String[]{"getPrimaryClip", "ClipboardManager", "pasteInvitation",
+                                              "keepInvitation"})
+        {
+            assertFalse("the link's tap reads nothing: " + read, open.contains(read));
+        }
+    }
+
+    /**
+     * §9.2 (26.12.2026): Paste with nothing to paste (no text, or spaces only) says again on its line what to paste:
+     * no error and nothing kept, as iOS's Paste waits for something to paste. A text is read for its first link: kept,
+     * with the hint said, or what is wrong with it said on the line as an error. Nothing is said under the link.
+     */
+    @Test
+    public void paste_with_nothing_to_paste_says_what_to_paste_and_a_text_with_no_link_what_is_wrong()
+    {
+        final String page = code("AirFirstLaunchActivity.java");
+        final String paste = bare(body(page, "private void pasteInvitation()"));
+        final int nothing = paste.indexOf(bare("if (text == null || text.toString().trim().isEmpty()) { "
+                                               + "AirUi.sayOnLine(inviteNote, "
+                                               + "getString(R.string.air_first_invite_note), false); return; }"));
+        final int kept = paste.indexOf(bare("AirIdReadyActivity.keepInvitation(this, text,"));
+        assertTrue("nothing to paste is said before anything is kept", nothing > 0 && kept > nothing);
+        assertTrue(paste.substring(kept).contains(bare(
+                "AirUi.sayOnLine(inviteNote, found.ok ? getString(R.string.air_first_invite_note) "
+                + ": getString(LinkCardActivity.errorText(found.message())), !found.ok);")));
+        assertFalse("nothing is said under the link any more", bare(page).contains("sayUnder(inviteLink"));
+    }
+
+    /**
+     * 26.12.2026: what a paste said does not outlive the page on the screen. Leaving the screen (onStop: another app,
+     * the picker of a file) or the name page, the line goes back to what to paste and Paste stays, for a link copied
+     * meanwhile; a page made anew (a turn, the night mode) shows the link alone, as its state keeps nothing of the
+     * invitation.
+     */
+    @Test
+    public void what_a_paste_said_does_not_outlive_the_page_on_the_screen()
+    {
+        final String page = code("AirFirstLaunchActivity.java");
+        final String end = bare(body(page, "private void endInvitationWords()"));
+        assertTrue(end.contains(bare("if (inviteNote != null && inviteNote.getVisibility() == View.VISIBLE) { "
+                                     + "AirStepKit.showHint(inviteNote, "
+                                     + "getString(R.string.air_first_invite_note)); }")));
+        assertFalse("Paste stays", end.contains("invitePaste"));
+        assertTrue(bare(body(page, "protected void onStop()")).contains("endInvitationWords();"));
+        assertTrue(bare(body(page, "private void showPage(final int target, final boolean animate)")).contains(
+                bare("if (from == PAGE_NAME && target != PAGE_NAME) { endInvitationWords(); }")));
+        final String state = body(page, "protected void onSaveInstanceState(final Bundle outState)");
+        assertFalse("a page made anew shows the link alone", state.contains("invite"));
     }
 
     @Test

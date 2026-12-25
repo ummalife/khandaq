@@ -65,6 +65,7 @@ public class SpokenFocusSitesTest
             {"AirColoursActivity.warningRow", "1", REDRAWN},
             {"AirDossier.focusHeading", "1", PANEL},
             {"AirFirstLaunchActivity.onCreate", "3", STEP},
+            {"AirFirstLaunchActivity.openInvitation", "1", ASKED},
             {"AirFragment.sayAccepted", "1", ROW + "Accept on a request's card in the list of chats"},
             {"AirFragment.sayDeclined", "1", ROW + "Decline on a request's or an invitation's card"},
             {"AirFragment.sayUndone", "1", ROW + "Decline on a request's or an invitation's card"},

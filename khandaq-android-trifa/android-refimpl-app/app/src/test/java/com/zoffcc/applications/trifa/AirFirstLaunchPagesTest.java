@@ -96,7 +96,8 @@ public class AirFirstLaunchPagesTest
         final int invite = page.indexOf("inviteLink = AirScreenKit.linkButton(this, "
                                         + "getString(R.string.link_paste_question), R.drawable.kq_ic_link);");
         assertTrue(invite > row);
-        assertTrue(page.contains("inviteLink.setContentDescription(getString(R.string.link_paste_button));"));
+        assertFalse("the link says its own words, as on iOS; Paste says its own",
+                    page.contains("inviteLink.setContentDescription("));
         assertTrue(page.indexOf("page.addView(inviteLink, inviteParams);") > invite);
         assertFalse(page.contains("air_signin_go"));
         // W1: the first page opens with no focus and no keyboard, its links in view; a tap on the field types.
@@ -105,6 +106,32 @@ public class AirFirstLaunchPagesTest
         assertFalse(showPage.contains("showKeyboard("));
         assertTrue(showPage.contains("hideKeyboard();"));
         assertTrue(first.contains("column.setFocusableInTouchMode(true);"));
+    }
+
+    /**
+     * KHANDAQ (links, docs/LINKS.md section 9.2; 26.12.2026): the words of "Have an invitation link?", of its Paste
+     * and of the line under it are the ones the page had, in every language: nothing new to translate.
+     */
+    @Test
+    public void the_words_of_the_invitation_are_in_every_language()
+    {
+        int locales = 0;
+        final File[] folders = new File(root()).listFiles();
+        assertTrue(folders != null);
+        for (File folder : folders)
+        {
+            if (!new File(folder, "strings_links.xml").isFile())
+            {
+                continue;
+            }
+            final String links = BubbleTokens.read(RES + folder.getName() + "/strings_links.xml");
+            assertTrue(folder.getName(), links.contains("<string name=\"link_paste_question\">"));
+            assertTrue(folder.getName(), links.contains("<string name=\"link_paste_button\">"));
+            assertTrue(folder.getName(), BubbleTokens.read(RES + folder.getName() + "/strings_air_start.xml")
+                    .contains("<string name=\"air_first_invite_note\">"));
+            locales++;
+        }
+        assertEquals(37, locales);
     }
 
     @Test

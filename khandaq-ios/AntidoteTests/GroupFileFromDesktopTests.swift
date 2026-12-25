@@ -1502,6 +1502,51 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                        "the text is not dated right after the last row of the caption")
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a photo of ours is dated as a text of ours of one message:
+    /// right after a long text sent a moment before it, 16 ms past each message of that text, which are dated ahead of
+    /// the clock; its offer says the whole seconds of that time (created, docs/LARGE-FILES.md section 12), its caption
+    /// is dated a ms after it, and a text of ours after them 16 ms after the photo. In the feed the photo and its
+    /// caption stand after the whole text, not among its messages. Before the fix the photo was dated by the clock of
+    /// the device alone, before the messages of the text dated ahead of it.
+    func testAPhotoRightAfterALongTextIsDatedAfterItsLastMessage() throws {
+        let (screen, tox) = try start()
+        // Ahead of the clock, and 400 ms into a second, so that the seconds the offer says are those of the row.
+        let t = (GroupWholeSend.deviceClock() / 1_000 + 3) * 1_000 + 400
+        GroupWholeSend.clock = { t }
+        let long = String(repeating: "word ", count: 1_999) + "word"
+        let messages = AirTextLimit.groupMessages(ofComposed: long, body: long, room: AirGroupComposeLimit.bytes)
+        XCTAssertEqual(messages.count, 3, "the text is not three messages of the group")
+        let textRows = messages.reduce(0) { $0 + $1.parts.count }
+        let field = ChatInputView(theme: try Self.defaultTheme())
+        kept.append(field)
+        field.text = long
+        screen.chatInputViewSendButtonPressed(field)
+        try waitUntil("the text went") { tox.wire.count == textRows }
+
+        screen.sendConfirmedPreviewItems([.image(Self.plainPhoto(side: 64), fileName: nil)], caption: Self.caption)
+        try waitUntil("the photo went, its caption too") {
+            try self.rows().contains { $0.fileType == .ready } && tox.wire.contains(Self.caption)
+        }
+        let photoAt = t + GroupWholeSend.messageMs * Int64(messages.count)
+        let rows = try self.rows()
+        XCTAssertEqual(rows.map { $0.fileType != nil ? "photo" : $0.text == Self.caption ? "caption" : "text" },
+                       Array(repeating: "text", count: textRows) + ["photo", "caption"],
+                       "the photo and its caption do not stand after the whole text")
+        let photo = try XCTUnwrap(rows.first { $0.fileType != nil }, "the photo has no row")
+        XCTAssertEqual(Self.ms(photo.at), photoAt, "the photo is not dated 16 ms past each message of the text")
+        XCTAssertEqual(tox.created(ofFile: 1), UInt32(photoAt / 1_000), "the offer does not say the time of the photo")
+        let caption = try XCTUnwrap(rows.first { $0.text == Self.caption }, "the caption has no row")
+        XCTAssertEqual(Self.ms(caption.at), photoAt + 1, "the caption is not dated right after the photo")
+
+        field.text = "After the photo"
+        screen.chatInputViewSendButtonPressed(field)
+        try waitUntil("the text after the photo went") { tox.wire.contains("After the photo") }
+        let after = try self.rows()
+        XCTAssertEqual(after.last?.text, "After the photo", "the text after the photo is not the last in the feed")
+        XCTAssertEqual(after.last.map { Self.ms($0.at) }, photoAt + GroupWholeSend.messageMs,
+                       "the text after the photo is not dated 16 ms past it")
+    }
+
     /// The person calls the photo off once its offer went. The caption went with the offer, as from Android and the
     /// desktop: the members have it under a photo that never comes whole. The sender's own feed shows the photo called
     /// off (Send again) with its caption. Before the fix the caption never went.

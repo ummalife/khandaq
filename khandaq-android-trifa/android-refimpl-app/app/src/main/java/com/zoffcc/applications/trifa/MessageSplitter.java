@@ -41,6 +41,12 @@ final class MessageSplitter
      */
     static final int TEXT_LIMIT_CHARS = 4096;
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): a part of a message of a group that starts at the byte a ends past
+     * a + GROUP_PART_FLOOR: it is never cut shorter than 1030 bytes for a better place.
+     */
+    static final int GROUP_PART_FLOOR = 1029;
+
     private static final int[] TEXT_STOPS = {0x0021, 0x002E, 0x003F, 0x061F, 0x06D4, 0x0964, 0x0965, 0x2026};
     private static final int[] TEXT_FULL_STOPS = {0x3002, 0xFF01, 0xFF1F, 0xFF61};
     private static final int[] TEXT_CLOSERS = {0x0022, 0x0027, 0x0029, 0x005D, 0x007D, 0x00BB, 0x2019, 0x201D, 0x3009,
@@ -249,6 +255,220 @@ final class MessageSplitter
     interface Whole
     {
         boolean goesWhole(String message);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): one message of a text to a group, from start to end in chars of the
+     * text, and its parts, {start, end} in chars of the text too: one part when it fits one message of the group.
+     */
+    static final class GroupCut
+    {
+        final int start;
+        final int end;
+        final List<int[]> parts;
+
+        GroupCut(final int start, final int end, final List<int[]> parts)
+        {
+            this.start = start;
+            this.end = end;
+            this.parts = parts;
+        }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages a text to a group goes as, by section 2 (textRanges: 4096
+     * units each, its head not counted), each in parts of at most room bytes (groupPartRanges), the head in the first
+     * part of the first. room is what one message of the group holds: 1372 bytes, less the block of a topic.
+     * tools/long-texts/build_long_text_vectors.py (group_messages) is the same rule; LongTextVectorsTest holds the two
+     * together.
+     */
+    static List<GroupCut> groupMessages(final String text, final int headChars, final int room)
+    {
+        final List<GroupCut> out = new ArrayList<>();
+        final List<int[]> messages = textRanges(text, headChars, TEXT_LIMIT_CHARS);
+        for (int i = 0; i < messages.size(); i++)
+        {
+            final int start = messages.get(i)[0];
+            final int end = messages.get(i)[1];
+            final List<int[]> parts = new ArrayList<>();
+            for (final int[] part : groupPartRanges(text.substring(start, end), (i == 0) ? headChars : 0, room))
+            {
+                parts.add(new int[]{start + part[0], start + part[1]});
+            }
+            out.add(new GroupCut(start, end, parts));
+        }
+        return out;
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.2): where each part of one message of a group lies in it, {start, end} in
+     * chars. The message is one part while it holds at most room bytes. Else a part that starts at the byte a ends at
+     * the last place q between two code points with a + GROUP_PART_FLOOR < q <= a + room, past the head in the first
+     * part, of the first kind that has one: the end of a run of white space with a line break in it, the end of a run
+     * of white space, a place between two whole characters, any place; with none, the first part is the head alone.
+     * The white space of a cut ends the part before it, so the parts put together are the message. The first headChars
+     * chars, the head, stay whole in the first part when they hold fewer than room bytes; a longer head is cut as the
+     * words are. The bytes are those toxcore gets from the native layer (AirUtf8Limit.nativeLength): UTF-8, but for
+     * U+0000 and a lone surrogate, which the contract's texts never hold.
+     */
+    static List<int[]> groupPartRanges(final String message, final int headChars, final int room)
+    {
+        if (room <= GROUP_PART_FLOOR + 4)
+        {
+            throw new IllegalArgumentException("room " + room + " leaves a part no place to end");
+        }
+        final List<int[]> parts = new ArrayList<>();
+        if (message == null || message.isEmpty())
+        {
+            return parts;
+        }
+        final int length = message.length();
+        // The byte where each code point starts, by its first char; -1 at the second char of a surrogate pair.
+        final int[] byteAt = new int[length + 1];
+        int bytes = 0;
+        for (int i = 0; i < length; )
+        {
+            final int codePoint = message.codePointAt(i);
+            final int chars = Character.charCount(codePoint);
+            byteAt[i] = bytes;
+            if (chars == 2)
+            {
+                byteAt[i + 1] = -1;
+            }
+            bytes += nativeBytes(codePoint);
+            i += chars;
+        }
+        byteAt[length] = bytes;
+        if (bytes <= room)
+        {
+            parts.add(new int[]{0, length});
+            return parts;
+        }
+        int head = Math.max(0, Math.min(headChars, length));
+        while (head > 0 && byteAt[head] < 0)
+        {
+            head--;
+        }
+        if (byteAt[head] >= room)
+        {
+            // A head that leaves the first part no room is cut as the words are (7.1).
+            head = 0;
+        }
+        final BreakIterator[] clusters = new BreakIterator[1];
+        int start = 0;
+        while (bytes - byteAt[start] > room)
+        {
+            final int end = groupPartEnd(message, byteAt, start, (start == 0) ? head : 0, room, clusters);
+            parts.add(new int[]{start, end});
+            start = end;
+        }
+        parts.add(new int[]{start, length});
+        return parts;
+    }
+
+    /**
+     * Where the part of a group's message that starts at the char a ends (docs/LONG-TEXTS.md 7.2); head is the chars
+     * of the head the part holds whole, 0 for none, and byteAt the byte of each place (groupPartRanges).
+     */
+    private static int groupPartEnd(final String text, final int[] byteAt, final int a, final int head, final int room,
+                                    final BreakIterator[] clusters)
+    {
+        final int low = Math.max(byteAt[a] + GROUP_PART_FLOOR, byteAt[head]);
+        final int high = byteAt[a] + room;
+        // The last place of the window, low < byte <= high; the text goes on past it.
+        int top = a;
+        for (int q = a; q < text.length(); )
+        {
+            q += Character.charCount(text.codePointAt(q));
+            if (byteAt[q] > high)
+            {
+                break;
+            }
+            top = q;
+        }
+        for (int q = top; q > a && byteAt[q] > low; q = placeBefore(byteAt, q))
+        {
+            if (endsWhiteRun(text, a, q, true))
+            {
+                return q;
+            }
+        }
+        for (int q = top; q > a && byteAt[q] > low; q = placeBefore(byteAt, q))
+        {
+            if (endsWhiteRun(text, a, q, false))
+            {
+                return q;
+            }
+        }
+        if (clusters[0] == null)
+        {
+            clusters[0] = BreakIterator.getCharacterInstance(Locale.ROOT);
+            clusters[0].setText(text);
+        }
+        for (int q = top; q > a && byteAt[q] > low; q = placeBefore(byteAt, q))
+        {
+            if (!holdsTogetherAt(text, q) && clusters[0].isBoundary(q))
+            {
+                return q;
+            }
+        }
+        if (top > a && byteAt[top] > low)
+        {
+            return top;
+        }
+        if (a == 0 && head > 0)
+        {
+            // No place between the head and the end of its room: the head goes alone.
+            return head;
+        }
+        throw new IllegalStateException("no end for a part at char " + a + " of " + text.length());
+    }
+
+    /** The place between two code points before the place q (byteAt of groupPartRanges). */
+    private static int placeBefore(final int[] byteAt, final int q)
+    {
+        return (q >= 2 && byteAt[q - 1] < 0) ? q - 2 : q - 1;
+    }
+
+    /**
+     * Whether a run of white space of the part that starts at the char start ends at the char u (docs/LONG-TEXTS.md
+     * 7.2): the char before u is white space (2.1), the code point at u is neither white space nor one that belongs to
+     * the one before it, and, for a paragraph, a line break is in the run, within the part.
+     */
+    private static boolean endsWhiteRun(final String text, final int start, final int u, final boolean paragraph)
+    {
+        if (u <= start || u >= text.length() || !isTextWhiteSpace(text.charAt(u - 1))
+            || isTextWhiteSpace(text.charAt(u)) || !startsWell(text, u))
+        {
+            return false;
+        }
+        if (!paragraph)
+        {
+            return true;
+        }
+        for (int j = u - 1; j >= start && isTextWhiteSpace(text.charAt(j)); j--)
+        {
+            if (isTextLineBreak(text.charAt(j)))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The bytes toxcore gets for a code point from the native layer (AirUtf8Limit.nativeLength). */
+    private static int nativeBytes(final int codePoint)
+    {
+        if (codePoint >= 0x10000)
+        {
+            return 4;
+        }
+        if (codePoint != 0 && codePoint < 0x80)
+        {
+            return 1;
+        }
+        // U+0000 goes as C0 80, a lone surrogate as three bytes.
+        return codePoint < 0x800 ? 2 : 3;
     }
 
     /**

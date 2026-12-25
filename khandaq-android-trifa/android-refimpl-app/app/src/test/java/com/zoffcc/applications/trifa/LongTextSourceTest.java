@@ -27,13 +27,44 @@ public class LongTextSourceTest
         final String send = method(activity, "synchronized public void send_message_onclick(View view)");
         assertFalse(send.contains("bytesOver"));
         assertFalse(send.contains("air_compose_bytes_over_group"));
-        assertTrue(send.contains("AirGroupModel.textParts(msg, normalized)"));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as messages of 4096 characters, each in parts cut as 7.2 says,
+        // and each in the group's lane as one message of the group or as its parts after their map.
+        assertTrue(send.contains("AirGroupModel.textMessages(msg)"));
+        assertFalse(send.contains("AirGroupModel.textParts("));
         assertTrue(send.contains("GROUP_TEXT_SENDER.execute("));
+        assertTrue(send.contains("GroupWholeSend.sendText("));
+        assertFalse(send.contains("send_group_text_message_resilient("));
         assertTrue(activity.contains("GROUP_TEXT_SENDER = Executors.newSingleThreadExecutor("));
-        // Waiting for the group, a part takes the parts after it along, so they still go in order.
+        // Waiting for the group, a message whose first part waits waits whole, and the rest of one whose first part
+        // went waits part by part, so they still go in order: written in the group's lane as the part comes back
+        // (GroupWholeSend.sendText and waiting). The main thread hears what came of the text: a refusal it says.
         final String finish = method(activity, "private void finish_group_text_send(");
-        assertTrue(finish.contains("for (int i = index; i < parts.size(); i++)"));
+        assertTrue(finish.contains("AirComposerNotice.say(group_send_failure_reason(message_id), true,"));
+        assertFalse(finish.contains("insert_into_group_message_db("));
+        final String waiting = method(read("GroupWholeSend.java"), "private static void writeWaiting(");
+        assertTrue(waiting.contains("for (final int[] waits : waiting(messages, first + k))"));
+        assertTrue(waiting.contains("rows.row(text.substring(waits[0], waits[1]), t + MESSAGE_MS * message + part,"));
         assertFalse(read("AirGroupPanel.java").contains("air_compose_bytes_over_group"));
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.7): the counter of a group's field counts a new text as a chat with a
+     * person does, in characters against 4096, the reply header not counted, and past them the messages of section 2;
+     * a correction keeps its counter of bytes against the 1300 of its packet.
+     */
+    @Test
+    public void the_counter_of_a_group_counts_the_characters_of_a_new_text_and_the_bytes_of_an_edit() throws Exception
+    {
+        final String counter = bare(method(read("AirGroupPanel.java"), "void updateCounter()"));
+        assertTrue(counter.contains("AirConversationModel.textCounter(outgoing,outgoing.length()-body.length(),"
+                                    + "false);"));
+        assertTrue(counter.contains("R.plurals.air_compose_chars_left,said.n"));
+        assertTrue(counter.contains("R.plurals.air_compose_parts,said.n"));
+        assertFalse(counter.contains("AirGroupModel.composeRemaining("));
+        assertFalse(counter.contains("AirGroupModel.textParts("));
+        assertTrue(counter.contains("utf8Length(ChatReplyPreviewController.editedText(body)),"
+                                    + "HelperMessageEdit.MAX_EDIT_TEXT_BYTES);"));
+        assertTrue(counter.contains("R.plurals.air_compose_bytes_over_edit,-left"));
     }
 
     @Test

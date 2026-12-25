@@ -1281,6 +1281,9 @@ public class TrifaToxService extends Service
 
                 HelperGeneric.update_savedata_file_wrapper();
 
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.9): the words and the maps of the wholes of groups go with the
+                // rows of their first parts (GroupWholeBook), from before the first deletion of this start.
+                GroupWholeBook.start();
                 load_and_add_all_friends();
                 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tails of members' file
                 // rows go with their rows (GroupFileTailBook), from before the first deletion of this start.

@@ -32,8 +32,9 @@ final class AirGroupModel
     static final int NAME_MAX_BYTES = 48;
     /**
      * NGC carries at most 1372 bytes in one group message (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore
-     * refuses a longer one instead of cutting it, so the counter shows the room left once a tenth of it
-     * remains, and a longer text goes as several messages (textParts).
+     * refuses a longer one instead of cutting it, so a longer text goes as several messages (textParts).
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text in parts of this many bytes (textRows), its counter
+     * counting characters; a caption as textParts cuts it.
      */
     static final int COMPOSE_LIMIT_BYTES = 1372;
     /**
@@ -833,12 +834,6 @@ final class AirGroupModel
         return bytes > NAME_MAX_BYTES ? bytes - NAME_MAX_BYTES : 0;
     }
 
-    /** Null while there is plenty of room; otherwise the bytes left, negative once over the limit. */
-    static Integer composeRemaining(final int byteCount)
-    {
-        return AirConversationModel.composeRemaining(byteCount, COMPOSE_LIMIT_BYTES);
-    }
-
     /**
      * 0 while the text goes as one private message; otherwise the bytes over PRIVATE_LIMIT_BYTES, counted as
      * the native layer hands the text to toxcore (AirUtf8Limit.nativeLength).
@@ -859,6 +854,33 @@ final class AirGroupModel
     static List<int[]> textParts(final String wire, final String body)
     {
         return MessageSplitter.ranges(wire, headChars(wire, body), COMPOSE_LIMIT_BYTES);
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): where the parts of a text to the group lie in wire, {start, end}, in
+     * the order they go: its messages of up to 4096 characters by section 2, what opens wire before its words (the
+     * reply header and the mention block) in the first and counted in none, each message in parts of up to
+     * COMPOSE_LIMIT_BYTES cut as section 7.2 says (MessageSplitter.groupMessages). A caption still goes as textParts.
+     */
+    static List<int[]> textRows(final String wire)
+    {
+        final List<int[]> rows = new ArrayList<>();
+        for (final MessageSplitter.GroupCut message : textMessages(wire))
+        {
+            rows.addAll(message.parts);
+        }
+        return rows;
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages a text to the group goes as, each with its parts, in
+     * chars of wire, as textRows has them: each message goes as one message of the group, or as its parts after
+     * their map (GroupWholeSend). What opens wire is what the queue finds there when the text waited and goes
+     * (GroupWholeSend.headOf), so a text is cut the same whether it goes at once or from the queue.
+     */
+    static List<MessageSplitter.GroupCut> textMessages(final String wire)
+    {
+        return MessageSplitter.groupMessages(wire, GroupWholeSend.headOf(wire), COMPOSE_LIMIT_BYTES);
     }
 
     /**

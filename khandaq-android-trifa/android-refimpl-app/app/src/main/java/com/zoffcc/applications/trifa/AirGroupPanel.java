@@ -1082,34 +1082,64 @@ final class AirGroupPanel
 
     // ---- the length of a message ----
 
+    /** KHANDAQ (task 50): whether the open edit changes a text of ours where it waits for the group, no packet. */
+    private static boolean editsInPlace()
+    {
+        return HelperMessageEdit.groupEditWay(ChatReplyPreviewController.peekEditGroup(), System.currentTimeMillis())
+               == HelperMessageEdit.EditWay.IN_PLACE;
+    }
+
     /**
      * The counter once a tenth of the room is left. KHANDAQ (0.2.56): past the limit a new text goes as
-     * several messages (AirGroupModel.textParts), so the counter says how many; Send waited there. The
-     * reply header travels in the first one. A correction is still refused past its limit.
+     * several messages, so the counter says how many; Send waited there. The reply header travels in the
+     * first one. A correction is still refused past its limit.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.7): a new text counts the characters of its words (UTF-16 units) against
+     * the 4096 of one message, as a chat with a person does; the reply header is not counted and the mention block is
+     * made at Send. Past them it says how many messages it goes as (section 2), whatever parts each of them takes
+     * (AirGroupModel.textRows). A correction counts bytes against the 1300 of its packet, as before; one of a text
+     * that waits for the group, the characters of its words against the 4096 of a new message (editsInPlace).
      */
     void updateCounter()
     {
         String text = null;
         boolean over = false;
         final String body = HelperGeneric.normalize_chat_input_text(String.valueOf(field.getText()));
-        if (!body.isEmpty())
+        if (!body.isEmpty() && ChatReplyPreviewController.isEditActive() && editsInPlace())
         {
-            final boolean edit = ChatReplyPreviewController.isEditActive();
-            final String outgoing = edit ? body
-                                         : MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(), body);
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 2): a text that waits for the group changes where it
+            // waits, its words held to the 4096 characters of a new message (HelperMessageEdit
+            // .isGroupInPlaceEditTooLong), the reply header and the mention block it keeps not counted.
+            final AirConversationModel.TextCounter said = AirConversationModel.textCounter(body, 0, true);
+            if (said != null)
+            {
+                over = said.shows == AirConversationModel.TextCounter.Shows.OVER;
+                text = over ? quantity(R.plurals.air_compose_chars_over_edit, said.n)
+                            : quantity(R.plurals.air_compose_chars_left, said.n);
+            }
+        }
+        else if (!body.isEmpty() && ChatReplyPreviewController.isEditActive())
+        {
             // KHANDAQ (owner, 28.11): a correction counts the reply header and the mention block it keeps.
-            final Integer remaining = edit ? AirConversationModel.composeRemaining(
-                                                     utf8Length(ChatReplyPreviewController.editedText(body)),
-                                                     HelperMessageEdit.MAX_EDIT_TEXT_BYTES)
-                                           : AirGroupModel.composeRemaining(utf8Length(outgoing));
+            final Integer remaining = AirConversationModel.composeRemaining(
+                    utf8Length(ChatReplyPreviewController.editedText(body)), HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
             if (remaining != null)
             {
                 final int left = remaining;
-                over = edit && left < 0;
+                over = left < 0;
                 text = left >= 0 ? quantity(R.plurals.air_compose_bytes_left, left)
-                                 : edit ? quantity(R.plurals.air_compose_bytes_over_edit, -left)
-                                        : quantity(R.plurals.air_compose_parts,
-                                                   AirGroupModel.textParts(outgoing, body).size());
+                                 : quantity(R.plurals.air_compose_bytes_over_edit, -left);
+            }
+        }
+        else if (!body.isEmpty())
+        {
+            final String outgoing = MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(), body);
+            final AirConversationModel.TextCounter said = AirConversationModel.textCounter(
+                    outgoing, outgoing.length() - body.length(), false);
+            if (said != null)
+            {
+                text = (said.shows == AirConversationModel.TextCounter.Shows.LEFT)
+                       ? quantity(R.plurals.air_compose_chars_left, said.n)
+                       : quantity(R.plurals.air_compose_parts, said.n);
             }
         }
         if (text == null)

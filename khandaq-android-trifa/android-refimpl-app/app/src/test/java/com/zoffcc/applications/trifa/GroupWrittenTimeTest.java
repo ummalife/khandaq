@@ -366,16 +366,25 @@ public class GroupWrittenTimeTest
         assertTrue(insert.indexOf("GroupWrittenTime.beforeInsert(m,System.currentTimeMillis());")
                    < insert.indexOf("longrow_id=orma.insertIntoGroupMessage(m);"));
         assertTrue(insert.contains("GroupWrittenTime.beforeInsert(m,System.currentTimeMillis());"));
-        assertTrue(group.contains("AutoDeleteGroup.afterText(group_identifier,pending_msg.id);"
-                                  + "GroupWrittenTime.afterText(group_identifier,message_id,pending_msg.sent_timestamp,"
+        // KHANDAQ (task 50): each part of a message that waited, as it went, dated as its row.
+        final String went = body(group, "privatestaticvoidpending_part_went(");
+        assertTrue(went.indexOf("finallongsent_timestamp=row.sent_timestamp+index;")
+                   < went.indexOf("GroupWrittenTime.afterText(group_identifier,message_id,sent_timestamp,"
                                   + "System.currentTimeMillis());"));
+        assertTrue(went.indexOf("finallongsent_timestamp=row.sent_timestamp+index;") > 0);
         assertTrue(body(group, "staticbooleansend_ngch_syncmsg(").contains(
                 "longtimestamp_tmp=(MessageClock.recordMs(m)/1000);"));
+        // The field and a text with no file, each part as it went (GroupWholeSend.sendText), dated as its row.
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
-                "GroupWrittenTime.afterText(send_group_id,message_id,parts.get(i).sent_timestamp,"
-                + "System.currentTimeMillis());"));
-        assertTrue(bare(read(JAVA + "MediaSendPreviewHelper.java")).contains(
+                "GroupWholeSend.sendText(send_group_id,group_num,wire,messages,t,"));
+        final String whole = body(bare(read(JAVA + "GroupWholeSend.java")), "staticStopsendText(");
+        assertTrue(whole.indexOf("finallongsent=at+k;")
+                   < whole.indexOf("GroupWrittenTime.afterText(groupId,messageId,sent,System.currentTimeMillis());"));
+        assertTrue(whole.indexOf("finallongsent=at+k;") > 0);
+        final String preview = bare(read(JAVA + "MediaSendPreviewHelper.java"));
+        assertTrue(preview.contains(
                 "GroupWrittenTime.afterText(groupId,message_id,first_sent_timestamp+i,System.currentTimeMillis());"));
+        assertTrue(preview.contains("GroupWholeSend.sendText(groupId,group_num,text,messages,"));
         assertTrue(bare(read(JAVA + "HelperGeneric.java")).contains(
                 "returnMessageClock.shownMs(outgoing,MessageClock.saysItsTime(m),MessageClock.saidMs(m),"
                 + "m.rcvd_timestamp);"));

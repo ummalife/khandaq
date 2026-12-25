@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10264; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10265; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2586,6 +2586,18 @@ public class MainActivity extends KqActivity
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_forum_topic_on_GroupMessage` ON `GroupMessage` (`group_identifier`, `forum_topic`, `sent_timestamp`, `rcvd_timestamp`) WHERE `forum_topic` IS NOT NULL");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_dated_on_GroupMessage` ON `GroupMessage` (`sent_timestamp`) WHERE sent_timestamp + 0 IS NOT NULL");
             run_multi_sql(ForumTopicBook.SCHEMA_SQL);
+        }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.9): the wholes of a group, the parts of one message that went or came
+        // after their map (02 6E). whole_first, on each row of a whole, is the id of the row of its first part, and
+        // whole_index the place of its part from 1; both are 0 on every other row, and on every row of before, which
+        // the step leaves as it is (a column with a constant default rewrites no row). GroupWholeBook keeps, by the row
+        // of the first part, the whole's words and its map as it came or as we sent it: not in GroupMessage, whose rows
+        // every read of a chat's log takes whole. Its trigger deletes an entry with its row; each start sets it again.
+        if (new_version == 10265) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN whole_first INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN whole_index INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql(GroupWholeBook.SCHEMA_SQL);
+            GroupWholeBook.setTriggers();
         }
     }
 

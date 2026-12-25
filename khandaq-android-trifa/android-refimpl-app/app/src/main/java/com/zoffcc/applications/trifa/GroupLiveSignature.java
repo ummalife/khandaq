@@ -137,7 +137,8 @@ final class GroupLiveSignature
         }
     };
 
-    private static final Keys NATIVE = new Keys()
+    /** The profile's keys and toxcore's; the map of a whole is signed with them too (GroupWholeMap). */
+    static final Keys NATIVE = new Keys()
     {
         @Nullable
         @Override
@@ -190,7 +191,8 @@ final class GroupLiveSignature
         }
     };
 
-    private static final Sender TOXCORE = (groupId, packet) ->
+    /** To the group, lossless; the map of a whole goes so too (GroupWholeMap). */
+    static final Sender TOXCORE = (groupId, packet) ->
     {
         final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
         return groupNumber >= 0 && HelperGroup.is_ngc_custom_packet_send_ok(

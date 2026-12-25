@@ -118,7 +118,6 @@ import static com.zoffcc.applications.trifa.HelperFriend.format_group_peer_list_
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.bytebuffer_to_hexstring;
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
-import static com.zoffcc.applications.trifa.HelperGeneric.fourbytes_of_long_to_hex;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_uniq_tmp_filename;
 import static com.zoffcc.applications.trifa.HelperGeneric.seconds_time_format_or_empty;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_calling_audio_mode;
@@ -153,10 +152,7 @@ import static com.zoffcc.applications.trifa.HelperGroup.ensure_group_in_tox;
 import static com.zoffcc.applications.trifa.HelperGroup.get_effective_group_title;
 import static com.zoffcc.applications.trifa.HelperGroup.group_send_failure_reason;
 import static com.zoffcc.applications.trifa.HelperGroup.group_send_precheck_failure_reason;
-import static com.zoffcc.applications.trifa.HelperGroup.send_group_text_message_resilient;
 import static com.zoffcc.applications.trifa.HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED;
-import static com.zoffcc.applications.trifa.HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
-import static com.zoffcc.applications.trifa.HelperGroup.schedule_pending_group_message_flush;
 import static com.zoffcc.applications.trifa.HelperGroup.should_refresh_group_connect_header;
 import static com.zoffcc.applications.trifa.HelperGroup.format_group_list_status_subtitle;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_name;
@@ -171,7 +167,6 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_group_self_get_publ
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_self_get_role;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_send_custom_packet;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_send_message;
-import static com.zoffcc.applications.trifa.MainActivity.tox_max_message_length;
 import static com.zoffcc.applications.trifa.MainActivity.toxav_ngc_audio_decode;
 import static com.zoffcc.applications.trifa.MainActivity.toxav_ngc_audio_encode;
 import static com.zoffcc.applications.trifa.MainActivity.toxav_ngc_video_decode;
@@ -2498,81 +2493,6 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
     }
 
-    synchronized public void send_text_message_from_preview(final String caption)
-    {
-        if (caption == null || caption.trim().isEmpty())
-        {
-            return;
-        }
-
-        try
-        {
-            wakeup_tox_thread();
-
-            final String msg = ChatReplyPreviewController.composeOutgoingText(caption.trim().substring(0,
-                    (int) Math.min(tox_max_message_length(), caption.trim().length())));
-
-            final String send_block_reason = group_send_precheck_failure_reason(group_id);
-            if (send_block_reason != null)
-            {
-                AirComposerNotice.say(send_block_reason, false);
-                return;
-            }
-
-            final long group_num = tox_group_by_groupid__wrapper(group_id);
-            final long message_id = send_group_text_message_resilient(group_id, group_num, msg);
-            if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
-            {
-                GroupMessage m = new GroupMessage();
-                m.is_new = false;
-                m.tox_group_peer_pubkey = tox_group_self_get_public_key(group_num).toUpperCase();
-                m.direction = 1;
-                m.TOX_MESSAGE_TYPE = 0;
-                m.read = true;
-                m.tox_group_peername = null;
-                m.private_message = 0;
-                m.group_identifier = group_id.toLowerCase();
-                m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-                m.sent_timestamp = System.currentTimeMillis();
-                m.rcvd_timestamp = System.currentTimeMillis();
-                m.text = msg;
-                m.was_synced = false;
-                m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-                m.message_id_tox = PENDING_GROUP_MESSAGE_ID_TOX;
-                insert_into_group_message_db(m, true);
-                schedule_pending_group_message_flush(group_id);
-                return;
-            }
-            if (message_id <= -1)
-            {
-                AirComposerNotice.say(group_send_failure_reason(message_id), true, AirErrorCode.groupSend(message_id));
-                return;
-            }
-
-            GroupMessage m = new GroupMessage();
-            m.is_new = false;
-            m.tox_group_peer_pubkey = tox_group_self_get_public_key(group_num).toUpperCase();
-            m.direction = 1;
-            m.TOX_MESSAGE_TYPE = 0;
-            m.read = true;
-            m.tox_group_peername = null;
-            m.private_message = 0;
-            m.group_identifier = group_id.toLowerCase();
-            m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-            m.sent_timestamp = System.currentTimeMillis();
-            m.rcvd_timestamp = System.currentTimeMillis();
-            m.text = msg;
-            m.was_synced = false;
-            m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-            m.message_id_tox = fourbytes_of_long_to_hex(message_id);
-            insert_into_group_message_db(m, true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-    }
-
     /**
      * KHANDAQ (0.2.56): the parts of a long group text go one after the other, and so do texts sent in a
      * row, on this one thread: NGC delivers one member's messages in the order they were sent, so the
@@ -2586,12 +2506,15 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     });
 
     /**
-     * Part index of a group text came back from toxcore. Waiting for the group, it and the parts after it
-     * wait together, so they still go in order. A refusal stops the text: the parts before it are in the
-     * chat, so the field keeps the text from this part on (wire from unsent_start), not all of it.
+     * What came of a group text from the field, on the main thread, once its sender is done with it
+     * (GroupWholeSend.sendText): its rows are written as its parts came back, a part that went with its id, what waits
+     * for the group under PENDING. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a message whose first part waits waits
+     * whole, as one row, and is cut as it goes; the rest of one whose first part went waits part by part. A refusal
+     * stopped the text: the parts before it are in the chat, so the field keeps the text from the part refused on
+     * (wire from unsent_start), not all of it.
      */
-    private void finish_group_text_send(final String send_group_id, final List<GroupMessage> parts, final int index,
-                                        final String wire, final int unsent_start, final long message_id)
+    private void finish_group_text_send(final String send_group_id, final String wire, final int unsent_start,
+                                        final long message_id)
     {
         if (PREF__X_battery_saving_mode)
         {
@@ -2599,23 +2522,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
 
-        if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
-        {
-            for (int i = index; i < parts.size(); i++)
-            {
-                final GroupMessage m = parts.get(i);
-                m.message_id_tox = PENDING_GROUP_MESSAGE_ID_TOX;
-                insert_into_group_message_db(m, true);
-            }
-            schedule_pending_group_message_flush(send_group_id);
-        }
-        else if (HelperFriend.is_group_text_send_success(message_id))
-        {
-            final GroupMessage m = parts.get(index);
-            m.message_id_tox = fourbytes_of_long_to_hex(message_id);
-            insert_into_group_message_db(m, true);
-        }
-        else
+        if ((message_id != 0L) && (message_id != GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+            && (message_id != GroupWholeSend.LANE_IN_USE))
         {
             AirComposerNotice.say(group_send_failure_reason(message_id), true, AirErrorCode.groupSend(message_id));
             try
@@ -2632,6 +2540,31 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             {
             }
         }
+    }
+
+    /** Our row of a text to the group from the field: dated sent_timestamp, with toxcore's id or the PENDING one. */
+    private static GroupMessage own_group_text_row(final String group_identifier, final String self_pubkey,
+                                                   final int self_role, final String words, final long sent_timestamp,
+                                                   final String message_id_tox)
+    {
+        GroupMessage m = new GroupMessage();
+        m.is_new = false; // own messages are always "not new"
+        m.tox_group_peer_pubkey = self_pubkey;
+        m.direction = 1; // msg sent
+        m.TOX_MESSAGE_TYPE = 0;
+        m.read = true; // !!!! there is not "read status" with conferences in Tox !!!!
+        m.tox_group_peername = null;
+        m.private_message = 0;
+        m.group_identifier = group_identifier.toLowerCase();
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = sent_timestamp;
+        m.rcvd_timestamp = m.sent_timestamp; // since we do not have anything better assume "now"
+        m.text = words;
+        m.message_id_tox = message_id_tox;
+        m.was_synced = false;
+        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        m.tox_group_peer_role = self_role;
+        return m;
     }
 
     synchronized public void send_message_onclick(View view)
@@ -2720,8 +2653,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             }
 
             // KHANDAQ (redesign, E13): nothing is cut. toxcore refuses a group message over 1372 bytes,
-            // KHANDAQ (0.2.56): so a longer text goes as several messages (AirGroupModel.textParts); Send
-            // refused it, and a long paste could not go at all.
+            // KHANDAQ (0.2.56): so a longer text goes as several messages; Send refused it, and a long paste
+            // could not go at all.
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): messages of up to 4096 characters, the reply header and
+            // the mention block in the first and counted in none, each in parts of up to 1372 bytes cut as 7.2
+            // says, as the queue cuts a text that waited (AirGroupModel.textMessages), its parts after their map.
             final java.util.List<GroupMentionHelper.MentionEntry> mentions =
                     GroupMentionHelper.collectMentionsForOutgoing(normalized, group_id);
             String withMentions = GroupMentionHelper.encodeMentionsBlock(normalized, mentions);
@@ -2759,34 +2695,19 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     e.printStackTrace();
                 }
 
-                final List<int[]> ranges = AirGroupModel.textParts(msg, normalized);
+                final List<MessageSplitter.GroupCut> messages = AirGroupModel.textMessages(msg);
+                final List<int[]> ranges = new ArrayList<>();
+                for (final MessageSplitter.GroupCut message : messages)
+                {
+                    ranges.addAll(message.parts);
+                }
                 if (!ranges.isEmpty())
                 {
-                    // Each part is a row of its own, a millisecond after the one before: the chat sorts by
-                    // time, and rows that are added one by one land in the order they were sent.
-                    final long first_sent_timestamp = System.currentTimeMillis();
-                    final List<GroupMessage> parts = new ArrayList<>(ranges.size());
-                    for (int i = 0; i < ranges.size(); i++)
-                    {
-                        GroupMessage m = new GroupMessage();
-                        m.is_new = false; // own messages are always "not new"
-                        m.tox_group_peer_pubkey = self_pubkey;
-                        m.direction = 1; // msg sent
-                        m.TOX_MESSAGE_TYPE = 0;
-                        m.read = true; // !!!! there is not "read status" with conferences in Tox !!!!
-                        m.tox_group_peername = null;
-                        m.private_message = 0;
-                        m.group_identifier = group_id.toLowerCase();
-                        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-                        m.sent_timestamp = first_sent_timestamp + i;
-                        m.rcvd_timestamp = m.sent_timestamp; // since we do not have anything better assume "now"
-                        m.text = msg.substring(ranges.get(i)[0], ranges.get(i)[1]);
-                        m.was_synced = false;
-                        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-                        m.tox_group_peer_role = self_role;
-                        parts.add(m);
-                    }
-
+                    // Each part is a row of its own, dated when the text was written: its message m t + 16m and the
+                    // part k of that message t + 16m + k (GroupWholeSend.dated). The chat sorts by time, and no row
+                    // of another text of ours stands among them.
+                    final long t = GroupWholeSend.dated(group_id, messages.size());
+                    final int row_role = self_role;
                     final String wire = msg;
                     final String send_group_id = group_id;
                     // KHANDAQ (sounds, 29.11): the text goes: message_out, once for all its parts.
@@ -2801,26 +2722,15 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     GROUP_TEXT_SENDER.execute(() ->
                     {
                         final long group_num = tox_group_by_groupid__wrapper(send_group_id);
-                        for (int i = 0; i < parts.size(); i++)
-                        {
-                            final int index = i;
-                            final long message_id = send_group_text_message_resilient(send_group_id, group_num,
-                                                                                      parts.get(i).text);
-                            // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part that went
-                            // more than 10 s after it was written says when, right after it.
-                            GroupWrittenTime.afterText(send_group_id, message_id, parts.get(i).sent_timestamp,
-                                                       System.currentTimeMillis());
-                            // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and each part's
-                            // signature, which a member that serves it later sends as ours.
-                            GroupLiveSignature.afterText(send_group_id, message_id, parts.get(i).sent_timestamp,
-                                                         parts.get(i).text);
-                            runOnUiThread(() -> finish_group_text_send(send_group_id, parts, index, wire,
-                                                                       ranges.get(index)[0], message_id));
-                            if (!HelperFriend.is_group_text_send_success(message_id))
-                            {
-                                break;
-                            }
-                        }
+                        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): each message in the group's lane, as one message
+                        // of the group or as its parts right after their map, and the members away woken with its
+                        // first part; each row written as its part comes back, in the lane (GroupWholeSend.sendText).
+                        final GroupWholeSend.Stop stop = GroupWholeSend.sendText(
+                                send_group_id, group_num, wire, messages, t,
+                                (words, sent_timestamp, message_id_tox) -> own_group_text_row(
+                                        send_group_id, self_pubkey, row_role, words, sent_timestamp, message_id_tox));
+                        final int unsent_start = (stop.at < ranges.size()) ? ranges.get(stop.at)[0] : wire.length();
+                        runOnUiThread(() -> finish_group_text_send(send_group_id, wire, unsent_start, stop.result));
                     });
                 }
             }

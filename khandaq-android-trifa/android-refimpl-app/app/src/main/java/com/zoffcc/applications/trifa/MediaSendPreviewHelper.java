@@ -731,19 +731,69 @@ public final class MediaSendPreviewHelper
             return;
         }
 
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the main thread takes no lane of a group (GroupWholeSend): from
+        // there the text goes on the thread the attachments' queue hands a group its texts on, after the files handed
+        // to it before.
+        if (GroupWholeSend.onMainThread())
+        {
+            GroupWholeSend.offMain().execute(() -> sendGroupCaption(context, groupId, caption, fileSentTimestamp));
+            return;
+        }
+
         try
         {
             TrifaToxService.wakeup_tox_thread();
+
+            final String trimmed = caption.trim();
+            if (fileSentTimestamp <= 0L)
+            {
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): no file goes with it (a forwarded text, the location pin,
+                // a caption whose files were all refused): a text, which goes as one from the field does.
+                sendGroupText(groupId, trimmed);
+                return;
+            }
 
             // KHANDAQ (0.2.56): a caption longer than one group message goes as several, as a long text from
             // the field does (AirGroupModel.textParts). It was cut at tox_max_message_length() chars, which
             // lost its end, and a Cyrillic caption of that many chars was twice the bytes toxcore takes, so
             // it was refused and not sent at all.
-            final String trimmed = caption.trim();
             final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed);
 
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
+            // KHANDAQ (task 50): in the group's lane, so no part of it goes between the map of a whole of ours and
+            // its last part.
+            GroupWholeSend.inLane(groupId, () -> sendCaptionParts(groupId, group_num, trimmed, parts,
+                                                                  first_sent_timestamp));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "sendGroupCaption:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * The parts of a caption with its file, cut and dated as sendGroupCaption says, one message of the group each.
+     * While the rest of a whole of ours waits for the group (docs/LONG-TEXTS.md 7.1, GroupWholeSend.restWaits), all
+     * its parts wait behind it, as they wait while the group takes no text.
+     */
+    private static void sendCaptionParts(final String groupId, final long group_num, final String trimmed,
+                                         final List<int[]> parts, final long first_sent_timestamp)
+    {
+        try
+        {
+            if (GroupWholeSend.restWaits(groupId))
+            {
+                GroupWholeSend.waits(groupId, trimmed.substring(parts.get(0)[0], parts.get(0)[1]), true);
+                for (int j = 0; j < parts.size(); j++)
+                {
+                    HelperGroup.insert_into_group_message_db(
+                            ownGroupTextRow(groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
+                                            first_sent_timestamp + j, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), true);
+                }
+                HelperGroup.schedule_pending_group_message_flush(groupId);
+                return;
+            }
             for (int i = 0; i < parts.size(); i++)
             {
                 final String msg = trimmed.substring(parts.get(i)[0], parts.get(i)[1]);
@@ -789,8 +839,35 @@ public final class MediaSendPreviewHelper
     }
 
     /**
-     * A text of ours to the group with no file before it (the location pin, a caption whose files were all refused):
-     * dated when it goes.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours to the group with no file, as a text from the field
+     * goes: messages of up to 4096 characters by section 2, what opens it (the header lines of a forward) in the first
+     * and counted in none, cut as the queue cuts a text that waited (GroupWholeSend.headOf), each in the group's lane
+     * as one message of the group or as its parts right after their map, the members away woken with its first part,
+     * its rows dated when it goes and written as its parts come back (GroupWholeSend.sendText). A message whose first
+     * part waits for the group waits whole, the rest of one whose first part went part by part; a refusal stops the
+     * text.
+     */
+    private static void sendGroupText(final String groupId, final String text)
+    {
+        final List<MessageSplitter.GroupCut> messages = MessageSplitter.groupMessages(
+                text, GroupWholeSend.headOf(text), AirGroupModel.COMPOSE_LIMIT_BYTES);
+        final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+        final GroupWholeSend.Stop stop = GroupWholeSend.sendText(groupId, group_num, text, messages,
+                                                                 GroupWholeSend.dated(groupId, messages.size()),
+                                                                 (words, sent_timestamp, message_id_tox) ->
+                                                                         ownGroupTextRow(groupId, group_num, words,
+                                                                                         sent_timestamp,
+                                                                                         message_id_tox));
+        if ((stop.result != 0L) && (stop.result != HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED)
+            && (stop.result != GroupWholeSend.LANE_IN_USE))
+        {
+            Log.i(TAG, "sendGroupCaption:not sent res=" + stop.result + " part=" + stop.at);
+        }
+    }
+
+    /**
+     * A text of ours to the group with no file before it (the location pin, a caption whose files were all refused, a
+     * forwarded text): dated when it goes.
      */
     static void sendGroupCaption(final Context context, final String groupId, final String caption)
     {

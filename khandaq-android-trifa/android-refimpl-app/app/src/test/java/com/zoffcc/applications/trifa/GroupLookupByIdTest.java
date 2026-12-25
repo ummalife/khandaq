@@ -84,6 +84,9 @@ public class GroupLookupByIdTest
     {
         // KHANDAQ (GRP-33): the rows of a text that a deletion of a group's moderation names.
         LOOKUPS_WITH_ID.put("GroupModerationRows.java", 1);
+        // KHANDAQ (task 50): the rows of ours that wait for a group, read before a text of ours goes to it
+        // (GroupWholeSend.restWaits); its plan takes the index of the id.
+        LOOKUPS_WITH_ID.put("GroupWholeSend.java", 1);
     }
 
     @Rule

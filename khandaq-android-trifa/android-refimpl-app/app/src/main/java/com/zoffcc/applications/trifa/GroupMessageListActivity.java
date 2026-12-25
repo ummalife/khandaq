@@ -5631,8 +5631,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         m.private_message = 0;
         m.group_identifier = groupid.toLowerCase();
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
-        m.sent_timestamp = System.currentTimeMillis();
-        m.rcvd_timestamp = System.currentTimeMillis(); // since we do not have anything better assume "now"
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): dated as a text of one message of ours to the group, with the room
+        // of the caption of its batch (GroupWholeSend.datedFile): it stands among no messages of a text, and no text of
+        // ours between it and its caption. Its packets say that time in created (LargeFileRules.createdOf).
+        m.sent_timestamp = GroupWholeSend.datedFile(groupid);
+        m.rcvd_timestamp = m.sent_timestamp;
         m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, copy.getName(), size_at_send);
         m.was_synced = false;
         m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;

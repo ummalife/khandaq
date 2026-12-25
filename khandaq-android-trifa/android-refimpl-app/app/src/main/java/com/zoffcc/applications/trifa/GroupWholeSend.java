@@ -146,8 +146,10 @@ final class GroupWholeSend
 
     private static final Executor IN_GROUP_ORDER = OutgoingAttachmentQueue::inGroupOrder;
     private static final ConcurrentHashMap<String, ReentrantLock> LANES = new ConcurrentHashMap<>();
-    /** By group: the earliest t of the next text of ours to it (dated). */
+    /** By group: the earliest t of the next text or file of ours to it (dated, datedFile). */
     private static final ConcurrentHashMap<String, Long> FLOORS = new ConcurrentHashMap<>();
+    /** The rows of the caption of the batch whose files this thread writes (filesWithCaption), null outside one. */
+    private static final ThreadLocal<Integer> CAPTION_ROWS = new ThreadLocal<>();
     private static final Object LOCK = new Object();
     private static Wire wire = TOXCORE;
     @Nullable
@@ -193,6 +195,53 @@ final class GroupWholeSend
      */
     static long dated(final String groupId, final int messages)
     {
+        return datedWith(groupId, MESSAGE_MS * Math.max(1, messages));
+    }
+
+    /**
+     * 7.1: the time t of a file of ours to the group, its row written now: dated as a text of one message, so it
+     * stands among no messages of a text. The rows of a caption with it stand at t + 1 + j, j from 0
+     * (MediaSendPreviewHelper.captionFirstTimestamp); in a batch with one (filesWithCaption) the next text or file
+     * of ours is also 2 ms past the last of them: at least 1 ms, as 7.1 says, and never the 1 ms after it at which
+     * a row of ours would be taken for one more row of the caption (7.6 rule 2).
+     */
+    static long datedFile(final String groupId)
+    {
+        final Integer rows = CAPTION_ROWS.get();
+        final long room = ((rows == null) || (rows <= 0)) ? MESSAGE_MS : Math.max(MESSAGE_MS, rows + 2L);
+        return datedWith(groupId, room);
+    }
+
+    /**
+     * 7.1: runs write, which writes on this thread the rows of the files of a batch whose caption of captionRows rows
+     * goes with the last of them: each file is dated with the room of that caption after it (datedFile), so a text
+     * of ours dated meanwhile, on any thread as the files copy, stands after the caption whichever file it goes
+     * with. The room ends with write, and one around it is the batch's again.
+     */
+    static void filesWithCaption(final int captionRows, final Runnable write)
+    {
+        final Integer before = CAPTION_ROWS.get();
+        CAPTION_ROWS.set(captionRows);
+        try
+        {
+            write.run();
+        }
+        finally
+        {
+            if (before == null)
+            {
+                CAPTION_ROWS.remove();
+            }
+            else
+            {
+                CAPTION_ROWS.set(before);
+            }
+        }
+    }
+
+    /** The t of a row of ours to the group written now: now, or its floor when later; the floor then room past t. */
+    private static long datedWith(final String groupId, final long room)
+    {
         final LongSupplier c;
         synchronized (LOCK)
         {
@@ -202,7 +251,7 @@ final class GroupWholeSend
         final long[] t = new long[1];
         FLOORS.compute(groupId.toLowerCase(Locale.ROOT), (k, floor) -> {
             t[0] = (floor == null) ? now : Math.max(now, floor);
-            return t[0] + MESSAGE_MS * Math.max(1, messages);
+            return t[0] + room;
         });
         return t[0];
     }

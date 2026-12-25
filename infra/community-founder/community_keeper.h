@@ -639,6 +639,9 @@ static inline void keeper_run_due(Keeper *k, const Keeper_Due *d)
     keeper_send_ban(k, peer_id, d->key);
     char tag[KEY_TAG_LEN + 1];
     key_tag(d->key, tag);
+    if (role == MOD_ROLE_OBSERVER) {
+        k->ops->keep_muted(k->ops->ctx, d->key); /* toxcore lifts the mute as it removes them */
+    }
     if (k->ops->kick(k->ops->ctx, peer_id)) {
         k->hour.removed++;
         keeper_log(k, "removed %s at its join: banned", tag);
@@ -759,6 +762,9 @@ static inline void keeper_act(Keeper *k, uint8_t kind, const uint8_t key[KEY_SIZ
         return;
     }
     out->listed = true;
+    if (role == MOD_ROLE_OBSERVER) {
+        k->ops->keep_muted(k->ops->ctx, key); /* toxcore lifts the mute as it removes them */
+    }
     if (k->ops->kick(k->ops->ctx, peer_id)) {
         out->removed = true;
         k->hour.banned_out++;

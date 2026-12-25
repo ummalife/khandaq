@@ -45,6 +45,30 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class ForumTopicScreensTest
 {
+    /**
+     * KHANDAQ (MED-29, 12.15 rule 51): where a message chosen in the gallery of the group opens from a screen whose log
+     * does not hold it. The group as before and its feed show every row: it is theirs. General and a topic show their
+     * own: a message of another place opens that place; one of theirs, or one not here, is theirs to say not here.
+     */
+    @Test
+    public void a_message_from_the_gallery_opens_in_another_place_only_from_general_or_a_topic()
+    {
+        final ForumTopicPlace lessons = ForumTopicPlace.ofTopic("91afa260d5159acd");
+        final ForumTopicPlace questions = ForumTopicPlace.ofTopic("71ff5caae09d3612");
+        for (final ForumTopicPlace stands : new ForumTopicPlace[]{ForumTopicPlace.GENERAL, lessons, null})
+        {
+            assertNull(ForumTopicScreens.elsewhere(ForumTopicPlace.GROUP, stands));
+            assertNull(ForumTopicScreens.elsewhere(ForumTopicPlace.FEED, stands));
+        }
+        assertEquals(lessons, ForumTopicScreens.elsewhere(ForumTopicPlace.GENERAL, lessons));
+        assertEquals(ForumTopicPlace.GENERAL, ForumTopicScreens.elsewhere(lessons, ForumTopicPlace.GENERAL));
+        assertEquals(questions, ForumTopicScreens.elsewhere(lessons, questions));
+        assertNull(ForumTopicScreens.elsewhere(ForumTopicPlace.GENERAL, ForumTopicPlace.GENERAL));
+        assertNull(ForumTopicScreens.elsewhere(lessons, ForumTopicPlace.ofTopic("91afa260d5159acd")));
+        assertNull(ForumTopicScreens.elsewhere(lessons, null));
+        assertNull(ForumTopicScreens.elsewhere(ForumTopicPlace.GENERAL, null));
+    }
+
     private static final String GROUP = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
     private static final String OTHER = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
     private static final String LESSONS = "91afa260d5159acd";

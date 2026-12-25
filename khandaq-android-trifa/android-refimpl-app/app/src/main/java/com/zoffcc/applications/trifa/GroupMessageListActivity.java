@@ -205,11 +205,20 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     volatile ForumTopicPlace forum_place = ForumTopicPlace.GROUP;
     /** Where the saved state keeps the place, with the group ("saved_group_id"). */
     static final String SAVED_PLACE = "saved_forum_place";
+    /** And the message the screen made again brings up ({@link #rebuilt_landing}). */
+    static final String SAVED_LANDING = "saved_forum_landing";
     /**
-     * KHANDAQ (GRP-16, 12.15): the message the log loaded first brings up (ForumTopicScreens.EXTRA_LANDING), taken
-     * once by the log's fragment ({@link #take_landing}); ChatGalleryReturn.NONE for none.
+     * KHANDAQ (GRP-16, 12.15; MED-29): the message the log loaded first brings up (ForumTopicScreens.EXTRA_LANDING, or
+     * the one the gallery of this conversation went to, on_gallery_result), taken once by the log's fragment
+     * ({@link #take_landing}); ChatGalleryReturn.NONE for none.
      */
     private long landing = ChatGalleryReturn.NONE;
+    /**
+     * KHANDAQ (MED-29, 12.15): the message another place of the group, opened on this screen (onNewIntent), opens at:
+     * the saved state carries it to the screen built again for that place, whose landing it is. Not this screen's,
+     * which resumes once more before it goes.
+     */
+    private long rebuilt_landing = ChatGalleryReturn.NONE;
     //
     static com.vanniktech.emoji.EmojiEditText ml_new_group_message = null;
     private GroupMentionInputController groupMentionInputController = null;
@@ -438,11 +447,12 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the place the intent opens, or the one kept, before the
         // log's fragment is made with the layout below; none opens the feed of a group with topics, every row of it.
         forum_place = ForumTopicPlace.of(place_value, ForumTopicPlaces.knowsTopicsOf(group_id));
-        // KHANDAQ (GRP-16, 12.15; MED-29): the message the gallery of the dossier alone went to; none once the screen
-        // is made again, which shows the log where it was.
+        // KHANDAQ (GRP-16, 12.15; MED-29): the message the gallery of the dossier alone went to; built again for another
+        // place of the group (onNewIntent), the message that place opens at; none else once the screen is made again,
+        // which shows the log where it was.
         landing = (savedInstanceState == null) ? intent.getLongExtra(ForumTopicScreens.EXTRA_LANDING,
                                                                      ChatGalleryReturn.NONE)
-                                               : ChatGalleryReturn.NONE;
+                                               : savedInstanceState.getLong(SAVED_LANDING, ChatGalleryReturn.NONE);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         setContentView(R.layout.activity_group_message_list);
@@ -1594,6 +1604,11 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             outState.putString("saved_group_id", id_to_save);
             // KHANDAQ (GRP-16): and the place of it on screen.
             outState.putString(SAVED_PLACE, forum_place.extra());
+            // KHANDAQ (MED-29): and the message another place opened on this screen opens at, once.
+            if (rebuilt_landing != ChatGalleryReturn.NONE)
+            {
+                outState.putLong(SAVED_LANDING, rebuilt_landing);
+            }
         }
     }
 
@@ -2572,19 +2587,23 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
         else if (AirGroupDossierActivity.ACTION_FILES.equals(action))
         {
-            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the group's gallery, opened for a result.
-            ChatGalleryReturn.open(this, group_id, true);
+            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the group's gallery, opened for a result. The dossier's
+            // answer comes before onResume, while group_id says "-1" (onPause): the group is the one the screen keeps.
+            ChatGalleryReturn.open(this, shown_group_id(), true);
         }
     }
 
     /**
      * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this group went to one of its messages. A
      * log a filter cut down shows the whole group again; the log onResume loads brings the message up (or says it is
-     * not on this device). A result of another chat, or none, leaves the conversation as it was.
+     * not on this device; General and a topic open the place of another, GroupMessageListFragment.land_gallery). A
+     * result of another chat, or none, leaves the conversation as it was. The result comes before onResume: group_id
+     * says "-1" (onPause), and the log's fragment, paused, is not MainActivity's; the message waits on the screen for
+     * the log, which takes it as it resumes ({@link #take_landing}).
      */
     private void on_gallery_result(final int resultCode, @Nullable final Intent data)
     {
-        final long id = ChatGalleryReturn.messageFor(resultCode, data, group_id, true);
+        final long id = ChatGalleryReturn.messageFor(resultCode, data, shown_group_id(), true);
         if (id == ChatGalleryReturn.NONE)
         {
             return;
@@ -2596,11 +2615,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             GroupMessageListFragment.group_attachment_filter_kind = MessageListFragment.ATTACH_ALL;
             GroupMessageListFragment.group_search_messages_text = null;
         }
-        final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
-        if (log != null)
-        {
-            log.land_gallery_message(id);
-        }
+        landing = id;
     }
 
     /**
@@ -5775,6 +5790,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // group of before, which opened again in place of the new one.
         group_id_prev = new_group_id;
         forum_place = new_place;
+        // KHANDAQ (MED-29, 12.15): and the message the place opens at (ForumTopicScreens.openGalleryMessage).
+        rebuilt_landing = intent.getLongExtra(ForumTopicScreens.EXTRA_LANDING, ChatGalleryReturn.NONE);
         recreate();
     }
 

@@ -772,8 +772,8 @@ public class GroupMessageListFragment extends Fragment
             {
                 current_group_id = mla.get_current_group_id();
                 current_place = mla.get_current_place();
-                // KHANDAQ (GRP-16, 12.15): the message the gallery of the dossier alone went to, brought up by the log
-                // loaded below, as the gallery's return does in the conversation (on_gallery_result).
+                // KHANDAQ (GRP-16, 12.15; MED-29): the message the gallery went to, of the dossier alone or of this
+                // conversation (on_gallery_result, before onResume), brought up by the log loaded below.
                 final long landing = mla.take_landing();
                 if (landing != ChatGalleryReturn.NONE)
                 {
@@ -1582,6 +1582,24 @@ public class GroupMessageListFragment extends Fragment
         }
     };
 
+    /**
+     * KHANDAQ (MED-29; GRP-16, docs/DESIGN-group-topics.md 12.15 rule 51): the message the gallery went to, in the log
+     * as it is laid out: brought up, or said not here. General and a topic show their own rows: one whose log does not
+     * hold it, another place of the group opens at it on this screen (ForumTopicScreens.openGalleryMessage); one of
+     * this place, or not on this device, is said not here.
+     */
+    private void land_gallery(final long id)
+    {
+        final Activity screen = getActivity();
+        final ForumTopicPlace place = current_place;
+        if ((screen == null) || place.showsEveryRow() || (gallery_log.positionOf(id) >= 0))
+        {
+            ChatGalleryReturn.land(id, gallery_log);
+            return;
+        }
+        ForumTopicScreens.openGalleryMessage(screen, current_group_id, place, id, gallery_log::notInChat);
+    }
+
     /** A load is in the list. */
     void on_log_loaded()
     {
@@ -1590,7 +1608,7 @@ public class GroupMessageListFragment extends Fragment
         if ((landing != ChatGalleryReturn.NONE) && (listingsView != null))
         {
             gallery_landing = ChatGalleryReturn.NONE;
-            listingsView.post(() -> ChatGalleryReturn.land(landing, gallery_log));
+            listingsView.post(() -> land_gallery(landing));
         }
         // KHANDAQ (task 19 B): opened with nothing unread, the group stands at its first mention or reaction.
         if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))

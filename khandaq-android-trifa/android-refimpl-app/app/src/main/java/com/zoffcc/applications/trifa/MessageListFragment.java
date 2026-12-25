@@ -690,6 +690,13 @@ public class MessageListFragment extends Fragment
         {
             mla.resolve_friend_for_chat();
             current_friendnum = mla.get_current_friendnum();
+            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the message the gallery went to
+            // (on_gallery_result, before onResume), brought up by the log loaded below.
+            final long landing = mla.take_landing();
+            if (landing != ChatGalleryReturn.NONE)
+            {
+                land_gallery_message(landing);
+            }
         }
 
         // KHANDAQ (01.12.2026, inbox #104): the load below marks what came while the chat was away.

@@ -51,8 +51,11 @@ public class GroupObserverQueueTest
     private static final String DANA_KEY = key("D4");
     private static final String PENDING = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
-    /** A group toxcore does not know: its number is -1, and nobody is in it for toxcore. */
-    private static final String OTHER = key("0D");
+    /**
+     * A group toxcore does not know: its number is -1, and nobody is in it for toxcore. Its id is in lower case, as the
+     * app writes the ids of groups (HelperGeneric.bytes_to_hex) and its passes read them.
+     */
+    private static final String OTHER = key("0d");
     /** The caches of the paths are per group: every test has a group of its own. */
     private static final AtomicInteger GROUPS = new AtomicInteger();
     /** toxcore gives a group a new number at every join. */

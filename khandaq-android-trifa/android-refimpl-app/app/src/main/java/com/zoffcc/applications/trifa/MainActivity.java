@@ -9520,6 +9520,15 @@ public class MainActivity extends KqActivity
                 target_role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value;
             }
 
+            // KHANDAQ (task 50, MSG-44): made member or moderator, we may write again: our texts that waited while we
+            // were an observer go now, not at the outbox's next look (HelperGroup.group_we_observe).
+            if (((target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value)
+                 || (target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value))
+                && (target_peer_id == tox_group_self_get_peer_id(group_number)))
+            {
+                HelperGroup.schedule_pending_group_message_flush(group_identifier);
+            }
+
             if (target_role >= 0)
             {
                 update_group_peer_in_db(group_number, group_identifier, target_peer_id, group_peer_pubkey, target_role);

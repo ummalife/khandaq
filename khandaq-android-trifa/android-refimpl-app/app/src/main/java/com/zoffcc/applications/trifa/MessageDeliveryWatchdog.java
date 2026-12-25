@@ -138,24 +138,25 @@ final class MessageDeliveryWatchdog
     {
         try
         {
-            final List<GroupMessage> pending = orma.selectFromGroupMessage().
-                    directionWithIdEq(1).
-                    message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).
-                    orderBySent_timestampAsc().
-                    limit(20).
-                    toList();
-            if (pending == null || pending.isEmpty())
-            {
-                return;
-            }
-            final java.util.HashSet<String> groups = new java.util.HashSet<>();
-            for (GroupMessage gm : pending)
-            {
-                if (gm != null && gm.group_identifier != null)
+            // KHANDAQ (task 50, MSG-44): every group with a text of ours waiting, up to 20, by the oldest of each, read
+            // in rounds past the groups found (HelperGroup.pending_group_rounds): 20 texts of one group, of an observer
+            // for one, hide no other. With fewer than 20 waiting, one read, as before.
+            final java.util.List<String> groups = new java.util.ArrayList<>();
+            HelperGroup.pending_group_rounds(past -> {
+                final GroupMessage round = orma.selectFromGroupMessage().
+                        directionWithIdEq(1).
+                        message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).
+                        orderBySent_timestampAsc().
+                        limit(20);
+                for (final String seen : past)
                 {
-                    groups.add(gm.group_identifier.toLowerCase(java.util.Locale.ENGLISH));
+                    round.group_identifierNotEq(seen);
                 }
-            }
+                return round.toList();
+            }, group_identifier -> {
+                groups.add(group_identifier.toLowerCase(java.util.Locale.ENGLISH));
+                return false;
+            });
             for (String gid : groups)
             {
                 HelperGroup.flush_pending_group_messages(gid);

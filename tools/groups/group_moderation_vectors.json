@@ -4876,6 +4876,16 @@
    "expect": null
   },
   {
+   "id": "role-not-known",
+   "admin": 1,
+   "proof": "yes",
+   "ourRole": "moderator",
+   "self": false,
+   "listed": true,
+   "targetRole": "unknown",
+   "expect": null
+  },
+  {
    "id": "ourselves",
    "admin": 1,
    "proof": "yes",

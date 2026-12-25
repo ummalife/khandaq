@@ -548,12 +548,18 @@ def role_ask(case):
 
 
 def word(case):
-    """Rules 51 and 52: the items while the founder's word stands, checked, and toxcore gives us moderator."""
+    """Rules 51 and 52: the items while the founder's word stands, checked, and toxcore gives us moderator. Make
+    moderator is for a member or an observer, Make member for a moderator: neither for the founder, nor for a peer
+    whose role toxcore does not know yet."""
     if case["admin"] != 1 or case["proof"] != "yes" or case["ourRole"] != "moderator":
         return None
-    if case["self"] or not case["listed"] or case["targetRole"] == "founder":
+    if case["self"] or not case["listed"]:
         return None
-    return "makeMember" if case["targetRole"] == "moderator" else "makeModerator"
+    if case["targetRole"] == "moderator":
+        return "makeMember"
+    if case["targetRole"] in ("user", "observer"):
+        return "makeModerator"
+    return None
 
 
 # ---------------------------------------------------------------------------------------------------------------

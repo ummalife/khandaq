@@ -5364,6 +5364,505 @@ private final class RefusingChats: OCTSubmanagerChatsMock {
 }
 
 /**
+ KHANDAQ (APP-13 i17, docs/SPOKEN.md section 4, the third way; Android's AirRetryFocus, APP-13 a9): Retry of a text not
+ sent took VoiceOver's focus away with its bubble, which goes at the press. The focus follows the text, once, within
+ 2 s of the press and with the conversation in front: refused again, to Retry of the bubble it comes back as, "not
+ sent" said after what VoiceOver says there; waiting for the person, to the heading of the tray while it is folded and
+ to its entry while it is open; gone to the person, to its row in the log. Later, with another screen over the
+ conversation, or with no focus of VoiceOver's on Retry, nothing moves. A refused bubble that stays keeps its views as
+ another comes or goes, its words set anew. Conversations with Amina in a profile of the test's own made from the app's
+ classes as RefusedTextSpeechTests makes them, on the screen of a window as AirChatSpeechTests shows them; where
+ VoiceOver's focus stands and the clock of the wait are the test's (AirRetryFocus.isFocused and now), and where the
+ focus goes and what is said are heard through AirRetryFocus.post and SpokenGate.post.
+ */
+final class RetryFocusTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var screen: ChatPrivateController?
+    private var chats: RetryChats?
+    private var chatId: String?
+    private var ownNode: AirNetworkState = .connecting
+    private var spokenBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var focusedBefore: ((UIView) -> Bool)?
+    private var movedBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var nowBefore: (() -> TimeInterval)?
+    private var activeBefore: (() -> Bool)?
+
+    /// Where VoiceOver's focus stands, as the test says; nil for nowhere.
+    private var focus: UIView?
+    /// The clock of the wait, in seconds.
+    private var clock: TimeInterval = 500
+    /// Each move of the focus ("focus") and each announcement, with its words and whether they wait for what is said
+    /// before them, in order.
+    private var events: [String] = []
+    /// Where the moves took the focus, in order.
+    private var moves: [UIView] = []
+
+    override func setUp() {
+        super.setUp()
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+        focus = nil
+        clock = 500
+        events = []
+        moves = []
+        spokenBefore = SpokenGate.post
+        focusedBefore = AirRetryFocus.isFocused
+        movedBefore = AirRetryFocus.post
+        nowBefore = AirRetryFocus.now
+        activeBefore = AirChatSpeech.appActive
+        SpokenGate.post = { [weak self] notification, argument in
+            self?.hear(notification, argument)
+        }
+        AirRetryFocus.post = { [weak self] notification, argument in
+            self?.hear(notification, argument)
+        }
+        AirRetryFocus.isFocused = { [weak self] view in
+            guard let focus = self?.focus else {
+                return false
+            }
+            return focus === view
+        }
+        AirRetryFocus.now = { [weak self] in
+            return self?.clock ?? 0
+        }
+        AirChatSpeech.appActive = {
+            return true
+        }
+    }
+
+    override func tearDown() {
+        if let chatId = chatId {
+            AirFailedSends.shared.removeAll(fromChat: chatId)
+        }
+        chatId = nil
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        // The screen goes first: as it goes, its field ends the typing through the submanagers it holds weakly.
+        screen = nil
+        chats = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        if let spoken = spokenBefore, let focused = focusedBefore, let moved = movedBefore, let now = nowBefore,
+           let active = activeBefore {
+            SpokenGate.post = spoken
+            AirRetryFocus.isFocused = focused
+            AirRetryFocus.post = moved
+            AirRetryFocus.now = now
+            AirChatSpeech.appActive = active
+        }
+        AirSelfNetwork.update(ownNode)
+        focus = nil
+        moves = []
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    // MARK: - The bubbles of refused texts
+
+    /// A refused bubble that stays keeps its views, and with them VoiceOver's focus in it, as another goes or comes
+    /// before it: every bubble was made again at each change, and a focus in one that stayed was lost with it. Nothing
+    /// moves the focus or is said there.
+    func testARefusedBubbleThatStaysKeepsItsViewsAsAnotherGoesOrComes() throws {
+        let list = try refusedList()
+        list.configure(items: [refused("f1", "Salam"), refused("f2", "See you at five")])
+        let retry = try XCTUnwrap(list.retry(of: "f2"), "the text has no Retry")
+        let entry = try XCTUnwrap(row(of: "See you at five", in: list), "the text has no entry")
+        list.configure(items: [refused("f2", "See you at five")])
+        XCTAssertTrue(list.retry(of: "f2") === retry, "Retry of the text that stays was made again as another went")
+        XCTAssertTrue(row(of: "See you at five", in: list) === entry, "its entry was made again as another went")
+        XCTAssertNil(list.retry(of: "f1"))
+        XCTAssertNil(row(of: "Salam", in: list), "the bubble of the text gone stayed")
+        list.configure(items: [refused("f3", "Bring the books"), refused("f2", "See you at five")])
+        XCTAssertTrue(list.retry(of: "f2") === retry, "Retry of the text that stays was made again as another came")
+        XCTAssertTrue(row(of: "See you at five", in: list) === entry, "its entry was made again as another came")
+        XCTAssertTrue(SpokenGate.shows(retry), "Retry of the text that stays left the screen")
+        XCTAssertEqual(wordsDown(in: list), ["Bring the books", "See you at five"])
+        XCTAssertEqual(events, [], "the focus moved, or something was said")
+    }
+
+    /// What a refused bubble that stays shows and says is its text's anew: its time and words, what VoiceOver says of
+    /// them, and its place among the others, a new one before it or the order turned; with none left the list goes.
+    func testARefusedBubbleThatStaysShowsItsTextAnew() throws {
+        let list = try refusedList()
+        list.configure(items: [refused("f1", "Salam", time: "12:04")])
+        let entry = try XCTUnwrap(row(of: "Salam", in: list), "the text has no entry")
+        list.configure(items: [refused("f0", "Bring the books", time: "12:01"),
+                               refused("f1", "Salam, see you", time: "12:05")])
+        XCTAssertTrue(row(of: "Salam, see you", in: list) === entry, "the entry of the text that stays was made again")
+        XCTAssertEqual(entry.timeLabel.text, "12:05")
+        XCTAssertEqual(entry.accessibilityLabel, "Salam, see you")
+        XCTAssertEqual(entry.accessibilityValue,
+                       "12:05" + SpokenJoin.current.parts + String(localized: "air_delivery_failed"))
+        XCTAssertEqual(wordsDown(in: list), ["Bring the books", "Salam, see you"])
+        list.configure(items: [refused("f1", "Salam, see you", time: "12:05"),
+                               refused("f0", "Bring the books", time: "12:01")])
+        XCTAssertEqual(wordsDown(in: list), ["Salam, see you", "Bring the books"], "the bubbles kept their old order")
+        XCTAssertTrue(row(of: "Salam, see you", in: list) === entry, "the entry was made again as the order turned")
+        XCTAssertFalse(list.isHidden)
+        list.configure(items: [])
+        XCTAssertTrue(list.isHidden, "an empty list of refused texts is on the screen")
+        XCTAssertNil(list.retry(of: "f1"))
+        XCTAssertNil(row(of: "Salam, see you", in: list), "a bubble of a text gone stayed")
+        XCTAssertEqual(events, [], "the focus moved, or something was said")
+    }
+
+    // MARK: - Where the text shows again
+
+    /// Refused again, the text comes back as a bubble of its own at the end of the list: VoiceOver's focus goes to its
+    /// Retry, then "not sent" is said after what VoiceOver says there; it was said at once, over it. The bubble that
+    /// stays keeps its Retry.
+    func testRefusedAgainTheFocusGoesToRetryOfItsNewBubbleThenNotSentIsSaid() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        let chats = try XCTUnwrap(self.chats)
+        AirFailedSends.shared.add(text: "Salam", toChat: chatId)
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        let stays = try retry(of: "Salam", in: screen)
+        chats.refuses = true
+        try press(retry(of: "See you at five", in: screen))
+        settle(for: 0.3)
+        XCTAssertEqual(AirFailedSends.shared.items(forChat: chatId).map { $0.text }, ["Salam", "See you at five"])
+        let back = try retry(of: "See you at five", in: screen)
+        XCTAssertEqual(events, ["focus", "said queued: " + String(localized: "air_delivery_failed")])
+        XCTAssertTrue(moves.first === back, "the focus went elsewhere than Retry of the bubble the text came back as")
+        XCTAssertTrue(try retry(of: "Salam", in: screen) === stays, "Retry of the text that stayed was made again")
+    }
+
+    /// Waiting for the person, the text goes into the tray, folded: the focus goes to its heading, which says how many
+    /// wait and why. Once: the tray that changes again within the 2 s moves it no more.
+    func testWaitingInTheFoldedTrayTheFocusGoesToItsHeadingOnce() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        let chats = try XCTUnwrap(self.chats)
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen))
+        settle(for: 0.3)
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        XCTAssertEqual(tray.items.map { $0.text }, ["See you at five"], "the text does not wait in the tray")
+        XCTAssertFalse(tray.isExpanded)
+        let heading = try XCTUnwrap(view(identified: "air.chat.tray.header", in: tray), "the tray has no heading")
+        XCTAssertEqual(events, ["focus"])
+        XCTAssertTrue(moves.first === heading, "the focus went elsewhere than the heading of the folded tray")
+
+        chats.sendMessage(to: screen.chat, text: "Bring the books", type: .normal, successBlock: nil, failureBlock: nil)
+        settle(for: 0.3)
+        XCTAssertEqual(tray.items.map { $0.text }, ["See you at five", "Bring the books"])
+        XCTAssertEqual(events, ["focus"], "the focus moved again")
+    }
+
+    /// Waiting for the person, the text goes into the tray the person opened: the focus goes to its entry there, not to
+    /// the heading nor to the entry of another text that waits.
+    func testWaitingInTheOpenTrayTheFocusGoesToItsEntry() throws {
+        let screen = try conversation(waiting: ["Salam"])
+        let chatId = try XCTUnwrap(self.chatId)
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        let heading = try XCTUnwrap(view(identified: "air.chat.tray.header", in: tray) as? UIControl,
+                                    "the tray has no heading")
+        heading.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertTrue(tray.isExpanded, "the tray did not open")
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen))
+        settle(for: 0.3)
+        XCTAssertEqual(tray.items.map { $0.text }, ["Salam", "See you at five"], "the text does not wait in the tray")
+        let entry = try XCTUnwrap(row(of: "See you at five", in: tray), "the text has no entry in the tray")
+        XCTAssertEqual(events, ["focus"])
+        XCTAssertTrue(moves.first === entry, "the focus went elsewhere than the entry of the text in the open tray")
+    }
+
+    /// Gone to the person, online, the text stands in the log: the focus goes to its row there.
+    func testGoneToThePersonTheFocusGoesToItsRowInTheLog() throws {
+        let screen = try conversation(online: true)
+        let chatId = try XCTUnwrap(self.chatId)
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen))
+        settle(for: 0.6)
+        let table = try XCTUnwrap(firstView(UITableView.self, in: screen.view), "the conversation has no log")
+        let row = try XCTUnwrap(table.visibleCells.first { cell in
+            guard let path = table.indexPath(for: cell) else {
+                return false
+            }
+            return screen.messageEntry(atDisplayIndex: path.row).message.messageText?.text == "See you at five"
+        }, "the text has no row in the log")
+        XCTAssertEqual(events, ["focus"])
+        XCTAssertTrue(moves.first === row, "the focus went elsewhere than the row of the text in the log")
+    }
+
+    // MARK: - When nothing moves
+
+    /// The focus follows a text that shows within 2 s of the press, and not one that shows later: by then the person
+    /// may be elsewhere on the screen.
+    func testTheFocusFollowsATextThatShowsWithinTwoSecondsOfThePressAndNotOneLater() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        let chats = try XCTUnwrap(self.chats)
+        chats.holds = true
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen))
+        clock += AirRetryFocus.follow - 0.1
+        chats.answer()
+        settle(for: 0.3)
+        XCTAssertEqual(events, ["focus"], "a text that showed within 2 s of the press took no focus")
+
+        AirFailedSends.shared.add(text: "Bring the books", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "Bring the books", in: screen))
+        clock += AirRetryFocus.follow + 0.1
+        chats.answer()
+        settle(for: 0.3)
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        XCTAssertEqual(tray.items.map { $0.text }, ["See you at five", "Bring the books"], "the text did not go")
+        XCTAssertEqual(events, ["focus"], "a text that showed later than 2 s after the press moved the focus")
+    }
+
+    /// With another screen over the conversation as the text shows, the focus moves nowhere, then nor once the
+    /// conversation is back in front.
+    func testWithAnotherScreenOverTheConversationTheFocusMovesNeitherThenNorAfter() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        let chats = try XCTUnwrap(self.chats)
+        chats.holds = true
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen))
+        let navigation = try XCTUnwrap(screen.navigationController)
+        navigation.pushViewController(UIViewController(), animated: false)
+        settle(for: 0.3)
+        chats.answer()
+        settle(for: 0.3)
+        navigation.popViewController(animated: false)
+        settle(for: 0.6)
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        XCTAssertEqual(tray.items.map { $0.text }, ["See you at five"], "the text did not go")
+        XCTAssertEqual(events, [], "the focus moved, or something was said")
+    }
+
+    /// A press with no focus of VoiceOver's on Retry, a finger's, moves no focus, though the text goes.
+    func testAPressWithNoFocusOfVoiceOverOnRetryMovesNothing() throws {
+        let screen = try conversation()
+        let chatId = try XCTUnwrap(self.chatId)
+        AirFailedSends.shared.add(text: "See you at five", toChat: chatId)
+        settle(for: 0.3)
+        try press(retry(of: "See you at five", in: screen), focused: false)
+        settle(for: 0.3)
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        XCTAssertEqual(tray.items.map { $0.text }, ["See you at five"], "the text did not go")
+        XCTAssertEqual(events, [], "the focus moved, or something was said")
+    }
+
+    // MARK: - Helpers
+
+    /// A move of VoiceOver's focus or an announcement, as the test hears it (AcceptedCardFocusTests).
+    private func hear(_ notification: UIAccessibilityNotifications, _ argument: Any?) {
+        if notification == UIAccessibilityLayoutChangedNotification, let place = argument as? UIView {
+            moves.append(place)
+            events.append("focus")
+        }
+        else if notification == UIAccessibilityAnnouncementNotification {
+            if let words = argument as? NSAttributedString {
+                let queued = words.isEqual(to: TheirVideosAskedFor.queued(words.string))
+                events.append((queued ? "said queued: " : "said with other attributes: ") + words.string)
+            }
+            else {
+                events.append("said at once: " + ((argument as? String) ?? String(describing: argument)))
+            }
+        }
+        else {
+            events.append("\(notification): \(String(describing: argument))")
+        }
+    }
+
+    private func settle(for seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+        screen?.view.layoutIfNeeded()
+    }
+
+    /// A conversation with Amina, away for an hour or online with a direct link, with `waiting` texts of ours in
+    /// transit and nothing else, in a profile of the test's own; on the screen of a window, in front.
+    private func conversation(online: Bool = false, waiting: [String] = []) throws -> ChatPrivateController {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("retry-focus-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "7E7E", count: 16)
+        friend.capabilities2 = ""
+        friend.connectionStatus = online ? .UDP : .none
+        friend.isConnected = online
+        friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 3600
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        chatId = chat.uniqueIdentifier
+        let realm: RLMRealm = realmManager.realm
+        let now = Date().timeIntervalSince1970
+        realm.beginWriteTransaction()
+        for (index, words) in waiting.enumerated() {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = now - 120 + Double(index)
+            message.sortTimestamp = message.dateInterval
+            let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            messageText.text = words
+            messageText.isDelivered = false
+            messageText.messageId = -1
+            message.messageText = messageText
+            realm.add(message)
+        }
+        chat.lastReadDateInterval = now
+        try realm.commitWriteTransaction()
+
+        let chats = RetryChats(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        self.chats = chats
+        let window = try makeWindow()
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        settle(for: 0.6)
+        return screen
+    }
+
+    /// A list of refused texts on the screen of a window, as over the field.
+    private func refusedList() throws -> AirFailedListView {
+        let window = try makeWindow()
+        let list = AirFailedListView()
+        list.frame = CGRect(x: 0, y: 0, width: 390, height: 300)
+        window.addSubview(list)
+        window.isHidden = false
+        return list
+    }
+
+    /// The window of the app, which tells of what is presented in it (AirChatSpeechTests.show).
+    private func makeWindow() throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = AirWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        self.window = window
+        return window
+    }
+
+    private func refused(_ id: String, _ text: String, time: String = "12:04") -> AirQueueItem {
+        return AirQueueItem(id: id, text: text, time: time, status: .failed)
+    }
+
+    /// Retry of the refused bubble over the field with the words.
+    private func retry(of words: String, in screen: ChatPrivateController) throws -> UIView {
+        let bubble = try XCTUnwrap(views(in: screen.view).first { view in
+            return view.accessibilityIdentifier == "air.chat.failed.bubble" && row(of: words, in: view) != nil
+        }, "no refused bubble with \(words)")
+        return try XCTUnwrap(view(identified: "air.chat.failed.retry", in: bubble), "its bubble has no Retry")
+    }
+
+    /// Retry pressed as VoiceOver presses it, its focus on it; with `focused` false as a finger presses it, VoiceOver's
+    /// focus not there. The bubble goes at the press, and the focus with it.
+    private func press(_ retry: UIView, focused: Bool = true) throws {
+        let button = try XCTUnwrap(retry as? UIControl, "Retry is not a button")
+        focus = focused ? retry : nil
+        button.sendActions(for: .touchUpInside)
+        focus = nil
+    }
+
+    /// The words of the refused bubbles from the top of the list down, as they stand laid out.
+    private func wordsDown(in list: UIView) -> [String] {
+        list.layoutIfNeeded()
+        return views(in: list).compactMap { $0 as? AirEntryRowView }
+            .sorted { $0.convert($0.bounds, to: list).minY < $1.convert($1.bounds, to: list).minY }
+            .map { $0.textLabel.text ?? "" }
+    }
+
+    private func row(of words: String, in view: UIView) -> AirEntryRowView? {
+        return views(in: view).compactMap { $0 as? AirEntryRowView }.first { $0.textLabel.text == words }
+    }
+
+    private func view(identified identifier: String, in view: UIView) -> UIView? {
+        return views(in: view).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return views(in: view).compactMap { $0 as? T }.first
+    }
+
+    /// Every view under `view`, depth first.
+    private func views(in view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + views(in: $0) }
+    }
+}
+
+/// The chats of RetryFocusTests: a text goes as the mock profile's chats take it, refused while `refuses` says so as
+/// toxcore refuses one it cannot take; while `holds`, a send waits for `answer()`.
+private final class RetryChats: OCTSubmanagerChatsMock {
+    var refuses = false
+    var holds = false
+    private var held: [() -> Void] = []
+
+    override func sendMessage(to chat: OCTChat!,
+                              text: String!,
+                              type: OCTToxMessageType,
+                              successBlock userSuccessBlock: ((OCTMessageAbstract?) -> Void)!,
+                              failureBlock userFailureBlock: ((Error?) -> Void)!) {
+        let send: () -> Void = { [weak self] in
+            self?.take(chat, text: text, type: type, success: userSuccessBlock, failure: userFailureBlock)
+        }
+        if holds {
+            held.append(send)
+        }
+        else {
+            send()
+        }
+    }
+
+    /// The sends held so far are answered, the oldest first.
+    func answer() {
+        let due = held
+        held = []
+        due.forEach { $0() }
+    }
+
+    private func take(_ chat: OCTChat!,
+                      text: String!,
+                      type: OCTToxMessageType,
+                      success: ((OCTMessageAbstract?) -> Void)!,
+                      failure: ((Error?) -> Void)!) {
+        guard !refuses else {
+            failure?(nil)
+            return
+        }
+        super.sendMessage(to: chat, text: text, type: type, successBlock: success, failureBlock: failure)
+    }
+}
+
+/**
  KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
  the Network screen, with no count, though toxcore still lists a member online; the numbers are back at once with our
  node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the line names no member, online or not: the strip of who

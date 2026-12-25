@@ -674,6 +674,16 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-sig-key.py
           python3 scripts/check-gc-sig-key.py --self-test
+      # KHANDAQ (onion self): every copy of toxcore (and the Android script) must skip its own DHT node among the
+      # nodes an announce response lists for the announce list, before a node is asked, and take it as a path
+      # node only while it holds none, so that it does not announce itself to itself and is no hop of its own
+      # paths, while a relay alone still goes online; a search for a friend may still ask it. Each check must
+      # catch the mutant made for it.
+      - name: Every toxcore copy must not announce itself to its own DHT node, nor take it as a path node
+        run: |
+          set -euo pipefail
+          python3 scripts/check-onion-self.py
+          python3 scripts/check-onion-self.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

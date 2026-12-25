@@ -158,6 +158,8 @@ class ReconnectBackoffCoordinatorTest: XCTestCase {
 
         func rebootstrapOnNetworkChange() {}
 
+        func checkRelaysAfterReturn() {}
+
         func performKhandaqBootstrapBurst() {}
 
         func forgetRelayFailures() {

@@ -448,6 +448,38 @@ class AirNetworkTests: XCTestCase {
         XCTAssertEqual(online.forgetCount, 0, "online, the rests stand")
     }
 
+    /// docs/NETWORK.md rule 67: back on the screen after more than 30 s, the relays are checked, our node online or
+    /// not: toxcore forgets their stalls and pings each connected one, and for 15 s a pass takes no word of toxcore's
+    /// that our node is online. Online, the pass of the return runs at once, as before; offline, the passes start over
+    /// (rule 13). A shorter time away, or none known, checks nothing.
+    func testAReturnAfterMoreThanThirtySecondsChecksTheRelays() {
+        let restricted = RestrictedNetworkMode(clock: { 0 }, random: { 0.5 })
+        // A coordinator of its own: the shared one may have cleared the rests within the last 5 minutes.
+        let coordinator = ReconnectBackoffCoordinator(clock: { 0 })
+
+        let online = OCTSubmanagerBootstrapMock()
+        AppDelegate.reconnectForReturn(online, status: .TCP, away: 31, restricted: restricted, coordinator: coordinator)
+        XCTAssertEqual(online.checkRelaysCount, 1, "the relays went unchecked")
+        XCTAssertEqual(online.rebootstrapCount, 1, "no pass now")
+        XCTAssertEqual(online.forgetCount, 0, "online, the rests stand")
+
+        let offline = OCTSubmanagerBootstrapMock()
+        AppDelegate.reconnectForReturn(offline, status: .none, away: 600, restricted: restricted,
+                                       coordinator: coordinator)
+        XCTAssertEqual(offline.checkRelaysCount, 1, "offline, the relays went unchecked")
+        XCTAssertEqual(offline.forgetCount, 1, "offline, the passes did not start over")
+        XCTAssertEqual(offline.rebootstrapCount, 1)
+
+        let short = OCTSubmanagerBootstrapMock()
+        AppDelegate.reconnectForReturn(short, status: .UDP, away: 30, restricted: restricted, coordinator: coordinator)
+        XCTAssertEqual(short.checkRelaysCount + short.rebootstrapCount, 0, "30 s away, the connections still hold")
+
+        let unknown = OCTSubmanagerBootstrapMock()
+        AppDelegate.reconnectForReturn(unknown, status: .UDP, away: nil, restricted: restricted,
+                                       coordinator: coordinator)
+        XCTAssertEqual(unknown.checkRelaysCount + unknown.rebootstrapCount, 0, "no time away known")
+    }
+
     /// RU wave 1: the log of a wake push tells how the wake found our node, with no address. After a long sleep
     /// toxcore can still say online, as its timeouts run on a clock that stops while the device sleeps; the wake then
     /// takes the online path, where 3 relays listed let no pass add one.

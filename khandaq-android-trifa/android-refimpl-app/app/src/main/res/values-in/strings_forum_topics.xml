@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Topik ditutup: “%1$s”</string>
     <string name="forum_topic_event_open">Topik dibuka kembali: “%1$s”</string>
     <string name="forum_topic_closed">Topik ini ditutup</string>
+    <string name="forum_topic_new">Topik baru</string>
+    <string name="forum_topic_rename">Ganti nama topik</string>
+    <string name="forum_topic_close">Tutup topik</string>
+    <string name="forum_topic_reopen">Buka kembali topik</string>
+    <string name="forum_topic_name">Nama topik</string>
+    <string name="forum_topic_icon">Ikon</string>
+    <string name="forum_topic_no_icon">Tanpa ikon</string>
 </resources>

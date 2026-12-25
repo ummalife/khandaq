@@ -206,6 +206,27 @@ final class ForumTopics
     }
 
     /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 55): a text of ours that waited went, toxcore took it
+     * (HelperGroup.pending_part_went): an event of ours is taken now, by the role toxcore gives us at this moment, and
+     * its row is marked as one taken.
+     */
+    static void ownTextWent(@Nullable final GroupMessage row)
+    {
+        try
+        {
+            final ForumTopics topics = get();
+            if ((row != null) && (row.id >= 0L) && topics.take(row, true) && !topics.platform.markTaken(row.id))
+            {
+                Log.i(TAG, "went:not written");
+            }
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "ownTextWent:EE:" + e.getClass().getSimpleName());
+        }
+    }
+
+    /**
      * Rule 37: the title this device holds for the topic {@code topicId} of the group, for a push preview of ours;
      * null for General, a topic not held and one held with no name. Nothing is read for General.
      */
@@ -260,8 +281,20 @@ final class ForumTopics
     /** Whether {@code m} is an event that this device takes now; it is marked taken (forum_topic_taken) when it is. */
     boolean take(@Nullable final GroupMessage m)
     {
+        return take(m, false);
+    }
+
+    /** {@link #take(GroupMessage)}; {@code went}: toxcore took our text of {@code m} now, after it waited. */
+    private boolean take(@Nullable final GroupMessage m, final boolean went)
+    {
         if ((m == null) || m.forum_topic_taken || (m.text == null)
             || !m.text.startsWith(ForumTopicRules.EVENT_PREFIX))
+        {
+            return false;
+        }
+        // KHANDAQ (rule 55): our own event is taken as toxcore takes its text, at once or from the queue of the group
+        // (ownTextWent), never as it waits there: one whose text ends there unsent changes nothing.
+        if (!went && (m.direction == 1) && HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(m.message_id_tox))
         {
             return false;
         }

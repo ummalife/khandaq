@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">موضوع وتړل شو: «%1$s»</string>
     <string name="forum_topic_event_open">موضوع بیا پرانیستل شو: «%1$s»</string>
     <string name="forum_topic_closed">موضوع تړل شوی دی</string>
+    <string name="forum_topic_new">نوې موضوع</string>
+    <string name="forum_topic_rename">د موضوع نوم بدلول</string>
+    <string name="forum_topic_close">موضوع بندول</string>
+    <string name="forum_topic_reopen">موضوع بیا پرانیستل</string>
+    <string name="forum_topic_name">د موضوع نوم</string>
+    <string name="forum_topic_icon">نښه</string>
+    <string name="forum_topic_no_icon">بې نښې</string>
 </resources>

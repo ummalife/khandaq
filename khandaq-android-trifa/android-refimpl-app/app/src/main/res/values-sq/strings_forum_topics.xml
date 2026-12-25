@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Tema u mbyll: „%1$s“</string>
     <string name="forum_topic_event_open">Tema u rihap: „%1$s“</string>
     <string name="forum_topic_closed">Tema është e mbyllur</string>
+    <string name="forum_topic_new">Temë e re</string>
+    <string name="forum_topic_rename">Riemërto temën</string>
+    <string name="forum_topic_close">Mbyll temën</string>
+    <string name="forum_topic_reopen">Rihap temën</string>
+    <string name="forum_topic_name">Emri i temës</string>
+    <string name="forum_topic_icon">Ikonë</string>
+    <string name="forum_topic_no_icon">Pa ikonë</string>
 </resources>

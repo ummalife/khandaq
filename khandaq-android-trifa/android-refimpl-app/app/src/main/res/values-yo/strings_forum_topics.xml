@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Wọ́n ti pa kókó ọ̀rọ̀ dé: “%1$s”</string>
     <string name="forum_topic_event_open">Wọ́n ti tún kókó ọ̀rọ̀ ṣí: “%1$s”</string>
     <string name="forum_topic_closed">Kókó ọ̀rọ̀ náà ti di títì</string>
+    <string name="forum_topic_new">Kókó ọ̀rọ̀ tuntun</string>
+    <string name="forum_topic_rename">Yí orúkọ kókó ọ̀rọ̀ padà</string>
+    <string name="forum_topic_close">Pa kókó ọ̀rọ̀ dé</string>
+    <string name="forum_topic_reopen">Tún kókó ọ̀rọ̀ ṣí</string>
+    <string name="forum_topic_name">Orúkọ kókó ọ̀rọ̀</string>
+    <string name="forum_topic_icon">Àmì</string>
+    <string name="forum_topic_no_icon">Kò sí àmì</string>
 </resources>

@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">موضوع بند ڪيو ويو: “%1$s”</string>
     <string name="forum_topic_event_open">موضوع ٻيهر کوليو ويو: “%1$s”</string>
     <string name="forum_topic_closed">موضوع بند آهي</string>
+    <string name="forum_topic_new">نئون موضوع</string>
+    <string name="forum_topic_rename">موضوع جو نالو بدلايو</string>
+    <string name="forum_topic_close">موضوع بند ڪريو</string>
+    <string name="forum_topic_reopen">موضوع ٻيهر کوليو</string>
+    <string name="forum_topic_name">موضوع جو نالو</string>
+    <string name="forum_topic_icon">آئڪن</string>
+    <string name="forum_topic_no_icon">ڪوبه آئڪن ناهي</string>
 </resources>

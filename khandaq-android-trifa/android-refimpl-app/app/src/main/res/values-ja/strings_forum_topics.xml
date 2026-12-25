@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">トピックを閉じました：「%1$s」</string>
     <string name="forum_topic_event_open">トピックを再開しました：「%1$s」</string>
     <string name="forum_topic_closed">このトピックは閉じられています</string>
+    <string name="forum_topic_new">新しいトピック</string>
+    <string name="forum_topic_rename">トピック名を変更</string>
+    <string name="forum_topic_close">トピックを閉じる</string>
+    <string name="forum_topic_reopen">トピックを再開</string>
+    <string name="forum_topic_name">トピック名</string>
+    <string name="forum_topic_icon">アイコン</string>
+    <string name="forum_topic_no_icon">アイコンなし</string>
 </resources>

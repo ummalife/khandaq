@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">ርዕሱ ተዘግቷል፦ «%1$s»</string>
     <string name="forum_topic_event_open">ርዕሱ እንደገና ተከፍቷል፦ «%1$s»</string>
     <string name="forum_topic_closed">ርዕሱ ተዘግቷል</string>
+    <string name="forum_topic_new">አዲስ ርዕስ</string>
+    <string name="forum_topic_rename">ርዕሱን እንደገና ሰይም</string>
+    <string name="forum_topic_close">ርዕሱን ዝጋ</string>
+    <string name="forum_topic_reopen">ርዕሱን እንደገና ክፈት</string>
+    <string name="forum_topic_name">የርዕሱ ስም</string>
+    <string name="forum_topic_icon">አዶ</string>
+    <string name="forum_topic_no_icon">አዶ የለም</string>
 </resources>

@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">ماۋزۇ تاقالدى: «%1$s»</string>
     <string name="forum_topic_event_open">ماۋزۇ قايتا ئېچىلدى: «%1$s»</string>
     <string name="forum_topic_closed">ماۋزۇ تاقالغان</string>
+    <string name="forum_topic_new">يېڭى ماۋزۇ</string>
+    <string name="forum_topic_rename">ماۋزۇنىڭ ئىسمىنى ئۆزگەرتىش</string>
+    <string name="forum_topic_close">ماۋزۇنى تاقاش</string>
+    <string name="forum_topic_reopen">ماۋزۇنى قايتا ئېچىش</string>
+    <string name="forum_topic_name">ماۋزۇ ئىسمى</string>
+    <string name="forum_topic_icon">سىنبەلگە</string>
+    <string name="forum_topic_no_icon">سىنبەلگىسىز</string>
 </resources>

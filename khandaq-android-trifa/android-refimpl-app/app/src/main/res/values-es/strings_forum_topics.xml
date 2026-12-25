@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Tema cerrado: «%1$s»</string>
     <string name="forum_topic_event_open">Tema reabierto: «%1$s»</string>
     <string name="forum_topic_closed">El tema está cerrado</string>
+    <string name="forum_topic_new">Tema nuevo</string>
+    <string name="forum_topic_rename">Renombrar tema</string>
+    <string name="forum_topic_close">Cerrar tema</string>
+    <string name="forum_topic_reopen">Reabrir tema</string>
+    <string name="forum_topic_name">Nombre del tema</string>
+    <string name="forum_topic_icon">Icono</string>
+    <string name="forum_topic_no_icon">Sin icono</string>
 </resources>

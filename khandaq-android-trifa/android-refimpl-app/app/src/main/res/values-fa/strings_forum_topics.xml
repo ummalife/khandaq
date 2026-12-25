@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">موضوع بسته شد: «%1$s»</string>
     <string name="forum_topic_event_open">موضوع دوباره باز شد: «%1$s»</string>
     <string name="forum_topic_closed">موضوع بسته است</string>
+    <string name="forum_topic_new">موضوع جدید</string>
+    <string name="forum_topic_rename">تغییر نام موضوع</string>
+    <string name="forum_topic_close">بستن موضوع</string>
+    <string name="forum_topic_reopen">باز کردن دوبارهٔ موضوع</string>
+    <string name="forum_topic_name">نام موضوع</string>
+    <string name="forum_topic_icon">نماد</string>
+    <string name="forum_topic_no_icon">بدون نماد</string>
 </resources>

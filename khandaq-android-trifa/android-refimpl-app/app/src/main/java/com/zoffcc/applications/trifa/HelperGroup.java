@@ -11840,6 +11840,9 @@ public class HelperGroup
                     execute();
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
             AutoDeleteGroup.afterText(group_identifier, row.id);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 55): an event of ours is taken as toxcore takes its
+            // text, by the role toxcore gives us now, never as it waited.
+            ForumTopics.ownTextWent(row);
             if (map != null)
             {
                 GroupWholeBook.ourFirst(row, GroupWholeSend.wholeWords(parts, block), map);

@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mada imefungwa: “%1$s”</string>
     <string name="forum_topic_event_open">Mada imefunguliwa tena: “%1$s”</string>
     <string name="forum_topic_closed">Mada imefungwa</string>
+    <string name="forum_topic_new">Mada mpya</string>
+    <string name="forum_topic_rename">Badilisha jina la mada</string>
+    <string name="forum_topic_close">Funga mada</string>
+    <string name="forum_topic_reopen">Fungua mada tena</string>
+    <string name="forum_topic_name">Jina la mada</string>
+    <string name="forum_topic_icon">Aikoni</string>
+    <string name="forum_topic_no_icon">Bila aikoni</string>
 </resources>

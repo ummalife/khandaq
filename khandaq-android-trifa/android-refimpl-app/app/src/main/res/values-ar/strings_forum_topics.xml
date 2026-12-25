@@ -9,4 +9,11 @@
     <string name="forum_topic_event_close">تم إغلاق الموضوع: «%1$s»</string>
     <string name="forum_topic_event_open">تمت إعادة فتح الموضوع: «%1$s»</string>
     <string name="forum_topic_closed">الموضوع مغلق</string>
+    <string name="forum_topic_new">موضوع جديد</string>
+    <string name="forum_topic_rename">إعادة تسمية الموضوع</string>
+    <string name="forum_topic_close">إغلاق الموضوع</string>
+    <string name="forum_topic_reopen">إعادة فتح الموضوع</string>
+    <string name="forum_topic_name">اسم الموضوع</string>
+    <string name="forum_topic_icon">الأيقونة</string>
+    <string name="forum_topic_no_icon">بلا أيقونة</string>
 </resources>

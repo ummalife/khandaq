@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Onderwerp gesloten: “%1$s”</string>
     <string name="forum_topic_event_open">Onderwerp heropend: “%1$s”</string>
     <string name="forum_topic_closed">Het onderwerp is gesloten</string>
+    <string name="forum_topic_new">Nieuw onderwerp</string>
+    <string name="forum_topic_rename">Onderwerp hernoemen</string>
+    <string name="forum_topic_close">Onderwerp sluiten</string>
+    <string name="forum_topic_reopen">Onderwerp heropenen</string>
+    <string name="forum_topic_name">Naam van het onderwerp</string>
+    <string name="forum_topic_icon">Pictogram</string>
+    <string name="forum_topic_no_icon">Geen pictogram</string>
 </resources>

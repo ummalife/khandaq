@@ -3,4 +3,9 @@
     <!-- GRP-16 (docs/DESIGN-group-topics.md §5): Show as messages, in the menu of the list of a group's topics and of
          its feed. -->
     <item name="forum_topic_show_as_messages" type="id" />
+    <!-- GRP-16 (docs/DESIGN-group-topics.md rules 54 and 55): New topic in the menu of the list; Rename topic, and
+         Close topic or Reopen topic, in the menu of a topic's screen and of its row. -->
+    <item name="forum_topic_new" type="id" />
+    <item name="forum_topic_rename" type="id" />
+    <item name="forum_topic_close" type="id" />
 </resources>

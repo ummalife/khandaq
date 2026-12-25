@@ -3530,6 +3530,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             menu.add(android.view.Menu.NONE, R.id.forum_topic_show_as_messages, android.view.Menu.NONE,
                      R.string.forum_topic_show_as_messages).setCheckable(true).setChecked(true);
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): a topic's Rename topic, and Close topic or
+        // Reopen topic, while we manage the topics of the group (onPrepareOptionsMenu).
+        ForumTopicManage.addTopicItems(menu, forum_place);
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -3553,6 +3556,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         {
             wallpaper.setVisible(AirWallpapers.groupChat(group_id) != null && !HelperGroup.is_group_we_left(group_id));
         }
+        ForumTopicManage.prepareTopicItems(menu, shown_group_id(), forum_place);
         return super.onPrepareOptionsMenu(menu);
     }
 
@@ -3560,6 +3564,10 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     public boolean onOptionsItemSelected(android.view.MenuItem item)
     {
         if (GroupChatOverflow.select(item.getItemId(), overflowHost))
+        {
+            return true;
+        }
+        if (ForumTopicManage.selected(this, item.getItemId(), shown_group_id(), forum_place))
         {
             return true;
         }

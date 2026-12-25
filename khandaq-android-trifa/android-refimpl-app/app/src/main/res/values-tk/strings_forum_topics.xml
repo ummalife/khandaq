@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Mowzuk ýapyldy: “%1$s”</string>
     <string name="forum_topic_event_open">Mowzuk täzeden açyldy: “%1$s”</string>
     <string name="forum_topic_closed">Mowzuk ýapyk</string>
+    <string name="forum_topic_new">Täze mowzuk</string>
+    <string name="forum_topic_rename">Mowzugyň adyny üýtget</string>
+    <string name="forum_topic_close">Mowzugy ýap</string>
+    <string name="forum_topic_reopen">Mowzugy täzeden aç</string>
+    <string name="forum_topic_name">Mowzugyň ady</string>
+    <string name="forum_topic_icon">Nyşan</string>
+    <string name="forum_topic_no_icon">Nyşansyz</string>
 </resources>

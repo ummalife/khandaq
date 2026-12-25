@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Мавзӯъ баста шуд: «%1$s»</string>
     <string name="forum_topic_event_open">Мавзӯъ дубора кушода шуд: «%1$s»</string>
     <string name="forum_topic_closed">Мавзӯъ баста аст</string>
+    <string name="forum_topic_new">Мавзӯи нав</string>
+    <string name="forum_topic_rename">Иваз кардани номи мавзӯъ</string>
+    <string name="forum_topic_close">Бастани мавзӯъ</string>
+    <string name="forum_topic_reopen">Дубора кушодани мавзӯъ</string>
+    <string name="forum_topic_name">Номи мавзӯъ</string>
+    <string name="forum_topic_icon">Нишона</string>
+    <string name="forum_topic_no_icon">Бе нишона</string>
 </resources>

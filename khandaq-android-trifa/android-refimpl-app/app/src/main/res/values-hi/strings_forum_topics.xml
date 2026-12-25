@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">विषय बंद किया गया: “%1$s”</string>
     <string name="forum_topic_event_open">विषय फिर से खोला गया: “%1$s”</string>
     <string name="forum_topic_closed">विषय बंद है</string>
+    <string name="forum_topic_new">नया विषय</string>
+    <string name="forum_topic_rename">विषय का नाम बदलें</string>
+    <string name="forum_topic_close">विषय बंद करें</string>
+    <string name="forum_topic_reopen">विषय फिर से खोलें</string>
+    <string name="forum_topic_name">विषय का नाम</string>
+    <string name="forum_topic_icon">आइकन</string>
+    <string name="forum_topic_no_icon">कोई आइकन नहीं</string>
 </resources>

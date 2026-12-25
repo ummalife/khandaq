@@ -10,4 +10,11 @@
     <string name="forum_topic_event_close">Тему закрито: «%1$s»</string>
     <string name="forum_topic_event_open">Тему знову відкрито: «%1$s»</string>
     <string name="forum_topic_closed">Тему закрито</string>
+    <string name="forum_topic_new">Нова тема</string>
+    <string name="forum_topic_rename">Перейменувати тему</string>
+    <string name="forum_topic_close">Закрити тему</string>
+    <string name="forum_topic_reopen">Знову відкрити тему</string>
+    <string name="forum_topic_name">Назва теми</string>
+    <string name="forum_topic_icon">Значок</string>
+    <string name="forum_topic_no_icon">Без значка</string>
 </resources>

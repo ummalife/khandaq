@@ -26,7 +26,8 @@ import static org.robolectric.Shadows.shadowOf;
  * KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): a call to the second space while it is open follows its level: Off
  * rings not at all; No sender name rings without the name or the avatar; No text and Normal name who calls. KHANDAQ
  * (SEC-05): the main space's calls ring at every level; at No sender name, and at Off, which never shows more, the
- * call's notification names nobody, nor does the call screen while it stands over a lock, the phone's or the app's.
+ * call's notification names nobody, nor does the call screen of a call that came in while it stands over a lock, the
+ * phone's or the app's. Our own calls name who we call as before.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -63,6 +64,13 @@ public class SpaceCallsTest
         Spaces.spacesOn = true;
         PreferenceManager.getDefaultSharedPreferences(app).edit().putInt(NotificationPreference.KEY_LEVEL, level)
                          .putBoolean(NotificationPreference.KEY_NOTIFY, notify).commit();
+    }
+
+    /** A call under way: theirs, {@code incoming}, or ours. */
+    private static void callOn(final boolean incoming)
+    {
+        ReflectionHelpers.setStaticField(HelperCall.class, "callEntryPubkey", KEY);
+        ReflectionHelpers.setStaticField(HelperCall.class, "callEntryIncoming", incoming);
     }
 
     private void secondAt(final int level, final boolean notify)
@@ -106,6 +114,7 @@ public class SpaceCallsTest
     @Test
     public void the_call_screen_of_the_main_space_keeps_who_calls_to_itself_over_a_lock_only()
     {
+        callOn(true);
         for (final int level : new int[]{NotifyLevel.NO_SENDER, NotifyLevel.OFF})
         {
             mainAt(level, true);
@@ -117,6 +126,19 @@ public class SpaceCallsTest
             mainAt(level, true);
             assertFalse(SpaceCalls.screenHidesCaller(app, true));
             assertFalse(SpaceCalls.screenHidesCaller(app, false));
+        }
+    }
+
+    @Test
+    public void our_call_names_who_we_call_on_the_screen_over_a_lock_as_before()
+    {
+        for (final int level : new int[]{NotifyLevel.NO_SENDER, NotifyLevel.OFF})
+        {
+            mainAt(level, true);
+            callOn(false);
+            assertFalse("our call", SpaceCalls.screenHidesCaller(app, true));
+            ReflectionHelpers.setStaticField(HelperCall.class, "callEntryPubkey", null);
+            assertFalse("no call under way", SpaceCalls.screenHidesCaller(app, true));
         }
     }
 

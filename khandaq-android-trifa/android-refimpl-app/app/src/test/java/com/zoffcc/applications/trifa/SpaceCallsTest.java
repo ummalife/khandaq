@@ -27,7 +27,9 @@ import static org.robolectric.Shadows.shadowOf;
  * rings not at all; No sender name rings without the name or the avatar; No text and Normal name who calls. KHANDAQ
  * (SEC-05): the main space's calls ring at every level; at No sender name, and at Off, which never shows more, the
  * call's notification names nobody, nor does the call screen of a call that came in while it stands over a lock, the
- * phone's or the app's. Our own calls name who we call as before.
+ * phone's or the app's. Our own calls name who we call as before. KHANDAQ (SEC-05, A4): the notification of a call
+ * under way names nobody, nor shows a photo, where the level keeps the person to the call: in the main space a call
+ * that came in at No sender name and at Off; in the second space at those levels any call, ours too, and a group's.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -232,11 +234,72 @@ public class SpaceCallsTest
     {
         final String service = bare(read(JAVA + "CallAudioService.java"));
         final String start = body(service, "publicintonStartCommand(Intentintent,intflags,intstartId)");
-        assertTrue(start.contains("finalStringperson=(HelperCall.callCameIn()"
-                                  + "&&SpaceCalls.notificationHidesCaller(this))"
+        // KHANDAQ (SEC-05, A4): who the level keeps to the call, in either space (ongoingHidesPerson).
+        assertTrue(start.contains("finalStringperson=SpaceCalls.ongoingHidesPerson(this,HelperCall.callCameIn())"
                                   + "?getString(R.string.notification_app_title):\"\"+Callstate.friend_alias_name;"));
         assertTrue(start.contains("views.setTextViewText(R.id.status_bar_artist_name,person);"));
         assertTrue(start.contains("bigViews.setTextViewText(R.id.status_bar_artist_name,person);"));
+    }
+
+    @Test
+    public void the_notification_of_a_call_that_came_in_to_the_main_space_shows_no_photo_where_it_names_nobody()
+    {
+        // KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.4): "without the name or the photo", over the device's lock
+        // screen too, where the notification is public.
+        for (final int level : new int[]{NotifyLevel.NO_SENDER, NotifyLevel.OFF})
+        {
+            mainAt(level, true);
+            callOn(true);
+            assertTrue("theirs", SpaceCalls.ongoingHidesPerson(app, HelperCall.callCameIn()));
+            callOn(false);
+            assertFalse("ours", SpaceCalls.ongoingHidesPerson(app, HelperCall.callCameIn()));
+            assertFalse("a group's", SpaceCalls.ongoingHidesPerson(app, false));
+        }
+        for (final int level : new int[]{NotifyLevel.NO_TEXT, NotifyLevel.NORMAL})
+        {
+            mainAt(level, true);
+            callOn(true);
+            assertFalse(SpaceCalls.ongoingHidesPerson(app, HelperCall.callCameIn()));
+        }
+        // The photo comes in only where the person is named: the face of the placeholder stays otherwise.
+        final String service = bare(read(JAVA + "CallAudioService.java"));
+        assertTrue(body(service, "privatenotification_and_builderbuildNotification(intplaybackStatus)").contains(
+                "if((fname!=null)&&!SpaceCalls.ongoingHidesPerson(this,HelperCall.callCameIn()))"
+                + "{put_vfs_image_on_imageview_real_remoteviews(this,n,ONGOING_CALL_AUDIO_NOTIFICATION_ID,"));
+    }
+
+    @Test
+    public void the_notification_of_a_call_under_way_in_the_second_space_names_nobody_at_no_sender_name_and_off()
+    {
+        // KHANDAQ (SEC-05, A4): the second space's level keeps who calls us and who we call to the call alike, and the
+        // group of a group call; Off never shows more than No sender name.
+        for (final int level : new int[]{NotifyLevel.NO_SENDER, NotifyLevel.OFF})
+        {
+            secondAt(level, true);
+            assertTrue("theirs", SpaceCalls.ongoingHidesPerson(space, true));
+            assertTrue("ours, or a group's", SpaceCalls.ongoingHidesPerson(space, false));
+        }
+        secondAt(NotifyLevel.NORMAL, false);
+        assertTrue("its notifications switched off are Off", SpaceCalls.ongoingHidesPerson(space, false));
+        for (final int level : new int[]{NotifyLevel.NO_TEXT, NotifyLevel.NORMAL})
+        {
+            secondAt(level, true);
+            assertFalse(SpaceCalls.ongoingHidesPerson(space, true));
+            assertFalse(SpaceCalls.ongoingHidesPerson(space, false));
+        }
+    }
+
+    @Test
+    public void the_notification_of_a_group_call_under_way_names_the_group_where_the_level_lets_it()
+    {
+        // KHANDAQ (SEC-05, A4): a group's call never came in, so the main space names the group at every level.
+        final String service = bare(read(JAVA + "GroupGroupAudioService.java"));
+        final String start = body(service, "publicintonStartCommand(Intentintent,intflags,intstartId)");
+        assertTrue(start.contains("finalStringgroup_title=SpaceCalls.ongoingHidesPerson(this,false)"
+                                  + "?getString(R.string.notification_app_title)"
+                                  + ":HelperGroup.get_effective_group_title("));
+        assertTrue(start.contains("views.setTextViewText(R.id.status_bar_track_name,group_title);"));
+        assertTrue(start.contains("bigViews.setTextViewText(R.id.status_bar_track_name,group_title);"));
     }
 
     @Test

@@ -6,6 +6,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 
+import androidx.core.app.NotificationCompat;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
@@ -27,7 +28,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 9.2, 9.3, 10): what the second space posts is private on the lock
  * screen with "Khandaq", "New message", on a channel of a neutral name without a badge, never a chat's, under a tag of
  * its own that the space takes away when it closes; the main space's notifications are as they were. The two channels
- * exist with the switch on whatever space runs, so their presence says nothing.
+ * exist with the switch on whatever space runs, so their presence says nothing. KHANDAQ (SEC-05, A4): the notification
+ * of a call under way, or of a group's audio, is private there too, with its own words, "Call in progress" or "Group
+ * video in progress", on the service's own channel, each time it is built again.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -44,6 +47,14 @@ public class SpaceNotificationsTest
         if (resource == R.string.air_band_new_message)
         {
             return "New message";
+        }
+        if (resource == R.string.notification_call_text)
+        {
+            return "Call in progress";
+        }
+        if (resource == R.string.notification_group_video_text)
+        {
+            return "Group video in progress";
         }
         return resource == R.string.air_channel_unbadged ? "Notifications without a badge"
                                                           : "Silent notifications without a badge";
@@ -141,6 +152,51 @@ public class SpaceNotificationsTest
         SpaceNotifications.removeAll(app);
         assertEquals(1, nm.getActiveNotifications().length);
         assertEquals("khandaq_wake_waiting", nm.getActiveNotifications()[0].getTag());
+    }
+
+    /** The builder of a notification of something under way, as its service makes it (buildNotification). */
+    private NotificationCompat.Builder underWay(final String channel, final int words)
+    {
+        nm.createNotificationChannel(new NotificationChannel(channel, "Ongoing", NotificationManager.IMPORTANCE_LOW));
+        final NotificationCompat.Builder b = new NotificationCompat.Builder(app, channel)
+                .setSmallIcon(R.drawable.ic_stat_khandaq).setContentTitle("...").setContentText("Call in progress")
+                .setOngoing(true).setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        SpaceNotifications.underWay(app, WORDS, b, words);
+        return b;
+    }
+
+    @Test
+    public void a_call_under_way_in_the_second_space_is_private_on_its_own_channel_each_time_it_is_built()
+    {
+        runSecond();
+        final NotificationCompat.Builder call = underWay("trifa_call_audio_play", R.string.notification_call_text);
+        // Built again from the same builder, as the service does for each change (the microphone, the photo).
+        for (int built = 0; built < 2; built++)
+        {
+            final Notification n = call.build();
+            assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility);
+            assertNotNull(n.publicVersion);
+            assertEquals("Khandaq", n.publicVersion.extras.getString(Notification.EXTRA_TITLE));
+            assertEquals("Call in progress",
+                         String.valueOf(n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT)));
+            assertEquals("trifa_call_audio_play", n.getChannelId());
+        }
+        final Notification group = underWay("trifa_ngc_audio_play", R.string.notification_group_video_text).build();
+        assertEquals(Notification.VISIBILITY_PRIVATE, group.visibility);
+        assertEquals("Khandaq", group.publicVersion.extras.getString(Notification.EXTRA_TITLE));
+        assertEquals("Group video in progress",
+                     String.valueOf(group.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT)));
+        assertEquals("trifa_ngc_audio_play", group.getChannelId());
+    }
+
+    @Test
+    public void a_call_under_way_in_the_main_space_is_public_on_the_lock_screen_as_before()
+    {
+        Spaces.spacesOn = true;
+        final Notification n = underWay("trifa_call_audio_play", R.string.notification_call_text).build();
+        assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility);
+        assertNull(n.publicVersion);
+        assertEquals("trifa_call_audio_play", n.getChannelId());
     }
 
     @Test

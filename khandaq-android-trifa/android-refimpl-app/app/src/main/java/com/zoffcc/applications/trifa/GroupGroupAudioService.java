@@ -103,10 +103,14 @@ public class GroupGroupAudioService extends Service
         {
             // update the notification text
             // KHANDAQ (testers' ideas, 0.2.67): the group's name in bold, in place of the placeholders #G1 and #G2.
+            // KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.4): the app's name for it in the second space at No sender
+            // name and at Off (SpaceCalls.ongoingHidesPerson; a group's call never came in).
             if (group_id != null)
             {
-                final String group_title = HelperGroup.get_effective_group_title(
-                        HelperGroup.tox_group_by_groupid__wrapper(group_id), group_id);
+                final String group_title = SpaceCalls.ongoingHidesPerson(this, false)
+                                           ? getString(R.string.notification_app_title)
+                                           : HelperGroup.get_effective_group_title(
+                                                   HelperGroup.tox_group_by_groupid__wrapper(group_id), group_id);
                 views.setTextViewText(R.id.status_bar_track_name, group_title); // bold
                 bigViews.setTextViewText(R.id.status_bar_track_name, group_title); // bold
             }
@@ -462,6 +466,9 @@ public class GroupGroupAudioService extends Service
         b.setLargeIcon((Bitmap) null);
         b.setContentText(getString(R.string.notification_group_video_text));
         b.setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        // KHANDAQ (SEC-05, A4; docs/DESIGN-spaces.md 9.2): in the second space private on the device's lock screen,
+        // "Khandaq", "Group video in progress" there, on the group audio's own channel.
+        SpaceNotifications.underWay(this, b, R.string.notification_group_video_text);
         b.setAutoCancel(false);
         b.setOngoing(true);
         b.setLocalOnly(true);

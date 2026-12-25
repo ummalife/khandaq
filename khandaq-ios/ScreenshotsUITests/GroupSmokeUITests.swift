@@ -8,7 +8,9 @@ class GroupSmokeUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
-        profileName = "qa_group_\(Int(Date().timeIntervalSince1970))"
+        // An own name keeps to docs/NAMES.md, as the first page checks it: letters, single spaces and digits. An
+        // underscore is punctuation there, and Next stayed off under it.
+        profileName = "QA Group \(Int(Date().timeIntervalSince1970))"
     }
 
     func testCreateGroupAndSendMessage() {
@@ -61,21 +63,26 @@ class GroupSmokeUITests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         send.tap()
 
-        XCTAssertTrue(app.staticTexts[message].waitForExistence(timeout: 20), "Sent message not shown")
+        // The bubble is a text view whose label ends in the room of its time (a zero width space or a line separator,
+        // BubbleView): the text begins it. With nobody else in the group the text waits there to be sent.
+        let shown = app.textViews.matching(NSPredicate(format: "label BEGINSWITH %@", message)).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 20), "Sent message not shown")
     }
 }
 
 private extension GroupSmokeUITests {
+    /// A question of the system is declined, in any language, by its first button: Don't Allow on the notification
+    /// request, which comes at launch in the language of the device, not of the test (BackupWalkUITests answers it
+    /// the same way). English titles alone matched nothing in another language, and XCTest's own handler of a
+    /// question nobody answers tapped Allow.
     func dismissSystemAlerts(in app: XCUIApplication) {
-        addUIInterruptionMonitor(withDescription: "System alerts") { alert -> Bool in
-            for title in ["OK", "Allow", "Allow While Using App", "Don't Allow", "Not Now"] {
-                let button = alert.buttons[title]
-                if button.exists {
-                    button.tap()
-                    return true
-                }
+        addUIInterruptionMonitor(withDescription: "System alerts, declined") { alert -> Bool in
+            let first = alert.buttons.element(boundBy: 0)
+            guard first.exists else {
+                return false
             }
-            return false
+            first.tap()
+            return true
         }
         app.tapNeutralPoint()
     }

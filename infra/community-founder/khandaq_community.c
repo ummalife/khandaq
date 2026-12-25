@@ -1155,76 +1155,12 @@ static void poll_group(uint64_t now)
     }
 }
 
-/* Members online, as the bot sees them, including itself when include_self is set. NULL with
- * *count 0 when there is nobody (or no memory). */
+/* Members online, as the bot takes them (toxcore_members: a moderator only while toxcore's list of moderators holds
+ * their key, rule 54), including itself when include_self is set. NULL with *count 0 when there is nobody (or no
+ * memory). */
 static Member *collect_members(size_t *count, bool include_self)
 {
-    *count = 0;
-    Tox_Err_Group_Peer_Query err;
-    const uint32_t n = tox_group_peer_count(g_tox, g_group, &err);
-    if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
-        return NULL;
-    }
-    uint32_t *ids = calloc(n ? n : 1, sizeof *ids);
-    Member *members = calloc((size_t)n + 1, sizeof *members);
-    if (!ids || !members) {
-        free(ids);
-        free(members);
-        return NULL;
-    }
-    if (n > 0) {
-        tox_group_get_peerlist(g_tox, g_group, ids, &err);
-        if (err != TOX_ERR_GROUP_PEER_QUERY_OK) {
-            free(ids);
-            free(members);
-            return NULL;
-        }
-    }
-    Tox_Err_Group_Self_Query serr;
-    const uint32_t self_id = tox_group_self_get_peer_id(g_tox, g_group, &serr);
-    const bool self_known = serr == TOX_ERR_GROUP_SELF_QUERY_OK;
-    size_t m = 0;
-    for (uint32_t i = 0; i < n; i++) {
-        if (self_known && ids[i] == self_id) {
-            continue; /* added last, below, when asked for */
-        }
-        Member *x = &members[m];
-        Tox_Err_Group_Peer_Query perr;
-        if (!tox_group_peer_get_public_key(g_tox, g_group, ids[i], x->key, &perr)) {
-            continue;
-        }
-        x->role = tox_group_peer_get_role(g_tox, g_group, ids[i], &perr);
-        if (perr != TOX_ERR_GROUP_PEER_QUERY_OK) {
-            continue;
-        }
-        x->peer_id = ids[i];
-        uint8_t nick[TOX_MAX_NAME_LENGTH];
-        const size_t nick_len = tox_group_peer_get_name_size(g_tox, g_group, ids[i], &perr);
-        if (perr == TOX_ERR_GROUP_PEER_QUERY_OK && nick_len <= sizeof nick &&
-            tox_group_peer_get_name(g_tox, g_group, ids[i], nick, &perr)) {
-            member_nick_clean(nick, nick_len, x->nick);
-        } else {
-            member_nick_clean(NULL, 0, x->nick);
-        }
-        m++;
-    }
-    free(ids);
-    if (include_self && self_known) {
-        Member *x = &members[m];
-        if (tox_group_self_get_public_key(g_tox, g_group, x->key, NULL)) {
-            x->peer_id = self_id;
-            x->role = tox_group_self_get_role(g_tox, g_group, NULL);
-            x->is_self = true;
-            snprintf(x->nick, sizeof x->nick, "%s", COMMUNITY_SELF_NICK);
-            m++;
-        }
-    }
-    if (m == 0) {
-        free(members);
-        return NULL;
-    }
-    *count = m;
-    return members;
+    return toxcore_members(&g_moderators, g_tox, g_group, include_self, count);
 }
 
 static size_t members_online(void)
@@ -1234,7 +1170,7 @@ static size_t members_online(void)
     return count;
 }
 
-/* Re-mute members on muted.txt whom toxcore sees as plain users: after a restart of the bot (toxcore
+/* Re-mute members on muted.txt whom the bot takes for plain users: after a restart of the bot (toxcore
  * does not save mutes), or after a muted member was kicked and came back. Only once the group has
  * been connected for a while: a fresh founder learns the current mute list from the members, and
  * toxcore rejects a mute list older than the one the members hold. */

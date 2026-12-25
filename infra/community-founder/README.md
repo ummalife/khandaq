@@ -77,7 +77,7 @@ It never writes a message in the group.
 | --- | --- |
 | `/help` | the list below |
 | `/stats` | members online, peer limit, uptime |
-| `/peers` | who is online: 16-hex key tag, role, nick (at most 40 lines) |
+| `/peers` | who is online: 16-hex key tag, role as the bot takes it, nick (at most 40 lines) |
 | `/mod <prefix>`, `/unmod <prefix>` | make a moderator (not a key banned here), make a moderator a user again |
 | `/mute <prefix>`, `/unmute <prefix>` | observer (reads, cannot write), user again |
 | `/kick <prefix>` | removes from the group; they can rejoin, and a muted member stays muted |
@@ -270,8 +270,9 @@ who stayed and for one who joins afterwards; restart the founder with its log ap
   taking that admin off `admins.txt` ends it.
 - Replies to an admin who went offline before the answer arrived are lost; send the command again.
 - A peer that toxcore gives as a moderator while its list of moderators does not hold their key
-  is a member to the bot: their entries are not taken, and `moderators.txt` does not keep their
-  key. The log says so by their tag, at most once an hour a key.
+  is a member to the bot: their entries are not taken, `moderators.txt` does not keep their key,
+  and `/peers` and the commands give them as a user. The log says so by their tag, at most once
+  an hour a key.
 - A write of `moderators.txt` that fails goes again at most once a minute, with the keys kept in
   memory meanwhile: the log says so at the first failure, then at most once an hour, and again when
   a write goes.

@@ -187,16 +187,15 @@ static inline Member *toxcore_members(Toxcore_Moderators *m, const Tox *tox, uin
             continue; /* added last, below, when asked for */
         }
         Member *x = &members[got];
-        Tox_Err_Group_Peer_Query perr;
-        if (!tox_group_peer_get_public_key(tox, group_number, ids[i], x->key, &perr)) {
+        int role;
+        bool unheld;
+        if (!toxcore_peer(m, tox, group_number, ids[i], x->key, &role, &unheld)) {
             continue;
         }
-        x->role = tox_group_peer_get_role(tox, group_number, ids[i], &perr);
-        if (perr != TOX_ERR_GROUP_PEER_QUERY_OK) {
-            continue;
-        }
+        x->role = (Tox_Group_Role)role;
         x->peer_id = ids[i];
         uint8_t nick[TOX_MAX_NAME_LENGTH];
+        Tox_Err_Group_Peer_Query perr;
         const size_t nick_len = tox_group_peer_get_name_size(tox, group_number, ids[i], &perr);
         if (perr == TOX_ERR_GROUP_PEER_QUERY_OK && nick_len <= sizeof nick &&
             tox_group_peer_get_name(tox, group_number, ids[i], nick, &perr)) {

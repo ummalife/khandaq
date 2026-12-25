@@ -548,8 +548,9 @@ The founder of Khandaq Community is a bot (section 0). With this contract it doe
     - The founder takes a peer for a moderator only when toxcore's list of moderators holds their key, made from an
       entry of the list as the start below makes the keys of `moderators.txt`. A peer that toxcore gives as a
       moderator while the list does not hold their key is a member to the founder, as the sender of an entry or a
-      state, as the key of an entry and for `moderators.txt`, which does not keep their key. One line of the log
-      says so, at most one an hour about a key.
+      state, as the key of an entry, for `moderators.txt`, which does not keep their key, and in `/peers` and the
+      commands, which take the role that `/peers` gives. One line of the log says so, at most one an hour about a
+      key.
     - `moderators.txt` in its state holds the keys that the founder knows as moderators, one a line in 64 hex
       digits, written whole and then renamed into place at each change. A key goes in when toxcore gives it as a
       moderator, at its join, at a change of role or with a packet, and goes out when toxcore gives it another

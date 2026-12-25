@@ -993,4 +993,10 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (void)groupModerationRemoveBanned:(nonnull OCTGroupModerationAction *)action
                              inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationRemoveBanned(_:in:));
 
+/// KHANDAQ (GRP-33, rules 39 and 40): the line kept with a group that we left once toxcore removed us or a ban of our
+/// key came, kOCTGroupModerationLineRemoved or kOCTGroupModerationLineBanned, said in place of the field; nil for any
+/// other group and for a chat deleted. A join of a group kept with the line of a ban is refused by objcTox itself
+/// (OCTToxErrorGroupJoinBanned, OCTToxErrorGroupInviteAcceptBanned). Main thread.
+- (nullable NSString *)groupModerationLineInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationLine(in:));
+
 @end

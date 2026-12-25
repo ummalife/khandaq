@@ -15815,6 +15815,15 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     [self.groupModerations removeBannedOfChatId:chat.groupChatIdHex action:action];
 }
 
+- (nullable NSString *)groupModerationLineInChat:(OCTChat *)chat
+{
+    // A chat deleted reads nothing: its line went with its row (rule 40).
+    if (! chat || chat.isInvalidated) {
+        return nil;
+    }
+    return [self.groupModerations lineForChatId:chat.groupChatIdHex];
+}
+
 #pragma mark OCTGroupModerationsPlatform
 
 - (int64_t)moderationNowMs

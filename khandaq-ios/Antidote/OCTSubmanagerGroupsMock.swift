@@ -1240,6 +1240,16 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         removedBanned.append(action)
     }
 
+    // Rules 39 and 40: no demo group is left by a removal or a ban; the line of a chat is the one set here.
+    var moderationLines: [String: String] = [:]
+
+    func groupModerationLine(in chat: OCTChat) -> String? {
+        guard !chat.isInvalidated else {
+            return nil
+        }
+        return moderationLines[chat.uniqueIdentifier]
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

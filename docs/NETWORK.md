@@ -416,8 +416,8 @@ functions that take an instance once it has gone, each case in a process of its 
 
 ## Return to the network after the background (iOS)
 
-Added 25.12.2026. iOS suspends the app soon after it leaves the screen (the app ends its background task within
-25 s), and the device sleeps: no Tox runs, and contacts see us offline once toxcore's 32 s go by without a word
+Added 25.12.2026. iOS suspends the app soon after it leaves the screen (once its background task ends, rule 68),
+and the device sleeps: no Tox runs, and contacts see us offline once toxcore's 32 s go by without a word
 (`FRIEND_CONNECTION_TIMEOUT`). Android keeps toxcore running in its service, and the desktop while the computer is
 awake. What iOS does is come back to the network fast once the app is in front again.
 
@@ -463,6 +463,16 @@ awake. What iOS does is come back to the network fast once the app is in front a
     before (rule 13); online the pass of the return runs at once, as before. A shorter time away, or one not known,
     checks nothing. Android and the desktop keep their link in the background and are unchanged.
     **Tests:** `BootstrapPlannerTests`, `BootstrapStalledRelaysTests`, `AirNetworkTests`.
+68. **Each departure keeps a background task of its own.** Leaving the screen, the app begins a background task, and
+    iOS lets it run until the task ends, then suspends it. The app kept one task: each departure began it and ended it
+    25 s later, whichever task ran then. Away, back and away again within 25 s, the first departure's 25 s ended the
+    task of the second seconds after the app left, and iOS suspended it then; and the end came at 25 s whatever time
+    iOS gave. Now each departure begins a task of its own before the task of an earlier one ends, and only that
+    task ends: on the return, when iOS says its time is up, or 3 s before the time iOS gives runs out, as
+    `backgroundTimeRemaining` stands 25 s after the departure. When iOS then names no time a task gets (more than
+    180 s, as in front), the task ends at 25 s, as before. Android and the desktop keep their link in the background
+    and are unchanged.
+    **Tests:** `BackgroundStayTests`.
 
 ## Wave 2
 

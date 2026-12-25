@@ -6,11 +6,13 @@ import UIKit
 import os.log
 
 /**
- KHANDAQ (iOS return to the network): the time the app keeps running after it leaves the screen. iOS gives a background
- task its time, and suspends the app once the task ends.
+ KHANDAQ (iOS return to the network, docs/NETWORK.md rule 68): the time the app keeps running after it leaves the
+ screen. iOS gives a background task its time, and suspends the app once the task ends.
 
- The app keeps one task: each departure begins it and ends it 25 s later, whichever task is running then; the return
- ends it, and so does iOS saying its time is up.
+ Each departure has a task of its own, begun before the task of an earlier departure ends, and only that task ends: on
+ the return, when iOS says its time is up, or 3 s before the time iOS gives runs out, as it stands 25 s after the
+ departure. When iOS then names no time a task gets (more than 180 s, as in front), the task ends at 25 s, as before.
+ Main thread only.
  */
 final class BackgroundStay {
     /// What the stay asks of iOS: the device's, or a test's. A task is known by a token of the stay's, never 0.
@@ -46,10 +48,18 @@ final class BackgroundStay {
         }
     }
 
+    /// A task runs this long after its departure, unless the app comes back or iOS ends its time first; its end is
+    /// set then, from the time iOS still gives.
+    static let setEndAfter: TimeInterval = 25
+    /// A task ends this long before the time iOS gives runs out.
+    static let margin: TimeInterval = 3
+    /// More than this (3 min) is no time a task gets, as iOS names in front.
+    static let longestTime: TimeInterval = 180
+
     static let shared = BackgroundStay()
 
     private let system: System
-    /// The running task; 0: none.
+    /// The task of the latest departure while it runs; 0: none.
     private var task = 0
 
     init(system: System = .device()) {
@@ -58,23 +68,45 @@ final class BackgroundStay {
 
     /// The app left the screen.
     func left() {
-        task = system.begin { [weak self] in
-            guard let self = self else { return }
-            self.system.end(self.task)
-            self.task = 0
-            os_log("BackgroundStay: iOS ended the time of the task")
+        let earlier = task
+        var mine = 0
+        mine = system.begin { [weak self] in
+            self?.end(mine, "BackgroundStay: iOS ended the time of the task")
         }
-        system.after(25) { [weak self] in
-            guard let self = self else { return }
-            self.system.end(self.task)
-            self.task = 0
-            os_log("BackgroundStay: the task ended after 25 s")
+        task = mine
+        // The task of this departure runs before the earlier one ends: the app is never left without one.
+        if earlier != 0 {
+            system.end(earlier)
+        }
+        system.after(BackgroundStay.setEndAfter) { [weak self] in
+            self?.setEnd(of: mine)
         }
     }
 
     /// The app is on the screen again.
     func came() {
-        system.end(task)
+        end(task, "BackgroundStay: the task ended on the return")
+    }
+
+    /// 25 s after the departure of `which`: it ends 3 s before the time iOS still gives runs out, or now.
+    private func setEnd(of which: Int) {
+        guard which != 0, which == task else { return }
+        let remaining = system.remaining()
+        if remaining <= BackgroundStay.longestTime, remaining > BackgroundStay.margin {
+            os_log("BackgroundStay: the task ends in %.1f s", remaining - BackgroundStay.margin)
+            system.after(remaining - BackgroundStay.margin) { [weak self] in
+                self?.end(which, "BackgroundStay: the task ended 3 s before its time ran out")
+            }
+        } else {
+            end(which, "BackgroundStay: the task ended 25 s after the departure")
+        }
+    }
+
+    /// Ends `which` if it is the task of the latest departure and still runs.
+    private func end(_ which: Int, _ why: StaticString) {
+        guard which != 0, which == task else { return }
+        system.end(which)
         task = 0
+        os_log(why)
     }
 }

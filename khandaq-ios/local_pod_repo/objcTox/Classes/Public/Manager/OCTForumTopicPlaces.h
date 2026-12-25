@@ -99,6 +99,13 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 @property (class, nonatomic, readonly) NSUInteger mostRowsWalkedInOneWrite;
 @property (class, nonatomic, readonly) NSTimeInterval longestWalkWrite;
 @property (class, nonatomic, readonly) NSUInteger timesWritten;
+/// For tests, since `resetQueries`: the passes of the walks through the rows of a group, each a query of them gone
+/// through.
+@property (class, nonatomic, readonly) NSUInteger walkPasses;
+/// For tests: while YES, the ids of the rows the walks go over are kept in the order they went over them, since
+/// `resetQueries` (walkedRowIds).
+@property (class, nonatomic) BOOL recordsWalkedRows;
+@property (class, nonatomic, readonly) NSArray<NSString *> *walkedRowIds;
 
 /// The label of the group of `chat`; nil for a chat that is no group or whose chat id is not known yet.
 + (nullable NSString *)labelKeyOfChat:(OCTChat *)chat NS_SWIFT_NAME(labelKey(of:));

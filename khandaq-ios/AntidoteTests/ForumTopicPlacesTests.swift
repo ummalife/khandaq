@@ -288,18 +288,37 @@ final class ForumTopicBed {
         return true
     }
 
-    /// The rows of the group, its lines aside, in the order the walk goes over them: that of the profile's table.
-    func rowsInTheOrderOfTheWalk() throws -> RLMResults<AnyObject> {
+    /// The rows of the group, its lines aside.
+    func rowsOfTheGroup() throws -> RLMResults<AnyObject> {
         let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
         return realmManager.objects(with: messageClass,
                                     predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
                                                            chat.uniqueIdentifier))
     }
 
+    /// The ids of the rows of the group, its lines aside.
+    func rowIds() throws -> Set<String> {
+        let rows = try rowsOfTheGroup()
+        return Set((rows.value(forKey: "uniqueIdentifier") as? [String]) ?? [])
+    }
+
+    /// The rows of the profile of the ids `ids` deleted as the app deletes rows (the realm manager's removeMessages:).
+    func remove(_ ids: [String]) throws {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let found = try XCTUnwrap(realmManager.objects(with: messageClass,
+                                                       predicate: NSPredicate(format: "uniqueIdentifier IN %@", ids)))
+        let gone = NSMutableArray()
+        for index in 0..<found.count {
+            gone.add(found.object(at: index))
+        }
+        XCTAssertEqual(gone.count, ids.count, "the rows to delete")
+        _ = (realmManager as AnyObject).perform(NSSelectorFromString("removeMessages:"), with: gone)
+    }
+
     /// The rows of the group, its lines aside, of which no time is kept.
     func rowsWithoutTimes() throws -> Int {
         let datedClass: AnyClass = try GroupTestBed.appClass("OCTForumTopicDated", as: AnyClass.self)
-        let rows = try rowsInTheOrderOfTheWalk()
+        let rows = try rowsOfTheGroup()
         let dated = realmManager.objects(with: datedClass,
                                          predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
         let ids = Set((rows.value(forKey: "uniqueIdentifier") as? [String]) ?? [])

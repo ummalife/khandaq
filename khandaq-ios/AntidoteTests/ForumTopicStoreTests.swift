@@ -218,10 +218,12 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
 }
 
 /// KHANDAQ (GRP-16, task 48): the rows of a group stored before its label have their times kept by a walk of them, away
-/// from the write that labels the group: in writes of their own of kOCTForumTopicRowsPerWalk rows at most, its record
-/// saying how far it went until its last write takes it. A walk stopped goes on where it stopped as the profile opens; a
-/// row stored or deleted meanwhile is neither lost nor written twice; while the walk waits, the rows near a time are read
-/// through the rows of the group. The realm manager runs it in the background.
+/// from the write that labels the group: in the order of their ids, in writes of their own of kOCTForumTopicRowsPerWalk
+/// rows at most, its record saying how many it went over and the id of the last one until its last write takes it, and
+/// through the rows of the group once for each ten thousand rows it takes, outside its writes. A walk stopped goes on
+/// after the row its record names as the profile opens; a row stored or deleted meanwhile is neither lost nor written
+/// twice; while the walk waits, the rows near a time are read through the rows of the group. The realm manager runs it
+/// in the background.
 final class ForumTopicWalkTests: ForumTopicTestCase {
     private typealias Bed = ForumTopicBed
     private let rows = 12_000
@@ -275,6 +277,56 @@ final class ForumTopicWalkTests: ForumTopicTestCase {
         XCTAssertFalse(places.walksWait(in: bed.realm))
     }
 
+    /// The walk of the 12 001 rows goes through the rows of the group twice at most, outside its writes: once for each
+    /// ten thousand rows it takes, not twice in each write of a thousand, as it counted the rows and read the next.
+    func testTheWalkGoesThroughTheRowsOfTheGroupTwiceAtMost() throws {
+        let bed = try makeBed("passes")
+        try bed.fill(rows)
+        try label(bed)
+        places.resetQueries()
+        XCTAssertEqual(bed.walk(), 13, "a thousand rows to a write")
+        XCTAssertLessThanOrEqual(places.walkPasses, 2, "the passes through the rows of the group")
+        XCTAssertEqual(places.rowsWalked, UInt(rows + 1))
+        XCTAssertEqual(places.timesWritten, UInt(rows * 2), "each time of a row before the label, once")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+    }
+
+    /// The walk takes the rows in the order of their ids, compared as they are written, and its record says how many
+    /// it went over and the id of the last one: the rows of a write come in the order the record goes on by.
+    func testTheWalkTakesTheRowsInTheOrderOfTheirIdsAndItsRecordNamesTheLastOne() throws {
+        let bed = try makeBed("order")
+        try bed.fill(rows)
+        try label(bed)
+        places.resetQueries()
+        places.recordsWalkedRows = true
+        defer {
+            places.recordsWalkedRows = false
+        }
+        var writes = 0
+        var more = true
+        while more && writes < 20 {
+            more = places.keepTimesOfWaitingRows(in: bed.realm)
+            writes += 1
+            let walked = places.walkedRowIds
+            XCTAssertEqual(walked.count, min(writes * 1_000, rows + 1), "write \(writes)")
+            if more {
+                XCTAssertEqual(bed.walkValue, "\(walked.count)|\(walked.last ?? "")", "write \(writes)")
+            }
+        }
+        XCTAssertEqual(writes, 13)
+        XCTAssertNil(bed.walkValue, "its last write takes its record")
+        let walked = places.walkedRowIds
+        XCTAssertEqual(walked.count, rows + 1, "each row once")
+        XCTAssertEqual(Set(walked), try bed.rowIds(), "the rows of the group")
+        let outOfOrder = zip(walked, walked.dropFirst()).filter { !Self.before($0.0, $0.1) }.count
+        XCTAssertEqual(outOfOrder, 0, "in the order of their ids")
+    }
+
+    /// Whether the id `one` comes before `other` in the order of the walk: as they are written, character by character.
+    private static func before(_ one: String, _ other: String) -> Bool {
+        return (one as NSString).compare(other, options: .literal) == .orderedAscending
+    }
+
     /// A walk stopped after three writes goes on where it stopped as the profile opens again: the realm manager walks
     /// the rows left in the background, none written twice.
     func testAWalkStoppedGoesOnWhereItStoppedAsTheProfileOpens() throws {
@@ -296,6 +348,66 @@ final class ForumTopicWalkTests: ForumTopicTestCase {
         XCTAssertEqual(places.rowsWalked, UInt(rows + 1))
         XCTAssertEqual(places.timesWritten, UInt(rows * 2), "no time written twice")
         XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+    }
+
+    /// A walk stopped goes on after the row its record names, by that row's id, not by how many rows it went over: rows
+    /// deleted and stored before it goes on, that row among them, move the others, and still each row of before that is
+    /// left is walked once. A row stored since below the record is not walked, one above it is and writes nothing: a
+    /// row that keeps its times has none written again.
+    func testAWalkStoppedGoesOnAfterTheRowItsRecordNamesWhateverCameOrWent() throws {
+        let bed = try makeBed("resume")
+        try bed.fill(rows)
+        let labelId = try XCTUnwrap(try label(bed).uniqueIdentifier)
+        let before = try bed.rowIds()
+        places.resetQueries()
+        places.recordsWalkedRows = true
+        defer {
+            places.recordsWalkedRows = false
+        }
+        for _ in 0..<3 {
+            XCTAssertTrue(places.keepTimesOfWaitingRows(in: bed.realm))
+        }
+        let walked = places.walkedRowIds
+        XCTAssertEqual(walked.count, 3_000)
+        let lastId = try XCTUnwrap(walked.last)
+        let record = try XCTUnwrap(bed.walkValue)
+        XCTAssertEqual(record, "3000|\(lastId)")
+        // Deleted: the row the record names, two rows walked before it and three the walk did not reach.
+        let goneWalked = [lastId] + [walked[500], walked[1_500]].filter { $0 != labelId }
+        let goneLeft = Array(before.subtracting(walked).subtracting([labelId]).sorted { Self.before($0, $1) }.prefix(3))
+        try bed.remove(goneWalked + goneLeft)
+        // Stored: two rows named below the record and two above it, each keeping its times in its own write.
+        let low = ["00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"]
+        let high = ["FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFF1", "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFF2"]
+        XCTAssertTrue(low.allSatisfy { Self.before($0, lastId) } && high.allSatisfy { Self.before(lastId, $0) })
+        for (index, id) in (low + high).enumerated() {
+            let row = try bed.text(Bed.omar, Bed.t + Int64(index) * 10_000 + 3_000, "Stored as the walk waits \(index)")
+            row.uniqueIdentifier = id
+            try bed.store(row)
+            XCTAssertEqual(try bed.dated(of: row), 2, "\(id): its times, in its own write")
+        }
+        XCTAssertEqual(bed.walkValue, record, "the walk is where it was")
+        let left = try bed.rowsWithoutTimes()
+        places.resetQueries()
+        var opened: OCTRealmManager? = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager",
+                                                                             as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: bed.profileURL, encryptionKey: nil))
+        XCTAssertTrue(try bed.waitForTheWalk(timeout: 20), "the profile opened walks the rows left")
+        // The realm manager gone, its walk ended with all it counted.
+        withExtendedLifetime(opened) {}
+        opened = nil
+        let resumed = places.walkedRowIds
+        XCTAssertTrue(resumed.allSatisfy { Self.before(lastId, $0) }, "after the row the record names")
+        var times: [String: Int] = [:]
+        (walked + resumed).forEach { times[$0, default: 0] += 1 }
+        let kept = before.subtracting(goneWalked).subtracting(goneLeft)
+        XCTAssertEqual(kept.filter { times[$0] != 1 }.count, 0, "each row of before that is left, walked once")
+        XCTAssertEqual(goneLeft.filter { times[$0] != nil }.count, 0, "a row deleted before the walk reached it")
+        XCTAssertEqual(low.filter { times[$0] != nil }.count, 0, "a row stored below the record, not walked")
+        XCTAssertEqual(high.filter { times[$0] != 1 }.count, 0, "a row stored above it, walked once")
+        XCTAssertEqual(places.timesWritten, UInt(left * 2), "each time once, none of a row that keeps its own")
+        XCTAssertEqual(try bed.rowsWithoutTimes(), 0)
+        XCTAssertEqual(try bed.dated(), try bed.rowsOfTheGroup().count * 2, "two times to a row, none twice")
     }
 
     /// While the walk waits, the rows near a time are read through the rows of the group by the same times: a reply to
@@ -336,6 +448,10 @@ final class ForumTopicWalkTests: ForumTopicTestCase {
         try bed.fill(rows)
         let labelId = try label(bed).uniqueIdentifier
         places.resetQueries()
+        places.recordsWalkedRows = true
+        defer {
+            places.recordsWalkedRows = false
+        }
         for _ in 0..<3 {
             XCTAssertTrue(places.keepTimesOfWaitingRows(in: bed.realm))
         }
@@ -343,19 +459,12 @@ final class ForumTopicWalkTests: ForumTopicTestCase {
         let old = try bed.text(Bed.omar, Bed.t + 50 * 10_000 + 5_000, "From the history")
         try bed.store(old)
         XCTAssertEqual(try bed.dated(of: old), 2, "its times, in its own write")
-        // Two rows of before the walk went over, among the first three hundred of its order.
-        let walked = try bed.rowsInTheOrderOfTheWalk()
-        let gone = NSMutableArray()
-        for index in stride(from: 100, to: 300, by: 50) where gone.count < 2 {
-            let one = walked.object(at: UInt(index))
-            let id = one.value(forKey: "uniqueIdentifier") as? String
-            if id != labelId && id != old.uniqueIdentifier {
-                gone.add(one)
-            }
-        }
+        // Two rows the walk went over, among the first three hundred it walked.
+        let walked = places.walkedRowIds
+        let gone = Array(stride(from: 100, to: 300, by: 50).map { walked[$0] }.filter { $0 != labelId }.prefix(2))
         XCTAssertEqual(gone.count, 2)
-        _ = (bed.realmManager as AnyObject).perform(NSSelectorFromString("removeMessages:"), with: gone)
-        XCTAssertEqual(try bed.rowsInTheOrderOfTheWalk().count, UInt(rows))
+        try bed.remove(gone)
+        XCTAssertEqual(try bed.rowsOfTheGroup().count, UInt(rows))
         XCTAssertEqual(bed.walkValue, cursor, "the walk is where it was")
         bed.walk()
         XCTAssertNil(bed.walkValue)
@@ -560,6 +669,7 @@ final class ForumTopicWalkCostTests: ForumTopicTestCase {
         XCTAssertLessThan(callerMs, 1_000, "the write that labels the group")
         XCTAssertLessThan(otherMsMost, 1_000, "a row of another group as the walk goes")
         XCTAssertLessThanOrEqual(versionsMost, 10, "the versions of the file")
+        XCTAssertLessThanOrEqual(places.walkPasses, 13, "the passes through the rows of the group, one to 10 000 rows")
         let grown = Int64(fileAfter) - Int64(fileBefore)
         let held = Int64(compactedAfter) - Int64(compactedBefore)
         XCTAssertLessThanOrEqual(grown, 2 * held + 16 * 1_048_576, "the file grew by \(grown), what it holds by \(held)")
@@ -568,7 +678,7 @@ final class ForumTopicWalkCostTests: ForumTopicTestCase {
         XCTAssertEqual(logs, 0, "the log put on the screen as the walk went")
         print("GRP16 ios walk 120k: rows=\(rows) fill_s=\(Self.format(fillSeconds)) caller_ms=\(Self.format(callerMs))"
               + " walk_s=\(Self.format(walkSeconds)) rows_walked=\(places.rowsWalked)"
-              + " most_rows_in_a_write=\(places.mostRowsWalkedInOneWrite)"
+              + " most_rows_in_a_write=\(places.mostRowsWalkedInOneWrite) walk_passes=\(places.walkPasses)"
               + " longest_walk_write_ms=\(Self.format(places.longestWalkWrite * 1000))"
               + " other_rows=\(others) longest_other_row_ms=\(Self.format(otherMsMost))"
               + " main_cpu_s=\(Self.format(mainSeconds)) process_cpu_s=\(Self.format(processSeconds))"

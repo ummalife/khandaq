@@ -34,6 +34,9 @@ static NSUInteger sOCTForumTopicRowsWalked;
 static NSUInteger sOCTForumTopicMostRowsWalked;
 static NSTimeInterval sOCTForumTopicLongestWalkWrite;
 static NSUInteger sOCTForumTopicTimesWritten;
+static NSUInteger sOCTForumTopicWalkPasses;
+static BOOL sOCTForumTopicRecordsWalkedRows;
+static NSMutableArray<NSString *> *sOCTForumTopicWalkedRowIds;
 
 /// A time of a row in ms as a reply carries it (MessageReplyHelper.replyDateMs): 0 for none.
 static int64_t OCTFTMs(NSTimeInterval interval)
@@ -115,6 +118,7 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
     if (self == [OCTForumTopicPlaces class]) {
         sOCTForumTopicKnown = [NSMutableSet new];
         sOCTForumTopicWalksWanted = [NSMutableSet new];
+        sOCTForumTopicWalkedRowIds = [NSMutableArray new];
     }
 }
 
@@ -147,6 +151,8 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
         sOCTForumTopicMostRowsWalked = 0;
         sOCTForumTopicLongestWalkWrite = 0;
         sOCTForumTopicTimesWritten = 0;
+        sOCTForumTopicWalkPasses = 0;
+        [sOCTForumTopicWalkedRowIds removeAllObjects];
     }
 }
 
@@ -185,6 +191,42 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
 {
     @synchronized(self) {
         return sOCTForumTopicTimesWritten;
+    }
+}
+
++ (NSUInteger)walkPasses
+{
+    @synchronized(self) {
+        return sOCTForumTopicWalkPasses;
+    }
+}
+
++ (BOOL)recordsWalkedRows
+{
+    @synchronized(self) {
+        return sOCTForumTopicRecordsWalkedRows;
+    }
+}
+
++ (void)setRecordsWalkedRows:(BOOL)recordsWalkedRows
+{
+    @synchronized(self) {
+        sOCTForumTopicRecordsWalkedRows = recordsWalkedRows;
+    }
+}
+
++ (NSArray<NSString *> *)walkedRowIds
+{
+    @synchronized(self) {
+        return [sOCTForumTopicWalkedRowIds copy];
+    }
+}
+
+/// One pass of a walk through the rows of a group, as the tests count them.
++ (void)countWalkPass
+{
+    @synchronized(self) {
+        sOCTForumTopicWalkPasses++;
     }
 }
 
@@ -263,6 +305,10 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
         return (NSUInteger)walked;
     }
     OCTMessageAbstract *last = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:lastId];
+    if (last != nil) {
+        // The rows looked through for it.
+        [self countWalkPass];
+    }
     const NSUInteger index = last != nil ? [rows indexOfObject:last] : NSNotFound;
     return index != NSNotFound ? index + 1 : 0;
 }
@@ -287,6 +333,9 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
                                                                                     @"AND groupSystemMessage == NO",
                                                                                     chatId];
         const NSUInteger count = rows.count;
+        // The count goes through the rows of the group, and so does the list the batch and its start are read from.
+        [self countWalkPass];
+        [self countWalkPass];
         const NSUInteger from = MIN(count, [self walkOfRows:rows count:count goesOnFrom:walk.value realm:realm]);
         const NSUInteger end = MIN(count, from + kOCTForumTopicRowsPerWalk);
         // The rows of this write, taken before any of it is written.
@@ -318,6 +367,13 @@ static BOOL OCTFTKeepTime(RLMRealm *realm, NSString *chatId, NSString *messageId
             sOCTForumTopicMostRowsWalked = MAX(sOCTForumTopicMostRowsWalked, batch.count);
             sOCTForumTopicLongestWalkWrite = MAX(sOCTForumTopicLongestWalkWrite, took);
             sOCTForumTopicTimesWritten += written;
+            if (sOCTForumTopicRecordsWalkedRows) {
+                for (OCTMessageAbstract *row in batch) {
+                    if (! row.isInvalidated) {
+                        [sOCTForumTopicWalkedRowIds addObject:row.uniqueIdentifier];
+                    }
+                }
+            }
         }
     }
     return more;

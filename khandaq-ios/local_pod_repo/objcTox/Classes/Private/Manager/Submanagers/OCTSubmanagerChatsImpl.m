@@ -465,6 +465,10 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
 // parts), and a clock set back by more than this starts the stamps from it again.
 static const NSTimeInterval kOCTTextStampMaxLeadSec = 3600.0;
 
+// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): how far apart our messages to a person stand in our chat: the messages
+// of a text, one after another, and a file after the text before it (+datedMessages:inChat:).
+static const NSTimeInterval kOCTMessageDateGap = 0.001;
+
 // KHANDAQ (0.2.57): a read receipt leaves for a friend at most once a second; a later one replaces the one
 // that waits (SPEC: coalesce).
 static const NSTimeInterval kOCTSeenMinSendInterval = 1.0;
@@ -804,7 +808,8 @@ static BOOL OCTIsAlbumTag(NSString *idHex);
     }
 }
 
-/// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): what the clock of +now is read and set under.
+/// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): what the clock of +now and the floors of the chats are read and set
+/// under.
 static NSObject *OCTOrderLock(void)
 {
     static NSObject *lock;
@@ -817,6 +822,33 @@ static NSObject *OCTOrderLock(void)
 
 /// The clock a test set (+setNow:); nil for the device's.
 static NSTimeInterval (^OCTOrderClock)(void) = nil;
+
+/// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the floor of each chat with a person, the soonest moment the next
+/// message of ours to it is dated by (chat id -> seconds since 1970), kept in memory as the stamps of its texts are.
+static NSMutableDictionary<NSString *, NSNumber *> *OCTOrderFloors(void)
+{
+    static NSMutableDictionary<NSString *, NSNumber *> *floors;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        floors = [NSMutableDictionary new];
+    });
+    return floors;
+}
+
++ (NSTimeInterval)datedMessages:(NSUInteger)count inChat:(OCTChat *)chat
+{
+    NSString *key = (chat.isInvalidated ? nil : chat.uniqueIdentifier) ?: @"";
+    const NSTimeInterval now = OCTSubmanagerChatsImpl.now();
+
+    @synchronized(OCTOrderLock()) {
+        NSMutableDictionary<NSString *, NSNumber *> *floors = OCTOrderFloors();
+        const NSTimeInterval kept = floors[key].doubleValue;
+        // A floor an hour or more ahead of the clock (a clock set back) is let go, as the stamp of a text is.
+        const NSTimeInterval date = (kept > now && kept - now < kOCTTextStampMaxLeadSec) ? kept : now;
+        floors[key] = @(date + MAX(count, (NSUInteger)1) * kOCTMessageDateGap);
+        return date;
+    }
+}
 
 + (NSTimeInterval (^)(void))now
 {
@@ -1992,10 +2024,12 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     // KHANDAQ (caption above its own photo): the moment of sending, to the fraction of a second. The
     // text is stored only once the send operation has run, and it sorted by its whole-second msgV3
     // timestamp, so it went before a photo sent a moment earlier: a caption showed above its photo.
+    // KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): or the floor of the chat when that is later, after a text or a
+    // file sent right before it.
     [self sendMessageToChat:chat
                        text:text
                        type:type
-           sentDateInterval:OCTSubmanagerChatsImpl.now()
+           sentDateInterval:[OCTSubmanagerChatsImpl datedMessages:1 inChat:chat]
                  wakeFriend:YES
                msgv3HashHex:nil
                successBlock:userSuccessBlock
@@ -2016,7 +2050,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     [self sendMessageToChat:chat
                        text:text
                        type:OCTToxMessageTypeNormal
-           sentDateInterval:OCTSubmanagerChatsImpl.now()
+           sentDateInterval:[OCTSubmanagerChatsImpl datedMessages:1 inChat:chat]
                  wakeFriend:NO
                msgv3HashHex:(messageIdHex.length == TOX_MSGV3_MSGID_LENGTH * 2 ? messageIdHex.uppercaseString : nil)
                successBlock:userSuccessBlock
@@ -2097,6 +2131,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
  * second after the one before it (see +textStampAfterStamp:now:); here they sort by the moment of sending, a
  * millisecond apart. Only the first wakes a friend who is offline: the wake-up loop of one message covers the text,
  * and the push relay counts every wake. The blocks are told for each message, with the part it is of.
+ * KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the moment of sending is the floor of the chat when that is later
+ * (+datedMessages:inChat:), and the floor is then a millisecond past the last of them.
  */
 - (void)sendMessages:(NSArray<OCTTextMessagePlan *> *)messages
               toChat:(OCTChat *)chat
@@ -2104,14 +2140,14 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         successBlock:(void (^)(OCTMessageAbstract *message, NSInteger index))successBlock
         failureBlock:(void (^)(NSError *error, NSInteger index))failureBlock
 {
-    NSTimeInterval firstSentDateInterval = OCTSubmanagerChatsImpl.now();
+    NSTimeInterval firstSentDateInterval = [OCTSubmanagerChatsImpl datedMessages:messages.count inChat:chat];
 
     [messages enumerateObjectsUsingBlock:^(OCTTextMessagePlan *message, NSUInteger n, BOOL *stop) {
         const NSInteger index = message.index;
         [self sendMessageToChat:chat
                            text:message.text
                            type:type
-               sentDateInterval:firstSentDateInterval + n * 0.001
+               sentDateInterval:firstSentDateInterval + n * kOCTMessageDateGap
                      wakeFriend:(n == 0)
                    msgv3HashHex:nil
                            goes:message.goes
@@ -2927,9 +2963,10 @@ static BOOL OCTTextGoesWhole(NSString *text)
 
 #pragma mark -  The caption of a file still to be offered
 
-/// KHANDAQ (23.12.2026): part n of a text of ours stands in the chat at the moment its first was sent and n milliseconds,
-/// or at the moment it was stored when that came sooner (sendMessagePartsToChat:; OCTRealmManager sorts a text of ours at
-/// the sooner of the two).
+/// KHANDAQ (23.12.2026): part n of a text of ours stands in the chat at the moment its first was sent and n
+/// milliseconds (sendMessagePartsToChat:, kOCTMessageDateGap). One stored before 25.12.2026 may stand at the moment it
+/// was stored, when that came sooner: OCTRealmManager sorted a text of ours at the sooner of the two until then
+/// (docs/LONG-TEXTS.md 4.5).
 static const NSTimeInterval kOCTTextPartGap = 0.001;
 
 /// KHANDAQ (23.12.2026): whether `idHex` is the tag of an album (DESIGN-media-albums.md 2.1: "KQA", version 1), the

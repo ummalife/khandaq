@@ -4039,6 +4039,27 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                                             chat:(OCTChat *)chat
                                           sender:(OCTFriend *)sender
 {
+    return [self addMessageWithFileNumber:fileNumber
+                                 fileType:fileType
+                                 fileSize:fileSize
+                                 fileName:fileName
+                                 filePath:filePath
+                                  fileUTI:fileUTI
+                                     chat:chat
+                                   sender:sender
+                         sentDateInterval:0];
+}
+
+- (OCTMessageAbstract *)addMessageWithFileNumber:(OCTToxFileNumber)fileNumber
+                                        fileType:(OCTMessageFileType)fileType
+                                        fileSize:(OCTToxFileSize)fileSize
+                                        fileName:(NSString *)fileName
+                                        filePath:(NSString *)filePath
+                                         fileUTI:(NSString *)fileUTI
+                                            chat:(OCTChat *)chat
+                                          sender:(OCTFriend *)sender
+                                sentDateInterval:(NSTimeInterval)sentDateInterval
+{
     OCTLogInfo(@"adding messageFile to chat %@, fileSize %lld", chat, fileSize);
 
     OCTMessageFile *messageFile = [OCTMessageFile new];
@@ -4049,7 +4070,14 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
     [messageFile internalSetFilePath:filePath];
     messageFile.fileUTI = fileUTI;
 
-    return [self addMessageAbstractWithChat:chat sender:sender messageText:nil messageFile:messageFile messageCall:nil tssent:0 tsrcvd:0];
+    return [self addMessageAbstractWithChat:chat
+                                     sender:sender
+                                messageText:nil
+                                messageFile:messageFile
+                                messageCall:nil
+                                     tssent:0
+                                     tsrcvd:0
+                           sentDateInterval:sentDateInterval];
 }
 
 - (OCTMessageAbstract *)addMessageCall:(OCTCall *)call
@@ -4684,7 +4712,8 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 
 /**
  * @param sentDateInterval For a text this device sends, the moment it was sent, to the fraction of a
- *        second; 0 for anything else.
+ *        second; for a file of ours to a person, the moment it was dated by (docs/LONG-TEXTS.md 4.5); 0 for anything
+ *        else.
  */
 - (OCTMessageAbstract *)addMessageAbstractWithChat:(OCTChat *)chat
                                             sender:(OCTFriend *)sender
@@ -4727,7 +4756,11 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
         // sent, to the fraction of a second, as a file sorts by its own fractional time. By tssent,
         // whole seconds as msgV3 carries them, it sorted before a photo sent a moment earlier in the
         // same second, so a caption went above its photo and was not merged into it.
-        messageAbstract.sortTimestamp = MIN(sentDateInterval, messageAbstract.dateInterval);
+        // KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): also when that moment is still to come. The messages of a text
+        // and a file sent right after it are dated a millisecond apart, past the clock when they go faster than that
+        // (+[OCTSubmanagerChatsImpl datedMessages:inChat:]); the sooner of that moment and the moment of storing put
+        // such a file among the messages of the text before it.
+        messageAbstract.sortTimestamp = sentDateInterval;
     }
     messageAbstract.messageText = messageText;
     messageAbstract.messageFile = messageFile;
@@ -4755,7 +4788,16 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
     [self addObject:messageAbstract];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
-        theChat.lastMessage = messageAbstract;
+        // KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): a text or a file of ours that stands before the last message of
+        // ours in the chat does not take its place: the rows of a text are written after the row of a file sent right
+        // after it, which stays the last.
+        OCTMessageAbstract *last = theChat.lastMessage;
+        const BOOL standsBefore = sentDateInterval > 0 && last != nil && ! last.isInvalidated
+                                  && last.senderUniqueIdentifier == nil
+                                  && last.sortTimestamp > messageAbstract.sortTimestamp;
+        if (! standsBefore) {
+            theChat.lastMessage = messageAbstract;
+        }
         theChat.lastActivityDateInterval = messageAbstract.dateInterval;
     }];
 

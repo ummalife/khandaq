@@ -444,6 +444,9 @@ static int64_t OCTFilesNowMs(void)
             [self.dataSource managerUseFauxOfflineMessaging]) {
             OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
+            // KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): dated after the messages of ours dated before it, so it
+            // stands after the last message of a text sent right before it, whose row may be written after its own.
+            const NSTimeInterval dated = [OCTSubmanagerChatsImpl datedMessages:1 inChat:chat];
             OCTMessageAbstract *queued = [realmManager addMessageWithFileNumber:kOCTToxFileNumberFailure
                                                                        fileType:OCTMessageFileTypeWaitingConfirmation
                                                                        fileSize:fileSize
@@ -451,7 +454,8 @@ static int64_t OCTFilesNowMs(void)
                                                                        filePath:keptPath
                                                                         fileUTI:[self fileUTIFromFileName:fileName]
                                                                            chat:chat
-                                                                         sender:nil];
+                                                                         sender:nil
+                                                               sentDateInterval:dated];
 
             // KHANDAQ (0.2.64): the queued file takes its Tox file id now rather than at its first offer
             // (which passes this id, retrySendingFile), so the wake names the event the friend's device later
@@ -485,6 +489,9 @@ static int64_t OCTFilesNowMs(void)
     NSString *sentFileIdHex = [self fileIdHexForFileNumber:fileNumber friendNumber:friend.friendNumber] ?: fileIdHex.uppercaseString;
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): dated after the messages of ours dated before it, as a file that
+    // waits for the friend is.
+    const NSTimeInterval dated = [OCTSubmanagerChatsImpl datedMessages:1 inChat:chat];
     OCTMessageAbstract *message = [realmManager addMessageWithFileNumber:fileNumber
                                                                 fileType:OCTMessageFileTypeWaitingConfirmation
                                                                 fileSize:fileSize
@@ -492,7 +499,8 @@ static int64_t OCTFilesNowMs(void)
                                                                 filePath:keptPath
                                                                  fileUTI:[self fileUTIFromFileName:fileName]
                                                                     chat:chat
-                                                                  sender:nil];
+                                                                  sender:nil
+                                                        sentDateInterval:dated];
     if (! message) {
         OCTLogWarn(@"no row for the file offered %@: it is called off", fileName);
         [self dropHeldChunksOfFileNumber:fileNumber friendNumber:friend.friendNumber];

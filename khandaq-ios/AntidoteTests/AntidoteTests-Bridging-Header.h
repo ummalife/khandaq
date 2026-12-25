@@ -980,8 +980,8 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 
 @interface OCTSubmanagerChatsImpl : NSObject
 @property (strong, nonatomic, readonly) NSOperationQueue *sendMessageQueue;
-// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the clock our texts to a person are dated by, a test's own while it
-// sets one (LongTextSendTests).
+// KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the clock our texts and files to a person are dated by, a test's own
+// while it sets one (LongTextSendTests).
 @property (class, nonatomic, copy, null_resettable) NSTimeInterval (^now)(void);
 // GRP-09 (10.12.2026): the hidden members and the groups of the 190/03 sets (GroupHiddenMembersTests).
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^groupHiddenMemberKeys)(void);

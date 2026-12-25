@@ -4,8 +4,14 @@
 
 #import "OCTToxOptions.h"
 
+@protocol OCTToxDeviceClock;
+
 @interface OCTToxOptions (Private)
 
 @property (nonatomic, assign, readonly) struct Tox_Options *options;
+
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): the clocks of the device the Tox of these options
+/// runs on; nil for the device's own (OCTToxSystemDeviceClock). A test stands in for the device here.
+@property (nonatomic, strong) id<OCTToxDeviceClock> deviceClock;
 
 @end

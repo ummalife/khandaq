@@ -17,7 +17,9 @@
 #import "OCTMessageChunks.h"
 #import "OCTEditSlices.h"
 #import "OCTFriendKeepalive.h"
+#import "OCTToxDeviceClock.h"
 
+#import <toxcore/tox_private.h>
 #import <objc/runtime.h>
 #import <os/lock.h>
 #import <stdatomic.h>
@@ -329,6 +331,14 @@ static NSTimeInterval OCTToxCoreClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): toxcore's clock in milliseconds (Tox_System
+/// mono_time_callback): OCTToxCoreTimeMs of the device clocks of the OCTTox whose Tox it is. On any thread toxcore
+/// reads its time on.
+static uint64_t OCTToxMonoTimeMs(void *userData)
+{
+    return OCTToxCoreTimeMs((__bridge id<OCTToxDeviceClock>)userData);
+}
+
 /// KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): the keepalives go over the friends once a second at most, or at once
 /// after a link came up.
 static const int64_t kOCTToxKeepalivePassMs = 1000;
@@ -403,6 +413,9 @@ static OCTToxLongTexts *OCTToxLongTextsOf(id tox)
 @property (assign, nonatomic) uint64_t previousIterate;
 /// KHANDAQ (RU wave 1): when tox_iterate ran, for iterateTimes. On the tox queue only.
 @property (strong, nonatomic) OCTToxIterateClock *iterateClock;
+/// KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): the device clocks toxcore runs on
+/// (OCTToxCoreTimeMs), kept as long as the Tox, whose clock reads them.
+@property (strong, nonatomic) id<OCTToxDeviceClock> deviceClock;
 
 - (void)noteSelfConnectionStatus:(TOX_CONNECTION)status;
 - (void)noteCoreEvent;
@@ -476,9 +489,20 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
     tox_options_set_log_callback(options.options, logCallback);
 
+    // KHANDAQ (iOS return to the network, docs/NETWORK.md rule 65): toxcore reads its time from us, through its
+    // operating system, whose random numbers and network stay its own. tox_new copies what it needs of the system and
+    // keeps the callback and the clocks, not the system, so the options let go of it right after.
+    _deviceClock = options.deviceClock ?: [OCTToxSystemDeviceClock shared];
+    Tox_System toxSystem = tox_default_system();
+    toxSystem.mono_time_callback = OCTToxMonoTimeMs;
+    toxSystem.mono_time_user_data = (__bridge void *)_deviceClock;
+    tox_options_set_operating_system(options.options, &toxSystem);
+
     TOX_ERR_NEW cError;
 
     _tox = tox_new(options.options, &cError);
+
+    tox_options_set_operating_system(options.options, NULL);
 
     [self fillError:error withCErrorInit:cError];
 

@@ -52,6 +52,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -1746,7 +1747,55 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         };
         // The height moves when the tray comes or goes, or when its open list gains or loses a row.
         changeTray(change, animate && (shownBefore != showNow || (trayExpanded && idsChanged)));
+        followRetry();
         return false;
+    }
+
+    /**
+     * KHANDAQ (APP-13 a9, docs/SPOKEN.md section 4, the third way): a text whose Retry held a focus left the log for
+     * the tray, the person away; the focus follows it here (AirRetryFocus) once the tray stands still, its height
+     * and a row that rises into it moved: to the text's entry, or to the heading while the tray is folded.
+     */
+    private void followRetry()
+    {
+        final long id = AirRetryFocus.followed();
+        if (id < 0L || !trayIds.contains(id))
+        {
+            return;
+        }
+        final Runnable give = () -> {
+            final View row = trayRows.get(id);
+            if (!destroyed)
+            {
+                AirRetryFocus.cameTo(id, trayExpanded && row != null ? row : trayHead);
+            }
+        };
+        final ValueAnimator moving = trayHeight;
+        if (moving == null)
+        {
+            OneShotPreDrawListener.add(tray, give);
+            return;
+        }
+        // A change that cuts this one short binds the tray again, and asks again.
+        moving.addListener(new AnimatorListenerAdapter()
+        {
+            private boolean cancelled = false;
+
+            @Override
+            public void onAnimationCancel(final Animator animation)
+            {
+                cancelled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(final Animator animation)
+            {
+                if (!cancelled)
+                {
+                    give.run();
+                }
+            }
+        });
     }
 
     /**

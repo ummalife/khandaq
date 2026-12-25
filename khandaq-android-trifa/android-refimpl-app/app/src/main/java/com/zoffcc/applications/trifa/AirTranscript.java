@@ -27,6 +27,7 @@ import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DimenRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.drawable.DrawableCompat;
@@ -879,29 +880,35 @@ final class AirTranscript
         final AirConversationModel.EntryStatus status = statusOf(m);
         // KHANDAQ (accessibility A-06): read from the mark before it shows the new state.
         final boolean notSent = turnsNotSent(views.mark.getTag(R.id.air_entry_status), m.id, status);
+        // KHANDAQ (APP-13 a9): and whether it showed this message, whose Retry may hold a focus (showRetry).
+        final boolean sameEntry = showed(views.mark.getTag(R.id.air_entry_status), m.id);
         showMark(views.mark, status, m.id, views.metaFill);
 
-        final boolean failed = status == AirConversationModel.EntryStatus.FAILED;
-        if (views.retry != null)
-        {
-            views.retry.setVisibility(failed ? View.VISIBLE : View.GONE);
-            views.retry.setOnClickListener(failed ? v -> {
-                retried(views.mark, m.id);
-                AirChatPanel.retryEntry(v.getContext(), m);
-            } : null);
-            views.retry.setClickable(failed);
-        }
-        // The row under the text holds Read more and Retry; the edited word is in the meta (owner, 28.11.2026).
-        if (views.meta != null)
-        {
-            views.meta.setVisibility(failed || showsMore(views) ? View.VISIBLE : View.GONE);
-        }
-
+        // KHANDAQ (APP-13 a9): the entry says its new state before Retry, going, gives it a focus (showRetry).
         if (views.container != null)
         {
             views.container.setContentDescription(spoken(context, fullAuthor, views.time.getText(), views.spokenQuote,
                                                          spokenWords(views), m.edited, status));
         }
+        final boolean failed = status == AirConversationModel.EntryStatus.FAILED;
+        if (views.retry != null)
+        {
+            showRetry(views.retry, views.container, failed, sameEntry);
+            views.retry.setOnClickListener(failed ? v -> {
+                retried(views.mark, m.id);
+                // KHANDAQ (APP-13 a9): the focus on Retry follows the text to the tray, should it go there.
+                AirRetryFocus.pressed(v, m.id);
+                AirChatPanel.retryEntry(v.getContext(), m);
+            } : null);
+            views.retry.setClickable(failed);
+        }
+        // The row under the text holds Read more and Retry; the edited word is in the meta (owner, 28.11.2026). It
+        // goes after Retry's focus went to the entry: a row that goes takes the focus in it with it.
+        if (views.meta != null)
+        {
+            views.meta.setVisibility(failed || showsMore(views) ? View.VISIBLE : View.GONE);
+        }
+
         // The container speaks for the entry; the text is reached on its own only for its links.
         final CharSequence shown = views.text.getText();
         final boolean links = shown instanceof Spanned
@@ -1090,6 +1097,32 @@ final class AirTranscript
         final MarkState shown = (MarkState) before;
         return shown.messageId == messageId && shown.status != AirConversationModel.EntryStatus.NONE
                && (shown.status != AirConversationModel.EntryStatus.FAILED || shown.retried);
+    }
+
+    /** Whether the mark of an entry showed {@code messageId} before ({@code before}, its tag): the same entry. */
+    static boolean showed(@Nullable final Object before, final long messageId)
+    {
+        return before instanceof MarkState && ((MarkState) before).messageId == messageId;
+    }
+
+    /**
+     * KHANDAQ (APP-13 a9, docs/SPOKEN.md section 4, the third way): Retry shows on an entry of ours Not sent and goes
+     * as the text goes again, at its press with the person online or by itself (one toxcore refused goes again at
+     * the next pass), its entry drawn again in its place. A focus on it, TalkBack's or a keyboard's, went with it, to
+     * nowhere or the top of the screen: it goes to the entry itself before Retry goes (AirFocusKeep.handOver), which
+     * says its new state, so the person stays with the message the choice was about. A Retry that stays, one gone
+     * already and an entry that shows another message now ({@code sameEntry} false) move nothing. With the person
+     * away the press takes the text out of the log, and the focus follows it to the tray (AirRetryFocus).
+     */
+    static void showRetry(@NonNull final View retry, @Nullable final View entry, final boolean failed,
+                          final boolean sameEntry)
+    {
+        if (!failed && sameEntry && entry != null && retry.getVisibility() == View.VISIBLE)
+        {
+            AirFocusKeep.handOver(retry, entry);
+            return;
+        }
+        retry.setVisibility(failed ? View.VISIBLE : View.GONE);
     }
 
     /** Retry was pressed on the entry of {@code mark}: if its message stays Not sent, that is told again. */

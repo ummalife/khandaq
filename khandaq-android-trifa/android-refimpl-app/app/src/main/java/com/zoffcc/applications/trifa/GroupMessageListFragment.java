@@ -269,7 +269,9 @@ public class GroupMessageListFragment extends Fragment
         // time). Read in time, the log is in the list before the first frame, as before; read later, the group opens
         // with an empty list and its log comes once, when it is read (OpenLog). The first resume reads it no more.
         final java.util.function.Predicate<GroupMessage> open_holds = read_holds();
-        final OpenLog open = new OpenLog(MAIN::post, read -> show_open_log(read, open_holds));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole of the group made or undone meanwhile reads it again.
+        final long open_wholes = GroupWholeShown.generation(current_group_id);
+        final OpenLog open = new OpenLog(MAIN::post, read -> show_open_log(read, open_holds, open_wholes));
         open_log = open;
         final FirstRead<LogRead> first = read_open_log();
         data_values = new ArrayList<>();
@@ -657,9 +659,11 @@ public class GroupMessageListFragment extends Fragment
     /**
      * KHANDAQ (ANR, 16.12.2026): the open's read of the log, once the group is in front (OpenLog). Read in time, its
      * log is in the list since the first frame; read later, it comes now, with what was unread. None read (a half-read
-     * database), the usual load follows. Main thread.
+     * database), the usual load follows. Main thread. {@code wholes}: the generation of the wholes of the group as the
+     * read began (GroupWholeShown); a whole made or undone since reads the log again.
      */
-    private void show_open_log(@Nullable final LogRead read, final java.util.function.Predicate<GroupMessage> holds)
+    private void show_open_log(@Nullable final LogRead read, final java.util.function.Predicate<GroupMessage> holds,
+                               final long wholes)
     {
         if ((getView() == null) || (adapter == null))
         {
@@ -672,6 +676,10 @@ public class GroupMessageListFragment extends Fragment
         }
         // The read began before the list was made: every row the list was given since may be newer than the read.
         show_log(read, 0L, holds);
+        if (wholes != GroupWholeShown.generation(current_group_id))
+        {
+            update_all_messages_async();
+        }
     }
 
     /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */
@@ -896,6 +904,14 @@ public class GroupMessageListFragment extends Fragment
 
     synchronized void modify_message(final GroupMessage m)
     {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a row of a whole is drawn as its whole shows now, read off the
+        // main thread.
+        if ((m != null) && (m.whole_first > 0L))
+        {
+            final long first = m.whole_first;
+            HelperGroup.after_group_row_adds(() -> whole_shown_again(first));
+            return;
+        }
         Runnable myRunnable = new Runnable()
         {
             @Override
@@ -915,6 +931,60 @@ public class GroupMessageListFragment extends Fragment
         if (main_handler_s != null)
         {
             main_handler_s.post(myRunnable);
+        }
+    }
+
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): the rows of the whole whose first part's row is firstId drawn again as
+     * the log shows them now (GroupWholeShown): one message at its first, or its parts while a part of ours waits, as
+     * its place, the members hidden here and the auto-delete leave them. Read on the worker of the adds
+     * (HelperGroup.after_group_row_adds), after the rows it handed to the log before, and drawn on the main thread
+     * after them; a read of the log under way is read again (GroupWholeShown.again). The list of files holds no text.
+     */
+    void whole_shown_again(final long firstId)
+    {
+        final String group = current_group_id;
+        final ForumTopicPlace place = current_place;
+        if ((group == null) || group_show_only_files || (orma == null))
+        {
+            return;
+        }
+        try
+        {
+            // Its parts were stored after its first (GroupWholeBook.unbind).
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().
+                    idGe(firstId).
+                    group_identifierEq(group.toLowerCase()).
+                    whole_firstEq(firstId).
+                    toList();
+            final List<GroupMessage> shown = GroupWholeShown.shown(AutoDeleteGroup.shown(GroupHiddenMembers.shown(
+                    place.shownOf(rows), GroupHiddenMembers.keysIn(group))));
+            GroupWholeShown.again(group);
+            MAIN.post(() -> {
+                final GroupMessagelistAdapter shown_in = adapter;
+                if ((shown_in == null) || !group.equals(current_group_id))
+                {
+                    return;
+                }
+                for (final GroupMessage row : rows)
+                {
+                    if (!shown.contains(row))
+                    {
+                        shown_in.remove_item(row);
+                    }
+                }
+                for (final GroupMessage s : shown)
+                {
+                    if (!shown_in.update_item(s))
+                    {
+                        shown_in.add_item(s);
+                    }
+                }
+            });
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "whole_shown_again:EE:" + e.getMessage());
         }
     }
 
@@ -1097,6 +1167,12 @@ public class GroupMessageListFragment extends Fragment
      */
     private java.util.List<GroupMessage> load_group_messages_for_display()
     {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole stands at its first alone, which shows its words.
+        return GroupWholeShown.shown(load_group_messages_not_ended());
+    }
+
+    private java.util.List<GroupMessage> load_group_messages_not_ended()
+    {
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 8): nor a message past its auto-delete end.
         return AutoDeleteGroup.shown(load_group_messages_of_members_shown());
     }
@@ -1176,6 +1252,10 @@ public class GroupMessageListFragment extends Fragment
                 final GroupMessagelistAdapter shown = adapter;
                 final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
                 final java.util.function.Predicate<GroupMessage> holds = read_holds();
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole of the group made or undone while the log is read
+                // reads it again once it is shown (GroupWholeShown.again).
+                final String wholes_of = current_group_id;
+                final long wholes = GroupWholeShown.generation(wholes_of);
                 final LogRead read = read_log(unread);
                 if (read == null)
                 {
@@ -1198,6 +1278,10 @@ public class GroupMessageListFragment extends Fragment
                             return; // a newer load superseded this one
                         }
                         show_log(read, readAfter, holds);
+                        if (wholes != GroupWholeShown.generation(wholes_of))
+                        {
+                            update_all_messages_async();
+                        }
                     }
                 });
             }

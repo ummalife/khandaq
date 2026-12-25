@@ -1976,8 +1976,10 @@ final class AirRepository
                                       ? SAVED_ID : FRIEND_PREFIX + message.tox_friendpubkey;
                 found.add(new Found("m:" + message.id, chatId, message.text, effectiveTimeMs(message), ""));
             }
-            for (final GroupMessage message : TrifaToxService.orma.selectFromGroupMessage().textLike(pattern)
-                    .orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList())
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole of a group is found once, at its first with its words,
+            // by any of its parts or by its words across a cut.
+            for (final GroupMessage message : GroupWholeShown.found(TrifaToxService.orma.selectFromGroupMessage()
+                    .textLike(pattern).orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList(), pattern))
             {
                 // KHANDAQ (parity GRP-09): a message of a member hidden here is not found either.
                 // KHANDAQ (task 31): nor one past its auto-delete end.

@@ -164,8 +164,11 @@ public final class AirLongTextActivity extends AirScreenActivity
                 {
                     return null;
                 }
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole's words, read at its first.
+                final GroupMessage shown = GroupWholeShown.one(rows.get(0));
                 return KhandaqEmojiShown.line(context, GroupMentionHelper.parse(
-                        GroupMessageLayoutHelper.displayTextForMessage(context, rows.get(0))).bodyText);
+                        GroupMessageLayoutHelper.displayTextForMessage(context, (shown != null) ? shown : rows.get(0)))
+                        .bodyText);
             }
         }
         catch (Exception e)

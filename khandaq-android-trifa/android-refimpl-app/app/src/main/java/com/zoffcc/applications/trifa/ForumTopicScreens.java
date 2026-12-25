@@ -889,7 +889,9 @@ final class ForumTopicScreens
     @Nullable
     static GroupMessage newestShown(@Nullable final List<GroupMessage> read, final Set<String> hidden)
     {
-        final List<GroupMessage> shown = AutoDeleteGroup.shown(GroupHiddenMembers.shown(read, hidden));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): a whole stands at its first, with its words.
+        final List<GroupMessage> shown = GroupWholeShown.shown(
+                AutoDeleteGroup.shown(GroupHiddenMembers.shown(read, hidden)));
         GroupMessage latest = null;
         long latestTs = Long.MIN_VALUE;
         if (shown == null)

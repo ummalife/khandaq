@@ -173,6 +173,39 @@ class AirErrorTests: XCTestCase {
         XCTAssertLessThanOrEqual(frame.maxY, window.bounds.maxY + 0.5, "below the screen")
     }
 
+    /// KHANDAQ (MED-14, 25.12.2026): a navigation controller shown over a window with no screen in it, or a tab bar
+    /// controller with none chosen, is itself what an alert comes over. The walk up to the top began again at the root
+    /// of the window of the app from nothing, so it named a controller of another window, and with such a stack over
+    /// the window of the app it went round for ever.
+    func testAStackWithNoScreenShownOverAWindowIsWhatAnAlertComesOver() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.isHidden = false
+        defer {
+            root.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+        }
+        func settle(until done: () -> Bool) {
+            let deadline = Date().addingTimeInterval(5)
+            while !done() && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            }
+        }
+
+        for empty in [UINavigationController(), UITabBarController()] {
+            root.present(empty, animated: false, completion: nil)
+            settle { root.presentedViewController === empty && !empty.isBeingPresented }
+            XCTAssertTrue(root.presentedViewController === empty, "a \(type(of: empty)) was not shown")
+            let top = UIAlertController.visibleViewController(root)
+            let what = top.map { "a \(type(of: $0))" } ?? "nothing"
+            XCTAssertTrue(top === empty, "over a \(type(of: empty)) with no screen an alert came over \(what)")
+            root.dismiss(animated: false, completion: nil)
+            settle { root.presentedViewController == nil }
+        }
+    }
+
     /// KHANDAQ (task 23): a question that comes with no place (Delete and Remove in a row's menu of Air did) takes the
     /// screen it comes over on an iPad, which threw for an action sheet without one before iPadOS 26 and stands it in
     /// the middle as an alert since; one with its place keeps it, and a phone gets none.

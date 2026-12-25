@@ -78,7 +78,7 @@ extension UIAlertController {
     /// the sheets of Android do; one being taken down is passed over, and the one under it takes the new one. It took
     /// the first controller shown over the window, which might show another already: UIKit refused what came over it,
     /// the third of three alerts one after another.
-    fileprivate class func visibleViewController(_ rootViewController: UIViewController? = nil) -> UIViewController? {
+    class func visibleViewController(_ rootViewController: UIViewController? = nil) -> UIViewController? {
         var root: UIViewController
 
         if let rootViewController = rootViewController {

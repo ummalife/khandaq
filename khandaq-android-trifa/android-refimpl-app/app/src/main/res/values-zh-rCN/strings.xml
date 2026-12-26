@@ -16,7 +16,6 @@
     <string name="title_activity_aboutpage">关于</string>
     <string name="title_activity_set_password">设置密码</string>
     <string name="title_activity_share">通过 Khandaq 打开</string>
-    <string name="title_activity_maintenance">管理</string>
     <string name="settings_toolbar_title">设置</string>
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
@@ -67,7 +66,6 @@
     <!-- Java Source texts -->
     <!-- Java Source texts -->
     <!-- Java Source texts -->
-    <string name="MainActivity_maint">管理</string>
     <string name="MainActivity_about">关于</string>
     <string name="MainActivity_available">在线</string>
     <string name="MainActivity_away">离开</string>
@@ -106,18 +104,6 @@
     <string name="layout___remove_friends_relay">移除好友中继</string>
     <string name="layout___friends_relay_pubkey">好友转发公钥：</string>
     <string name="layout___waiting_for_orbot">正在等待 Orbot ...</string>
-    <string name="layout___clear_glide_cache">清除 Glide 缓存</string>
-    <string name="layout___set_app_language">设置应用语言</string>
-    <string name="layout___run_vacuum_on_sql_database">在 Sql 数据库上运行 VACUUM</string>
-    <string name="layout___run_analyze_on_sql_database">在 Sql 数据库上运行 ANALYZE</string>
-    <string name="layout___reset_favorite_emoji_list">重置最爱表情列表</string>
-    <string name="layout___delete_all_avatar_icons">删除全部头像图标</string>
-    <string name="layout___update_bootstrapnodes_from_internet">从互联网更新引导节点</string>
-    <string name="layout___reset_bootstrapnodes_to_default">重置引导节点为默认</string>
-    <string name="layout___test_notification_sound">测试通知声音</string>
-    <string name="layout___test_ringtone_sound">测试铃声</string>
-    <string name="layout___export_tox_savedata_unsecure">导出 tox 保存数据 *不安全*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">导入 tox 保存数据 *不安全*</string>
     <string name="layout___remove_own_relay">移除自己的中继</string>
     <string name="layout___relay_pubkey">中继公钥:</string>
     <string name="layout___copy_toxid">复制 ID</string>
@@ -145,11 +131,8 @@
     <string name="wrong_credentials_error">错误的凭据</string>
     <string name="title_activity_wrong_credentials">错误的凭据</string>
     <string name="MainActivity_yes_button">是</string>
-    <string name="layout___iobrowser_start">浏览加密的存储</string>
     <string name="pref_description_compact_friendlist">如果你有一个很长的好友列表，那么让好友列表更紧凑</string>
     <string name="pref_title_compact_friendlist">紧凑式好友列表</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">*不安全地*导出加密聊天</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">*不安全地*导出加密文件</string>
     <string name="layout___own_pushurl">推送 URL：</string>
     <string name="layout___remove_own_pushurl">移除推送 URL</string>
     <string name="layout___friends_pushurl">好友推送 URL：</string>
@@ -204,13 +187,9 @@
     <string name="layout___load_network_connections">加载网络连接</string>
     <string name="join_public_group_activity_warning">警告：
 \n尚无法稳定地通过群 ID 加入公共群！！</string>
-    <string name="layout___audio_roundtrip_test_start">音频延迟测试</string>
     <string name="layout___conf_message_stats">会议中的消息：</string>
     <string name="layout___friend_message_stats">消息：</string>
     <string name="layout___ipaddress">IP：</string>
-    <string name="title_activity_export">导出</string>
-    <string name="layout___reveal_passwords">显示密码并导出</string>
-    <string name="layout___report_issue">报告故障或问题</string>
     <string name="group_video_join_title">加入群组视频？</string>
     <string name="group_video_join_message">向群组中的所有人发送您的视频和音频？</string>
     <string name="group_video_join_confirm">是，开始视频</string>
@@ -221,22 +200,7 @@
     <string name="chat_opening_file_failed">无法打开文件。</string>
     <string name="group_file_prepare_failed">无法准备要发送的文件。</string>
     <string name="add_group_failed_empty_name">请输入群组名称。</string>
-    <string name="maintenance_exporting">正在导出</string>
-    <string name="maintenance_export_ready">导出完成</string>
-    <string name="maintenance_export_failed">导出失败</string>
     <string name="set_password_setup_failed">无法设置密码。请重试。</string>
-    <string name="maintenance_report_bug_title">报告错误</string>
-    <string name="maintenance_report_bug_message">这将在浏览器中打开 GitHub，以便你报告错误或问题。</string>
-    <string name="maintenance_report_bug_confirm">是，报告错误</string>
-    <string name="maintenance_export_encrypted_files_title">导出加密文件</string>
-    <string name="maintenance_export_encrypted_files_message">收到的加密文件将以未加密形式导出到：\n\n%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">导出加密聊天</string>
-    <string name="maintenance_export_encrypted_chats_message">加密聊天将以未加密形式导出到：\n\n%1$s</string>
-    <string name="maintenance_export_all_files_title">导出所有加密文件</string>
-    <string name="maintenance_export_all_files_message">数据库和文件已加密，但 Tox 身份密钥将以未加密形式写入：\n\n%1$s\n\n任何能读取该文件夹的人都可以接管你的账户。建议使用加密备份。</string>
-    <string name="maintenance_export_confirm">导出</string>
-    <string name="maintenance_show_passwords_title">显示密码</string>
-    <string name="maintenance_show_passwords_confirm">是，以明文显示密码</string>
     <string name="import_toxsave_ok_title">资料已导入</string>
     <string name="import_toxsave_ok_message">导入完成。应用现在将重新启动。</string>
     <string name="files_exported_to">文件已导出到：\n%1$s</string>
@@ -582,7 +546,6 @@
     <string name="text_copied_to_clipboard">已复制到剪贴板</string>
     <string name="friend_not_online">联系人不在线</string>
     <string name="import_toxsave_in_progress">正在导入档案</string>
-    <string name="backup_password_button">加密备份（密码）</string>
     <string name="backup_password_title">加密备份</string>
     <string name="settings_export_choose_title">导出档案</string>
     <string name="settings_export_choose_message">加密备份会以你设定的密码保护，带走整个档案及其聊天和文件。.tox 文件只带你的 ID 和联系人，用于迁到别的 Tox 应用。</string>
@@ -591,11 +554,8 @@
     <string name="backup_password_warning">此密码保护整个档案：消息、媒体和身份。一旦丢失，备份将无法打开，也无法找回。</string>
     <string name="backup_in_progress">正在创建加密备份</string>
     <string name="backup_done">备份已创建。</string>
-    <string name="backup_failed">备份失败：</string>
-    <string name="restore_password_button">从备份恢复（密码）</string>
     <string name="restore_password_title">恢复备份</string>
     <string name="restore_password_enter">备份密码</string>
-    <string name="restore_confirm">这会用备份替换你当前的资料（消息、媒体和身份）。要继续吗？</string>
     <string name="restore_in_progress">正在恢复备份</string>
     <string name="chat_filter_spinner_description">筛选此聊天中的消息</string>
     <string name="chat_filter_all_messages">全部消息</string>
@@ -704,7 +664,6 @@
     <string name="group_sys_peer_now_moderator">%1$s现在是管理员</string>
     <string name="group_sys_peer_now_member">%1$s现在是成员</string>
     <string name="group_sys_peer_now_observer">%1$s现在是旁观者</string>
-    <string name="maintenance_reveal_passwords_gate_message">下一个界面会以可读形式显示你的数据库密码，并且可以写出包含你私钥的文件包。任何看到该界面或拿到该文件的人都能完全访问此账户。</string>
     <string-array name="pref_dark_mode_titles">
         <item>跟随系统</item>
         <item>深色</item>

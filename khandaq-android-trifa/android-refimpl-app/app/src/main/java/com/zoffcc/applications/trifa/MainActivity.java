@@ -418,10 +418,8 @@ public class MainActivity extends KqActivity
     final static int ProfileActivity_ID = 10003;
     final static int SettingsActivity_ID = 10004;
     final static int AboutpageActivity_ID = 10005;
-    final static int MaintenanceActivity_ID = 10006;
     final static int WhiteListFromDozeActivity_ID = 10008;
     final static int SelectFriendSingleActivity_ID = 10009;
-    final static int SelectLanguageActivity_ID = 10010;
     final static int CallingWaitingActivity_ID = 10011;
     final static int AddPrivateGroupActivity_ID = 10012;
     final static int AddPublicGroupActivity_ID = 10013;
@@ -2536,9 +2534,10 @@ public class MainActivity extends KqActivity
         // characters of the chat's id, which only those queries write (GroupMessage.group_identifierNewestEq,
         // Message.tox_friendpubkeyNewestEq), and 8 characters keep them small. Each is partial on that column: its
         // WHERE holds for every row with an id, and SQLite takes a partial index only for a query whose terms imply
-        // its WHERE, so no other query's plan changes with them, nor after ANALYZE (MaintenanceActivity), which would
-        // otherwise let one skip over their first column (NewestIndexTest). Built on ProfileStore's thread, as every
-        // step: 135 ms for 50k rows in each table, 690 ms for 200k on a computer, the database in memory.
+        // its WHERE, so no other query's plan changes with them, nor after ANALYZE (the maintenance screen ran it,
+        // and a database keeps what it made), which would otherwise let one skip over their first column
+        // (NewestIndexTest). Built on ProfileStore's thread, as every step: 135 ms for 50k rows in each table, 690 ms
+        // for 200k on a computer, the database in memory.
         if (new_version == 10261) {
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_on_GroupMessage` ON `GroupMessage` (substr(`group_identifier`, 1, 8), `rcvd_timestamp`) WHERE substr(`group_identifier`, 1, 8) IS NOT NULL");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_rcvd_on_Message` ON `Message` (substr(`tox_friendpubkey`, 1, 8), `rcvd_timestamp`) WHERE substr(`tox_friendpubkey`, 1, 8) IS NOT NULL");

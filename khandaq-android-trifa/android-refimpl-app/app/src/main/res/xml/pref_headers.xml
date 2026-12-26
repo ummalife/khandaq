@@ -7,15 +7,6 @@
 
     <header
         android:icon="@drawable/ic_info_black_24dp"
-        android:title="@string/MainActivity_maint">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetClass="com.zoffcc.applications.trifa.MaintenanceActivity"
-            android:targetPackage="com.khandaq.messenger" />
-    </header>
-
-    <header
-        android:icon="@drawable/ic_info_black_24dp"
         android:title="@string/MainActivity_about">
         <intent
             android:action="android.intent.action.VIEW"

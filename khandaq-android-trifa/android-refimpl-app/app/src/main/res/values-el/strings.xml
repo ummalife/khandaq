@@ -7,7 +7,6 @@
     <string name="pref_description_compact_friendlist">Κάντε τη λίστα φίλων πιο συμπαγή, αν έχετε μεγάλη λίστα φίλων</string>
     <string name="pref_title_compact_friendlist">Συμπαγής λίστα φίλων</string>
     <string name="pref_header_general">Γενικά</string>
-    <string name="title_activity_maintenance">Συντήρηση</string>
     <string name="title_activity_share">άνοιγμα με το TRIfA</string>
     <string name="title_activity_set_password">Ορίστε κωδικό</string>
     <string name="title_activity_aboutpage">Σχετικά με</string>
@@ -29,21 +28,6 @@
     <string name="layout___remove_own_pushurl">Κατάργηση διεύθυνσης URL ώθησης</string>
     <string name="layout___relay_pubkey">Ώθηση relay:</string>
     <string name="layout___remove_own_relay">αφαιρέστε το δικό σας Relay</string>
-    <string name="layout___im_port_tox_savadata_unsecure">Θύρα άμεσων μηνυμάτων TOX SAVEDATA *MΗ ΑΣΦΑΛΉ*</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">εξαγωγή κρυπτογραφημένων συνομιλιών *μη ασφαλής*</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">εξαγωγή κρυπτογραφημένων αρχείων *μη ασφαλής*</string>
-    <string name="layout___export_tox_savedata_unsecure">Εξαγωγή tox savedata *μη ασφαλές*</string>
-    <string name="layout___iobrowser_start">περιήγηση στον κρυπτογραφημένο αποθηκευτικό χώρο</string>
-    <string name="layout___test_ringtone_sound">δοκιμή ήχου κλήσης</string>
-    <string name="layout___test_notification_sound">δοκιμή Ήχου ειδοποίησης</string>
-    <string name="layout___reset_bootstrapnodes_to_default">επαναφορά των Bootstrapnodes στις προεπιλογές</string>
-    <string name="layout___update_bootstrapnodes_from_internet">ενημέρωση Bootstrapnodes από το Internet</string>
-    <string name="layout___delete_all_avatar_icons">διαγραφή όλων των εικονιδίων Avatar</string>
-    <string name="layout___reset_favorite_emoji_list">Επαναφορά αγαπημένης λίστας Emoji</string>
-    <string name="layout___run_analyze_on_sql_database">εκτελέστε ANALYZE στη βάση δεδομένων Sql</string>
-    <string name="layout___run_vacuum_on_sql_database">Εκτέλεση VACUUM σε βάση δεδομένων SQL</string>
-    <string name="layout___set_app_language">ρυθμίστε τη γλώσσα της εφαρμογής</string>
-    <string name="layout___clear_glide_cache">διαγράψτε την προσωρινή μνήμη ολίσθησης</string>
     <string name="layout___waiting_for_orbot">Σύνδεση δικτύου Όρμποτ...</string>
     <string name="layout___friends_pushurl">Φίλοι Push URL:</string>
     <string name="layout___remove_friends_pushurl">Κατάργηση διεύθυνσης URL ώθησης φίλων</string>
@@ -80,7 +64,6 @@
     <string name="MainActivity_away">Εκτός</string>
     <string name="MainActivity_available">Διαθέσιμο</string>
     <string name="MainActivity_about">Σχετικά</string>
-    <string name="MainActivity_maint">Συντήρηση</string>
     <string name="cancel">Άκυρο</string>
     <string name="pref_ringtone_silent">Σιωπηλή</string>
     <string name="pref_description_X_battery_saving_timeout">Η προεπιλεγμένη ρύθμιση είναι 15 λεπτά</string>
@@ -173,28 +156,7 @@
     <string name="chat_opening_file_failed">Δεν ήταν δυνατό το άνοιγμα του αρχείου.</string>
     <string name="group_file_prepare_failed">Δεν ήταν δυνατή η προετοιμασία του αρχείου για αποστολή.</string>
     <string name="add_group_failed_empty_name">Εισαγάγετε όνομα ομάδας.</string>
-    <string name="maintenance_exporting">Εξαγωγή…</string>
-    <string name="maintenance_export_ready">Η εξαγωγή ολοκληρώθηκε</string>
-    <string name="maintenance_export_failed">Η εξαγωγή απέτυχε</string>
     <string name="set_password_setup_failed">Αποτυχία ορισμού κωδικού. Δοκιμάστε ξανά.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

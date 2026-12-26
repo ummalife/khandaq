@@ -22,11 +22,6 @@
     <string name="id_copied_to_clipboard">‏ID چاپلاش تاختىسىغا كۆچۈرۈلدى</string>
     <string name="layout___ipaddress">‏IP:</string>
     <string name="layout___waiting_for_orbot">‏Orbot نى كۈتۈۋاتىدۇ...</string>
-    <string name="layout___clear_glide_cache">‏Glide غەملىكىنى تازىلاش</string>
-    <string name="layout___run_vacuum_on_sql_database">‏SQL سانداندا VACUUM نى ئىجرا قىلىش</string>
-    <string name="layout___run_analyze_on_sql_database">‏SQL سانداندا ANALYZE نى ئىجرا قىلىش</string>
-    <string name="layout___export_tox_savedata_unsecure">‏Tox ساقلانغان سانلىق مەلۇماتىنى چىقىرىش *بىخەتەر ئەمەس*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">‏Tox ساقلانغان سانلىق مەلۇماتىنى ئەكىرىش *بىخەتەر ئەمەس*</string>
     <string name="layout___remove_own_pushurl">‏Push ئادرېسىنى (URL) چىقىرىۋېتىش</string>
     <string name="layout___own_pushurl">‏Push ئادرېسى (URL):</string>
     <string name="layout___copy_toxid">‏ID نى كۆچۈرۈش</string>

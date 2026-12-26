@@ -539,10 +539,6 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">
         </activity>
         <activity
-            android:name="com.zoffcc.applications.trifa.SelectLanguageActivity"
-            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">
-        </activity>
-        <activity
             android:name="com.zoffcc.applications.trifa.SettingsActivity"
             android:label="@string/title_activity_settings"
             android:theme="@style/SettingsTheme">
@@ -553,17 +549,9 @@
             android:label="@string/title_activity_aboutpage">
         </activity>
         <activity
-            android:name="com.zoffcc.applications.trifa.MaintenanceActivity"
-            android:label="@string/title_activity_maintenance">
-        </activity>
-        <activity
             android:name="com.zoffcc.applications.trifa.NetworkDiagnosticsActivity"
             android:label="@string/network_diag_title"
             android:exported="false" />
-        <activity
-            android:name="com.zoffcc.applications.trifa.ExportActivity"
-            android:label="@string/title_activity_export">
-        </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.ShareActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
@@ -634,10 +622,6 @@
         <activity
             android:name="com.zoffcc.applications.trifa.WrongCredentials"
             android:label="@string/title_activity_wrong_credentials">
-        </activity>
-
-        <activity
-            android:name="com.zoffcc.applications.trifa.IOBrowser" >
         </activity>
 
         <activity

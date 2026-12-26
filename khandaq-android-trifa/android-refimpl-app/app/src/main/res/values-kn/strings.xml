@@ -16,7 +16,6 @@
     <string name="title_activity_aboutpage">ನಮ್ಮ ಬಗ್ಗೆ</string>
     <string name="title_activity_set_password">Set ಪಾಸ್-ವರ್ಡ್</string>
     <string name="title_activity_share">open with TRIfA</string>
-    <string name="title_activity_maintenance">ನಿರ್ವಹಣೆ</string>
     <string name="settings_toolbar_title">Settings</string>
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
@@ -67,7 +66,6 @@
     <!-- Java Source texts -->
     <!-- Java Source texts -->
     <!-- Java Source texts -->
-    <string name="MainActivity_maint">ನಿರ್ವಹಣೆ</string>
     <string name="MainActivity_about">ನಮ್ಮ ಬಗ್ಗೆ</string>
     <string name="MainActivity_available">ಇರುವೆ</string>
     <string name="MainActivity_away">ದೂರವಿರುವೆ</string>
@@ -106,18 +104,6 @@
     <string name="layout___remove_friends_relay">remove Friends Relay</string>
     <string name="layout___friends_relay_pubkey">Friends Relay Pubkey:</string>
     <string name="layout___waiting_for_orbot">waiting for Orbot ...</string>
-    <string name="layout___clear_glide_cache">clear Glide Cache</string>
-    <string name="layout___set_app_language">set App Language</string>
-    <string name="layout___run_vacuum_on_sql_database">run VACUUM on Sql Database</string>
-    <string name="layout___run_analyze_on_sql_database">run ANALYZE on Sql Database</string>
-    <string name="layout___reset_favorite_emoji_list">reset favorite Emoji List</string>
-    <string name="layout___delete_all_avatar_icons">delete all Avatar Icons</string>
-    <string name="layout___update_bootstrapnodes_from_internet">update Bootstrapnodes from Internet</string>
-    <string name="layout___reset_bootstrapnodes_to_default">reset Bootstrapnodes to default</string>
-    <string name="layout___test_notification_sound">test Notification sound</string>
-    <string name="layout___test_ringtone_sound">test Ringtone sound</string>
-    <string name="layout___export_tox_savedata_unsecure">export tox savedata *unsecure*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IM-port TOX SAVADATA *UNSECURE*</string>
     <string name="layout___remove_own_relay">remove own Relay</string>
     <string name="layout___relay_pubkey">Relay Pubkey:</string>
     <string name="layout___copy_toxid">copy ID</string>
@@ -155,9 +141,6 @@
     <string name="add_friend_failed">ಸ್ನೇಹಿತನನ್ನು ಸೇರಿಸಲು ವಿಫಲವಾಗಿದೆ</string>
     <string name="MainActivity_yes_button">ಹೌದು</string>
     <string name="ProfileActivity_delete_avatar_dialog_title">ಪ್ರೊಫೈಲ್ ಚಿತ್ರವನ್ನು ತೆಗೆದುಹಾಕಿ</string>
-    <string name="layout___iobrowser_start">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಸಂಗ್ರಹಣೆಯನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ *ಅಸುರಕ್ಷಿತ*</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ *ಅಸುರಕ್ಷಿತ*</string>
     <string name="layout___create_new_public_group">ಹೊಸ ಸಾರ್ವಜನಿಕ ಸಮೂಹ ರಚಿಸಿ</string>
     <string name="layout___join_public_group">ಸಾರ್ವಜನಿಕ ಗುಂಪಿಗೆ ಸೇರಿಕೊಳ್ಳಿ</string>
     <string name="FriendListHolder_toggle_notification_silent_title">ಅಧಿಸೂಚನೆಯನ್ನು ಟಾಗಲ್ ಮಾಡಿ</string>
@@ -210,24 +193,6 @@
     <string name="chat_opening_file_failed">Could not open file.</string>
     <string name="group_file_prepare_failed">Could not prepare file for sending.</string>
     <string name="add_group_failed_empty_name">ಗುಂಪಿನ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

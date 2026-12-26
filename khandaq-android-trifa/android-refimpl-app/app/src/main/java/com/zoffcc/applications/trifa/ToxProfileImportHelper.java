@@ -34,7 +34,7 @@ public final class ToxProfileImportHelper
     static final String EXTRA_OPEN_IMPORT_PICKER = "open_import_picker";
     static final String EXTRA_OPEN_EXPORT_PICKER = "open_export_picker";
     static final String EXPORT_SUGGESTED_FILENAME = "khandaq-profile.tox";
-    // package-visible: ExportActivity applies the same "did the JNI actually write a savedata" floor
+    // the "did the JNI actually write a savedata" floor of an export and of a copied save
     static final long MIN_SAVEDATA_BYTES = 64L;
     static final String[] TOX_IMPORT_MIME_TYPES = new String[] {
             "application/octet-stream",
@@ -144,7 +144,7 @@ public final class ToxProfileImportHelper
         {
             // KHANDAQ (audit #15): the JNI returns without writing when tox_global is NULL, so a staging
             // file left by an earlier run (process killed between write and delete) would be copied out
-            // as if it were fresh. Same pre-delete as ExportActivity's bundle sweep.
+            // as if it were fresh.
             //noinspection ResultOfMethodCallIgnored
             staging.delete();
 
@@ -350,8 +350,9 @@ public final class ToxProfileImportHelper
         ensureStoragePathsInitialized(activity);
 
         // KHANDAQ (task 19C, PRF-02): Export profile makes an encrypted backup first, and its restore was only on the
-        // maintenance screen, which nothing opens. Import profile in Settings takes the backup as well: it asks for
-        // the backup's password and restores the whole profile, as that screen did. The import was confirmed already.
+        // maintenance screen, which nothing opened and which is gone (G-32). Import profile in Settings takes the
+        // backup as well: it asks for the backup's password and restores the whole profile, as that screen did. The
+        // import was confirmed already.
         // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.1, 6, 6.9): the version byte decides (1 Android's, 2 every client's,
         // a later one refused before the password), then the password sheet, then what the backup holds; at the first
         // start too, where the restored profile is the first one.

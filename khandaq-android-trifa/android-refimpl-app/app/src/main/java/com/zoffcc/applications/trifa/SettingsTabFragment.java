@@ -225,7 +225,7 @@ public class SettingsTabFragment extends Fragment
                 });
 
         // KHANDAQ (re-audit 2026-08-21, R-06): destination picker for the encrypted .kbk backup, the
-        // new default of this row. Same plumbing as ExportActivity's.
+        // new default of this row.
         backupCreateLauncher = registerForActivityResult(
                 new ActivityResultContracts.CreateDocument(PasswordBackupHelper.MIME_TYPE), uri ->
                 {

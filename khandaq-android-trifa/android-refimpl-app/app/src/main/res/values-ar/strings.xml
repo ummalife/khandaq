@@ -15,7 +15,6 @@
     <string name="title_activity_aboutpage">حول</string>
     <string name="title_activity_set_password">ضبط كلمة السر</string>
     <string name="title_activity_share">مفتوح مع Khandaq</string>
-    <string name="title_activity_maintenance">اعمال صيانة</string>
     <string name="settings_toolbar_title">الإعدادات</string>
     <string name="pref_header_general">جنرال لواء</string>
     <string name="pref_title_U_keep_nospam">الاحتفاظ بـ NoSpam</string>
@@ -57,7 +56,6 @@
     </string-array>
     <string name="pref_ringtone_silent">صامتة</string>
     <string name="cancel">إلغاء</string>
-    <string name="MainActivity_maint">اعمال صيانة</string>
     <string name="MainActivity_about">حول</string>
     <string name="MainActivity_available">متاح</string>
     <string name="MainActivity_away">بعيدا</string>
@@ -90,18 +88,6 @@
     <string name="layout___remove_friends_relay">إزالة تتابع الأصدقاء</string>
     <string name="layout___friends_relay_pubkey">أصدقاء ترحيل Pubkey:</string>
     <string name="layout___waiting_for_orbot">في انتظار Orbot ...</string>
-    <string name="layout___clear_glide_cache">مسح ذاكرة التخزين المؤقت الإنزلاق</string>
-    <string name="layout___set_app_language">تعيين لغة التطبيق</string>
-    <string name="layout___run_vacuum_on_sql_database">تشغيل VACUUM على قاعدة بيانات SQL</string>
-    <string name="layout___run_analyze_on_sql_database">تشغيل ANALYZE على قاعدة بيانات SQL</string>
-    <string name="layout___reset_favorite_emoji_list">إعادة تعيين قائمة الرموز التعبيرية المفضلة</string>
-    <string name="layout___delete_all_avatar_icons">حذف جميع رموز الرمزية</string>
-    <string name="layout___update_bootstrapnodes_from_internet">تحديث Bootstrapnodes من الإنترنت</string>
-    <string name="layout___reset_bootstrapnodes_to_default">إعادة تعيين Bootstrapnodes إلى الافتراضي</string>
-    <string name="layout___test_notification_sound">اختبار صوت الإخطار</string>
-    <string name="layout___test_ringtone_sound">اختبار صوت نغمة الرنين</string>
-    <string name="layout___export_tox_savedata_unsecure">تصدير بيانات Tox المحفوظة *غير آمن*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">استيراد بيانات Tox المحفوظة *غير آمن*</string>
     <string name="layout___remove_own_relay">إزالة التتابع الخاصة</string>
     <string name="layout___relay_pubkey">تتابع Pubkey:</string>
     <string name="layout___copy_toxid">نسخ المعرّف</string>
@@ -125,7 +111,6 @@
     <string name="pref_title_X_tox_set_do_not_sync_av">لا تزامن AV</string>
     <string name="wrong_credentials_error">أوراق اعتماد خاطئة</string>
     <string name="title_activity_wrong_credentials">أوراق اعتماد خاطئة</string>
-    <string name="layout___iobrowser_start">استعراض التخزين المشفر</string>
     <string name="messages_search_default_text">بحث...</string>
     <string name="MainActivity_yes_button">نعم</string>
     <string name="pref_description_compact_friendlist">اجعل قائمة الأصدقاء أكثر إحكاما ، إذا كانت لديك قائمة كبيرة من الأصدقاء</string>
@@ -154,9 +139,6 @@
     <string name="pref_description_speakerphone_tweak">إذا لم يتحول التطبيق إلى مكبر الصوت في مكالمة ، فحاول تنشيط هذا الإصلاح.</string>
     <string name="layout___group_name">اسم المجموعة</string>
     <string name="layout___create_new_private_group">إنشاء مجموعة خاصة جديدة</string>
-    <string name="layout___audio_roundtrip_test_start">اختبار الكمون الصوتي</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">تصدير الملفات المشفرة
-\n\"غير آمن\"</string>
     <string name="layout___load_network_connections">تحميل اتصالات الشبكة</string>
     <string name="layout___remove_own_pushurl">إزالة Push URL</string>
     <string name="layout___group_id">معرف مجموعة</string>
@@ -164,8 +146,6 @@
     <string name="ProfileActivity_delete_avatar_dialog_title">ازالة صورة حسابك</string>
     <string name="title_activity_grouppeerinfo">عضو المجموعة</string>
     <string name="join_public_activity_name">انضم إلى المجموعة العامة</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">تصدير المحادثات المشفرة
-\n\"غير آمن\"</string>
     <string name="MainActivity_setup_push_tip_text">لم تقم بتثبيت تطبيق Push Notification وإعداد إعلام Push Notification. ستعمل Khandaq بشكل كامل بدون إشعار الدفع ، ولكن يجب أن تكون متصلاً بالإنترنت باستمرار لتلقي الرسائل. مع التنبيه الفوري يمكنك حفظ البطارية وعرض النطاق الترددي للإنترنت.
 \n
 \nهل تريد أن ترى كيف يمكنك إعداد إشعارات الدفع الآن؟</string>
@@ -199,22 +179,7 @@
     <string name="chat_opening_file_failed">تعذّر فتح الملف.</string>
     <string name="group_file_prepare_failed">تعذّر تحضير الملف للإرسال.</string>
     <string name="add_group_failed_empty_name">أدخل اسم المجموعة.</string>
-    <string name="maintenance_exporting">جارٍ التصدير</string>
-    <string name="maintenance_export_ready">اكتمل التصدير</string>
-    <string name="maintenance_export_failed">فشل التصدير</string>
     <string name="set_password_setup_failed">تعذّر تعيين كلمة المرور. حاول مرة أخرى.</string>
-    <string name="maintenance_report_bug_title">الإبلاغ عن خطأ</string>
-    <string name="maintenance_report_bug_message">سيُفتح متصفح الويب على GitHub لتتمكن من الإبلاغ عن خطأ أو مشكلة.</string>
-    <string name="maintenance_report_bug_confirm">نعم، أبلغ عن خطأ</string>
-    <string name="maintenance_export_encrypted_files_title">تصدير الملفات المشفّرة</string>
-    <string name="maintenance_export_encrypted_files_message">ستُصدَّر الملفات المشفّرة المستلمة بدون تشفير إلى:\n\n%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">تصدير المحادثات المشفّرة</string>
-    <string name="maintenance_export_encrypted_chats_message">ستُصدَّر المحادثات المشفّرة بدون تشفير إلى:\n\n%1$s</string>
-    <string name="maintenance_export_all_files_title">تصدير كل الملفات المشفّرة</string>
-    <string name="maintenance_export_all_files_message">قاعدة البيانات والملفات مشفّرة، لكن مفتاح هوية Tox يُكتب بدون تشفير إلى:\n\n%1$s\n\nيمكن لأي شخص يقرأ هذا المجلد الاستيلاء على حسابك. يُفضّل استخدام النسخة الاحتياطية المشفّرة.</string>
-    <string name="maintenance_export_confirm">تصدير</string>
-    <string name="maintenance_show_passwords_title">إظهار كلمات المرور</string>
-    <string name="maintenance_show_passwords_confirm">نعم، أظهر كلمات المرور كنص واضح</string>
     <string name="import_toxsave_ok_title">تم استيراد الملف الشخصي</string>
     <string name="import_toxsave_ok_message">اكتمل الاستيراد. سيُعاد تشغيل التطبيق الآن.</string>
     <string name="files_exported_to">تم تصدير الملفات إلى:\n%1$s</string>
@@ -325,7 +290,6 @@
     <string name="notification_incoming_call_decline">رفض</string>
     <string name="notification_incoming_call_accept">قبول</string>
     <string name="password_toggle_content_description">إظهار كلمة المرور أو إخفاؤها</string>
-    <string name="title_activity_export">تصدير</string>
     <string name="settings_export_tox_profile">تصدير الملف الشخصي (.tox)</string>
     <string name="settings_import_tox_profile">استيراد ملف شخصي (.tox)</string>
     <string name="settings_import_tox_profile_pick_file">اختيار ملف</string>
@@ -594,7 +558,6 @@
     <string name="text_copied_to_clipboard">تم النسخ إلى الحافظة</string>
     <string name="friend_not_online">جهة الاتصال غير متصلة</string>
     <string name="import_toxsave_in_progress">جاري استيراد الملف الشخصي</string>
-    <string name="backup_password_button">نسخة احتياطية مشفرة (بكلمة مرور)</string>
     <string name="backup_password_title">نسخة احتياطية مشفرة</string>
     <string name="settings_export_choose_title">تصدير الملف الشخصي</string>
     <string name="settings_export_choose_message">تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع محادثاته وملفاته، بكلمة مرور تختارها. أما ملف ‎.tox فينقل معرّفك وجهات اتصالك فقط، للانتقال إلى تطبيق Tox آخر.</string>
@@ -603,11 +566,8 @@
     <string name="backup_password_warning">تحمي كلمة المرور هذه ملفك الشخصي بالكامل: الرسائل والوسائط والهوية. إذا فقدتها فلن يمكن فتح النسخة الاحتياطية، ولا توجد طريقة لاستعادتها.</string>
     <string name="backup_in_progress">جاري إنشاء نسخة احتياطية مشفرة</string>
     <string name="backup_done">تم إنشاء النسخة الاحتياطية.</string>
-    <string name="backup_failed">فشل إنشاء النسخة الاحتياطية:</string>
-    <string name="restore_password_button">استعادة من نسخة احتياطية (بكلمة مرور)</string>
     <string name="restore_password_title">استعادة النسخة الاحتياطية</string>
     <string name="restore_password_enter">كلمة مرور النسخة الاحتياطية</string>
-    <string name="restore_confirm">سيحل محتوى النسخة الاحتياطية محل ملفك الشخصي الحالي: الرسائل والوسائط والهوية. هل تريد المتابعة؟</string>
     <string name="restore_in_progress">جاري استعادة النسخة الاحتياطية</string>
     <string name="chat_filter_spinner_description">تصفية الرسائل في هذه المحادثة</string>
     <string name="chat_filter_all_messages">كل الرسائل</string>
@@ -675,8 +635,6 @@
     <string name="layout___friend_message_stats">الرسائل:</string>
     <string name="layout___conf_message_stats">الرسائل في المؤتمر:</string>
     <string name="layout___ipaddress">IP:</string>
-    <string name="layout___report_issue">الإبلاغ عن خلل أو مشكلة</string>
-    <string name="layout___reveal_passwords">إظهار كلمات المرور والتصدير</string>
     <string name="group_peer_kick_failed">تعذر إزالة هذا العضو. حاول مرة أخرى لاحقا.</string>
     <string name="message_edited_marker">معدلة</string>
     <string name="settings_language">اللغة</string>
@@ -718,7 +676,6 @@
     <string name="group_sys_peer_now_moderator">أصبح %1$s مشرفًا</string>
     <string name="group_sys_peer_now_member">أصبح %1$s عضوًا</string>
     <string name="group_sys_peer_now_observer">أصبح %1$s مراقبًا</string>
-    <string name="maintenance_reveal_passwords_gate_message">تعرض الشاشة التالية كلمة مرور قاعدة البيانات بشكل مقروء، ويمكنها أن تكتب حزمة تحتوي على مفتاحك الخاص. أي شخص يقرأ الشاشة أو الملف يحصل على وصول كامل إلى هذا الحساب.</string>
     <string-array name="pref_dark_mode_titles">
         <item>افتراضي النظام</item>
         <item>داكن</item>

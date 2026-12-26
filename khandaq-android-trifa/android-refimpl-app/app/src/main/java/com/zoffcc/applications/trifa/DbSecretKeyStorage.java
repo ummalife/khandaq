@@ -712,6 +712,10 @@ public final class DbSecretKeyStorage
             {
                 deleteRecursive(context, new File(external, "tmpdir"));
                 deleteRecursive(context, new File(external, "vfs_export"));
+                // KHANDAQ (G-32): what an earlier export of all files left, its plain save with it. Only the next
+                // such export swept it, and its screen is gone. Never at the start: the person may have made it to
+                // take it away.
+                deleteRecursive(context, new File(external, "fullexport"));
             }
         }
         catch (Exception ignored)

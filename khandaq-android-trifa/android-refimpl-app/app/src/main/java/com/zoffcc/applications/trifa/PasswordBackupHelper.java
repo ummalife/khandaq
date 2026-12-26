@@ -6,12 +6,9 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -48,7 +45,7 @@ final class PasswordBackupHelper
     /**
      * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 7.5): the name offered for a backup, the day it is made and nothing of
      * the person: khandaq-backup-YYYY-MM-DD.kbk. Set again each time the sheet goes on, so that a caller that reads it
-     * after the sheet (SettingsTabFragment, ExportActivity) offers today's.
+     * after the sheet (SettingsTabFragment) offers today's.
      */
     static String SUGGESTED_FILENAME = suggestedName(java.time.LocalDate.now());
 
@@ -198,7 +195,7 @@ final class PasswordBackupHelper
     static void performBackup(final Activity activity, final android.net.Uri uri, final char[] passphrase,
                               @Nullable final View anchor)
     {
-        // KHANDAQ (task 18, A9): the main space's only (MaintenanceActivity shows no row for it in the second).
+        // KHANDAQ (task 18, A9): the main space's only.
         if (uri == null || Spaces.secondLive())
         {
             scrub(passphrase);
@@ -321,32 +318,6 @@ final class PasswordBackupHelper
         }
         return e instanceof BackupHelper.BackupException || e instanceof java.io.EOFException
                ? R.string.restore_damaged : R.string.settings_import_tox_profile_failed;
-    }
-
-    private static EditText passwordField(final Context context, final String hint)
-    {
-        final EditText e = new EditText(context);
-        e.setHint(hint);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        return e;
-    }
-
-    /** Single-field passphrase prompt for restore (the maintenance screen; it keeps its old dialogs). */
-    static void promptPassphraseForRestore(final Activity activity, final PassphraseConsumer consumer)
-    {
-        final LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        final int pad = (int) (activity.getResources().getDisplayMetrics().density * 20);
-        box.setPadding(pad, pad / 2, pad, 0);
-        final EditText pass = passwordField(activity, activity.getString(R.string.restore_password_enter));
-        box.addView(pass);
-        new ScreenshotGuard.DialogBuilder(activity)
-                .setTitle(R.string.restore_password_title)
-                .setView(box)
-                .setPositiveButton(R.string.error_ok_button, (d, w) ->
-                        consumer.onPassphrase(pass.getText().toString().toCharArray()))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 
     /**

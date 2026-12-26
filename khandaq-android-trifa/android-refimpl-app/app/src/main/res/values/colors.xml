@@ -72,7 +72,6 @@
     <color name="gray">#606060</color>
     <color name="icon_colors">#303F9F</color>
     <color name="tg_chat_input_icon">#707579</color>
-    <color name="text_on_blue_color">#000000</color>
 
     <!--reds-->
     <color name="md_red_50">#FFEBEE</color>

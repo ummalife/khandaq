@@ -43,8 +43,8 @@ public class ScreensUnderTheBarsTest extends OnOldAndroid
      */
     private static final Set<String> LEFT_OUT = new HashSet<>(Arrays.asList(
             "CallingActivity", "AirCallStageHarnessActivity", "LinkActivity", "AddPrivateGroupActivity",
-            "AddPublicGroupActivity", "JoinPublicGroupActivity", "SelectLanguageActivity", "ImageviewerActivity",
-            "TrifaSetPatternActivity", "TrifaCheckPatternActivity"));
+            "AddPublicGroupActivity", "JoinPublicGroupActivity", "ImageviewerActivity", "TrifaSetPatternActivity",
+            "TrifaCheckPatternActivity"));
 
     @Test
     public void nothing_read_or_pressed_lies_under_the_bars_of_the_system() throws Exception

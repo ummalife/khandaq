@@ -11,7 +11,6 @@
     <string name="title_activity_conferenceinfo">மாநாடுஇன்ஃபோ</string>
     <string name="title_activity_conferencepeerinfo">தம செய்தி</string>
     <string name="title_activity_grouppeerinfo">குழு பீரின்ஃபோ</string>
-    <string name="title_activity_export">ஏற்றுமதி</string>
     <string name="settings_toolbar_title">அமைப்புகள்</string>
     <string name="pref_header_general">பொது</string>
     <string name="pref_title_speakerphone_tweak">அழைப்புகளுக்கான பேச்சாளர் பிழைத்திருத்தம்</string>
@@ -66,19 +65,6 @@
     <string name="layout___pubkey">பியூக்ச்:</string>
     <string name="layout___remove_friends_relay">நண்பர்கள் ரிலேவை அகற்று</string>
     <string name="layout___friends_relay_pubkey">நண்பர்கள் ரிலே பப்ச்கே:</string>
-    <string name="layout___set_app_language">பயன்பாட்டு மொழியை அமைக்கவும்</string>
-    <string name="layout___run_vacuum_on_sql_database">கவிமொ தரவுத்தளத்தில் வெற்றிடத்தை இயக்கவும்</string>
-    <string name="layout___run_analyze_on_sql_database">கவிமொ தரவுத்தளத்தில் பகுப்பாய்வு இயக்கவும்</string>
-    <string name="layout___reset_favorite_emoji_list">பிடித்த ஈமோசி பட்டியலை மீட்டமைக்கவும்</string>
-    <string name="layout___reset_bootstrapnodes_to_default">தொடக்கவார் முனையை இயல்புநிலைக்கு மீட்டமைக்கவும்</string>
-    <string name="layout___test_notification_sound">அறிவிப்பு ஒலி சோதனை</string>
-    <string name="layout___update_bootstrapnodes_from_internet">இணையத்திலிருந்து பூட்ச்ட்ராப்னோட்களைப் புதுப்பிக்கவும்</string>
-    <string name="layout___test_ringtone_sound">ரிங்டோன் ஒலி சோதனை</string>
-    <string name="layout___iobrowser_start">மறைகுறியாக்கப்பட்ட சேமிப்பகத்தை உலாவுக</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">மறைகுறியாக்கப்பட்ட அரட்டைகளை ஏற்றுமதி *பாதுகாப்பற்றது *</string>
-    <string name="layout___im_port_tox_savadata_unsecure">இம்-போர்ட் டாக்ச் சவடத்தா *அவர்களிடமிருந்து *</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">மறைகுறியாக்கப்பட்ட கோப்புகளை ஏற்றுமதி *பாதுகாப்பற்றது *</string>
-    <string name="layout___reveal_passwords">கடவுச்சொற்களை வெளிப்படுத்தி ஏற்றுமதி</string>
     <string name="layout___remove_own_relay">சொந்த ரிலேவை அகற்று</string>
     <string name="layout___load_network_connections">பிணைய இணைப்புகளை ஏற்றவும்</string>
     <string name="layout___relay_pubkey">ரிலே பப்கே:</string>
@@ -98,7 +84,6 @@
     <string name="title_activity_aboutpage">பற்றி</string>
     <string name="title_activity_set_password">கடவுச்சொல்லை அமைக்கவும்</string>
     <string name="title_activity_share">ட்ரிஃபாவுடன் திற</string>
-    <string name="title_activity_maintenance">பராமரிப்பு</string>
     <string name="pref_title_compact_friendlist">சிறிய நண்பர்கள் பட்டியல்</string>
     <string name="pref_description_compact_friendlist">உங்களிடம் நண்பர்களின் பெரிய பட்டியல் இருந்தால், நட்பு மொழியை மேலும் சுருக்கமாக ஆக்குங்கள்</string>
     <string name="pref_title_U_keep_nospam">நோச்பாம் வைத்திருங்கள்</string>
@@ -130,7 +115,6 @@
     <string name="add_friend_failed">நண்பரைச் சேர்ப்பது தோல்வியடைந்தது</string>
     <string name="add_friend_success">நீங்கள் ஒரு புதிய நண்பரைச் சேர்த்துள்ளீர்கள்</string>
     <string name="FriendListHolder_toggle_notification_silent_message">இந்த நண்பருக்கு அறிவிப்பு ம silence னத்தை மாற்ற விரும்புகிறீர்களா?</string>
-    <string name="MainActivity_maint">பராமரிப்பு</string>
     <string name="MainActivity_notification_new_message2">புதிய செய்தி</string>
     <string name="MainActivity_setup_push_tip_text">புச் அறிவிப்பு பயன்பாடு மற்றும் அமைவு புச் அறிவிப்பை நீங்கள் நிறுவவில்லை. புச் அறிவிப்பு இல்லாமல் ட்ரிஃபா முழுமையாக செயல்படும், ஆனால் செய்திகளைப் பெறுவதற்கு தொடர்ந்து ஆன்லைனில் இருக்க வேண்டும். புச் அறிவிப்புடன் நீங்கள் பேட்டரி மற்றும் இன்டர்நெட் பேண்ட்விட் சேமிக்க முடியும்.\n\n புச் அறிவிப்பை இப்போது எவ்வாறு அமைக்க முடியும் என்பதைப் பார்க்க விரும்புகிறீர்களா?</string>
     <string name="Aboutpage_0">ட்ரிஃபா க்ராச்லாக்</string>
@@ -147,11 +131,6 @@
     <string name="layout___remove_friends_pushurl">நண்பர்களை அகற்றவும் முகவரி ஐ அழுத்தவும்</string>
     <string name="layout___friends_pushurl">நண்பர்கள் முகவரி ஐ அழுத்துகிறார்கள்:</string>
     <string name="layout___waiting_for_orbot">சுற்றுப்பாதைக்காக காத்திருக்கிறது ...</string>
-    <string name="layout___clear_glide_cache">தெளிவான சறுக்கு தற்காலிக சேமிப்பு</string>
-    <string name="layout___delete_all_avatar_icons">அனைத்து அவதார் சின்னங்களையும் நீக்கு</string>
-    <string name="layout___audio_roundtrip_test_start">ஆடியோ நேரந்தவறுகை சோதனை</string>
-    <string name="layout___report_issue">பிழை அல்லது சிக்கலைப் புகாரளிக்கவும்</string>
-    <string name="layout___export_tox_savedata_unsecure">ஏற்றுமதி டக்ச் சேமிப்பு *பாதுகாப்பற்ற *</string>
     <string name="layout___copy_toxid">டாக்சிட் நகலெடுக்கவும்</string>
     <string name="layout___active_network_connections">செயலில் உள்ள பிணைய இணைப்புகள்:</string>
     <string name="layout___leave">விடுப்பு</string>
@@ -176,24 +155,6 @@
     <string name="chat_opening_file_failed">கோப்பை திறக்க முடியவில்லை.</string>
     <string name="group_file_prepare_failed">அனுப்புவதற்கு கோப்பை தயார் செய்ய முடியவில்லை.</string>
     <string name="add_group_failed_empty_name">குழு பெயரை உள்ளிடவும்.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

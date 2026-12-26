@@ -1237,6 +1237,13 @@ class ChatGroupController: PortraitChatController {
         if place == .feed {
             entries.append(showAsMessagesAction())
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): a topic's Rename topic, and Close topic or
+        // Reopen topic as it is held, while we manage the topics of the group.
+        if let topic = place.topicId {
+            let actions: [UIMenuElement] = ForumTopicManage.topicActions(topic, chat: chat, groups: submanagerGroups,
+                                                                         presenter: self)
+            entries.append(contentsOf: actions)
+        }
         return entries
     }
 

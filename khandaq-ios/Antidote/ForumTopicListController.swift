@@ -106,21 +106,50 @@ final class ForumTopicListController: UIViewController {
 
     // MARK: - The menu of the bar
 
-    /// Show as messages, off here (decision 2).
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 19, 54 and 55): New topic, while we manage the topics of the
+    /// group and fewer than 100 are held (ForumTopicManage.offersNew); then Show as messages, off here (decision 2).
     func menuEntries() -> [UIMenuElement] {
+        var entries: [UIMenuElement] = []
+        if ForumTopicManage.offersNew(in: chat, groups: submanagerGroups) {
+            let new = UIAction(title: String(localized: "air_forum_topic_new"),
+                               image: AirIcon.image("plus")) { [weak self] _ in
+                self?.askNewTopic()
+            }
+            new.accessibilityIdentifier = "forum.topics.new"
+            entries.append(new)
+        }
         let feed = UIAction(title: String(localized: "air_forum_topic_show_as_messages"),
                             image: AirIcon.image("message-square"), state: .off) { [weak self] _ in
             self?.showAsMessages()
         }
         feed.accessibilityIdentifier = "forum.topics.show.as.messages"
-        return [feed]
+        entries.append(feed)
+        return entries
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 54): the sheet of New topic; Create opens the new topic over
+    /// the list, as its row opens it.
     func askNewTopic() {
+        guard !chat.isInvalidated else {
+            return
+        }
+        ForumTopicManage.askNew(on: self, chat: chat, groups: submanagerGroups) { [weak self] topicId in
+            guard let self = self, !self.chat.isInvalidated else {
+                return
+            }
+            self.delegate?.forumTopicList(self, didOpen: .topic(topicId))
+        }
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): the menu of the row `row` on a long press: Rename
+    /// topic, and Close topic or Reopen topic as it is held, for the row of a topic while we manage the topics of the
+    /// group (ForumTopicManage.topicActions); nil for General's row, and for a member.
     func rowMenu(at row: Int) -> UIMenu? {
-        return nil
+        guard row >= 0, row < places.count, let topic = places[row].topicId, !chat.isInvalidated else {
+            return nil
+        }
+        let actions = ForumTopicManage.topicActions(topic, chat: chat, groups: submanagerGroups, presenter: self)
+        return actions.isEmpty ? nil : UIMenu(title: "", children: actions)
     }
 
     /// Kept for the group on this device; the feed takes the place of the list.
@@ -375,9 +404,16 @@ extension ForumTopicListController: UITableViewDataSource, UITableViewDelegate {
         delegate?.forumTopicList(self, didOpen: places[indexPath.row])
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 54): a long press on the row of a topic offers its menu
+    /// (rowMenu); General's row, and a member, get none.
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath,
                    point: CGPoint) -> UIContextMenuConfiguration? {
-        return nil
+        guard let menu = rowMenu(at: indexPath.row) else {
+            return nil
+        }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            return menu
+        }
     }
 }
 

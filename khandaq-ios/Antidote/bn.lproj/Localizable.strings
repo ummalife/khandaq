@@ -1837,6 +1837,21 @@
 /* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
 "air_forum_topic_closed" = "বিষয়টি বন্ধ";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "নতুন বিষয়";
+
+"air_forum_topic_rename" = "বিষয়ের নাম বদলান";
+
+"air_forum_topic_close" = "বিষয় বন্ধ করুন";
+
+"air_forum_topic_reopen" = "বিষয় আবার খুলুন";
+
+"air_forum_topic_name" = "বিষয়ের নাম";
+
+"air_forum_topic_icon" = "আইকন";
+
+"air_forum_topic_no_icon" = "আইকন নেই";
+
 "air_group_members_count" = "%d জন সদস্য";
 
 "air_group_header_format" = "%1$@, %2$d জন অনলাইনে";

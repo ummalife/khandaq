@@ -7081,6 +7081,11 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
                                              text:(NSString *)text
                                       groupNumber:(OCTToxGroupNumber)groupNumber
 {
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 62): our own event wakes nobody: those who take it are not
+    // notified of it, so no push preview goes for it.
+    if ([OCTForumTopicRules readEvent:text].event != nil) {
+        return;
+    }
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];
@@ -7103,6 +7108,11 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
 /// nobody is woken for it again. Any queue.
 - (void)wakeAwayContactsForWaitingGroupText:(NSString *)text groupNumber:(OCTToxGroupNumber)groupNumber
 {
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 62): our own event wakes nobody: those who take it are not
+    // notified of it, so no push preview goes for it.
+    if ([OCTForumTopicRules readEvent:text].event != nil) {
+        return;
+    }
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];

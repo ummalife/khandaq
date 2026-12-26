@@ -146,10 +146,10 @@ says what the page says of the profile, by a screen change, and again by a layou
   label of a photo's markup, a value of the settings, a sheet of the chat that asks for words, the password of the
   first start once it is chosen (`AirStepKit.showKeyboard`); before a verb that cannot be taken back, Cancel (decision
   X-8 of design/DESIGN.md). On iOS: New contact and joining a group with nothing handed over, a new group and its
-  name, a group's value and the sheet of its password, a text of the settings, the fix of the profile's name, the
-  field of the chats' list when the app is asked to open on it, a chat the iPad opens while the keyboard is up, a
-  private answer to a member of a group; the PIN takes the keys of a hardware keyboard, and the field of its password,
-  as it comes.
+  name, a group's value and the sheet of its password, the name of a topic in its sheet, a text of the settings, the
+  fix of the profile's name, the field of the chats' list when the app is asked to open on it, a chat the iPad opens
+  while the keyboard is up, a private answer to a member of a group; the PIN takes the keys of a hardware keyboard,
+  and the field of its password, as it comes.
 - **The field the person asked for** takes it: a search opened, a reply or an edit chosen, the emoji of a caption, a
   field of the profile to edit; Clear, which goes as its field empties, gives it to the field. On iOS too the emoji of
   the field and the keyboard back from them, Edit of a text not sent, whose words go back into the field, the field of

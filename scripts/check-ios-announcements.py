@@ -171,6 +171,7 @@ MOVES = {
     ("CopyLabel.swift", "CopyLabel.tapGesture"): (1, PANEL),
     ("EnterPinController.swift", "EnterPinController.receiveHardwareKeys"): (1, OPENS),
     ("EnterPinController.swift", "EnterPinController.sayTitle"): (1, ROW + "Each step of the PIN and the recovery key"),
+    ("ForumTopicManageSheet.swift", "ForumTopicManageSheet.viewDidAppear"): (1, OPENS),
     ("FullscreenPicker.swift", "FullscreenPicker.show"): (1, PANEL),
     ("GroupCreateNameController.swift", "GroupCreateNameController.textFieldShouldReturn"): (1, KEYS),
     ("GroupCreateNameController.swift", "GroupCreateNameController.viewDidAppear"): (1, OPENS),

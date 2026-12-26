@@ -1837,6 +1837,21 @@
 /* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
 "air_forum_topic_closed" = "Mavzu yopiq";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "Yangi mavzu";
+
+"air_forum_topic_rename" = "Mavzu nomini o‘zgartirish";
+
+"air_forum_topic_close" = "Mavzuni yopish";
+
+"air_forum_topic_reopen" = "Mavzuni qayta ochish";
+
+"air_forum_topic_name" = "Mavzu nomi";
+
+"air_forum_topic_icon" = "Nishoncha";
+
+"air_forum_topic_no_icon" = "Nishonchasiz";
+
 "air_group_members_count" = "%d a’zo";
 
 "air_group_header_format" = "%1$@, %2$d onlayn";

@@ -1035,6 +1035,14 @@
 "air_forum_topic_event_open_format" = "话题已重新开启：「%@」";
 /* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
 "air_forum_topic_closed" = "话题已关闭";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "新话题";
+"air_forum_topic_rename" = "重命名话题";
+"air_forum_topic_close" = "关闭话题";
+"air_forum_topic_reopen" = "重新开启话题";
+"air_forum_topic_name" = "话题名称";
+"air_forum_topic_icon" = "图标";
+"air_forum_topic_no_icon" = "无图标";
 "air_group_members_count" = "%d 位成员";
 "air_group_header_format" = "%1$@，%2$d 人在线";
 "air_group_header_none_format" = "%@，仅你在线";

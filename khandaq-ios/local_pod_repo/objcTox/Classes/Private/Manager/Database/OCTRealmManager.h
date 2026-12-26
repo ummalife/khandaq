@@ -787,6 +787,20 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                             chat:(OCTChat *)chat
                                           sender:(OCTFriend *)sender;
 
+/**
+ * KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): as above, a file of ours to a person sorted at the moment it was dated
+ * by (+[OCTSubmanagerChatsImpl datedMessages:inChat:]), as a text of ours is; 0 sorts it at the moment it is stored.
+ */
+- (OCTMessageAbstract *)addMessageWithFileNumber:(OCTToxFileNumber)fileNumber
+                                        fileType:(OCTMessageFileType)fileType
+                                        fileSize:(OCTToxFileSize)fileSize
+                                        fileName:(NSString *)fileName
+                                        filePath:(NSString *)filePath
+                                         fileUTI:(NSString *)fileUTI
+                                            chat:(OCTChat *)chat
+                                          sender:(OCTFriend *)sender
+                                sentDateInterval:(NSTimeInterval)sentDateInterval;
+
 - (OCTMessageAbstract *)addMessageCall:(OCTCall *)call;
 
 #pragma mark -  KHANDAQ (task 19 B) the marks of the chat list (OCTChatBadge, docs/DESIGN-chatlist-badges.md)

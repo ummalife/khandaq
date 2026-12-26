@@ -14,6 +14,9 @@ import XCTest
 
  The texts go through objcTox's own chats submanager into a Realm of the test's own, with a stand-in for Tox that
  keeps, in order, what it was handed (OwnCaptionOrderTests says why every objcTox object is of the app's class).
+
+ Their order in our own chat (4.5): a file sent right after a text of several messages stands after its last message,
+ and a text sent right after the file after the file. The file goes through objcTox's own files submanager.
  */
 final class LongTextSendTests: XCTestCase {
     fileprivate static let friendNumber: OCTToxFriendNumber = 5
@@ -30,6 +33,7 @@ final class LongTextSendTests: XCTestCase {
     private var chats: OCTSubmanagerChats?
     private var tox: LongTextSendTox?
     private var dataSource: LongTextSendDataSource?
+    private var fileSource: LongTextFileDataSource?
     private let store = LongTextSendDefaults()
     private var keepaliveClass: OCTFriendKeepalive.Type?
     private var profileDefaults: OCTProfileDefaults.Type?
@@ -47,6 +51,7 @@ final class LongTextSendTests: XCTestCase {
         impl = nil
         chats = nil
         dataSource = nil
+        fileSource = nil
         tox = nil
         chat = nil
         friend = nil
@@ -349,6 +354,49 @@ final class LongTextSendTests: XCTestCase {
         XCTAssertTrue(parts.dropFirst().allSatisfy { ForwardHeaders.parse($0) == nil })
     }
 
+    /// 4.5: a file sent right after a long text stands after its last message, and is the chat's last; a text sent
+    /// right after the file stands after the file. While our own node is offline the rows of the texts are written once
+    /// the send queue hands them on, after the row of the file, written as the file is handed over; the clock the texts
+    /// are dated by runs 10 s ahead of those writes, so each row stands where its date says.
+    func testAFileSentRightAfterALongTextStandsAfterItAndATextAfterTheFile() throws {
+        let dataSource = try XCTUnwrap(self.dataSource)
+        dataSource.connected = false
+        let chatsClass = try GroupTestBed.appClass("OCTSubmanagerChatsImpl", as: OCTSubmanagerChatsImpl.Type.self)
+        let sent = (Date().timeIntervalSince1970 + 10).rounded(.down)
+        chatsClass.now = { sent }
+        defer {
+            chatsClass.now = nil
+        }
+        let chats = try XCTUnwrap(self.chats)
+        let chat = try XCTUnwrap(self.chat)
+        let files = try offeringFiles()
+        let path = try XCTUnwrap(directory).appendingPathComponent("plan.pdf").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data(count: 2_000)))
+
+        chats.sendMessage(to: chat, text: longText, type: .normal, successBlock: nil, failureBlock: { error in
+            XCTFail("the long text was refused: \(String(describing: error))")
+        })
+        files.sendFile(atPath: path, moveToUploads: false, replyHeader: nil, fileIdHex: nil, to: chat) { error in
+            XCTFail("the file was refused: \(error)")
+        }
+        try settle()
+
+        let parts = AirComposeLimit.parts(of: longText)
+        XCTAssertEqual(try rows().map(words), parts + ["plan.pdf"])
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf", "the chat's last message is not the one last in it")
+
+        chats.sendMessage(to: chat, text: "See you at six", type: .normal, successBlock: nil, failureBlock: { error in
+            XCTFail("the text after the file was refused: \(String(describing: error))")
+        })
+        try settle()
+
+        let ordered = try rows()
+        XCTAssertEqual(ordered.map(words), parts + ["plan.pdf", "See you at six"])
+        XCTAssertEqual(ordered.map { Int((($0.sortTimestamp - sent) * 1_000).rounded()) }, Array(0 ... parts.count + 1),
+                       "the rows do not stand a millisecond apart from the moment the first was sent")
+        XCTAssertEqual(chat.lastMessage.map(words), "See you at six")
+    }
+
     // MARK: - Helpers
 
     private func makeConversation() throws {
@@ -437,6 +485,16 @@ final class LongTextSendTests: XCTestCase {
         return parts
     }
 
+    /// objcTox's own files submanager, with the Tox and the Realm of the test (LongTextFileDataSource).
+    private func offeringFiles() throws -> OCTSubmanagerFilesImpl {
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: OCTSubmanagerFilesImpl.Type.self).init()
+        let source = LongTextFileDataSource(tox: try XCTUnwrap(tox), realmManager: try XCTUnwrap(realmManager))
+        // The data source is weak: the test keeps it.
+        files.setValue(source, forKey: "dataSource")
+        fileSource = source
+        return files
+    }
+
     /// Changes the words of `message`, which never left, where it waits, as the editor of the chat does.
     private func changeWhereItWaits(_ message: OCTMessageAbstract, to words: String) throws {
         let changed = expectation(description: "the text changed where it waits")
@@ -476,8 +534,23 @@ final class LongTextSendTests: XCTestCase {
         return (0 ..< found.count).map { unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
     }
 
+    /// The rows of the chat, texts and files, in the chat's order.
+    private func rows() throws -> [OCTMessageAbstract] {
+        let chat = try XCTUnwrap(self.chat)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let found = try XCTUnwrap(realmManager).objects(
+            with: messageClass, predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+            .sortedResults(using: messageClass.chatOrderSortDescriptors(ascending: true))
+        return (0 ..< found.count).map { unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
     private func text(_ message: OCTMessageAbstract) -> String? {
         return message.value(forKeyPath: "messageText.text") as? String
+    }
+
+    /// The words of a text's row, or the name of a file's.
+    private func words(_ message: OCTMessageAbstract) -> String {
+        return text(message) ?? (message.value(forKeyPath: "messageFile.fileName") as? String) ?? "?"
     }
 
     private func messageId(_ message: OCTMessageAbstract) -> Int? {
@@ -589,6 +662,15 @@ private final class LongTextSendTox: NSObject {
         return Self.messageId
     }
 
+    /// An offer of a file: our own node is offline in the test that offers one, so toxcore finds the friend not
+    /// connected.
+    @objc(fileSendWithFriendNumber:kind:fileSize:fileId:fileName:error:)
+    func fileSend(friendNumber: OCTToxFriendNumber, kind: OCTToxFileKind, fileSize: OCTToxFileSize, fileId: Data?,
+                  fileName: String?, error: NSErrorPointer) -> OCTToxFileNumber {
+        error?.pointee = NSError(domain: kOCTToxErrorDomain, code: OCTToxErrorFileSend.friendNotConnected.rawValue)
+        return kOCTToxFileNumberFailure
+    }
+
     @objc(friendNumberWithPublicKey:error:)
     func friendNumber(publicKey: String, error: NSErrorPointer) -> OCTToxFriendNumber {
         return publicKey.uppercased() == friendKey ? LongTextSendTests.friendNumber : kOCTToxFriendNumberFailure
@@ -604,11 +686,14 @@ private final class LongTextSendTox: NSObject {
     }
 }
 
-/// What OCTSubmanagerChatsImpl asks of OCTManager while it sends, stores and resends a text: our own node is online.
+/// What OCTSubmanagerChatsImpl asks of OCTManager while it sends, stores and resends a text: our own node is online
+/// unless the test says it is not (connected).
 private final class LongTextSendDataSource: NSObject {
     private let tox: LongTextSendTox
     private let realmManager: OCTRealmManager
     private let notificationCenter = NotificationCenter()
+    /// Whether our own node is online.
+    var connected = true
 
     init(tox: LongTextSendTox, realmManager: OCTRealmManager) {
         self.tox = tox
@@ -621,7 +706,7 @@ private final class LongTextSendDataSource: NSObject {
     }
 
     @objc func managerIsToxConnected() -> Bool {
-        return true
+        return connected
     }
 
     @objc func managerGetRealmManager() -> OCTRealmManager {
@@ -642,6 +727,37 @@ private final class LongTextSendDataSource: NSObject {
 
     @objc func managerGetFriends() -> NSObject? {
         return nil
+    }
+}
+
+/// What OCTSubmanagerFilesImpl asks of OCTManager while it offers a file: the Tox and the Realm of the test, and faux
+/// offline messaging, on as the app has it (OCTManagerConfiguration), so a file toxcore does not take waits for the
+/// friend.
+private final class LongTextFileDataSource: NSObject {
+    private let tox: LongTextSendTox
+    private let realmManager: OCTRealmManager
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: LongTextSendTox, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return true
     }
 }
 

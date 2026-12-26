@@ -16,6 +16,21 @@ FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageI
 @interface OCTSubmanagerChatsImpl : NSObject <OCTSubmanagerChats, OCTSubmanagerProtocol>
 
 /**
+ * KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the clock our texts and files to a person are dated by, in seconds
+ * since 1970: the device's; a test sets one of its own, and nil gives the device's back. Any thread.
+ */
+@property (class, nonatomic, copy, null_resettable) NSTimeInterval (^now)(void);
+
+/**
+ * KHANDAQ (25.12.2026, docs/LONG-TEXTS.md 4.5): the moment `count` messages of ours to `chat`, a chat with a person,
+ * are dated from, a millisecond apart: the clock (+now), or the floor of the chat, a millisecond past the last message
+ * of ours dated so, when that is later. So a file sent right after a text of several messages stands after its last
+ * message, though its row is written before theirs, and a text sent right after the file after the file. A floor an
+ * hour or more ahead of the clock (a clock set back) is let go. Any thread.
+ */
++ (NSTimeInterval)datedMessages:(NSUInteger)count inChat:(OCTChat *)chat;
+
+/**
  * KHANDAQ (0.2.64), docs/PUSH_PREVIEWS.md: the fields every push preview starts from: the kind, our own
  * name and our clock.
  */

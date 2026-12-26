@@ -299,16 +299,18 @@ final class UploadToQuickReceiverTests: XCTestCase {
     }
 
     /// The profile's Realm manager makes no row for a file from now on (a write that failed): a subclass of the app's
-    /// own, made for the test.
+    /// own, made for the test. The file of ours is dated (docs/LONG-TEXTS.md 4.5), and the method without a date goes
+    /// through the one with it.
     private func giveNoRows() throws {
         let realmManager = try XCTUnwrap(self.realmManager)
         let base: AnyClass = try appClass("OCTRealmManager", as: AnyClass.self)
         let name = "QuickReceiverNoRowRealmManager"
-        let selector = NSSelectorFromString("addMessageWithFileNumber:fileType:fileSize:fileName:filePath:fileUTI:chat:sender:")
+        let selector = NSSelectorFromString(
+            "addMessageWithFileNumber:fileType:fileSize:fileName:filePath:fileUTI:chat:sender:sentDateInterval:")
         var made: AnyClass? = NSClassFromString(name)
         if made == nil, let pair = objc_allocateClassPair(base, name, 0), let method = class_getInstanceMethod(base, selector) {
-            let noRow: @convention(block) (AnyObject, UInt32, Int, Int64, NSString?, NSString?, NSString?, AnyObject?, AnyObject?)
-                -> AnyObject? = { _, _, _, _, _, _, _, _, _ in nil }
+            let noRow: @convention(block) (AnyObject, UInt32, Int, Int64, NSString?, NSString?, NSString?, AnyObject?,
+                                           AnyObject?, Double) -> AnyObject? = { _, _, _, _, _, _, _, _, _, _ in nil }
             class_addMethod(pair, selector, imp_implementationWithBlock(noRow), method_getTypeEncoding(method))
             objc_registerClassPair(pair)
             made = pair

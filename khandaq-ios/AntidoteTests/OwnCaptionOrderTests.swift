@@ -211,8 +211,9 @@ final class OwnCaptionOrderTests: XCTestCase {
         dataSource.connected = false
         try storeWaitingFile("clip.mp4")
         let caption = try sendParts(["\u{1F576} at noon", "and the rest of it"], asCaption: true)
-        // A part stands at the moment it was stored when that came within its millisecond after the first
-        // (OCTRealmManager sorts a text of ours at the sooner of the two): still a part of the caption.
+        // A part may stand at the moment it was stored when that came within its millisecond after the first (a
+        // row stored before 25.12.2026, when OCTRealmManager sorted a text of ours at the sooner of the two,
+        // docs/LONG-TEXTS.md 4.5): still a part of the caption.
         let soon = caption[0].sortTimestamp + 0.0004
         try XCTUnwrap(realmManager).update(caption[1], with: { ($0 as AnyObject).setValue(soon, forKey: "sortTimestamp") })
         usleep(20_000)

@@ -126,7 +126,8 @@ contract gets fixed.
 22. **The server's bounds.** A member answers `3` busy when it serves another session now (one at a time on the
     device, all groups together), when it served 4 sessions in the last hour or 24 in the last day, when it served
     the same member of the same group in the last 24 hours, and on a phone when it is not charging and either its
-    battery is under 30 % or a battery saving mode is on (the system's or Khandaq's own).
+    battery is under 30 % or a battery saving mode is on (the system's, or Khandaq's own, which only a debug build of
+    Android reads).
 23. **Pace.** A text or a preview every 100 + random(0..100) ms; the chunks of a voice note at the pace of group
     files (docs/LARGE-FILES.md: 512 KiB/s, 64 KiB/s to a member over a TCP relay). When toxcore refuses a send
     because its queue is full, the server waits 1 s and tries again, at most 10 times, then ends with `02 65`

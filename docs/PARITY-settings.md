@@ -549,8 +549,12 @@ The system makes them, so they stay, with the reason in the matrix: Vibration, t
 incognito keyboard, Screen off at your ear, Set in phone settings in Sound set and Android's camera and encoder rows
 (the camera and the encoder of each phone); Echo and volume correction of iOS (the system's voice processing, the same
 job as Echo cancellation); the desktop's system or own notifications, tray, windows, devices, Qt version, profile
-file, automatic login and Keep the profile next to the app. Debug builds keep their own rows (Android's network and
-experimental groups, iOS's Debugging); a release build shows none of them.
+file, automatic login and Keep the profile next to the app. Debug builds keep their own rows (Android's groups
+! unsafe ! and ! eXperimental !, iOS's Debugging); a release build shows none of them. An Android release reads none
+of them either: it takes each of those rows at its default, whatever value an older version kept (releases up to
+0.2.10 showed them, and a value set there could not be set back once they were hidden); the kept value stays for the
+debug builds. An iOS release reads Debug Mode off, and the other two rows of its Debugging, Longer Background Mode
+and Always show date on Messages, as kept.
 
 Lines that say what a system or an engine does, and so differ in their words (the contract of 10.12.2026):
 

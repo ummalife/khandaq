@@ -2662,6 +2662,9 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
     private let bilalKey = String(repeating: "c4", count: 32)
     /// The key a mention names: not yours, which the screen does not know here, so the name tells whom it is for.
     private let mentionedKey = String(repeating: "D5", count: 32)
+    /// KHANDAQ (GRP-08 on iOS): your key in the group now, and one you had there before a rejoin.
+    private let yourKey = String(repeating: "A9", count: 32)
+    private let yourEarlierKey = String(repeating: "E8", count: 32)
 
     override func tearDown() {
         closeGroupScreen()
@@ -2710,6 +2713,55 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// KHANDAQ (GRP-08 on iOS, docs/DESIGN-group-mentions-hidden.md section 1): a member's text whose block lists a
+    /// key you had in the group before a rejoin is one for you, by whatever handle, as the chat list counts it; a key
+    /// never yours is nobody's.
+    func testAMentionOfAKeyYouHadBeforeARejoinIsYours() throws {
+        let (chat, realmManager) = try group()
+        try addBilal(to: chat, realmManager)
+        try addYou(to: chat, realmManager)
+        try store(mention(of: "Someone", key: yourEarlierKey) + "@Someone see you at six", at: lastRead - 20, in: chat,
+                  realmManager, peer: 7, messageId: 42)
+        try store(mention(of: "Someone") + "@Someone see you at seven", at: lastRead - 10, in: chat, realmManager,
+                  peer: 7, messageId: 43)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfName = "Amina"
+        groups.selfPublicKey = yourKey
+        groups.earlierSelfPublicKeys = [yourEarlierKey]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        XCTAssertEqual(try shownCell(of: "@Someone see you at six", in: screen).accessibilityHint,
+                       String(localized: "air_group_mentions_you"), "a mention of a key you had is not yours")
+        XCTAssertNil(try shownCell(of: "@Someone see you at seven", in: screen).accessibilityHint,
+                     "a mention of a key never yours is yours")
+    }
+
+    /// The keys you had are read with the members: once a reading of them gives one, the rows on the screen tell its
+    /// mention as yours, drawn again as when your key or name comes after them.
+    func testTheRowsTellAMentionOfAKeyYouHadOnceTheMembersAreReadWithIt() throws {
+        let (chat, realmManager) = try group()
+        try addBilal(to: chat, realmManager)
+        try addYou(to: chat, realmManager)
+        try store(mention(of: "Someone", key: yourEarlierKey) + "@Someone see you at six", at: lastRead - 20, in: chat,
+                  realmManager, peer: 7, messageId: 42)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfName = "Amina"
+        groups.selfPublicKey = yourKey
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        XCTAssertNil(try shownCell(of: "@Someone see you at six", in: screen).accessibilityHint,
+                     "a mention of a key the screen has not read as yours is yours")
+
+        groups.earlierSelfPublicKeys = [yourEarlierKey]
+        screen.refreshGroupAir(animated: false)
+
+        let mentionsYou = String(localized: "air_group_mentions_you")
+        waitOnTheState("a mention of a key you had is not yours once the members are read", within: 3) {
+            (try? self.shownCell(of: "@Someone see you at six", in: screen))?.accessibilityHint == mentionsYou
+        }
+    }
+
     // MARK: - Helpers
 
     private func addBilal(to chat: OCTChat, _ realmManager: OCTRealmManager) throws {
@@ -2721,10 +2773,20 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
         realmManager.add(peer)
     }
 
-    /// The block of a mention of `handle`, as the field writes it.
-    private func mention(of handle: String) -> String {
+    /// Your row among the members, under your key in the group now.
+    private func addYou(to chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId)
+        peer.peerName = "Amina"
+        peer.peerPublicKeyHex = yourKey
+        realmManager.add(peer)
+    }
+
+    /// The block of a mention of `handle`, as the field writes it, for `key` (the key of the tests by default).
+    private func mention(of handle: String, key: String? = nil) -> String {
         var entry = GroupMentionHelper.MentionEntry()
-        entry.pubkey = mentionedKey
+        entry.pubkey = key ?? mentionedKey
         entry.handle = handle
         return GroupMentionHelper.block(for: [entry])
     }

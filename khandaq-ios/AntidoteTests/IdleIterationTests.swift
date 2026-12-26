@@ -334,6 +334,23 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertFalse(holds(" \n", ours, privateGroup: true, privateMessage: true), "a blank text")
     }
 
+    /// KHANDAQ (GRP-08 on iOS, docs/DESIGN-group-mentions-hidden.md section 1): a text to a key we had in the group
+    /// before a rejoin is for us by that key alone, as Android's isSelfMentioned takes it; a key never ours is not,
+    /// and with no key now no key we had is ours.
+    func testATextToAKeyWeHadInTheGroupHoldsThePace() {
+        let ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+        let earlier = "89ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF01234567"
+        let other = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210"
+        func holds(_ text: String, _ key: String?) -> Bool {
+            return GroupMessagePace.textHolds(text, selfKey: key, earlierKeys: [earlier], selfName: "Isa",
+                                              privateGroup: false, privateMessage: false)
+        }
+        XCTAssertTrue(holds("[KQ|m|\(earlier):Amina][KQ/m]\n@Amina salam", ours), "a key we had")
+        XCTAssertTrue(holds("[KQ|m|\(earlier.lowercased()):Amina][KQ/m]\n@Amina salam", ours), "in lower case")
+        XCTAssertFalse(holds("[KQ|m|\(other):Amina][KQ/m]\n@Amina salam", ours), "a key never ours")
+        XCTAssertFalse(holds("[KQ|m|\(earlier):Amina][KQ/m]\n@Amina salam", nil), "a key we had, no key now")
+    }
+
     /// A reply to our message is told by the tail of our key, case for case with Android's MessageReplyHelperTest.
     func testAReplyToOurMessageIsToldByTheTailOfOurKey() {
         let ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF12"
@@ -386,9 +403,10 @@ final class IdleIterationTests: XCTestCase {
         // KHANDAQ (task 48, 24.12.2026): decided in a block of the tox queue, which the main thread does not wait for.
         XCTAssertTrue(ask.contains("    NSString *words = text ?: @\"\";\n"))
         XCTAssertTrue(ask.contains("\n    [tox performBlockOnToxQueue:^{\n"))
-        XCTAssertTrue(ask.contains("if (holds(words, selfKeyHex, selfName, privacyError != nil "
-                                   + "|| privacy != OCTToxGroupPrivacyStatePublic,\n"
-                                   + "                  privateMessage)) {\n"
+        // KHANDAQ (GRP-08): with the keys we had in the group before our key now.
+        XCTAssertTrue(ask.contains("if (holds(words, selfKeyHex, earlierKeys, selfName,\n"
+                                   + "                  privacyError != nil "
+                                   + "|| privacy != OCTToxGroupPrivacyStatePublic, privateMessage)) {\n"
                                    + "            [strongTox holdToxcorePace];\n        }\n    }];"))
         XCTAssertFalse(ask.contains("performSyncBlockOnToxQueue"))
         let text = try XCTUnwrap(Self.body(of: "  messageId:(uint32_t)messageId\n       held:(BOOL)held\n", in: impl))

@@ -283,8 +283,9 @@ enum GroupMessagePace {
 
     /// The rule for a text that came: `selfKey` and `selfName` are ours in its group, nil when toxcore cannot say, and
     /// `privateGroup` is true for a group toxcore cannot say of. A blank text holds nothing, as on Android.
-    static func textHolds(_ text: String, selfKey: String?, selfName: String?, privateGroup: Bool,
-                          privateMessage: Bool) -> Bool {
+    /// KHANDAQ (GRP-08): `earlierKeys` are the keys we had in the group before `selfKey`.
+    static func textHolds(_ text: String, selfKey: String?, earlierKeys: [String] = [], selfName: String?,
+                          privateGroup: Bool, privateMessage: Bool) -> Bool {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false
         }
@@ -295,7 +296,7 @@ enum GroupMessagePace {
 
     /// A mention of us as a notification reads one (NotificationCoordinator.namesSelf): by our key in the group, or by
     /// our name while toxcore cannot say our key.
-    static func mentionsUs(_ text: String, selfKey: String?, selfName: String?) -> Bool {
+    static func mentionsUs(_ text: String, selfKey: String?, selfName: String?, earlierKeys: [String] = []) -> Bool {
         guard text.contains(GroupMentionHelper.mentionBlockPrefix) else {
             return false
         }

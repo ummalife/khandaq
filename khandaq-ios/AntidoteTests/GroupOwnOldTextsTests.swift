@@ -253,6 +253,60 @@ final class GroupOwnOldTextsTests: XCTestCase {
         XCTAssertFalse(knownMemberKeys().contains(oldKey))
     }
 
+    // MARK: - GRP-08 on iOS (26.12.2026)
+
+    /// docs/DESIGN-group-mentions-hidden.md section 1: the keys we had in the group before our key now, as the app asks
+    /// them for a mention of us. After a leave and a rejoin, the key of the first membership, in upper case, never
+    /// the key we have now, read without the members; none for a group we never had a key in, and none while toxcore
+    /// gives us no key in the group.
+    func testTheKeysWeHadBeforeAreReadForTheChatWithoutItsMembers() throws {
+        try start()
+        try leaveAndDeleteChat()
+        try restart()
+        try rejoin()
+        let bed = try XCTUnwrap(self.bed)
+        let chat = try XCTUnwrap(self.chat)
+        let tox = try XCTUnwrap(self.tox)
+        let lists = tox.peerLists
+
+        XCTAssertEqual(groups.groupEarlierSelfPublicKeys(for: chat), [oldKey])
+        XCTAssertEqual(tox.peerLists, lists, "the members were read")
+
+        let elsewhereId = String(repeating: "E7", count: 32)
+        let elsewhere = try XCTUnwrap(bed.realmManager.getOrCreateGroupChat(withGroupNumber: bed.group + 1,
+                                                                            chatIdHex: elsewhereId,
+                                                                            groupName: "Elsewhere",
+                                                                            privacyState: .private))
+        XCTAssertEqual(groups.groupEarlierSelfPublicKeys(for: elsewhere), [], "a group we never had a key in")
+
+        tox.selfKey = ""
+        XCTAssertEqual(groups.groupEarlierSelfPublicKeys(for: chat), [], "no key now")
+    }
+
+    /// A member's live text asks the rule of toxcore's pace (GroupMessagePace.textHolds) with our key now and the keys
+    /// we had in the group before it, so that a text to one of them is for us.
+    func testAMembersLiveTextAsksThePaceWithTheKeysWeHad() throws {
+        try start()
+        try leaveAndDeleteChat()
+        try restart()
+        try rejoin()
+        let tox = try XCTUnwrap(self.tox)
+        let impl = try XCTUnwrap(self.impl)
+        let asked = PaceAsks()
+        groups.groupMessageHoldsPace = { _, selfKey, earlierKeys, _, _, _ in
+            asked.note(selfKey: selfKey, earlierKeys: earlierKeys)
+            return false
+        }
+        let words = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: oldKey, handle: "AZ iOS")])
+            + "@AZ iOS salam"
+        impl.tox(tox, groupMessage: words, type: .normal, groupNumber: try XCTUnwrap(bed).group, peerId: memberPeer,
+                 messageId: 0x0A11_0009)
+
+        XCTAssertTrue(waitUntil { asked.all.count == 1 }, "the pace was not asked")
+        XCTAssertEqual(asked.all.first?.selfKey?.uppercased(), newKey)
+        XCTAssertEqual(asked.all.first?.earlierKeys ?? [], [oldKey], "the keys we had")
+    }
+
     // MARK: - Spec D1, D2, D3
 
     /// Every text toxcore took is in the ledger once it has its id, one that waited for the group too, under our key
@@ -715,6 +769,7 @@ private final class OwnKeysTox: NSObject {
     private var privatePackets: [(peerId: UInt32, data: Data)] = []
     private var lastMessageId: UInt32 = 0xF00D_0000
     private var left = false
+    private var peerListCount = 0
 
     init(real: OCTTox, selfKey: String, peers: [Peer]) {
         self.real = real
@@ -750,6 +805,11 @@ private final class OwnKeysTox: NSObject {
         return locked { left }
     }
 
+    /// How many times the members of a group were listed (groupPeersForGroupNumber:).
+    var peerLists: Int {
+        return locked { peerListCount }
+    }
+
     /// The peers the delivery receipts of the history sync (type 0x04) went to, in order.
     var receiptPeers: [UInt32] {
         return locked { privatePackets.filter { $0.data.count == 12 && $0.data[$0.data.startIndex + 7] == 0x04 }.map { $0.peerId } }
@@ -777,6 +837,7 @@ private final class OwnKeysTox: NSObject {
 
     @objc(groupPeersForGroupNumber:error:)
     func groupPeers(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> [NSDictionary] {
+        locked { peerListCount += 1 }
         return listed.map {
             ["peerId": NSNumber(value: $0.peerId),
              "name": $0.name,
@@ -913,5 +974,23 @@ private final class OwnKeysDataSource: NSObject {
     /// one, as GroupTestProfile of GroupSelfNameTests answers it).
     @objc func managerGetFileStorage() -> NSObject? {
         return nil
+    }
+}
+
+/// KHANDAQ (GRP-08 on iOS): what the rule of toxcore's pace was asked with, from the tox queue: locked.
+private final class PaceAsks {
+    private let lock = NSLock()
+    private var asks: [(selfKey: String?, earlierKeys: [String])] = []
+
+    func note(selfKey: String?, earlierKeys: [String]) {
+        lock.lock()
+        asks.append((selfKey, earlierKeys))
+        lock.unlock()
+    }
+
+    var all: [(selfKey: String?, earlierKeys: [String])] {
+        lock.lock()
+        defer { lock.unlock() }
+        return asks
     }
 }

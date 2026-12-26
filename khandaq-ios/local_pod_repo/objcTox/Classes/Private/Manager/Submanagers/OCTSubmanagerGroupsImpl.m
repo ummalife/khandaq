@@ -3268,6 +3268,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     return [[self.dataSource managerGetTox] groupSelfPublicKeyHexForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
 }
 
+/// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys we had in the group before our key now.
+- (NSArray<NSString *> *)groupEarlierSelfPublicKeysForChat:(OCTChat *)chat
+{
+    return @[];
+}
+
 - (BOOL)setGroupSelfPeerName:(NSString *)name forChat:(OCTChat *)chat error:(NSError **)error
 {
     NSParameterAssert(chat);
@@ -5467,11 +5473,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
               privateMessage:(BOOL)privateMessage
                          tox:(OCTTox *)tox
 {
-    BOOL (^holds)(NSString *, NSString *, NSString *, BOOL, BOOL) = self.groupMessageHoldsPace;
+    BOOL (^holds)(NSString *, NSString *, NSArray<NSString *> *, NSString *, BOOL, BOOL) = self.groupMessageHoldsPace;
     if (holds == nil) {
         return;
     }
     NSString *words = text ?: @"";
+    NSArray<NSString *> *earlierKeys = @[];
     __weak OCTTox *weakTox = tox;
     [tox performBlockOnToxQueue:^{
         OCTTox *strongTox = weakTox;
@@ -5482,8 +5489,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         const OCTToxGroupPrivacyState privacy = [strongTox groupPrivacyStateForGroupNumber:groupNumber
                                                                                      error:&privacyError];
         NSString *selfName = [strongTox groupSelfNameForGroupNumber:groupNumber error:nil];
-        if (holds(words, selfKeyHex, selfName, privacyError != nil || privacy != OCTToxGroupPrivacyStatePublic,
-                  privateMessage)) {
+        if (holds(words, selfKeyHex, earlierKeys, selfName,
+                  privacyError != nil || privacy != OCTToxGroupPrivacyStatePublic, privateMessage)) {
             [strongTox holdToxcorePace];
         }
     }];

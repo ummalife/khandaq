@@ -160,6 +160,9 @@ class NotificationCoordinator: NSObject {
     /// KHANDAQ (26.11.2026): your key and your name in a group, to tell the messages that mention you
     /// (ActiveSessionCoordinator reads them from the group's members).
     var groupSelfIdentity: ((OCTChat) -> (key: String?, name: String?))?
+    /// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys we had in a group before a rejoin
+    /// (OCTSubmanagerGroups.groupEarlierSelfPublicKeys(for:)), read without the members.
+    var groupEarlierSelfKeys: ((OCTChat) -> [String])?
     /// KHANDAQ (26.11.2026): the member of a group behind a contact request, when one asked from a group.
     var groupContactOffer: ((OCTFriendRequest) -> OCTGroupContactOffer?)?
     /// KHANDAQ (inbox #141): the name of the member behind such a request, as its card says it

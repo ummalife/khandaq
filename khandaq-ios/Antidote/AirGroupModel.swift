@@ -981,8 +981,10 @@ enum AirGroupTranscript {
     }
 
     /// Whether a message names you: by your key in this group, or by the handle the sender typed when
-    /// the key is missing (a mention from an older client).
-    static func mentionsMe(_ mentions: [GroupMentionHelper.MentionEntry], selfKey: String?, selfName: String?) -> Bool {
+    /// the key is missing (a mention from an older client). KHANDAQ (GRP-08): `earlierKeys` are the keys you had in
+    /// the group before a rejoin.
+    static func mentionsMe(_ mentions: [GroupMentionHelper.MentionEntry], selfKey: String?, selfName: String?,
+                           earlierKeys: [String] = []) -> Bool {
         let key = (selfKey ?? "").uppercased()
         let name = (selfName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let handles = name.isEmpty ? [] : [name, AirTranscript.shortName(name)]

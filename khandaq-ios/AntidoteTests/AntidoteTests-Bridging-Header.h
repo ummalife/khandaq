@@ -49,6 +49,9 @@
 #import <objcTox/OCTMessageChunks.h>
 #import <objcTox/OCTEditSlices.h>
 #import <objcTox/OCTFriendKeepalive.h>
+// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the receiver of a group's maps and texts, which puts the parts of
+// a whole together (GroupWholeReceiverTests, LongTextVectorsTests).
+#import <objcTox/OCTGroupWholeReceiver.h>
 // KHANDAQ (task 18, I8): a download landing in the second space, as objcTox writes it.
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Files/OCTFilePathOutput.h"
 // KHANDAQ (task 48): the governor of Realm's page reclaimer while a test of ProfileMemoryTests runs.

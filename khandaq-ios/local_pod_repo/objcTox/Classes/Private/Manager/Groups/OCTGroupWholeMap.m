@@ -152,4 +152,12 @@ static const char kDomain[] = "KQ-WHOLE-1";
     return preimage != nil && OCTNgcHistSigVerify(preimage, map.signature, signingKey);
 }
 
++ (BOOL)admits:(nullable OCTGroupWholeMapRead *)map
+       groupId:(nullable NSData *)groupId
+     authorKey:(nullable NSData *)authorKey
+    signingKey:(nullable NSData *)signingKey
+{
+    return NO;
+}
+
 @end

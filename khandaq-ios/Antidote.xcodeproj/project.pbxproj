@@ -537,6 +537,7 @@
 		KQT50LTS0000000000000001 /* LongTextSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50LTS0000000000000002 /* LongTextSendTests.swift */; };
 		KQT50LTC0000000000000001 /* LongTextCutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50LTC0000000000000002 /* LongTextCutTests.swift */; };
 		KQT50GTW0000000000000001 /* GroupTextWholesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */; };
+		KQT50GWR0000000000000001 /* GroupWholeReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWR0000000000000002 /* GroupWholeReceiverTests.swift */; };
 		KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
@@ -1543,6 +1544,7 @@
 		KQT50LTS0000000000000002 /* LongTextSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongTextSendTests.swift; sourceTree = "<group>"; };
 		KQT50LTC0000000000000002 /* LongTextCutTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LongTextCutTests.swift; sourceTree = "<group>"; };
 		KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupTextWholesTests.swift; sourceTree = "<group>"; };
+		KQT50GWR0000000000000002 /* GroupWholeReceiverTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeReceiverTests.swift; sourceTree = "<group>"; };
 		KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSendTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
@@ -2018,6 +2020,7 @@
 				KQT50LTS0000000000000002 /* LongTextSendTests.swift */,
 				KQT50LTC0000000000000002 /* LongTextCutTests.swift */,
 				KQT50GTW0000000000000002 /* GroupTextWholesTests.swift */,
+				KQT50GWR0000000000000002 /* GroupWholeReceiverTests.swift */,
 				KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */,
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
@@ -4169,6 +4172,7 @@
 				KQT50LTS0000000000000001 /* LongTextSendTests.swift in Sources */,
 				KQT50LTC0000000000000001 /* LongTextCutTests.swift in Sources */,
 				KQT50GTW0000000000000001 /* GroupTextWholesTests.swift in Sources */,
+				KQT50GWR0000000000000001 /* GroupWholeReceiverTests.swift in Sources */,
 				KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */,
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,

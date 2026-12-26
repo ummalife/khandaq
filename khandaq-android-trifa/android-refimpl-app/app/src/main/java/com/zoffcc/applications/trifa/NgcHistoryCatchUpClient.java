@@ -25,6 +25,12 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * once a catch-up starts. The members it asks got the plain request with the others: within the 20 s of that serve,
  * theirs sends the long part alone (rule 36). The rules are NgcHistoryCatchUp's; here are the state, the one thread
  * that changes it, and the ways to toxcore and the database ({@link Device}).
+ *
+ * <p>In a private group (docs/NETWORK.md rule 74) it asks at the same moments when its newest row there was more than
+ * 60 s old as it read it, once in 30 minutes whatever its since; a look that finds nobody to ask keeps the row it read
+ * there too. Only a member it asked may serve it there, while 60 s did not pass since the request to that member or the
+ * last row taken from it ({@link #takesPrivate}); the first row taken ends the catch-up ({@link #privateRowCame}), and
+ * the members asked go on.
  */
 final class NgcHistoryCatchUpClient
 {
@@ -42,6 +48,9 @@ final class NgcHistoryCatchUpClient
 
         /** Whether the group is public (NgcHistoryPrivacy.servesRecent). */
         boolean isPublic(String groupId);
+
+        /** Whether the group's privacy reads as private (NgcHistoryPrivacy.isPrivate). */
+        boolean isPrivate(String groupId);
 
         /** The time of the newest text or file of the group here, neither private nor a system line; 0 for none. */
         long newestMs(String groupId);
@@ -77,6 +86,13 @@ final class NgcHistoryCatchUpClient
         {
             return TrifaToxService.is_tox_started
                    && NgcHistoryPrivacy.servesRecent(HelperGroup.tox_group_by_groupid__wrapper(groupId));
+        }
+
+        @Override
+        public boolean isPrivate(final String groupId)
+        {
+            return TrifaToxService.is_tox_started
+                   && NgcHistoryPrivacy.isPrivate(HelperGroup.tox_group_by_groupid__wrapper(groupId));
         }
 
         @Override
@@ -189,7 +205,25 @@ final class NgcHistoryCatchUpClient
         volatile NgcHistoryCatchUp.Asking asking;
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md rule 74): a member a catch-up of a private group asked, from its since, and when the
+     * request to it went or the last row from it was taken; read on toxcore's thread.
+     */
+    private static final class Window
+    {
+        final long since;
+        volatile long lastMs;
+
+        Window(final long since, final long lastMs)
+        {
+            this.since = since;
+            this.lastMs = lastMs;
+        }
+    }
+
     private static final Map<String, Group> GROUPS = new ConcurrentHashMap<>();
+    /** The members asked in private groups, by group and key ({@link #windowKey}). */
+    private static final Map<String, Window> WINDOWS = new ConcurrentHashMap<>();
     /** The groups a look to start is due in: one for all the requests meanwhile. */
     private static final Set<String> DUE = ConcurrentHashMap.newKeySet();
     private static volatile Device device = APP;
@@ -204,12 +238,14 @@ final class NgcHistoryCatchUpClient
         device = (d == null) ? APP : d;
         GROUPS.clear();
         DUE.clear();
+        WINDOWS.clear();
     }
 
     /**
      * A request for the history goes to members of the group: the group's newest row is read now, before a member can
      * answer, and whether to start a catch-up from it is looked at 10 s on (GRP-32). The rows their serves of the 130
-     * minutes bring meanwhile are newer than the absence; the requests that come meanwhile read nothing.
+     * minutes bring meanwhile are newer than the absence; the requests that come meanwhile read nothing. In a private
+     * group the row's age as it was read decides (rule 74): what rule 73 or a live text bring meanwhile is no answer.
      */
     static void requested(final String groupId)
     {
@@ -222,9 +258,10 @@ final class NgcHistoryCatchUpClient
         if (DUE.add(key))
         {
             final long newestMs = d.newestMs(groupId);
+            final long readMs = d.nowMs();
             d.schedule(() -> {
                 DUE.remove(key);
-                start(d, groupId, newestMs);
+                start(d, groupId, newestMs, readMs);
             }, START_DELAY_MS);
         }
     }
@@ -242,7 +279,7 @@ final class NgcHistoryCatchUpClient
         }
         final Group g = GROUPS.get(groupId.toLowerCase(Locale.ROOT));
         final NgcHistoryCatchUp.Asking a = (g == null) ? null : g.asking;
-        if (a != null && a.answer(member))
+        if (a != null && !a.privateGroup && a.answer(member))
         {
             final Device d = device;
             d.schedule(() -> ended(d, groupId, a), 0L);
@@ -250,27 +287,93 @@ final class NgcHistoryCatchUpClient
     }
 
     /**
-     * Each step of a catch-up runs with the device its request came with; {@code newestMs} is the newest row as that
-     * request went.
+     * KHANDAQ (docs/NETWORK.md rule 74): whether a row of the history in a private group, of time {@code tsSeconds},
+     * is taken from {@code member}, a 01 02 or its 02 02: only from a member a catch-up there asked, while 60 s did not
+     * pass since the request to it or the last row taken from it, from that catch-up's since to 5 minutes ahead. A
+     * 01 02 is taken only with its 02 02 verified (HelperGroup.handle_incoming_sync_group_message).
      */
-    private static void start(final Device d, final String groupId, final long newestMs)
+    static boolean takesPrivate(final String groupId, final String member, final long tsSeconds)
+    {
+        if (groupId == null || member == null)
+        {
+            return false;
+        }
+        final Window w = WINDOWS.get(windowKey(groupId, member));
+        if (w == null)
+        {
+            return false;
+        }
+        final long nowMs = device.nowMs();
+        return NgcHistoryCatchUp.privateTakes(w.since, nowMs - w.lastMs, tsSeconds, nowMs / 1000L);
+    }
+
+    /**
+     * KHANDAQ (docs/NETWORK.md rule 74): a row {@link #takesPrivate} let in came from {@code member}, its 02 02
+     * verified, stored or already here: the member may serve 60 s more, and the catch-up that asked it ends as it
+     * comes, as by an answer of C6 rule 35; the members asked go on.
+     */
+    static void privateRowCame(final String groupId, final String member)
+    {
+        if (groupId == null || member == null)
+        {
+            return;
+        }
+        final Device d = device;
+        final Window w = WINDOWS.get(windowKey(groupId, member));
+        if (w != null)
+        {
+            w.lastMs = d.nowMs();
+        }
+        final Group g = GROUPS.get(groupId.toLowerCase(Locale.ROOT));
+        final NgcHistoryCatchUp.Asking a = (g == null) ? null : g.asking;
+        if (a != null && a.privateGroup && a.answer(member))
+        {
+            d.schedule(() -> ended(d, groupId, a), 0L);
+        }
+    }
+
+    private static String windowKey(final String groupId, final String member)
+    {
+        return groupId.toLowerCase(Locale.ROOT) + "|" + member.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * Each step of a catch-up runs with the device its request came with; {@code newestMs} is the newest row as that
+     * request went, read at {@code readMs}.
+     */
+    private static void start(final Device d, final String groupId, final long newestMs, final long readMs)
     {
         final Group g = GROUPS.computeIfAbsent(groupId.toLowerCase(Locale.ROOT), k -> new Group());
-        if (g.asking != null || !d.isPublic(groupId))
+        if (g.asking != null)
+        {
+            return;
+        }
+        final boolean publicGroup = d.isPublic(groupId);
+        // KHANDAQ (docs/NETWORK.md rule 74): a private group, from its newest row as it was read.
+        final boolean privateGroup = !publicGroup && d.isPrivate(groupId);
+        if (!publicGroup && !privateGroup)
         {
             return;
         }
         final long nowMs = d.nowMs();
         // A look that found nobody to ask kept the row it read: the rows that came after it are newer than the absence.
         final long fromMs = (g.keptNewestMs > 0L && newestMs > 0L) ? Math.min(newestMs, g.keptNewestMs) : newestMs;
-        final long since = NgcHistoryCatchUp.since(fromMs, nowMs);
+        final long since = privateGroup ? NgcHistoryCatchUp.privateSince(fromMs, readMs)
+                                        : NgcHistoryCatchUp.since(fromMs, nowMs);
         final Long sinceLastMs = (g.lastStartMs == null) ? null : nowMs - g.lastStartMs;
-        if (since == NgcHistoryCatchUp.PLAIN || !NgcHistoryCatchUp.mayStart(sinceLastMs, since, g.sinces))
+        if (since == NgcHistoryCatchUp.PLAIN
+            || !(privateGroup ? NgcHistoryCatchUp.mayStartPrivate(sinceLastMs)
+                              : NgcHistoryCatchUp.mayStart(sinceLastMs, since, g.sinces)))
         {
             return;
         }
+        if (privateGroup)
+        {
+            // The windows of the catch-ups before it, 30 minutes back at least, are long closed.
+            WINDOWS.keySet().removeIf(k -> k.startsWith(groupId.toLowerCase(Locale.ROOT) + "|"));
+        }
         // Going on before the first pair is asked: its answer may come at once.
-        final NgcHistoryCatchUp.Asking a = new NgcHistoryCatchUp.Asking(since);
+        final NgcHistoryCatchUp.Asking a = new NgcHistoryCatchUp.Asking(since, privateGroup);
         g.asking = a;
         if (!askNext(d, groupId, a))
         {
@@ -294,6 +397,11 @@ final class NgcHistoryCatchUpClient
         }
         for (final String member : pair)
         {
+            if (a.privateGroup)
+            {
+                // KHANDAQ (docs/NETWORK.md rule 74): open before the request goes, as its rows may come at once.
+                WINDOWS.put(windowKey(groupId, member), new Window(a.since, d.nowMs()));
+            }
             d.ask(groupId, member, a.since);
         }
         d.schedule(() -> look(d, groupId, a), NgcHistoryCatchUp.ASK_WAIT_MS);

@@ -468,8 +468,9 @@ serves the row sends it along. A phone checks it exactly as it checks the author
    - A row keeps one signature. Another one that verifies over the row's current words takes its place.
    - An edit that changes the words drops the signature.
 3. **Serving it.** A member may send another member's text as `01 02`: in the serve of 130 minutes, in the long
-   catch-up that follows it (NETWORK.md C6 rule 36, which sends only rows it can send signed), or in the serve to a
-   new member (docs/DESIGN-history-new-members.md rule 9). When it keeps the author's signature of that row, it sends
+   catch-up that follows it (NETWORK.md C6 rule 36, which sends only rows it can send signed), in the long catch-up
+   of a private group (NETWORK.md rule 74, 26.12.2026, the same), or in the serve to a new member
+   (docs/DESIGN-history-new-members.md rule 9). When it keeps the author's signature of that row, it sends
    `02 02` right before the `01 02`. The `02 02` carries the author's key, the `msg_id`, the kept `ts` and `sig`, and the
    name and words that the `01 02` carries.
    - Its own rows go as before, signed with its own key.
@@ -636,6 +637,8 @@ This section takes the second way.
      whose `GroupFileRecordServer.ofServe` takes the files of the 130 minutes and `long_part.files`
      (`NgcHistoryCatchUp.longPart`); iOS in the long part's block of `OCTSubmanagerGroupsImpl`, whose
      `OCTGroupFileRecordPlan` takes the files of `OCTNgcHistoryLongPart` (`takesFileAt:`) marked `longCatchUp`.
+   - **The long catch-up of a private group** (NETWORK.md rule 74, 26.12.2026): none yet. Its files are a later
+     step; until then it sends no record and no bytes of a file.
    - **A new member's session** (docs/DESIGN-history-new-members.md rule 9): a record that withholds its tail, signed
      or not, for each such file of the session's window that the session does not send whole: a picture it sends as a
      preview `02 62`, a video, a file over 36,701 bytes, a voice note over 1 MiB. It goes right before the preview, or
@@ -674,7 +677,7 @@ This section takes the second way.
    - **When.** In a public group: at most 200 minutes old, or within the 24 hours and 5 minutes of a long catch-up when
      it is signed and verifies (as a `02 02`, NETWORK.md C6 rule 38). It counts against the budget of a run. From the
      server of a new member's session: within its window and by its rules (docs/DESIGN-history-new-members.md rules 14,
-     27 and 30).
+     27 and 30). In a private group, none from its long catch-up yet (NETWORK.md rule 74).
    - **Dropped** is a record whose length is not 499 + n or whose n is over 12,303; one with bit 2 set and an n other
      than 0 or a `tail_sha256` of no bytes; and one with bit 2 clear whose n bytes do not hash to `tail_sha256`.
      Taking it, a record whose `size` is 0 or over 200 MiB (209,715,200 bytes) is dropped too: no file of v1 has it.
@@ -1179,6 +1182,78 @@ catchup-take-record-proved          take, silent
 catchup-take-record-unproved        drop
 catchup-take-ahead                  take
 catchup-take-further-ahead          drop
+```
+
+Since 26 Dec 2026 it also freezes the cases of the long catch-up of a private group (docs/NETWORK.md rule 74),
+checked the same way: when and from when a client asks there (`private-since`, `private-start`), what a member
+serves there (`private-serve`: its texts, newest first; no file), its first sight of the asker after what it saw
+of that key (`private-sight`), which rows a client takes there (`private-take`) and which row taken ends a
+catch-up (`private-answer`). Their now is that of the catch-up's cases. Unless a case says otherwise, a serve
+answers the long form from a day back, from a member first seen two days before and not banned, with first-hand
+texts it can send signed, 200 bytes each with their `02 02`; a row taken is a `01 02` 3 hours old whose `02 02`
+verified, from a member asked from a day back, 10 s after the request:
+
+```
+case                                outcome
+private-since-no-rows               none
+private-since-60-s                  none
+private-since-61-s                  since now - 361
+private-since-130-minutes           since now - 8100
+private-since-a-day                 since now - 86400
+private-since-system                since now - 18300
+private-since-private               since now - 18300
+private-start-first                 yes
+private-start-within-30-min         no
+private-start-after-30-min          yes
+private-start-same-since            yes
+private-start-clock-back            yes
+private-serve-newest-first          t1, t3, t2
+private-serve-up-to-now             t1, t2, t3
+private-serve-since                 t2
+private-serve-plain                 none
+private-serve-15                    none
+private-serve-future                none
+private-serve-past-a-day            t1
+private-serve-unknown-privacy       none
+private-serve-unsigned              t1
+private-serve-private               t1
+private-serve-deleted               t1
+private-serve-edited                t1
+private-serve-second-hand           t1
+private-serve-ending                t1
+private-serve-askers-own            t1
+private-serve-kept-out              t1
+private-serve-files                 t1
+private-serve-before-seen           t1
+private-serve-never-seen            none
+private-serve-banned                none
+private-serve-again                 none
+private-serve-after-30-min          t1
+private-serve-clock-back            t1
+private-serve-500-rows              500 texts, r001 to r500
+private-serve-512-kib               374 texts, r001 to r374
+private-sight-first                 seen now - 172800
+private-sight-quit                  seen now - 172800
+private-sight-kick                  seen now - 86340
+private-sight-removed               seen now - 86340
+private-sight-ban                   seen now - 86280
+private-sight-banned-since          none
+private-sight-never                 none
+private-take-asked                  take, silent
+private-take-fresh                  take
+private-take-at-60-s                take, silent
+private-take-after-60-s             drop
+private-take-unproved               drop
+private-take-not-asked              drop
+private-take-file                   drop
+private-take-record                 drop
+private-take-at-since               take, silent
+private-take-before-since           drop
+private-take-ahead                  take
+private-take-further-ahead          drop
+private-answer-fresh                yes
+private-answer-old                  yes
+private-answer-public-fresh         no
 ```
 
 Векторы **не случайные** — каждый изолирует конкретную ошибку:

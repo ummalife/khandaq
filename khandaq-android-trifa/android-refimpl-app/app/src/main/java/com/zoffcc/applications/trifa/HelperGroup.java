@@ -5636,6 +5636,41 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (docs/NETWORK.md rule 74): this device forgets when it first saw the member in the group, at toxcore's
+     * kick event naming its key or a ban of it that comes to hold here: its next sight is its first, and a long
+     * catch-up of the group serves it nothing written before that. Its rows stay; a quit and an unban change nothing.
+     */
+    static void forget_group_peer_first_sight(final String group_identifier, final String pubkey)
+    {
+        if (TextUtils.isEmpty(group_identifier) || !is_valid_group_peer_pubkey(pubkey))
+        {
+            return;
+        }
+        try
+        {
+            // Rows carry the key in either case (see lookup_group_peer_by_pubkey).
+            for (final GroupPeerDB row : orma.selectFromGroupPeerDB().
+                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).toList())
+            {
+                if (row != null && pubkey.equalsIgnoreCase(row.tox_group_peer_pubkey) && row.first_join_timestamp > 0L)
+                {
+                    orma.updateGroupPeerDB().group_identifierEq(row.group_identifier).
+                            tox_group_peer_pubkeyEq(row.tox_group_peer_pubkey).
+                            first_join_timestamp(0L).
+                            execute();
+                    HelperGeneric.logI(TAG, "forget_group_peer_first_sight:id="
+                                            + group_identifier_short(group_identifier, false) + " pubkey="
+                                            + pubkey.substring(0, 6));
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "forget_group_peer_first_sight:EE:" + e.getMessage());
+        }
+    }
+
+    /**
      * KHANDAQ (QA live, F11): the member left the group (its leave notice, or its exit after one or a kick): the
      * key is marked and its rows go.
      */
@@ -15232,6 +15267,106 @@ public class HelperGroup
         ngc_history_serve_exec.execute(serve_history);
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md rule 74): a member's request for the history in a private group, {@code since} as
+     * NgcHistoryCatchUp.readRequest read it: only the long form (since 0 or more) gets anything here, never the 8 bytes,
+     * which wake a connection. Served to a member this device first saw in the group and does not hold banned, once in
+     * 30 minutes (NgcHistoryRequestPolicy.allowLongPart): the signed texts it missed, after since up to now and after
+     * that first sight, newest first, each 02 02 right before its 01 02, by the rules of the long part
+     * (NgcHistoryCatchUp.privatePart); no file.
+     */
+    static void serve_private_catch_up(final long group_number, final long peer_id, final long since)
+    {
+        if (since < 0L || !NgcHistoryPrivacy.isPrivate(group_number))
+        {
+            return;
+        }
+        final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
+        final String peer_pubkey = tox_group_peer_get_public_key__wrapper(group_number, peer_id);
+        if (group_identifier == null || TextUtils.isEmpty(peer_pubkey))
+        {
+            return;
+        }
+        try
+        {
+            if (tox_group_self_get_peer_id(group_number) == peer_id)
+            {
+                return;
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        final GroupPeerDB asker_row = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
+        final long first_seen_ms = (asker_row == null) ? 0L : asker_row.first_join_timestamp;
+        if (first_seen_ms <= 0L || GroupModeration.banned(group_identifier, peer_pubkey))
+        {
+            HelperGeneric.logI(TAG, "serve_private_catch_up:a member not seen here, or banned: nothing served");
+            return;
+        }
+        if (!NgcHistoryRequestPolicy.allowLongPart(group_identifier, peer_pubkey, System.currentTimeMillis()))
+        {
+            HelperGeneric.logI(TAG, "serve_private_catch_up:one serve in 30 minutes -> dropping");
+            return;
+        }
+        ngc_history_serve_exec.execute(() -> {
+            try
+            {
+                final long serve_ms = System.currentTimeMillis();
+                // The newest texts after the later of since and the first sight, first-hand, not the member's own,
+                // NgcHistoryCatchUp.LONG_PART_READ of them at most; privatePart checks each row again.
+                final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.privatePart(
+                        orma.selectFromGroupMessage()
+                            .group_identifierEq(group_identifier)
+                            .private_messageEq(0)
+                            .tox_group_peer_pubkeyNotEq("-1")
+                            .tox_group_peer_pubkeyNotEq(peer_pubkey)
+                            .was_syncedEq(false)
+                            .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
+                            .sent_timestampGt(Math.max(since * 1000L, first_seen_ms))
+                            .sent_timestampLe(serve_ms)
+                            .orderBySent_timestampDesc()
+                            .orderByIdDesc()
+                            .limit(NgcHistoryCatchUp.LONG_PART_READ)
+                            .toList(),
+                        since, serve_ms, first_seen_ms, peer_pubkey, NgcHistoryCatchUp.APP);
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of a whole right before the first of its parts.
+                final GroupWholeRelayed.Serve wholes = new GroupWholeRelayed.Serve(group_identifier,
+                        packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
+                int sent = 0;
+                for (final GroupMessage gm : part.rows)
+                {
+                    // Its end may have come since the part was chosen (docs/AUTO-DELETE.md section 8 rule 1).
+                    if (!AutoDeleteGroup.serves(gm))
+                    {
+                        continue;
+                    }
+                    // Nor one that an entry of the moderation taken since keeps out (docs/GROUP-MODERATION.md rule
+                    // 37), as the long part asks of each row as it goes.
+                    if (!GroupModeration.serves(gm))
+                    {
+                        continue;
+                    }
+                    wholes.before(gm);
+                    AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                    if (NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)
+                        == NgcSignedHistory.SIGNED_COPY_SENT
+                        && send_ngch_syncmsg(group_identifier, peer_pubkey, gm))
+                    {
+                        sent++;
+                    }
+                }
+                HelperGeneric.logI(TAG, "serve_private_catch_up:gid=" + group_identifier_short(group_identifier, false)
+                                        + " peer=" + peer_pubkey.substring(0, Math.min(8, peer_pubkey.length()))
+                                        + " sent=" + sent + "/" + part.rows.size());
+            }
+            catch (Exception e)
+            {
+                HelperGeneric.logI(TAG, "serve_private_catch_up:EE:" + e.getMessage());
+            }
+        });
+    }
+
     /** @return true when the record went into toxcore's queue for the peer */
     static boolean send_ngch_syncmsg(final String group_identifier, final String peer_pubkey, final GroupMessage m)
     {
@@ -15673,18 +15808,23 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (docs/NETWORK.md rule 74): in a private group, a row of its long catch-up, from a member it asked
+            // while that is open, from its since on.
+            final boolean private_row = !new_member_row && NgcHistoryPrivacy.isPrivate(group_number)
+                                        && NgcHistoryCatchUpClient.takesPrivate(group_identifier, syncer_pubkey,
+                                                                                timestamp);
             // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): the 130 minutes come in a public group
             // only; in any other, only the rows of the server of our open session (rule 27), which serves a private
             // group its founder made Visible (rule 14).
-            if (!NgcHistoryPrivacy.takesRecent(group_number, new_member_row))
+            if (!private_row && !NgcHistoryPrivacy.takesRecent(group_number, new_member_row))
             {
                 HelperGeneric.logI(TAG, "history sync: a row in a group that is not public, dropped");
                 return;
             }
             // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up, older than 200 minutes, is taken
             // back to 24 hours and 5 minutes when its author's signed copy (02 02) verified before it, checked once
-            // its text is read.
-            boolean catch_up_row = false;
+            // its text is read. KHANDAQ (rule 74): one of a private group only so, whatever its age.
+            boolean catch_up_row = private_row;
             if (new_member_row)
             {
                 // Within the session's window: kept whatever its age.
@@ -15806,7 +15946,13 @@ public class HelperGroup
                 final boolean author_verified = NgcSignedHistory.isVerdictPresent(
                         group_identifier, original_sender_peerpubkey, message_id_tox, timestamp,
                         text_byte_buf);
-                if (author_verified)
+                if (author_verified && private_row)
+                {
+                    // KHANDAQ (docs/NETWORK.md rule 74): taken, stored or already here, it keeps the member's catch-up
+                    // open 60 s more, and the first ends the catch-up.
+                    NgcHistoryCatchUpClient.privateRowCame(group_identifier, syncer_pubkey);
+                }
+                else if (author_verified)
                 {
                     // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers
                     // the catch-up that asked the member who served it.

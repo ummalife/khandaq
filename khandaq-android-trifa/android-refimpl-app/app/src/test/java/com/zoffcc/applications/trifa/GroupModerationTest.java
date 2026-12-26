@@ -641,6 +641,33 @@ public class GroupModerationTest
         assertEquals(nowS() + 1L, second.at());
     }
 
+    @Test
+    public void a_ban_that_comes_to_hold_is_told_to_the_platform_once_and_an_unban_is_not()
+    {
+        // KHANDAQ (docs/NETWORK.md rule 74): the device forgets when it first saw a key whose ban came to hold here,
+        // from a manager's change, as at a join, or at our own action.
+        tox.peer(1, MODERATOR, GroupPhotoRules.ROLE_MODERATOR);
+        tox.peer(2, USER, GroupPhotoRules.ROLE_USER);
+        tox.peer(3, USER2, GroupPhotoRules.ROLE_USER);
+        final byte[] ban = GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_CHANGE,
+                                                              Collections.singletonList(Entry.ban(key(USER), nowS())));
+        receive(1, ban);
+        assertEquals(Collections.singletonList(USER), tox.bansHeld);
+        receive(1, ban);
+        assertEquals("the same again is not taken", 1, tox.bansHeld.size());
+        receive(1, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_LAST,
+                                                      Collections.singletonList(Entry.ban(key(USER2), nowS()))));
+        assertEquals(Arrays.asList(USER, USER2), tox.bansHeld);
+
+        tox.selfRole = GroupPhotoRules.ROLE_MODERATOR;
+        assertEquals(GroupModeration.Result.DONE,
+                     GroupModeration.moderate(GROUP, new GroupModeration.Action().unban(USER)));
+        assertEquals("an unban gives nothing back", 2, tox.bansHeld.size());
+        assertEquals(GroupModeration.Result.DONE,
+                     GroupModeration.moderate(GROUP, new GroupModeration.Action().ban(USER)));
+        assertEquals(Arrays.asList(USER, USER2, USER), tox.bansHeld);
+    }
+
     // ---- our own device (rules 39 to 41) ----
 
     @Test
@@ -650,6 +677,7 @@ public class GroupModerationTest
         receive(1, GroupModerationRules.entriesPacket(GroupModerationRules.FLAG_CHANGE,
                                                       Collections.singletonList(Entry.ban(key(SELF), nowS()))));
         assertEquals("the line kept before the leave", Collections.singletonList(GROUP + " banned"), tox.left);
+        assertTrue("no member's first sight to forget (docs/NETWORK.md rule 74)", tox.bansHeld.isEmpty());
         assertEquals(GroupModerationRules.LINE_BANNED, GroupModeration.line(GROUP));
         assertTrue(GroupModeration.refusesJoin(GROUP));
         assertTrue(GroupModeration.refusesJoin(GROUP.toUpperCase(Locale.ROOT)));
@@ -902,6 +930,8 @@ public class GroupModerationTest
         final List<String> applied = new ArrayList<>();
         final List<String> left = new ArrayList<>();
         final List<String> changed = new ArrayList<>();
+        /** The keys whose ban came to hold, as the platform was told (docs/NETWORK.md rule 74). */
+        final List<String> bansHeld = new ArrayList<>();
         private final List<Task> tasks = new ArrayList<>();
 
         void peer(final long id, final String key, final int role)
@@ -1114,6 +1144,12 @@ public class GroupModerationTest
         public void changed(final String id)
         {
             changed.add(id);
+        }
+
+        @Override
+        public void banHeld(final String id, final String key)
+        {
+            bansHeld.add(key);
         }
     }
 }

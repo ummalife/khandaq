@@ -40,6 +40,12 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * two members online whose history-signing key it knows with the long request, the next two 60 s on while no row older
  * than 130 minutes its author's signature proves came from one it asked ({@link Asking}), three pairs at most; once in
  * 30 minutes for a group, and once a run for one since ({@link #mayStart}). NgcHistoryCatchUpClient asks.
+ *
+ * <p>In a private group (docs/NETWORK.md rule 74): a client asks when its newest row was more than 60 s old as it read
+ * it ({@link #privateSince}), once in 30 minutes whatever its since ({@link #mayStartPrivate}); a member it saw there
+ * serves the long form alone, its texts up to now and no file ({@link #privatePart}); the client takes them only from a
+ * member it asked, within 60 s of the request or of the last row taken from it ({@link #privateTakes}), and the first
+ * row taken ends the catch-up.
  */
 final class NgcHistoryCatchUp
 {
@@ -87,6 +93,11 @@ final class NgcHistoryCatchUp
     static final int ASKED_AT_ONCE = 2;
     static final long ASK_WAIT_MS = 60_000L;
     static final int ASKED_PAIRS = 3;
+
+    /** How old a client's newest row in a private group was as it read it before it asks there (rule 74). */
+    static final long PRIVATE_ABSENCE_MS = 60_000L;
+    /** How long a member asked in a private group may serve after the request to it or the last row taken from it. */
+    static final long PRIVATE_TAKE_WAIT_MS = 60_000L;
 
     /** What the long part reads of a row beyond its fields: the app's, or a test's own. */
     interface Rows
@@ -166,13 +177,24 @@ final class NgcHistoryCatchUp
 
         /** The since of its long request, in Unix seconds. */
         final long since;
+        /**
+         * Whether it asks a private group (docs/NETWORK.md rule 74): the first row taken from a member it asked answers
+         * it, whatever its age.
+         */
+        final boolean privateGroup;
         private final Set<String> asked = new HashSet<>();
         private int pairs;
         private int end = ASKING;
 
         Asking(final long since)
         {
+            this(since, false);
+        }
+
+        Asking(final long since, final boolean privateGroup)
+        {
             this.since = since;
+            this.privateGroup = privateGroup;
         }
 
         /**
@@ -218,7 +240,10 @@ final class NgcHistoryCatchUp
             return end;
         }
 
-        /** A row older than 130 minutes its author's signature proves came from {@code member}: whether it ended it. */
+        /**
+         * A row that answers came from {@code member}: in a public group one older than 130 minutes its author's
+         * signature proves, in a private one the first row taken. Whether it ended it.
+         */
         synchronized boolean answer(final String member)
         {
             if (end != ASKING || member == null || !asked.contains(member.toUpperCase(Locale.ROOT)))
@@ -330,6 +355,44 @@ final class NgcHistoryCatchUp
         return sinceLastMs == null || sinceLastMs < 0L || sinceLastMs >= CATCH_UP_GAP_MS;
     }
 
+    /**
+     * The since of a client's long request in a private group (rule 74), in Unix seconds, or {@link #PLAIN}: the time
+     * of its newest row there ({@code newestMs}, 0 or less for none) when it was more than 60 s old as the client read
+     * it ({@code readMs}), less 5 minutes, at most a day back. The 130 minutes are no bound here.
+     */
+    static long privateSince(final long newestMs, final long readMs)
+    {
+        if (newestMs <= 0L || readMs - newestMs <= PRIVATE_ABSENCE_MS)
+        {
+            return PLAIN;
+        }
+        return Math.max(newestMs / 1000L - SINCE_BEFORE_NEWEST_SECONDS, readMs / 1000L - DAY_SECONDS);
+    }
+
+    /**
+     * Whether a client starts a catch-up of a private group (rule 74): {@code sinceLastMs} after the last it started
+     * there (null for none, below 0 for a clock set back), once in 30 minutes, whatever its since: once a run for one
+     * since does not hold there, as a member away again from a group nobody wrote in has the same since.
+     */
+    static boolean mayStartPrivate(@Nullable final Long sinceLastMs)
+    {
+        return sinceLastMs == null || sinceLastMs < 0L || sinceLastMs >= CATCH_UP_GAP_MS;
+    }
+
+    /**
+     * Whether a client takes a row of the history in a private group (rule 74), a 01 02 or its 02 02, from a member its
+     * catch-up there asked from {@code sinceSeconds}: {@code waitedMs} after the request to that member or the last row
+     * taken from it, at most 60 s, below 0 when the clock was set back since (not taken); its time {@code tsSeconds}
+     * from since on and at most 5 minutes ahead of {@code nowSeconds}. A 01 02 is taken only with its 02 02 verified,
+     * and no file is taken there (01 03, 02 53), as before.
+     */
+    static boolean privateTakes(final long sinceSeconds, final long waitedMs, final long tsSeconds,
+                                final long nowSeconds)
+    {
+        return waitedMs >= 0L && waitedMs <= PRIVATE_TAKE_WAIT_MS && tsSeconds >= sinceSeconds
+               && tsSeconds <= nowSeconds + AHEAD_SECONDS;
+    }
+
     /** Whether a row its author's signature proves, this old by our clock, answers a catch-up: past 130 minutes. */
     static boolean answers(final long ageSeconds)
     {
@@ -348,6 +411,26 @@ final class NgcHistoryCatchUp
     static LongPart longPart(final List<GroupMessage> stored, final long sinceSeconds, final long nowMs,
                              final long firstSeenMs, final String asker, final Rows device)
     {
+        return part(stored, sinceSeconds, nowMs - TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK * 1000L, firstSeenMs, asker,
+                    device, true);
+    }
+
+    /**
+     * What a member serves to the long request in a private group (rule 74), of the group's rows {@code stored}: the
+     * texts a long part ({@link #longPart}) would hold, up to {@code nowMs} with no bound of 130 minutes, as no serve
+     * of them comes before it; and no file, neither its 01 03 nor its record (GRP-28).
+     */
+    static LongPart privatePart(final List<GroupMessage> stored, final long sinceSeconds, final long nowMs,
+                                final long firstSeenMs, final String asker, final Rows device)
+    {
+        return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, false);
+    }
+
+    /** The rows of a long part up to {@code untilMs}, its files with them or none. */
+    private static LongPart part(final List<GroupMessage> stored, final long sinceSeconds, final long untilMs,
+                                 final long firstSeenMs, final String asker, final Rows device,
+                                 final boolean withFiles)
+    {
         if (stored == null || stored.isEmpty() || firstSeenMs <= 0L || asker == null)
         {
             return LongPart.NONE;
@@ -357,7 +440,6 @@ final class NgcHistoryCatchUp
         Collections.sort(newestFirst, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
                                                 ? Long.compare(b.sent_timestamp, a.sent_timestamp)
                                                 : Long.compare(b.id, a.id));
-        final long newestMs = nowMs - TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK * 1000L;
         final List<GroupMessage> rows = new ArrayList<>();
         final List<GroupMessage> files = new ArrayList<>();
         int texts = 0;
@@ -365,7 +447,7 @@ final class NgcHistoryCatchUp
         boolean full = false;
         for (final GroupMessage gm : newestFirst)
         {
-            if (gm.sent_timestamp <= sinceSeconds * 1000L || gm.sent_timestamp > newestMs
+            if (gm.sent_timestamp <= sinceSeconds * 1000L || gm.sent_timestamp > untilMs
                 || gm.sent_timestamp <= firstSeenMs)
             {
                 continue;
@@ -376,8 +458,11 @@ final class NgcHistoryCatchUp
             }
             if (gm.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
-                rows.add(gm);
-                files.add(gm);
+                if (withFiles)
+                {
+                    rows.add(gm);
+                    files.add(gm);
+                }
                 continue;
             }
             if (gm.TRIFA_MESSAGE_TYPE != TRIFA_MSG_TYPE_TEXT.value || !device.signed(gm))

@@ -9332,6 +9332,12 @@ public class MainActivity extends KqActivity
             // as well, a walk over toxcore's whole list for each member who came.
             HelperGroup.schedule_group_message_resync(group_number);
         }
+        else if (NgcHistoryPrivacy.isPrivate(group_number))
+        {
+            // KHANDAQ (docs/NETWORK.md rule 74): a member who joins is a moment of the long catch-up of a private
+            // group too, as of a public one (send_ngch_request).
+            NgcHistoryCatchUpClient.requested(temp_group_identifier);
+        }
         // KHANDAQ (0.2.56): messages written while nobody else was in the group wait on this device
         // (HelperGroup.send_group_text_message_resilient); this member can take them, in a private group too,
         // where no history sync brings them later. Not at once: see GROUP_PEER_JOIN_FLUSH_DELAY_MS. This is
@@ -9526,6 +9532,14 @@ public class MainActivity extends KqActivity
             catch(Exception e)
             {
                 return;
+            }
+
+            // KHANDAQ (docs/NETWORK.md rule 74): toxcore says the member was removed: this device forgets when it first
+            // saw the key, so that the long catch-up serves it nothing written before its next sight.
+            if ((a_Tox_Group_Mod_Event == ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_KICK.value)
+                && (target_peer_id != tox_group_self_get_peer_id(group_number)))
+            {
+                HelperGroup.forget_group_peer_first_sight(group_identifier, group_peer_pubkey);
             }
 
             int target_role = -1;
@@ -10185,6 +10199,15 @@ public class MainActivity extends KqActivity
                     sync_group_message_history(group_number, peer_id,
                                                NgcHistoryCatchUp.readRequest(data, length,
                                                                              System.currentTimeMillis() / 1000L));
+                }
+                else if (NgcHistoryPrivacy.isPrivate(group_number))
+                {
+                    // KHANDAQ (docs/NETWORK.md rule 74): in a private group the long request alone gets what the
+                    // member missed; the 8 bytes, which wake a connection, get nothing.
+                    HelperGroup.serve_private_catch_up(group_number, peer_id,
+                                                       NgcHistoryCatchUp.readRequest(data, length,
+                                                                                     System.currentTimeMillis()
+                                                                                     / 1000L));
                 }
                 else
                 {

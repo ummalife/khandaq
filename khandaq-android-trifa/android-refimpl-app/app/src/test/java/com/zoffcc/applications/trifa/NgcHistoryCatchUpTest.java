@@ -26,7 +26,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (docs/NETWORK.md C6): the long catch-up of a public group's history, case by case as the shared vectors write
  * it (ngc_histsync_vectors.py, catchup-*). GroupRelayedHistoryTest and GroupFileRecordClientTest run its rows through
  * the receive paths of the app; GroupLongCatchUpRequestTest runs the catchup-since cases, whose rows are those of a
- * database, and the request as the app sends it.
+ * database, and the request as the app sends it. The long catch-up of a private group (rule 74) too, case by case as
+ * the vectors write it (private-*); GroupPrivateCatchUpTest runs its private-since and private-sight cases through the
+ * app's paths.
  */
 public class NgcHistoryCatchUpTest
 {
@@ -68,6 +70,25 @@ public class NgcHistoryCatchUpTest
             {"catchup-take-record-unproved", false, 200L * MINUTE + 1L, "drop"},
             {"catchup-take-ahead", true, -5L * MINUTE, "take"},
             {"catchup-take-further-ahead", true, -5L * MINUTE - 1L, "drop"},
+    };
+
+    /**
+     * private-take: the kind of the row, whether its 02 02 verified, whether its member was asked, the seconds since the
+     * request to that member or the last row taken from it, the row's age and that of since, and what comes of it.
+     */
+    private static final Object[][] PRIVATE_TAKE = {
+            {"private-take-asked", "text", true, true, 10L, 3L * HOUR, DAY, "take, silent"},
+            {"private-take-fresh", "text", true, true, 10L, 10L * MINUTE, DAY, "take"},
+            {"private-take-at-60-s", "text", true, true, 60L, 3L * HOUR, DAY, "take, silent"},
+            {"private-take-after-60-s", "text", true, true, 61L, 3L * HOUR, DAY, "drop"},
+            {"private-take-unproved", "text", false, true, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-take-not-asked", "text", true, false, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-take-file", "file", true, true, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-take-record", "record", true, true, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-take-at-since", "text", true, true, 10L, DAY, DAY, "take, silent"},
+            {"private-take-before-since", "text", true, true, 10L, DAY + 1L, DAY, "drop"},
+            {"private-take-ahead", "text", true, true, 10L, -5L * MINUTE, DAY, "take"},
+            {"private-take-further-ahead", "text", true, true, 10L, -5L * MINUTE - 1L, DAY, "drop"},
     };
 
     /** catchup-ask: the members in the order listed, each "online" or not and with its key "known" or not. */
@@ -449,6 +470,14 @@ public class NgcHistoryCatchUpTest
         private final Map<String, Long> bytes = new HashMap<>();
         private long sinceAgo = DAY;
         private long firstSeenAgo = 2L * DAY;
+        /** A serve in a private group (rule 74), its request (null: the long form from since), and what it checks. */
+        private boolean privateGroup;
+        private byte[] packet;
+        private boolean privacyPrivate = true;
+        private boolean banned;
+        private Long lastServe;
+        /** Rows a deletion or another entry of the moderation keeps out (GroupModeration.serves). */
+        private final Set<String> keptOut = new HashSet<>();
 
         ServeCase(final String name, final String want)
         {
@@ -521,8 +550,89 @@ public class NgcHistoryCatchUpTest
             return this;
         }
 
+        ServeCase inPrivate()
+        {
+            privateGroup = true;
+            return this;
+        }
+
+        ServeCase packet(final byte[] p)
+        {
+            packet = p;
+            return this;
+        }
+
+        ServeCase privacyUnknown()
+        {
+            privacyPrivate = false;
+            return this;
+        }
+
+        ServeCase banned()
+        {
+            banned = true;
+            return this;
+        }
+
+        /** Seconds since the last serve to the asker, below 0 ahead of the clock. */
+        ServeCase lastServe(final long ago)
+        {
+            lastServe = ago;
+            return this;
+        }
+
+        /** A purge or a ban held keeps it out of the history (GROUP-MODERATION.md rule 36). */
+        ServeCase keptOut()
+        {
+            keptOut.add(nameOf(last()));
+            return this;
+        }
+
+        /** A deletion held names it: the same rule, the same check (GroupModeration.serves). */
+        ServeCase deleted()
+        {
+            return keptOut();
+        }
+
+        /**
+         * A serve in a private group as HelperGroup.serve_private_catch_up makes it: the long form alone
+         * (NgcHistoryCatchUp.readRequest), in a group whose privacy reads as private, to a member first seen and not
+         * banned, once in 30 minutes (NgcHistoryRequestPolicy.allowLongPart); then NgcHistoryCatchUp.privatePart.
+         */
+        private String runPrivate()
+        {
+            final byte[] request = (packet == null) ? longRequest(NOW - sinceAgo) : packet;
+            final long since = NgcHistoryCatchUp.readRequest(request, request.length, NOW);
+            NgcHistoryRequestPolicy.resetAllForTest();
+            if (lastServe != null)
+            {
+                assertTrue(NgcHistoryRequestPolicy.allowLongPart(GROUP, ASKER, NOW_MS - lastServe * 1000L));
+            }
+            if (since < 0L || !privacyPrivate || firstSeenAgo < 0L || banned
+                || !NgcHistoryRequestPolicy.allowLongPart(GROUP, ASKER, NOW_MS))
+            {
+                return "none";
+            }
+            final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.privatePart(
+                    rows, since, NOW_MS, (NOW - firstSeenAgo) * 1000L, ASKER, this);
+            assertTrue(name, part.files.isEmpty());
+            final List<String> texts = new ArrayList<>();
+            for (final GroupMessage gm : part.rows)
+            {
+                assertEquals(name, TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value, gm.TRIFA_MESSAGE_TYPE);
+                texts.add(nameOf(gm));
+            }
+            final String t = (texts.size() <= 6) ? String.join(", ", texts)
+                             : texts.size() + " texts, " + texts.get(0) + " to " + texts.get(texts.size() - 1);
+            return t.isEmpty() ? "none" : t;
+        }
+
         String run()
         {
+            if (privateGroup)
+            {
+                return runPrivate();
+            }
             final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.longPart(
                     rows, NOW - sinceAgo, NOW_MS, (firstSeenAgo < 0L) ? 0L : (NOW - firstSeenAgo) * 1000L, ASKER, this);
             final List<String> texts = new ArrayList<>();
@@ -550,7 +660,8 @@ public class NgcHistoryCatchUpTest
         @Override
         public boolean serves(final GroupMessage gm)
         {
-            return NgcHistoryServePolicy.isServable(gm) && !ending.contains(nameOf(gm));
+            return NgcHistoryServePolicy.isServable(gm) && !ending.contains(nameOf(gm))
+                   && !keptOut.contains(nameOf(gm));
         }
 
         @Override
@@ -601,6 +712,193 @@ public class NgcHistoryCatchUpTest
     }
 
     /** Runs a case of catchup-ask: a catch-up of a group whose newest row is 5 hours old, as the client asks. */
+    // ---- a private group (docs/NETWORK.md rule 74) ----
+
+    @Test
+    public void a_client_starts_a_catch_up_of_a_private_group_as_the_private_start_cases_say()
+    {
+        assertTrue("private-start-first", NgcHistoryCatchUp.mayStartPrivate(null));
+        assertFalse("private-start-within-30-min", NgcHistoryCatchUp.mayStartPrivate((30L * MINUTE - 1L) * 1000L));
+        assertTrue("private-start-after-30-min", NgcHistoryCatchUp.mayStartPrivate(30L * MINUTE * 1000L));
+        // The same since as a run before: no bound in a private group (the client's own, below).
+        assertTrue("private-start-same-since", NgcHistoryCatchUp.mayStartPrivate(2L * HOUR * 1000L));
+        assertTrue("private-start-clock-back", NgcHistoryCatchUp.mayStartPrivate(-30L * 1000L));
+    }
+
+    @Test
+    public void a_private_serve_holds_the_rows_the_private_serve_cases_say()
+    {
+        final List<ServeCase> cases = Arrays.asList(
+                new ServeCase("private-serve-newest-first", "t1, t3, t2").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 5L * HOUR).text("t3", 4L * HOUR),
+                new ServeCase("private-serve-up-to-now", "t1, t2, t3").inPrivate()
+                        .text("t1", 10L).text("t2", 130L * MINUTE - 1L).text("t3", 3L * HOUR),
+                new ServeCase("private-serve-since", "t2").inPrivate().since(10L * HOUR)
+                        .text("t1", 10L * HOUR).text("t2", 10L * HOUR - 1L),
+                new ServeCase("private-serve-plain", "none").inPrivate().packet(PLAIN_REQUEST).text("t1", 3L * HOUR),
+                new ServeCase("private-serve-15", "none").inPrivate()
+                        .packet(Arrays.copyOf(longRequest(NOW - DAY), 15)).text("t1", 3L * HOUR),
+                new ServeCase("private-serve-future", "none").inPrivate().packet(longRequest(NOW + 1L))
+                        .text("t1", 3L * HOUR),
+                new ServeCase("private-serve-past-a-day", "t1").inPrivate().packet(longRequest(NOW - 30L * HOUR))
+                        .text("t1", 23L * HOUR).text("t2", DAY),
+                new ServeCase("private-serve-unknown-privacy", "none").inPrivate().privacyUnknown()
+                        .text("t1", 3L * HOUR),
+                new ServeCase("private-serve-unsigned", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).unsigned(),
+                new ServeCase("private-serve-private", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).privately(),
+                new ServeCase("private-serve-deleted", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).deleted(),
+                new ServeCase("private-serve-edited", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).edited(),
+                new ServeCase("private-serve-second-hand", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).secondHand(),
+                new ServeCase("private-serve-ending", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).ending(),
+                new ServeCase("private-serve-askers-own", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).askers(),
+                new ServeCase("private-serve-kept-out", "t1").inPrivate()
+                        .text("t1", 3L * HOUR).text("t2", 4L * HOUR).keptOut(),
+                new ServeCase("private-serve-files", "t1").inPrivate().file("f1", 3L * HOUR).text("t1", 5L * HOUR),
+                new ServeCase("private-serve-before-seen", "t1").inPrivate().firstSeen(6L * HOUR)
+                        .text("t1", 5L * HOUR).text("t2", 6L * HOUR).text("t3", 7L * HOUR),
+                new ServeCase("private-serve-never-seen", "none").inPrivate().firstSeen(-1L).text("t1", 3L * HOUR),
+                new ServeCase("private-serve-banned", "none").inPrivate().banned().text("t1", 3L * HOUR),
+                new ServeCase("private-serve-again", "none").inPrivate().lastServe(30L * MINUTE - 1L)
+                        .text("t1", 3L * HOUR),
+                new ServeCase("private-serve-after-30-min", "t1").inPrivate().lastServe(30L * MINUTE)
+                        .text("t1", 3L * HOUR),
+                new ServeCase("private-serve-clock-back", "t1").inPrivate().lastServe(-30L).text("t1", 3L * HOUR),
+                texts(new ServeCase("private-serve-500-rows", "500 texts, r001 to r500").inPrivate(), 501, 200L),
+                texts(new ServeCase("private-serve-512-kib", "374 texts, r001 to r374").inPrivate(), 374, 1_400L)
+                        .text("r375", 3L * HOUR + 375L).bytes(1_000L).text("r376", 3L * HOUR + 376L).bytes(100L));
+        for (final ServeCase c : cases)
+        {
+            assertEquals(c.name, c.want, c.run());
+        }
+    }
+
+    @Test
+    public void a_client_takes_a_row_of_a_private_group_as_the_private_take_cases_say()
+    {
+        for (final Object[] c : PRIVATE_TAKE)
+        {
+            assertEquals((String) c[0], c[7], privateTaken((String) c[1], (Boolean) c[2], (Boolean) c[3], (Long) c[4],
+                                                            (Long) c[5], (Long) c[6]));
+        }
+    }
+
+    @Test
+    public void the_first_row_taken_ends_a_catch_up_of_a_private_group_as_the_private_answer_cases_say()
+    {
+        assertEquals("private-answer-fresh", "answered", answerOf(true, 10L * MINUTE));
+        assertEquals("private-answer-old", "answered", answerOf(true, 3L * HOUR));
+        assertEquals("private-answer-public-fresh", "going on", answerOf(false, 10L * MINUTE));
+    }
+
+    @Test
+    public void a_private_group_is_asked_after_60_s_away_and_serves_its_catch_up_only_from_the_members_asked()
+    {
+        final Phone phone = phone(members(SIX, 6));
+        phone.isPublic = false;
+        phone.isPrivate = true;
+        // 60 s old as it was read: no long request, though 10 s pass before the client looks.
+        phone.newestMs = NOW_MS - 60_000L;
+        requestAndRun(phone);
+        assertEquals("", phone.pairs());
+        // A second older: the first pair, from that row less 5 minutes; the 130 minutes are no bound here.
+        phone.newestMs = phone.nowMs - 61_000L;
+        final long since = phone.newestMs / 1000L - 5L * MINUTE;
+        final long started = requestAndRun(phone);
+        assertEquals("m1 m2", phone.pairs());
+        assertEquals(since, (long) phone.asked.get(0)[2]);
+        // From the members asked only, from since on, while 60 s did not pass since the request or the last row.
+        assertTrue(NgcHistoryCatchUpClient.takesPrivate(GROUP, "m1", since));
+        assertFalse(NgcHistoryCatchUpClient.takesPrivate(GROUP, "m1", since - 1L));
+        assertFalse(NgcHistoryCatchUpClient.takesPrivate(GROUP, "m3", since));
+        // A proved row older than 130 minutes answers a public group's catch-up (C6 rule 35), not this one.
+        NgcHistoryCatchUpClient.rowCame(GROUP, "m1", 3L * HOUR);
+        phone.runUntil(started + 1L);
+        assertTrue(phone.ended.isEmpty());
+        phone.runUntil(started + 50_000L);
+        phone.answer(GROUP, "m1", since + 10L);
+        phone.runUntil(started + 50_000L);
+        assertEquals("the first row taken ends it", Collections.singletonList("answered"), phone.ended);
+        phone.runUntil(started + 60_000L);
+        assertTrue("the 60th second still counts", NgcHistoryCatchUpClient.takesPrivate(GROUP, "m2", since));
+        phone.runUntil(started + 60_001L);
+        assertTrue("its row kept the member's catch-up open", NgcHistoryCatchUpClient.takesPrivate(GROUP, "m1", since));
+        assertFalse("not the other's", NgcHistoryCatchUpClient.takesPrivate(GROUP, "m2", since));
+        phone.runUntil(started + 110_001L);
+        assertFalse(NgcHistoryCatchUpClient.takesPrivate(GROUP, "m1", since));
+        assertEquals("no next pair after the answer", "m1 m2", phone.pairs());
+        // Once in 30 minutes, whatever its since; then the same since again.
+        phone.newestMs -= 1000L;
+        phone.runUntil(started + 30L * MINUTE * 1000L - 1L - NgcHistoryCatchUpClient.START_DELAY_MS);
+        requestAndRun(phone);
+        assertEquals("m1 m2", phone.pairs());
+        phone.newestMs += 1000L;
+        phone.runUntil(started + 30L * MINUTE * 1000L - NgcHistoryCatchUpClient.START_DELAY_MS);
+        requestAndRun(phone);
+        assertEquals("m1 m2 | m1 m2", phone.pairs());
+        assertEquals(since, (long) phone.asked.get(2)[2]);
+    }
+
+    @Test
+    public void a_look_of_a_private_group_that_found_nobody_to_ask_keeps_the_row_it_read()
+    {
+        final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
+        phone.isPublic = false;
+        phone.isPrivate = true;
+        phone.newestMs = NOW_MS - 5L * MINUTE * 1000L;
+        requestAndRun(phone);
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+        // A member whose key is known comes online a minute on, and rule 73 brought a row 10 s old meanwhile: the look
+        // starts from the row the first look read.
+        phone.online.add("m2");
+        phone.runUntil(phone.nowMs + 60_000L);
+        phone.newestMs = phone.nowMs - 10_000L;
+        requestAndRun(phone);
+        assertEquals("m2", phone.pairs());
+        assertEquals((NOW_MS - 5L * MINUTE * 1000L) / 1000L - 5L * MINUTE, (long) phone.asked.get(0)[2]);
+    }
+
+    /**
+     * As the receive path takes a row in a private group: no file and no record there
+     * (NgcHistoryPrivacy.takesRecent), a 01 02 only with its 02 02 verified and only from a member asked
+     * (HelperGroup), within the 60 s and from since on (NgcHistoryCatchUp.privateTakes); none older than 130 minutes
+     * notifies.
+     */
+    private static String privateTaken(final String kind, final boolean proved, final boolean asked,
+                                       final long waited, final long ago, final long sinceAgo)
+    {
+        if (!"text".equals(kind) || !proved || !asked
+            || !NgcHistoryCatchUp.privateTakes(NOW - sinceAgo, waited * 1000L, NOW - ago, NOW))
+        {
+            return "drop";
+        }
+        return (ago > TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK) ? "take, silent" : "take";
+    }
+
+    /**
+     * A catch-up of a private group or of a public one asks m1 and m2; 10 s on, a row of m1's this old comes, its
+     * author's signature proving it: how the catch-up stands just before its look a minute on.
+     */
+    private static String answerOf(final boolean privateGroup, final long ageSeconds)
+    {
+        final Phone phone = phone(members(SIX, 2));
+        phone.isPublic = !privateGroup;
+        phone.isPrivate = privateGroup;
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        final long started = requestAndRun(phone);
+        assertEquals("m1 m2", phone.pairs());
+        phone.runUntil(started + 10_000L);
+        phone.answer(GROUP, "m1", phone.nowMs / 1000L - ageSeconds);
+        phone.runUntil(started + NgcHistoryCatchUp.ASK_WAIT_MS - 1L);
+        return phone.ended.isEmpty() ? "going on" : phone.ended.get(0);
+    }
+
     private static void assertAsks(final String name, final String want, final String[][] members,
                                    final Map<String, Long> answers)
     {
@@ -674,6 +972,8 @@ public class NgcHistoryCatchUpTest
     {
         long nowMs = NOW_MS;
         boolean isPublic = true;
+        /** A private group (docs/NETWORK.md rule 74): set with isPublic false. */
+        boolean isPrivate;
         long newestMs;
         int newestReads;
         final List<String> online = new ArrayList<>();
@@ -698,6 +998,12 @@ public class NgcHistoryCatchUpTest
         public boolean isPublic(final String groupId)
         {
             return isPublic;
+        }
+
+        @Override
+        public boolean isPrivate(final String groupId)
+        {
+            return isPrivate;
         }
 
         @Override
@@ -726,7 +1032,7 @@ public class NgcHistoryCatchUpTest
             final Long after = answers.get(member.toLowerCase(Locale.ROOT));
             if (after != null)
             {
-                add(nowMs + after * 1000L, 0, () -> NgcHistoryCatchUpClient.rowCame(groupId, member, 3L * HOUR));
+                add(nowMs + after * 1000L, 0, () -> answer(groupId, member, nowMs / 1000L - 3L * HOUR));
             }
         }
 
@@ -742,6 +1048,22 @@ public class NgcHistoryCatchUpTest
         public void schedule(final Runnable r, final long delayMs)
         {
             add(nowMs + delayMs, 1, r);
+        }
+
+        /**
+         * A row of the member's, of time {@code tsSeconds}, its author's signature proving it, as the app's receive path
+         * hands it on: in a private group only when the catch-up takes it there (HelperGroup).
+         */
+        void answer(final String groupId, final String member, final long tsSeconds)
+        {
+            if (!isPrivate)
+            {
+                NgcHistoryCatchUpClient.rowCame(groupId, member, nowMs / 1000L - tsSeconds);
+            }
+            else if (NgcHistoryCatchUpClient.takesPrivate(groupId, member, tsSeconds))
+            {
+                NgcHistoryCatchUpClient.privateRowCame(groupId, member);
+            }
         }
 
         /** Runs what is due on the client's thread until {@code untilMs}, in its order, the clock with it. */

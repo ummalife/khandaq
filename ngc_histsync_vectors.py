@@ -26,7 +26,10 @@ packet that asks each ("source"), and what a member that holds the file answers 
 are the cases of the long catch-up of docs/NETWORK.md C6 (rules 35, 36 and 38): how a server reads a request
 ("catchup-read"), what a serve sends ("catchup-parts") and what its long part holds ("catchup-serve"), when and
 from when a client asks for it ("catchup-since", "catchup-start"), whom ("catchup-ask"), and which rows it takes
-by their age ("catchup-take").
+by their age ("catchup-take"). And the cases of the long catch-up of a private group, docs/NETWORK.md rule 74: when
+and from when a client asks ("private-since", "private-start"), what a member serves there ("private-serve") and
+whom it serves, by its first sight of the asker ("private-sight"), which rows a client takes there ("private-take")
+and which row ends a catch-up ("private-answer").
 
 The vectors are deliberately NOT random: each one isolates something a careless implementation gets
 wrong.
@@ -92,6 +95,11 @@ ASKED_PAIRS = 3
 CATCH_UP_GAP_SECONDS = 30 * 60
 # The now of the cases of the catch-up and of its packets: 23 Dec 2026 12:00 UTC.
 CATCH_UP_NOW = 1_798_027_200
+# docs/NETWORK.md rule 74, the long catch-up of a private group: a client asks when its newest row was more than
+# 60 s old as it read it (toxcore stops sending to a member it heard nothing from for 58 s, rule 73), and takes a
+# row from a member it asked until 60 s pass with no row taken from it, from the request on.
+PRIVATE_ABSENCE_SECONDS = 60
+PRIVATE_TAKE_WAIT_SECONDS = 60
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -432,6 +440,100 @@ def takes_row(proved: bool, age: int) -> str:
     if age < -AHEAD_SECONDS or age > (PROVED_TAKEN_SECONDS if proved else TAKEN_SECONDS):
         return "drop"
     return "take, silent" if age > RECENT_SECONDS else "take"
+
+
+def private_since(rows: list, now: int):
+    """
+    Whether a client asks a private group with the long form (rule 74), and from when: None or since. Its newest
+    row is that of C6 rule 35; when it was more than 60 s old as the client read it, since is its time less 5
+    minutes, at most a day back. The 130 minutes are no bound here.
+    """
+    times = [r["ts"] for r in rows if r["kind"] in ("text", "file") and not r["private"]]
+    if not times or now - max(times) <= PRIVATE_ABSENCE_SECONDS:
+        return None
+    return max(max(times) - SINCE_BEFORE_NEWEST, now - DAY_SECONDS)
+
+
+def may_private_catch_up(last_catch_up) -> bool:
+    """
+    Whether a client starts a catch-up of a private group (rule 74): once in 30 minutes (`last_catch_up`, seconds
+    since the last there, None for none, below 0 after the clock was put back), whatever its since: once a run for
+    one since (C6 rule 35) does not hold, as a member away again from a group nobody wrote in has the same since.
+    """
+    return last_catch_up is None or not 0 <= last_catch_up < CATCH_UP_GAP_SECONDS
+
+
+def private_serve(case: dict) -> list:
+    """
+    What a member serves to a request for the history in a group whose privacy reads as private (rule 74): the
+    texts it sends, newest first, each as its 02 02 and 01 02. Only to a request of exactly 16 bytes, from a member
+    it first saw there (`first_seen`, None: never or forgotten) and does not hold banned, one serve to a member in
+    30 minutes (`last_serve`, seconds since the last, None for none). Its rows are those of the long part of C6
+    rule 36 without its bound of 130 minutes: after since up to now and after the first sight; besides the flags of
+    a long part, never one "deleted" or "kept_out" (GROUP-MODERATION.md rules 36 and 37), and no file.
+    """
+    got = read_history_request(case["packet"], case["now"])
+    if case["privacy"] != "private" or not isinstance(got, tuple) or case["first_seen"] is None or case["banned"]:
+        return []
+    if case["last_serve"] is not None and 0 <= case["last_serve"] < LONG_PART_GAP_SECONDS:
+        return []
+    since, rows = got[1], case["rows"]
+    texts, size = [], 0
+    for i in sorted(range(len(rows)), key=lambda n: (rows[n]["ts"], n), reverse=True):
+        r = rows[i]
+        if not since < r["ts"] <= case["now"] or not case["first_seen"] < r["ts"] or r["kind"] != "text":
+            continue
+        if not r["signed"] or r["private"] or r["edited"] or not r["first_hand"] or r["ends"] or r["asker"] \
+                or r["deleted"] or r["kept_out"]:
+            continue
+        if len(texts) == LONG_ROWS or size + r["bytes"] > LONG_BYTES:
+            break
+        texts.append(r["name"])
+        size += r["bytes"]
+    return texts
+
+
+def first_sight(events: list):
+    """
+    A device's first sight of a member's key in a group (rule 74), from what it saw of that key, in order, each
+    (what, seconds before now): "seen" (online in the group), "quit" (an exit, as toxcore reads every exit), "kick"
+    (toxcore's moderation event of a kick naming it), "removed" (this device removed it, which toxcore reports by no
+    event), "ban" (a ban of it came to hold here, at the action or from a manager at a join), "unban". A removal and
+    a ban forget the first sight, so that the next "seen" is the first; a quit and an unban change nothing. None:
+    not seen since.
+    """
+    sight = None
+    for what, ago in events:
+        if what == "seen" and sight is None:
+            sight = CATCH_UP_NOW - ago
+        elif what in ("kick", "removed", "ban"):
+            sight = None
+    return sight
+
+
+def private_takes(case: dict) -> str:
+    """
+    Whether a client takes a row of the history in a private group (rule 74): "drop", "take" or "take, silent", as
+    it never notifies one older than 130 minutes. `kind` "text" (a 01 02), "file" (01 03) or "record" (02 53); a
+    text only with its 02 02 verified (`proved`), from a member it asked with the long form (`asked`) while the
+    catch-up is open there (`waited`: seconds since the request to that member or the last row taken from it, at
+    most 60), its time from since on and at most 5 minutes ahead.
+    """
+    if case["kind"] != "text" or not case["proved"] or not case["asked"]:
+        return "drop"
+    if not 0 <= case["waited"] <= PRIVATE_TAKE_WAIT_SECONDS:
+        return "drop"
+    if not case["since"] <= case["ts"] <= case["now"] + AHEAD_SECONDS:
+        return "drop"
+    return "take, silent" if case["now"] - case["ts"] > RECENT_SECONDS else "take"
+
+
+def answers_catch_up(private: bool, age: int) -> bool:
+    """
+    Whether a row taken from a member a catch-up asked ends it, as its answer: in a private group the first row
+    taken (rule 74), in a public one a row older than 130 minutes (C6 rule 35).
+    """
+    return private or age > RECENT_SECONDS
 
 
 def poster_tail(kind: int, width: int, height: int, length_ms: int, poster: bytes) -> bytes:
@@ -967,6 +1069,170 @@ CATCH_UP_TAKE_VECTORS = [
 ]
 
 
+def private_row(name, ago, kind="text", **flags):
+    """A row of a private group's server: that of `row`, neither deleted nor kept out of the history, unless it says."""
+    out = row(name, ago, kind)
+    out.update({"deleted": False, "kept_out": False})
+    out.update(flags)
+    return out
+
+
+def private_start_case(name, why, want, last_catch_up, since=100, sinces_run=(100,)):
+    """A since and the sinces of the run that hold a public group's catch-up back (catchup-start-same-since)."""
+    return {"name": name, "why": why, "last_catch_up": last_catch_up, "since": since,
+            "sinces_run": list(sinces_run), "want": want}
+
+
+def private_serve_case(name, why, want, rows, since_ago=DAY_SECONDS, first_seen_ago=2 * DAY_SECONDS,
+                       packet=None, privacy="private", banned=False, last_serve=None):
+    """A serve in a private group to the long form from a day back, of a member first seen two days ago."""
+    return {"name": name, "why": why, "now": CATCH_UP_NOW,
+            "packet": long_request_packet(CATCH_UP_NOW - since_ago) if packet is None else packet,
+            "privacy": privacy, "first_seen": None if first_seen_ago is None else CATCH_UP_NOW - first_seen_ago,
+            "banned": banned, "last_serve": last_serve, "rows": rows, "want": want}
+
+
+def sight_case(name, why, want, events):
+    return {"name": name, "why": why, "events": events, "want": want}
+
+
+def private_take_case(name, why, want, kind="text", proved=True, asked=True, waited=10, ago=3 * HOUR,
+                      since_ago=DAY_SECONDS):
+    """A row 3 hours old from a member asked from a day back, 10 s after its request, unless it says."""
+    return {"name": name, "why": why, "now": CATCH_UP_NOW, "since": CATCH_UP_NOW - since_ago, "kind": kind,
+            "proved": proved, "asked": asked, "waited": waited, "ts": CATCH_UP_NOW - ago, "want": want}
+
+
+def answer_case(name, why, want, private, age):
+    return {"name": name, "why": why, "private": private, "age": age, "want": want}
+
+
+PRIVATE_SINCE_VECTORS = [
+    since_case("private-since-no-rows", "nothing here: no long form", "none", []),
+    since_case("private-since-60-s", "a newest row 60 s old is no absence: toxcore still sends to a member it heard "
+               "from 58 s ago", "none", [row("t1", 60)]),
+    since_case("private-since-61-s", "a second older: since is that row less 5 minutes", "since now - 361",
+               [row("t1", 61), row("t2", 5 * HOUR)]),
+    since_case("private-since-130-minutes", "the 130 minutes are no bound here", "since now - 8100",
+               [row("t1", 130 * MINUTE)]),
+    since_case("private-since-a-day", "never more than a day back", "since now - 86400", [row("t1", 30 * HOUR)]),
+    since_case("private-since-system", "a system line is no newest row", "since now - 18300",
+               [row("s1", 30, kind="system"), row("t1", 5 * HOUR)]),
+    since_case("private-since-private", "nor a private text; a file is one", "since now - 18300",
+               [row("t1", 30, private=True), row("f1", 5 * HOUR, kind="file")]),
+]
+PRIVATE_START_VECTORS = [
+    private_start_case("private-start-first", "the first of a run", "yes", None, sinces_run=()),
+    private_start_case("private-start-within-30-min", "once in 30 minutes for a group", "no", 30 * MINUTE - 1),
+    private_start_case("private-start-after-30-min", "30 minutes on", "yes", 30 * MINUTE, since=200),
+    private_start_case("private-start-same-since", "the same since again, as for a member away again from a group "
+                       "nobody wrote in: once a run for one since does not hold here", "yes", 2 * HOUR),
+    private_start_case("private-start-clock-back", "a last start ahead of the clock holds nothing back", "yes", -30),
+]
+PRIVATE_SERVE_VECTORS = [
+    private_serve_case("private-serve-newest-first", "newest first, whatever order they were stored in",
+                       "t1, t3, t2", [private_row("t1", 3 * HOUR), private_row("t2", 5 * HOUR),
+                                      private_row("t3", 4 * HOUR)]),
+    private_serve_case("private-serve-up-to-now", "the last 130 minutes too, up to now: no serve of them comes "
+                       "before it", "t1, t2, t3", [private_row("t1", 10), private_row("t2", 130 * MINUTE - 1),
+                                                   private_row("t3", 3 * HOUR)]),
+    private_serve_case("private-serve-since", "after since only: a row at since does not go", "t2",
+                       [private_row("t1", 10 * HOUR), private_row("t2", 10 * HOUR - 1)], since_ago=10 * HOUR),
+    private_serve_case("private-serve-plain", "the 8 bytes get nothing here: Android sends them to wake a "
+                       "connection", "none", [private_row("t1", 3 * HOUR)], packet=MAGIC + bytes([0x01, 0x01])),
+    private_serve_case("private-serve-15", "a byte short of the long form is the plain one: nothing", "none",
+                       [private_row("t1", 3 * HOUR)], packet=long_request_packet(CATCH_UP_NOW - DAY_SECONDS)[:15]),
+    private_serve_case("private-serve-future", "a since after its time is the plain form: nothing", "none",
+                       [private_row("t1", 3 * HOUR)], packet=long_request_packet(CATCH_UP_NOW + 1)),
+    private_serve_case("private-serve-past-a-day", "more than a day back counts as a day back", "t1",
+                       [private_row("t1", 23 * HOUR), private_row("t2", DAY_SECONDS)],
+                       packet=long_request_packet(CATCH_UP_NOW - 30 * HOUR)),
+    private_serve_case("private-serve-unknown-privacy", "a privacy it cannot read is not private: nothing", "none",
+                       [private_row("t1", 3 * HOUR)], privacy="unknown"),
+    private_serve_case("private-serve-unsigned", "only a text it can send with its 02 02", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, signed=False)]),
+    private_serve_case("private-serve-private", "never a private row", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, private=True)]),
+    private_serve_case("private-serve-deleted", "never one deleted", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, deleted=True)]),
+    private_serve_case("private-serve-edited", "never an edited one", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, edited=True)]),
+    private_serve_case("private-serve-second-hand", "nor a second-hand one: a member serves what it got first-hand",
+                       "t1", [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, first_hand=False)]),
+    private_serve_case("private-serve-ending", "nor one that ends by auto-delete in 60 s or less", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, ends=True)]),
+    private_serve_case("private-serve-askers-own", "nor the asker's own", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, asker=True)]),
+    private_serve_case("private-serve-kept-out", "nor one that the moderation keeps out of the history", "t1",
+                       [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, kept_out=True)]),
+    private_serve_case("private-serve-files", "no file: neither its 01 03 nor its record 02 53, a later step", "t1",
+                       [private_row("f1", 3 * HOUR, kind="file"), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-serve-before-seen", "only rows written after the server first saw the asker", "t1",
+                       [private_row("t1", 5 * HOUR), private_row("t2", 6 * HOUR), private_row("t3", 7 * HOUR)],
+                       first_seen_ago=6 * HOUR),
+    private_serve_case("private-serve-never-seen", "nothing to a member it never saw, or whose sight it forgot",
+                       "none", [private_row("t1", 3 * HOUR)], first_seen_ago=None),
+    private_serve_case("private-serve-banned", "nothing to a key it holds banned", "none",
+                       [private_row("t1", 3 * HOUR)], banned=True),
+    private_serve_case("private-serve-again", "one serve to a member in 30 minutes", "none",
+                       [private_row("t1", 3 * HOUR)], last_serve=30 * MINUTE - 1),
+    private_serve_case("private-serve-after-30-min", "30 minutes on the next one goes", "t1",
+                       [private_row("t1", 3 * HOUR)], last_serve=30 * MINUTE),
+    private_serve_case("private-serve-clock-back", "a last serve ahead of the clock holds nothing back", "t1",
+                       [private_row("t1", 3 * HOUR)], last_serve=-30),
+    private_serve_case("private-serve-500-rows", "at most 500 texts", "500 texts, r001 to r500",
+                       [private_row(f"r{i:03}", 3 * HOUR + i) for i in range(1, 502)]),
+    private_serve_case("private-serve-512-kib", "at most 512 KiB of 01 02 and 02 02: a text that would pass it ends "
+                       "the texts, though an older one that would fit comes after it", "374 texts, r001 to r374",
+                       [private_row(f"r{i:03}", 3 * HOUR + i, bytes=1_400) for i in range(1, 375)]
+                       + [private_row("r375", 3 * HOUR + 375, bytes=1_000),
+                          private_row("r376", 3 * HOUR + 376, bytes=100)]),
+]
+PRIVATE_SIGHT_VECTORS = [
+    sight_case("private-sight-first", "the first time it saw the key online", "seen now - 172800",
+               [("seen", 2 * DAY_SECONDS), ("seen", HOUR)]),
+    sight_case("private-sight-quit", "a quit forgets nothing: toxcore sends the same exit at a reconnect",
+               "seen now - 172800", [("seen", 2 * DAY_SECONDS), ("quit", DAY_SECONDS), ("seen", DAY_SECONDS - 60)]),
+    sight_case("private-sight-kick", "a kick naming the key forgets it: the next sight is the first",
+               "seen now - 86340", [("seen", 2 * DAY_SECONDS), ("kick", DAY_SECONDS), ("seen", DAY_SECONDS - 60)]),
+    sight_case("private-sight-removed", "so does a removal by this device, which toxcore reports by no event",
+               "seen now - 86340",
+               [("seen", 2 * DAY_SECONDS), ("removed", DAY_SECONDS), ("seen", DAY_SECONDS - 60)]),
+    sight_case("private-sight-ban", "and a ban that comes to hold; an unban gives nothing back", "seen now - 86280",
+               [("seen", 2 * DAY_SECONDS), ("ban", DAY_SECONDS), ("unban", DAY_SECONDS - 60),
+                ("seen", DAY_SECONDS - 120)]),
+    sight_case("private-sight-banned-since", "a ban learned later, from a manager at a join, forgets it too",
+               "none", [("seen", 2 * DAY_SECONDS), ("ban", DAY_SECONDS)]),
+    sight_case("private-sight-never", "a key it never saw online", "none", []),
+]
+PRIVATE_TAKE_VECTORS = [
+    private_take_case("private-take-asked", "a 01 02 with its 02 02 verified, from a member asked, 10 s on",
+                      "take, silent"),
+    private_take_case("private-take-fresh", "one of the last 130 minutes notifies, as each client does", "take",
+                      ago=10 * MINUTE),
+    private_take_case("private-take-at-60-s", "the 60th second with no row from it still counts", "take, silent",
+                      waited=60),
+    private_take_case("private-take-after-60-s", "a second more: the catch-up is closed for that member", "drop",
+                      waited=61),
+    private_take_case("private-take-unproved", "a 01 02 whose 02 02 did not verify", "drop", proved=False),
+    private_take_case("private-take-not-asked", "from a member it did not ask", "drop", asked=False),
+    private_take_case("private-take-file", "no file: a 01 03", "drop", kind="file"),
+    private_take_case("private-take-record", "nor a record 02 53, though it verifies", "drop", kind="record"),
+    private_take_case("private-take-at-since", "from since on: a row at since stands", "take, silent",
+                      ago=DAY_SECONDS),
+    private_take_case("private-take-before-since", "a second before since does not", "drop", ago=DAY_SECONDS + 1),
+    private_take_case("private-take-ahead", "5 minutes ahead of the clock stands", "take", ago=-5 * MINUTE),
+    private_take_case("private-take-further-ahead", "a second further does not", "drop", ago=-5 * MINUTE - 1),
+]
+PRIVATE_ANSWER_VECTORS = [
+    answer_case("private-answer-fresh", "in a private group the first row taken from a member asked ends it, "
+                "whatever its age", "yes", True, 10 * MINUTE),
+    answer_case("private-answer-old", "an old one too", "yes", True, 3 * HOUR),
+    answer_case("private-answer-public-fresh", "in a public group a row of the 130 minutes does not (C6 rule 35)",
+                "no", False, 10 * MINUTE),
+]
+
+
 def compact(names):
     """The names of a long part as section 9 writes them: all of them, or how many from the first to the last."""
     return ", ".join(names) if len(names) <= 6 else f"{len(names)} texts, {names[0]} to {names[-1]}"
@@ -992,6 +1258,22 @@ def catch_up_cases():
         pairs, end = catch_up_asks(v["members"], v["answers"])
         out.append((v, ", ".join(part for part in (" | ".join(" ".join(p) for p in pairs), end) if part)))
     out += [(v, takes_row(v["proved"], v["age"])) for v in CATCH_UP_TAKE_VECTORS]
+    return out
+
+
+def private_catch_up_cases():
+    """The cases of the long catch-up of a private group (rule 74), each with what the reference makes of it."""
+    out = []
+    for v in PRIVATE_SINCE_VECTORS:
+        since = private_since(v["rows"], v["now"])
+        out.append((v, "none" if since is None else f"since now - {v['now'] - since}"))
+    out += [(v, "yes" if may_private_catch_up(v["last_catch_up"]) else "no") for v in PRIVATE_START_VECTORS]
+    out += [(v, compact(private_serve(v)) or "none") for v in PRIVATE_SERVE_VECTORS]
+    for v in PRIVATE_SIGHT_VECTORS:
+        sight = first_sight(v["events"])
+        out.append((v, "none" if sight is None else f"seen now - {CATCH_UP_NOW - sight}"))
+    out += [(v, private_takes(v)) for v in PRIVATE_TAKE_VECTORS]
+    out += [(v, "yes" if answers_catch_up(v["private"], v["age"]) else "no") for v in PRIVATE_ANSWER_VECTORS]
     return out
 
 
@@ -1077,6 +1359,7 @@ def main():
     caps = {v["name"]: records_of_serve(v["files"], v["session"]) for v in SERVE_CAP_VECTORS}
     rules = rule_cases()
     catch_up = catch_up_cases()
+    private = private_catch_up_cases()
     if "--check" in sys.argv:
         bad = [n for n, (_, d) in got.items() if EXPECTED.get(n) != d]
         for n in bad:
@@ -1090,11 +1373,15 @@ def main():
         behind = [(v["name"], came) for v, came in catch_up if came != v["want"]]
         for n, came in behind:
             print(f"MISMATCH {n}\n  the reference says {came}")
+        apart = [(v["name"], came) for v, came in private if came != v["want"]]
+        for n, came in apart:
+            print(f"MISMATCH {n}\n  the reference says {came}")
         print(f"\n{len(got) - len(bad)}/{len(got)} vectors match, "
               f"{len(caps) - len(wrong)}/{len(caps)} cases of the cap, "
               f"{len(rules) - len(astray)}/{len(rules)} cases of the sources and the holders, "
-              f"{len(catch_up) - len(behind)}/{len(catch_up)} cases of the catch-up")
-        return 1 if bad or wrong or astray or behind else 0
+              f"{len(catch_up) - len(behind)}/{len(catch_up)} cases of the catch-up, "
+              f"{len(private) - len(apart)}/{len(private)} cases of a private group's catch-up")
+        return 1 if bad or wrong or astray or behind or apart else 0
     if "--json" in sys.argv:
         out = {n: {("packet_hex" if n in PACKET_NAMES else "preimage_hex"): p.hex(), "sha256": d}
                for n, (p, d) in got.items()}
@@ -1119,6 +1406,10 @@ def main():
             "catch_up_gap_seconds": CATCH_UP_GAP_SECONDS,
             "cases": [{k: (v[k].hex() if k == "packet" else v[k]) for k in v if k not in ("why", "want")}
                       | {"outcome": came} for v, came in catch_up]}
+        out["private-catch-up"] = {
+            "absence_seconds": PRIVATE_ABSENCE_SECONDS, "take_wait_seconds": PRIVATE_TAKE_WAIT_SECONDS,
+            "cases": [{k: (v[k].hex() if k == "packet" else v[k]) for k in v if k not in ("why", "want")}
+                      | {"outcome": came} for v, came in private]}
         print(json.dumps(out, indent=2))
         return 0
     print(f"{'vector':<30} {'len':>5}  sha256(pre-image or packet)")
@@ -1132,6 +1423,9 @@ def main():
         print(f"{v['name']:<36}  {said(came)}")
     print(f"\n{'case of the catch-up':<36}  outcome")
     for v, came in catch_up:
+        print(f"{v['name']:<36}  {came}")
+    print(f"\n{'case of a private group':<36}  outcome")
+    for v, came in private:
         print(f"{v['name']:<36}  {came}")
     return 0
 

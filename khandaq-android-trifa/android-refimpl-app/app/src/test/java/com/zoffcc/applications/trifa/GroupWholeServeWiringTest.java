@@ -16,18 +16,21 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): where a serve of the history sends the map of a whole, read from
  * the source. The 130 minutes and their long part are one serve, with one set of the wholes whose map it tried; a new
- * member's session is another. In both the map goes right before all that goes with the row it is tried at: in the
- * 130 minutes and the long part right before the row's end (02 68) and signed copy (02 02), in a session before the
- * records (02 53) of the files due before the row too, and a map toxcore refused ten times over ends the session as a
- * row does (docs/DESIGN-history-new-members.md rule 23). A serve of maps is made in those two serves alone, which
- * serve a public group alone, or a group its founder made Visible to a new member (rule 14), and to the member that
- * asked: the map goes where the rows go.
+ * member's session is another; the catch-up of a private group (docs/NETWORK.md rule 74) a third. In each the map goes
+ * right before all that goes with the row it is tried at: in the 130 minutes, the long part and the private catch-up
+ * right before the row's end (02 68) and signed copy (02 02), in a session before the records (02 53) of the files due
+ * before the row too, and a map toxcore refused ten times over ends the session as a row does
+ * (docs/DESIGN-history-new-members.md rule 23). A serve of maps is made in those three serves alone, which serve a
+ * public group, a group its founder made Visible to a new member (rule 14), or a private group to a member first seen
+ * there that asked with the long form (rule 74), and to the member that asked: the map goes where the rows go.
  */
 public class GroupWholeServeWiringTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String SERVE_130 = "static void sync_group_message_history(final long group_number, "
                                             + "final long peer_id, final long long_since)";
+    private static final String SERVE_PRIVATE = "static void serve_private_catch_up(final long group_number, "
+                                                + "final long peer_id, final long since)";
 
     @Test
     public void theRecentRowsAndTheLongPartShareOneServeOfMapsTriedRightBeforeTheEndOfARow()
@@ -71,7 +74,22 @@ public class GroupWholeServeWiringTest
     }
 
     @Test
-    public void theMapOfTheHistoryGoesFromTheTwoServesAlone()
+    public void thePrivateCatchUpTriesTheMapRightBeforeTheEndAndTheSignedCopyOfARow()
+    {
+        final String serve = bare(body(read(JAVA + "HelperGroup.java"), SERVE_PRIVATE));
+        // Behind the privacy of the group and the long form alone, as its rows (GroupPrivateCatchUpTest).
+        assertInOrder(serve, "if(since<0L||!NgcHistoryPrivacy.isPrivate(group_number)){return;}",
+                      "finalGroupWholeRelayed.Servewholes=newGroupWholeRelayed.Serve(group_identifier,packet->"
+                      + "GroupFileRecordServer.toMember(group_identifier,peer_pubkey,packet));",
+                      "for(finalGroupMessagegm:part.rows){",
+                      "if(!GroupModeration.serves(gm)){continue;}wholes.before(gm);AutoDeleteGroup.beforeServe("
+                      + "group_identifier,peer_pubkey,gm);if(NgcSignedHistory.sendSignedTextTo(");
+        assertEquals(1, count(serve, "newGroupWholeRelayed.Serve("));
+        assertEquals("before a text of the private catch-up", 1, count(serve, "wholes.before("));
+    }
+
+    @Test
+    public void theMapOfTheHistoryGoesFromTheThreeServesAlone()
     {
         int serves = 0;
         int files = 0;
@@ -91,7 +109,8 @@ public class GroupWholeServeWiringTest
             }
         }
         assertTrue(files > 100);
-        assertEquals("the serve of the 130 minutes and a new member's session", 2, serves);
+        assertEquals("the serve of the 130 minutes, a new member's session and the catch-up of a private group", 3,
+                     serves);
         // In GroupWholeRelayed the map is written for a serve alone: its definition and one call.
         final String relayed = bare(read(JAVA + "GroupWholeRelayed.java"));
         assertEquals(2, count(relayed, "packet("));

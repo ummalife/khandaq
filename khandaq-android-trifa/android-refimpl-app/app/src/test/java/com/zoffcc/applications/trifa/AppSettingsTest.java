@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,7 +75,6 @@ public class AppSettingsTest
             {"speakerphone_tweak", "PREF__speakerphone_tweak", false},
             {"mic_gain_factor_toggle", "PREF__mic_gain_factor_toggle", false},
             {"window_security", "PREF__window_security", false},
-            {"pref_send_read_receipts", "PREF__send_read_receipts", true},
             {"X_use_native_audio_play", "PREF__use_native_audio_play", true},
             {"use_H264_hw_encoding", "PREF__use_H264_hw_encoding", false},
             {"allow_screen_off_in_audio_call", "PREF__allow_screen_off_in_audio_call", true},
@@ -330,6 +330,30 @@ public class AppSettingsTest
         settings.edit().putInt("mic_gain_factor", 7).commit();
         AppSettings.loadOnResume(settings);
         assertEquals(7.0f, get("PREF_mic_gain_factor"));
+    }
+
+    /**
+     * KHANDAQ (docs/PARITY-settings.md, A-163 and A-165; 26.12.2026): nothing is taken from what the old notification
+     * screen kept (OldNotificationScreenTest): the statics read with its two values turned are those read without them.
+     */
+    @Test
+    public void nothing_is_taken_from_what_the_old_notification_screen_kept() throws Exception
+    {
+        // The first start puts right what is put right once.
+        AppSettings.load(RuntimeEnvironment.getApplication(), settings);
+        sentinels();
+        AppSettings.load(RuntimeEnvironment.getApplication(), settings);
+        AppSettings.loadOnResume(settings);
+        final Map<String, Object> without = statics();
+
+        settings.edit()
+                .putBoolean(OldNotificationScreenTest.RECEIPTS, false)
+                .putInt(OldNotificationScreenTest.VOLUME, 10)
+                .commit();
+        sentinels();
+        AppSettings.load(RuntimeEnvironment.getApplication(), settings);
+        AppSettings.loadOnResume(settings);
+        assertEquals(without, statics());
     }
 
     @Test
@@ -602,6 +626,23 @@ public class AppSettingsTest
         final Field f = MainActivity.class.getDeclaredField(name);
         f.setAccessible(true);
         f.set(null, value);
+    }
+
+    /** The statics setUp keeps that hold a number, a switch, a text, a letter or an enum, by owner and name. */
+    private Map<String, Object> statics() throws Exception
+    {
+        final Map<String, Object> values = new TreeMap<>();
+        for (final Object[] k : kept)
+        {
+            final Field f = (Field) k[0];
+            final Object value = f.get(null);
+            if ((value == null) || (value instanceof Number) || (value instanceof Boolean) || (value instanceof String)
+                || (value instanceof Character) || value.getClass().isEnum())
+            {
+                values.put(f.getDeclaringClass().getSimpleName() + "." + f.getName(), value);
+            }
+        }
+        return values;
     }
 
     private static int count(final String text, final String part)

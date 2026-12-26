@@ -685,7 +685,10 @@ This section takes the second way.
        author. Section 13 says how such a row is shown.
    - **The row.** It is a file of theirs before its bytes (docs/LARGE-FILES.md section 11.1). It is drawn from its name,
      its size and its tail, with the reading rules of section 11.3 there. A record that withholds its tail is drawn as
-     a file without one, until a BEGIN of the file brings a tail with that hash. A row that keeps its author's
+     a file without one, until a BEGIN of the file brings a tail with that hash. A row that a record which proves
+     nothing made keeps that hash on Android (26 Dec 2026): it is the record's word and no proof, so it only says which
+     tail the row is drawn with, after the app starts again too; such a row is no source (rule 6), no holder serves it
+     (rule 7) and no record of it goes (rule 4). A row that keeps its author's
      signature is drawn with the tail it keeps (rule 11) for as long as it lives, after the app starts again too, never
      from a store that ends before it (24 Dec 2026), and only with it: a BEGIN of the file with another tail, from any
      member, changes neither its shape, its length nor its poster. On Android it is the tail of the row in the table
@@ -711,7 +714,9 @@ This section takes the second way.
    - **A preview `02 62` after its record**, in a new member's session, gives the record's row its picture as a preview
      (docs/DESIGN-history-new-members.md rule 31) until the bytes come.
    - **The author's own BEGIN** of that `file_id`, from the author's peer, names a row that is nobody's, as the author's
-     live copy names a text (section 10). It may be the answer to our REQUEST or a BEGIN to a member who came.
+     live copy names a text (section 10). It may be the answer to our REQUEST or a BEGIN to a member who came. On
+     Android (26 Dec 2026) the row then says the name, the size and the tail that BEGIN says, and keeps the hash of
+     that tail, still no proof.
 6. **Where the bytes come from.**
    - **A row of the history that keeps its author's signature**: a signed record that verified made it or named it
      (rule 5). Its sources, in this order:

@@ -563,6 +563,16 @@ static NSMutableDictionary<NSString *, OCTGroupFileHashRead *> *OCTGroupFileHash
     return key ? self.came[key].offer : nil;
 }
 
+- (nullable NSData *)tailOfBeginOfFileIdHex:(NSString *)fileIdHex
+                                    fromKey:(NSString *)fromKey
+                                   groupKey:(NSString *)groupKey
+                                       size:(uint64_t)size
+                                      nowMs:(int64_t)nowMs
+{
+    OCTGroupFileOffer *offer = [self offerOfFileIdHex:fileIdHex fromKey:fromKey groupKey:groupKey nowMs:nowMs];
+    return (offer && ! offer.dataSha256 && offer.size == size) ? offer.tail : nil;
+}
+
 - (void)holdPacket:(OCTGroupFileSignaturePacket *)packet
            ofOffer:(OCTGroupFileOffer *)offer
            fromKey:(NSString *)fromKey

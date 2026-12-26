@@ -174,6 +174,15 @@ FOUNDATION_EXPORT const NSUInteger kOCTGroupFileSignatureHashPiece;
                                          fromKey:(NSString *)fromKey
                                         groupKey:(NSString *)groupKey
                                            nowMs:(int64_t)nowMs NS_SWIFT_NAME(offer(fileIdHex:fromKey:groupKey:nowMs:));
+/// Rule 5: the tail of the BEGIN of the file `fileIdHex` from the peer of `fromKey` that waits, when it says `size`:
+/// the tail its author's own BEGIN gives the row of the history nobody named. Empty for a BEGIN with no tail; nil for
+/// none, for a 01 11 and for a BEGIN of another size (Android's GroupFileSignature.tailOfBegin).
+- (nullable NSData *)tailOfBeginOfFileIdHex:(NSString *)fileIdHex
+                                    fromKey:(NSString *)fromKey
+                                   groupKey:(NSString *)groupKey
+                                       size:(uint64_t)size
+                                      nowMs:(int64_t)nowMs
+    NS_SWIFT_NAME(tailOfBegin(fileIdHex:fromKey:groupKey:size:nowMs:));
 /// A 02 52 verified over `offer` stays with it while it is the offer that waits.
 - (void)holdPacket:(OCTGroupFileSignaturePacket *)packet
            ofOffer:(OCTGroupFileOffer *)offer

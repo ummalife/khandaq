@@ -12,7 +12,8 @@ import XCTest
  which Android runs too. The pre-image made from the hash of a tail, as a record carries it, is the one made from the
  tail; a field of another size makes none. The packet 02 52 is file-signature-basic, and what a BEGIN or a 01 11 says
  for the pre-image is read from it, nothing else being an offer; the offers wait two minutes for their 02 52, 256 at
- most. The hash of a file kept here is the hash of its bytes, read 64 KiB at a time, one read of a file at a time, and
+ most, and the tail of a BEGIN that waits is that of its file, its size and its peer, never one of a 01 11 (rule 5).
+ The hash of a file kept here is the hash of its bytes, read 64 KiB at a time, one read of a file at a time, and
  ended by its stop or its file gone (main, 23.12.2026: task 48, the memory of the app); a stop that asks the main queue
  never waits for it.
  */
@@ -293,6 +294,47 @@ final class GroupFileSignatureTests: XCTestCase {
         XCTAssertTrue(held.heldPacket(fileIdHex: offer.fileIdHex, fromKey: author, groupKey: group, nowMs: at + 1) === packet)
         XCTAssertNil(held.heldPacket(fileIdHex: offer.fileIdHex, fromKey: author, groupKey: group, nowMs: at + 2 + kept),
                      "a 02 52 outlived its offer")
+    }
+
+    /// KHANDAQ (GRP-28, rule 5): the tail of the BEGIN of a file that waits, which its author's own BEGIN gives the row
+    /// of the history nobody named: that of the file, the peer and the size the BEGIN says while it waits, empty for a
+    /// BEGIN of no tail; none for a 01 11 of the file, another size, another peer or an offer that waited over two
+    /// minutes (Android's GroupFileSignature.tailOfBegin).
+    func testTheTailOfABeginThatWaitsIsThatOfItsFileSizeAndPeer() throws {
+        let author = String(repeating: "a17a", count: 16)
+        let other = String(repeating: "b2b2", count: 16)
+        let group = "group-1"
+        let at: Int64 = 1_766_400_000_000
+        let kept = kOCTGroupFileSignatureOfferKeptMs
+        let begin = try XCTUnwrap(OCTGroupFileSignature.offer(of: Self.begin(name: "film.mp4", size: 90_000, created: 1,
+                                                                             tail: GroupFileVectors.videoTail)))
+        let offers = OCTGroupFileOffers()
+        offers.note(begin, fromKey: author, groupKey: group, nowMs: at)
+        XCTAssertEqual(offers.tailOfBegin(fileIdHex: begin.fileIdHex.lowercased(), fromKey: author.uppercased(),
+                                          groupKey: group, size: 90_000, nowMs: at + kept),
+                       GroupFileVectors.videoTail, "not the tail of the BEGIN that waits")
+        XCTAssertNil(offers.tailOfBegin(fileIdHex: begin.fileIdHex, fromKey: author, groupKey: group, size: 90_001,
+                                        nowMs: at), "the tail of a BEGIN of another size")
+        XCTAssertNil(offers.tailOfBegin(fileIdHex: begin.fileIdHex, fromKey: other, groupKey: group, size: 90_000,
+                                        nowMs: at), "the tail of a BEGIN of another peer")
+        XCTAssertNil(offers.tailOfBegin(fileIdHex: begin.fileIdHex, fromKey: author, groupKey: group, size: 90_000,
+                                        nowMs: at + kept + 1), "the tail of a BEGIN that waited over two minutes")
+
+        let plain = OCTGroupFileOffers()
+        plain.note(try XCTUnwrap(OCTGroupFileSignature.offer(of: Self.begin(name: "film.mp4", size: 90_000, created: 1,
+                                                                            tail: Data()))),
+                   fromKey: author, groupKey: group, nowMs: at)
+        XCTAssertEqual(plain.tailOfBegin(fileIdHex: begin.fileIdHex, fromKey: author, groupKey: group, size: 90_000,
+                                         nowMs: at), Data(), "a BEGIN of no tail")
+
+        let single = try XCTUnwrap(OCTGroupFileSignature.offer(of: Self.single(name: "film.mp4", bytes: Self.bytes(900),
+                                                                               created: 1)))
+        let singles = OCTGroupFileOffers()
+        singles.note(single, fromKey: author, groupKey: group, nowMs: at)
+        let waiting = singles.offer(fileIdHex: single.fileIdHex, fromKey: author, groupKey: group, nowMs: at)
+        XCTAssertTrue(waiting === single, "the 01 11 does not wait")
+        XCTAssertNil(singles.tailOfBegin(fileIdHex: single.fileIdHex, fromKey: author, groupKey: group, size: 900,
+                                         nowMs: at), "the tail of a 01 11")
     }
 
     // MARK: - The read of a kept file for its hash (main, 23.12.2026)

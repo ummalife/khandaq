@@ -3065,13 +3065,14 @@ private extension ChatGroupController {
 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a member's file is drawn with before
 // its bytes. Internal: its tests call it.
 extension ChatGroupController {
-    /// A row that keeps its author's signature (`OCTMessageFile.fileTailSha256`) has the tail of that hash it keeps
-    /// (`fileTail`) alone, read as its record's: after the app starts again, after a change of space and past the 512
-    /// tails a run keeps too, and never a tail this run keeps for its file's id, which a BEGIN of the file from any
-    /// member may have brought with another tail; none while it keeps none (its record withheld it, until a BEGIN with
-    /// the signed hash brings it). It keeps nothing for the run. Any other row has the tail this run keeps for the
-    /// file's id (`kept`: objcTox's store, filled as its BEGIN or its record came). nil when there is none, or when
-    /// the row's does not read by the rules of docs/LARGE-FILES.md section 11.3.
+    /// A row that keeps the hash of its tail (`OCTMessageFile.fileTailSha256`), which its author's signature covers or
+    /// a record that proved nothing said (rule 5), has the tail of that hash it keeps (`fileTail`) alone, read as its
+    /// record's: after the app starts again, after a change of space and past the 512 tails a run keeps too, and never
+    /// a tail this run keeps for its file's id, which a BEGIN of the file from any member may have brought with another
+    /// tail; none while it keeps none (its record withheld it, until a BEGIN with that hash brings it). It keeps
+    /// nothing for the run. Any other row has the tail this run keeps for the file's id (`kept`: objcTox's store,
+    /// filled as its BEGIN or its record came). nil when there is none, or when the row's does not read by the rules
+    /// of docs/LARGE-FILES.md section 11.3.
     static func tailBeforeBytes(of file: OCTMessageFile, kept: (String?) -> OCTBeginTail?) -> OCTBeginTail? {
         let fileIdHex = file.groupMsgIdHashHex
         guard file.fileTailSha256?.isEmpty == false else {

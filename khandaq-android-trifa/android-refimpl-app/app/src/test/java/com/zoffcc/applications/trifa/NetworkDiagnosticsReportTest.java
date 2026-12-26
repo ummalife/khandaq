@@ -212,6 +212,34 @@ public class NetworkDiagnosticsReportTest
     }
 
     @Test
+    public void the_pauses_of_the_loop_end_the_report_once_there_is_one() throws IOException
+    {
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rule 66): how long ago, not when; durations, states and counts only.
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        assertFalse(NetworkDiagnosticsReport.format(s, UTC).contains("--- pauses"));
+        final PauseMeter meter = new PauseMeter();
+        meter.paused(LoopPause.Kind.BATTERY, NOW - 600_000L, 900_000L, 870_000L, 1, 0L);
+        meter.dropped(-1L);
+        meter.ownNode(0, 2_500L);
+        meter.ownNode(2, 9_000L);
+        meter.friendLink(true, 12_000L);
+        meter.paused(LoopPause.Kind.LOOP, NOW - 65_000L, 31_000L, 31_000L, -1, 500_000L);
+        meter.dropped(2L);
+        s.pauses = meter.pauses(560_000L);
+        final String said = NetworkDiagnosticsReport.format(s, UTC);
+        assertTrue(said, said.endsWith("\n--- pauses, the last 2 ---\n"
+                                       + "pause ago=10m00s kind=battery away=15m00s slept=14m30s status=tcp dropped=-"
+                                       + " offline_ms=2500 online_ms=9000 friend_drop_ms=- friend_up_ms=12000"
+                                       + " watched=3m00s\n"
+                                       + "pause ago=1m05s kind=loop away=31s slept=31s status=- dropped=2"
+                                       + " offline_ms=- online_ms=- friend_drop_ms=- friend_up_ms=- watched=1m00s\n"));
+        // The collector takes them from the meter of the service.
+        assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java"))).contains(
+                "s.passes=NetworkDiagnosticsReport.recentPasses();"
+                + "s.pauses=TrifaToxService.pause_meter.pauses(SystemClock.elapsedRealtime());"));
+    }
+
+    @Test
     public void spans_read_as_people_say_them()
     {
         assertEquals("0s", NetworkDiagnosticsReport.duration(999L));

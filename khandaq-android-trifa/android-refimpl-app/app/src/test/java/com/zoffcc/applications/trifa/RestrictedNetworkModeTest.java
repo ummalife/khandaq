@@ -259,11 +259,11 @@ public class RestrictedNetworkModeTest
         assertTrue(bare(AntispamOnRequestTest.code(source("PushPreviewReceiver.java")))
                            .contains("if(TrifaToxService.is_tox_started){TrifaToxService.on_push_wake();"));
 
-        for (final String screen : new String[]{"AirRepository.java", "AirNetworkActivity.java"})
-        {
-            assertTrue(screen, bare(AntispamOnRequestTest.code(source(screen))).contains(
-                    "NetworkConnectivityMonitor.defaultNetworkLost(),RestrictedNetworkMode.MODE.restricted())"));
-        }
+        assertTrue(bare(AntispamOnRequestTest.code(source("AirNetworkActivity.java"))).contains(
+                "NetworkConnectivityMonitor.defaultNetworkLost(),RestrictedNetworkMode.MODE.restricted())"));
+        // KHANDAQ (Android NET-09): the list reads our node as the app does everywhere (AirNetworkActivity.stateNow).
+        assertTrue(bare(AntispamOnRequestTest.code(source("AirRepository.java"))).contains(
+                "OWN_NODE_SHOWN.ownNode(AirNetworkActivity.stateNow(),"));
         assertTrue(bare(AntispamOnRequestTest.code(source("AirUi.java")))
                            .contains("caseRESTRICTED:returncontext.getString(R.string.air_net_restricted);"));
         final String network = bare(AntispamOnRequestTest.code(source("AirNetworkActivity.java")));

@@ -135,6 +135,7 @@ final class NetworkDiagnosticsReport
         int reconnectAttempt;
         List<Relay> relays = new ArrayList<>();
         List<Pass> passes = new ArrayList<>();
+        List<PauseMeter.Pause> pauses = new ArrayList<>();
     }
 
     // =============================================================================================

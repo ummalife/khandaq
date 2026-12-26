@@ -74,6 +74,7 @@ final class BootstrapPlanner
     static final int FALLBACK_FAST_NODES = 8;
     /** Rule 13: the app in front and a push wake start over at most this often ({@link #wake}). */
     static final long WAKE_START_OVER_MS = 5L * 60L * 1000L;
+    static final long RETURN_CHECK_MS = 15_000L;
     static final double JITTER = 0.30;
 
     /** The address families the network reaches now (rule 7). */
@@ -850,6 +851,10 @@ final class BootstrapPlanner
         }
         clear(nowMs, false);
         return true;
+    }
+
+    synchronized void doubtConnectedRelays(final long nowMs)
+    {
     }
 
     /** KHANDAQ (wave 2, C2): how many times the passes started over so far; a drop names it ({@link #dropped}). */

@@ -417,6 +417,76 @@ public class BootstrapPlannerTest
     }
 
     @Test
+    public void after_a_return_a_pass_plans_as_offline_for_15_s_then_online_counts_again()
+    {
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): back from battery saving with the screen on, the relays
+        // toxcore lists connected may have died in the sleep, and its word that our node is online is as old as it.
+        final String[][] info = new String[8][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 8; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i / 2)};
+            tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 3389, key(i)));
+        }
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+        // One of ASN 100, one of 101 and one of 102 connected.
+        final String three = report("198.51.100.1 3389", "198.51.100.3 3389", "198.51.100.5 3389");
+        assertEquals(15_000L, BootstrapPlanner.RETURN_CHECK_MS);
+        assertTrue(new BootstrapPlanner().plan(nodes, three, 1_000L, false, true, true).relays.isEmpty());
+
+        // Within 15 s of the return a pass plans as offline (rule 10): 2, of the ASN none of the three is in.
+        final BootstrapPlanner doubted = new BootstrapPlanner();
+        doubted.doubtConnectedRelays(1_000L);
+        assertEquals(Arrays.asList(key(6), key(7)),
+                     endpointKeys(doubted.plan(nodes, three, 15_999L, false, true, true).relays));
+        // Then online counts again.
+        final BootstrapPlanner over = new BootstrapPlanner();
+        over.doubtConnectedRelays(1_000L);
+        assertTrue(over.plan(nodes, three, 16_000L, false, true, true).relays.isEmpty());
+        // Offline is offline either way; without relays there is none to add.
+        final BootstrapPlanner offline = new BootstrapPlanner();
+        offline.doubtConnectedRelays(1_000L);
+        assertEquals(2, offline.plan(nodes, three, 2_000L, false, true, false).relays.size());
+        final BootstrapPlanner direct = new BootstrapPlanner();
+        direct.doubtConnectedRelays(1_000L);
+        assertTrue(direct.plan(nodes, three, 2_000L, false, false, true).relays.isEmpty());
+
+        // A later return keeps its own end; an earlier one never shortens it.
+        final BootstrapPlanner later = new BootstrapPlanner();
+        later.doubtConnectedRelays(5_000L);
+        later.doubtConnectedRelays(1_000L);
+        assertEquals(2, later.plan(nodes, three, 19_999L, false, true, true).relays.size());
+        final BootstrapPlanner laterOver = new BootstrapPlanner();
+        laterOver.doubtConnectedRelays(5_000L);
+        laterOver.doubtConnectedRelays(1_000L);
+        assertTrue(laterOver.plan(nodes, three, 20_000L, false, true, true).relays.isEmpty());
+
+        // Rule 11 as well: with every relay resting, a pass of the check never ends with none to try.
+        final BootstrapPlanner resting = new BootstrapPlanner();
+        final List<BootstrapPlanner.Row> rows = new ArrayList<>();
+        for (int i = 0; i < 3; i++)
+        {
+            rows.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 3389, key(i)));
+        }
+        long now = 0L;
+        for (int i = 0; i < 3; i++)
+        {
+            final List<BootstrapPlanner.Node> alone = BootstrapPlanner.nodes(null, null, NONE, rows(rows.get(i)), NONE,
+                                                                             NONE, V4);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                resting.plan(alone, null, now, false, true, true);
+                now += BootstrapPlanner.SETTLE_MS;
+            }
+        }
+        final List<BootstrapPlanner.Node> all = BootstrapPlanner.nodes(
+                null, null, NONE, Arrays.asList(rows.get(2), rows.get(1), rows.get(0)), NONE, NONE, V4);
+        resting.doubtConnectedRelays(now);
+        assertEquals(Arrays.asList(key(0), key(1)),
+                     endpointKeys(resting.plan(all, null, now, false, true, true).relays));
+    }
+
+    @Test
     public void offline_when_every_relay_rests_a_pass_takes_the_two_whose_rest_ends_first()
     {
         final BootstrapPlanner planner = new BootstrapPlanner();

@@ -702,12 +702,12 @@ jobs:
           set -euo pipefail
           python3 scripts/check-quiet-links.py
           python3 scripts/check-quiet-links.py --self-test
-      # KHANDAQ (gc join sync): the desktop's copies of toxcore and the iOS pod must, while a group connects, ask
+      # KHANDAQ (gc join sync): every copy of toxcore (and the Android script) must, while a group connects, ask
       # for everything on a ping of a confirmed peer, and answer the first sync request of a peer's new session as a
-      # first sync, so that a member back from its save connects at once; the toxcore test must be in the build list
-      # and the macOS stamp must name the change. Android's toxcore is not looked at until its slices take the
-      # change. Each check must catch the mutant made for it.
-      - name: The toxcore copies of the desktop and iOS must connect a member back from its save at once
+      # first sync, so that a member back from its save connects at once; Android must run the script for its 4 ABIs,
+      # the toxcore test must be in the build list and the macOS stamp must name the change. Each check must catch
+      # the mutant made for it.
+      - name: Every toxcore copy must connect a member back from its save at once, and Android must run the patch
         run: |
           set -euo pipefail
           python3 scripts/check-gc-join-sync.py

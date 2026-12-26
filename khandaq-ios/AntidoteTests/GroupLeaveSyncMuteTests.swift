@@ -16,6 +16,8 @@ import XCTest
    settings writes neither over what the profile has.
  - Section 7, rule 2: a member's mute is kept by their key: a peer number another member takes later takes nothing of
    it, the key under another number is muted, and a member toxcore does not list stays muted.
+ - docs/DESIGN-group-mentions-hidden.md rule 6: a member muted in the group stays quiet in what the app tells, which
+   finds the mute in the member's row under the id objcTox gives it.
  */
 final class GroupLeaveSyncMuteTests: XCTestCase {
     private var bed: GroupTestBed?
@@ -157,6 +159,32 @@ final class GroupLeaveSyncMuteTests: XCTestCase {
 
         store([(6, amina)], in: bed)
         XCTAssertEqual(silent(bed), [6: true])
+    }
+
+    // MARK: - The notifications (docs/DESIGN-group-mentions-hidden.md rule 6)
+
+    /// A text of a member muted in the group makes no notification or band, and another member's does: the
+    /// notifications find the mute in the member's row, which objcTox keeps under "<chat>:<peer>" ("%@:%u").
+    func testAMutedMembersTextIsQuietInWhatTheAppTells() throws {
+        let bed = try makeBed()
+        let amina = String(repeating: "a1", count: 32)
+        let bilal = String(repeating: "b2", count: 32)
+        store([(3, amina), (4, bilal)], in: bed)
+        bed.groups.setGroupMemberMuted(true, publicKeyHex: amina, for: bed.chat)
+        let objects = OCTSubmanagerObjectsMock(realm: bed.realmManager.realm)
+        let chatId = try XCTUnwrap(bed.chat.uniqueIdentifier)
+        let aminasRow = String(format: "%@:%u", chatId, UInt32(3))
+        XCTAssertNotNil(objects.object(withUniqueIdentifier: aminasRow, for: .groupPeer),
+                        "objcTox keeps the member's row under another id")
+        let notifications = NotificationCoordinator(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: objects)
+
+        for (peerId, muted) in [(UInt32(3), true), (UInt32(4), false)] {
+            let text = try XCTUnwrap(bed.realmManager.addGroupMessage(withText: "Salam", type: .normal, chat: bed.chat,
+                                                                     peerId: peerId, peerName: "Member \(peerId)",
+                                                                     messageId: OCTToxMessageId(peerId)))
+            XCTAssertEqual(notifications.tellsOf(message: text), !muted,
+                           muted ? "the muted member's text tells of itself" : "another member's text tells of nothing")
+        }
     }
 
     // MARK: - Helpers

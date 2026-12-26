@@ -268,7 +268,9 @@ vectors".
 
 iOS already asks with the choice of Forward (`ActiveSessionCoordinator.swift:784-812`); it gets this picker and its
 many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to this picker (G7). One chat chosen: it
-opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field).
+opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field). On
+Android a group with topics asks for its place (§8): a text opens that place with the text in its field, and files
+go there at once, as to several chats, without the preview of one chat (26.12.2026).
 Several: the shared text, link or files go to each as in §5, with the comment first. A file opened in Khandaq on iOS
 asks Send to contact or Send to group instead; the groups of Send to group are those of §4, so not one we left (G11).
 
@@ -352,8 +354,16 @@ log of the copy said only that no file of its name was there.
 - **Right to left:** the check stands at the end edge, the bar mirrors, the names are isolated.
 - **Screen readers:** a row says its title, "selected" or not (the system's own trait on the phones,
   `AirAccessible` on the desktop) and, when dimmed, why; Send says "Send to 3 chats".
-- **Topics** (DESIGN-group-topics.md, later): a group with topics opens its topics in the picker, General first; until
-  that lands, a forward goes into the group's one feed.
+- **Topics** (DESIGN-group-topics.md 12.15, decision 6; Android since 26.12.2026): a tap on a group with topics asks
+  for its place, in a sheet under the group's name: General first, then its topics as its list shows them, each with
+  its tile; a topic closed to us is dimmed and says "The topic is closed". The place chosen marks the group, and its
+  row says the place under its title; a tap on the row takes the mark and the place away, and a chat gone takes its
+  place with it. Send writes into that place (12.2): each text, the comment and the line of a file open with the block
+  of a topic, General writing none, and each file carries the topic in its id (12.4), so all of it stands there
+  (rules 33 and 34); a topic closed to us since it was chosen takes nothing, and the toast says so. The one chat
+  chosen opens on its place, the list of topics under it. What is forwarded from a topic of another group never
+  carries that topic: its words are read without the block, and its files take new ids (5.1). The picker of another
+  verb (AUTO-DELETE.md section 10) asks for no place. iOS and the desktop forward into General until they have it.
 
 ## 9. Strings, tests, PARITY, order
 

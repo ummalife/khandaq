@@ -603,21 +603,21 @@ Android follows them first, then iOS and the desktop.
 | 3 | The title of a topic in the feed | over each run of its messages |
 | 4 | A message of General in the row of the group | as today, with no word before its author |
 | 5 | The draft in the row of the group | General's; the draft of a topic shows in the topic's row of the list |
-| 6 | Forward and Share into a group with topics | into General; a choice of the topic comes later (docs/PARITY.md, GRP-16) |
+| 6 | Forward and Share into a group with topics | into the place chosen in the picker, General first (docs/DESIGN-forward-multi.md section 8; Android 26.12.2026); a client without the choice yet: into General |
 | 7 | The pins of the feed | General's; a message pinned from the feed is pinned in the topic it stands in |
 | 8 | Notifications | one for each topic, each with a tag of its own |
 | 9 | The icon of a new topic | one of the app's reactions; one from another client, up to 64 bytes, shows as it came |
 
 42. **Where a group opens.** A group with topics here, held (12.5) or named by a message here (12.8), opens on its list
-    of topics; with Show as messages on, on its feed; with a text shared to it, on General (decision 6). A group without
-    topics opens as before. A message found in the list of chats opens the place it stands in, with the list under it,
-    so that back leads to the list; with Show as messages on, the feed. Where a message of a member hidden here stands
-    makes no group one with topics: in a group not known to have topics it stands in General, out of sight, whatever its
-    block, the id of its file or, for an event, the topic it names (rules 8 and 33); an event of theirs taken by the
-    role of its author (rule 9) still opens or changes its topic, and a topic so held gives the group topics as any
-    topic held. A group left or deleted here is no group with topics any more, as the profile opens too, and opens as a
-    group without topics; joined again, it is one again when a message of a topic or a topic held comes, or as the
-    profile opens next.
+    of topics; with Show as messages on, on its feed; with a text shared to it, on the place chosen for it in the
+    picker, General without one (decision 6). A group without topics opens as before. A message found in the list of
+    chats opens the place it stands in, with the list under it, so that back leads to the list; with Show as messages
+    on, the feed. Where a message of a member hidden here stands makes no group one with topics: in a group not known to
+    have topics it stands in General, out of sight, whatever its block, the id of its file or, for an event, the topic
+    it names (rules 8 and 33); an event of theirs taken by the role of its author (rule 9) still opens or changes its
+    topic, and a topic so held gives the group topics as any topic held. A group left or deleted here is no group with
+    topics any more, as the profile opens too, and opens as a group without topics; joined again, it is one again when a
+    message of a topic or a topic held comes, or as the profile opens next.
 43. **The list** has the rows of rule 35, each as a chat's row in the list of chats: the tile, the title, the newest
     message shown in it with its author, its time, its unread, the flags of task 19 B and its draft. General's tile is
     `#` in the tone of the group; a topic's is as §5 says, with a lock when it is closed. Show as messages is in its

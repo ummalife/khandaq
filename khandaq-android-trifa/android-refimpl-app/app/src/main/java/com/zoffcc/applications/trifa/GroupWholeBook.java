@@ -5,7 +5,9 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +114,9 @@ final class GroupWholeBook
      * Each says the whole it is of, the book keeps the whole's words and its map as it came, and the parts after the
      * first count as unread no more, so that the whole is unread when its first is; it is a mention of us when any of
      * its parts was, its one mark moved to its first (ChatBadgeBook). False, and nothing changed, when a row is not a
-     * text of author in the group, or is a part of a whole already.
+     * text of author in the group, or is a part of a whole already, or when the words are not those of its texts as
+     * they are now: a whole is made of its texts as they are when its last part comes, and a text a map took that an
+     * edit gave new words since makes none (docs/LONG-TEXTS.md 7.4, 7.6 rule 5).
      */
     static boolean theirs(@Nullable final String groupId, @Nullable final String author, @Nullable final long[] rows,
                           @Nullable final String words, @Nullable final byte[] map)
@@ -135,6 +139,10 @@ final class GroupWholeBook
             }
             parts.add(found.get(0));
         }
+        if (!Arrays.equals(wordsNow(parts), GroupTextBytes.of(words)))
+        {
+            return false;
+        }
         for (int i = 0; i < rows.length; i++)
         {
             GroupMessage set = TrifaToxService.orma.updateGroupMessage().idEq(rows[i]).whole_first(rows[0])
@@ -152,6 +160,39 @@ final class GroupWholeBook
         oneMention(parts);
         GroupWholeShown.changed(group, rows[0], true);
         return true;
+    }
+
+    /**
+     * The words of a whole of these texts as they are now, as the receiver puts them together (GroupWholeReceiver): the
+     * block of a topic of the first, then each text without its block (UTF-8); null when a text has none, or a block
+     * other than that of the first.
+     */
+    @Nullable
+    private static byte[] wordsNow(final List<GroupMessage> parts)
+    {
+        final ByteArrayOutputStream words = new ByteArrayOutputStream();
+        byte[] block = null;
+        for (final GroupMessage part : parts)
+        {
+            final byte[] text = GroupTextBytes.of(part.text);
+            if (text == null)
+            {
+                return null;
+            }
+            final int blockBytes = GroupWholeReceiver.blockBytes(text);
+            final byte[] own = Arrays.copyOf(text, blockBytes);
+            if (block == null)
+            {
+                block = own;
+                words.write(own, 0, own.length);
+            }
+            else if (!Arrays.equals(block, own))
+            {
+                return null;
+            }
+            words.write(text, blockBytes, text.length - blockBytes);
+        }
+        return words.toByteArray();
     }
 
     /** A whole is a mention of us when any of its parts was: one mark, on its first, kept by its place. */
@@ -190,7 +231,9 @@ final class GroupWholeBook
 
     /**
      * The whole whose first part's row is firstId is no whole any more (docs/LONG-TEXTS.md 7.1, a part of a text sent
-     * now refused, GroupWholeSend.sendText): the rows of its parts are messages of their own, and the book forgets it.
+     * now refused, GroupWholeSend.sendText; 7.6 rule 5, an edit of a part of a whole of a member,
+     * HelperMessageEdit.handleIncomingGroupEdit): the rows of its parts are messages of their own, and the book
+     * forgets it.
      * Its rows are read by their first wherever they were stored: the later parts of a whole the history put together
      * may stand before it, as the long part of a serve goes newest first (docs/LONG-TEXTS.md 7.5). A whole that
      * waited, refused as the queue sends it, stays one (GroupRefusedRows).

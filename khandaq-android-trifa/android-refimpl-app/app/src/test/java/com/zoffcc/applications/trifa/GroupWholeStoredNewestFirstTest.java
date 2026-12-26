@@ -52,9 +52,8 @@ import static org.junit.Assert.assertTrue;
  * together may have its later parts stored before its first, in rows of lower ids. On a real SQLite file with the
  * tables of a profile (AppSchemaForTest), such a whole made by the map of the history as the receive path hands it
  * over (GroupWholeRelayed): the open log of its group shows it once, at its first, its other rows gone from it; and
- * the book unbinds each of its parts (GroupWholeBook.unbind), which no caller asks of a whole of theirs yet: that
- * test pins it. The keys are those of the reference's members (tools/long-texts/long_text_vectors.json); A is the
- * author.
+ * the book unbinds each of its parts (GroupWholeBook.unbind), as an edit of one of them asks (GroupWholeEditInTest).
+ * The keys are those of the reference's members (tools/long-texts/long_text_vectors.json); A is the author.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -189,8 +188,7 @@ public class GroupWholeStoredNewestFirstTest
 
     /**
      * The book unbinds every part of such a whole: each is a message of its own again, of no whole and at no place,
-     * and the book keeps nothing of it. No caller unbinds a whole of theirs yet; an edit of one of its parts will
-     * (docs/LONG-TEXTS.md 7.6, rule 5).
+     * and the book keeps nothing of it, as an edit of one of its parts has it (docs/LONG-TEXTS.md 7.6, rule 5).
      */
     @Test
     public void the_book_unbinds_each_part_of_such_a_whole()
@@ -370,7 +368,7 @@ public class GroupWholeStoredNewestFirstTest
     }
 
     /** The members of the reference, each key to its history-signing key; no other key is known. */
-    private static final class KnownKeys implements GroupLiveSignature.Keys
+    static final class KnownKeys implements GroupLiveSignature.Keys
     {
         private final Map<String, byte[]> hsk;
 

@@ -101,13 +101,14 @@ private final class AcceptWorld {
 /// which stood on Accept, went with the card. Now, where the focus stood in the card, it goes to what the list reads in
 /// the card's place once the list is built without it (a section's heading, or the first element of a row; with
 /// nothing after it, what stands before it), and "Request accepted" comes as the app's toast, queued after what
-/// VoiceOver says there. A focus that stood elsewhere stays, and the toast speaks at once, as Decline's does. As
+/// VoiceOver says there. A focus that stood elsewhere stays, and the toast speaks as Decline's does. As
 /// Android's (AcceptedCardFocusTest, A-19). The cards are the app's (AirRequestCell) in the app's list
 /// (AirListDataSource) over a profile of the test's own; Accept is the card's own button; what the screen reader is
 /// told is heard through AirListDataSource.post and AirToast.post, and where its focus stands is the test's
 /// (AirListDataSource.isFocused). Decline beside it (accessibility I-64, 23.12.2026): its focus goes the same way as
 /// the list is built without the card, and the toast's words and Undo wait for what VoiceOver says there; Undo taken
 /// with VoiceOver's focus on it gives the focus to the card back. As Android's (DeclinedCardFocusTest, A-61).
+/// APP-13 i7: every toast says its words once it has shown, after what VoiceOver says, wherever the focus stands.
 final class AcceptedCardFocusTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var windows: [UIWindow] = []
@@ -217,7 +218,7 @@ final class AcceptedCardFocusTests: XCTestCase {
     }
 
     /// Accept pressed with VoiceOver's focus elsewhere (a switch, Voice Control): the focus stays where it stood, and
-    /// the toast speaks at once, as Decline's does.
+    /// the toast speaks as Decline's does, once it has shown, after what VoiceOver says (APP-13 i7).
     func testAFocusThatStoodElsewhereStaysAndTheToastSpeaksAsDeclinesDoes() throws {
         let world = try AcceptWorld()
         try world.addRequests(["A", "B", "C"])
@@ -230,11 +231,11 @@ final class AcceptedCardFocusTests: XCTestCase {
         settle()
 
         XCTAssertNil(card("A", in: table), "card A gone")
-        XCTAssertEqual(reader.log, ["said at once: Request accepted"])
+        XCTAssertEqual(reader.log, ["said queued: Request accepted"])
         XCTAssertTrue(reader.focused === elsewhere, "the focus stays on card C's title")
     }
 
-    /// With no screen reader nothing moves, and the toast comes once the card is gone.
+    /// With no screen reader nothing moves, and the toast comes once the card is gone, its words as every toast's.
     func testWithNoScreenReaderNothingMovesAndTheToastComesOnceTheCardIsGone() throws {
         let world = try AcceptWorld()
         try world.addRequests(["A", "B"])
@@ -246,7 +247,7 @@ final class AcceptedCardFocusTests: XCTestCase {
         settle()
 
         XCTAssertNil(card("A", in: table), "card A gone")
-        XCTAssertEqual(reader.log, ["said at once: Request accepted"])
+        XCTAssertEqual(reader.log, ["said queued: Request accepted"])
     }
 
     /// Nothing is said while the list still shows the card, built again meanwhile for another request; once objcTox
@@ -332,6 +333,7 @@ final class AcceptedCardFocusTests: XCTestCase {
         let decline = try declineButton(of: "A", in: table)
         reader.focused = decline
         decline.sendActions(for: .touchUpInside)
+        toastShown()
 
         XCTAssertNil(card("A", in: table), "card A gone")
         let first = try firstElement(of: "B", in: table)
@@ -351,6 +353,7 @@ final class AcceptedCardFocusTests: XCTestCase {
         let decline = try declineButton(of: "C", in: table)
         reader.focused = decline
         decline.sendActions(for: .touchUpInside)
+        toastShown()
 
         XCTAssertNil(card("C", in: table), "card C gone")
         let first = try firstElement(of: "B", in: table)
@@ -359,7 +362,7 @@ final class AcceptedCardFocusTests: XCTestCase {
     }
 
     /// Decline pressed with VoiceOver's focus elsewhere (a switch, Voice Control): the focus stays where it stood, and
-    /// the toast speaks at once, as before.
+    /// the toast speaks once it has shown, after what VoiceOver says, as every toast (APP-13 i7).
     func testAFocusThatStoodElsewhereStaysAsACardIsDeclined() throws {
         let world = try AcceptWorld()
         try world.addRequests(["A", "B", "C"])
@@ -369,9 +372,10 @@ final class AcceptedCardFocusTests: XCTestCase {
         let elsewhere = try cardTitle(of: "C", in: table)
         reader.focused = elsewhere
         try declineButton(of: "A", in: table).sendActions(for: .touchUpInside)
+        toastShown()
 
         XCTAssertNil(card("A", in: table), "card A gone")
-        XCTAssertEqual(reader.log, ["said at once: " + declinedWords])
+        XCTAssertEqual(reader.log, ["said queued: " + declinedWords])
         XCTAssertTrue(reader.focused === elsewhere, "the focus stays on card C's title")
     }
 
@@ -385,6 +389,7 @@ final class AcceptedCardFocusTests: XCTestCase {
         let decline = try declineButton(of: "A", in: table)
         reader.focused = decline
         decline.sendActions(for: .touchUpInside)
+        toastShown()
         XCTAssertNil(card("A", in: table), "card A gone")
 
         let undo = try undoButton(in: holder.view)
@@ -406,6 +411,7 @@ final class AcceptedCardFocusTests: XCTestCase {
         let decline = try declineButton(of: "A", in: table)
         reader.focused = decline
         decline.sendActions(for: .touchUpInside)
+        toastShown()
 
         let undo = try undoButton(in: holder.view)
         let elsewhere = try cardTitle(of: "C", in: table)
@@ -528,9 +534,17 @@ final class AcceptedCardFocusTests: XCTestCase {
 
     /// The turns of the main loop that build the list again and lay it out, longer than the list gathers the builds
     /// of a contact who comes (AirListDataSource.presenceRebuildInterval): an Accept then builds it once, the request
-    /// and the contact together, and a build that is to come came.
+    /// and the contact together, and a build that is to come came. KHANDAQ (APP-13 i7): and the toast that came with
+    /// it has shown (KQMotion.state) and said its words.
     private func settle() {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: AirListDataSource.presenceRebuildInterval + 0.3))
+        let built = AirListDataSource.presenceRebuildInterval + 0.3
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: built + KQMotion.state))
+    }
+
+    /// KHANDAQ (APP-13 i7): the turns of the main loop in which a toast shown a moment before shows, its fade in
+    /// (KQMotion.state), and says its words.
+    private func toastShown() {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: KQMotion.state + 0.3))
     }
 
     /// The card of `letter` on the list, by what they wrote; nil once it is gone.

@@ -258,12 +258,18 @@ final class LockQuietTests: XCTestCase {
 
     // MARK: - A toast under a lock
 
-    /// A toast says its words as it comes; under a lock it says nothing, and once the lock goes it says them once if it
-    /// still shows. One that went under the lock says nothing.
+    /// A toast says its words once it has shown, after what VoiceOver says (APP-13 i7); under a lock it says nothing,
+    /// and once the lock goes it says them once if it still shows. One that went under the lock says nothing.
     func testAToastUnderALockSaysItsWordsOnceTheLockGoes() throws {
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
         AirToast.show("Copied", in: app)
-        XCTAssertEqual(heard, ["Copied"], "a toast with no lock up said nothing")
+        XCTAssertEqual(heard, [], "a toast with no lock up spoke as it began to come")
+        waitUntil("the toast with no lock up said its words") { !self.heard.isEmpty }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        // Words that wait for what VoiceOver says are an attributed string, which `heard` writes as it describes one.
+        let queued: Any? = TheirVideosAskedFor.queued("Copied")
+        XCTAssertEqual(heard, [String(describing: queued)],
+                       "a toast with no lock up did not say its words once, queued")
         dismissToasts()
         heard = []
 
@@ -282,6 +288,21 @@ final class LockQuietTests: XCTestCase {
         try type(mainPin)
         waitUntil("the lock opened again") { lock.window.isHidden }
         XCTAssertEqual(heard, ["Not sent to Amina: offline. OK"], "the toast said its words again")
+    }
+
+    /// KHANDAQ (APP-13 i7): a toast shown with no lock up that a lock comes over before it has shown says nothing under
+    /// the lock, and its words once the lock goes, as one shown under it does.
+    func testAToastALockCameOverOnItsWaySaysItsWordsOnceTheLockGoes() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let lock = try makeLock("toast-on-its-way", format: LockVault.formatSix)
+        AirToast.show("Not sent to Amina: offline", actionTitle: "OK", seconds: 60, in: app, action: {})
+        try show(lock)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: KQMotion.state + 0.3))
+        XCTAssertEqual(heard, [], "a toast spoke under the lock that came over it on its way")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(heard, ["Not sent to Amina: offline. OK"], "the toast was not said once the lock went")
     }
 
     /// A band that comes down while a lock is up says nothing under it, and its words once the last lock goes, if it

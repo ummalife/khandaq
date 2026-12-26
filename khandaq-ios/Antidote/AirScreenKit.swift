@@ -1265,8 +1265,8 @@ extension AirConfirm {
 // MARK: - Toast
 
 /// A toast (.kq-toast): ink plate, one line of what happened and at most one action, above the bottom
-/// edge or above a given view (the composer). It leaves by itself; VoiceOver hears it when it comes, or under a lock
-/// once the lock goes, if it still shows.
+/// edge or above a given view (the composer). It leaves by itself; VoiceOver hears it once it has shown, or under a
+/// lock once the lock goes, if it still shows.
 final class AirToast: UIView {
     private static weak var current: AirToast?
 
@@ -1292,7 +1292,8 @@ final class AirToast: UIView {
     /// Shows `text` for `seconds`; `actionTitle` with `action` adds the one underlined button.
     /// `expired` runs once when the toast goes without its action being taken: its time ran out or
     /// another toast took its place. An undo commits there. KHANDAQ (accessibility I-56): `queued`, the words wait for
-    /// what the screen reader says (TheirVideosAskedFor.queued), as after a focus moved a moment before.
+    /// what the screen reader says (TheirVideosAskedFor.queued), as after a focus moved a moment before. KHANDAQ
+    /// (APP-13 i7): every toast's words wait so now, once it has shown (sayShown); `queued` stays for its callers.
     @discardableResult
     static func show(_ text: String, actionTitle: String? = nil, seconds: TimeInterval = 3, in host: UIView,
                      above anchor: UIView? = nil, action: (() -> Void)? = nil, expired: (() -> Void)? = nil,
@@ -1314,7 +1315,6 @@ final class AirToast: UIView {
             }
         }
         current = toast
-        toast.present(seconds: seconds)
         // KHANDAQ (APP-12, docs/SPOKEN.md): the text and its action, two sentences with the language's full stop.
         let words = [text, actionTitle].compactMap { $0 }.joined(separator: SpokenJoin.current.sentences)
         // KHANDAQ (DESIGN-spaces.md 7.1): what the app says while a lock is up stays under it: the words wait for the
@@ -1322,12 +1322,30 @@ final class AirToast: UIView {
         if PinAuthorizationCoordinator.isUnderLock(host) {
             _ = lockWatch
             toast.heldWords = words
-        } else if queued {
-            post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+            toast.present(seconds: seconds, saying: nil)
         } else {
-            post(UIAccessibilityAnnouncementNotification, words)
+            toast.present(seconds: seconds, saying: words)
         }
         return toast
+    }
+
+    /**
+     KHANDAQ (APP-13 i7, docs/SPOKEN.md section 6; Android's snackbar, a live region a screen reader reads a moment
+     after it comes, from the element as it is then): the words of the toast once it has shown, its fade in done, after
+     what VoiceOver says. A toast another took the place of, or that went, on its way says nothing; a lock that came
+     meanwhile holds the words as one that was up at show() does. It spoke as it began to come, over what VoiceOver
+     said unless its caller asked it to wait.
+     */
+    private func sayShown(_ words: String) {
+        guard timer != nil, SpokenGate.shows(self) else {
+            return
+        }
+        if PinAuthorizationCoordinator.isUnderLock(self) {
+            _ = AirToast.lockWatch
+            heldWords = words
+            return
+        }
+        AirToast.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
     }
 
     /// The words the toast that shows held under a lock, said once, when no lock is up any more.
@@ -1398,11 +1416,14 @@ final class AirToast: UIView {
         row.spacing = stacked ? KQSpace.x2 : KQSpace.x16
     }
 
-    private func present(seconds: TimeInterval) {
+    /// The fade in, and the time the toast shows; `words` are said once the fade is done (sayShown), by its own
+    /// time and not by the animation's end, which a test or a view off the screen may not wait for.
+    private func present(seconds: TimeInterval, saying words: String?) {
         alpha = 0
         let reduce = UIAccessibilityIsReduceMotionEnabled()
         transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: KQSpace.x8)
-        UIView.animate(withDuration: KQMotion.duration(KQMotion.state), delay: 0, options: [.curveEaseOut], animations: {
+        let fade = KQMotion.duration(KQMotion.state)
+        UIView.animate(withDuration: fade, delay: 0, options: [.curveEaseOut], animations: {
             self.alpha = 1
             self.transform = .identity
         }, completion: nil)
@@ -1410,6 +1431,11 @@ final class AirToast: UIView {
         let shown = UIAccessibilityIsVoiceOverRunning() ? max(seconds, 10) : seconds
         timer = Timer.scheduledTimer(withTimeInterval: shown, repeats: false) { [weak self] _ in
             self?.dismiss(animated: true)
+        }
+        if let words = words {
+            DispatchQueue.main.asyncAfter(deadline: .now() + fade) { [weak self] in
+                self?.sayShown(words)
+            }
         }
     }
 

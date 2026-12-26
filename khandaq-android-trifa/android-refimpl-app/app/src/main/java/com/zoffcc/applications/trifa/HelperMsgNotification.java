@@ -678,8 +678,16 @@ public class HelperMsgNotification
                 }
             }
             remove_topic_notifications(group_id);
+            change_msg_notification(NOTIFICATION_EDIT_ACTION_REMOVE.value, place.chatId(group_id), null, null);
+            return;
         }
-        change_msg_notification(NOTIFICATION_EDIT_ACTION_REMOVE.value, place.chatId(group_id), null, null);
+        // General or a topic: its own notification alone, also when this process lists no other. A tap on a
+        // notification empties the list (StartMainActivityWrapper) and the push handler in another process posts
+        // without listing, so an empty list does not say that nothing else is up; NOTIFICATION_EDIT_ACTION_REMOVE
+        // would then cancel the notification of every chat.
+        final String key = place.chatId(group_id);
+        global_active_notifications.remove(key);
+        remove_msg_notification(key);
     }
 
     /** The notification of every topic of the group, posted by this process or by an earlier one (rule 65). */

@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
+import org.khandaq.messenger.R;
 
 import static com.zoffcc.applications.trifa.SettingsParitySource.LANGUAGES;
 import static com.zoffcc.applications.trifa.SettingsParitySource.body;
@@ -9,6 +10,7 @@ import static com.zoffcc.applications.trifa.SettingsParitySource.string;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -36,7 +38,9 @@ public class BackupRestoreWiringTest
         final int failed = restore.indexOf("if (finalFailed || finalManifest == null)");
         final int restart = restore.indexOf("restartIntoRestore(activity);");
         assertTrue(failed > 0 && restart > failed);
-        assertTrue(restore.substring(failed, restart).contains("R.string.restore_failed"));
+        // Since 26.12.2026: one line in the words of its refusal (section 9), never the text of an exception.
+        assertTrue(restore.contains("error = e instanceof NoSpace ? ((NoSpace) e).words(activity) "
+                                    + ": activity.getString(stagingWords(e));"));
         assertTrue(restore.substring(failed, restart).contains("return;"));
         // Redesign v2: the wait and the refusal are the kit's sheets, as the backup's are; no platform dialog.
         assertTrue(restore.contains("AirSheet.create(activity, activity.getString(R.string.restore_password_title),"));
@@ -63,7 +67,11 @@ public class BackupRestoreWiringTest
         // Restored is said only from the result of the swap, and a failure says the profile here stayed.
         final String cont = body(start, "private void continueStartup()");
         assertTrue(cont.contains("title.setText(R.string.restore_done);"));
-        assertTrue(cont.contains("note.setText(getString(R.string.restore_failed) + \" \" + restored.step);"));
+        // Since 26.12.2026 (W29): the step is the log's (finishPendingRestore). A restore that still waits finishes at
+        // the next start (ProfileRestoreTest: a last step that fails); any other failure put the profile here back.
+        assertTrue(cont.contains("note.setText(PasswordBackupHelper.restorePending(this) "
+                                 + "? R.string.restore_finishes_next_start : R.string.restore_profile_unchanged);"));
+        assertFalse(cont.contains("restored.step"));
         assertTrue(cont.contains("restoreNotes(restored.outcome == ProfileRestore.Outcome.RESTORED_LEVEL_ONE)"));
         assertTrue(body(start, "private String restoreNotes(").contains("getString(R.string.restore_lock_level_one)"));
     }
@@ -113,6 +121,111 @@ public class BackupRestoreWiringTest
     {
         assertTrue(body(java("DbSecretKeyStorage.java"), "static void wipeUserProfile(")
                            .contains("deleteRecursive(context, context.getDir(\"restore\", Context.MODE_PRIVATE));"));
+    }
+
+    @Test
+    public void no_restore_says_the_text_of_an_exception()
+    {
+        // A restore of a version 1 file said "Restore failed:" and "media (VFS) integrity check failed" (26.12.2026).
+        final String helper = java("PasswordBackupHelper.java");
+        assertFalse(helper.contains("describe("));
+        assertFalse(helper.contains("R.string.restore_failed"));
+        assertFalse(java("StartMainActivityWrapper.java").contains("R.string.restore_failed"));
+        final String v2 = body(helper, "static void performRestoreV2(");
+        assertTrue(v2.contains("\"space\".equals(refused) ? detail "
+                               + ": activity.getString(R.string.settings_import_tox_profile_failed)"));
+        // A file that does not open is no fault of the file (stagingWords).
+        assertFalse(helper.contains("BackupException(\"cannot open backup file\")"));
+    }
+
+    @Test
+    public void a_staging_that_did_not_finish_says_the_words_of_its_refusal() throws Exception
+    {
+        // Since 26.12.2026 (docs/PROFILE-BACKUP.md section 9): a file that is no whole backup is damaged, one the
+        // device could not read or write is said so; the code goes to the log.
+        assertEquals(R.string.restore_newer,
+                     words(new ProfileRestore.Refusal(ProfileRestore.Refusal.NEWER, "made by a newer app")));
+        assertEquals(R.string.air_signin_wrong_password,
+                     words(new BackupHelper.BackupException(BackupHelper.WRONG_PASSWORD)));
+        assertEquals(R.string.restore_damaged,
+                     words(new ProfileRestore.Refusal(ProfileRestore.Refusal.DAMAGED, "database")));
+        assertEquals(R.string.restore_damaged, words(new BackupHelper.BackupException("backup truncated")));
+        assertEquals(R.string.restore_damaged, words(new BackupHelper.BackupException("bad db length")));
+        // A file cut in its header: DataInputStream.readFully.
+        assertEquals(R.string.restore_damaged, words(new java.io.EOFException()));
+        // DbSecretKeyStorage.sealForRestore when the key store does not answer; a file the system does not give.
+        assertEquals(R.string.settings_import_tox_profile_failed,
+                     words(new java.io.IOException("seal: KeyStoreException")));
+        assertEquals(R.string.settings_import_tox_profile_failed, words(new java.io.FileNotFoundException()));
+        assertEquals(R.string.settings_import_tox_profile_failed, words(new SecurityException()));
+    }
+
+    /** PasswordBackupHelper.stagingWords (26.12.2026): the words of a staging of version 1 that did not finish. */
+    static int words(final Exception e) throws Exception
+    {
+        final java.lang.reflect.Method method = PasswordBackupHelper.class.getDeclaredMethod("stagingWords",
+                                                                                             Exception.class);
+        method.setAccessible(true);
+        return (Integer) method.invoke(null, e);
+    }
+
+    @Test
+    public void the_end_of_a_restore_of_version_1_says_its_files_did_not_come_and_touches_nothing_else()
+    {
+        // ProfileRestore.stageV1 leaves {"notesOnly":true,"notes":{"filesDamaged":true}} for the end of the swap
+        // (ProfileRestoreTest); the pinned chats and the favourites here stay as a restore of version 1 left them.
+        assertTrue(body(java("StartMainActivityWrapper.java"), "private String restoreNotes(")
+                           .contains("if (notes.optBoolean(\"filesDamaged\")) { "
+                                     + "out.append(getString(R.string.restore_files_damaged)).append('\\n'); }"));
+        assertTrue(body(java("PasswordBackupHelper.java"), "private static void applyAfter(")
+                           .contains("if (!payload.optBoolean(\"notesOnly\", false)) { "
+                                     + "chats.edit().putString(ChatPins.PINNED, pinned.toString())"));
+    }
+
+    @Test
+    public void the_words_of_a_restore_since_26_12_2026_are_in_every_language_of_the_app()
+    {
+        final String[] names = {"restore_files_damaged", "restore_profile_unchanged", "restore_finishes_next_start"};
+        int folders = 0;
+        for (final String root : new String[]{"", "app/"})
+        {
+            final java.io.File[] all = new java.io.File(root + SettingsParitySource.RES).listFiles();
+            if (all == null)
+            {
+                continue;
+            }
+            for (final java.io.File folder : all)
+            {
+                if (!folder.getName().startsWith("values"))
+                {
+                    continue;
+                }
+                assertNull(folder.getName() + " restore_failed", string(folder.getName(), "restore_failed"));
+                if (!new java.io.File(folder, "strings_backup.xml").isFile())
+                {
+                    continue;
+                }
+                folders++;
+                for (final String name : names)
+                {
+                    final String word = string(folder.getName(), name);
+                    assertTrue(folder.getName() + " " + name, word != null && !word.trim().isEmpty());
+                }
+            }
+            break;
+        }
+        assertEquals(37, folders);
+        assertEquals("The files in the backup were damaged and were not restored; they show as not on this device.",
+                     string("values", "restore_files_damaged"));
+        assertEquals("The backup was not restored; the profile on this device is as it was.",
+                     string("values", "restore_profile_unchanged"));
+        assertEquals("The restore finishes the next time Khandaq starts.",
+                     string("values", "restore_finishes_next_start"));
+        assertEquals("\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 "
+                     + "\u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0441\u044f \u043f\u0440\u0438 "
+                     + "\u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u043c "
+                     + "\u0437\u0430\u043f\u0443\u0441\u043a\u0435 Khandaq.",
+                     string("values-ru", "restore_finishes_next_start"));
     }
 
     @Test

@@ -40,8 +40,8 @@ import static org.junit.Assert.assertTrue;
  * (MainActivity), on a database made by every step of the app's schema. Their terms give the rows the plain terms
  * gave, on rows of every kind, with the indexes and without them (a profile whose step has not run); the queries take
  * the new indexes and sort nothing; and not one other statement of GroupMessage or Message in the app (a query, a
- * count, an update or a delete) changes its plan with them, without statistics and after ANALYZE (MaintenanceActivity
- * makes them), which without the indexes' WHERE lets four queries of a range of times skip over their first column.
+ * count, an update or a delete) changes its plan with them, without statistics and after ANALYZE (the maintenance
+ * screen ran it), which without the indexes' WHERE lets four queries of a range of times skip over their first column.
  *
  * <p>The SQLite of Android (NATIVE), as OpenCutShortTest: Robolectric's LEGACY one, its default on Windows, makes no
  * index on an expression. A run whose SQLite makes none skips these tests and says so.

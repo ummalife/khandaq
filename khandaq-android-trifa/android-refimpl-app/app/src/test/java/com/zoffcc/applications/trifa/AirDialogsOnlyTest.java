@@ -48,12 +48,6 @@ public class AirDialogsOnlyTest
 
     static
     {
-        final String headers = "started only from SettingsActivity's headers (res/xml/pref_headers.xml), and nothing "
-                               + "starts SettingsActivity: Settings shows its GeneralPreferenceFragment only";
-        UNREACHABLE.put("MaintenanceActivity.*", headers);
-        UNREACHABLE.put("ExportActivity.*", "started only from MaintenanceActivity: " + headers);
-        UNREACHABLE.put("IOBrowser.*", "started only from MaintenanceActivity: " + headers);
-        UNREACHABLE.put("PasswordBackupHelper.promptPassphraseForRestore", "called only from MaintenanceActivity");
         UNREACHABLE.put("FriendListFragment.showMyQrFromEmptyState",
                         "the empty state of the contacts list, a tab switchMainTab never shows");
         UNREACHABLE.put("FriendListHolder.onClick",

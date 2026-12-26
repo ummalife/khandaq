@@ -88,8 +88,6 @@ public class SpaceSwitchWiringTest
         assertTrue(code("ProfileDetailsActivity.java").contains("staticvoidwipeProfile(finalActivityactivity){if(Spaces.secondLive())"));
         assertTrue(plain("PasswordBackupHelper.java").contains("if(uri==null||Spaces.secondLive())"));
         assertTrue(plain("ToxProfileImportHelper.java").contains("if(uri==null||Spaces.secondLive())"));
-        assertTrue(code("ExportActivity.java").contains("if(Spaces.secondLive()){finish();return;}"));
-        assertTrue(plain("MaintenanceActivity.java").contains("if(Spaces.secondLive()){"));
         assertTrue(code("ProfileContentFragment.java").contains("SpaceKeeper.close(requireActivity(),true);"));
     }
 }

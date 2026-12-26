@@ -33,11 +33,13 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * KHANDAQ (22.12.2026): each of the 13 ways the app deletes what a folder holds goes through DeleteGuard. With the
+ * KHANDAQ (22.12.2026): each of the 12 ways the app deletes what a folder holds goes through DeleteGuard. With the
  * folders of the test (OwnFolders, Robolectric's application) each deletes what it deleted before, and the guard
  * refuses nothing; with the name of its folder empty, where that can happen, it touches nothing (the remover fails the
  * test if it is asked). And on a phone each folder these deletes go into lies inside the app's own folders of a real
- * Context, so the guard never refuses one there: Erase everything and Delete profile erase as much as before.
+ * Context, so the guard never refuses one there: Erase everything and Delete profile erase as much as before. Since
+ * 26.12.2026 they also erase what an earlier export of all files left (G-32): its screen, whose next export swept
+ * it, is gone.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -133,7 +135,7 @@ public class DeleteEntriesTest
         assertEquals(2, refusals());
     }
 
-    // 5 and 13: Erase everything and Delete profile (DbSecretKeyStorage.wipeUserProfile, deleteToxSaves).
+    // 5 and 12: Erase everything and Delete profile (DbSecretKeyStorage.wipeUserProfile, deleteToxSaves).
     @Test
     public void deleting_the_profile_erases_every_folder_of_it_and_the_guard_refuses_none() throws IOException
     {
@@ -147,11 +149,14 @@ public class DeleteEntriesTest
                 touch(new File(new File(app.getCacheDir(), "opened"), "a.pdf")),
                 touch(new File(new File(external, "tmpdir"), "part.bin")),
                 touch(new File(new File(external, "vfs_export"), "photo.jpg")),
+                // What an earlier export of all files left, its plain save with it (G-32).
+                touch(new File(new File(external, "fullexport"), "unsecure_export_savedata.tox")),
                 touch(new File(app.getDir("restore", Context.MODE_PRIVATE), "state")),
                 touch(new File(new File(new File(app.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS), "main"),
                                "1.jpg")),
                 touch(new File(AppLockHelper.vaultFile(app).getParentFile(), "key.bin")));
         final File other = touch(new File(app.getFilesDir(), "other.txt"));
+        final File beside = touch(new File(external, "beside.txt"));
 
         DbSecretKeyStorage.wipeUserProfile(app);
         for (final File file : profile)
@@ -159,37 +164,11 @@ public class DeleteEntriesTest
             assertFalse(file.getPath(), file.exists());
         }
         assertTrue("only the profile goes", other.isFile());
+        assertTrue("never the external files folder itself", beside.isFile());
         assertEquals(0, refusals());
     }
 
-    // 6: what an earlier "export all files" left (ExportActivity.sweep_full_export_dir).
-    @Test
-    public void the_sweep_of_the_full_export_empties_its_folder_and_never_the_external_files_folder()
-            throws IOException
-    {
-        final File full = tree(new File(ExportActivity.full_export_dir_path(app)));
-        final File beside = touch(new File(app.getExternalFilesDir(null), "beside.txt"));
-        ExportActivity.sweep_full_export_dir(app);
-        assertTrue(full.isDirectory());
-        assertArrayEquals(new String[0], full.list());
-        assertEquals(0, refusals());
-
-        final String before = MainActivity.SD_CARD_FULL_FILES_EXPORT_DIR;
-        try
-        {
-            MainActivity.SD_CARD_FULL_FILES_EXPORT_DIR = "";
-            nothingAsked();
-            ExportActivity.sweep_full_export_dir(app);
-            assertTrue(beside.isFile());
-            assertEquals(1, refusals());
-        }
-        finally
-        {
-            MainActivity.SD_CARD_FULL_FILES_EXPORT_DIR = before;
-        }
-    }
-
-    // 7: the sweep of the chat wallpaper photos (KqPhotoFolder.sweep).
+    // 6: the sweep of the chat wallpaper photos (KqPhotoFolder.sweep).
     @Test
     public void the_sweep_of_the_photos_deletes_what_no_document_names_and_nothing_without_a_folder()
             throws IOException
@@ -205,7 +184,7 @@ public class DeleteEntriesTest
         assertEquals(0, refusals());
     }
 
-    // 8: the disk cache of an earlier Glide (MyGlideModule.removeOldDiskCache), a link in it going as itself.
+    // 7: the disk cache of an earlier Glide (MyGlideModule.removeOldDiskCache), a link in it going as itself.
     @Test
     public void the_old_disk_cache_goes_and_a_link_in_it_goes_as_itself() throws IOException
     {
@@ -235,7 +214,7 @@ public class DeleteEntriesTest
         }
     }
 
-    // 9: the files of the cache of Glide (HelperGeneric.clearCache): it asks the guard for that folder first.
+    // 8: the files of the cache of Glide (HelperGeneric.clearCache): it asks the guard for that folder first.
     @Test
     public void the_cache_of_glide_is_a_folder_the_guard_takes()
     {
@@ -243,7 +222,7 @@ public class DeleteEntriesTest
         assertEquals(0, refusals());
     }
 
-    // 10: the files of a backup cut short (BackupSpill.sweep).
+    // 9: the files of a backup cut short (BackupSpill.sweep).
     @Test
     public void the_sweep_of_the_spilled_chats_takes_the_stale_ones_and_nothing_without_a_folder() throws IOException
     {
@@ -261,7 +240,7 @@ public class DeleteEntriesTest
         assertEquals(1, refusals());
     }
 
-    // 11: the reports sent before (CrashReportFiles.dropReports).
+    // 10: the reports sent before (CrashReportFiles.dropReports).
     @Test
     public void the_reports_sent_before_go_and_nothing_without_a_folder() throws IOException
     {
@@ -277,7 +256,7 @@ public class DeleteEntriesTest
         assertEquals(1, refusals());
     }
 
-    // 12: what a restore staged (ProfileRestore.discard).
+    // 11: what a restore staged (ProfileRestore.discard).
     @Test
     public void a_restore_discarded_empties_its_folder_and_nothing_without_one() throws IOException
     {
@@ -309,7 +288,8 @@ public class DeleteEntriesTest
                 // Erase everything and Delete profile.
                 app.getDir("dbs", Context.MODE_PRIVATE), app.getDir("vfs", Context.MODE_PRIVATE), app.getFilesDir(),
                 AirFirstPhoto.file(app), app.getCacheDir(), new File(external, "tmpdir"),
-                new File(external, "vfs_export"), app.getDir("restore", Context.MODE_PRIVATE),
+                new File(external, "vfs_export"), new File(external, "fullexport"),
+                app.getDir("restore", Context.MODE_PRIVATE),
                 new File(app.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS),
                 AppLockHelper.vaultFile(app).getParentFile(),
                 // A second space and its end (SpaceKeeper).
@@ -320,7 +300,7 @@ public class DeleteEntriesTest
                 // The others.
                 new File(MainActivity.SD_CARD_TMP_DIR + "/"), new File(MainActivity.SD_CARD_TMP_DIR,
                                                                          AirPhotoCopy.CLIPBOARD_DIR),
-                new File(ExportActivity.full_export_dir_path(app)), KqPhotoFolder.of(app).dir,
+                KqPhotoFolder.of(app).dir,
                 MyGlideModule.oldDiskCacheDir(app),
                 new File(app.getCacheDir(), DiskCache.Factory.DEFAULT_DISK_CACHE_DIR),
                 new File(app.getCacheDir(), "backup-spill"), restore.folder, restore.save.getParentFile()));

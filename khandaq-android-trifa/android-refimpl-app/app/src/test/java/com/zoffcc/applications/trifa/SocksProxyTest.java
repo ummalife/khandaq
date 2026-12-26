@@ -287,8 +287,6 @@ public class SocksProxyTest
         assertEquals("both places that start Tox", 2, direct);
         assertTrue(body(service, "staticbooleanbootstrap_through_proxy()").contains(
                 "returnPREF__orbot_enabled||(MainActivity.PREF__own_proxy!=null)||NetworkHold.held();"));
-        assertTrue(bare(AntispamOnRequestTest.code(source("MaintenanceActivity.java"))).contains(
-                "if(MainActivity.PREF__own_proxy!=null){newBuilder.proxy(MainActivity.PREF__own_proxy.javaProxy());}"));
     }
 
     @Test

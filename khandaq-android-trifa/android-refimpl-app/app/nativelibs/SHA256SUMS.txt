@@ -10,7 +10,7 @@
 # и в том же PR, где меняется circle_scripts/deps.sh.
 #
 # В поставку идут только arm-слайсы; x86/x86_64 существуют для эмуляторов.
-f97a23e3121c3f357595b554a60ed05e563a388d11930a3937c72de1f4f8e513  arm64-v8a/libjni-c-toxcore.so
-ecd3da845b7898817dfd9fb20ed455c5fb79492d2c2ee3dfb6ebb4898f63f42f  armeabi-v7a/libjni-c-toxcore.so
-7422cb4c94259df483f2262c71ece95273f578b8c4da3f24b243bb719f9efe99  x86/libjni-c-toxcore.so
-41c4b0b250c1a9d310f950cc1239a526bf3c6dbb03317f1ec2850b9e6889b175  x86_64/libjni-c-toxcore.so
+53b65b5099cb323873bf7137f47dc152d12f7ba0cb066da361ba1a21fb59324e  arm64-v8a/libjni-c-toxcore.so
+98dbfe12122337e474f20b659a0979863efcde90553714c96d5dd1491ff1b353  armeabi-v7a/libjni-c-toxcore.so
+09d810c89e7745c5acd9d58cf13b4066fe7d86cf41e1ee508b5aa89fc32290b0  x86/libjni-c-toxcore.so
+acb21245c1bfb236aebede11e976508296251efe42ccba744dd5020881cb974d  x86_64/libjni-c-toxcore.so

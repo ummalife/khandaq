@@ -646,6 +646,15 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.p
 # (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
 # patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc sig key): a group takes a handshake only when the encryption key of its sender is the one its
+# signature key gives, as TokTok c-toxcore does since 76b9029950. Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (onion self): a node does not announce itself to its own DHT node, which a response may list
+# among the nodes closest to its key, and takes it as a path node only while it holds none, so it is no hop
+# of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1346,6 +1355,15 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.p
 # (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
 # patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc sig key): a group takes a handshake only when the encryption key of its sender is the one its
+# signature key gives, as TokTok c-toxcore does since 76b9029950. Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (onion self): a node does not announce itself to its own DHT node, which a response may list
+# among the nodes closest to its key, and takes it as a path node only while it holds none, so it is no hop
+# of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2047,6 +2065,15 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.p
 # (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
 # patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc sig key): a group takes a handshake only when the encryption key of its sender is the one its
+# signature key gives, as TokTok c-toxcore does since 76b9029950. Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (onion self): a node does not announce itself to its own DHT node, which a response may list
+# among the nodes closest to its key, and takes it as a path node only while it holds none, so it is no hop
+# of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2594,6 +2621,15 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_dht_close_list.p
 # (jni-c-toxcore/tox_reads.h, docs/NETWORK.md rule 63). Only the Android JNI library calls them. Fail-fast, like the
 # patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_bounded_reads.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc sig key): a group takes a handshake only when the encryption key of its sender is the one its
+# signature key gives, as TokTok c-toxcore does since 76b9029950. Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (onion self): a node does not announce itself to its own DHT node, which a response may list
+# among the nodes closest to its key, and takes it as a path node only while it holds none, so it is no hop
+# of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
+# change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

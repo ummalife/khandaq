@@ -359,8 +359,9 @@ final class EditHistoryTests: XCTestCase {
         // member's text keeps its author's signature and a row of the history who relayed it (GroupLiveSignatureTests), 56
         // since a member's file keeps its author's signature its record proved (GroupFileRecordClientTests), 57 since a
         // member keeps when this device first saw it online (GroupKnownMembersTests), 58 since a row of a group keeps
-        // where it stands and a group with topics the times of its rows (ForumTopicStoreTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 58)
+        // where it stands and a group with topics the times of its rows (ForumTopicStoreTests), 59 since a text of a
+        // group keeps the whole it is a part of (GroupWholeLiveTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 59)
         let rows = try messages(in: manager).sorted { $0.uniqueIdentifier < $1.uniqueIdentifier }
         XCTAssertEqual(rows.map { $0.messageText?.text }, ["Words 0", "Words 1"])
         XCTAssertEqual(rows.map { $0.edited }, [true, false])

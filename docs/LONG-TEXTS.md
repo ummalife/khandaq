@@ -519,7 +519,7 @@ version shows as parts. What it does to a part, an edit, a delete or a reaction,
    its row. Schema step 10265.
 2. **iOS:** OCTMessageAbstract keeps `groupWholeFirst`, the uniqueIdentifier of the message of its first part, and
    `groupWholeIndex`; the OCTMessageText of the first part keeps the whole's words, `groupWholeWords`, and its map,
-   `groupWholeMap`. Realm schema 58.
+   `groupWholeMap`. Realm schema 59.
 
 ## 8. What changes in each client
 

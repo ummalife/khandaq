@@ -108,6 +108,29 @@ final class UnreadCountQueryTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the texts of a whole count once, by its first part: a part
+    /// after the first counts for nothing, whatever date the chat was read up to, as reading every row said.
+    func testTheTextsOfAWholeCountOnceByItsFirstPart() throws {
+        let bed = try Bed(self)
+        let group = try bed.chat(group: true)
+        let parts = try ["Peace be ", "upon you ", "all"].enumerated().map {
+            try groupText($0.element, by: 0, at: t0 + 1 + Double($0.offset), in: group)
+        }
+        for (place, part) in parts.enumerated() {
+            part.groupWholeFirst = parts[0].uniqueIdentifier
+            part.groupWholeIndex = place + 1
+        }
+        let plain = try groupText("Salam", by: 1, at: t0 + 4, in: group)
+        try bed.store(parts + [plain])
+        try bed.readUpTo(t0, group)
+        XCTAssertEqual(ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups,
+                                                   submanagerObjects: bed.objects), 2)
+        for second in stride(from: t0 - 1, through: t0 + 5, by: 0.5) {
+            try bed.readUpTo(second, group)
+            assertSame(group, bed, "read up to \(second - t0) s")
+        }
+    }
+
     // MARK: - Albums, captions, lines
 
     /// An album with its caption counts once, a forwarded file or circle with its line once; a caption or line dated

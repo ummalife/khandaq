@@ -164,6 +164,11 @@ enum ChatListContent {
         if message.isOutgoing() || message.groupSystemMessage {
             return false
         }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a part of a whole after its first counts for nothing: the
+        // whole is unread when its first part is.
+        if message.groupWholeIndex > 1 {
+            return false
+        }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): a message past its end counts for nothing, whether it went yet or not.
         if AutoDeleteSweeper.isHidden(message) {
             return false
@@ -181,10 +186,10 @@ enum ChatListContent {
 
     /// KHANDAQ (task 48, C4): countsAsUnread as a query reads it at `now`, all of it but the hide of a member, whose
     /// rows AirHiddenMembers.judgedPredicate names for countsAsUnread to judge: not ours (OCTMessageAbstract
-    /// isOutgoing), not a line of the group, not past its end, not a synced row nobody can be named for. The two say
-    /// the same.
+    /// isOutgoing), not a line of the group, not a part of a whole after its first, not past its end, not a synced row
+    /// nobody can be named for. The two say the same.
     static func countsAsUnreadPredicate(now: Date) -> NSPredicate {
-        let theirs = NSPredicate(format: "groupSystemMessage == NO"
+        let theirs = NSPredicate(format: "groupSystemMessage == NO AND groupWholeIndex <= 1"
                                  + " AND (groupHistorySync == YES OR groupSenderPeerId > 0"
                                  + " OR senderUniqueIdentifier != nil)"
                                  + " AND NOT (groupHistorySync == YES AND groupSenderPeerId == 0"

@@ -1052,8 +1052,8 @@ private final class WholeRun {
     }
 }
 
-/// Reads tools/long-texts/long_text_vectors.json of the checkout the tests were built from.
-private enum LongTextVectors {
+/// Reads tools/long-texts/long_text_vectors.json of the checkout the tests were built from (GroupWholeLiveTests too).
+enum LongTextVectors {
     static func load() throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests

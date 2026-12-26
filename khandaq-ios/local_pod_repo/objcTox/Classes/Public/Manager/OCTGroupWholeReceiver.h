@@ -26,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * tools/long-texts/build_long_text_vectors.py (Receiver: on_map, on_text, tick) is the same receiver of the live path;
  * LongTextVectorsTests holds the two together (wholeRuns), and GroupWholeReceiverTests what the runs do not reach.
- * Nothing calls it yet: the receive path of a group takes it in a level of its own.
+ * The receive path of a group holds one for each group a map of which waits (OCTGroupWholeReceive).
  */
 
 /// The maps of one member that wait at most (7.4).
@@ -98,6 +98,21 @@ typedef NSData *_Nullable (^OCTGroupWholeSigningKeyBlock)(NSString *memberKey);
 
 /// When the first of the maps that wait ends, its 60 s past, for the timer; -1 when none waits.
 - (int64_t)firstEnd;
+
+/**
+ * Whether a text of `member`, its words as toxcore gave them (UTF-8), would be taken now as the next part of a map of
+ * theirs that waits, as text:row:fromMember:at: tries it; nothing changes. The receive path asks before its checks of a
+ * copy by the words alone, which pass such a text (7.4): two parts of a whole may hold the same words.
+ */
+- (BOOL)takes:(NSData *)words fromMember:(nullable NSString *)member at:(int64_t)at NS_SWIFT_NAME(takes(_:from:at:));
+
+/**
+ * The words of a whole made of these texts as they are now, each its UTF-8 (7.4): the block of a topic the first
+ * opens with, when it does, and the texts put together without theirs; nil when a text after the first does not open
+ * with the block the first opened with, or with none as that one did, and for bytes that are no UTF-8. The words of a
+ * notice are these of its texts as they came (LONG-TEXTS.md 7.6a: a text edited while its map waited makes none).
+ */
++ (nullable NSString *)wordsOfTexts:(NSArray<NSData *> *)texts NS_SWIFT_NAME(words(ofTexts:));
 
 @end
 

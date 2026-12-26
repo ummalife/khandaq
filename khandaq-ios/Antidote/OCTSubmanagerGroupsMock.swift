@@ -368,6 +368,14 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    func endGroupWholeMapsNow() {
+        // nop
+    }
+
+    func groupWholeHolds(_ message: OCTMessageAbstract?) -> Bool {
+        return false
+    }
+
     func sendMessage(_ message: String!, type: OCTToxMessageType, groupNumber: OCTToxGroupNumber, messageId: UnsafeMutablePointer<UInt32>?) throws {
         // nop
     }

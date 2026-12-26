@@ -317,6 +317,11 @@ class ActiveSessionCoordinator: NSObject {
                                                       submanagerGroups: self?.toxManager?.groups,
                                                       submanagerObjects: self?.toxManager?.objects)
         }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a text a map of a whole took notifies when the whole is
+        // made or the map ends, not as it comes.
+        notificationCoordinator.groupWholeHolds = { [weak self] message in
+            return self?.toxManager?.groups.groupWholeHolds(message) ?? false
+        }
 
         MessageDeliveryWatchdog.shared.bind(toxManager: toxManager)
         MessageDeliveryWatchdog.shared.start()
@@ -600,6 +605,9 @@ class ActiveSessionCoordinator: NSObject {
         // KHANDAQ (QA live, F11): on quit and before a tox restart, the groups whose leave still waits for the
         // notice's resends are left and the profile is saved without them.
         toxManager?.groups.leavePendingGroupsNow()
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the maps of wholes that wait end as at their 60 s, the
+        // texts they took notifying now; none waits into the next session.
+        toxManager?.groups.endGroupWholeMapsNow()
         MessageDeliveryWatchdog.shared.stop()
         offlineWatchdog?.stop()
         networkReachabilityMonitor.stop()

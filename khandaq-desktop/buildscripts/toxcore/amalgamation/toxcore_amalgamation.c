@@ -4106,6 +4106,13 @@ typedef struct GC_Connection {
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;
 
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): how many of the packets that the place of the peer in the timeout
+     * list keeps went on this connection, whether our peer info went on it, and whether a ban named the peer while we
+     * held it. */
+    uint16_t    away_sent;
+    bool        away_info_sent;
+    bool        away_banned;
+
     GC_PeerAddress   addr;   /* holds peer's extended real public key and ip_port */
     uint32_t    public_key_hash;   /* Jenkins one at a time hash of peer's real encryption public key */
 
@@ -4234,6 +4241,42 @@ typedef struct GC_TimedOutPeer {
     uint64_t    last_reconn_try;  // the last time we tried to establish a new connection
 } GC_TimedOutPeer;
 
+/* KHANDAQ (gc away texts, NETWORK.md rule 73): what a private group keeps for a member it timed out, in the place of
+ * the member's entry in the timeout list, until the member comes back: at most GC_AWAY_TEXTS_PLACE_PACKETS packets
+ * and GC_AWAY_TEXTS_PLACE_BYTES bytes a place, and GC_AWAY_TEXTS_INSTANCE_BYTES bytes in the places of all the groups
+ * of a Tox instance. A member of a private group remembers the last GC_AWAY_TEXTS_SEEN texts it handed on, each by
+ * the first GC_AWAY_TEXTS_SEEN_KEY_SIZE bytes of its author's key and its message id. */
+#define GC_AWAY_TEXTS_PLACE_PACKETS 200
+#define GC_AWAY_TEXTS_PLACE_BYTES (128 * 1024)
+#define GC_AWAY_TEXTS_INSTANCE_BYTES (2 * 1024 * 1024)
+#define GC_AWAY_TEXTS_SEEN 256
+#define GC_AWAY_TEXTS_SEEN_KEY_SIZE 8
+#define GC_AWAY_TEXTS_SEEN_SIZE (GC_AWAY_TEXTS_SEEN_KEY_SIZE + GC_MESSAGE_PSEUDO_ID_SIZE)
+
+/** KHANDAQ (gc away texts): what the place of a member in the timeout list keeps, oldest first. */
+typedef struct GC_Away_Place {
+    GC_Held_Broadcast *kept;
+    uint16_t    count;
+    uint32_t    bytes;
+    bool        closed;  // takes nothing more: a packet did not fit, a ban named the member, or it was handed on
+} GC_Away_Place;
+
+/** KHANDAQ (gc away texts): the bytes the places of all the groups of a Tox instance keep, and the most they may. */
+typedef struct GC_Away_Texts {
+    uint32_t    used;
+    uint32_t    most;  // GC_AWAY_TEXTS_INSTANCE_BYTES; a test may lower it
+} GC_Away_Texts;
+
+/** KHANDAQ (gc away texts): what a private group keeps for the members it timed out, by the index of their entries in
+ * the timeout list, and the texts it handed on (do_gc_away()). */
+typedef struct GC_Away {
+    GC_Away_Texts *texts;  // the session's
+    GC_Away_Place places[MAX_GC_SAVED_TIMEOUTS];
+    uint8_t     seen[GC_AWAY_TEXTS_SEEN][GC_AWAY_TEXTS_SEEN_SIZE];
+    uint16_t    seen_next;
+    uint16_t    seen_count;
+} GC_Away;
+
 typedef struct GC_Peer {
     /* Below state is sent to other peers in peer info exchange */
     uint8_t       nick[MAX_GC_NICK_SIZE];
@@ -4350,6 +4393,9 @@ typedef struct GC_Chat {
     int         friend_connection_id;  // identifier for group's messenger friend connection
 
     bool        flag_exit;  // true if the group will be deleted after the next do_gc() iteration
+
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): what the group keeps for members away, while it is private. */
+    GC_Away     *away;
 } GC_Chat;
 
 #ifndef MESSENGER_DEFINED
@@ -4412,6 +4458,9 @@ typedef struct GC_Session {
     gc_peer_exit_cb *peer_exit;
     gc_self_join_cb *self_join;
     gc_rejected_cb *rejected;
+
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): what the groups of the Tox instance keep for members away. */
+    GC_Away_Texts away_texts;
 } GC_Session;
 
 /** @brief Adds a new peer to group_number's peer list.
@@ -31730,6 +31779,178 @@ FAILED_INVITE:
     return ret;
 }
 
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): what a private group keeps for members away and the texts it
+ * handed on (do_gc_away()); null for a public group, which keeps nothing.
+ */
+non_null()
+static GC_Away *away_of(const GC_Chat *chat)
+{
+    return is_public_chat(chat) ? nullptr : chat->away;
+}
+
+/** @brief KHANDAQ (gc away texts): frees what `place` keeps, and counts it off what the groups of the Tox instance
+ * keep.
+ */
+non_null()
+static void away_place_free(GC_Away *away, GC_Away_Place *place)
+{
+    for (uint16_t i = 0; i < place->count; ++i) {
+        free(place->kept[i].data);
+    }
+
+    free(place->kept);
+    away->texts->used -= place->bytes;
+    place->kept = nullptr;
+    place->count = 0;
+    place->bytes = 0;
+}
+
+/** @brief KHANDAQ (gc away texts): the place of entry `idx` of the timeout list lets go of what it kept and takes
+ * packets again: the entry is given to another member, or cleared.
+ */
+non_null()
+static void away_place_clear(const GC_Chat *chat, size_t idx)
+{
+    if (chat->away != nullptr) {
+        away_place_free(chat->away, &chat->away->places[idx]);
+        chat->away->places[idx].closed = false;
+    }
+}
+
+/** @brief KHANDAQ (gc away texts): the place that holds or takes packets for the member with the encryption public
+ * key `key` while it is away, that of its entry in the timeout list; null if there is none.
+ */
+non_null()
+static GC_Away_Place *away_place_of(const GC_Chat *chat, const uint8_t *key)
+{
+    GC_Away *away = away_of(chat);
+
+    if (away == nullptr) {
+        return nullptr;
+    }
+
+    for (size_t i = 0; i < MAX_GC_SAVED_TIMEOUTS; ++i) {
+        const GC_TimedOutPeer *timeout = &chat->timeout_list[i];
+        GC_Away_Place *place = &away->places[i];
+
+        if (timeout->last_seen != 0 && (place->count > 0 || !place->closed)
+                && memcmp(timeout->addr.public_key, key, ENC_PUBLIC_KEY_SIZE) == 0) {
+            return place;
+        }
+    }
+
+    return nullptr;
+}
+
+/** @brief KHANDAQ (gc away texts): adds the packet of `length` bytes at `data`, of type `packet_type`, to what
+ * `place` keeps, which then owns `data`. The first packet that does not fit closes the place, so that the member
+ * never gets a packet without the ones sent before it: past GC_AWAY_TEXTS_PLACE_PACKETS packets or
+ * GC_AWAY_TEXTS_PLACE_BYTES bytes of the place, past what the groups of the Tox instance may keep, or with no memory.
+ */
+non_null()
+static void away_keep(GC_Away *away, GC_Away_Place *place, uint8_t *data, uint16_t length, uint8_t packet_type)
+{
+    GC_Away_Texts *texts = away->texts;
+    GC_Held_Broadcast *kept = nullptr;
+
+    if (!place->closed && place->count < GC_AWAY_TEXTS_PLACE_PACKETS
+            && length <= GC_AWAY_TEXTS_PLACE_BYTES - place->bytes
+            && texts->used <= texts->most && length <= texts->most - texts->used) {
+        kept = (GC_Held_Broadcast *)realloc(place->kept, (place->count + 1) * sizeof(GC_Held_Broadcast));
+    }
+
+    if (kept == nullptr) {
+        place->closed = true;
+        free(data);
+        return;
+    }
+
+    place->kept = kept;
+    kept[place->count].data = data;
+    kept[place->count].length = length;
+    kept[place->count].packet_type = packet_type;
+    ++place->count;
+    place->bytes += length;
+    texts->used += length;
+}
+
+/** @brief KHANDAQ (gc away texts): returns true if a packet of ours to the whole group, of type `packet_type` and
+ * `length` bytes at `data`, is kept for the members away: a text or an action, and the custom packets of the Khandaq
+ * clients that go with a text and that a member away never had. A file chunk and every other packet are not.
+ */
+non_null()
+static bool away_packet_kept(uint8_t packet_type, const uint8_t *data, uint16_t length)
+{
+    if (length == 0) {
+        return false;
+    }
+
+    if (packet_type == GP_BROADCAST) {
+        // A broadcast starts with its type (make_gc_broadcast_header()).
+        return data[0] == GM_PLAIN_MESSAGE || data[0] == GM_ACTION_MESSAGE;
+    }
+
+    static const uint8_t khandaq_magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+
+    if (packet_type != GP_CUSTOM_PACKET || length < sizeof(khandaq_magic) + 2
+            || memcmp(data, khandaq_magic, sizeof(khandaq_magic)) != 0) {
+        return false;
+    }
+
+    // The version, then the packet id: 0x0141 is packet 0x41 of version 1.
+    switch ((data[sizeof(khandaq_magic)] << 8) | data[sizeof(khandaq_magic) + 1]) {
+        case 0x0141:  // an edit
+        case 0x0142:  // a delete
+        case 0x0143:  // a reaction
+        case 0x0250:  // a history key announce
+        case 0x0251:  // the signature of a text
+        case 0x0268:  // the end of a message (auto-delete)
+        case 0x0269:  // the time a text was written
+        case 0x026E:  // the map of a long text
+        case 0x026F: {  // the moderation
+            return true;
+        }
+
+        default: {
+            return false;
+        }
+    }
+}
+
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): keeps a packet of ours to the whole group (away_packet_kept())
+ * for each member away from a private group: one in the timeout list that we do not hold confirmed, whose place still
+ * takes packets. It goes to the member when it comes back (send_kept_for_member_away()).
+ */
+non_null()
+static void keep_for_members_away(const GC_Chat *chat, const uint8_t *data, uint16_t length, uint8_t packet_type)
+{
+    GC_Away *away = away_of(chat);
+
+    if (away == nullptr || !away_packet_kept(packet_type, data, length)) {
+        return;
+    }
+
+    for (size_t i = 0; i < MAX_GC_SAVED_TIMEOUTS; ++i) {
+        const GC_TimedOutPeer *timeout = &chat->timeout_list[i];
+        GC_Away_Place *place = &away->places[i];
+
+        if (timeout->last_seen == 0 || place->closed
+                || get_peer_number_of_enc_pk(chat, timeout->addr.public_key, true) != -1) {
+            continue;
+        }
+
+        uint8_t *copy = (uint8_t *)malloc(length);
+
+        if (copy == nullptr) {
+            place->closed = true;
+            continue;
+        }
+
+        memcpy(copy, data, length);
+        away_keep(away, place, copy, length, packet_type);
+    }
+}
+
 /** @brief Sends a lossless packet of type and length to all confirmed peers. */
 non_null()
 static void send_gc_lossless_packet_all_peers(const GC_Chat *chat, const uint8_t *data, uint16_t length, uint8_t type)
@@ -31743,6 +31964,9 @@ static void send_gc_lossless_packet_all_peers(const GC_Chat *chat, const uint8_t
             send_lossless_group_packet(chat, gconn, data, length, type);
         }
     }
+
+    // KHANDAQ (gc away texts): and keeps it for the members away from a private group.
+    keep_for_members_away(chat, data, length, type);
 }
 
 /** @brief Sends a lossy packet of type and length to all confirmed peers. */
@@ -32044,6 +32268,10 @@ void gc_get_chat_id(const GC_Chat *chat, uint8_t *dest)
     }
 }
 
+/** @brief KHANDAQ (gc away texts): defined after send_self_to_peer(), which calls it. */
+non_null()
+static void send_kept_for_member_away(const GC_Chat *chat, GC_Connection *gconn);
+
 /** @brief KHANDAQ (gc held broadcasts, custom packets): the slots of a send array that a lossless packet of `length`
  * bytes takes: one, or as gcc_send_lossless_packet_fragments() splits a longer one, a first fragment with the packet
  * type and MAX_GC_PACKET_CHUNK_SIZE - 1 bytes, fragments of up to MAX_GC_PACKET_CHUNK_SIZE bytes with the rest, and
@@ -32170,7 +32398,75 @@ static bool send_self_to_peer(const GC_Chat *chat, GC_Connection *gconn)
         send_unsent_broadcasts(chat, gconn);
     }
 
+    // KHANDAQ (gc away texts): see send_kept_for_member_away().
+    if (ret) {
+        send_kept_for_member_away(chat, gconn);
+    }
+
     return ret;
+}
+
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): sends the peer of `gconn` what its place in the timeout list
+ * kept while it was away, right after our peer info and what a new handshake kept (send_unsent_broadcasts()), in the
+ * order it was sent: the peer has confirmed us when it comes to it, so it hands the texts on at once and in order.
+ * What went on this connection before does not go again on it. A packet goes only while the send array has room for
+ * all of it, and once one does not, the rest do not either. Once we have confirmed the peer, the place lets go of
+ * what it kept; until then it keeps all of it, so that a connection that ends before sends it all on the next one.
+ */
+non_null()
+static void send_kept_for_member_away(const GC_Chat *chat, GC_Connection *gconn)
+{
+    gconn->away_info_sent = true;
+    GC_Away_Place *place = away_place_of(chat, get_enc_key(gconn->addr.public_key));
+
+    if (place == nullptr) {
+        return;
+    }
+
+    uint16_t sent = gconn->away_sent;
+
+    while (sent < place->count && lossless_packet_slots(place->kept[sent].length) <= free_send_array_slots(gconn)
+            && send_lossless_group_packet(chat, gconn, place->kept[sent].data, place->kept[sent].length,
+                                          place->kept[sent].packet_type)) {
+        ++sent;
+    }
+
+    if (sent < place->count) {
+        LOGGER_WARNING(chat->log, "Sent %u of %u packets kept for a member away", sent, place->count);
+    }
+
+    gconn->away_sent = sent;
+
+    if (gconn->confirmed) {
+        away_place_free(chat->away, place);
+        place->closed = true;
+    }
+}
+
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): called right before we confirm the peer of `gconn`, which then
+ * gets what its place in the timeout list kept before anything else we send it: what was added since our peer info
+ * went on this connection, or, if it has not gone yet, our peer info at once with all of it after it. Once our peer
+ * info went, the place lets go of what it kept, as for a peer we have confirmed (send_kept_for_member_away()).
+ */
+non_null()
+static void send_kept_on_confirm(const GC_Chat *chat, GC_Connection *gconn)
+{
+    GC_Away_Place *place = away_place_of(chat, get_enc_key(gconn->addr.public_key));
+
+    if (place == nullptr) {
+        return;
+    }
+
+    if (gconn->away_info_sent) {
+        send_kept_for_member_away(chat, gconn);
+    } else if (place->count > 0) {
+        send_self_to_peer(chat, gconn);
+    }
+
+    if (gconn->away_info_sent || place->count == 0) {
+        away_place_free(chat->away, place);
+        place->closed = true;
+    }
 }
 
 /** @brief Handles a peer info request packet.
@@ -32350,6 +32646,12 @@ static int handle_gc_peer_info_response(const GC_Session *c, GC_Chat *chat, uint
     }
 
     free(peer_info);
+
+    // KHANDAQ (gc away texts): the peer is confirmed right below, and gets what was kept for it first; see
+    // send_kept_on_confirm().
+    if (!gconn->confirmed) {
+        send_kept_on_confirm(chat, gconn);
+    }
 
     const bool was_confirmed = gconn->confirmed;
     gconn->confirmed = true;
@@ -34581,6 +34883,98 @@ int gc_send_message(const GC_Chat *chat, const uint8_t *message, uint16_t length
     return 0;
 }
 
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): returns true if this private group handed on a text with the
+ * message id at `data` from the author with the encryption public key `author_key` among its last
+ * GC_AWAY_TEXTS_SEEN texts, and otherwise counts it among them. What is kept for a member away goes to it at least
+ * once: a copy whose acknowledgement was lost comes again with the same id, and is acknowledged and not handed on.
+ */
+non_null()
+static bool away_text_seen(const GC_Chat *chat, const uint8_t *author_key, const uint8_t *data)
+{
+    GC_Away *away = away_of(chat);
+
+    if (away == nullptr) {
+        return false;
+    }
+
+    uint8_t text[GC_AWAY_TEXTS_SEEN_SIZE];
+    memcpy(text, author_key, GC_AWAY_TEXTS_SEEN_KEY_SIZE);
+    memcpy(text + GC_AWAY_TEXTS_SEEN_KEY_SIZE, data, GC_MESSAGE_PSEUDO_ID_SIZE);
+
+    for (uint16_t i = 0; i < away->seen_count; ++i) {
+        if (memcmp(away->seen[i], text, sizeof(text)) == 0) {
+            return true;
+        }
+    }
+
+    memcpy(away->seen[away->seen_next], text, sizeof(text));
+    away->seen_next = (away->seen_next + 1) % GC_AWAY_TEXTS_SEEN;
+
+    if (away->seen_count < GC_AWAY_TEXTS_SEEN) {
+        ++away->seen_count;
+    }
+
+    return false;
+}
+
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): reads the bans in a 02 6F of the moderation of the Khandaq
+ * clients (GROUP-MODERATION.md rules 17 to 20) of `length` bytes at `data`, sent by a founder or a moderator, as the
+ * clients read them: one whose length is not that of its count of entries is dropped, and an entry that is not a
+ * whole ban (kind 01, a key and a time not 0, anchor kind 00 and an anchor of zeros) is passed over. The place of a
+ * banned key in the timeout list lets go of what it kept and takes nothing more, and a banned member we hold keeps
+ * nothing at its timeout. An unban brings nothing back.
+ */
+non_null()
+static void away_read_bans(const GC_Chat *chat, const uint8_t *data, uint16_t length)
+{
+    static const uint8_t khandaq_magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+    static const uint8_t zeros[ENC_PUBLIC_KEY_SIZE] = {0};
+    // magic | 02 | 6F | flags u8 | n u8 | n entries, n up to 18; an entry is kind u8 | key (32) | at u64 |
+    // anchor kind u8 | anchor (32).
+    const uint16_t header_size = sizeof(khandaq_magic) + 4;
+    const uint16_t entry_size = 1 + ENC_PUBLIC_KEY_SIZE + sizeof(uint64_t) + 1 + sizeof(zeros);
+    GC_Away *away = away_of(chat);
+
+    if (away == nullptr || length < header_size || memcmp(data, khandaq_magic, sizeof(khandaq_magic)) != 0
+            || data[6] != 0x02 || data[7] != 0x6F) {
+        return;
+    }
+
+    const uint8_t count = data[9];
+
+    if (count > 18 || length != header_size + count * entry_size) {
+        return;
+    }
+
+    for (uint8_t k = 0; k < count; ++k) {
+        const uint8_t *entry = data + header_size + k * entry_size;
+        const uint8_t *key = entry + 1;
+        const uint8_t *anchor = key + ENC_PUBLIC_KEY_SIZE + sizeof(uint64_t);
+        uint64_t at;
+        net_unpack_u64(key + ENC_PUBLIC_KEY_SIZE, &at);
+
+        if (entry[0] != 0x01 || memcmp(key, zeros, sizeof(zeros)) == 0 || at == 0 || anchor[0] != 0x00
+                || memcmp(anchor + 1, zeros, sizeof(zeros)) != 0) {
+            continue;
+        }
+
+        for (size_t i = 0; i < MAX_GC_SAVED_TIMEOUTS; ++i) {
+            if (chat->timeout_list[i].last_seen != 0
+                    && memcmp(chat->timeout_list[i].addr.public_key, key, ENC_PUBLIC_KEY_SIZE) == 0) {
+                away_place_free(away, &away->places[i]);
+                away->places[i].closed = true;
+            }
+        }
+
+        const int peer_number = get_peer_number_of_enc_pk(chat, key, false);
+        GC_Connection *gconn = peer_number > 0 ? get_gc_connection(chat, peer_number) : nullptr;
+
+        if (gconn != nullptr) {
+            gconn->away_banned = true;
+        }
+    }
+}
+
 /** @brief Handles a message broadcast.
  *
  * Return 0 if packet is handled correctly.
@@ -34607,6 +35001,11 @@ static int handle_gc_message(const GC_Session *c, const GC_Chat *chat, const GC_
 
     uint32_t pseudo_msg_id;
     net_unpack_u32(data, &pseudo_msg_id);
+
+    // KHANDAQ (gc away texts): see away_text_seen().
+    if (away_text_seen(chat, get_enc_key(peer->gconn.addr.public_key), data)) {
+        return 0;
+    }
 
     if (c->message != nullptr) {
         c->message(c->messenger, chat->group_number, peer->peer_id, cb_type, data + GC_MESSAGE_PSEUDO_ID_SIZE,
@@ -34739,6 +35138,11 @@ int gc_send_custom_private_packet(const GC_Chat *chat, bool lossless, uint32_t p
 
     if (lossless) {
         ret = send_lossless_group_packet(chat, gconn, message, length, GP_CUSTOM_PRIVATE_PACKET);
+
+        // KHANDAQ (gc away texts): see away_read_bans().
+        if (gc_get_self_role(chat) <= GR_MODERATOR) {
+            away_read_bans(chat, message, length);
+        }
     } else {
         ret = send_lossy_group_packet(chat, gconn, message, length, GP_CUSTOM_PRIVATE_PACKET);
     }
@@ -34760,6 +35164,11 @@ static int handle_gc_custom_private_packet(const GC_Session *c, const GC_Chat *c
 
     if (peer->ignore || peer->role >= GR_OBSERVER) {
         return 0;
+    }
+
+    // KHANDAQ (gc away texts): see away_read_bans().
+    if (peer->role <= GR_MODERATOR) {
+        away_read_bans(chat, data, length);
     }
 
     if (c->custom_private_packet != nullptr) {
@@ -34789,6 +35198,12 @@ int gc_send_custom_packet(const GC_Chat *chat, bool lossless, const uint8_t *dat
 
     if (lossless) {
         send_gc_lossless_packet_all_peers(chat, data, length, GP_CUSTOM_PACKET);
+
+        // KHANDAQ (gc away texts): see away_read_bans(); after the packet is kept for the members away, so that a
+        // banned one lets go of it too.
+        if (gc_get_self_role(chat) <= GR_MODERATOR) {
+            away_read_bans(chat, data, length);
+        }
     } else {
         send_gc_lossy_packet_all_peers(chat, data, length, GP_CUSTOM_PACKET);
     }
@@ -34811,6 +35226,11 @@ static int handle_gc_custom_packet(const GC_Session *c, const GC_Chat *chat, con
 
     if (peer->ignore || peer->role >= GR_OBSERVER) {
         return 0;
+    }
+
+    // KHANDAQ (gc away texts): see away_read_bans().
+    if (peer->role <= GR_MODERATOR) {
+        away_read_bans(chat, data, length);
     }
 
     if (c->custom_packet != nullptr) {
@@ -35976,6 +36396,11 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
         LOGGER_DEBUG(chat->log, "Peer connection invalid");
         return -1;
     }
+
+    // KHANDAQ (gc away texts): on a new connection of the peer, all that its place in the timeout list keeps goes
+    // after our next peer info (send_kept_for_member_away()), what went on an old one too.
+    gconn->away_sent = 0;
+    gconn->away_info_sent = false;
 
     gcc_set_ip_port(gconn, ipp);
 
@@ -37251,25 +37676,79 @@ static void do_handshakes(GC_Chat *chat)
     }
 }
 
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): in a private group, the place of entry `idx` of the timeout
+ * list, just given to the member of `gconn`, keeps what the member had not acknowledged, chosen as a new handshake
+ * chooses it (keep_unsent_broadcasts()), oldest first, as far as it fits. What another entry of the same key kept is
+ * let go of. A member a ban named while we held it keeps nothing, and its place takes nothing.
+ */
+non_null()
+static void keep_for_member_away(GC_Chat *chat, size_t idx, GC_Connection *gconn)
+{
+    // KHANDAQ (gc away texts): the text does nothing at run time: scripts/check-gc-away-texts.py --binary tells a
+    // library built with the change by it, and it is read so that no linker drops it.
+    __attribute__((used)) static const char kq_gc_away_texts_marker[] = "khandaq-gc-away-texts-1";
+    (void)*(const volatile char *)kq_gc_away_texts_marker;
+
+    GC_Away *away = away_of(chat);
+
+    if (away == nullptr) {
+        return;
+    }
+
+    for (size_t i = 0; i < MAX_GC_SAVED_TIMEOUTS; ++i) {
+        if (i != idx && chat->timeout_list[i].last_seen != 0
+                && memcmp(chat->timeout_list[i].addr.public_key, chat->timeout_list[idx].addr.public_key,
+                          ENC_PUBLIC_KEY_SIZE) == 0) {
+            away_place_free(away, &away->places[i]);
+            away->places[i].closed = true;
+        }
+    }
+
+    GC_Away_Place *place = &away->places[idx];
+
+    if (gconn->away_banned) {
+        place->closed = true;
+        return;
+    }
+
+    keep_unsent_broadcasts(chat->log, gconn);
+
+    GC_Held_Broadcast *unsent = gconn->unsent_broadcasts;
+    const uint16_t count = gconn->unsent_broadcasts_count;
+    gconn->unsent_broadcasts = nullptr;
+    gconn->unsent_broadcasts_count = 0;
+
+    for (uint16_t i = 0; i < count; ++i) {
+        away_keep(away, place, unsent[i].data, unsent[i].length, unsent[i].packet_type);
+    }
+
+    free(unsent);
+}
+
 /** @brief Adds `gconn` to the group timeout list. */
 non_null()
-static void add_gc_peer_timeout_list(GC_Chat *chat, const GC_Connection *gconn)
+static void add_gc_peer_timeout_list(GC_Chat *chat, GC_Connection *gconn)
 {
     const size_t idx = chat->timeout_list_index;
     const uint64_t tm = mono_time_get(chat->mono_time);
+
+    // KHANDAQ (gc away texts): see keep_for_member_away().
+    away_place_clear(chat, idx);
 
     copy_gc_saved_peer(chat->rng, gconn, &chat->timeout_list[idx].addr);
 
     chat->timeout_list[idx].last_seen = tm;
     chat->timeout_list[idx].last_reconn_try = 0;
     chat->timeout_list_index = (idx + 1) % MAX_GC_SAVED_TIMEOUTS;
+
+    keep_for_member_away(chat, idx, gconn);
 }
 
 non_null(1, 2) nullable(3)
 static void do_peer_delete(const GC_Session *c, GC_Chat *chat, void *userdata)
 {
     for (uint32_t i = 1; i < chat->numpeers; ++i) {
-        const GC_Connection *gconn = get_gc_connection(chat, i);
+        GC_Connection *gconn = get_gc_connection(chat, i);
         assert(gconn != nullptr);
 
         if (gconn->pending_delete) {
@@ -37547,6 +38026,8 @@ static void do_timed_out_reconn(GC_Chat *chat)
 
         if (mono_time_is_timeout(chat->mono_time, timeout->last_seen, GC_TIMED_OUT_STALE_TIMEOUT)
                 || get_peer_number_of_enc_pk(chat, timeout->addr.public_key, true) != -1) {
+            // KHANDAQ (gc away texts): the member is back, and has what its place kept, or 15 minutes passed.
+            away_place_clear(chat, i);
             *timeout = (GC_TimedOutPeer) {
                 {{
                         0
@@ -37566,6 +38047,39 @@ static void do_timed_out_reconn(GC_Chat *chat)
     }
 
     chat->last_timed_out_reconn_try = curr_time;
+}
+
+/** @brief KHANDAQ (gc away texts): frees what `chat` keeps for members away and the texts it handed on. */
+non_null()
+static void away_free(GC_Chat *chat)
+{
+    if (chat->away == nullptr) {
+        return;
+    }
+
+    for (size_t i = 0; i < MAX_GC_SAVED_TIMEOUTS; ++i) {
+        away_place_free(chat->away, &chat->away->places[i]);
+    }
+
+    free(chat->away);
+    chat->away = nullptr;
+}
+
+/** @brief KHANDAQ (gc away texts, NETWORK.md rule 73): a private group gets what it keeps for members away and the
+ * table of the texts it handed on; a group that is no longer private lets go of them.
+ */
+non_null()
+static void do_gc_away(GC_Session *c, GC_Chat *chat)
+{
+    if (is_public_chat(chat)) {
+        away_free(chat);
+    } else if (chat->away == nullptr) {
+        chat->away = (GC_Away *)calloc(1, sizeof(GC_Away));
+
+        if (chat->away != nullptr) {
+            chat->away->texts = &c->away_texts;
+        }
+    }
 }
 
 /** @brief KHANDAQ (gc deferred invite): answers the invite requests we kept (handle_gc_invite_request()), as if
@@ -37646,6 +38160,8 @@ void do_gc(GC_Session *c, void *userdata)
             do_gc_ping_and_key_rotation(chat);
             do_timed_out_reconn(chat);
         }
+
+        do_gc_away(c, chat);  // KHANDAQ (gc away texts)
 
         do_new_connection_cooldown(chat);
         do_peer_delete(c, chat, userdata);
@@ -38736,6 +39252,7 @@ GC_Session *new_dht_groupchats(Messenger *m)
 
     c->messenger = m;
     c->announces_list = m->group_announce;
+    c->away_texts.most = GC_AWAY_TEXTS_INSTANCE_BYTES;  // KHANDAQ (gc away texts)
 
     networking_registerhandler(m->net, NET_PACKET_GC_LOSSLESS, &handle_gc_udp_packet, m);
     networking_registerhandler(m->net, NET_PACKET_GC_LOSSY, &handle_gc_udp_packet, m);
@@ -38755,6 +39272,9 @@ static void group_cleanup(GC_Session *c, GC_Chat *chat)
     if (chat->tcp_conn != nullptr) {
         kill_tcp_connections(chat->tcp_conn);
     }
+
+    // KHANDAQ (gc away texts): see do_gc_away().
+    away_free(chat);
 
     gcc_cleanup(chat);
 

@@ -703,6 +703,17 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-join-sync.py
           python3 scripts/check-gc-join-sync.py --self-test
+      # KHANDAQ (gc away texts): the desktop's copies of toxcore and the iOS pod must, in a private group, keep what
+      # a member missed while it was away, within their limits, give it to the member right after their peer info
+      # when it comes back, drop a copy of a text handed on before, and read the bans of the moderation from a
+      # founder or a moderator; the toxcore test must be in the build list and the macOS stamp must name the
+      # change. Android's toxcore is not looked at until its slices take the change. Each check must catch the
+      # mutant made for it.
+      - name: The toxcore copies of the desktop and iOS must give a member back in a private group what it missed
+        run: |
+          set -euo pipefail
+          python3 scripts/check-gc-away-texts.py
+          python3 scripts/check-gc-away-texts.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

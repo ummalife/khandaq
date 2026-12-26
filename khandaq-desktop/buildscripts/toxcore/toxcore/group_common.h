@@ -144,6 +144,13 @@ typedef struct GC_Connection {
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;
 
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): how many of the packets that the place of the peer in the timeout
+     * list keeps went on this connection, whether our peer info went on it, and whether a ban named the peer while we
+     * held it. */
+    uint16_t    away_sent;
+    bool        away_info_sent;
+    bool        away_banned;
+
     GC_PeerAddress   addr;   /* holds peer's extended real public key and ip_port */
     uint32_t    public_key_hash;   /* Jenkins one at a time hash of peer's real encryption public key */
 
@@ -272,6 +279,42 @@ typedef struct GC_TimedOutPeer {
     uint64_t    last_reconn_try;  // the last time we tried to establish a new connection
 } GC_TimedOutPeer;
 
+/* KHANDAQ (gc away texts, NETWORK.md rule 73): what a private group keeps for a member it timed out, in the place of
+ * the member's entry in the timeout list, until the member comes back: at most GC_AWAY_TEXTS_PLACE_PACKETS packets
+ * and GC_AWAY_TEXTS_PLACE_BYTES bytes a place, and GC_AWAY_TEXTS_INSTANCE_BYTES bytes in the places of all the groups
+ * of a Tox instance. A member of a private group remembers the last GC_AWAY_TEXTS_SEEN texts it handed on, each by
+ * the first GC_AWAY_TEXTS_SEEN_KEY_SIZE bytes of its author's key and its message id. */
+#define GC_AWAY_TEXTS_PLACE_PACKETS 200
+#define GC_AWAY_TEXTS_PLACE_BYTES (128 * 1024)
+#define GC_AWAY_TEXTS_INSTANCE_BYTES (2 * 1024 * 1024)
+#define GC_AWAY_TEXTS_SEEN 256
+#define GC_AWAY_TEXTS_SEEN_KEY_SIZE 8
+#define GC_AWAY_TEXTS_SEEN_SIZE (GC_AWAY_TEXTS_SEEN_KEY_SIZE + GC_MESSAGE_PSEUDO_ID_SIZE)
+
+/** KHANDAQ (gc away texts): what the place of a member in the timeout list keeps, oldest first. */
+typedef struct GC_Away_Place {
+    GC_Held_Broadcast *kept;
+    uint16_t    count;
+    uint32_t    bytes;
+    bool        closed;  // takes nothing more: a packet did not fit, a ban named the member, or it was handed on
+} GC_Away_Place;
+
+/** KHANDAQ (gc away texts): the bytes the places of all the groups of a Tox instance keep, and the most they may. */
+typedef struct GC_Away_Texts {
+    uint32_t    used;
+    uint32_t    most;  // GC_AWAY_TEXTS_INSTANCE_BYTES; a test may lower it
+} GC_Away_Texts;
+
+/** KHANDAQ (gc away texts): what a private group keeps for the members it timed out, by the index of their entries in
+ * the timeout list, and the texts it handed on (do_gc_away()). */
+typedef struct GC_Away {
+    GC_Away_Texts *texts;  // the session's
+    GC_Away_Place places[MAX_GC_SAVED_TIMEOUTS];
+    uint8_t     seen[GC_AWAY_TEXTS_SEEN][GC_AWAY_TEXTS_SEEN_SIZE];
+    uint16_t    seen_next;
+    uint16_t    seen_count;
+} GC_Away;
+
 typedef struct GC_Peer {
     /* Below state is sent to other peers in peer info exchange */
     uint8_t       nick[MAX_GC_NICK_SIZE];
@@ -388,6 +431,9 @@ typedef struct GC_Chat {
     int         friend_connection_id;  // identifier for group's messenger friend connection
 
     bool        flag_exit;  // true if the group will be deleted after the next do_gc() iteration
+
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): what the group keeps for members away, while it is private. */
+    GC_Away     *away;
 } GC_Chat;
 
 #ifndef MESSENGER_DEFINED
@@ -450,6 +496,9 @@ typedef struct GC_Session {
     gc_peer_exit_cb *peer_exit;
     gc_self_join_cb *self_join;
     gc_rejected_cb *rejected;
+
+    /* KHANDAQ (gc away texts, NETWORK.md rule 73): what the groups of the Tox instance keep for members away. */
+    GC_Away_Texts away_texts;
 } GC_Session;
 
 /** @brief Adds a new peer to group_number's peer list.

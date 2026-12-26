@@ -660,6 +660,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py to
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
 # toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc join sync): a member of a group back from its save while a peer still holds it connects at
+# once: while it connects, a ping asks for everything, and the first sync request of a new session is
+# answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1377,6 +1382,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py to
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
 # toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc join sync): a member of a group back from its save while a peer still holds it connects at
+# once: while it connects, a ping asks for everything, and the first sync request of a new session is
+# answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2095,6 +2105,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py to
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
 # toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc join sync): a member of a group back from its save while a peer still holds it connects at
+# once: while it connects, a ping asks for everything, and the first sync request of a new session is
+# answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2659,6 +2674,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py to
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
 # toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc join sync): a member of a group back from its save while a peer still holds it connects at
+# once: while it connects, a ping asks for everything, and the first sync request of a new session is
+# answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
+# copies of toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

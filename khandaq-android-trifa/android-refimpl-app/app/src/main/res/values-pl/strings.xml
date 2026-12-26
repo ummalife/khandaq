@@ -17,7 +17,6 @@
     <string name="title_activity_friendinfo">Info znajomego</string>
     <string name="title_activity_conferencepeerinfo">Info o kontakcie</string>
     <string name="conference_audio_activity_player_name">Odtwarzacz konferencji audio</string>
-    <string name="title_activity_maintenance">Konserwacja</string>
     <string name="title_activity_share">Otwórz z TRIfA</string>
     <string name="pref_description_X_zoom_incoming_video">umożliwienie powiększania okna wideo za pomocą gestów. Funkcja nie jest w pełni zaimplementowana!</string>
     <string name="pref_title_X_zoom_incoming_video">Powiększ okno wideo</string>
@@ -56,8 +55,6 @@
     <string name="pref_title_X_audio_recording_frame_size">Rozmiar ramki dla nagrywania Dźwięku</string>
     <string name="pref_description_X_battery_saving_timeout">Domyślne ustawienie to 15 minut</string>
     <string name="MainActivity_available">Dostępny</string>
-    <string name="MainActivity_maint">Konserwacja</string>
-    <string name="layout___set_app_language">ustaw język Aplikacji</string>
     <string name="layout___online">Online</string>
     <string name="FriendListHolder_toggle_notification_silent_title">włącz/wyłącz Powiadomienia</string>
     <string name="layout___conf_title">Tytuł:</string>
@@ -65,7 +62,6 @@
     <string name="CallingActivity_23">Opóźnienie Wideo:</string>
     <string name="messages_search_default_text">wyszukaj ...</string>
     <string name="layout___info">Informacje</string>
-    <string name="layout___reset_bootstrapnodes_to_default">zresetuj węzły rozruchowe do ustawień początkowych</string>
     <string name="add_group_activity_add">Stwórz Grupę</string>
     <string name="join_group_activity_join">Dołącz do Grupy</string>
     <string name="GroupActivityActive">Aktywni:</string>
@@ -86,11 +82,6 @@
     <string name="ConferenceAudioActivity_17">Naciśnij i Mów</string>
     <string name="layout___friends_relay_pubkey">Klucz Publiczny Węzła Kontaktu:</string>
     <string name="layout___remove_friends_relay">usuń węzeł Kontaktu</string>
-    <string name="layout___export_tox_savedata_unsecure">wyeksportuj zachowane dane tox *niebezpieczne*</string>
-    <string name="layout___iobrowser_start">przeglądaj Magazyn zaszyfrowany</string>
-    <string name="layout___audio_roundtrip_test_start">Testuj opóźnienia Audio</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">wyeksportuj zaszyfrowane czaty *niebezpieczne*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">zaimportuj zapisane dane tox *niebezpieczne*</string>
     <string name="layout___remove_own_relay">usuń własny Węzeł</string>
     <string name="layout___load_network_connections">załaduj połączenia sieciowe</string>
     <string name="layout___own_pushurl">Adres URL serwera Push:</string>
@@ -106,9 +97,6 @@
     <string name="MainActivity_error_starting_email_app">Błąd, nie można uruchomić aplikacji Email</string>
     <string name="MainActivity_toast_msgs_deleted">Wiadomości usunięte</string>
     <string name="Aboutpage_5a">TRIfA klient Tox dla Android</string>
-    <string name="layout___delete_all_avatar_icons">usuń wszystkie ikony Awatarów</string>
-    <string name="layout___update_bootstrapnodes_from_internet">zaktualizuj węzły rozruchowe z Internetu</string>
-    <string name="layout___reset_favorite_emoji_list">skasuj listę ulubionych Emoji</string>
     <string name="layout___export">Wyeksportuj</string>
     <string name="join_public_activity_name">Dołącz do Grupy Publicznej</string>
     <string name="title_activity_grouppeerinfo">Info o Kontaktach Grupy</string>
@@ -149,11 +137,7 @@
     <string name="MainActivity_no_email_app_found">Nie znaleziono aplikacji do obsługi poczty Email</string>
     <string name="Aboutpage_0">Log awarii TRIfA</string>
     <string name="layout___waiting_for_orbot">oczekiwanie na Orbot ...</string>
-    <string name="layout___clear_glide_cache">wyczyść Glide Cache</string>
-    <string name="layout___run_vacuum_on_sql_database">uruchom oczyszczanie bazy SQL</string>
     <string name="layout___remove_friends_pushurl">usuń adres Push Kontaktu</string>
-    <string name="layout___test_notification_sound">testuj dźwięk Powiadomień</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">wyeksportuj zaszyfrowane pliki *niebezpieczne*</string>
     <string name="layout___copy">Kopiuj</string>
     <string name="layout___active_network_connections">aktywne Połączenia Sieciowe:</string>
     <string name="layout___add_as_toxproxy">dodaj jako ToxProxy</string>
@@ -168,8 +152,6 @@
 \n
 \nCzy chcesz się teraz dowiedzieć jak skonfigurować powiadomienia Push\?</string>
     <string name="add_group_activity_help">Utwórz nową Grupę Prywatną(tylko zaproszeni) z daną nazwą Grupy.</string>
-    <string name="layout___run_analyze_on_sql_database">przeanalizuj bazę SQL</string>
-    <string name="layout___test_ringtone_sound">testuj dźwięk Dzwonka</string>
     <string name="layout___conf_message_stats">Wiadomości w konferencji:</string>
     <string name="layout___friend_message_stats">Wiadomości:</string>
     <string name="group_video_join_title">Dołączyć do wideorozmowy grupowej?</string>
@@ -181,28 +163,7 @@
     <string name="chat_opening_file_failed">Nie udało się otworić pliku.</string>
     <string name="group_file_prepare_failed">Nie udało się przygotować pliku do wysłania.</string>
     <string name="add_group_failed_empty_name">Wprowadź nazwę grupy.</string>
-    <string name="maintenance_exporting">Eksportowanie…</string>
-    <string name="maintenance_export_ready">Eksport zakończony</string>
-    <string name="maintenance_export_failed">Eksport nie powiódł się</string>
     <string name="set_password_setup_failed">Nie udało się ustawić hasła. Spróbuj ponownie.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

@@ -43,7 +43,7 @@ import static org.junit.Assert.assertTrue;
  * two indexes of schema step 10262 (MainActivity), which hold only the unread rows, on a database made by every step
  * of the app's schema. Their term (is_newUnread) gives the rows is_newEq(true) gave, on rows of every kind, with the
  * indexes and without them (a profile whose step has not run); each statement of it takes the new index, without
- * statistics and after ANALYZE (MaintenanceActivity makes them); each count of a chat by it is the one checked on rows
+ * statistics and after ANALYZE (the maintenance screen ran it); each count of a chat by it is the one checked on rows
  * of every kind, each read of a chat's unread from others gives the rows is_newEq(true) gave, and each read mark clears
  * the flags is_newEq(true) cleared; no other statement of GroupMessage or Message in the app changes its plan with
  * them, and no read of a chat by its id and one more term of equality takes them; the step made again, or on a profile

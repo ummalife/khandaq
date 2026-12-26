@@ -38,8 +38,6 @@ public class AirDialogEscapeWiringTest
             "^ {4}(?: {4})?(?:@\\w+\\s+)?(?:(?:public|private|protected|static|final|synchronized)\\s+)*"
             + "[\\w<>\\[\\].]+\\s+(\\w+)\\s*\\(");
     private static final Pattern KEYWORD = Pattern.compile("if|for|while|switch|catch|synchronized|return|new|else");
-    /** The screens no one reaches, as AirDialogsOnlyTest names them; their dialogs are left as they are. */
-    private static final String[] UNREACHABLE = {"ExportActivity", "MaintenanceActivity"};
     /** Every key listener of the app's code, file.member and what it is set on: the dialog's and a view's. */
     private static final Map<String, String> LISTENERS = new LinkedHashMap<>();
 
@@ -70,13 +68,12 @@ public class AirDialogEscapeWiringTest
 
     /**
      * A dialog made with new takes Esc in the member that makes it: AirUi.escapeIsBack, or AirSheet.escapeIsBack in
-     * the onKeyUp of a sheet made as its own subclass. Only the screens no one reaches are left out.
+     * the onKeyUp of a sheet made as its own subclass.
      */
     @Test
     public void every_dialog_made_with_new_takes_esc_where_it_is_made()
     {
         final List<String> taken = new ArrayList<>();
-        final List<String> left = new ArrayList<>();
         final List<String> missing = new ArrayList<>();
         for (final File file : files())
         {
@@ -91,11 +88,6 @@ public class AirDialogEscapeWiringTest
                 }
                 final int member = memberStart(source, made.start());
                 final String where = name + "." + memberName(source, member);
-                if (isUnreachable(name))
-                {
-                    left.add(where);
-                    continue;
-                }
                 final String code = bare(body(source.substring(member), ""));
                 final int lineStart = source.lastIndexOf('\n', made.start()) + 1;
                 final Matcher putIn = PUT_IN.matcher(source.substring(lineStart, made.start()));
@@ -117,13 +109,6 @@ public class AirDialogEscapeWiringTest
                                                "AirSheet.AirSheet", "AttachSheet.create"})
         {
             assertTrue(where + " in " + taken, taken.contains(where));
-        }
-        assertTrue("the progress dialogs of the screens no one reaches: " + left, left.size() >= 3);
-        final String named = read("src/test/java/com/zoffcc/applications/trifa/AirDialogsOnlyTest.java");
-        for (final String screen : UNREACHABLE)
-        {
-            assertTrue(screen + " is named unreachable in AirDialogsOnlyTest",
-                       named.contains("UNREACHABLE.put(\"" + screen + ".*\""));
         }
     }
 
@@ -178,18 +163,6 @@ public class AirDialogEscapeWiringTest
         final File[] files = folder.listFiles((dir, name) -> name.endsWith(".java"));
         assertTrue(files != null && files.length > 100);
         return files;
-    }
-
-    private static boolean isUnreachable(final String name)
-    {
-        for (final String screen : UNREACHABLE)
-        {
-            if (screen.equals(name))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Whether the offset is in a comment: a line of a block comment, or after // on its line. */

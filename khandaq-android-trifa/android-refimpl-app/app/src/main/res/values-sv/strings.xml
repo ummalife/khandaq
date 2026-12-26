@@ -17,7 +17,6 @@
     <string name="title_activity_aboutpage">Handla om</string>
     <string name="title_activity_set_password">Välj lösenord</string>
     <string name="title_activity_share">öppet med TRIfA</string>
-    <string name="title_activity_maintenance">Underhåll</string>
     <string name="settings_toolbar_title">inställningar</string>
     <string name="pref_header_general">Allmän</string>
     <string name="pref_title_U_keep_nospam">behåll NoSpam</string>
@@ -59,7 +58,6 @@
     </string-array>
     <string name="pref_ringtone_silent">Tyst</string>
     <string name="cancel">Avbryt</string>
-    <string name="MainActivity_maint">Underhåll</string>
     <string name="MainActivity_about">Handla om</string>
     <string name="MainActivity_available">Tillgängliga</string>
     <string name="MainActivity_away">Bort</string>
@@ -92,18 +90,6 @@
     <string name="layout___remove_friends_relay">ta bort Friends Relay</string>
     <string name="layout___friends_relay_pubkey">Friends Relay Pubkey:</string>
     <string name="layout___waiting_for_orbot">väntar på Orbot ...</string>
-    <string name="layout___clear_glide_cache">rensa glidcache</string>
-    <string name="layout___set_app_language">ställa in Appspråk</string>
-    <string name="layout___run_vacuum_on_sql_database">kör VACUUM i Sql-databas</string>
-    <string name="layout___run_analyze_on_sql_database">kör ANALYZE på Sql-databasen</string>
-    <string name="layout___reset_favorite_emoji_list">återställ favorit Emoji-listan</string>
-    <string name="layout___delete_all_avatar_icons">ta bort alla Avatar-ikoner</string>
-    <string name="layout___update_bootstrapnodes_from_internet">uppdatera Bootstrapnodes från Internet</string>
-    <string name="layout___reset_bootstrapnodes_to_default">återställ Bootstrapnodes till standard</string>
-    <string name="layout___test_notification_sound">test Meddelande ljud</string>
-    <string name="layout___test_ringtone_sound">testa ringsignalljud</string>
-    <string name="layout___export_tox_savedata_unsecure">exportera tox Savata * osäker *</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IM-port TOX SAVADATA * UNECECURE *</string>
     <string name="layout___remove_own_relay">ta bort eget relä</string>
     <string name="layout___relay_pubkey">Relä Pubkey:</string>
     <string name="layout___copy_toxid">kopiera ID</string>
@@ -132,28 +118,7 @@
     <string name="chat_opening_file_failed">Could not open file.</string>
     <string name="group_file_prepare_failed">Could not prepare file for sending.</string>
     <string name="add_group_failed_empty_name">Ange ett gruppnamn.</string>
-    <string name="maintenance_exporting">Exporterar…</string>
-    <string name="maintenance_export_ready">Export klar</string>
-    <string name="maintenance_export_failed">Export misslyckades</string>
     <string name="set_password_setup_failed">Kunde inte ställa in lösenord. Försök igen.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

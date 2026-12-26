@@ -4,7 +4,6 @@ set -euo pipefail
 
 PKG="com.khandaq.messenger"
 ACTIVITY="$PKG/com.zoffcc.applications.trifa.StartMainActivityWrapper"
-MAINT="$PKG/com.zoffcc.applications.trifa.MaintenanceActivity"
 EXPORT_DIR="/sdcard/Android/data/$PKG/files/vfs_export"
 EXPORT_FILE="$EXPORT_DIR/unsecure_export_savedata.tox"
 SAVEDATA_REMOTE="files/savedata.tox"
@@ -132,65 +131,6 @@ qa_export_via_settings_footer() {
   fi
 }
 
-qa_export_via_maintenance() {
-  log "=== QA-2: Export via Maintenance (legacy path) ==="
-  adb shell am start -n "$MAINT" >/dev/null
-  sleep 3
-  # scroll maintenance to export button
-  adb shell input swipe 540 1900 540 400 400
-  sleep 1
-  tap_contains 'button_export_savedata' || tap_text "export tox savedata" || tap_text "экспортировать" || true
-  sleep 1
-  dialog_yes
-  sleep 3
-  local size
-  size=$(file_size "$EXPORT_FILE" || echo 0)
-  if [[ "${size:-0}" -gt 100 ]]; then
-    pass "Maintenance export file OK (${size} bytes)"
-  else
-    fail "Maintenance export failed"
-  fi
-  adb shell input keyevent KEYCODE_BACK
-  sleep 1
-}
-
-qa_import_file_staging() {
-  log "=== QA-3: Import staging file (legacy I_WANT_TO_IMPORT path via Maintenance) ==="
-  local export_size
-  export_size=$(file_size "$EXPORT_FILE" || echo 0)
-  if [[ "${export_size:-0}" -lt 100 ]]; then
-    warn "Skip import QA — no export file to copy"
-    return 0
-  fi
-
-  adb shell "mkdir -p '$EXPORT_DIR'" >/dev/null 2>&1 || true
-  adb shell "cp '$EXPORT_FILE' '$EXPORT_DIR/I_WANT_TO_IMPORT_savedata.tox'" >/dev/null 2>&1 || true
-
-  local staged
-  staged=$(file_size "$EXPORT_DIR/I_WANT_TO_IMPORT_savedata.tox" || echo 0)
-  if [[ "${staged:-0}" -lt 100 ]]; then
-    fail "Could not stage import file on device"
-    return 1
-  fi
-  pass "Staged import file (${staged} bytes)"
-
-  # Note: current UI import uses SAF picker — Maintenance import button opens picker, not legacy file.
-  # Verify picker flow opens (cannot fully automate SAF without user).
-  adb shell am start -n "$MAINT" >/dev/null
-  sleep 2
-  adb shell input swipe 540 1900 540 300 500
-  sleep 1
-  tap_contains 'button_import_savedata' || tap_text "IM-port" || tap_text "Импорт" || true
-  sleep 2
-  if tap_text "Choose file" || tap_text "Выбрать файл"; then
-    pass "Import dialog shows file picker (SAF) — manual pick required for full round-trip"
-    adb shell input keyevent KEYCODE_BACK
-  else
-    warn "Import dialog/picker not confirmed via UI dump — may need scroll or different locale"
-    adb shell input keyevent KEYCODE_BACK
-  fi
-}
-
 qa_first_launch_import_button() {
   log "=== QA-4: First-launch import entry (requires cleared app data — skipped destructive) ==="
   warn "Skipped destructive test (clear app data). SetPassword import button exists in layout — verify manually after clear-data."
@@ -210,8 +150,6 @@ main() {
   log "App: $(adb shell dumpsys package $PKG | grep versionName | head -1 | tr -d '\r')"
 
   qa_export_via_settings_footer || true
-  qa_export_via_maintenance || true
-  qa_import_file_staging || true
   qa_first_launch_import_button || true
   print_summary
 }

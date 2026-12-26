@@ -34,8 +34,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 25, batch 0; docs/APP-LANGUAGES.md, 2.1 and 5): every list of the languages Android offers comes from
- * tools/app-languages/offered.json through the generated AppLanguageList: the picker of Settings and the old one of
- * the maintenance screen, the phone's language followed at the first start, the translations the APK keeps
+ * tools/app-languages/offered.json through the generated AppLanguageList: the picker of Settings, the phone's
+ * language followed at the first start, the translations the APK keeps
  * (languages.gradle) and the phone's per-app language (locales_config.xml). A language enters none of them before
  * offered.json lists it, which the checker allows only for a language whole on Android (the gate). Robolectric, for
  * the locales of the platform.
@@ -89,12 +89,6 @@ public class LanguageListsTest
         {
             assertEquals(AppLanguageList.OFFERED_NATIVE_NAMES[i], names[i + 1]);
         }
-        // The old picker of the maintenance screen offers the same, by position.
-        final String old = java("SelectLanguageActivity.java");
-        assertTrue(old.contains(
-                "final String[] choices = AppLocaleHelper.choiceNames(getString(R.string.air_settings_language_system));"));
-        assertTrue(old.contains("final String code = AppLocaleHelper.CHOICE_CODES[position];"));
-        assertFalse(old.contains("\"de\""));
         assertFalse(java("SettingsTabFragment.java").contains("LANG_NATIVE_NAMES"));
     }
 

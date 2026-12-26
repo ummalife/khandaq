@@ -57,7 +57,7 @@ its English as `inherited`).
 | | The picker | The phone's or computer's language | What the system itself may show |
 |---|---|---|---|
 | iOS | Settings, Language: Match system, then `AppLanguage.supportedCodes` = en, ru, ar, zh by `nativeNames` (`AirSettingsScreens.swift`: the screen `AirLanguageController`, the choice `AirLanguageSheet`; `AppLanguage.swift`) | `AppLanguage.systemPreferred`: the first of the phone's languages whose base is one of the four, else English | `CFBundleLocalizations` and the Xcode variant groups hold the same four: the permission prompts (`InfoPlist.strings`) and UIKit's own words follow them. The share extension (`ShareText.supported`) and the push extension (`PushPreviewText.languages`) keep their own copy of the four |
-| Android | Settings, Language: Match system, then `AppLocaleHelper.CHOICE_CODES` named by `SettingsTabFragment.LANG_NATIVE_NAMES` | `AppLocaleHelper.startupLocaleFor` over `SUPPORTED_LANG_CODES`, else English; Lingver keeps the choice | `res/xml/locales_config.xml` (the per-app language of Android 13 and later) and `resConfigs` in `app/build.gradle`, which strips every other `values-*` folder from the APK. An old TRIfA picker, `SelectLanguageActivity`, still opens from the maintenance screen with 15 languages; 11 of them fall back to English |
+| Android | Settings, Language: Match system, then `AppLocaleHelper.CHOICE_CODES` named by `SettingsTabFragment.LANG_NATIVE_NAMES` | `AppLocaleHelper.startupLocaleFor` over `SUPPORTED_LANG_CODES`, else English; Lingver keeps the choice | `res/xml/locales_config.xml` (the per-app language of Android 13 and later) and `resConfigs` in `app/build.gradle`, which strips every other `values-*` folder from the APK. The old TRIfA picker of the maintenance screen, `SelectLanguageActivity`, with 15 languages, 11 of them falling back to English, went with that screen (26.12.2026) |
 | Desktop | Settings, Language: Match system, then `Air::interfaceLanguages()` = en, ru, ar, zh_CN (`airpreferences.cpp`, `AirSettingsPage::openLanguageMenu`) | `Air::languageInEffect`: the first system language of the four (any Chinese reads zh_CN), else English | `translations/CMakeLists.txt` builds the same four. On macOS `osx/info.plist` `CFBundleLocalizations` is still qTox's list: 22 entries without Arabic, Chinese misspelt `zh_CH`, and 19 languages the app does not offer, so macOS may write the words it adds to the menus in German on a German Mac while the app is English (not seen) |
 
 The checker reads these 15 lists, and `tokens.json` `cascade.arabic-first`, and names the languages of the set each
@@ -541,8 +541,8 @@ again, and 87 faults and missing keys of Russian, Arabic, Chinese and English ar
 1. Android folds Indonesian into `in`, the code `java.util.Locale` keeps; the checker looks for `values-in`. That
    `values-in` is chosen on every supported Android version is to be seen on the emulator in batch 1.
 2. The fonts of the phones for Amharic, Bengali, Hindi and Japanese are assumed from the systems, not yet seen.
-3. The old TRIfA picker of the maintenance screen (`SelectLanguageActivity`) lists 15 languages; it should list the
-   set or go.
+3. The old TRIfA picker of the maintenance screen (`SelectLanguageActivity`) listed 15 languages; it went with that
+   screen (26.12.2026).
 4. Digits of Bengali, decided (coordinator 07.12): the ICU of macOS 27 (ICU 78) gives Bengali 0 to 9 by default, not
    `beng`, so bn is `latn`: the data wins over the first guess. Arabic stays `arab` although CLDR now gives Arabic
    without a region 0 to 9, as the apps already show Arabic-Indic digits (section 2.5).

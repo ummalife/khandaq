@@ -115,7 +115,6 @@ jobs:
             echo "+++++++++++++++++++++++++++"
             adb shell settings get secure immersive_mode_confirmations
             echo "+++++++++++++++++++++++++++"
-            cd android-refimpl-app ; ./gradlew app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.zoffcc.applications.trifa.ShowMaintenanceInfo || echo "NOERR"
             cat /home/runner/work/ToxAndroidRefImpl/ToxAndroidRefImpl/android-refimpl-app/logcat.txt
             echo "================"
             echo "================"

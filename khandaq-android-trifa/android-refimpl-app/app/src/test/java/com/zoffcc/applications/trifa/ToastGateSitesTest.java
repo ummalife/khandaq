@@ -198,16 +198,6 @@ public class ToastGateSitesTest
     @Test
     public void the_results_of_a_work_whose_screen_went_keep_their_words_until_the_lock_goes()
     {
-        final String export = bare(read(TRIFA + "ExportActivity.java"));
-        assertTrue(export.contains("display_toast(getString(R.string.backup_failed),true,400,"
-                                   + "ToastGate.Keep.UNTIL_UNLOCK);"));
-        assertTrue(export.contains("display_toast(c.getString(R.string.maintenance_export_failed),true,0,"
-                                   + "ToastGate.Keep.UNTIL_UNLOCK);"));
-        assertTrue(export.contains("display_toast(c.getString(R.string.maintenance_export_ready),true,0,"
-                                   + "ToastGate.Keep.UNTIL_UNLOCK);"));
-        assertEquals(2, count(bare(read(TRIFA + "MaintenanceActivity.java")),
-                              "ToastGate.show(c,c.getText(R.string.maintenance_export_ready),Toast.LENGTH_LONG,"
-                              + "ToastGate.Keep.UNTIL_UNLOCK);"));
         assertTrue(bare(read(TRIFA + "GroupMemberActions.java"))
                            .contains("display_toast(text.toString(),false,200,ToastGate.Keep.UNTIL_UNLOCK);"));
         assertTrue(bare(read(TRIFA + "AirSheet.java"))

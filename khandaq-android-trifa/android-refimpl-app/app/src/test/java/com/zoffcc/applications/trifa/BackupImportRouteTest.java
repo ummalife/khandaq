@@ -14,8 +14,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 19C, PRF-02): Export profile offers the encrypted backup first, and its restore was only on the
- * maintenance screen, which nothing opens. Import profile in Settings tells a backup from a profile file by its
- * first bytes and restores it, asking for its password.
+ * maintenance screen, which nothing opened and which is gone (G-32). Import profile in Settings tells a backup from a
+ * profile file by its first bytes and restores it, asking for its password.
  */
 public class BackupImportRouteTest
 {

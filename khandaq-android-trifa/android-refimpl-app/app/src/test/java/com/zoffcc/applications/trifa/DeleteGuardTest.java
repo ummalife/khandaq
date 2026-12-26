@@ -334,8 +334,7 @@ public class DeleteGuardTest
                 "BackupSpill.java sweep", "CrashReportFiles.java dropReports", "HelperGeneric.java clearCache",
                 "HelperGeneric.java vfs_deleteFilesAndFilesSubDirectories_vfs", "ProfileRestore.java discard")));
         for (final String recursive : new String[]{"AirPhotoCopy.java", "AppLockHelper.java", "DbSecretKeyStorage.java",
-                                                   "ExportActivity.java", "HelperGeneric.java", "KqPhotoFolder.java",
-                                                   "MyGlideModule.java"})
+                                                   "HelperGeneric.java", "KqPhotoFolder.java", "MyGlideModule.java"})
         {
             assertTrue(recursive, read(Paths.get("src/main/java/com/zoffcc/applications/trifa", recursive))
                     .contains("DeleteGuard."));
@@ -355,8 +354,8 @@ public class DeleteGuardTest
                                              + "|AppLockHelper\\.(deleteTree|eraseLock|beginErase|finishErase"
                                              + "|eraseEverything)\\(|wipeUserProfile\\(|finishPendingWipe\\("
                                              + "|SpaceKeeper\\.(eraseAll"
-                                             + "|emptyTemporary|atStart)\\(|sweep_full_export_dir\\("
-                                             + "|export_all_files\\(|removeOldDiskCache\\(|BackupSpill\\.sweep\\("
+                                             + "|emptyTemporary|atStart)\\("
+                                             + "|removeOldDiskCache\\(|BackupSpill\\.sweep\\("
                                              + "|dropReports\\(|ProfileRestore\\.discard\\(|new KqPhotoFolder\\("
                                              + "|KqPhotoFolder\\.of\\(|ToxStart\\.alone\\("
                                              + "|setAction\\(ToxStart\\.ACTION_ALONE\\)");

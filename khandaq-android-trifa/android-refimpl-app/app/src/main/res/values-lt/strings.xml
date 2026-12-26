@@ -22,18 +22,6 @@
     <string name="layout___leave">Palikti</string>
     <string name="layout___active_network_connections">Aktyvūs tinklo ryšiai:</string>
     <string name="layout___copy_toxid">Kopijuoti ID</string>
-    <string name="layout___im_port_tox_savadata_unsecure">Importuoti Tox duomenis *NESAUGU*</string>
-    <string name="layout___export_tox_savedata_unsecure">Eksportuoti tox duomenis *nesaugu*</string>
-    <string name="layout___test_ringtone_sound">Išbandyti skambučio garsą</string>
-    <string name="layout___test_notification_sound">Išbandyti pranešimo garsą</string>
-    <string name="layout___reset_bootstrapnodes_to_default">Atstatyti Bootstrap mazgus į numatytas reikšmes</string>
-    <string name="layout___update_bootstrapnodes_from_internet">Atnaujinti Bootstrap mazgus iš interneto</string>
-    <string name="layout___delete_all_avatar_icons">Ištrinti visas Avataro ikonas</string>
-    <string name="layout___reset_favorite_emoji_list">Išvalyti mėgstamiausių emoji sąrašą</string>
-    <string name="layout___run_analyze_on_sql_database">Paleisti ANALYZE Sql duomenų bazėje</string>
-    <string name="layout___run_vacuum_on_sql_database">Paleisti VACUUM Sql Duomenų bazėje</string>
-    <string name="layout___set_app_language">Nustatyti programos kalbą</string>
-    <string name="layout___clear_glide_cache">Išvalyti laikinus Glide duomenis</string>
     <string name="layout___waiting_for_orbot">Laukiama Orbot...</string>
     <string name="layout___alias">Slapyvardis</string>
     <string name="layout___status">Būsena:</string>
@@ -64,7 +52,6 @@
     <string name="MainActivity_busy">Užsimėmęs /-usi</string>
     <string name="MainActivity_away">Pasišalinęs /-usi</string>
     <string name="MainActivity_about">Apie</string>
-    <string name="MainActivity_maint">Palaikymas</string>
     <string name="cancel">Atšaukti</string>
     <string name="pref_ringtone_silent">Tylus</string>
     <string name="pref_description_X_battery_saving_timeout">Numatyta reikšmė yra 15 minučių</string>
@@ -92,7 +79,6 @@
     <string name="pref_title_U_keep_nospam">Išlaikyti NoSpam</string>
     <string name="pref_header_general">Bendri</string>
     <string name="settings_toolbar_title">Nustatymai</string>
-    <string name="title_activity_maintenance">Palaikymas</string>
     <string name="title_activity_share">Atverti su TRIfA</string>
     <string name="title_activity_set_password">Nustatyti slaptažodį</string>
     <string name="title_activity_aboutpage">Apie</string>
@@ -108,9 +94,6 @@
     <string name="message_list_activity_name">Pokalbis</string>
     <string name="title_activity_wrong_credentials">Neteisingi įgaliojimai</string>
     <string name="wrong_credentials_error">Neteisingi įgaliojimai</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">eksportuoti šifruotus susirašinėjimus *nesaugu*</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">eksportuoti šifruotus failus *nesaugu*</string>
-    <string name="layout___iobrowser_start">naršyti užšifruotą saugyklą</string>
     <string name="pref_description_compact_friendlist">Padaryti draugų sąrašą kompaktiškesnį, jei turite didelį jų sąrašą</string>
     <string name="pref_title_compact_friendlist">Suglaudinti draugų sąrašą</string>
     <string name="messages_search_default_text">ieškoti ...</string>
@@ -169,7 +152,6 @@
     <string name="layout___load_network_connections">įkelti tinklo ryšius</string>
     <string name="join_public_group_activity_warning">Įspėjimas:
 \nprisijungimas prie viešos grupės per grupės ID dar neveikia!!</string>
-    <string name="layout___audio_roundtrip_test_start">Garso delsos testas</string>
     <string name="group_video_join_title">Prisijungti prie grupės vaizdo?</string>
     <string name="group_video_join_message">Siųsti vaizdo ir garso įrašą visiems grupėje?</string>
     <string name="group_video_join_confirm">Taip, pradėti vaizdo</string>
@@ -179,24 +161,6 @@
     <string name="chat_opening_file_failed">Could not open file.</string>
     <string name="group_file_prepare_failed">Could not prepare file for sending.</string>
     <string name="add_group_failed_empty_name">Įveskite grupės pavadinimą.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

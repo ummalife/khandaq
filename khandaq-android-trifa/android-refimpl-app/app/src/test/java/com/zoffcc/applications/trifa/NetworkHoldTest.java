@@ -189,10 +189,6 @@ public class NetworkHoldTest
         assertTrue(wake, wake.indexOf("if(KhandaqPushCapability.relayHeld()){") >= 0);
         assertTrue(wake, wake.indexOf("if(KhandaqPushCapability.relayHeld()){")
                          < wake.indexOf("KhandaqPushCapability.relayProxy()"));
-        final String maintenance = bare(AntispamOnRequestTest.code(source("MaintenanceActivity.java")));
-        assertTrue(maintenance.indexOf("if(KhandaqPushCapability.relayHeld()){") >= 0);
-        assertTrue(maintenance.indexOf("if(KhandaqPushCapability.relayHeld()){")
-                   < maintenance.indexOf("StrongOkHttpClientBuilder2bb="));
     }
 
     @Test

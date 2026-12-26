@@ -30,7 +30,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 48, PWR-03): three lookups of a group's rows by a key read the rows of that key, not the whole group or
  * every row of a kind in every group, on a database made by every step of the app's schema (AppSchemaForTest), without
- * statistics and after ANALYZE (MaintenanceActivity makes them). A member's file by its id
+ * statistics and after ANALYZE (the maintenance screen ran it). A member's file by its id
  * (HelperGroup.find_group_message_by_msg_id_hash, which every event of a group file and group_incoming_file_exists
  * ask) read every row of its group; it reads the rows of the id through index_msg_id_hash_on_GroupMessage, in each
  * case its letters may have, and finds the row the whole group gave, on rows of every kind for ids of every kind. The

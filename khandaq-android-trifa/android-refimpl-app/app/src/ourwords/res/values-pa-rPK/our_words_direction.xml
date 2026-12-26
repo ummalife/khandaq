@@ -21,11 +21,6 @@
     <string name="id_copied_to_clipboard">‏ID کلپ بورڈ اُتے کاپی ہو گئی</string>
     <string name="layout___ipaddress">‏IP:</string>
     <string name="layout___waiting_for_orbot">‏Orbot دی اڈیک</string>
-    <string name="layout___clear_glide_cache">‏Glide کیش صاف کرو</string>
-    <string name="layout___run_vacuum_on_sql_database">‏SQL ڈیٹا بیس اُتے VACUUM چلاؤ</string>
-    <string name="layout___run_analyze_on_sql_database">‏SQL ڈیٹا بیس اُتے ANALYZE چلاؤ</string>
-    <string name="layout___export_tox_savedata_unsecure">‏tox savedata ایکسپورٹ کرو *غیر محفوظ*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">‏tox savedata امپورٹ کرو *غیر محفوظ*</string>
     <string name="layout___remove_own_pushurl">‏Push URL ہٹاؤ</string>
     <string name="layout___own_pushurl">‏Push دا URL:</string>
     <string name="layout___copy_toxid">‏ID کاپی کرو</string>

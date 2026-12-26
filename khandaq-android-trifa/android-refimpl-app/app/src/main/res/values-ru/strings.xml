@@ -177,7 +177,6 @@
     <string name="title_activity_aboutpage">О программе</string>
     <string name="title_activity_set_password">Установка пароля</string>
     <string name="title_activity_share">открыть в Khandaq</string>
-    <string name="title_activity_maintenance">Техническое обслуживание</string>
     <string name="settings_toolbar_title">Настройки</string>
     <string name="pref_header_general">Общие</string>
     <string name="settings_export_tox_profile">Экспорт профиля (.tox)</string>
@@ -194,7 +193,6 @@
     <string name="plaintext_export_not_authorised">Экспорт отклонён: запрос не был подтверждён.</string>
     <string name="plaintext_export_typed_confirm_word">ЭКСПОРТ</string>
     <string name="plaintext_export_typed_confirm_message">На устройстве нет блокировки экрана, поэтому разблокировать нечем. Введите %1$s для подтверждения.</string>
-    <string name="maintenance_reveal_passwords_gate_message">На следующем экране пароль базы данных показывается в читаемом виде, и оттуда же можно выгрузить архив с приватным ключом. Любой, кто увидит экран или получит файл, получает полный доступ к аккаунту.</string>
     <string name="settings_export_tox_profile_confirm_yes">Экспорт</string>
     <string name="settings_export_tox_profile_done_persists">Файл сохранён:\n%1$s\n\nЭтот файл сохранится даже после удаления приложения.</string>
     <string name="settings_import_tox_profile_replace_warning">Текущий профиль, чаты и локальные данные будут заменены. Останутся только Tox ID и контакты из .tox. История чатов не переносится.</string>
@@ -272,7 +270,6 @@
     <string name="tab_profile">Профиль</string>
     <string name="theme_toggle_accessibility">Переключить тёмную тему</string>
     <string name="group_actions_menu_title">Действия с группами</string>
-    <string name="MainActivity_maint">Техническое обслуживание</string>
     <string name="MainActivity_about">О программе</string>
     <string name="MainActivity_available">Доступен</string>
     <string name="MainActivity_away">Отошёл</string>
@@ -358,37 +355,18 @@
     <string name="text_copied_to_clipboard">Скопировано в буфер обмена</string>
     <string name="friend_not_online">Контакт не в сети</string>
 
-    <string name="maintenance_exporting">Экспорт</string>
-    <string name="maintenance_export_ready">Экспорт завершён</string>
-    <string name="maintenance_export_failed">Не удалось экспортировать</string>
-    <string name="maintenance_report_bug_title">Сообщить об ошибке</string>
-    <string name="maintenance_report_bug_message">Откроется браузер на GitHub для отправки отчёта об ошибке.</string>
-    <string name="maintenance_report_bug_confirm">Да, сообщить об ошибке</string>
-    <string name="maintenance_export_encrypted_files_title">Экспорт зашифрованных файлов</string>
-    <string name="maintenance_export_encrypted_files_message">Полученные зашифрованные файлы будут экспортированы без шифрования в:\n\n%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Экспорт зашифрованных чатов</string>
-    <string name="maintenance_export_encrypted_chats_message">Зашифрованные чаты будут экспортированы без шифрования в:\n\n%1$s</string>
-    <string name="maintenance_export_all_files_title">Экспорт всех зашифрованных файлов</string>
-    <string name="maintenance_export_all_files_message">База и файлы зашифрованы, но ключ Tox-идентичности записывается БЕЗ ШИФРОВАНИЯ в:\n\n%1$s\n\nЛюбой, кто прочитает эту папку, сможет завладеть вашим аккаунтом. Лучше используйте зашифрованную резервную копию.</string>
-    <string name="maintenance_export_confirm">Экспортировать</string>
-    <string name="maintenance_show_passwords_title">Показать пароли</string>
-    <string name="maintenance_show_passwords_confirm">Да, показать пароли открытым текстом</string>
     <string name="set_password_setup_failed">Не удалось установить пароль. Попробуйте снова.</string>
     <string name="import_toxsave_ok_title">Профиль импортирован</string>
     <string name="import_toxsave_ok_message">Импорт завершён. Приложение сейчас перезапустится.</string>
     <string name="import_toxsave_in_progress">Профиль импортируется</string>
-    <string name="backup_password_button">Зашифрованный бэкап (пароль)</string>
     <string name="backup_password_title">Зашифрованный бэкап</string>
     <string name="backup_password_enter">Пароль бэкапа</string>
     <string name="backup_password_confirm">Повторите пароль</string>
     <string name="backup_password_warning">Этот пароль защищает весь профиль: сообщения, медиа и личность. Если потеряете его, копию открыть нельзя; восстановления нет.</string>
     <string name="backup_in_progress">Создаётся зашифрованная копия</string>
     <string name="backup_done">Бэкап создан.</string>
-    <string name="backup_failed">Ошибка бэкапа:</string>
-    <string name="restore_password_button">Восстановить из бэкапа (пароль)</string>
     <string name="restore_password_title">Восстановление бэкапа</string>
     <string name="restore_password_enter">Пароль бэкапа</string>
-    <string name="restore_confirm">Это заменит текущий профиль (сообщения, медиа и идентичность) данными из бэкапа. Продолжить?</string>
     <string name="restore_in_progress">Копия восстанавливается</string>
     <string name="files_exported_to">Файлы экспортированы в:\n%1$s</string>
 
@@ -425,18 +403,6 @@
     <string name="layout___remove_friends_relay">удалить эстафету друзей</string>
     <string name="layout___friends_relay_pubkey">Эстафета друзей публичного ключа:</string>
     <string name="layout___waiting_for_orbot">ожидание Orbot</string>
-    <string name="layout___clear_glide_cache">очистить скользящий кэш</string>
-    <string name="layout___set_app_language">установить язык приложения</string>
-    <string name="layout___run_vacuum_on_sql_database">запустить VACUUM по базе данных SQL</string>
-    <string name="layout___run_analyze_on_sql_database">запустить ANALYZE по базе данных SQL</string>
-    <string name="layout___reset_favorite_emoji_list">сбросить список любимых эмодзи</string>
-    <string name="layout___delete_all_avatar_icons">удалить все аватары</string>
-    <string name="layout___update_bootstrapnodes_from_internet">обновить список начальных узлов из Интернета</string>
-    <string name="layout___reset_bootstrapnodes_to_default">сбросить начальные узлы к настроенным по умолчанию</string>
-    <string name="layout___test_notification_sound">проверить звуковое оповещение</string>
-    <string name="layout___test_ringtone_sound">проверить звук звонка</string>
-    <string name="layout___export_tox_savedata_unsecure">экспортировать сохраненные данные Tox *небезопасно*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">импорт сохранённых данных Tox *небезопасно*</string>
     <string name="layout___remove_own_relay">удалить собственный релей</string>
     <string name="layout___relay_pubkey">Эстафета публичного ключа:</string>
     <string name="layout___copy_toxid">Копировать ID</string>
@@ -507,7 +473,6 @@
     <string name="MainActivity_yes_button">да</string>
     <string name="title_activity_wrong_credentials">Неверные учетные данные</string>
     <string name="wrong_credentials_error">Неверные учетные данные</string>
-    <string name="layout___iobrowser_start">просмотреть зашифрованное хранилище</string>
     <string name="pref_title_compact_friendlist">Сжать список друзей</string>
     <string name="add_public_group_activity_help">Создать открытую группу с указанным названием.</string>
     <string name="join_public_group_activity_help">Присоединиться к открытой группе с указанным ID группы.</string>
@@ -556,9 +521,7 @@
     <string name="add_public_group_activity_name">Создать открытую группу</string>
     <string name="join_public_activity_name">Присоединиться к открытой группе</string>
     <string name="layout___group_name">Название группы</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">экспортировать зашифрованные чаты *небезопасно*</string>
     <string name="layout___add_friend">Добавить друга</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">экспортировать зашифрованные файлы *небезопасно*</string>
     <string name="layout___create_new_private_group">Создать новую частную группу</string>
     <string name="title_activity_grouppeerinfo">Участник группы</string>
     <string name="layout___remove_friends_pushurl">удалить дружественную PUSH ссылку</string>
@@ -577,7 +540,6 @@
     <string name="layout___remove_own_pushurl">удалить Push URL</string>
     <string name="layout___own_pushurl">PUSH ссылка:</string>
     <string name="layout___friends_pushurl">Дружественная PUSH ссылка:</string>
-    <string name="title_activity_export">Экспорт</string>
     <string name="join_public_group_activity_warning">Введите 64-символьный ID группы. Подключение может занять несколько секунд.</string>
     <string name="group_send_observer_role">Вы наблюдатель в этой группе и не можете отправлять сообщения. Попросите модератора сменить вашу роль на «Участник».</string>
     <string name="group_send_not_connected">Группа ещё не подключена. Переподключаемся: попробуйте через несколько секунд.</string>
@@ -672,9 +634,6 @@
     <string name="layout___friend_message_stats">Сообщений:</string>
     <string name="layout___conf_message_stats">Сообщений в конференции:</string>
     <string name="layout___ipaddress">IP:</string>
-    <string name="layout___audio_roundtrip_test_start">Тест задержки звука</string>
-    <string name="layout___report_issue">Сообщить о баге или проблеме</string>
-    <string name="layout___reveal_passwords">Показать пароли и экспорт</string>
     <string name="layout___load_network_connections">загрузить сетевые подключения</string>
     <string name="group_peer_kick_failed">Не удалось удалить участника. Попробуйте позже.</string>
     <string name="message_edited_marker">изменено</string>

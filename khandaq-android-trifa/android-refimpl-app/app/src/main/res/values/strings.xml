@@ -136,8 +136,6 @@
     <string name="title_activity_aboutpage">About</string>
     <string name="title_activity_set_password">Set Password</string>
     <string name="title_activity_share">open with Khandaq</string>
-    <string name="title_activity_maintenance">Maintenance</string>
-    <string name="title_activity_export">Export</string>
 
 
 
@@ -165,7 +163,6 @@
     <string name="plaintext_export_not_authorised">Export refused: this request was not confirmed.</string>
     <string name="plaintext_export_typed_confirm_word">EXPORT</string>
     <string name="plaintext_export_typed_confirm_message">This device has no screen lock, so there is nothing to unlock with. Type %1$s to confirm.</string>
-    <string name="maintenance_reveal_passwords_gate_message">The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.</string>
     <string name="settings_import_tox_profile_replace_warning">Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.</string>
     <string name="settings_import_tox_profile_invalid_file">The selected file does not look like a valid Tox profile (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">This .tox profile is protected with a password. Khandaq can only import unencrypted profile exports: export the profile without a password and try again.</string>
@@ -472,7 +469,6 @@
     <string name="tab_profile">Profile</string>
     <string name="theme_toggle_accessibility">Toggle dark mode</string>
     <string name="group_actions_menu_title">Group actions</string>
-    <string name="MainActivity_maint">Maintenance</string>
     <string name="MainActivity_about">About</string>
     <string name="MainActivity_available">Available</string>
     <string name="MainActivity_away">Away</string>
@@ -651,37 +647,18 @@
     <string name="text_copied_to_clipboard">Copied to clipboard</string>
     <string name="friend_not_online">Friend is not online</string>
 
-    <string name="maintenance_exporting">Exporting</string>
-    <string name="maintenance_export_ready">Export complete</string>
-    <string name="maintenance_export_failed">Export failed</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:\n\n%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:\n\n%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">The database and files are encrypted, but the Tox identity key is written UNENCRYPTED to:\n\n%1$s\n\nAnyone who can read that folder can take over your account. Prefer the encrypted backup.</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="set_password_setup_failed">Could not set password. Try again.</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="import_toxsave_in_progress">Importing the profile</string>
-    <string name="backup_password_button">Encrypted backup (password)</string>
     <string name="backup_password_title">Encrypted backup</string>
     <string name="backup_password_enter">Backup password</string>
     <string name="backup_password_confirm">Repeat password</string>
     <string name="backup_password_warning">This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</string>
     <string name="backup_in_progress">Creating an encrypted backup</string>
     <string name="backup_done">Backup created.</string>
-    <string name="backup_failed">Backup failed:</string>
-    <string name="restore_password_button">Restore from backup (password)</string>
     <string name="restore_password_title">Restore backup</string>
     <string name="restore_password_enter">Backup password</string>
-    <string name="restore_confirm">This replaces your current profile (messages, media and identity) with the backup. Continue?</string>
     <string name="restore_in_progress">Restoring the backup</string>
     <string name="files_exported_to">Files exported to:\n%1$s</string>
 
@@ -788,24 +765,6 @@
     <string name="layout___remove_friends_pushurl">remove Friends Push URL</string>
     <string name="layout___friends_pushurl">Friends Push URL:</string>
     <string name="layout___waiting_for_orbot">waiting for Orbot ...</string>
-    <string name="layout___clear_glide_cache">clear Glide Cache</string>
-    <string name="layout___set_app_language">set App Language</string>
-    <string name="layout___run_vacuum_on_sql_database">run VACUUM on Sql Database</string>
-    <string name="layout___run_analyze_on_sql_database">run ANALYZE on Sql Database</string>
-    <string name="layout___reset_favorite_emoji_list">reset favorite Emoji List</string>
-    <string name="layout___delete_all_avatar_icons">delete all Avatar Icons</string>
-    <string name="layout___update_bootstrapnodes_from_internet">update Bootstrapnodes from Internet</string>
-    <string name="layout___reset_bootstrapnodes_to_default">reset Bootstrapnodes to default</string>
-    <string name="layout___test_notification_sound">test Notification sound</string>
-    <string name="layout___test_ringtone_sound">test Ringtone sound</string>
-    <string name="layout___iobrowser_start">browse encrypted Storage</string>
-    <string name="layout___audio_roundtrip_test_start">Audio Latency Test</string>
-    <string name="layout___report_issue">report a bug or issue</string>
-    <string name="layout___export_tox_savedata_unsecure">export tox savedata *unsecure*</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">export encrypted files *unsecure*</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">export encrypted chats *unsecure*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">import tox savedata *unsecure*</string>
-    <string name="layout___reveal_passwords">reveal passwords and export</string>
     <string name="layout___remove_own_relay">remove own Relay</string>
     <string name="layout___load_network_connections">load network connections</string>
     <string name="layout___relay_pubkey">Relay Pubkey:</string>

@@ -41,12 +41,10 @@
     <string name="MainActivity_away">Ausente</string>
     <string name="MainActivity_available">Disponível</string>
     <string name="MainActivity_about">Sobre</string>
-    <string name="MainActivity_maint">Manutenção</string>
     <string name="cancel">Cancelar</string>
     <string name="pref_ringtone_silent">Silencioso</string>
     <string name="pref_header_general">Geral</string>
     <string name="settings_toolbar_title">Configurações</string>
-    <string name="title_activity_maintenance">Manutenção</string>
     <string name="title_activity_share">abrir com TRIfA</string>
     <string name="title_activity_set_password">Definir Senha</string>
     <string name="title_activity_aboutpage">Sobre</string>
@@ -67,18 +65,6 @@
     <string name="layout___remove_friends_relay">remover o Relé de Amigos</string>
     <string name="layout___friends_relay_pubkey">Relé de Chaves Públicas dos Amigos:</string>
     <string name="layout___waiting_for_orbot">esperando pelo Orbot…</string>
-    <string name="layout___clear_glide_cache">limpar o Glide Cache</string>
-    <string name="layout___set_app_language">definir o idioma do aplicativo</string>
-    <string name="layout___run_vacuum_on_sql_database">executar o VACUUM no banco de dados Sql</string>
-    <string name="layout___run_analyze_on_sql_database">executar ANALYZE no banco de dados Sql</string>
-    <string name="layout___reset_favorite_emoji_list">redefinir a lista de Emojis favoritos</string>
-    <string name="layout___delete_all_avatar_icons">apagar todos os ícones de Avatar</string>
-    <string name="layout___update_bootstrapnodes_from_internet">atualizar os Bootstrapnodes da Internet</string>
-    <string name="layout___reset_bootstrapnodes_to_default">redefinir Bootstrapnodes aos seus valores pré-determinados</string>
-    <string name="layout___test_ringtone_sound">testar som de toque de chamada</string>
-    <string name="layout___test_notification_sound">testar som de notificação</string>
-    <string name="layout___export_tox_savedata_unsecure">exportar dados salvos do tox *inseguro*</string>
-    <string name="layout___im_port_tox_savadata_unsecure">IM-port TOX SAVADATA *INSEGURO*</string>
     <string name="layout___remove_own_relay">Remover seu Relé</string>
     <string name="layout___relay_pubkey">Relé de Chave Pública:</string>
     <string name="layout___copy_toxid">Copiar ID</string>
@@ -109,12 +95,9 @@
     <string name="messages_search_default_text">procurar ...</string>
     <string name="wrong_credentials_error">Credenciais Erradas</string>
     <string name="title_activity_wrong_credentials">Credenciais Erradas</string>
-    <string name="layout___iobrowser_start">navegar no armazenamento criptografado</string>
     <string name="MainActivity_yes_button">sim</string>
     <string name="pref_description_compact_friendlist">Torne a Lista de Amigos mais compacta, se você tiver uma grande lista de Amigos</string>
     <string name="pref_title_compact_friendlist">Lista de amigos compacta</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">exportar chats criptografados *inseguro*</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">exportar arquivos criptografados *inseguro*</string>
     <string name="layout___own_pushurl">URL de Push:</string>
     <string name="layout___remove_own_pushurl">remover a URL de Push</string>
     <string name="layout___friends_pushurl">URL do Push dos Amigos:</string>
@@ -169,13 +152,9 @@
     <string name="join_public_group_activity_warning">Aviso:
 \nA participação em um Grupo Público via ID de Grupo não está funcionando ainda de forma confiável!!</string>
     <string name="layout___load_network_connections">carregar conexões de rede</string>
-    <string name="layout___audio_roundtrip_test_start">Teste de Latência de Áudio</string>
     <string name="layout___conf_message_stats">Mensagens em Conferência:</string>
     <string name="layout___friend_message_stats">Mensagens:</string>
     <string name="layout___ipaddress">IP:</string>
-    <string name="title_activity_export">Exportar</string>
-    <string name="layout___report_issue">relatar um erro ou problema</string>
-    <string name="layout___reveal_passwords">revelar senhas e exportar</string>
     <string name="group_video_join_title">Entrar no vídeo do grupo?</string>
     <string name="group_video_join_message">Enviar seu vídeo e áudio a todos no grupo?</string>
     <string name="group_video_join_confirm">Sim, iniciar vídeo</string>
@@ -185,28 +164,7 @@
     <string name="chat_opening_file_failed">Não foi possível abrir o arquivo.</string>
     <string name="group_file_prepare_failed">Não foi possível preparar o arquivo para envio.</string>
     <string name="add_group_failed_empty_name">Digite um nome de grupo.</string>
-    <string name="maintenance_exporting">Exportando…</string>
-    <string name="maintenance_export_ready">Exportação concluída</string>
-    <string name="maintenance_export_failed">Falha na exportação</string>
     <string name="set_password_setup_failed">Não foi possível definir a senha. Tente novamente.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

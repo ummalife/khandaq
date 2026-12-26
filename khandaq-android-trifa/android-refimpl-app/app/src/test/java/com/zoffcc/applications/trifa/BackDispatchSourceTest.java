@@ -27,8 +27,8 @@ public class BackDispatchSourceTest
 {
     private static final String MAIN = "src/main/";
     private static final String JAVA = MAIN + "java/com/zoffcc/applications/trifa/";
-    /** The framework activities (no AndroidX dispatcher): onBackPressed stays for Android 12 and older. */
-    private static final List<String> FRAMEWORK_BACK = Arrays.asList("IOBrowser.java", "SettingsActivity.java");
+    /** The framework activity (no AndroidX dispatcher): onBackPressed stays for Android 12 and older. */
+    private static final List<String> FRAMEWORK_BACK = Arrays.asList("SettingsActivity.java");
 
     @Test
     public void the_app_takes_back_callbacks_on_android_13_and_newer() throws Exception
@@ -95,8 +95,6 @@ public class BackDispatchSourceTest
         final String onboarding = read(JAVA + "OnboardingActivity.java");
         assertTrue(method(onboarding, "private void showSlide(").contains("slideBackCallback.setEnabled(index > 0);"));
 
-        assertTrue(method(read(JAVA + "IOBrowser.java"), "public void getFileList(")
-                           .contains("folderBack.setWanted(!at_root_dir);"));
         assertTrue(read(JAVA + "SettingsActivity.java").contains(
                 "pageBack.setWanted(!onIsMultiPane() && getFragmentManager().getBackStackEntryCount() > 0);"));
     }

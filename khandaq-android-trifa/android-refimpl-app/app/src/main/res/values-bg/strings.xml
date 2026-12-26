@@ -16,7 +16,6 @@
     <string name="title_activity_aboutpage">Относно</string>
     <string name="title_activity_set_password">Задаване на парола</string>
     <string name="title_activity_share">Отваряне с TRIfA</string>
-    <string name="title_activity_maintenance">Техническо обслужване</string>
     <string name="settings_toolbar_title">Настройки</string>
     <string name="pref_header_general">Общи настройки</string>
     <string name="pref_title_compact_friendlist">Компактен списък на контактите</string>
@@ -37,7 +36,6 @@
     <string name="pref_description_X_battery_saving_timeout">Подразбираната стойност е 15 минути</string>
     <string name="pref_ringtone_silent">Без звук</string>
     <string name="cancel">Отказ</string>
-    <string name="MainActivity_maint">Техническо обслужване</string>
     <string name="MainActivity_about">Относно</string>
     <string name="MainActivity_available">Наличен</string>
     <string name="MainActivity_away">Отсъства</string>
@@ -75,15 +73,6 @@
     <string name="layout___alias">Псевдоним</string>
     <string name="layout___remove_friends_relay">Премахване на контакт-ретранслатор</string>
     <string name="layout___friends_pushurl">Адрес за Push на контакт-ретранслатор:</string>
-    <string name="layout___clear_glide_cache">Изчистване временната памет на Glide</string>
-    <string name="layout___set_app_language">Задаване на език на приложението</string>
-    <string name="layout___reset_favorite_emoji_list">Нулиране на списъка с избрани емоции</string>
-    <string name="layout___delete_all_avatar_icons">Премахване на всички аватари</string>
-    <string name="layout___update_bootstrapnodes_from_internet">Обновяване на началните възли от интернет</string>
-    <string name="layout___reset_bootstrapnodes_to_default">Нулиране на началните възли</string>
-    <string name="layout___test_ringtone_sound">Проверяване на звука при звънене</string>
-    <string name="layout___iobrowser_start">Преглед на шифрованото хранилище</string>
-    <string name="layout___export_tox_savedata_unsecure">Изнасяне на „tox savedata“ – *несигурно*</string>
     <string name="layout___remove_own_relay">Премахване на собствен ретранслатор</string>
     <string name="layout___relay_pubkey">Явен ключ на ретранслатор:</string>
     <string name="layout___remove_own_pushurl">Премахване на адрес за Push</string>
@@ -114,12 +103,6 @@
     <string name="layout___waiting_for_orbot">Изпакване на Orbot…</string>
     <string name="MainActivity_setup_push_tip_text">Не сте инсталирали приложението Tox Push Message App и няма настроени известия Push. Приложението TRIfA работи пълноценно и без тях, но трябва да е постоянно свързано, за да получава съобщенията. С известията Push можете да спестите батерия и мрежов трафик.\n\nЖелаете ли да видите как да настроите известия Push сега?</string>
     <string name="layout___remove_friends_pushurl">Премахване адрес за Push на контакт-ретранслатор</string>
-    <string name="layout___run_vacuum_on_sql_database">Изпълняване на VACUUM на SQLite</string>
-    <string name="layout___run_analyze_on_sql_database">Изпълняване на ANALYZE на SQLite</string>
-    <string name="layout___export_tox_encrypted_files_unsecure">Изнасяне на шифрованите файлове – *несигурно*</string>
-    <string name="layout___export_tox_encrypted_chats_unsecure">Изнасяне на шифрованите разговори – *несигурно*</string>
-    <string name="layout___test_notification_sound">Проверяване на звука при известие</string>
-    <string name="layout___im_port_tox_savadata_unsecure">Внасяне на „tox savedata“ – *несигурно*</string>
     <string name="layout___active_network_connections">Връзки по мрежата:</string>
     <string name="wrong_credentials_error">Грешни данни за удостоверяване</string>
     <string name="add_group_activity_name">Създаване на затворена група</string>
@@ -127,8 +110,6 @@
     <string name="add_public_group_activity_name">Създаване на отворена група</string>
     <string name="join_public_activity_name">Присъединяване към отворена група</string>
     <string name="title_activity_settings">Настройки</string>
-    <string name="title_activity_export">Изнасяне</string>
-    <string name="layout___reveal_passwords">Показване на паролите и изнасяне</string>
     <string name="title_activity_grouppeerinfo">Сведения за участниците в групата</string>
     <string name="layout___add_friend">Добавяне на контакт</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Превключване на известия</string>
@@ -158,8 +139,6 @@
     <string name="add_friend_success">Добавихте контакт</string>
     <string name="layout___group_name">Име на групов разговор</string>
     <string name="layout___group_id">Group ID</string>
-    <string name="layout___report_issue">Съобщаване за дефект или проблем</string>
-    <string name="layout___audio_roundtrip_test_start">Проверка на забавянето на звука</string>
     <string name="layout___create_new_public_group">Създаване на отворена група</string>
     <string name="layout___friend_message_stats">Съобщения:</string>
     <string name="layout___conf_message_stats">Съобщения в груповия разговор:</string>
@@ -176,28 +155,7 @@
     <string name="chat_opening_file_failed">Файлът не можа да бъде отворен.</string>
     <string name="group_file_prepare_failed">Файлът не можа да бъде подготвен за изпращане.</string>
     <string name="add_group_failed_empty_name">Въведете име на групата.</string>
-    <string name="maintenance_exporting">Експортиране…</string>
-    <string name="maintenance_export_ready">Експортът завърши</string>
-    <string name="maintenance_export_failed">Експортът неуспешен</string>
     <string name="set_password_setup_failed">Паролата не можа да бъде зададена. Опитайте отново.</string>
-    <string name="maintenance_report_bug_title">Report a bug</string>
-    <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
-    <string name="maintenance_report_bug_confirm">Yes, report a bug</string>
-    <string name="maintenance_export_encrypted_files_title">Export encrypted files</string>
-    <string name="maintenance_export_encrypted_files_message">Received encrypted files will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_encrypted_chats_title">Export encrypted chats</string>
-    <string name="maintenance_export_encrypted_chats_message">Encrypted chats will be exported unencrypted to:
-
-%1$s</string>
-    <string name="maintenance_export_all_files_title">Export all encrypted files</string>
-    <string name="maintenance_export_all_files_message">Encrypted files will be exported to:
-
-%1$s</string>
-    <string name="maintenance_export_confirm">Export</string>
-    <string name="maintenance_show_passwords_title">Show passwords</string>
-    <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

@@ -38,8 +38,8 @@ import java.text.Normalizer;
  *
  * <p>The raw exports are deliberately NOT deleted. Other Tox clients import a plain savedata file
  * and nothing else, so removing the path would strand anyone migrating away - a previous review
- * round already recorded that reasoning in {@link ExportActivity}. What changes is the cost of
- * reaching it:</p>
+ * round already recorded that reasoning on the old export screen (gone since, G-32). What changes
+ * is the cost of reaching it:</p>
  *
  * <ol>
  *   <li>the encrypted backup ({@link PasswordBackupHelper}, .kbk) is the default action everywhere a

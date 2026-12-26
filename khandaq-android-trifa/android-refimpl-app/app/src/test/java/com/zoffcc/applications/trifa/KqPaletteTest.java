@@ -435,7 +435,7 @@ public class KqPaletteTest
             assertTrue(file.getName(), create >= 0);
             assertTrue(file.getName() + " puts it before super.onCreate", apply < create);
         }
-        assertEquals(8, activities);
+        assertEquals(6, activities);
     }
 
     /**

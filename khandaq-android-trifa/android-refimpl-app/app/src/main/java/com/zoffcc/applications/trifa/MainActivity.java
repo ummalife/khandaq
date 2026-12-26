@@ -516,7 +516,6 @@ public class MainActivity extends KqActivity
     // KHANDAQ (task 18, A12): ScreenshotGuard reads Block screenshots itself; the field stays for the instrumented
     // tests that set it.
     static boolean PREF__window_security = false;
-    static boolean PREF__send_read_receipts = true;
     public static int PREF__X_eac_delay_ms = 80;
     static boolean PREF__force_udp_only = false;
     static boolean PREF__use_incognito_keyboard = true;

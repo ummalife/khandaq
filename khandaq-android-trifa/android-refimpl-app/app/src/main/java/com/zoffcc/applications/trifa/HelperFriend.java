@@ -2451,11 +2451,8 @@ public class HelperFriend
 
     static void send_friend_msg_receipt_v2_wrapper(final long friend_number, final int msg_type, final ByteBuffer msg_id_buffer, long t_sec_receipt)
     {
-        if (!MainActivity.PREF__send_read_receipts)
-        {
-            return;
-        }
-
+        // KHANDAQ (docs/PARITY-settings.md, A-165; 26.12.2026): the receipt of delivery goes, whatever the old
+        // notification screen kept; whether the person tells that they read a message is PrivacyPreference's.
         // (msg_type == 1) msgV2 direct message
         // (msg_type == 2) msgV2 relay message
         // (msg_type == 3) msgV2 "conference" and "group" confirm msg received message

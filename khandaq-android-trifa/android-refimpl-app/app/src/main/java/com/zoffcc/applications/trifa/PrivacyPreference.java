@@ -12,9 +12,10 @@ import android.content.SharedPreferences;
  * Show that I'm typing: turned off, toxcore is never told that we type (tox_self_set_typing), so the
  * person never reads "typing". Groups send no typing state at all (NGC has none).
  *
- * Not the older key pref_send_read_receipts: that one (pref_notification.xml, a screen nothing opens)
- * gates the msgV2 receipt, which says delivered, never seen, and without which the sender resends the
- * message. Its value stays what it was.
+ * Not the older key pref_send_read_receipts of pref_notification.xml, a screen nothing has opened since
+ * 0.2.10: it held back the msgV2 receipt, which says delivered, never seen, and without which the sender
+ * resends the message. Nothing reads it since 26.12.2026 (docs/PARITY-settings.md, A-165), so that receipt
+ * always goes; its value stays.
  *
  * Read wherever the app runs: MainApplication loads both before any activity or service, and follows
  * every change, so a process woken in the background by a push reads the person's choice too.

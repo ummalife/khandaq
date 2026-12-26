@@ -330,7 +330,6 @@
     <string name="tab_profile">Profil</string>
     <string name="theme_toggle_accessibility">Uključi ili isključi tamnu temu</string>
     <string name="group_actions_menu_title">Radnje s grupama</string>
-    <string name="MainActivity_about">O programu</string>
     <string name="MainActivity_available">Dostupno</string>
     <string name="MainActivity_away">Nisam tu</string>
     <string name="MainActivity_busy">Ne ometaj</string>
@@ -470,7 +469,6 @@
     <string name="Aboutpage_2">Pošalji zapisnike e-mailom</string>
     <string name="Aboutpage_4">Čitanje izvještaja o rušenju</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Šta je Tox?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Licenca: GNU GPL v2+</string>
     <string name="Aboutpage_website">Sajt</string>

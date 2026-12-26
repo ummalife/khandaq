@@ -14,7 +14,6 @@
     <string name="empty_state_contacts_action">‏ID کاپی کرو</string>
     <string name="MainActivity_setup_push_tip_title">‏Push اطلاعاں سیٹ کرو</string>
     <string name="pin_set_title">‏PIN رکھو</string>
-    <string name="Aboutpage_6">‏Tox کی اے؟</string>
     <string name="about_crash_report_subtitle">‏logcat تے آخری کریش دا stack trace نال لاؤ</string>
     <string name="about_jni_commit">‏JNI کمٹ</string>
     <string name="about_toxcore_commit">‏c-toxcore کمٹ</string>

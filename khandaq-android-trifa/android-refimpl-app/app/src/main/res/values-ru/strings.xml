@@ -270,7 +270,6 @@
     <string name="tab_profile">Профиль</string>
     <string name="theme_toggle_accessibility">Переключить тёмную тему</string>
     <string name="group_actions_menu_title">Действия с группами</string>
-    <string name="MainActivity_about">О программе</string>
     <string name="MainActivity_available">Доступен</string>
     <string name="MainActivity_away">Отошёл</string>
     <string name="MainActivity_busy">Занят</string>
@@ -329,7 +328,6 @@
     <string name="Aboutpage_2">Отправить журнал на почту</string>
     <string name="Aboutpage_4">Читаем отчёт о сбое</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Что такое Tox?</string>
     <string name="Aboutpage_license">Лицензия: GNU GPL v2+</string>
     <string name="Aboutpage_opensource">Лицензии</string>
     <string name="Aboutpage_protocol">Протокол: Tox</string>

@@ -330,7 +330,6 @@
     <string name="tab_profile">Профил</string>
     <string name="theme_toggle_accessibility">Иваз кардани мавзӯи торик</string>
     <string name="group_actions_menu_title">Амалҳо бо гурӯҳҳо</string>
-    <string name="MainActivity_about">Дар бораи барнома</string>
     <string name="MainActivity_available">Дастрас</string>
     <string name="MainActivity_away">Дар ҷой нест</string>
     <string name="MainActivity_busy">Банд</string>
@@ -458,7 +457,6 @@
     <string name="Aboutpage_2">Фиристодани сабтҳо бо почта</string>
     <string name="Aboutpage_4">Гузориши қатъшавӣ хонда мешавад</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox чист?</string>
     <string name="Aboutpage_protocol">Протокол: Tox</string>
     <string name="Aboutpage_license">Иҷозатнома: GNU GPL v2+</string>
     <string name="Aboutpage_website">Сомона</string>

@@ -330,7 +330,6 @@
     <string name="tab_profile">ئارخىپ</string>
     <string name="theme_toggle_accessibility">قاراڭغۇ تېمىنى ئالماشتۇرۇش</string>
     <string name="group_actions_menu_title">گۇرۇپپا مەشغۇلاتلىرى</string>
-    <string name="MainActivity_about">ھەققىدە</string>
     <string name="MainActivity_available">توردا</string>
     <string name="MainActivity_away">ئورنىدا يوق</string>
     <string name="MainActivity_busy">ئالدىراش</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">خاتىرىنى ئېلخەت ئارقىلىق يوللاش</string>
     <string name="Aboutpage_4">توختاپ قېلىش دوكلاتى ئوقۇلۇۋاتىدۇ</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox دېگەن نېمە؟</string>
     <string name="Aboutpage_protocol">كېلىشىم: Tox</string>
     <string name="Aboutpage_license">ئىجازەتنامە: GNU GPL v2+</string>
     <string name="Aboutpage_website">تور بېكەت</string>

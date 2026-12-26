@@ -330,7 +330,6 @@
     <string name="tab_profile">প্রোফাইল</string>
     <string name="theme_toggle_accessibility">ডার্ক মোড চালু বা বন্ধ করুন</string>
     <string name="group_actions_menu_title">গ্রুপের অপশন</string>
-    <string name="MainActivity_about">অ্যাপ সম্পর্কে</string>
     <string name="MainActivity_available">আছে</string>
     <string name="MainActivity_away">দূরে</string>
     <string name="MainActivity_busy">ব্যস্ত</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">মেইলে লগ পাঠান</string>
     <string name="Aboutpage_4">ক্র্যাশ রিপোর্ট পড়া হচ্ছে</string>
     <string name="Aboutpage_5a">Khandaq মেসেঞ্জার</string>
-    <string name="Aboutpage_6">Tox কী?</string>
     <string name="Aboutpage_protocol">প্রোটোকল: Tox</string>
     <string name="Aboutpage_license">লাইসেন্স: GNU GPL v2+</string>
     <string name="Aboutpage_website">ওয়েবসাইট</string>

@@ -3,7 +3,6 @@
  "from": {},
  "generated": false,
  "keys": {
-  "android:MainActivity_about": "О программе",
   "android:MainActivity_available": "Доступен",
   "android:air_call_cancel": "Отменить",
   "android:air_chat_list_compact": "Компактный",
@@ -2502,7 +2501,6 @@
   "Was unable to bind to a port.": "Порт занят.",
   "Wayland does not let a program keep its window over others.": "Wayland не позволяет программе держать своё окно поверх других.",
   "Website": "Сайт",
-  "What is Tox?": "Что такое Tox?",
   "What is this bot?": "Что это за бот?",
   "What is this group?": "Что это за группа?",
   "What should we call you": "Как вас называть",

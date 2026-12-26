@@ -33,7 +33,6 @@
     <string name="group_create_private_password">விருப்ப குழு கடவுச்சொல்</string>
 
     <string name="FriendListHolder_toggle_notification_silent_title">அறிவிப்பை மாற்றவும்</string>
-    <string name="MainActivity_about">பற்றி</string>
     <string name="MainActivity_available">கிடைக்கிறது</string>
     <string name="MainActivity_away">தொலைவில்</string>
     <string name="MainActivity_busy">பிசியாக</string>
@@ -51,7 +50,6 @@
     <string name="Aboutpage_2">செயலிழப்பு அறிக்கையை மின்னஞ்சல் வழியாக அனுப்பவும்</string>
     <string name="Aboutpage_4">செயலிழப்பு தகவலைப் படித்தல் ...</string>
     <string name="Aboutpage_5a">அண்ட்ராய்டுக்கான ட்ரிஃபா ஒரு டாக்ச் வாங்கி</string>
-    <string name="Aboutpage_6">என்ன டக்ச்?</string>
     <string name="CallingActivity_0">வீடியோ தாமதம்:</string>
     <string name="ConferenceAudioActivity_17">பேசத் தள்ளுங்கள்</string>
     <string name="ConferenceAudioActivity_18">பேசுகிறார் ...</string>

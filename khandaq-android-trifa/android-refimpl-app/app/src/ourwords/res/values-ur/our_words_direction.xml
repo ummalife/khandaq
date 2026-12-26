@@ -14,7 +14,6 @@
     <string name="empty_state_contacts_action">‏ID کاپی کریں</string>
     <string name="MainActivity_setup_push_tip_title">‏Push نوٹیفکیشنز سیٹ اپ کریں</string>
     <string name="pin_set_title">‏PIN سیٹ کریں</string>
-    <string name="Aboutpage_6">‏Tox کیا ہے؟</string>
     <string name="about_crash_report_subtitle">‏logcat اور آخری کریش کا stack trace منسلک کریں</string>
     <string name="about_upstream_commit">‏upstream TRIfA کمٹ</string>
     <string name="about_jni_commit">‏JNI کمٹ</string>

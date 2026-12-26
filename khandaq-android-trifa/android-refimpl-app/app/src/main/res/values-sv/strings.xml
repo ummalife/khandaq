@@ -58,7 +58,6 @@
     </string-array>
     <string name="pref_ringtone_silent">Tyst</string>
     <string name="cancel">Avbryt</string>
-    <string name="MainActivity_about">Handla om</string>
     <string name="MainActivity_available">Tillgängliga</string>
     <string name="MainActivity_away">Bort</string>
     <string name="MainActivity_busy">Upptagen</string>
@@ -74,7 +73,6 @@
     <string name="Aboutpage_2">skicka Crash-rapport via e-post</string>
     <string name="Aboutpage_4">läser kraschinfo ...</string>
     <string name="Aboutpage_5a">TRIfA en Tox-klient för Android</string>
-    <string name="Aboutpage_6">Vad är Tox?</string>
     <string name="CallingActivity_0">Fördröjning av video:</string>
     <string name="CallingActivity_23">Fördröjning av video:</string>
     <string name="ConferenceAudioActivity_17">Tryck för att prata</string>

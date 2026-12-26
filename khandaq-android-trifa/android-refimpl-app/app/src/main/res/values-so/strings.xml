@@ -330,7 +330,6 @@
     <string name="tab_profile">Profile</string>
     <string name="theme_toggle_accessibility">Shid ama dami muuqaalka mugdiga ah</string>
     <string name="group_actions_menu_title">Ficillada kooxaha</string>
-    <string name="MainActivity_about">Ku saabsan</string>
     <string name="MainActivity_available">Diyaar</string>
     <string name="MainActivity_away">Ma joogo</string>
     <string name="MainActivity_busy">Mashquul</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Diiwaannada ku dir iimayl</string>
     <string name="Aboutpage_4">Warbixinta burburka ayaa la akhrinayaa</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Waa maxay Tox?</string>
     <string name="Aboutpage_protocol">Borotokoolka: Tox</string>
     <string name="Aboutpage_license">Shatiga: GNU GPL v2+</string>
     <string name="Aboutpage_website">Mareegta</string>

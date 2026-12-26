@@ -35,7 +35,6 @@
     <string name="ConferenceAudioActivity_17">Spausti, kad kalbėti</string>
     <string name="CallingActivity_23">Vaizdo užlaikymas:</string>
     <string name="CallingActivity_0">Vaizdo užlaikymas:</string>
-    <string name="Aboutpage_6">Kas yra Tox\?</string>
     <string name="Aboutpage_5a">TRIfA, Tox klientas skirtas Android</string>
     <string name="Aboutpage_4">Skaitoma trikties informacija...</string>
     <string name="Aboutpage_2">Siųsti trikties ataskaitą El. paštu</string>
@@ -51,7 +50,6 @@
     <string name="MainActivity_available">Pasiekiamas /-a</string>
     <string name="MainActivity_busy">Užsimėmęs /-usi</string>
     <string name="MainActivity_away">Pasišalinęs /-usi</string>
-    <string name="MainActivity_about">Apie</string>
     <string name="cancel">Atšaukti</string>
     <string name="pref_ringtone_silent">Tylus</string>
     <string name="pref_description_X_battery_saving_timeout">Numatyta reikšmė yra 15 minučių</string>

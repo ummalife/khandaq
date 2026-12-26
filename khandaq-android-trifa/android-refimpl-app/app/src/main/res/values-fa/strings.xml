@@ -330,7 +330,6 @@
     <string name="tab_profile">پروفایل</string>
     <string name="theme_toggle_accessibility">تغییر حالت تیره</string>
     <string name="group_actions_menu_title">کارهای گروه</string>
-    <string name="MainActivity_about">درباره</string>
     <string name="MainActivity_available">در دسترس</string>
     <string name="MainActivity_away">غایب</string>
     <string name="MainActivity_busy">مشغول</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">ارسال گزارش‌ها با ایمیل</string>
     <string name="Aboutpage_4">در حال خواندن گزارش خرابی</string>
     <string name="Aboutpage_5a">پیام‌رسان Khandaq</string>
-    <string name="Aboutpage_6">Tox چیست؟</string>
     <string name="Aboutpage_protocol">پروتکل: Tox</string>
     <string name="Aboutpage_license">مجوز: GNU GPL v2+</string>
     <string name="Aboutpage_website">وب‌سایت</string>

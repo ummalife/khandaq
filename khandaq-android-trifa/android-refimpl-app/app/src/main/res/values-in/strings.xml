@@ -330,7 +330,6 @@
     <string name="tab_profile">Profil</string>
     <string name="theme_toggle_accessibility">Alihkan mode gelap</string>
     <string name="group_actions_menu_title">Tindakan grup</string>
-    <string name="MainActivity_about">Tentang</string>
     <string name="MainActivity_available">Tersedia</string>
     <string name="MainActivity_away">Tidak di tempat</string>
     <string name="MainActivity_busy">Sibuk</string>
@@ -458,7 +457,6 @@
     <string name="Aboutpage_2">Kirim log lewat email</string>
     <string name="Aboutpage_4">Membaca laporan crash</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Apa itu Tox?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Lisensi: GNU GPL v2+</string>
     <string name="Aboutpage_website">Situs web</string>

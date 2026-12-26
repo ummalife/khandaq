@@ -330,7 +330,6 @@
     <string name="tab_profile">መገለጫ</string>
     <string name="theme_toggle_accessibility">ጨለማ ገጽታን ቀያይር</string>
     <string name="group_actions_menu_title">የቡድን ድርጊቶች</string>
-    <string name="MainActivity_about">ስለ መተግበሪያው</string>
     <string name="MainActivity_available">እገኛለሁ</string>
     <string name="MainActivity_away">ራቅ ብያለሁ</string>
     <string name="MainActivity_busy">ተይዣለሁ</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">መዝገቦችን በኢሜይል ላክ</string>
     <string name="Aboutpage_4">የብልሽት ሪፖርቱን በማንበብ ላይ</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox ምንድን ነው?</string>
     <string name="Aboutpage_protocol">ፕሮቶኮል፦ Tox</string>
     <string name="Aboutpage_license">ፈቃድ፦ GNU GPL v2+</string>
     <string name="Aboutpage_website">ድረ ገጽ</string>

@@ -36,7 +36,6 @@
     <string name="pref_description_X_battery_saving_timeout">Подразбираната стойност е 15 минути</string>
     <string name="pref_ringtone_silent">Без звук</string>
     <string name="cancel">Отказ</string>
-    <string name="MainActivity_about">Относно</string>
     <string name="MainActivity_available">Наличен</string>
     <string name="MainActivity_away">Отсъства</string>
     <string name="MainActivity_busy">Зает</string>
@@ -56,7 +55,6 @@
     <string name="Aboutpage_2">Изпращане на подробности за срив по ел. поща</string>
     <string name="Aboutpage_4">Прочитане на информация за срива…</string>
     <string name="Aboutpage_5a">TRIfA клиент за Tox за Андроид</string>
-    <string name="Aboutpage_6">Какво е Tox\?</string>
     <string name="CallingActivity_0">Закъснение на видеото:</string>
     <string name="CallingActivity_23">Закъснение на видеото:</string>
     <string name="ConferenceAudioActivity_17">Докоснете, за да говорите</string>

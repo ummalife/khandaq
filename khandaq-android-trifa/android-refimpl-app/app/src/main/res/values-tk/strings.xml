@@ -330,7 +330,6 @@
     <string name="tab_profile">Profil</string>
     <string name="theme_toggle_accessibility">Garaňky temany açmak ýa-da öçürmek</string>
     <string name="group_actions_menu_title">Topar amallary</string>
-    <string name="MainActivity_about">Programma barada</string>
     <string name="MainActivity_available">Elýeterli</string>
     <string name="MainActivity_away">Ýerinde ýok</string>
     <string name="MainActivity_busy">Meşgul</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Žurnallary e-poçta bilen iber</string>
     <string name="Aboutpage_4">Näsazlyk hasabaty okalýar</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox näme?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Ygtyýarnama: GNU GPL v2+</string>
     <string name="Aboutpage_website">Saýt</string>

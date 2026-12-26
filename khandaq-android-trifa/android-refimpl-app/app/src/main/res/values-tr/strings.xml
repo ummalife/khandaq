@@ -330,7 +330,6 @@
     <string name="tab_profile">Profil</string>
     <string name="theme_toggle_accessibility">Koyu temayı aç veya kapat</string>
     <string name="group_actions_menu_title">Grup işlemleri</string>
-    <string name="MainActivity_about">Hakkında</string>
     <string name="MainActivity_available">Müsait</string>
     <string name="MainActivity_away">Uzakta</string>
     <string name="MainActivity_busy">Meşgul</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Günlükleri e-postayla gönder</string>
     <string name="Aboutpage_4">Çökme raporu okunuyor</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox nedir?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Lisans: GNU GPL v2+</string>
     <string name="Aboutpage_website">Web sitesi</string>

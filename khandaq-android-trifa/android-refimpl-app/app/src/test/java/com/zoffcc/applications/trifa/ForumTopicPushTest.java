@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_EMPTY_THE_LIST;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -327,6 +328,32 @@ public class ForumTopicPushTest
         assertEquals(Collections.emptyList(), posted());
     }
 
+    /**
+     * Rule 65 as a phone has it: a tap on the notification of a place takes it away and empties the list of what this
+     * process posted, and a push handler in another process lists nothing, so the list says nothing of what else is
+     * up. Opening Lessons then takes away its own notification and leaves General's and the other topic's; opening
+     * General leaves the other topic's.
+     */
+    @Test
+    public void opening_a_place_after_a_tap_leaves_the_notifications_of_the_other_places()
+    {
+        ForumTopicBook.offer(GROUP, LESSONS, topic("Lessons"));
+        final String lessons = GROUP + "#" + LESSONS;
+        final String questions = GROUP + "#" + QUESTIONS;
+        assertEquals(PushPreviewReceiver.Outcome.SHOWN, wake(said("Salam", LESSONS, "Lessons")));
+        assertEquals(PushPreviewReceiver.Outcome.SHOWN, wake(said("Salam", QUESTIONS, "Carried title")));
+        assertEquals(PushPreviewReceiver.Outcome.SHOWN, wake(said("Salam", null, null)));
+        assertEquals(tags(GROUP, lessons, questions), posted());
+
+        tap(lessons);
+        HelperMsgNotification.remove_place_notification(GROUP, ForumTopicPlace.ofTopic(LESSONS));
+        assertEquals(tags(GROUP, questions), posted());
+
+        tap(GROUP);
+        HelperMsgNotification.remove_place_notification(GROUP, ForumTopicPlace.GENERAL);
+        assertEquals(tags(questions), posted());
+    }
+
     // ---- helpers ----
 
     /** What the receiver makes of the preview, sealed for this device as the member's contact seals it. */
@@ -429,6 +456,17 @@ public class ForumTopicPushTest
         }
         Collections.sort(out);
         return out;
+    }
+
+    /**
+     * A tap on the notification of {@code key}: the system takes it away, as the notification cancels itself, and the
+     * screen it opens empties the list of what this process posted (StartMainActivityWrapper).
+     */
+    private void tap(final String key)
+    {
+        NotificationGroup.cancel(nm, HelperMsgNotification.msg_notification_tag(key),
+                                 HelperMsgNotification.MSG_NOTIFICATION_ID);
+        HelperMsgNotification.change_msg_notification(NOTIFICATION_EDIT_ACTION_EMPTY_THE_LIST.value, "", null, null);
     }
 
     /** The tags of the message notifications up now, once what the main thread was asked to do is done. */

@@ -1870,6 +1870,50 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (GRP-30): the key field reads the compatibility forms of digits and letters as the ordinary ones, by
+    /// NFKC and then upper case, as Android (AirGroupKeyVerdict.clean) and the desktop (Air::GroupKeyText) read them:
+    /// circled digits and letters, superscripts, the digits of mathematics, the small letters of modifiers. It read
+    /// full width alone. "①②③" is the text of Android's guard.
+    func testJoinKeyFieldReadsCircledDigitsAndTheOtherCompatibilityFormsAsAndroidAndTheDesktop() {
+        let key = "5D0A7C3E9B1F4A6C8E2D0B5F7A9C1E3D5B7F9A1C3E5D7B9F1A3C5E7D9B1F3A5C"
+        let stranger: (String) -> Bool = { _ in false }
+        // `hex` with each digit and letter in the form `forms` gives it, the others as they are.
+        func written(_ hex: String, _ forms: [Character: String]) -> String {
+            return hex.map { forms[$0] ?? String($0) }.joined()
+        }
+        // Circled digits, U+24EA for 0 and U+2460 to U+2468 for 1 to 9, and circled capitals, U+24B6 to U+24BB.
+        var circled: [Character: String] = ["0": "\u{24EA}"]
+        for (offset, digit) in "123456789".enumerated() {
+            circled[digit] = String(Character(Unicode.Scalar(0x2460 + UInt32(offset))!))
+        }
+        for (offset, letter) in "ABCDEF".enumerated() {
+            circled[letter] = String(Character(Unicode.Scalar(0x24B6 + UInt32(offset))!))
+        }
+        // The small letters of modifiers: NFKC gives a to f, which have no upper case of their own before it.
+        let modifiers: [Character: String] = ["A": "\u{1D43}", "B": "\u{1D47}", "C": "\u{1D9C}", "D": "\u{1D48}",
+                                              "E": "\u{1D49}", "F": "\u{1DA0}"]
+
+        XCTAssertEqual(AirGroupKeyVerdict.of("\u{2460}\u{2461}\u{2462}", isMember: stranger), .partial(3),
+                       "circled 1, 2 and 3")
+        XCTAssertEqual(AirGroupKeyVerdict.of("\u{2469}", isMember: stranger), .partial(2), "circled ten, two digits")
+        XCTAssertEqual(AirGroupKeyVerdict.of(written(key, circled), isMember: stranger), .ok(key),
+                       "a key in circled digits and letters")
+        XCTAssertEqual(AirGroupKeyVerdict.of("\u{00B9}\u{00B2}\u{00B3}\u{1D7CE}", isMember: stranger), .partial(4),
+                       "superscripts and a bold zero of mathematics")
+        XCTAssertEqual(AirGroupKeyVerdict.of(written(key, modifiers), isMember: stranger), .ok(key),
+                       "a key with the small letters of modifiers")
+    }
+
+    /// The guard: a form with no compatibility mapping stays what it is on every client, and a key with one in it is
+    /// no key: the dingbats' negative circled one (U+2776) and the double circled one (U+24F5).
+    func testJoinKeyFieldLeavesAFormWithoutACompatibilityMappingAsItIs() {
+        let key = "5D0A7C3E9B1F4A6C8E2D0B5F7A9C1E3D5B7F9A1C3E5D7B9F1A3C5E7D9B1F3A5C"
+        let stranger: (String) -> Bool = { _ in false }
+        XCTAssertEqual(AirGroupKeyVerdict.of("\u{2776}", isMember: stranger), .notKey, "a negative circled one")
+        XCTAssertEqual(AirGroupKeyVerdict.of(String(key.prefix(63)) + "\u{24F5}", isMember: stranger), .notKey,
+                       "a double circled one")
+    }
+
     func testJoinRefusalsAreWords() {
         let badKey = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.badChatId.rawValue)
         let longPassword = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.password.rawValue)

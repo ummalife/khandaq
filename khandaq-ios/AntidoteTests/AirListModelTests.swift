@@ -682,6 +682,19 @@ class AirListModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (GRP-30): the command line reads a group's legacy link by the reader of the key field of Join a group
+    /// (AirGroupKey.clean), so the key written in circled digits and letters is that key, as full width was already.
+    func testACommandOfAGroupsLegacyLinkReadsItsKeyInCircledFormsAsTheKeyFieldDoes() {
+        let key = "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+        // U+24EA for 0, U+2460 to U+2468 for 1 to 9, U+24B6 to U+24BB for A to F.
+        let circled = key.unicodeScalars.map { scalar -> String in
+            let value = scalar.value
+            let form: UInt32 = value == 0x30 ? 0x24EA : (value <= 0x39 ? 0x2460 + value - 0x31 : 0x24B6 + value - 0x41)
+            return String(Character(Unicode.Scalar(form)!))
+        }.joined()
+        XCTAssertEqual(AirCommand.parse("KHANDAQ:GROUP:" + circled), .groupKey(key))
+    }
+
     // MARK: - Reach and network
 
     func testFriendReach() {

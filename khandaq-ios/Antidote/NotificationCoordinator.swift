@@ -1634,7 +1634,9 @@ private extension NotificationCoordinator {
         guard !mentions.isEmpty, let identity = groupSelfIdentity?(chat) else {
             return false
         }
-        return AirGroupTranscript.mentionsMe(mentions, selfKey: identity.key, selfName: identity.name)
+        // KHANDAQ (GRP-08): or by a key we had in the group before a rejoin (groupEarlierSelfKeys).
+        return AirGroupTranscript.mentionsMe(mentions, selfKey: identity.key, selfName: identity.name,
+                                             earlierKeys: groupEarlierSelfKeys?(chat) ?? [])
     }
 
     // func chatsBadge() -> Int {

@@ -303,6 +303,13 @@ class ActiveSessionCoordinator: NSObject {
             let name = members.first(where: { $0.isSelf })?.name
             return (AirGroupMembers.selfKey(in: members), name)
         }
+        // KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys we had in a group before a rejoin.
+        notificationCoordinator.groupEarlierSelfKeys = { [weak self] chat in
+            guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {
+                return []
+            }
+            return groups.groupEarlierSelfPublicKeys(for: chat)
+        }
         notificationCoordinator.groupPrivateUnread = { [weak self] chat in
             guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {
                 return 0

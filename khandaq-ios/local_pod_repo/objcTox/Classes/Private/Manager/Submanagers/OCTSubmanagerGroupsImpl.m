@@ -3271,7 +3271,26 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 /// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys we had in the group before our key now.
 - (NSArray<NSString *> *)groupEarlierSelfPublicKeysForChat:(OCTChat *)chat
 {
-    return @[];
+    if (chat == nil || chat.isInvalidated || ! chat.isGroup) {
+        return @[];
+    }
+    return [self earlierSelfKeysInChatIdHex:chat.groupChatIdHex currentKey:[self groupSelfPublicKeyForChat:chat]];
+}
+
+/// The keys this profile had in the group of `chatIdHex` before `currentKey` (OCTGroupOwnKeys), in upper case and
+/// sorted, so that two reads of the same keys compare equal; none without a key now.
+- (NSArray<NSString *> *)earlierSelfKeysInChatIdHex:(nullable NSString *)chatIdHex
+                                         currentKey:(nullable NSString *)currentKey
+{
+    if (currentKey.length == 0 || chatIdHex.length == 0) {
+        return @[];
+    }
+    NSMutableArray<NSString *> *keys = [NSMutableArray array];
+    for (NSString *key in [[self groupOwnKeys] previousKeysInChatIdHex:chatIdHex currentKey:currentKey]) {
+        [keys addObject:key.uppercaseString];
+    }
+    [keys sortUsingSelector:@selector(compare:)];
+    return keys;
 }
 
 - (BOOL)setGroupSelfPeerName:(NSString *)name forChat:(OCTChat *)chat error:(NSError **)error
@@ -5478,7 +5497,13 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
     NSString *words = text ?: @"";
+    // KHANDAQ (GRP-08): the keys we had in the group before our key now, read here on the main thread with the chat
+    // from the profile, not from toxcore. A private text holds the pace anyway.
     NSArray<NSString *> *earlierKeys = @[];
+    if (! privateMessage && selfKeyHex.length > 0) {
+        OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+        earlierKeys = [self earlierSelfKeysInChatIdHex:chat.groupChatIdHex currentKey:selfKeyHex];
+    }
     __weak OCTTox *weakTox = tox;
     [tox performBlockOnToxQueue:^{
         OCTTox *strongTox = weakTox;

@@ -290,17 +290,19 @@ enum GroupMessagePace {
             return false
         }
         return holds(privateGroup: privateGroup,
-                     addressedToUs: privateMessage || mentionsUs(text, selfKey: selfKey, selfName: selfName),
+                     addressedToUs: privateMessage
+                         || mentionsUs(text, selfKey: selfKey, selfName: selfName, earlierKeys: earlierKeys),
                      repliesToUs: MessageReplyHelper.repliesTo(text, pubkey: selfKey))
     }
 
     /// A mention of us as a notification reads one (NotificationCoordinator.namesSelf): by our key in the group, or by
-    /// our name while toxcore cannot say our key.
+    /// our name while toxcore cannot say our key; KHANDAQ (GRP-08): or by a key we had in the group before a rejoin.
     static func mentionsUs(_ text: String, selfKey: String?, selfName: String?, earlierKeys: [String] = []) -> Bool {
         guard text.contains(GroupMentionHelper.mentionBlockPrefix) else {
             return false
         }
         let mentions = GroupMentionHelper.parse(text).mentions
-        return !mentions.isEmpty && AirGroupTranscript.mentionsMe(mentions, selfKey: selfKey, selfName: selfName)
+        return !mentions.isEmpty && AirGroupTranscript.mentionsMe(mentions, selfKey: selfKey, selfName: selfName,
+                                                                  earlierKeys: earlierKeys)
     }
 }

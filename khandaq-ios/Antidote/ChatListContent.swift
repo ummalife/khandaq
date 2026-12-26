@@ -41,11 +41,16 @@ enum ChatListContent {
         guard let message = shownLastMessage(in: chat) else {
             return Preview(text: "", kind: .message)
         }
+        return Preview(text: line(of: message, in: chat), kind: .message)
+    }
 
+    /// The words of `message` under the name of `chat`, as its last message. KHANDAQ (APP-13 i14): what VoiceOver is
+    /// told of a message that comes into the conversation in front, too (AirChatSpeech).
+    static func line(of message: OCTMessageAbstract, in chat: OCTChat) -> String {
         // KHANDAQ (30.11.2026, system rows): a group's system line as the conversation draws it (AirSystemLine), never
         // read as a message: a member named like a quote or a place stays words (NAMES.md §6.3).
         if message.groupSystemMessage {
-            return Preview(text: AirSystemLine.of(message).text, kind: .message)
+            return AirSystemLine.of(message).text
         }
 
         if message.messageText != nil {
@@ -54,25 +59,36 @@ enum ChatListContent {
             let body = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text ?? ""
             // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
             // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
-            return Preview(text: LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title,
-                           kind: .message)
+            return LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
         }
         else if let file = message.messageFile {
             // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle by its length, "Video message, 0:12".
             if let ms = VideoMessage.circleMs(of: message, isGroup: chat.isGroup) {
-                return Preview(text: VideoMessageWords.line(lengthMs: ms), kind: .message)
+                return VideoMessageWords.line(lengthMs: ms)
             }
             // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album by its caption, else by what it holds.
             if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
-                return Preview(text: EmojiShown.line(album), kind: .message)
+                return EmojiShown.line(album)
             }
-            return Preview(text: fileLine(fileName: file.fileName, outgoing: message.isOutgoing()), kind: .message)
+            return fileLine(fileName: file.fileName, outgoing: message.isOutgoing())
         }
         else if let call = message.messageCall {
-            return callPreview(call, outgoing: message.isOutgoing())
+            return callPreview(call, outgoing: message.isOutgoing()).text
         }
 
-        return Preview(text: "", kind: .message)
+        return ""
+    }
+
+    /// How long the start of a text said to VoiceOver is, as the list of chats starts a text (Android's
+    /// ChatListUiHelper.PREVIEW_MAX_CHARS).
+    static let spokenLength = 120
+
+    /// KHANDAQ (APP-13 i13 and i14; Android's ChatListUiHelper.clip_preview): the start of `text` as VoiceOver is told
+    /// it: on one line, `spokenLength` characters at most, whole characters, the last three "..." when it is longer.
+    static func spokenStart(_ text: String) -> String {
+        let single = text.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return single.count <= spokenLength ? single : String(single.prefix(spokenLength - 3)) + "..."
     }
 
     /// KHANDAQ (inbox #141): a file where the list and the peek of a chat read of it, as its notification names it

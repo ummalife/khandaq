@@ -103,6 +103,11 @@ class ChatGroupController: PortraitChatController {
     fileprivate(set) var unreadBand = AirUnreadBand.none
     /// KHANDAQ (02.12.2026, inbox #104): the band again once the group was off the screen and is back.
     lazy var absenceMark = AirAbsenceMark(host: self)
+    /// KHANDAQ (APP-13 i14): what VoiceOver is told of a member's message that comes while the group is in front
+    /// (sayWhatCame).
+    fileprivate lazy var speech = AirChatSpeech { [weak self] in
+        return self?.speechInFront ?? false
+    }
     /// KHANDAQ (02.12.2026, inbox #104): the group is on screen, from viewDidAppear to viewWillDisappear.
     fileprivate var isConversationOnScreen = false
     /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the videos of members asked for before their bytes; a screen reader
@@ -1205,6 +1210,7 @@ class ChatGroupController: PortraitChatController {
         logFrame?.invalidate()
         logFrame = nil
         stopIncomingVideoMonitoring()
+        speech.stop()
     }
 
     /// One tick of the poll: the header drawn again, or the poll stopped when it may no longer run.
@@ -1481,6 +1487,8 @@ class ChatGroupController: PortraitChatController {
         playNext?.stop()
         // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
         EarPlayback.shared.chatLeft(self)
+        // KHANDAQ (APP-13 i14): a message that waits to be told is not, now or once the group is back.
+        speech.stop()
         guard mayHear() else {
             stopIncomingVideoMonitoring()
             isConversationOnScreen = false
@@ -1925,6 +1933,7 @@ extension ChatGroupController: UITableViewDelegate {
             logChangesTookADeletion = true
         }
         noteWhatCame(change)
+        sayWhatCame(change)
         // The first list of the log goes on the screen as it is heard: nothing moves yet, and what opens the screen
         // (the band of what was not read, a search) stands on it. So does a message of ours that just came into it:
         // a send answers at once, the log brought down to it.
@@ -2010,6 +2019,38 @@ extension ChatGroupController: UITableViewDelegate {
         noteArrived(waiting)
         noteArrival(change)
         noteNewBelow(change)
+    }
+
+    /// KHANDAQ (APP-13 i14): the group is in front for what VoiceOver is told of it by itself: on the screen in its
+    /// window, with no other screen over it (absenceCovered).
+    fileprivate var speechInFront: Bool {
+        return managersAreThere && !chat.isInvalidated && isConversationOnScreen && isViewLoaded && view.window != nil
+            && !absenceCovered
+    }
+
+    /**
+     KHANDAQ (APP-13 i14, docs/SPOKEN.md section 6; Android's GroupMessageListFragment.add_message and AirChatSpeech,
+     A-10): a member's message that came into the group in front is told to VoiceOver, the newest of `change` that
+     speaks, after what VoiceOver says: who wrote it and the start of its words, as the group's row in the list says
+     them, found in the log as its notification gave it (logRow). What was missed is told by its line ("Unread
+     messages"), and the words are read only while VoiceOver runs. It came in silence.
+     */
+    private func sayWhatCame(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, _, let insertions, _) = change, !insertions.isEmpty, AirChatSpeech.listening(),
+              let tableView = tableView, speech.isOpen(tableView), !absenceMark.holdsWhatComes else {
+            return
+        }
+        for index in insertions {
+            guard let message = logRow(index), AirChatSpeech.speaks(message, in: chat) else {
+                continue
+            }
+            let author = ChatListContent.previewAuthor(of: message, shownAsMessage: true) {
+                submanagerGroups?.isGroupMessageAttributable($0, in: chat) ?? false
+            }
+            speech.came(AirChatSpeech.words(author: author, line: ChatListContent.line(of: message, in: chat)),
+                        from: tableView)
+            return
+        }
     }
 
     /// KHANDAQ (task 48 D1): the rows that came at the top and waited for the frame, read now.

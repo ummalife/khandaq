@@ -316,6 +316,16 @@ final class AirAbsenceMark {
         absence?.touched = true
     }
 
+    /// KHANDAQ (APP-13 i14; Android's AirUnreadMark.follow): whether what comes now is of the absence, which the line
+    /// tells of: the conversation is away, or back while what was missed may come. VoiceOver is told nothing of it by
+    /// itself (AirChatSpeech).
+    var holdsWhatComes: Bool {
+        guard let absence = absence else {
+            return false
+        }
+        return !absence.isBack || absence.goesOn(clock())
+    }
+
     private func place(nowMs: Int64, returning: Bool) {
         guard let absence = absence, let host = host else {
             return

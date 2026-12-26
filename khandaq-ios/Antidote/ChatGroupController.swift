@@ -236,6 +236,9 @@ class ChatGroupController: PortraitChatController {
     /// you renamed yourself since: what a row tells a mention of you by name with. A row reads no name of toxcore while
     /// it is drawn.
     var groupSelfNameRead: String?
+    /// KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys you had in this group before a
+    /// rejoin, read with `groupMembers`: a row tells a mention of you by them too, and reads nothing while it is drawn.
+    var groupEarlierSelfKeys: [String] = []
     /// KHANDAQ (GRP-31, rule 21): the authors of the group's log as "@" last read them, and when (groupLogAuthorKeys).
     var groupLogAuthors: (readAt: TimeInterval, keys: Set<String>)?
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.

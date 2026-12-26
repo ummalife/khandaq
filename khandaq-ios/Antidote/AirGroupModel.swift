@@ -981,14 +981,19 @@ enum AirGroupTranscript {
     }
 
     /// Whether a message names you: by your key in this group, or by the handle the sender typed when
-    /// the key is missing (a mention from an older client).
-    static func mentionsMe(_ mentions: [GroupMentionHelper.MentionEntry], selfKey: String?, selfName: String?) -> Bool {
+    /// the key is missing (a mention from an older client). KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md
+    /// section 1): or by one of `earlierKeys`, the keys you had in the group before a rejoin, by itself whatever its
+    /// handle, as the chat list counts it (GRP-15); only while the group gives you a key now.
+    static func mentionsMe(_ mentions: [GroupMentionHelper.MentionEntry], selfKey: String?, selfName: String?,
+                           earlierKeys: [String] = []) -> Bool {
         let key = (selfKey ?? "").uppercased()
         let name = (selfName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let handles = name.isEmpty ? [] : [name, AirTranscript.shortName(name)]
+        let earlier: Set<String> = key.isEmpty ? [] : Set(earlierKeys.map { $0.uppercased() })
         for mention in mentions {
             if !key.isEmpty && !mention.pubkey.isEmpty {
-                if mention.pubkey.uppercased() == key {
+                let pubkey = mention.pubkey.uppercased()
+                if pubkey == key || earlier.contains(pubkey) {
                     return true
                 }
                 continue

@@ -22,6 +22,9 @@ final class GroupMentionsOnlyTests: XCTestCase {
     private static let levelKey = "user-info/notification-level"
     private static let author = String(repeating: "B2", count: 32)
     private static let ours = String(repeating: "A1", count: 32)
+    /// KHANDAQ (GRP-08 on iOS): a key we had in the group before a rejoin, and one that was never ours.
+    private static let earlier = String(repeating: "D4", count: 32)
+    private static let neverOurs = String(repeating: "F6", count: 32)
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private var kept: [String: Any] = [:]
@@ -417,10 +420,12 @@ final class GroupMentionsOnlyTests: XCTestCase {
         return (notifications, realmManager)
     }
 
-    /// A group of the profile, Khandaq Community when asked.
-    private func group(in realmManager: OCTRealmManager, community: Bool = false) throws -> OCTChat {
+    /// A group of the profile, Khandaq Community when asked; muted for good by its switch when asked.
+    private func group(in realmManager: OCTRealmManager, community: Bool = false,
+                       muted: Bool = false) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         chat.isGroup = true
+        chat.groupNotificationsSilent = muted
         chat.groupNumber = 4
         chat.groupName = "Book club"
         chat.groupChatIdHex = community ? KhandaqCommunity.chatIdHex : String(repeating: "C3", count: 32)
@@ -431,13 +436,14 @@ final class GroupMentionsOnlyTests: XCTestCase {
     /// A message of `author` in `chat` as objcTox stores it: a text (with the block of the members it mentions), a
     /// file, or a private message to us.
     @discardableResult
-    private func store(_ kind: String, mentioning: [String] = [], by author: String = GroupMentionsOnlyTests.author,
+    private func store(_ kind: String, mentioning: [String] = [], handle: String = "Isa",
+                       by author: String = GroupMentionsOnlyTests.author,
                        in chat: OCTChat, realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
         let message = try row(kind: kind, author: author)
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         if let text = message.messageText {
-            let mentions = mentioning.map { GroupMentionHelper.MentionEntry(pubkey: $0, handle: "Isa") }
-            text.text = GroupMentionHelper.block(for: mentions) + (mentions.isEmpty ? "Salam" : "Salam @Isa")
+            let mentions = mentioning.map { GroupMentionHelper.MentionEntry(pubkey: $0, handle: handle) }
+            text.text = GroupMentionHelper.block(for: mentions) + (mentions.isEmpty ? "Salam" : "Salam @\(handle)")
         }
         realmManager.add(message)
         return message
@@ -472,6 +478,87 @@ final class GroupMentionsOnlyTests: XCTestCase {
         let communityPlain = try store("text", in: community, realmManager: realmManager)
         XCTAssertTrue(notifications.tellsOf(message: communityMention), "a mention in Khandaq Community is held back")
         XCTAssertFalse(notifications.tellsOf(message: communityPlain))
+    }
+
+    // MARK: - The keys we had in a group before a rejoin (GRP-08 on iOS, 26.12.2026)
+
+    /// docs/DESIGN-group-mentions-hidden.md section 1: a block that lists a key we had in the group before a rejoin
+    /// names us by itself, whatever handle the sender gave it and in lower case, as the chat list counts it (GRP-15).
+    /// Our key now names us as before, a key never ours names nobody, and with no key now no key we had does.
+    func testAKeyWeHadBeforeARejoinNamesUsByItself() {
+        func names(_ key: String, _ handle: String, selfKey: String? = GroupMentionsOnlyTests.ours) -> Bool {
+            return AirGroupTranscript.mentionsMe([GroupMentionHelper.MentionEntry(pubkey: key, handle: handle)],
+                                                 selfKey: selfKey, selfName: "Isa",
+                                                 earlierKeys: [GroupMentionsOnlyTests.earlier])
+        }
+        XCTAssertTrue(names(GroupMentionsOnlyTests.earlier, "Amina"), "a key we had, by a handle not ours")
+        XCTAssertTrue(names(GroupMentionsOnlyTests.earlier.lowercased(), "Isa"), "a key we had, in lower case")
+        XCTAssertTrue(names(GroupMentionsOnlyTests.ours, "Amina"), "our key now")
+        XCTAssertFalse(names(GroupMentionsOnlyTests.neverOurs, "Isa"), "a key never ours, by our handle")
+        XCTAssertFalse(names(GroupMentionsOnlyTests.earlier, "Amina", selfKey: nil), "a key we had, with no key now")
+    }
+
+    /// With the switch on, a text to a key we had in its group tells of itself as a mention of our key now does; the
+    /// keys are those of its own group, and with no key now in the group no key we had names us.
+    func testOnlyWhenSomeoneMentionsYouLetsATextToAKeyWeHadThrough() throws {
+        let (notifications, realmManager) = try coordinator()
+        let chat = try group(in: realmManager)
+        let another = try group(in: realmManager)
+        notifications.groupEarlierSelfKeys = { group in
+            return group.uniqueIdentifier == chat.uniqueIdentifier ? [GroupMentionsOnlyTests.earlier] : []
+        }
+        let toEarlier = try store("text", mentioning: [GroupMentionsOnlyTests.earlier], handle: "Amina", in: chat,
+                                  realmManager: realmManager)
+        let neverOurs = try store("text", mentioning: [GroupMentionsOnlyTests.neverOurs], in: chat,
+                                  realmManager: realmManager)
+        let inAnother = try store("text", mentioning: [GroupMentionsOnlyTests.earlier], handle: "Amina", in: another,
+                                  realmManager: realmManager)
+
+        keep(mentionsOnly: true)
+        XCTAssertTrue(notifications.tellsOf(message: toEarlier), "a text to a key we had is held back")
+        XCTAssertFalse(notifications.tellsOf(message: neverOurs), "a text to a key never ours tells of itself")
+        XCTAssertFalse(notifications.tellsOf(message: inAnother), "a key we had in another group tells of itself")
+        notifications.groupSelfIdentity = { _ in (nil, "Isa") }
+        XCTAssertFalse(notifications.tellsOf(message: toEarlier), "a key we had tells of itself with no key now")
+    }
+
+    /// A text to a key we had breaks the mute of its group as a mention does (docs/SOUNDS.md, rule 11), but not in
+    /// Khandaq Community.
+    func testATextToAKeyWeHadBreaksAMuteButNotInKhandaqCommunity() throws {
+        let (notifications, realmManager) = try coordinator()
+        notifications.groupEarlierSelfKeys = { _ in [GroupMentionsOnlyTests.earlier] }
+        let chat = try group(in: realmManager, muted: true)
+        let message = try store("text", mentioning: [GroupMentionsOnlyTests.earlier], handle: "Amina", in: chat,
+                                realmManager: realmManager)
+        XCTAssertTrue(ChatNotifications.isMuted(chat), "the group is not muted")
+        XCTAssertTrue(notifications.tellsOf(message: message), "it does not break the mute")
+
+        // Khandaq Community, muted by its switch while this device keeps no mute of its own for it.
+        let community = try group(in: realmManager, community: true, muted: true)
+        let there = try store("text", mentioning: [GroupMentionsOnlyTests.earlier], handle: "Amina", in: community,
+                              realmManager: realmManager)
+        guard ChatNotifications.isMuted(community) else {
+            XCTFail("Khandaq Community is not muted here")
+            return
+        }
+        XCTAssertFalse(notifications.tellsOf(message: there), "it breaks a mute in Khandaq Community")
+    }
+
+    /// The keys the notifications ask are those objcTox kept for the group (groupEarlierSelfPublicKeys(for:)), as the
+    /// session gives them.
+    func testTheSessionGivesTheNotificationsTheKeysObjcToxKept() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent("Antidote/ActiveSessionCoordinator.swift")
+        let session = try String(contentsOf: url, encoding: .utf8)
+        let wiring = ["        notificationCoordinator.groupEarlierSelfKeys = { [weak self] chat in",
+                      "            guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {",
+                      "                return []",
+                      "            }",
+                      "            return groups.groupEarlierSelfPublicKeys(for: chat)",
+                      "        }"].joined(separator: "\n")
+        XCTAssertTrue(session.contains(wiring + "\n"), "the session gives the notifications no keys we had")
     }
 
     /// The decision of a held-back message: none in the background, passive in the extension, message_in in the chat open

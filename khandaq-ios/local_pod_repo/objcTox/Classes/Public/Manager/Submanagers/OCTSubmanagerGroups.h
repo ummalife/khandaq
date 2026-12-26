@@ -422,6 +422,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  */
 - (nullable NSString *)groupSelfPublicKeyForChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): the keys this profile had in the group before the
+ * one it has now (a member gets a new key at every join), in upper case and sorted; none while toxcore gives us no key
+ * in the group. A block of mentions that lists one names us by itself, as the chat list counts it (GRP-15). Read from
+ * the keys kept for the group, not from its members.
+ */
+- (nonnull NSArray<NSString *> *)groupEarlierSelfPublicKeysForChat:(OCTChat *)chat;
+
 - (BOOL)setGroupSelfPeerName:(NSString *)name forChat:(OCTChat *)chat error:(NSError **)error;
 
 - (BOOL)cancelGroupFileTransferForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
@@ -478,9 +486,12 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * notice hidden or held): the text, our key and our name in the group (nil when toxcore cannot say), whether the
  * group is private (YES when toxcore cannot say, as on Android) and whether the text came to us alone. No other
  * callback of a group holds the pace (OCTTox). nil: no text holds it.
+ * KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md section 1): and the keys we had in the group before our key now
+ * (-groupEarlierSelfPublicKeysForChat:), read on the main thread before the block goes to the tox queue.
  */
 @property (nonatomic, copy, nullable) BOOL (^groupMessageHoldsPace)(NSString *_Nonnull text,
                                                                     NSString *_Nullable selfPublicKeyHex,
+                                                                    NSArray<NSString *> *_Nonnull earlierKeysHex,
                                                                     NSString *_Nullable selfName,
                                                                     BOOL privateGroup,
                                                                     BOOL privateMessage);

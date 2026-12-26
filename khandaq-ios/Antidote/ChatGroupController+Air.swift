@@ -207,12 +207,14 @@ extension ChatGroupController {
         groupMemberListHidden = submanagerGroups.groupMemberListHiddenFromUs(in: chat)
         // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
         let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
-        let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), groupSelfNameRead)
+        let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), groupSelfNameRead, groupEarlierSelfKeys)
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
         // KHANDAQ (task 48, 24.12.2026): your name read here, with the members, for the rows to tell a mention of
         // you by.
         groupSelfNameRead = selfGroupName
+        // KHANDAQ (GRP-08): and the keys you had in the group before a rejoin, read without the members.
+        groupEarlierSelfKeys = submanagerGroups.groupEarlierSelfPublicKeys(for: chat)
         mentionPicker.follow(members)
 
         let reach = counts.reach
@@ -275,6 +277,7 @@ extension ChatGroupController {
         // again when who the founders and moderators are changes, the members a group gets once it connects among
         // them.
         if mentionsBefore.0 != AirGroupMembers.selfKey(in: members) || mentionsBefore.1 != groupSelfNameRead
+            || mentionsBefore.2 != groupEarlierSelfKeys
             || authorsBefore != AirGroupTranscript.authorFacts(of: members) || photosChanged {
             tableView?.reloadVisibleRowsKeepingSelection()
         }
@@ -646,12 +649,14 @@ extension ChatGroupController {
     }
 
     /// Whether a message names you, by your key in this group or by your name. KHANDAQ (task 48, 24.12.2026): by your
-    /// name as the screen keeps it (groupSelfNameRead): a row asks toxcore for nothing while it is drawn.
+    /// name as the screen keeps it (groupSelfNameRead): a row asks toxcore for nothing while it is drawn. KHANDAQ
+    /// (GRP-08): or by a key you had in the group before a rejoin, as read with the members (groupEarlierSelfKeys).
     func groupMessageMentionsMe(_ mentions: [GroupMentionHelper.MentionEntry]) -> Bool {
         guard !mentions.isEmpty else {
             return false
         }
-        return AirGroupTranscript.mentionsMe(mentions, selfKey: AirGroupMembers.selfKey(in: groupMembers), selfName: groupSelfNameRead)
+        return AirGroupTranscript.mentionsMe(mentions, selfKey: AirGroupMembers.selfKey(in: groupMembers),
+                                             selfName: groupSelfNameRead, earlierKeys: groupEarlierSelfKeys)
     }
 
     /// The member's tone comes from their key in the group, as on their tile in the band and the

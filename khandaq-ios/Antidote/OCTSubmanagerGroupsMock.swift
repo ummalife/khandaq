@@ -31,6 +31,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var selfName = ""
     /// Your key in the demo groups (OCTManagerMock seeds you with it).
     var selfPublicKey: String? = OCTManagerMock.demoSelfGroupKey
+    /// KHANDAQ (GRP-08): the keys we had in every group before a rejoin (groupEarlierSelfPublicKeys(for:)).
+    var earlierSelfPublicKeys: [String] = []
     /// Groups joined by key on this phone that no member has answered yet: they stay "connecting".
     var connectingGroups: Set<Int32> = []
     /// The offers that wait for their member, "<chat>|<member key in upper case>" (DESIGN-contact-ids.md §3).
@@ -638,6 +640,11 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return selfPublicKey
     }
 
+    /// KHANDAQ (GRP-08): the keys this profile had in the group before the one it has now, as a test gives them.
+    func groupEarlierSelfPublicKeys(for chat: OCTChat!) -> [String] {
+        return earlierSelfPublicKeys
+    }
+
     func setGroupSelfPeerName(_ name: String!, for chat: OCTChat!) throws {
         selfName = name ?? ""
         // As objcTox tells it (task 48): the name taken, to the open screens of the group.
@@ -666,7 +673,7 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var groupFileNoRoom: ((OCTChat, String, OCTToxFileSize) -> Void)?
     var largeFileNoticeNamed: ((OCTChat, String, Data) -> Void)?
     var largeFileNoticeFate: ((OCTChat, String, String, Int64, Bool, Bool) -> Int)?
-    var groupMessageHoldsPace: ((String, String?, String?, Bool, Bool) -> Bool)?
+    var groupMessageHoldsPace: ((String, String?, [String], String?, Bool, Bool) -> Bool)?
     var largeFileV2Send = false
     var largeFileNoticeText: ((String, UInt64) -> String?)?
     var largeFileNoticeWent: ((String) -> Bool)?

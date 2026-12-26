@@ -143,8 +143,9 @@ public class MaintenanceScreensGoneTest
         assertEquals("what names a part of the old maintenance screen", Collections.emptyList(), named);
     }
 
+    /** KHANDAQ (G-21): the header About went too, which nothing showed; About opens from its row of Settings. */
     @Test
-    public void the_headers_of_the_old_settings_screen_lead_to_general_and_about_alone() throws IOException
+    public void the_headers_of_the_old_settings_screen_lead_to_general_alone() throws IOException
     {
         final String headers = XML_COMMENT.matcher(new String(Files.readAllBytes(
                 new File(app(), "src/main/res/xml/pref_headers.xml").toPath()), StandardCharsets.UTF_8)).replaceAll("");
@@ -154,8 +155,8 @@ public class MaintenanceScreensGoneTest
         {
             to.add(lead.group(1));
         }
-        assertEquals("what the headers of SettingsActivity lead to", Arrays.asList("GeneralPreferenceFragment",
-                                                                                  "Aboutpage"), to);
+        assertEquals("what the headers of SettingsActivity lead to",
+                     Collections.singletonList("GeneralPreferenceFragment"), to);
     }
 
     /** Adds "folder/file: name" to named for each of the names a file names, its comments left out in code and XML. */

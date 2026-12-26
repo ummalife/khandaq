@@ -72,8 +72,9 @@ public class AirAboutTextTest
     /**
      * KHANDAQ (redesign v2, C11 About; DIFFS.md W1, main's decisions 17.12.2026): the kit's block of the app on top,
      * its icon (Khandaq Community's tile, the app's icon) at the hero tile's side and its name; then the kit's card of
-     * glyph rows with the links the app has: What is Tox (network) and Check for updates (refresh-cw) with its switch
-     * where the copy checks. The kit's Source code has no address in the app: not drawn. Every other row stays.
+     * glyph rows with the links the app has: Check for updates (refresh-cw) with its switch where the copy checks,
+     * and no card where it does not. What is Tox is no row of it since G-21 (26.12.2026), as iOS never had it.
+     * The kit's Source code has no address in the app: not drawn. Every other row stays.
      */
     @Test
     public void the_page_opens_with_the_kits_block_and_card_of_links() throws Exception
@@ -95,15 +96,16 @@ public class AirAboutTextTest
         assertTrue(block.contains("AirScreenKit.pageTitle(this, getString(R.string.app_name));"));
         assertTrue(block.contains("name.setTextDirection(View.TEXT_DIRECTION_LTR);"));
         final String links = SettingsParitySource.body(page, "private void addLinkSection()");
-        assertTrue(links.contains("new AirSettingRow(this, getString(R.string.Aboutpage_6), true) "
-                                  + ".icon(R.drawable.kq_ic_network);"));
-        assertTrue(links.contains("tox.setOnClickListener(v -> openUrl(KhandaqSupport.TOX_INFO_URL));"));
-        assertTrue(links.contains("addUpdateRows(plate);"));
+        assertFalse(page.contains("Aboutpage_6"));
+        assertFalse(page.contains("TOX_INFO_URL"));
+        assertTrue(links.contains("final LinearLayout plate = AirScreenKit.plate(this); addUpdateRows(plate); "
+                                  + "if (plate.getChildCount() > 0) { "
+                                  + "AirScreenKit.addSection(column, null, null, plate); }"));
         final String updates = SettingsParitySource.body(page, "private void addUpdateRows(final LinearLayout plate)");
         assertTrue(updates.contains("if (!check.supported()) { return; }"));
         assertTrue(updates.contains(".icon(R.drawable.kq_ic_refresh_cw);"));
         assertTrue(updates.contains("auto.withSwitch(check.auto(), (button, on) -> check.setAuto(on));"));
-        // What Tox is left the legal card for the card of links; the licences keep theirs with the licence note.
+        // The licences keep their card with the licence note; What is Tox is in no card any more.
         final String legal = SettingsParitySource.body(page, "private void addLegalSection()");
         assertFalse(legal.contains("Aboutpage_6"));
         assertTrue(legal.contains("getString(R.string.Aboutpage_license), AirScreenKit.plateOf(this, licences));"));

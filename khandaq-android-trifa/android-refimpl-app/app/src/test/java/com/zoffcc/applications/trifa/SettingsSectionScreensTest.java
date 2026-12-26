@@ -120,7 +120,7 @@ public class SettingsSectionScreensTest
         }
         final String row = body(tab(), "private AirSettingRow sectionRow(final Context context, "
                                        + "final SettingsSection section)");
-        assertTrue(row.contains("}).icon(section.icon);"));
+        assertTrue(row.contains("this::openAbout).icon(section.icon);"));
         assertTrue(row.contains("new AirSettingRow(context, getString(section.title), true).icon(section.icon);"));
         assertTrue(body(tab(), "private AirSettingRow languageRow(final Context context)").contains(
                 "new AirSettingRow(context, getString(R.string.settings_language), true)"
@@ -217,9 +217,9 @@ public class SettingsSectionScreensTest
         assertEquals(R.string.air_theme_dark, SettingsTabFragment.themeWord("1"));
         assertEquals(R.string.air_theme_light, SettingsTabFragment.themeWord("2"));
         assertEquals(R.string.air_theme_system, SettingsTabFragment.themeWord("9"));
-        // About is a screen of its own already: its row opens it.
+        // About is a screen of its own: its row opens it, the one way there (AboutLikeIosTest, G-21).
         assertTrue(body(tab(), "private AirSettingRow sectionRow(final Context context, final SettingsSection section)")
-                           .contains("activity.startActivity(new Intent(activity, Aboutpage.class));"));
+                           .contains("navigationRow(context, section.title, this::openAbout)"));
     }
 
     @Test

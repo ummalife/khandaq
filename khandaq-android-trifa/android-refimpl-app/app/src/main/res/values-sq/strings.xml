@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Si sistemi, e errët ose e çelët. Zbatohet pasi të dilni nga Cilësimet.</string>
     <string name="pref_title_compact_friendlist">Listë kompakte e kontakteve</string>
     <string name="pref_description_compact_friendlist">E bën listën e kontakteve më kompakte, nëse keni shumë kontakte</string>
-    <string name="pref_title_notification_show_content">Shfaq përmbajtjen e njoftimeve</string>
-    <string name="pref_description_notification_show_content">Shfaq tekstin e mesazhit dhe dërguesin në njoftime</string>
     <string name="pref_title_U_keep_nospam">Ruaj antispamin</string>
     <string name="pref_description_U_keep_nospam">Ruan vlerën e antispamit. Kjo nuk është e sigurt, aktivizojeni vetëm nëse e dini çfarë po bëni!</string>
     <string name="pref_title_speakerphone_tweak">Rregullim i altoparlantit për thirrjet</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Njoftimet</string>
-    <string name="pref_title_new_message_notifications">Njoftimet për mesazhe të reja</string>
-    <string name="pref_title_ringtone">Zilja</string>
-    <string name="pref_title_notification_volume">Volumi i njoftimeve</string>
     <string name="pref_ringtone_silent">Pa zë</string>
-    <string name="pref_title_send_read_receipts">Dërgo konfirmimet e leximit</string>
-    <string name="pref_description_send_read_receipts">Lejoni kontaktet të shohin kur i keni lexuar mesazhet e tyre</string>
-    <string name="pref_title_sound">Tingulli</string>
     <string name="add_group_activity_help">Krijoni një grup të ri privat (vetëm me ftesë) me emrin e dhënë.</string>
     <string name="add_public_group_activity_help">Krijoni një grup të ri publik me emrin e dhënë.</string>
     <string name="join_public_group_activity_help">Bashkohuni me një grup publik me ID-në e dhënë të grupit.</string>

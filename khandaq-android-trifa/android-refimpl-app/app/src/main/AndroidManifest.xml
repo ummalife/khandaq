@@ -543,11 +543,6 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">
         </activity>
         <activity
-            android:name="com.zoffcc.applications.trifa.NotificationRingtoneSettingsActivity"
-            android:exported="false"
-            android:label="@string/pref_title_ringtone"
-            android:theme="@style/SettingsTheme" />
-        <activity
             android:name="com.zoffcc.applications.trifa.SettingsActivity"
             android:label="@string/title_activity_settings"
             android:theme="@style/SettingsTheme">

@@ -16,7 +16,6 @@
     <string name="layout___create_text_group">Criar Grupo de Texto</string>
     <string name="ConferenceAudioActivity_17">Pressione para falar</string>
     <string name="Aboutpage_6">O que é o Tox\?</string>
-    <string name="pref_title_new_message_notifications">Notificações de nova mensagem</string>
     <string name="pref_title_X_audio_play_buffer_custom">Buffer de reprodução de áudio</string>
     <string name="layout___peer_name">nome do par</string>
     <string name="ConferenceAudioActivity_18">falando...</string>
@@ -44,9 +43,7 @@
     <string name="MainActivity_about">Sobre</string>
     <string name="MainActivity_maint">Manutenção</string>
     <string name="cancel">Cancelar</string>
-    <string name="pref_title_sound">Som</string>
     <string name="pref_ringtone_silent">Silencioso</string>
-    <string name="pref_title_ringtone">Toque de chamada</string>
     <string name="pref_header_general">Geral</string>
     <string name="settings_toolbar_title">Configurações</string>
     <string name="title_activity_maintenance">Manutenção</string>
@@ -109,7 +106,6 @@
     <string name="pref_description_X_battery_saving_mode">!! Experimental !!
 \nIsto economizará um pouco mais de bateria, mas a mensagem demorará mais para ser enviada e recebida.
 \nProvavelmente também alguns outros efeitos negativos!</string>
-    <string name="pref_header_notifications">Notificações</string>
     <string name="messages_search_default_text">procurar ...</string>
     <string name="wrong_credentials_error">Credenciais Erradas</string>
     <string name="title_activity_wrong_credentials">Credenciais Erradas</string>
@@ -176,8 +172,6 @@
     <string name="layout___audio_roundtrip_test_start">Teste de Latência de Áudio</string>
     <string name="layout___conf_message_stats">Mensagens em Conferência:</string>
     <string name="layout___friend_message_stats">Mensagens:</string>
-    <string name="pref_title_notification_show_content">Mostrar conteúdo da notificação</string>
-    <string name="pref_description_notification_show_content">Exibir o texto da mensagem e o remetente nas notificações</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="title_activity_export">Exportar</string>
     <string name="layout___report_issue">relatar um erro ou problema</string>

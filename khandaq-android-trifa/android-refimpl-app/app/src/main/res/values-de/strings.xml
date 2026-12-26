@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Wie im System, dunkel oder hell. Gilt nach dem Verlassen der Einstellungen.</string>
     <string name="pref_title_compact_friendlist">Kompakte Kontaktliste</string>
     <string name="pref_description_compact_friendlist">Macht die Kontaktliste kompakter, wenn Sie viele Kontakte haben</string>
-    <string name="pref_title_notification_show_content">Inhalt der Benachrichtigung anzeigen</string>
-    <string name="pref_description_notification_show_content">Nachrichtentext und Absender in Benachrichtigungen anzeigen</string>
     <string name="pref_title_U_keep_nospam">NoSpam behalten</string>
     <string name="pref_description_U_keep_nospam">Den NoSpam-Wert behalten. Das ist nicht sicher, aktivieren Sie es nur, wenn Sie wissen, was Sie tun!</string>
     <string name="pref_title_speakerphone_tweak">Lautsprecher-Korrektur für Anrufe</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Benachrichtigungen</string>
-    <string name="pref_title_new_message_notifications">Benachrichtigungen bei neuen Nachrichten</string>
-    <string name="pref_title_ringtone">Klingelton</string>
-    <string name="pref_title_notification_volume">Lautstärke der Benachrichtigungen</string>
     <string name="pref_ringtone_silent">Lautlos</string>
-    <string name="pref_title_send_read_receipts">Lesebestätigungen senden</string>
-    <string name="pref_description_send_read_receipts">Kontakte sehen, wann Sie ihre Nachrichten gelesen haben</string>
-    <string name="pref_title_sound">Ton</string>
     <string name="add_group_activity_help">Erstellt eine neue private Gruppe (nur mit Einladung) mit dem angegebenen Gruppennamen.</string>
     <string name="add_public_group_activity_help">Erstellt eine neue öffentliche Gruppe mit dem angegebenen Gruppennamen.</string>
     <string name="join_public_group_activity_help">Tritt einer öffentlichen Gruppe mit der angegebenen Gruppen-ID bei.</string>

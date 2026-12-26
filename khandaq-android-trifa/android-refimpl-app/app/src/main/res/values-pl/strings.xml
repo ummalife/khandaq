@@ -32,8 +32,6 @@
     <string name="MainActivity_yes_button">Tak</string>
     <string name="MainActivity_ok_take_me_there_button">OK, zabierz mnie tam</string>
     <string name="pref_title_X_battery_saving_timeout">Czas offline w trybie oszczędzania baterii</string>
-    <string name="pref_header_notifications">Powiadomienia</string>
-    <string name="pref_title_ringtone">Dzwonek</string>
     <string name="pref_ringtone_silent">Cichy</string>
     <string name="cancel">Anuluj</string>
     <string name="MainActivity_away">Zaraz wróce</string>
@@ -43,7 +41,6 @@
 \nDodaj Przycisk na Ekranie Połączenia, aby wysłać wiadomość</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">NIE synchronizuj A/V</string>
     <string name="pref_title_X_eac_delay_ms">Opóźnienie AEC</string>
-    <string name="pref_title_sound">Dźwięk</string>
     <string name="MainActivity_about">O programie</string>
     <string name="pref_title_X_battery_saving_mode">Tryb oszczędzania baterii</string>
     <string name="pref_description_X_tox_set_do_not_sync_av">!! Eksperymentalne !!!
@@ -59,7 +56,6 @@
     <string name="pref_title_X_audio_recording_frame_size">Rozmiar ramki dla nagrywania Dźwięku</string>
     <string name="pref_description_X_battery_saving_timeout">Domyślne ustawienie to 15 minut</string>
     <string name="MainActivity_available">Dostępny</string>
-    <string name="pref_title_new_message_notifications">Powiadomienia o nowej wiadomości</string>
     <string name="MainActivity_maint">Konserwacja</string>
     <string name="layout___set_app_language">ustaw język Aplikacji</string>
     <string name="layout___online">Online</string>

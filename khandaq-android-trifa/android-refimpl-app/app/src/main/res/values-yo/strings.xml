@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Tẹ̀lé ẹ̀rọ, òkùnkùn, tàbí ìmọ́lẹ̀. Yóò bẹ̀rẹ̀ lẹ́yìn tí ẹ bá kúrò nínú Ètò.</string>
     <string name="pref_title_compact_friendlist">Àkójọ ọ̀rẹ́ pẹ́kípẹ́kí</string>
     <string name="pref_description_compact_friendlist">Ó ń mú àkójọ ọ̀rẹ́ wà ní pẹ́kípẹ́kí, tí ẹ bá ní ọ̀rẹ́ púpọ̀</string>
-    <string name="pref_title_notification_show_content">Fi àkóónú ìfitónilétí hàn</string>
-    <string name="pref_description_notification_show_content">Ó ń fi ọ̀rọ̀ ìfiránṣẹ́ àti olùfiránṣẹ́ hàn nínú ìfitónilétí</string>
     <string name="pref_title_U_keep_nospam">tọ́jú NoSpam</string>
     <string name="pref_description_U_keep_nospam">tọ́jú iye NoSpam. Èyí kò láàbò, ẹ tàn án kìkì tí ẹ bá mọ ohun tí ẹ ń ṣe!</string>
     <string name="pref_title_speakerphone_tweak">Àtúnṣe agbóhùnsókè fún ìpè</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Ìfitónilétí</string>
-    <string name="pref_title_new_message_notifications">Ìfitónilétí ìfiránṣẹ́ tuntun</string>
-    <string name="pref_title_ringtone">Ohùn ìpè</string>
-    <string name="pref_title_notification_volume">Ìwọ̀n ìró ìfitónilétí</string>
     <string name="pref_ringtone_silent">Láìsí ìró</string>
-    <string name="pref_title_send_read_receipts">Fi àmì kíkà ránṣẹ́</string>
-    <string name="pref_description_send_read_receipts">Jẹ́ kí àwọn olùbásọ̀rọ̀ rí ìgbà tí ẹ ti ka ìfiránṣẹ́ wọn</string>
-    <string name="pref_title_sound">Ìró</string>
     <string name="add_group_activity_help">Ṣẹ̀dá ẹgbẹ́ àdáni tuntun (nípasẹ̀ ìkésíni nìkan) pẹ̀lú orúkọ ẹgbẹ́ tí a fún un.</string>
     <string name="add_public_group_activity_help">Ṣẹ̀dá ẹgbẹ́ gbangba tuntun pẹ̀lú orúkọ ẹgbẹ́ tí a fún un.</string>
     <string name="join_public_group_activity_help">Dara pọ̀ mọ́ ẹgbẹ́ gbangba pẹ̀lú ID ẹgbẹ́ tí a fún un.</string>

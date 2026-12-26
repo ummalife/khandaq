@@ -235,8 +235,6 @@
     <string name="pref_description_compact_friendlist">Make the Friendlist more compact, if you have a large list of Friends</string>
 
 
-    <string name="pref_title_notification_show_content">Show Notification Content</string>
-    <string name="pref_description_notification_show_content">Display the Messagetext and Sender in Notifications</string>
 
 
 
@@ -337,17 +335,10 @@
 
 
 
-    <string name="pref_header_notifications">Notifications</string>
 
-    <string name="pref_title_new_message_notifications">New message notifications</string>
 
-    <string name="pref_title_ringtone">Ringtone</string>
-    <string name="pref_title_notification_volume">Notification volume</string>
     <string name="pref_ringtone_silent">Silent</string>
 
-    <string name="pref_title_send_read_receipts">Send read receipts</string>
-    <string name="pref_description_send_read_receipts">Let contacts see when you have read their messages</string>
-    <string name="pref_title_sound">Sound</string>
     <string name="add_group_activity_help">Create a new Private (invite only) Group with a given Group Name.</string>
     <string name="add_public_group_activity_help">Create a new Public Group with a given Group Name.</string>
     <string name="join_public_group_activity_help">Join a Public Group with the given Group ID.</string>

@@ -128,8 +128,8 @@ final class AppSettings
         PREF__mic_gain_factor_toggle = settings.getBoolean("mic_gain_factor_toggle", false);
         PREF__window_security = settings.getBoolean("window_security", false);
         // KHANDAQ (docs/PARITY-settings.md, A-165; 26.12.2026): not pref_send_read_receipts, the Send read
-        // receipts of the old notification screen (pref_notification.xml), which nothing has opened since
-        // 0.2.10: off, as a release up to 0.2.8 could keep it, it held back the receipt of delivery with no way
+        // receipts of the old notification screen, which nothing opened from 0.2.10 on and which is gone
+        // (G-32): off, as a release up to 0.2.8 could keep it, it held back the receipt of delivery with no way
         // back. The read marks are the row of Settings > Privacy (PrivacyPreference).
         PREF__use_native_audio_play = settings.getBoolean("X_use_native_audio_play", true);
         PREF__use_H264_hw_encoding = settings.getBoolean("use_H264_hw_encoding", false);

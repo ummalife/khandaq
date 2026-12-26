@@ -97,14 +97,10 @@
 
 
 
-    <string name="pref_header_notifications">értesítések</string>
 
-    <string name="pref_title_new_message_notifications">Új üzenet-értesítések</string>
 
-    <string name="pref_title_ringtone">Csengőhang</string>
     <string name="pref_ringtone_silent">Csendes</string>
 
-    <string name="pref_title_sound">Hang</string>
     <string name="cancel">Megszünteti</string>
     
     

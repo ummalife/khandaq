@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">システムに合わせる、ダーク、ライトから選べます。設定を閉じると適用されます。</string>
     <string name="pref_title_compact_friendlist">コンパクトな友だちリスト</string>
     <string name="pref_description_compact_friendlist">友だちが多い場合に、友だちリストをコンパクトに表示します</string>
-    <string name="pref_title_notification_show_content">通知の内容を表示</string>
-    <string name="pref_description_notification_show_content">通知にメッセージの本文と送信者を表示</string>
     <string name="pref_title_U_keep_nospam">NoSpamを維持</string>
     <string name="pref_description_U_keep_nospam">NoSpamの値を維持します。安全ではないため、内容を理解している場合にのみ有効にしてください！</string>
     <string name="pref_title_speakerphone_tweak">通話時のスピーカー修正</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">通知</string>
-    <string name="pref_title_new_message_notifications">新しいメッセージの通知</string>
-    <string name="pref_title_ringtone">着信音</string>
-    <string name="pref_title_notification_volume">通知の音量</string>
     <string name="pref_ringtone_silent">サイレント</string>
-    <string name="pref_title_send_read_receipts">既読を送信</string>
-    <string name="pref_description_send_read_receipts">メッセージを読んだことを連絡先に知らせます</string>
-    <string name="pref_title_sound">サウンド</string>
     <string name="add_group_activity_help">指定したグループ名で、新しい非公開（招待制）グループを作成します。</string>
     <string name="add_public_group_activity_help">指定したグループ名で、新しい公開グループを作成します。</string>
     <string name="join_public_group_activity_help">指定したグループIDで、公開グループに参加します。</string>

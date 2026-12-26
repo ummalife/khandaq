@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">پیش‌فرض سیستم، تیره یا روشن. پس از خروج از «تنظیمات» اعمال می‌شود.</string>
     <string name="pref_title_compact_friendlist">فهرست فشردهٔ دوستان</string>
     <string name="pref_description_compact_friendlist">اگر فهرست دوستانتان بزرگ است، آن را فشرده‌تر کنید</string>
-    <string name="pref_title_notification_show_content">نمایش محتوای اعلان</string>
-    <string name="pref_description_notification_show_content">نمایش متن پیام و فرستنده در اعلان‌ها</string>
     <string name="pref_title_U_keep_nospam">حفظ NoSpam</string>
     <string name="pref_description_U_keep_nospam">مقدار NoSpam را حفظ می‌کند. این کار امن نیست؛ فقط اگر می‌دانید چه می‌کنید آن را روشن کنید!</string>
     <string name="pref_title_speakerphone_tweak">اصلاح بلندگو برای تماس‌ها</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">اعلان‌ها</string>
-    <string name="pref_title_new_message_notifications">اعلان‌های پیام جدید</string>
-    <string name="pref_title_ringtone">آهنگ زنگ</string>
-    <string name="pref_title_notification_volume">بلندی صدای اعلان</string>
     <string name="pref_ringtone_silent">بی‌صدا</string>
-    <string name="pref_title_send_read_receipts">ارسال رسید خواندن</string>
-    <string name="pref_description_send_read_receipts">مخاطبان ببینند چه زمانی پیام‌هایشان را خوانده‌اید</string>
-    <string name="pref_title_sound">صدا</string>
     <string name="add_group_activity_help">یک گروه خصوصی جدید (فقط با دعوت) با نام گروه داده‌شده بسازید.</string>
     <string name="add_public_group_activity_help">یک گروه عمومی جدید با نام گروه داده‌شده بسازید.</string>
     <string name="join_public_group_activity_help">با ID گروه داده‌شده به یک گروه عمومی بپیوندید.</string>

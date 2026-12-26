@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Kao sistem, tamna ili svijetla. Primjenjuje se nakon izlaska iz postavki.</string>
     <string name="pref_title_compact_friendlist">Zbijeni spisak prijatelja</string>
     <string name="pref_description_compact_friendlist">Prikazuje spisak prijatelja zbijenije ako imate mnogo prijatelja</string>
-    <string name="pref_title_notification_show_content">Prikazuj sadržaj obavještenja</string>
-    <string name="pref_description_notification_show_content">Prikazuje tekst poruke i pošiljaoca u obavještenjima</string>
     <string name="pref_title_U_keep_nospam">zadrži NoSpam</string>
     <string name="pref_description_U_keep_nospam">zadržava vrijednost NoSpam. Ovo nije sigurno, uključite samo ako znate šta radite!</string>
     <string name="pref_title_speakerphone_tweak">Popravka zvučnika za pozive</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Obavještenja</string>
-    <string name="pref_title_new_message_notifications">Obavještenja o novim porukama</string>
-    <string name="pref_title_ringtone">Melodija zvona</string>
-    <string name="pref_title_notification_volume">Jačina obavještenja</string>
     <string name="pref_ringtone_silent">Bez zvuka</string>
-    <string name="pref_title_send_read_receipts">Šalji potvrde o čitanju</string>
-    <string name="pref_description_send_read_receipts">Neka kontakti vide kad ste pročitali njihove poruke</string>
-    <string name="pref_title_sound">Zvuk</string>
     <string name="add_group_activity_help">Napravite novu privatnu grupu (samo uz pozivnicu) s datim nazivom.</string>
     <string name="add_public_group_activity_help">Napravite novu javnu grupu s datim nazivom.</string>
     <string name="join_public_group_activity_help">Pridružite se javnoj grupi s datim ID-om grupe.</string>

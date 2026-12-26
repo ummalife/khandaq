@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Wek pergalê, tarî an ronî. Piştî derketina ji Mîhengan derbasdar dibe.</string>
     <string name="pref_title_compact_friendlist">Lîsteya têkiliyan a teng</string>
     <string name="pref_description_compact_friendlist">Heke lîsteyeke we ya mezin a têkiliyan hebe, wê tengtir bikin</string>
-    <string name="pref_title_notification_show_content">Naveroka agahdariyan nîşan bidin</string>
-    <string name="pref_description_notification_show_content">Nivîsa peyamê û şanderê di agahdariyan de nîşan bidin</string>
     <string name="pref_title_U_keep_nospam">Dijspamê biparêzin</string>
     <string name="pref_description_U_keep_nospam">nirxa Dijspamê biparêzin. Ev ne ewle ye, tenê heke hûn dizanin çi dikin çalak bikin!</string>
     <string name="pref_title_speakerphone_tweak">Sererastkirina bilindgoyê ji bo bangan</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Agahdarî</string>
-    <string name="pref_title_new_message_notifications">Agahdariyên peyamên nû</string>
-    <string name="pref_title_ringtone">Dengê zengê</string>
-    <string name="pref_title_notification_volume">Bilindahiya dengê agahdariyan</string>
     <string name="pref_ringtone_silent">Bêdeng</string>
-    <string name="pref_title_send_read_receipts">Agahiya xwendinê bişînin</string>
-    <string name="pref_description_send_read_receipts">Bihêlin têkilî bibînin ka we peyamên wan xwendine</string>
-    <string name="pref_title_sound">Deng</string>
     <string name="add_group_activity_help">Bi navekî diyarkirî komeke nû ya taybet (tenê bi vexwendinê) çêkin.</string>
     <string name="add_public_group_activity_help">Bi navekî diyarkirî komeke nû ya giştî çêkin.</string>
     <string name="join_public_group_activity_help">Bi ID-ya komê ya diyarkirî tevlî komeke giştî bibin.</string>

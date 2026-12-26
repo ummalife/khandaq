@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">سىستېمىغا ماس، قاراڭغۇ ياكى يورۇق. تەڭشەكلەردىن چىققاندىن كېيىن كۈچكە ئىگە بولىدۇ.</string>
     <string name="pref_title_compact_friendlist">ئىخچام ئالاقىداشلار تىزىملىكى</string>
     <string name="pref_description_compact_friendlist">ئالاقىداشلىرىڭىز كۆپ بولسا، ئالاقىداشلار تىزىملىكىنى ئىخچاملاش</string>
-    <string name="pref_title_notification_show_content">ئۇقتۇرۇش مەزمۇنىنى كۆرسىتىش</string>
-    <string name="pref_description_notification_show_content">ئۇقتۇرۇشلاردا ئۇچۇر تېكىستى ۋە يوللىغۇچىنى كۆرسىتىش</string>
     <string name="pref_title_U_keep_nospam">ئەخلەت توسقۇچنى ساقلاپ قېلىش</string>
     <string name="pref_description_U_keep_nospam">ئەخلەت توسقۇچنىڭ قىممىتىنى ساقلاپ قېلىش. بۇ بىخەتەر ئەمەس، پەقەت نېمە قىلىۋاتقانلىقىڭىزنى بىلسىڭىزلا قوزغىتىڭ!</string>
     <string name="pref_title_speakerphone_tweak">چاقىرىقتا ياڭراتقۇ ئۈچۈن تۈزىتىش</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">ئۇقتۇرۇشلار</string>
-    <string name="pref_title_new_message_notifications">يېڭى ئۇچۇر ئۇقتۇرۇشلىرى</string>
-    <string name="pref_title_ringtone">قوڭغۇراق ئاۋازى</string>
-    <string name="pref_title_notification_volume">ئۇقتۇرۇش ئاۋازىنىڭ كۈچى</string>
     <string name="pref_ringtone_silent">ئاۋازسىز</string>
-    <string name="pref_title_send_read_receipts">ئوقۇلغانلىق ئۇچۇرىنى يوللاش</string>
-    <string name="pref_description_send_read_receipts">ئالاقىداشلار ئۇلارنىڭ ئۇچۇرلىرىنى ئوقۇغانلىقىڭىزنى كۆرسۇن</string>
-    <string name="pref_title_sound">ئاۋاز</string>
     <string name="add_group_activity_help">بېرىلگەن نام بىلەن يېڭى يېپىق (پەقەت تەكلىپ بىلەن) گۇرۇپپا قۇرۇش.</string>
     <string name="add_public_group_activity_help">بېرىلگەن نام بىلەن يېڭى ئاممىۋى گۇرۇپپا قۇرۇش.</string>
     <string name="join_public_group_activity_help">بېرىلگەن گۇرۇپپا ID سى بىلەن ئاممىۋى گۇرۇپپىغا قوشۇلۇش.</string>

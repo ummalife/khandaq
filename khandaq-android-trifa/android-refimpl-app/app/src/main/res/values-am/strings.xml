@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">እንደ ስርዓቱ፣ ጨለማ ወይም ብሩህ። ከቅንብሮች ሲወጡ ይተገበራል።</string>
     <string name="pref_title_compact_friendlist">የታመቀ የእውቂያዎች ዝርዝር</string>
     <string name="pref_description_compact_friendlist">ብዙ እውቂያዎች ካሉዎት የእውቂያዎችን ዝርዝር የበለጠ የታመቀ ያደርገዋል</string>
-    <string name="pref_title_notification_show_content">የማሳወቂያ ይዘት አሳይ</string>
-    <string name="pref_description_notification_show_content">የመልእክቱን ጽሑፍ እና ላኪውን በማሳወቂያዎች ውስጥ ያሳያል</string>
     <string name="pref_title_U_keep_nospam">NoSpamን አቆይ</string>
     <string name="pref_description_U_keep_nospam">የNoSpam እሴትን ያቆያል። ይህ ደህንነቱ የተጠበቀ አይደለም፤ የሚያደርጉትን የሚያውቁ ከሆነ ብቻ ያብሩት!</string>
     <string name="pref_title_speakerphone_tweak">ለጥሪዎች የድምፅ ማጉያ ማስተካከያ</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">ማሳወቂያዎች</string>
-    <string name="pref_title_new_message_notifications">የአዲስ መልእክት ማሳወቂያዎች</string>
-    <string name="pref_title_ringtone">የጥሪ ድምፅ</string>
-    <string name="pref_title_notification_volume">የማሳወቂያ ድምፅ መጠን</string>
     <string name="pref_ringtone_silent">ጸጥ ያለ</string>
-    <string name="pref_title_send_read_receipts">የንባብ ማረጋገጫዎችን ላክ</string>
-    <string name="pref_description_send_read_receipts">መልእክቶቻቸውን ማንበብዎን እውቂያዎች እንዲያዩ ይፈቅዳል</string>
-    <string name="pref_title_sound">ድምፅ</string>
     <string name="add_group_activity_help">በተሰጠው የቡድን ስም አዲስ የግል (በግብዣ ብቻ) ቡድን ይፍጠሩ።</string>
     <string name="add_public_group_activity_help">በተሰጠው የቡድን ስም አዲስ ይፋዊ ቡድን ይፍጠሩ።</string>
     <string name="join_public_group_activity_help">በተሰጠው የቡድን ID ይፋዊ ቡድን ይቀላቀሉ።</string>

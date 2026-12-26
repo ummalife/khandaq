@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Chaguomsingi la mfumo, meusi au meupe. Hutumika baada ya kutoka kwenye Mipangilio.</string>
     <string name="pref_title_compact_friendlist">Orodha finyu ya waasiliani</string>
     <string name="pref_description_compact_friendlist">Fanya orodha ya waasiliani iwe finyu zaidi, ikiwa una waasiliani wengi</string>
-    <string name="pref_title_notification_show_content">Onyesha maudhui ya arifa</string>
-    <string name="pref_description_notification_show_content">Onyesha maandishi ya ujumbe na mtumaji kwenye arifa</string>
     <string name="pref_title_U_keep_nospam">bakiza NoSpam</string>
     <string name="pref_description_U_keep_nospam">bakiza thamani ya NoSpam. Hii si salama, iwashe tu ikiwa unajua unachofanya!</string>
     <string name="pref_title_speakerphone_tweak">Marekebisho ya spika kwa simu</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Arifa</string>
-    <string name="pref_title_new_message_notifications">Arifa za jumbe mpya</string>
-    <string name="pref_title_ringtone">Mlio wa simu</string>
-    <string name="pref_title_notification_volume">Sauti ya arifa</string>
     <string name="pref_ringtone_silent">Kimya</string>
-    <string name="pref_title_send_read_receipts">Tuma risiti za kusoma</string>
-    <string name="pref_description_send_read_receipts">Waruhusu waasiliani waone ulipozisoma jumbe zao</string>
-    <string name="pref_title_sound">Sauti</string>
     <string name="add_group_activity_help">Unda kikundi kipya cha faragha (kwa mwaliko tu) chenye jina ulilotoa.</string>
     <string name="add_public_group_activity_help">Unda kikundi kipya cha umma chenye jina ulilotoa.</string>
     <string name="join_public_group_activity_help">Jiunge na kikundi cha umma chenye ID ya kikundi uliyotoa.</string>

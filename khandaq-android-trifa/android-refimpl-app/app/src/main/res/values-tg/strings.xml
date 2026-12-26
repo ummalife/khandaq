@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Аз рӯи система, торик ё равшан. Пас аз баромадан аз «Танзимот» татбиқ мешавад.</string>
     <string name="pref_title_compact_friendlist">Рӯйхати фишурдаи мухотабон</string>
     <string name="pref_description_compact_friendlist">Агар мухотабони зиёд дошта бошед, рӯйхати мухотабонро фишурдатар кунед</string>
-    <string name="pref_title_notification_show_content">Нишон додани мундариҷаи огоҳиномаҳо</string>
-    <string name="pref_description_notification_show_content">Матни паём ва фиристандаро дар огоҳиномаҳо нишон додан</string>
     <string name="pref_title_U_keep_nospam">нигоҳ доштани NoSpam</string>
     <string name="pref_description_U_keep_nospam">қимати NoSpam-ро нигоҳ доштан. Ин бехатар нест, танҳо агар донед, ки чӣ кор мекунед, фаъол кунед!</string>
     <string name="pref_title_speakerphone_tweak">Ислоҳи баландгӯяк барои зангҳо</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Огоҳиномаҳо</string>
-    <string name="pref_title_new_message_notifications">Огоҳиномаҳои паёмҳои нав</string>
-    <string name="pref_title_ringtone">Оҳанги занг</string>
-    <string name="pref_title_notification_volume">Баландии огоҳиномаҳо</string>
     <string name="pref_ringtone_silent">Бесадо</string>
-    <string name="pref_title_send_read_receipts">Фиристодани тасдиқи хондан</string>
-    <string name="pref_description_send_read_receipts">Бигзоред мухотабон бубинанд, ки шумо паёмҳои онҳоро хондаед</string>
-    <string name="pref_title_sound">Садо</string>
     <string name="add_group_activity_help">Гурӯҳи нави махфӣ (танҳо бо даъватнома) бо номи додашуда созед.</string>
     <string name="add_public_group_activity_help">Гурӯҳи нави оммавӣ бо номи додашуда созед.</string>
     <string name="join_public_group_activity_help">Ба гурӯҳи оммавӣ бо ID-и додашудаи гурӯҳ ҳамроҳ шавед.</string>

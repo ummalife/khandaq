@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Padrão do sistema, escuro ou claro. Vale depois de sair das Configurações.</string>
     <string name="pref_title_compact_friendlist">Lista de contatos compacta</string>
     <string name="pref_description_compact_friendlist">Deixe a lista de contatos mais compacta, se você tiver muitos contatos</string>
-    <string name="pref_title_notification_show_content">Mostrar o conteúdo das notificações</string>
-    <string name="pref_description_notification_show_content">Mostrar o texto da mensagem e o remetente nas notificações</string>
     <string name="pref_title_U_keep_nospam">manter o NoSpam</string>
     <string name="pref_description_U_keep_nospam">manter o valor do NoSpam. Isso não é seguro: só ative se você souber o que está fazendo!</string>
     <string name="pref_title_speakerphone_tweak">Correção do alto-falante nas chamadas</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Notificações</string>
-    <string name="pref_title_new_message_notifications">Notificações de novas mensagens</string>
-    <string name="pref_title_ringtone">Toque</string>
-    <string name="pref_title_notification_volume">Volume das notificações</string>
     <string name="pref_ringtone_silent">Silencioso</string>
-    <string name="pref_title_send_read_receipts">Enviar confirmações de leitura</string>
-    <string name="pref_description_send_read_receipts">Deixar os contatos verem quando você leu as mensagens deles</string>
-    <string name="pref_title_sound">Som</string>
     <string name="add_group_activity_help">Criar um novo grupo privado (só por convite) com o nome informado.</string>
     <string name="add_public_group_activity_help">Criar um novo grupo público com o nome informado.</string>
     <string name="join_public_group_activity_help">Entrar em um grupo público com o ID de grupo informado.</string>

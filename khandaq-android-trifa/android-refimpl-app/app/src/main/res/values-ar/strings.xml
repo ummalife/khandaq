@@ -55,11 +55,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">إشعارات</string>
-    <string name="pref_title_new_message_notifications">إخطارات رسالة جديدة</string>
-    <string name="pref_title_ringtone">نغمة الرنين</string>
     <string name="pref_ringtone_silent">صامتة</string>
-    <string name="pref_title_sound">صوت</string>
     <string name="cancel">إلغاء</string>
     <string name="MainActivity_maint">اعمال صيانة</string>
     <string name="MainActivity_about">حول</string>
@@ -193,7 +189,6 @@
     <string name="MainActivity_setup_push_tip_title">إعداد إعلام دفع</string>
     <string name="layout___conf_id">معرف المؤتمر:</string>
     <string name="layout___remove_friends_pushurl">إزالة الأصدقاء دفع URL</string>
-    <string name="pref_title_notification_show_content">وحدة الإخطار</string>
     <string name="group_video_join_title">الانضمام إلى فيديو المجموعة؟</string>
     <string name="group_video_join_message">إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟</string>
     <string name="group_video_join_confirm">نعم، بدء الفيديو</string>
@@ -346,10 +341,6 @@
     <string name="layout___first_launch_import_profile_hint">استعد ملفا شخصيا موجودا في Khandaq/Tox من ملف .tox. يتم استيراد Tox ID وجهات الاتصال فقط، وسجل المحادثات غير مشمول.</string>
     <string name="pref_title_dark_mode">المظهر</string>
     <string name="pref_description_dark_mode">افتراضي النظام أو داكن أو فاتح. يطبق بعد الخروج من الإعدادات.</string>
-    <string name="pref_description_notification_show_content">عرض نص الرسالة واسم المرسل في الإشعارات</string>
-    <string name="pref_title_notification_volume">مستوى صوت الإشعارات</string>
-    <string name="pref_title_send_read_receipts">إرسال إشعارات القراءة</string>
-    <string name="pref_description_send_read_receipts">السماح لجهات الاتصال بمعرفة أنك قرأت رسائلهم</string>
     <string name="group_send_observer_role">أنت مراقب في هذه المجموعة ولا يمكنك إرسال الرسائل. اطلب من أحد المشرفين تغيير دورك إلى عضو.</string>
     <string name="group_send_not_connected">المجموعة غير متصلة بعد. جاري إعادة الاتصال: حاول مرة أخرى بعد قليل.</string>
     <string name="group_send_group_not_found">هذه المجموعة غير نشطة في Tox. غادر المجموعة ثم انضم إليها من جديد.</string>

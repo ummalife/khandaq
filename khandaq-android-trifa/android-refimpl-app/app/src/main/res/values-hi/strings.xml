@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">सिस्टम के अनुसार, डार्क या लाइट। “सेटिंग्स” से बाहर निकलने के बाद लागू होता है।</string>
     <string name="pref_title_compact_friendlist">कॉम्पैक्ट संपर्क सूची</string>
     <string name="pref_description_compact_friendlist">अगर आपकी संपर्क सूची बड़ी है, तो उसे ज़्यादा कॉम्पैक्ट बनाएँ</string>
-    <string name="pref_title_notification_show_content">नोटिफ़िकेशन की सामग्री दिखाएँ</string>
-    <string name="pref_description_notification_show_content">नोटिफ़िकेशन में मैसेज का टेक्स्ट और भेजने वाला दिखाएँ</string>
     <string name="pref_title_U_keep_nospam">एंटी-स्पैम बनाए रखें</string>
     <string name="pref_description_U_keep_nospam">एंटी-स्पैम की वैल्यू बनाए रखें। यह सुरक्षित नहीं है, इसे तभी चालू करें जब आप जानते हों कि क्या कर रहे हैं!</string>
     <string name="pref_title_speakerphone_tweak">कॉल के लिए स्पीकर फ़िक्स</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">नोटिफ़िकेशन</string>
-    <string name="pref_title_new_message_notifications">नए मैसेज के नोटिफ़िकेशन</string>
-    <string name="pref_title_ringtone">रिंगटोन</string>
-    <string name="pref_title_notification_volume">नोटिफ़िकेशन वॉल्यूम</string>
     <string name="pref_ringtone_silent">साइलेंट</string>
-    <string name="pref_title_send_read_receipts">रीड रिसीट भेजें</string>
-    <string name="pref_description_send_read_receipts">संपर्कों को दिखने दें कि आपने उनके मैसेज कब पढ़े</string>
-    <string name="pref_title_sound">आवाज़</string>
     <string name="add_group_activity_help">दिए गए नाम से एक नया निजी (सिर्फ़ आमंत्रण से) ग्रुप बनाएँ।</string>
     <string name="add_public_group_activity_help">दिए गए नाम से एक नया सार्वजनिक ग्रुप बनाएँ।</string>
     <string name="join_public_group_activity_help">दिए गए ग्रुप ID से किसी सार्वजनिक ग्रुप से जुड़ें।</string>

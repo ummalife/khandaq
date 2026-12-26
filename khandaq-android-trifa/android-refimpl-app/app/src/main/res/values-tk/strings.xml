@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Ulgam boýunça, garaňky ýa-da ýagty. “Sazlamalar” bölüminden çykandan soň güýje girýär.</string>
     <string name="pref_title_compact_friendlist">Ykjam kontakt sanawy</string>
     <string name="pref_description_compact_friendlist">Kontaktlaryňyz köp bolsa, kontakt sanawyny has ykjam etmek</string>
-    <string name="pref_title_notification_show_content">Bildirişiň mazmunyny görkezmek</string>
-    <string name="pref_description_notification_show_content">Bildirişlerde habaryň tekstini we iberijini görkezmek</string>
     <string name="pref_title_U_keep_nospam">NoSpam saklamak</string>
     <string name="pref_description_U_keep_nospam">NoSpam bahasyny saklamak. Bu howpsuz däl, diňe näme edýändigiňizi bilýän bolsaňyz açyň!</string>
     <string name="pref_title_speakerphone_tweak">Jaňlar üçin dinamik düzedişi</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Bildirişler</string>
-    <string name="pref_title_new_message_notifications">Täze habar bildirişleri</string>
-    <string name="pref_title_ringtone">Jaň sesi</string>
-    <string name="pref_title_notification_volume">Bildirişiň ses güýji</string>
     <string name="pref_ringtone_silent">Sessiz</string>
-    <string name="pref_title_send_read_receipts">Okalandygyny bildirmek</string>
-    <string name="pref_description_send_read_receipts">Kontaktlar siziň olaryň habarlaryny okandygyňyzy görsün</string>
-    <string name="pref_title_sound">Ses</string>
     <string name="add_group_activity_help">Görkezilen at bilen täze ýapyk (diňe çakylyk boýunça) topar döretmek.</string>
     <string name="add_public_group_activity_help">Görkezilen at bilen täze açyk topar döretmek.</string>
     <string name="join_public_group_activity_help">Görkezilen topar ID-si bilen açyk topara goşulmak.</string>

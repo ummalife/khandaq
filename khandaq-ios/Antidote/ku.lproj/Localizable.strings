@@ -1816,6 +1816,27 @@
 
 "air_hidden_list_others" = "Endamên din veşartî ne";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Mijar";
+
+"air_forum_topic_general" = "Giştî";
+
+"air_forum_topic_unnamed" = "Mijara bênav";
+
+"air_forum_topic_show_as_messages" = "Wekî peyaman nîşan bidin";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Mijara nû: «%@»";
+
+"air_forum_topic_event_edit_format" = "Navê mijarê hate guhertin: «%@»";
+
+"air_forum_topic_event_close_format" = "Mijar hate girtin: «%@»";
+
+"air_forum_topic_event_open_format" = "Mijar dîsa hate vekirin: «%@»";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Mijar girtî ye";
+
 "air_group_members_count" = "%d endam";
 
 "air_group_header_format" = "%1$@, %2$d serhêl";

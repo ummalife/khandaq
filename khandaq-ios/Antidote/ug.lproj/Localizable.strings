@@ -1816,6 +1816,27 @@
 
 "air_hidden_list_others" = "باشقا ئەزالار يوشۇرۇلغان";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "ماۋزۇلار";
+
+"air_forum_topic_general" = "ئومۇمىي";
+
+"air_forum_topic_unnamed" = "نامسىز ماۋزۇ";
+
+"air_forum_topic_show_as_messages" = "ئۇچۇر شەكلىدە كۆرسىتىش";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "يېڭى ماۋزۇ: «%@»";
+
+"air_forum_topic_event_edit_format" = "ماۋزۇنىڭ ئىسمى ئۆزگەرتىلدى: «%@»";
+
+"air_forum_topic_event_close_format" = "ماۋزۇ تاقالدى: «%@»";
+
+"air_forum_topic_event_open_format" = "ماۋزۇ قايتا ئېچىلدى: «%@»";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "ماۋزۇ تاقالغان";
+
 "air_group_members_count" = "%d ئەزا";
 
 "air_group_header_format" = "%1$@، %2$d توردا";

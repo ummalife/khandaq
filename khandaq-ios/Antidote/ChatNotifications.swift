@@ -121,6 +121,10 @@ enum ChatNotifications {
         // KHANDAQ (inbox #123): the place it was left at goes with it, a group's too (DESIGN-resume-position.md 5).
         if !chat.isInvalidated {
             ResumePlaceStore.chatGone(chat.uniqueIdentifier)
+            // KHANDAQ (GRP-16 stage 3, rule 21): and what this device kept of a group's topics for their screens.
+            if chat.isGroup {
+                ForumTopicScreens.groupGone(chat.uniqueIdentifier)
+            }
         }
         guard !chat.isInvalidated, !chat.isGroup, let key = key(of: chat) else {
             return
@@ -134,6 +138,11 @@ enum ChatNotifications {
         // KHANDAQ (inbox #123): and the place it was left at.
         if !chat.isInvalidated {
             ResumePlaceStore.chatGone(chat.uniqueIdentifier)
+            // KHANDAQ (GRP-16 stage 3, rule 21): a group left is no group with topics any more: Show as messages goes.
+            // What its places keep stays with the history kept, and goes with the chat (chatWillBeDeleted).
+            if chat.isGroup {
+                ForumTopicScreens.groupLeft(chat.uniqueIdentifier)
+            }
         }
         guard chat.isGroup, let key = key(of: chat) else {
             return

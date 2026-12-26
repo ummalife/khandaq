@@ -483,8 +483,9 @@ enum AirGroupLeave {
         // KHANDAQ (29.11.2026, inbox #70): which of its members each contact said they are.
         AirLocalStore.shared.dropInviteMembers(groupKey: groupKey)
         if choice == .delete {
-            // KHANDAQ (inbox #123): the place it was read at.
+            // KHANDAQ (inbox #123): the place it was read at. KHANDAQ (GRP-16 stage 3): and what its places kept.
             ResumePlaceStore.chatGone(chat.uniqueIdentifier)
+            ForumTopicScreens.groupGone(chat.uniqueIdentifier)
             groups.removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
         }
         return true

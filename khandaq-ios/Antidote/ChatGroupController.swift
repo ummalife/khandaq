@@ -19,6 +19,22 @@ protocol ChatGroupControllerDelegate: class {
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController)
     func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController)
     func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend)
+    /// KHANDAQ (GRP-16 stage 3, rule 51): `place` of the group opens in place of the screen, at the message waiting to
+    /// be gone to; false when nothing opened it.
+    func chatGroupController(_ controller: ChatGroupController, opens place: ForumTopicPlace) -> Bool
+    /// KHANDAQ (GRP-16 stage 3, decision 2): Show as messages was turned off on the feed: the list of the group's topics
+    /// takes its place; false when nothing did.
+    func chatGroupControllerShowsTopics(_ controller: ChatGroupController) -> Bool
+}
+
+extension ChatGroupControllerDelegate {
+    func chatGroupController(_ controller: ChatGroupController, opens place: ForumTopicPlace) -> Bool {
+        return false
+    }
+
+    func chatGroupControllerShowsTopics(_ controller: ChatGroupController) -> Bool {
+        return false
+    }
 }
 
 class ChatGroupController: PortraitChatController {
@@ -223,6 +239,10 @@ class ChatGroupController: PortraitChatController {
     var communityHintMarks: CommunityHintMarks = AirLocalStore.shared
     var readOnlyBar: AirGroupReadOnlyBar!
     fileprivate var tableToReadOnlyConstraint: Constraint!
+    /// KHANDAQ (GRP-16 stage 3): the log down to the bottom, on the screen of a topic with no field (setGroupFieldless).
+    fileprivate var tableToSafeBottomConstraint: Constraint!
+    /// KHANDAQ (GRP-16 stage 3): whether the screen shows no field where we may write: a topic until writing comes.
+    private(set) var groupFieldless = false
     var groupSearchItem: UIBarButtonItem?
     var groupVideoItem: UIBarButtonItem?
     var groupAudioItem: UIBarButtonItem?
@@ -450,8 +470,10 @@ class ChatGroupController: PortraitChatController {
             $0.leading.trailing.equalTo(view)
             tableViewToChatInputConstraint = $0.bottom.equalTo(replyController.previewView.snp.top).constraint
             tableToReadOnlyConstraint = $0.bottom.equalTo(readOnlyBar.snp.top).constraint
+            tableToSafeBottomConstraint = $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).constraint
         }
         tableToReadOnlyConstraint.deactivate()
+        tableToSafeBottomConstraint.deactivate()
         // KHANDAQ (inbox #178): the floating day in the log's own frame, under the pinned strip and the card of Khandaq
         // Community; the search in the header and the bar of Select, in the field's place, stay clear of it.
         floatingDay.install(over: tableView, in: view)
@@ -501,11 +523,13 @@ class ChatGroupController: PortraitChatController {
         super.viewDidLoad()
 
         // KHANDAQ (ideas 1): the band, before viewWillAppear's updateLastReadDate marks the group read.
-        unreadBand = AirUnreadBand(messages: messages, lastRead: chat.lastReadDateInterval)
+        // KHANDAQ (GRP-16 stage 3, rules 46 and 47): General and a topic from where they are read.
+        unreadBand = AirUnreadBand(messages: messages, lastRead: readUntil)
         // KHANDAQ (inbox #123, DESIGN-resume-position.md sections 3 and 4): open again, the group keeps the place it is
         // left at, the app going to the background too; with nothing unread and no message to go to, it opens there.
-        ResumePlaceStore.opened(chat: chat.uniqueIdentifier)
-        let kept = ResumePlaceStore.place(forChat: chat.uniqueIdentifier)
+        // KHANDAQ (GRP-16 stage 3, rule 47): each place of a group with topics by the key of its own view.
+        ResumePlaceStore.opened(chat: placeViewKey)
+        let kept = ResumePlaceStore.place(forChat: placeViewKey)
         resumePlacePending = kept.atEnd ? nil : kept
         groupAirObservers.append(NotificationCenter.default.addObserver(forName: .UIApplicationDidEnterBackground,
                                                                         object: nil, queue: .main) { [weak self] _ in
@@ -523,7 +547,10 @@ class ChatGroupController: PortraitChatController {
             lastAutoScrolledOutgoingId = newest.uniqueIdentifier
         }
 
-        replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
+        // KHANDAQ (GRP-16 stage 3): a topic keeps no reply begun until writing comes; General's stays General's.
+        if placeTakesText {
+            replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
+        }
         // KHANDAQ (inbox #109, MSG-20): a reply to a picture quotes the caption the log shows under it.
         replyController.captionOf = { [weak self] message in
             return self?.captionShown(under: message)
@@ -532,7 +559,8 @@ class ChatGroupController: PortraitChatController {
                                                      chat: chat,
                                                      submanagerGroups: submanagerGroups,
                                                      submanagerObjects: submanagerObjects,
-                                                     presentingViewController: self)
+                                                     presentingViewController: self,
+                                                     takesText: placeTakesText)
         inputViewManager?.outgoingTextComposer = { [weak self] text in
             guard let self = self else {
                 return text
@@ -854,6 +882,9 @@ class ChatGroupController: PortraitChatController {
                                        }
                                        return self.tableView?.isEditing == true || self.searchStepper.isOpen
                                            || !self.messageSearchQuery.isEmpty
+                                   },
+                                   keeps: place.showsEveryRow ? nil : { [weak self] id in
+                                       return self?.standsHere(messageId: id) ?? false
                                    })
         jumps.install(in: view, above: scrollDownButton)
         badgeJumps = jumps
@@ -905,7 +936,7 @@ class ChatGroupController: PortraitChatController {
     // KHANDAQ (inbox #110, 04.12.2026): several pins, the strip shows one of them, "N of M"; a pin whose message is gone,
     // deleted here or by its author, goes with it.
     func refreshPinnedBanner() {
-        guard let message = pins.refresh(inChat: chat.uniqueIdentifier, messages: messages), let title = pins.title else {
+        guard let message = pins.refresh(inChat: pinsKey, messages: pinnedAmong), let title = pins.title else {
             setPinnedStripVisible(false)
             return
         }
@@ -921,18 +952,35 @@ class ChatGroupController: PortraitChatController {
         guard let id = id else {
             return
         }
-        changePins { $0.pin(id) }
+        changePins(of: id) { $0.pin(id) }
     }
 
     func unpinMessage(id: String?) {
         guard let id = id else {
             return
         }
-        changePins { $0.unpin(id) }
+        changePins(of: id) { $0.unpin(id) }
+    }
+
+    /// KHANDAQ (GRP-16 stage 3, rule 47, decision 7): under the key of the place the message stands in; from the feed,
+    /// a message of a topic is pinned in its topic, and the strip, which shows General's pins, stays as it was.
+    private func changePins(of id: String, _ change: (inout ChatPins) -> Void) {
+        let key = pinsKey(of: id)
+        guard key != pinsKey else {
+            changePins(change)
+            return
+        }
+        var theirs = ChatPins()
+        theirs.change(inChat: key, change)
+        ForumTopicScreens.keeps(placeOfRow(id: id), ofChat: chat.uniqueIdentifier)
+        refreshPinnedBanner()
     }
 
     private func changePins(_ change: (inout ChatPins) -> Void) {
-        pins.change(inChat: chat.uniqueIdentifier, change)
+        pins.change(inChat: pinsKey, change)
+        if place.topicId != nil {
+            ForumTopicScreens.keeps(place, ofChat: chat.uniqueIdentifier)
+        }
         refreshPinnedBanner()
     }
 
@@ -1017,6 +1065,12 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (#64): if this group was opened from a global-search message hit, scroll to + briefly
     /// highlight that message.
     func scrollToGlobalSearchTargetIfNeeded() {
+        // KHANDAQ (GRP-16 stage 3, rule 51): a message of another place of the group, chosen in the gallery from General
+        // or a topic: the place it stands in opens at it, in place of this one, and takes the message to go to.
+        if let pending = GlobalSearchScrollTarget.pending, pending.chatId == chat.uniqueIdentifier, tableView != nil,
+           let there = placeElsewhere(ofMessage: pending.messageId), delegate?.chatGroupController(self, opens: there) == true {
+            return
+        }
         guard let messageId = GlobalSearchScrollTarget.take(forChatId: chat.uniqueIdentifier), tableView != nil else {
             return
         }
@@ -1165,8 +1219,28 @@ class ChatGroupController: PortraitChatController {
         guard managersAreThere, let search = groupSearchItem, let audio = groupAudioItem else {
             return []
         }
-        return [AirBarItem.menuAction(for: search),
-                AirBarItem.menuAction(for: audio, isOn: submanagerGroups.isGroupLiveAudioActive())]
+        var entries: [UIMenuElement] = [AirBarItem.menuAction(for: search),
+                                        AirBarItem.menuAction(for: audio, isOn: submanagerGroups.isGroupLiveAudioActive())]
+        // KHANDAQ (GRP-16 stage 3, decision 2): the feed says Show as messages, on; off, the list of topics comes back.
+        if place == .feed {
+            entries.append(showAsMessagesAction())
+        }
+        return entries
+    }
+
+    /// KHANDAQ (GRP-16 stage 3, decision 2): Show as messages in the menu of the feed, on: off, it is kept off for the
+    /// group on this device, and the list of its topics takes the place of the feed.
+    func showAsMessagesAction() -> UIAction {
+        let action = UIAction(title: String(localized: "air_forum_topic_show_as_messages"),
+                              image: AirIcon.image("message-square"), state: .on) { [weak self] _ in
+            guard let self = self, !self.chat.isInvalidated else {
+                return
+            }
+            ForumTopicScreens.setShowsAsMessages(false, chatId: self.chat.uniqueIdentifier)
+            _ = self.delegate?.chatGroupControllerShowsTopics(self)
+        }
+        action.accessibilityIdentifier = "air.group.show.as.messages"
+        return action
     }
 
     private func liveVideoToolbarAccessibilityLabel(for state: OCTGroupLiveVideoIconState) -> String {
@@ -1532,7 +1606,10 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.setStarted(nil)
         // KHANDAQ (task 48): the draft typed since the field last rested is written as the group leaves the screen.
         inputViewManager?.saveEnteredText()
-        replyController.savePending(forChatId: chat.uniqueIdentifier)
+        // KHANDAQ (GRP-16 stage 3): not from a topic, which would take General's reply begun away.
+        if placeTakesText {
+            replyController.savePending(forChatId: chat.uniqueIdentifier)
+        }
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
         if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
             replyReturns.clear()
@@ -1580,8 +1657,26 @@ class ChatGroupController: PortraitChatController {
             replyController.clear()
         }
         pinLogBottom(readOnly: readOnly)
-        chatInputView.isHidden = readOnly
+        chatInputView.isHidden = readOnly || groupFieldless
         readOnlyBar.isHidden = !readOnly
+        view.setNeedsLayout()
+    }
+
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): a topic takes nothing written in it until writing
+    /// comes: where we may write, its screen has no field and no line under it, and the log reaches the bottom. A group
+    /// left or read only keeps its bar (setGroupReadOnly).
+    func setGroupFieldless(_ fieldless: Bool) {
+        guard groupFieldless != fieldless else {
+            return
+        }
+        groupFieldless = fieldless
+        if fieldless {
+            _ = chatInputView.resignFirstResponder()
+            messageEditor?.cancel()
+        }
+        let readOnly = !readOnlyBar.isHidden
+        pinLogBottom(readOnly: readOnly)
+        chatInputView.isHidden = readOnly || fieldless
         view.setNeedsLayout()
     }
 
@@ -1597,11 +1692,15 @@ class ChatGroupController: PortraitChatController {
         tableViewToChatInputConstraint.deactivate()
         tableToReadOnlyConstraint.deactivate()
         tableViewToSearchStepsConstraint.deactivate()
+        tableToSafeBottomConstraint.deactivate()
         if showsSearchSteps {
             tableViewToSearchStepsConstraint.activate()
         }
         else if readOnly {
             tableToReadOnlyConstraint.activate()
+        }
+        else if groupFieldless {
+            tableToSafeBottomConstraint.activate()
         }
         else {
             tableViewToChatInputConstraint.activate()
@@ -1681,7 +1780,8 @@ extension ChatGroupController: UITableViewDataSource {
         // KHANDAQ (20.12.2026, main): nor does a system line of the group (who came, who left, the timer of
         // auto-delete), as a service line in a chat with a person: no menu, no Select, nothing to reply to. Android
         // picks none either. It took the mark of Select, and a tap on it picked it with the messages.
-        if let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row), entry.message.groupSystemMessage {
+        // KHANDAQ (GRP-16 stage 3, rule 10): nor an event of a topic taken, a service line too.
+        if let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row), ForumTopicScreens.isServiceLine(entry.message) {
             return false
         }
         return !isFoldedRow(indexPath.row)
@@ -1738,6 +1838,11 @@ extension ChatGroupController: UITableViewDataSource {
             // 30.11.2026): the members it names open as the name over their entries does (AirSystemLineCell).
             return systemLineCell(for: message, at: indexPath, in: tableView)
         }
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 10): an event of a topic taken is a service line in
+        // the words of this device's language.
+        if let line = ForumTopicScreens.eventLine(of: message, in: chat, groups: submanagerGroups) {
+            return serviceLineCell(saying: line, at: indexPath, in: tableView)
+        }
 
         if let messageFile = message.messageFile {
             // KHANDAQ (media albums): an album is one entry, at the row of its earliest item.
@@ -1783,6 +1888,7 @@ extension ChatGroupController: UITableViewDataSource {
         model.searchHighlight = highlight
         model.dateString = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
+        model.placeTitle = feedTitle(forDisplayIndex: indexPath.row)
         // KHANDAQ (ideas 1): the "Unread messages" band over the first unread message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
         // KHANDAQ (inbox #172): with the faces of up to three who chose a reaction (facedChips).
@@ -1797,6 +1903,7 @@ extension ChatGroupController: UITableViewDataSource {
             // reply or a message that mentions members too, its markup kept (ChatMessageEditor), within 48 hours of
             // sending, and not a private message to one member (ChatMessageEditRules).
             model.canEdit = ChatMessageEditRules.canEditGroupMessage(message)
+                && ForumTopicScreens.topicOfRow(message) == nil
             model.status = AirGroupTranscript.status(ofOwnText: message)
             if let id = message.uniqueIdentifier {
                 model.previousStatus = groupStatusMemory[id]
@@ -2092,7 +2199,7 @@ extension ChatGroupController: UITableViewDelegate {
         }
         guard isNewestRowShown else {
             for row in rows {
-                if let message = logRow(row.index), !message.isOutgoing(), !message.groupSystemMessage,
+                if let message = logRow(row.index), !message.isOutgoing(), !ForumTopicScreens.isServiceLine(message),
                    let id = message.uniqueIdentifier {
                     newBelow.insert(id)
                 }
@@ -2203,8 +2310,9 @@ extension ChatGroupController: UITableViewDelegate {
             return nil
         }
         let calendar = Calendar.current
-        // System messages don't carry a ChatMovableDateCell, so never anchor a separator on them.
-        if message.groupSystemMessage {
+        // System messages don't carry a ChatMovableDateCell, so never anchor a separator on them. KHANDAQ (GRP-16 stage 3):
+        // nor the events of topics taken, drawn as they are.
+        if ForumTopicScreens.isServiceLine(message) {
             return nil
         }
         let day = calendar.startOfDay(for: message.date())
@@ -2318,7 +2426,7 @@ extension ChatGroupController: UITableViewDelegate {
             return isByTheAuthor(of: file, caption: caption)
         }
         guard caption.messageFile == nil,
-              !caption.groupSystemMessage,
+              !ForumTopicScreens.isServiceLine(caption),
               // KHANDAQ (26.11.2026): a private message is never the caption of a file sent to the group.
               !caption.groupPrivateMessage,
               let text = caption.messageText?.text, !text.isEmpty,
@@ -2511,7 +2619,7 @@ extension ChatGroupController: UITableViewDelegate {
         }
 
         let message = messageEntry(atDisplayIndex: indexPath.row).message
-        guard !message.groupSystemMessage else {
+        guard !ForumTopicScreens.isServiceLine(message) else {
             return false
         }
         guard message.messageText != nil || message.messageFile != nil else {
@@ -2661,6 +2769,7 @@ private extension ChatGroupController {
         model.dateString = dateText
         model.timeText = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
+        model.placeTitle = feedTitle(forDisplayIndex: indexPath.row)
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
         configureGroupEntry(model, message: message, row: indexPath.row)
 
@@ -3228,10 +3337,20 @@ private extension ChatGroupController {
     }
 
     func updateLastReadDate() {
-        submanagerObjects.change(chat, lastReadDateInterval: Date().timeIntervalSince1970)
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 46): General and a topic read their own rows, the
+        // feed every place (ForumTopicUnread); a group without topics as before.
+        if place == .group {
+            submanagerObjects.change(chat, lastReadDateInterval: Date().timeIntervalSince1970)
+        }
+        else {
+            ForumTopicUnread.read(place, of: chat, objects: submanagerObjects)
+        }
         // KHANDAQ (#54): opening the group also clears the separate in-group private-message unread
         // badge ("N личных непрочит."), which a volatile peer id otherwise stranded under an old id.
-        submanagerGroups.markAllPrivateThreadsRead(for: chat)
+        // KHANDAQ (GRP-16 stage 3): not from a topic: a private message stands in General.
+        if place.topicId == nil {
+            submanagerGroups.markAllPrivateThreadsRead(for: chat)
+        }
     }
 
     func reloadMessagesIfNeeded() {
@@ -3250,7 +3369,8 @@ private extension ChatGroupController {
         messages = ChatGroupController.makeMessagesResults(for: chat,
                                                            submanagerObjects: submanagerObjects,
                                                            showSystemMessages: showSystemMessages,
-                                                           hiddenKeys: hidden)
+                                                           hiddenKeys: hidden,
+                                                           place: place)
         readLogAsItIsNow()
         albumRowsSeen = nil
         refreshAlbumLog()
@@ -3568,11 +3688,15 @@ extension ChatGroupController {
         let predicateFormat = showSystemMessages ? chatTerm : "\(chatTerm) AND (\(notices))"
         // KHANDAQ (GRP-09): without the rows of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): nor
         // those past their end, whether they went yet or not; the lines of our own timer show with the notices hidden.
+        var rows = NSPredicate(format: predicateFormat, chat.uniqueIdentifier)
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 44): General shows the rows that stand in no topic, a
+        // topic its own (OCTMessageAbstract.forumTopic, by its index); the feed and a group without topics every row.
+        if let own = place.logPredicate {
+            rows = NSCompoundPredicate(andPredicateWithSubpredicates: [rows, own])
+        }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): nor the parts of a whole after its first, which shows
         // their words.
-        let predicate = GroupWholeShown.shown(
-            AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),
-                                                           keys: hiddenKeys)))
+        let predicate = GroupWholeShown.shown(AutoDeleteSweeper.shown(AirHiddenMembers.shown(rows, keys: hiddenKeys)))
         // KHANDAQ (#H5): sort by sortTimestamp (group live == arrival, sync == clamped original) for a
         // stable order that matches displayed times. (Group LIVE cross-device order still depends on
         // per-device arrival — no sender wire ts on the NGC live path — but 1:1 + sync are now stable.)
@@ -3717,7 +3841,7 @@ extension ChatGroupController {
             return nil
         }
         return ResumePlaceTable.Entry(id: entry.message.uniqueIdentifier, time: entry.message.sortTimestamp,
-                                      service: entry.message.groupSystemMessage)
+                                      service: ForumTopicScreens.isServiceLine(entry.message))
     }
 
     /// The reading place of the log as it stands now (section 2); the end while it shows something else than the group.
@@ -3735,7 +3859,8 @@ extension ChatGroupController {
         guard managersAreThere, !chat.isInvalidated, tableView != nil, messageSearchQuery.isEmpty else {
             return
         }
-        ResumePlaceStore.save(readingPlace(), forChat: chat.uniqueIdentifier)
+        ResumePlaceStore.save(readingPlace(), forChat: placeViewKey)
+        ForumTopicScreens.keeps(place, ofChat: chat.uniqueIdentifier)
     }
 
     /// Opened with nothing unread and no message to go to (a search hit, a mention, a reaction, a quote of another
@@ -3813,7 +3938,7 @@ extension ChatGroupController {
             return false
         }
         guard let target = target(of: kept) else {
-            ResumePlaceStore.save(.end, forChat: chat.uniqueIdentifier)
+            ResumePlaceStore.save(.end, forChat: placeViewKey)
             return false
         }
         let storageIndex = messages.indexOfObject(target.message)
@@ -3846,7 +3971,7 @@ extension ChatGroupController {
         let inserted = Set(insertions)
         var index = 0
         while inserted.contains(index), let message = logRow(index) {
-            if !message.isOutgoing(), !message.groupSystemMessage, let id = message.uniqueIdentifier {
+            if !message.isOutgoing(), !ForumTopicScreens.isServiceLine(message), let id = message.uniqueIdentifier {
                 newBelow.insert(id)
             }
             index += 1
@@ -3913,6 +4038,7 @@ extension ChatGroupController {
 /// (StackScreenSubject).
 extension ChatGroupController: StackScreenSubject {
     var stackSubject: String? {
-        return chat.isInvalidated ? nil : "chat:" + chat.uniqueIdentifier
+        // KHANDAQ (GRP-16 stage 3): each place of a group with topics is a screen of its own.
+        return chat.isInvalidated ? nil : "chat:" + placeViewKey
     }
 }

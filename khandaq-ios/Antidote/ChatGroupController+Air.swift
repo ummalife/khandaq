@@ -167,6 +167,20 @@ extension ChatGroupController {
             }
             self.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
+        // KHANDAQ (GRP-16 stage 3): the topics of the group changed: the title of a topic in the header and over the runs of
+        // the feed follow them.
+        let groupId = chat.groupChatIdHex?.uppercased()
+        groupAirObservers.append(center.addObserver(forName: .octGroupForumTopicsChanged, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear(), self.place != .group, let groupId = groupId,
+                  (note.userInfo?[kOCTGroupForumTopicsChangedGroupIdKey] as? String)?.uppercased() == groupId else {
+                return
+            }
+            ForumTopicScreens.heldChanged(groupId: groupId)
+            self.refreshGroupAir(animated: false)
+            if self.place.titlesRuns {
+                self.tableView?.reloadVisibleRowsKeepingSelection()
+            }
+        })
         // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the tiles of the members known as them follow.
         groupMemberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
             guard let self = self, self.mayHear() else {
@@ -225,16 +239,25 @@ extension ChatGroupController {
 
         let stored = ChatListContent.groupTitle(for: chat)
         let name = stored.isEmpty ? String(localized: "group_chat_default_title") : stored
-        title = name
-        groupTitleView.configure(name: name,
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): General or a topic says its title, the group's
+        // name under it; the group and its feed say the group's name, its counts under it.
+        let placeTitle = ForumTopicScreens.title(of: place, in: chat, groups: submanagerGroups)
+        title = placeTitle ?? name
+        groupTitleView.configure(name: placeTitle ?? name,
                                  style: KhandaqCommunity.isCommunity(chat)
                                      ? .community
                                      : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier)),
                                  photo: AirGroupPhoto.image(of: chat))
-        // KHANDAQ (redesign v2, C06): who is online now in the live colour, the rest in the second ink; a group shows no
-        // dot (presenceIsLive stays a person's and a member's).
-        groupTitleView.presenceLivePart = reach.headerLivePart
-        groupTitleView.presence = reach.headerText
+        if placeTitle != nil {
+            groupTitleView.presenceLivePart = nil
+            groupTitleView.presence = name
+        }
+        else {
+            // KHANDAQ (redesign v2, C06): who is online now in the live colour, the rest in the second ink; a group shows
+            // no dot (presenceIsLive stays a person's and a member's).
+            groupTitleView.presenceLivePart = reach.headerLivePart
+            groupTitleView.presence = reach.headerText
+        }
         // KHANDAQ (16.12.2026): the note of the connection reads the group's connection with the header.
         updateConnectionNoteIfWrong()
 
@@ -261,6 +284,8 @@ extension ChatGroupController {
         }
         else {
             setGroupReadOnly(false)
+            // KHANDAQ (GRP-16 stage 3): a topic shows no field where we may write, until writing comes.
+            setGroupFieldless(!placeTakesText)
             // KHANDAQ (GRP-10, section 4, rule 9.4): while a join by its ID after Enter password waits, its line in
             // place of the words of offline.
             var hint = reach.hint
@@ -600,6 +625,17 @@ extension ChatGroupController {
         return cell
     }
 
+    /// KHANDAQ (GRP-16 stage 3, rule 10): a service line of the log with `line`, which names no member: an event of a
+    /// topic taken.
+    func serviceLineCell(saying line: String, at indexPath: IndexPath, in tableView: UITableView) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirSystemLineCell.reuseIdentifier, for: indexPath) as! AirSystemLineCell
+        let row = indexPath.row
+        let insets = AirSystemLineMetrics.insets(systemAbove: isSystemLine(atDisplayIndex: row + 1),
+                                                 systemBelow: isSystemLine(atDisplayIndex: row - 1))
+        cell.show(AirSystemLine.plain(line), selfKey: nil, insets: insets, onOpen: nil)
+        return cell
+    }
+
     /// A name of a system line, from a tap on it: the member with the key the line kept.
     func openSystemLineMember(_ name: AirSystemLine.Name, from source: UIView, rect: CGRect) {
         guard !name.key.isEmpty else {
@@ -608,9 +644,9 @@ extension ChatGroupController {
         openMember(key: name.key, peerId: 0, keptName: nil, shownAs: name.name, from: source, rect: rect)
     }
 
-    /// Whether the row at `row` of the log is a system line drawn as one.
+    /// Whether the row at `row` of the log is a system line drawn as one, or an event of a topic taken (GRP-16).
     private func isSystemLine(atDisplayIndex row: Int) -> Bool {
-        return messageEntryIfPresent(atDisplayIndex: row)?.message.groupSystemMessage ?? false
+        return messageEntryIfPresent(atDisplayIndex: row).map { ForumTopicScreens.isServiceLine($0.message) } ?? false
     }
 
     /// What a toast of the conversation stands above: the field, or the bar in its place while you may only
@@ -695,10 +731,11 @@ extension ChatGroupController {
         return nil
     }
 
-    /// Whether a day or the unread mark stands over the row at `row`.
+    /// Whether a day, the unread mark or the title of a place in the feed (GRP-16) stands over the row at `row`.
     private func hasMark(atDisplayIndex row: Int) -> Bool {
         let id = messageEntryIfPresent(atDisplayIndex: row)?.message.uniqueIdentifier
         return (id.map { unreadBand.marks($0) } ?? false) || daySeparatorString(forDisplayIndex: row) != nil
+            || feedTitle(forDisplayIndex: row) != nil
     }
 
     private func groupRunKey(forDisplayIndex row: Int) -> AirRunKey? {

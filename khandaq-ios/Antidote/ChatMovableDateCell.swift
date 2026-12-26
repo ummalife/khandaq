@@ -176,6 +176,8 @@ class ChatMovableDateCell: BaseCell {
     fileprivate var movableContentViewTopConstraint: Constraint!
     fileprivate var dayPlate: AirServicePlateView?
     fileprivate var unreadPlate: AirServicePlateView?
+    /// KHANDAQ (GRP-16 stage 3): the title of the place over the first entry of a run in the feed of a group with topics.
+    fileprivate var placePlate: AirServicePlateView?
     private var knownMarks: (logWidth: CGFloat, category: UIContentSizeCategory, marks: AirServiceMarks)?
 
     fileprivate var isShowingMenu: Bool = false
@@ -268,6 +270,9 @@ class ChatMovableDateCell: BaseCell {
     /// The day ("Today", "Yesterday", "12 March") over the first message of it, and the unread mark: centred words on a
     /// plate (AirServicePlateView).
     private func showMarks(_ model: ChatMovableDateCellModel) {
+        // KHANDAQ (GRP-16 stage 3, decision 3): over the day and the unread mark, as the words of a day, on one line.
+        ChatMovableDateCell.show(model.placeTitle, ink: KQColor.ink2, on: &placePlate, in: contentView)
+        placePlate?.keepOnOneLine()
         ChatMovableDateCell.show(model.dateSeparator, ink: KQColor.ink2, on: &dayPlate, in: contentView)
         ChatMovableDateCell.show(model.unreadSeparator ? String(localized: "unread_messages_separator") : nil,
                                  ink: KQColor.ink, on: &unreadPlate, in: contentView)
@@ -307,7 +312,8 @@ class ChatMovableDateCell: BaseCell {
             }
             return plate.sizeThatFits(CGSize(width: widest, height: CGFloat.greatestFiniteMagnitude))
         }
-        let made = AirServiceMarks(day: size(dayPlate), unread: size(unreadPlate), logWidth: logWidth)
+        let made = AirServiceMarks(title: size(placePlate), day: size(dayPlate), unread: size(unreadPlate),
+                                   logWidth: logWidth)
         knownMarks = (logWidth, category, made)
         return made
     }
@@ -324,6 +330,9 @@ class ChatMovableDateCell: BaseCell {
         }
         makeRoomForMarks(logWidth: width)
         let placed = marks(logWidth: width)
+        if let title = placed.title {
+            placePlate?.frame = title
+        }
         if let day = placed.day {
             dayPlate?.frame = day
         }
@@ -365,7 +374,7 @@ class ChatMovableDateCell: BaseCell {
 
     /// What the marks above the entry say, for VoiceOver.
     var transcriptMarksSpoken: String? {
-        let parts = [dayPlate, unreadPlate]
+        let parts = [placePlate, dayPlate, unreadPlate]
             .compactMap { $0 }
             .filter { !$0.isHidden }
             .compactMap { $0.label.text }
@@ -413,7 +422,7 @@ class ChatMovableDateCell: BaseCell {
     /// The day and unread marks above the message, which stay where they are while the swipe to reply
     /// moves the row.
     fileprivate var replySwipeStillViews: [UIView] {
-        let marks: [UIView?] = [dayPlate, unreadPlate]
+        let marks: [UIView?] = [placePlate, dayPlate, unreadPlate]
         return marks.compactMap { $0 }
     }
 

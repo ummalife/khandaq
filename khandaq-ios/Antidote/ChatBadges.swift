@@ -396,6 +396,21 @@ final class ChatBadgeBook {
         objects?.removeChatBadgesInChat(withUniqueIdentifier: chatId, messageUniqueIdentifiers: nil, kind: kind.rawValue)
     }
 
+    /// KHANDAQ (GRP-16 stage 3, rule 46): Mark all as read on a place of a group with topics: the marks of `kind` of
+    /// the messages of that place alone.
+    func markAllRead(_ kind: ChatBadgeMark.Kind, in chatId: String, messages: [String]) {
+        let wanted = Set(messages)
+        guard let badges = chats[chatId], !wanted.isEmpty,
+              badges.marks.contains(where: { $0.kind == kind && wanted.contains($0.message) }) else {
+            return
+        }
+        var next = chats
+        next[chatId] = ChatBadges(marks: badges.marks.filter { !($0.kind == kind && wanted.contains($0.message)) })
+        apply(next)
+        objects?.removeChatBadgesInChat(withUniqueIdentifier: chatId, messageUniqueIdentifiers: Array(wanted),
+                                        kind: kind.rawValue)
+    }
+
     private func apply(_ next: [String: ChatBadges]) {
         var nextSummaries: [String: ChatBadgeSummary] = [:]
         var nextChats: [String: ChatBadges] = [:]

@@ -291,6 +291,13 @@ final class AirServicePlateView: UIView {
         setNeedsLayout()
     }
 
+    /// KHANDAQ (GRP-16 stage 3, decision 3): the words on one line, cut at their end where the log is narrower: the
+    /// title of a place over a run of the feed of a group with topics.
+    func keepOnOneLine() {
+        label.numberOfLines = 1
+        label.lineBreakMode = .byTruncatingTail
+    }
+
     /// In one line: the day over a scrolled log.
     override var intrinsicContentSize: CGSize {
         return sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
@@ -420,17 +427,22 @@ final class AirFloatingDay {
 /// Where the day and the unread mark of a row stand: one under the other, centred, 8 from what is around them, half of
 /// it theirs.
 struct AirServiceMarks: Equatable {
+    /// KHANDAQ (GRP-16 stage 3): the title of a place over a run of the feed of a group with topics, over the others.
+    var title: CGRect?
     var day: CGRect?
     var unread: CGRect?
     /// The room over the row's bubble.
     var height: CGFloat = 0
 
-    init(day: CGSize?, unread: CGSize?, logWidth: CGFloat) {
+    init(title: CGSize? = nil, day: CGSize?, unread: CGSize?, logWidth: CGFloat) {
         let half = AirBubbleMetrics.gapBetweenRuns / 2
         func place(_ size: CGSize) -> CGRect {
             let rect = CGRect(x: ((logWidth - size.width) / 2).rounded(.down), y: height + half, width: size.width, height: size.height)
             height = rect.maxY + half
             return rect
+        }
+        if let size = title {
+            self.title = place(size)
         }
         if let size = day {
             self.day = place(size)

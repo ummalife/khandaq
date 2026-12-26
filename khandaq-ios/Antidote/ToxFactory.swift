@@ -54,7 +54,8 @@ enum ToxNotificationBridge {
     static let names: [Notification.Name] = [.octGroupPeersUpdated, .octGroupConnectionStatusChange, .octGroupLiveVideoActivity,
                                              .octMessageReaction, .octGroupContactAdded, .octGroupInviteMember,
                                              .octAutoDeleteDidRemoveMessages, .octFileOverTheirLimit,
-                                             .octGroupSelfNameChanged, .octGroupWholeNotice]
+                                             .octGroupSelfNameChanged, .octGroupWholeNotice,
+                                             .octGroupForumTopicsChanged]
 
     /// Passes the events of the manager's own center on to the default center. That center keeps the
     /// observers and goes away with the manager (logout, another profile). A manager without a center of

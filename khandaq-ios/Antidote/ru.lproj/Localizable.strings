@@ -1039,6 +1039,18 @@
 "air_hidden_list_note" = "Участники увидят в списке только основателя и модераторов. Участники со старой версией или другим приложением по-прежнему увидят всех. Новые участники могут увидеть список, пока в сети нет основателя или модератора.";
 "air_hidden_list_offline" = "Группа не подключена. Изменить это можно, когда она подключится.";
 "air_hidden_list_others" = "Остальные участники скрыты";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Темы";
+"air_forum_topic_general" = "Общее";
+"air_forum_topic_unnamed" = "Тема без названия";
+"air_forum_topic_show_as_messages" = "Показать как сообщения";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Новая тема: «%@»";
+"air_forum_topic_event_edit_format" = "Тема переименована: «%@»";
+"air_forum_topic_event_close_format" = "Тема закрыта: «%@»";
+"air_forum_topic_event_open_format" = "Тема снова открыта: «%@»";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Тема закрыта";
 "air_group_members_count" = "%d участника";
 "air_group_header_format" = "%1$@, %2$d в сети";
 "air_group_header_none_format" = "%@, в сети только вы";

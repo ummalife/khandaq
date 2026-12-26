@@ -1023,6 +1023,18 @@
 "air_hidden_list_note" = "成员在列表中只会看到创建者和管理员。使用旧版本或其他应用的成员仍会看到所有人。在没有创建者或管理员在线时，新成员可能会看到列表。";
 "air_hidden_list_offline" = "群组未连接。连接后即可更改此设置。";
 "air_hidden_list_others" = "其他成员已隐藏";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "话题";
+"air_forum_topic_general" = "综合";
+"air_forum_topic_unnamed" = "未命名话题";
+"air_forum_topic_show_as_messages" = "以消息形式显示";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "新话题：「%@」";
+"air_forum_topic_event_edit_format" = "话题已重命名：「%@」";
+"air_forum_topic_event_close_format" = "话题已关闭：「%@」";
+"air_forum_topic_event_open_format" = "话题已重新开启：「%@」";
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "话题已关闭";
 "air_group_members_count" = "%d 位成员";
 "air_group_header_format" = "%1$@，%2$d 人在线";
 "air_group_header_none_format" = "%@，仅你在线";

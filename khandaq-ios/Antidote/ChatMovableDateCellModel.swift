@@ -10,6 +10,10 @@ class ChatMovableDateCellModel: BaseCellModel {
     // KHANDAQ (#99): the day over the first entry of it ("Today", "Yesterday", the date); nil for no mark.
     var dateSeparator: String?
 
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md decision 3): in the feed of a group with topics, the title of
+    /// the place over the first entry of each run of its messages: a topic's title, or General's word; nil for none.
+    var placeTitle: String?
+
     // KHANDAQ (Figma): the "Unread messages" mark over this entry, set on the first unread incoming message when the
     // chat is opened.
     var unreadSeparator: Bool = false

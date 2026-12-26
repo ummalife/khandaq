@@ -1816,6 +1816,27 @@
 
 "air_hidden_list_others" = "Xubnaha kale waa la qariyay";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Mawduucyada";
+
+"air_forum_topic_general" = "Guud";
+
+"air_forum_topic_unnamed" = "Mawduuc aan magac lahayn";
+
+"air_forum_topic_show_as_messages" = "U muuji fariimo ahaan";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Mawduuc cusub: “%@”";
+
+"air_forum_topic_event_edit_format" = "Mawduuca magaciisa waa la beddelay: “%@”";
+
+"air_forum_topic_event_close_format" = "Mawduuca waa la xiray: “%@”";
+
+"air_forum_topic_event_open_format" = "Mawduuca dib ayaa loo furay: “%@”";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Mawduuca waa xiran yahay";
+
 "air_group_members_count" = "%d xubnood";
 
 "air_group_header_format" = "%1$@, %2$d khadka ku jira";

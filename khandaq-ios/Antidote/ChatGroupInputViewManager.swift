@@ -62,14 +62,20 @@ class ChatGroupInputViewManager: NSObject {
     var groupSendCapBytes = LargeFileRules.groupSendCapBytes()
     /// KHANDAQ (task 14, part 2): told the question before a long send as it comes up, for a test.
     var longSendAsked: ((AirLongSend.Question) -> Void)?
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): false on the screen of a topic, which takes nothing
+    /// written in it until writing comes: Send and the paperclip return before anything, whatever calls them, and the
+    /// field neither shows nor writes the draft, which is General's.
+    let takesText: Bool
 
     init(inputView: ChatInputView,
          chat: OCTChat,
          submanagerGroups: OCTSubmanagerGroups,
          submanagerObjects: OCTSubmanagerObjects,
-         presentingViewController: UIViewController) {
+         presentingViewController: UIViewController,
+         takesText: Bool = true) {
 
         self.chat = chat
+        self.takesText = takesText
         self.inputView = inputView
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
@@ -78,7 +84,7 @@ class ChatGroupInputViewManager: NSObject {
         super.init()
 
         inputView.delegate = self
-        inputView.text = chat.enteredText ?? ""
+        inputView.text = takesText ? (chat.enteredText ?? "") : ""
         // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
         // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
         inputView.recordingLevel = { [weak self] in
@@ -111,7 +117,7 @@ class ChatGroupInputViewManager: NSObject {
         // after the profile's managers or the field went (all held weakly): a field gone leaves the draft written
         // before it, as in a chat with a person.
         // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
-        guard let submanagerObjects = submanagerObjects, !chat.isInvalidated,
+        guard takesText, let submanagerObjects = submanagerObjects, !chat.isInvalidated,
               let text = messageEditor?.draftWhileEditing ?? inputView?.text else {
             return
         }
@@ -203,6 +209,9 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {
+        guard takesText else {
+            return
+        }
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the menu of the paperclip of a chat with a person, Gallery,
         // Camera, File, Location; it was the system's sheet, Camera first. KHANDAQ (redesign stage 3, E8): the size a
         // group takes is said over the items, before a file is chosen, not only in the refusal after it.
@@ -244,6 +253,9 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {
+        guard takesText else {
+            return
+        }
         if let editor = messageEditor, editor.isEditing {
             editor.submit()
             return
@@ -528,7 +540,9 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this chat from another app open the
     /// send preview, as from the attach sheet, once nothing stands over the chat.
     func presentHandedMedia() {
-        guard let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+        // KHANDAQ (GRP-16 stage 3, decision 6): what is shared to a group with topics goes into General, whose screen
+        // takes it; a topic leaves it there.
+        guard takesText, let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
             return
         }
         SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in

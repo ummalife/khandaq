@@ -1816,6 +1816,27 @@
 
 "air_hidden_list_others" = "A ti fi àwọn ọmọ ẹgbẹ́ yòókù pamọ́";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Àwọn kókó ọ̀rọ̀";
+
+"air_forum_topic_general" = "Gbogbogbòò";
+
+"air_forum_topic_unnamed" = "Kókó ọ̀rọ̀ tí kò ní orúkọ";
+
+"air_forum_topic_show_as_messages" = "Fi hàn bí àwọn ìfiránṣẹ́";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Kókó ọ̀rọ̀ tuntun: “%@”";
+
+"air_forum_topic_event_edit_format" = "Wọ́n ti yí orúkọ kókó ọ̀rọ̀ padà: “%@”";
+
+"air_forum_topic_event_close_format" = "Wọ́n ti pa kókó ọ̀rọ̀ dé: “%@”";
+
+"air_forum_topic_event_open_format" = "Wọ́n ti tún kókó ọ̀rọ̀ ṣí: “%@”";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Kókó ọ̀rọ̀ náà ti di títì";
+
 "air_group_members_count" = "ọmọ ẹgbẹ́ %d";
 
 "air_group_header_format" = "%1$@, %2$d lórí ayélujára";

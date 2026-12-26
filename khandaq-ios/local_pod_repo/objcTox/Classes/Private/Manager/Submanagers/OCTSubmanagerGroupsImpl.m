@@ -1194,6 +1194,8 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         [[self.dataSource managerGetRealmManager] forgetForumTopicsOfGroupId:deferredChatIdHex ?: chatIdHex];
         // And what the session keeps of them: its asks, its waits, the pace of its answers and its topics not written.
         [self.forumTopics forgetChatId:deferredChatIdHex ?: chatIdHex];
+        // KHANDAQ (GRP-16 stage 3): the screens of the group read what is held again.
+        [self postForumTopicsChangedOfGroupId:deferredChatIdHex ?: chatIdHex];
         // KHANDAQ (0.2.69, group message wakes): a group left wakes us no more; its chat goes right after this.
         [self scheduleGroupWakeBroadcast];
         // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
@@ -1245,6 +1247,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     // its history stay where they stand.
     [realmManager forgetForumTopicsOfGroupId:chat.groupChatIdHex];
     [self.forumTopics forgetChatId:chat.groupChatIdHex];
+    [self postForumTopicsChangedOfGroupId:chat.groupChatIdHex];
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): the chat keeps the group's photo; its asks and waits end here.
     if ([OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
         [self.groupPhotos forgetChatId:chat.groupChatIdHex];
@@ -15079,7 +15082,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                           chatId:(NSString *)chatId
                                       markingRow:(OCTMessageAbstract *)row
 {
-    return [[self.dataSource managerGetRealmManager] offerForumTopic:topic topicId:topicId groupId:chatId markingRow:row];
+    OCTForumTopicOffer *offer = [[self.dataSource managerGetRealmManager] offerForumTopic:topic
+                                                                                 topicId:topicId
+                                                                                 groupId:chatId
+                                                                              markingRow:row];
+    if (offer != nil && [OCTSubmanagerGroupsImpl forumTopicOfferChangedHeld:offer]) {
+        [self postForumTopicsChangedOfGroupId:chatId];
+    }
+    return offer;
 }
 
 - (int64_t)forumTopicElapsedMs
@@ -15140,15 +15150,45 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                          topicIds:(NSArray<NSString *> *)topicIds
                                                            chatId:(NSString *)chatId
 {
-    return [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
+    NSArray<OCTForumTopicOffer *> *offers =
+        [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
+    for (OCTForumTopicOffer *offer in offers) {
+        if ([OCTSubmanagerGroupsImpl forumTopicOfferChangedHeld:offer]) {
+            [self postForumTopicsChangedOfGroupId:chatId];
+            break;
+        }
+    }
+    return offers;
 }
 
 #pragma mark - KHANDAQ (GRP-16 stage 3) what the app reads of the topics held
 
-/// Red first: none.
+/// Whether an offer changed what the profile holds: a topic taken, or one gone to make room.
++ (BOOL)forumTopicOfferChangedHeld:(OCTForumTopicOffer *)offer
+{
+    return [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken] || offer.gone.length > 0;
+}
+
 - (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldInChat:(OCTChat *)chat
 {
-    return @{};
+    if (! chat || chat.isInvalidated || ! chat.isGroup || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        return @{};
+    }
+    return [[self.dataSource managerGetRealmManager] forumTopicsHeldOfGroupId:chat.groupChatIdHex] ?: @{};
+}
+
+/// kOCTGroupForumTopicsChangedNotification for the group of `groupId`, a turn later on the main thread: never inside
+/// the write, nor inside the callback of toxcore that took the event.
+- (void)postForumTopicsChangedOfGroupId:(nullable NSString *)groupId
+{
+    if (! [OCTGroupPhoto isChatId:groupId]) {
+        return;
+    }
+    NSNotificationCenter *center = [self.dataSource managerGetNotificationCenter];
+    NSDictionary *userInfo = @{kOCTGroupForumTopicsChangedGroupIdKey: groupId.uppercaseString};
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [center postNotificationName:kOCTGroupForumTopicsChangedNotification object:nil userInfo:userInfo];
+    });
 }
 
 #pragma mark - KHANDAQ (GRP-25) the photo of a group (docs/GROUP-PHOTO.md)

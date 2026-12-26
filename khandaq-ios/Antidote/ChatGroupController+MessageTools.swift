@@ -109,6 +109,11 @@ extension ChatGroupController {
         guard groupTakesOurMessages else {
             return false
         }
+        // KHANDAQ (GRP-16 stage 3): a message of a topic offers no Reply until writing comes, as a reply carries the
+        // block of its topic.
+        guard ForumTopicScreens.topicOfRow(message) == nil else {
+            return false
+        }
         guard message.groupPrivateMessage else {
             return groupComposeRight == .write && quoteText(for: message) != nil
         }
@@ -522,7 +527,7 @@ extension ChatGroupController {
     }
 
     func presentMessageActions(for message: OCTMessageAbstract, sourceView: UIView, sourceRect: CGRect) {
-        guard !message.groupSystemMessage else {
+        guard !ForumTopicScreens.isServiceLine(message) else {
             return
         }
 
@@ -925,8 +930,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): `isCaption`, the message is the caption of a photo, a video, a file or an album, edited from the
     /// menu of its picture; saved empty, it goes.
     func presentGroupMessageEditor(for message: OCTMessageAbstract, isCaption: Bool = false) {
-        // KHANDAQ (GRP-19): no edit goes to a group we left.
-        guard groupTakesOurMessages, ChatMessageEditRules.canEditGroupMessage(message), let text = message.messageText?.text else {
+        // KHANDAQ (GRP-19): no edit goes to a group we left. KHANDAQ (GRP-16 stage 3): nor one in a topic, until writing
+        // comes, whatever opens it.
+        guard groupTakesOurMessages, ChatMessageEditRules.canEditGroupMessage(message),
+              ForumTopicScreens.topicOfRow(message) == nil, let text = message.messageText?.text else {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
@@ -1008,7 +1015,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
         let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shownMessage)?.replyTarget : nil) ?? shownMessage
-        guard !message.groupSystemMessage else {
+        guard !ForumTopicScreens.isServiceLine(message) else {
             return
         }
         guard message.messageText != nil || message.messageFile != nil else {
@@ -1092,8 +1099,12 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption.
         let caption = editableCaption(under: message, cell: cell)
         facts.canEdit = facts.canEdit || caption != nil
-        let messageId = message.uniqueIdentifier
-        facts.isPinned = ChatPinStore.isPinned(messageId: messageId, inChat: chat.uniqueIdentifier)
+        // KHANDAQ (GRP-16 stage 3): no Edit of ours in a topic until writing comes, as an edit carries the block of its
+        // topic.
+        facts.canEdit = facts.canEdit && ForumTopicScreens.topicOfRow(message) == nil
+        let messageId: String? = message.uniqueIdentifier
+        // KHANDAQ (GRP-16 stage 3, rule 47): under the key of the place it is pinned in.
+        facts.isPinned = ChatPinStore.isPinned(messageId: messageId, inChat: messageId.map { pinsKey(of: $0) } ?? pinsKey)
         facts.copied = copied
         facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable

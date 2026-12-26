@@ -32,9 +32,13 @@ static NSString *const kVersionFirst = @"o";
 /// after each write of a message. No version of the schema goes with it: an index needs no migration (Realm Core,
 /// ObjectStore::needs_migration), so Realm adds it as it opens a profile of the same version, and a build without it
 /// takes it off the same way and opens the profile as before (OldProfileMigrationTests).
+/// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 35, 44 and 46): and by an index of their topic, so that the
+/// rows of one topic (its screen, its latest row in the list, its unread count) are found without comparing the place of
+/// every row of the group; a topic id is 16 hex digits, General (nil) is read through the chat's index. No version of the
+/// schema either, for the same reason (ForumTopicIndexTests open a profile of version 58 without it).
 + (NSArray *)indexedProperties
 {
-    return @[@"chatUniqueIdentifier"];
+    return @[@"chatUniqueIdentifier", @"forumTopic"];
 }
 
 #pragma mark -  Public

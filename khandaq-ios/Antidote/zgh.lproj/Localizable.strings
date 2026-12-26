@@ -86,8 +86,6 @@
 "nickname" = "ⵉⵙⵎ ⵏ ⵜⵡⴰⵛⵓⵏⵜ";
 /* User status message text */
 "status_message" = "ⵜⴰⴱⵔⴰⵜ ⵏ ⵡⴰⴷⴷⴰⴷ";
-/* User status text */
-"status_title" = "ⴰⴷⴷⴰⴷ";
 /* User Tox ID text */
 "my_tox_id" = "Tox ID ⵉⵏⵓ";
 /* User public key text */

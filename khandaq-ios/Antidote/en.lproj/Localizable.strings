@@ -130,8 +130,6 @@
 "nickname" = "Nickname";
 /* User status message text */
 "status_message" = "Status Message";
-/* User status text */
-"status_title" = "Status";
 /* User Tox ID text */
 "my_tox_id" = "Your ID";
 "qr_screen_title" = "My QR code";

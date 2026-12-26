@@ -27,12 +27,6 @@ class ChatListTableManager: NSObject {
 
     let tableView: UITableView
 
-    var filterTab: ChatListFilterTab = UserDefaultsManager().chatListFilterTab {
-        didSet {
-            UserDefaultsManager().chatListFilterTab = filterTab
-        }
-    }
-
     var isEmpty: Bool {
         get {
             return visibleRowCount() == 0
@@ -117,44 +111,6 @@ class ChatListTableManager: NSObject {
                 submanagerGroups.refreshPeers(for: chat)
             }
         }
-    }
-
-    func setFilterTab(_ tab: ChatListFilterTab) {
-        guard filterTab != tab else {
-            return
-        }
-
-        filterTab = tab
-        reloadRows()
-        delegate?.chatListTableManagerWasUpdated(self)
-    }
-
-    func unreadCountsForFilterTabs() -> ChatListFilterUnreadCounts {
-        var counts = ChatListFilterUnreadCounts()
-
-        for index in 0..<chats.count {
-            let chat = chats[index]
-            let unread = unreadMessageCount(for: chat)
-            guard unread > 0 else {
-                continue
-            }
-
-            // KHANDAQ (#65): the filter-tab badge counts CHATS with unread (Telegram-style, consistent
-            // with the bottom Чаты tab), not the sum of unread messages — so one group with 7 unread
-            // shows "1", not "7".
-            if !chat.isGroup {
-                counts.direct += 1
-            }
-            else {
-                counts.groups += 1
-            }
-
-            if ChatFavoritesStore.isFavorite(chat: chat) {
-                counts.favorites += 1
-            }
-        }
-
-        return counts
     }
 
     func toggleFavorite(at indexPath: IndexPath) {
@@ -417,7 +373,7 @@ extension ChatListTableManager {
     }
 
     /// Reloads the rows; while choosing, the chats chosen that the list still shows are chosen again, and those it no
-    /// longer shows (deleted, left, out of the filter) leave the choice, which the delegate hears.
+    /// longer shows (deleted, left) leave the choice, which the delegate hears.
     func reloadRows() {
         tableView.reloadData()
         guard tableView.isEditing, !chosenIds.isEmpty else {
@@ -594,9 +550,9 @@ extension ChatListTableManager {
 }
 
 extension ChatListTableManager {
-    /// The chat at `row` of a filter tab: `count` chats in their order, read through `chatAt`, of which
-    /// `matches` tells those in the tab. The pinned stand at the top (within whatever filter tab they qualify
-    /// for) in the order `pinOrder` gives them: Saved Messages, then KHANDAQ (wave 1, 30.11.2026) the chats the person
+    /// The chat at `row` of a list: `count` chats in their order, read through `chatAt`, of which `matches` tells
+    /// those the list shows. The pinned stand at the top (of what the list shows) in the order `pinOrder` gives
+    /// them: Saved Messages, then KHANDAQ (wave 1, 30.11.2026) the chats the person
     /// pinned (ChatPinsStore), then KHANDAQ (0.2.57, owner 2026-11-16) Khandaq Community; the other chats keep their
     /// order, and Saved Messages unpinned stands last. Past the end: Saved Messages, or nil.
     static func chat(atRow row: Int,
@@ -849,14 +805,9 @@ private extension ChatListTableManager {
         return ChatListContent.countsAsUnread(message)
     }
 
+    /// KHANDAQ (G-32, 26.12.2026): the list has no tabs any more; it shows every chat.
     func visibleRowCount() -> Int {
-        var count = 0
-        for index in 0..<chats.count {
-            if chatMatchesFilter(chats[index]) {
-                count += 1
-            }
-        }
-        return count
+        return chats.count
     }
 
     func chatAtFilteredRow(_ row: Int) -> OCTChat {
@@ -864,7 +815,7 @@ private extension ChatListTableManager {
         return ChatListTableManager.chat(atRow: row,
                                          count: chats.count,
                                          chatAt: { self.chats[$0] },
-                                         matches: { self.chatMatchesFilter($0) },
+                                         matches: { _ in true },
                                          pinOrder: { pins.order(of: $0) }) ?? chats.firstObject
     }
 
@@ -876,17 +827,6 @@ private extension ChatListTableManager {
         }
         ChatPinsStore.forgetChats(withIdentifiers: knownChatIds.subtracting(ids))
         knownChatIds = ids
-    }
-
-    func chatMatchesFilter(_ chat: OCTChat) -> Bool {
-        switch filterTab {
-            case .direct:
-                return !chat.isGroup
-            case .groups:
-                return chat.isGroup
-            case .favorites:
-                return ChatFavoritesStore.isFavorite(chat: chat)
-        }
     }
 
     func unreadMessageCount(for chat: OCTChat) -> Int {

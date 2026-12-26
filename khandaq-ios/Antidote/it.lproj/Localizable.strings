@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Messaggio di stato";
 
-/* User status text */
-"status_title" = "Stato";
 
 /* User Tox ID text */
 "my_tox_id" = "Il tuo ID";

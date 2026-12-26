@@ -1414,10 +1414,6 @@ extension ActiveSessionCoordinator: ProfileTabCoordinatorDelegate {
         delegate?.activeSessionCoordinatorDeleteProfile(self)
     }
 
-    func profileTabCoordinatorDelegateDidChangeUserStatus(_ coordinator: ProfileTabCoordinator) {
-        updateUserStatusView()
-    }
-
     func profileTabCoordinatorDelegateDidChangeAvatar(_ coordinator: ProfileTabCoordinator) {
         updateUserAvatar()
     }

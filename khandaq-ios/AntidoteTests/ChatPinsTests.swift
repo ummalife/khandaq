@@ -360,13 +360,10 @@ final class ChatChoiceTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var window: UIWindow?
     private var savedLanguage: Any?
-    private var savedTab: Any?
-    private static let tabKey = "user-info/chat-list-filter-tab"
 
     override func setUp() {
         super.setUp()
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
-        savedTab = UserDefaults.standard.object(forKey: ChatChoiceTests.tabKey)
         AppLanguage.set("en")
     }
 
@@ -375,7 +372,6 @@ final class ChatChoiceTests: XCTestCase {
         window = nil
         kept = []
         UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
-        UserDefaults.standard.set(savedTab, forKey: ChatChoiceTests.tabKey)
         AppLanguage.applyAtLaunch()
         super.tearDown()
     }
@@ -721,8 +717,6 @@ final class ChatChoiceTests: XCTestCase {
         try show(navigation)
         let table = try XCTUnwrap(tables(in: screen.view).first, "the iPad's screen has no list")
         let manager = try XCTUnwrap(table.delegate as? ChatListTableManager, "the list has no manager")
-        // The people's tab, where Amina and Yusuf stand.
-        manager.filterTab = .direct
         manager.reloadRows()
         return (realmManager, screen, table, manager)
     }

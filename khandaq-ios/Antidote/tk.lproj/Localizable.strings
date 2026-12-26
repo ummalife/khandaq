@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Ýagdaý ýazgysy";
 
-/* User status text */
-"status_title" = "Ýagdaý";
 
 /* User Tox ID text */
 "my_tox_id" = "Siziň ID-ňiz";

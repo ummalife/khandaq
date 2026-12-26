@@ -93,8 +93,6 @@
 "nickname" = "별명";
 /* User status message text */
 "status_message" = "상태 메시지";
-/* User status text */
-"status_title" = "상태";
 /* User Tox ID text */
 "my_tox_id" = "내 Tox ID";
 /* User public key text */

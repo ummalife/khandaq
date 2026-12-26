@@ -98,8 +98,6 @@
 "nickname" = "اللقب";
 /* User status message text */
 "status_message" = "وضع الحالة";
-/* User status text */
-"status_title" = "الحالة";
 /* User Tox ID text */
 "my_tox_id" = "معرّفك";
 /* User public key text */

@@ -192,8 +192,6 @@
 
 /* User name text */
 "name" = "Navn";
-/* User status text */
-"status_title" = "Status";
 /* Profile menu item / screen name */
 "profile_details" = "Profildetaljer";
 

@@ -43,7 +43,6 @@
 "status_message" = "நிலை செய்தி";
 "add_contact_default_message_text" = "வணக்கம்! தயவுசெய்து உங்கள் தொடர்பு பட்டியலில் என்னைச் சேர்க்க முடியுமா?";
 "add_contact_wrong_qr" = "தவறான QR குறியீடு. அதில் டக்ச் ஐடி இருக்க வேண்டும்";
-"status_title" = "நிலை";
 "public_key" = "பொது விசை";
 "profile_details" = "சுயவிவர விவரங்கள்";
 "qr_close_button" = "மூடு";

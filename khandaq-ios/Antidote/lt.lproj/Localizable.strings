@@ -98,8 +98,6 @@
 "nickname" = "Slapyvardis";
 /* User status message text */
 "status_message" = "Būsenos žinutė";
-/* User status text */
-"status_title" = "Būsena";
 /* User Tox ID text */
 "my_tox_id" = "Mano Tox ID";
 /* User public key text */

@@ -174,7 +174,6 @@
   "ios:Localizable:status_away": "Отсутствую",
   "ios:Localizable:status_busy": "Не беспокоить",
   "ios:Localizable:status_online": "онлайн",
-  "ios:Localizable:status_title": "Статус подключения",
   "ios:Localizable:voice_recording_lock": "Закрепить"
  },
  "language": "ru",

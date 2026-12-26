@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Statusna poruka";
 
-/* User status text */
-"status_title" = "Status";
 
 /* User Tox ID text */
 "my_tox_id" = "Vaš ID";

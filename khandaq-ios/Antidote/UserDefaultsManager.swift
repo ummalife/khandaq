@@ -2,28 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-enum ChatListFilterTab: Int {
-    case direct = 0
-    case groups = 1
-    case favorites = 2
-
-    /// Stable name for the accessibility identifier of the filter bar buttons, so assistive
-    /// technology and UI tests can address a tab without depending on its translated title.
-    var accessibilityName: String {
-        switch self {
-            case .direct: return "direct"
-            case .groups: return "groups"
-            case .favorites: return "favorites"
-        }
-    }
-}
-
-struct ChatListFilterUnreadCounts {
-    var direct: Int = 0
-    var groups: Int = 0
-    var favorites: Int = 0
-}
-
 extension Notification.Name {
     /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a chat was pinned or unpinned, or added to favorites or removed from
     /// them (ChatPinsStore, ChatFavoritesStore), from whichever menu: the Contacts page's too, so the chat list shows it.
@@ -514,16 +492,6 @@ class UserDefaultsManager {
         return (arguments[Keys.ThemePreference] as? String).flatMap(ThemePreference.init(rawValue:))
     }
 
-    var chatListFilterTab: ChatListFilterTab {
-        get {
-            let raw = intForKey(Keys.ChatListFilterTab, defaultValue: ChatListFilterTab.direct.rawValue)
-            return ChatListFilterTab(rawValue: raw) ?? .direct
-        }
-        set {
-            setInt(newValue.rawValue, forKey: Keys.ChatListFilterTab)
-        }
-    }
-
     var favoriteChatKeys: Set<String> {
         get {
             guard let array = stringArrayForKey(Keys.FavoriteChatKeys) else {
@@ -700,7 +668,6 @@ private extension UserDefaultsManager {
         static let AudioFilePlaybackSpeed = "user-info/audio-file-playback-speed"
         static let DarkModeEnabled = "user-info/dark-mode-enabled"
         static let ThemePreference = "user-info/theme-preference"
-        static let ChatListFilterTab = "user-info/chat-list-filter-tab"
         static let FavoriteChatKeys = "user-info/favorite-chat-keys"
         static let PinnedChatKeys = "user-info/pinned-chat-keys"
         static let SavedUnpinned = "user-info/saved-unpinned"

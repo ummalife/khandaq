@@ -38,6 +38,9 @@ auto_test(friend_request)
 auto_test(friend_request_spam)
 # KHANDAQ (FTV2 stale accept): toxcore leaves an FTV2 offer alone until the receiver accepts it.
 auto_test(ftv2_stale_accept)
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order, unless a ban named it meanwhile.
+auto_test(group_away_texts)
 # KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id as
 # it was, past message 65535 too.
 auto_test(group_fragment_ids)

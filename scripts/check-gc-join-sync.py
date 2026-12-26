@@ -353,7 +353,7 @@ def self_test() -> int:
         ("the desktop has the change twice",
          mutant(DESKTOP_FILE, ping_block + FLAGS_USED, ping_block + ping_block + FLAGS_USED), "desktop:"),
         ("the macOS build keeps a toxcore without the change",
-         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}\"", "\""), "macOS:"),
+         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
         ("the desktop build drops the test", mutant(TEST_LIST, TEST_ENTRY + "\n", ""), "toxcore test:"),
         ("the test is missing", overlay(base, {TEST: None}), "toxcore test:"),
     )

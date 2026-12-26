@@ -117,6 +117,13 @@ enum AirTextDirection {
     }
 }
 
+/// KHANDAQ (MED-28, DESIGN-media-albums.md 4.1): a picture whose height is its own for each width, not that of its
+/// widest taken down in proportion: the grid of an album, as Android measures it (AirEntryMetaLayout.setPicture).
+protocol AirBubblePictureSizing: AnyObject {
+    /// How large it stands in a bubble that leaves it `room` between the insets.
+    func pictureSize(room: CGFloat) -> CGSize
+}
+
 /// KHANDAQ (owner, 01.12.2026, #102): the bubble of a text (design/DESIGN.md, "Bubbles: the conversation on every
 /// client"): its fill, and in it from the top the name, the private note, the forwarded line, the quote, a picture, a file
 /// or a call, and the text, whose last line the meta ends. It is placed by frames: the cell asks how tall it is at the
@@ -581,8 +588,19 @@ class BubbleView: UIView {
 
     /// The widest the meta may be in a bubble at most `widest` wide: the room between its paddings, over its picture.
     private func metaWidest(_ widest: CGFloat) -> CGFloat {
-        let picture = pictureView == nil ? nil : MediaBox.within(pictureSize, room: AirBubbleLayout.pictureRoom(widest)).width
+        let picture = pictureView == nil ? nil : shownPictureSize(widest: widest).width
         return AirBubbleLayout.inner(widest: widest, picture: picture)
+    }
+
+    /// The picture in a bubble at most `widest` wide, between its insets: a bubble narrower than the picture takes it
+    /// down in proportion (docs/MEDIA-BOX.md section 2, rule 4); KHANDAQ (MED-28) one with a height of its own for each
+    /// width says how large it stands (AirBubblePictureSizing).
+    private func shownPictureSize(widest: CGFloat) -> CGSize {
+        let room = AirBubbleLayout.pictureRoom(widest)
+        if let sizing = pictureView as? AirBubblePictureSizing {
+            return sizing.pictureSize(room: room)
+        }
+        return MediaBox.within(pictureSize, room: room)
     }
 
     /// KHANDAQ (redesign v2, C03): the chips where the bubble has them now, and the meta measured for a bubble at most
@@ -1054,8 +1072,8 @@ class BubbleView: UIView {
         var parts = AirBubbleParts()
         if pictureView != nil {
             // KHANDAQ (docs/MEDIA-BOX.md section 2, rule 4): a bubble narrower than its picture takes it down in
-            // proportion.
-            parts.picture = MediaBox.within(pictureSize, room: AirBubbleLayout.pictureRoom(widest))
+            // proportion; an album's grid is drawn at the room instead (MED-28).
+            parts.picture = shownPictureSize(widest: widest)
         }
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize

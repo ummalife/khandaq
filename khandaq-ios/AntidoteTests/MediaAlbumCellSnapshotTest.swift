@@ -5,8 +5,9 @@
 import XCTest
 @testable import Antidote
 
-/// KHANDAQ (media albums, DESIGN-media-albums.md 4): an album as one entry of the log: the grid of 240 pt, its caption
-/// under it, the time after the caption; from the right in Arabic ("right-to-left"), and in the dark ("dark").
+/// KHANDAQ (media albums, DESIGN-media-albums.md 4): an album as one entry of the log: the grid at most 300 pt wide, on
+/// a phone 320 wide the room of its bubble (MED-28), its caption under it, the time after the caption; from the right
+/// in Arabic ("right-to-left"), and in the dark ("dark").
 final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
     private static let colors: [UIColor] = [.systemTeal, .systemPink, .systemOrange, .systemIndigo, .systemGreen,
                                             .systemYellow, .systemPurple, .systemRed, .systemBlue, .systemBrown]

@@ -578,13 +578,15 @@ final class MediaAlbumTileView: UIControl {
     }
 }
 
-/// KHANDAQ (media albums, DESIGN-media-albums.md 4.1): the grid of an album, 240 pt wide as a single photo is: the
-/// cells of MediaAlbum.drawnCells, mirrored when the layout runs from the right. KHANDAQ (owner, 01.12.2026, bubbles): it
-/// fills its bubble as a photo does, and the corners of the bubble cut it (BubbleView.showPicture).
-final class MediaAlbumGridView: UIView {
-    /// The width of a single photo before docs/MEDIA-BOX.md (inbox #170 and #177), which an album keeps: its own rule
-    /// (DESIGN-media-albums.md 4.1).
-    static let width = 240
+/// KHANDAQ (media albums, DESIGN-media-albums.md 4.1): the grid of an album, the cells of MediaAlbum.drawnCells,
+/// mirrored when the layout runs from the right. KHANDAQ (MED-28): at most 300 pt wide, as a photo alone and as Android
+/// draws an album, and in a bubble with less room as wide as the room, its cells drawn at that width (pictureSize).
+/// KHANDAQ (owner, 01.12.2026, bubbles): it fills its bubble as a photo does, and the corners of the bubble cut it
+/// (BubbleView.showPicture).
+final class MediaAlbumGridView: UIView, AirBubblePictureSizing {
+    /// The widest the grid stands: the box of a photo alone (docs/MEDIA-BOX.md, inbox #170 and #177), since MED-28; it
+    /// kept the 240 a photo had before that box (DESIGN-media-albums.md 4.1).
+    static let width = Int(MediaBox.widest)
 
     private(set) var tiles: [MediaAlbumTileView] = []
 
@@ -613,7 +615,7 @@ final class MediaAlbumGridView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        // A bubble narrower than the grid shows its start; the cells never stand out of it.
+        // The cells never stand out of the grid: they are drawn at its width (MED-28).
         clipsToBounds = true
 
         progressPill.backgroundColor = KQColor.mediaShade
@@ -716,15 +718,31 @@ final class MediaAlbumGridView: UIView {
     }
 
     override var intrinsicContentSize: CGSize {
-        let drawn = drawnGrid(mirrored: false)
+        let drawn = drawnGrid(width: Self.width, mirrored: false)
         return CGSize(width: CGFloat(Self.width), height: CGFloat(drawn.height))
     }
 
-    /// The cells drawn at the grid's width (DESIGN-media-albums.md 4.1), by the shapes of their pictures once every cell
-    /// has one (4.3).
-    private func drawnGrid(mirrored: Bool) -> (cells: [MediaAlbum.Cell], height: Int) {
+    /// KHANDAQ (MED-28): the grid in a bubble that leaves it `room`: as wide as the room, at most `width`, at the
+    /// height its cells have at that width, as Android measures the grid (AirEntryMetaLayout.setPicture). Not the
+    /// widest grid taken down in proportion: the point its rounding may part by would cut the last row or leave a strip
+    /// under it.
+    func pictureSize(room: CGFloat) -> CGSize {
+        let width = room.isFinite ? max(0, min(Self.width, Int(room.rounded(.down)))) : Self.width
+        return CGSize(width: CGFloat(width), height: CGFloat(drawnGrid(width: width, mirrored: false).height))
+    }
+
+    /// The width the cells are drawn at: the grid's own, at most `width`; `width` while it has none.
+    private var drawnWidth: Int {
+        let own = Int(bounds.width.rounded(.down))
+        return own > 0 ? min(own, Self.width) : Self.width
+    }
+
+    /// The cells drawn at `width` (DESIGN-media-albums.md 4.1), by the shapes of their pictures once every cell has one
+    /// (4.3).
+    private func drawnGrid(width: Int, mirrored: Bool) -> (cells: [MediaAlbum.Cell], height: Int) {
         let shown = tiles.filter { !$0.isHidden }
-        return MediaAlbum.drawnCells(shown.count, shapes: shown.map { $0.model.shape }, width: Self.width, mirrored: mirrored)
+        return MediaAlbum.drawnCells(shown.count, shapes: shown.map { $0.model.shape }, width: width,
+                                     mirrored: mirrored)
     }
 
     override var semanticContentAttribute: UISemanticContentAttribute {
@@ -743,7 +761,7 @@ final class MediaAlbumGridView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let mirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let drawn = drawnGrid(mirrored: mirrored)
+        let drawn = drawnGrid(width: drawnWidth, mirrored: mirrored)
         for (index, cell) in drawn.cells.enumerated() where index < tiles.count {
             tiles[index].frame = CGRect(x: cell.x, y: cell.y, width: cell.w, height: cell.h)
         }

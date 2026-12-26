@@ -9,6 +9,9 @@ package com.zoffcc.applications.trifa;
  */
 final class AirCallOnTop
 {
+    /** Android 12 (Build.VERSION_CODES.S), the first that takes the screen in by itself. */
+    static final int AUTO_ENTER_SDK = 31;
+
     private AirCallOnTop()
     {
     }
@@ -23,24 +26,30 @@ final class AirCallOnTop
         return systemCan && (callState != 0) && !explainingEnd && !finishing;
     }
 
-    /** As before: the system never takes the screen in by itself. */
+    /**
+     * Android 12 and later take the call screen into picture in picture by themselves as the person leaves it, while
+     * it may stand there (PictureInPictureParams.Builder.setAutoEnterEnabled).
+     */
     static boolean autoEnter(final int sdk, final boolean systemCan, final int callState, final boolean explainingEnd,
                              final boolean finishing)
     {
-        return false;
+        return (sdk >= AUTO_ENTER_SDK) && pictureInPicture(systemCan, callState, explainingEnd, finishing);
     }
 
-    /** As before: the screen asks for picture in picture as the person leaves it, on every version of Android. */
+    /**
+     * Android 8 to 11 are asked as the person leaves the screen (Activity.onUserLeaveHint); Android 12 and later take
+     * it in themselves (autoEnter), so the screen does not ask them again.
+     */
     static boolean enterAsLeaving(final int sdk, final boolean systemCan, final int callState,
                                   final boolean explainingEnd, final boolean finishing)
     {
-        return pictureInPicture(systemCan, callState, explainingEnd, finishing);
+        return (sdk < AUTO_ENTER_SDK) && pictureInPicture(systemCan, callState, explainingEnd, finishing);
     }
 
-    /** As before: Back does nothing on the call screen. */
+    /** Back minimises a call that picture in picture can take, as the minimise does, and does nothing otherwise. */
     static boolean backMinimises(final boolean systemCan, final int callState, final boolean explainingEnd,
                                  final boolean finishing)
     {
-        return false;
+        return pictureInPicture(systemCan, callState, explainingEnd, finishing);
     }
 }

@@ -342,6 +342,10 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         return;
     }
 
+    // KHANDAQ (docs/NETWORK.md C6 rule 35, GRP-32): whether to ask for the rows past the 130 minutes too is looked at
+    // 10 s on, from the newest row as it is now: before the request below goes, so before a member can answer.
+    [self.catchUp requestedInGroupNumber:groupNumber];
+
     __weak typeof(self) weakSelf = self;
 
     dispatch_async(self.syncQueue, ^{
@@ -537,12 +541,6 @@ static uint64_t OCTNgcHistNow(void)
     NSData *packet = [NSData dataWithBytes:bytes length:sizeof(bytes)];
 
     self.sendPrivatePacketBlock(groupNumber, peerId, packet, NULL);
-
-    // KHANDAQ (docs/NETWORK.md C6 rule 35): whether to ask for the rows past the 130 minutes too is looked at 10 s on.
-    OCTNgcHistoryCatchUpClient *catchUp = self.catchUp;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [catchUp requestedInGroupNumber:groupNumber];
-    });
 }
 
 #pragma mark - OCTNgcHistoryCatchUpDevice

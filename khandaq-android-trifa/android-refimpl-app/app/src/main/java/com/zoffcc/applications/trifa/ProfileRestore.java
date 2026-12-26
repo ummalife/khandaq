@@ -7,6 +7,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -806,8 +808,29 @@ final class ProfileRestore
     private static boolean writeState(final Places places, final String state)
     {
         final File next = new File(places.folder, STATE + ".new");
+        // The state before is there from the first state on: moved over it (moveOver), never File.renameTo.
         return writeQuietly(next, state.getBytes(StandardCharsets.US_ASCII))
-               && next.renameTo(new File(places.folder, STATE));
+               && moveOver(next, new File(places.folder, STATE));
+    }
+
+    /**
+     * KHANDAQ (PRF-02, 26.12.2026): {@code from} moved to {@code to}, which is replaced when it is there, as
+     * File.renameTo does it on Android: there both are rename(2) (Files.move with ATOMIC_MOVE calls nothing else on
+     * Linux), while on Windows, where the JVM tests run, renameTo fails over a file that is there and this replaces it
+     * (MoveFileEx). As renameTo, false when nothing moved (a missing {@code from}, a folder at {@code to}), never an
+     * exception, so the code goes as before.
+     */
+    private static boolean moveOver(final File from, final File to)
+    {
+        try
+        {
+            Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        }
+        catch (IOException | RuntimeException e)
+        {
+            return false;
+        }
     }
 
     private static boolean writeQuietly(final File file, final byte[] bytes)

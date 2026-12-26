@@ -708,10 +708,10 @@ tries to connect to it again every 36 s.
       the group is no longer private, and with the group; so is the table of the 256 texts. All of it is kept in
       memory alone: a restart of the sender loses it.
 
-    A public group is as it was, and so are the packets. A member away for more than 15 minutes, a 13th member timed
-    out within them, and a sender gone when the member comes back still lose what the member missed. Android's
-    toxcore is the next step: it takes the change with a patch that `circle_scripts/deps.sh` runs and the next slices
-    of `libjni-c-toxcore.so`.
+    A public group is as it was, and so are the packets. toxcore still loses what a member missed when it was away
+    for more than 15 minutes, when it was a 13th member timed out within them, and when the sender is gone as it comes
+    back; rule 74 brings that from the history the clients keep. Android's toxcore is the next step: it takes the
+    change with a patch that `circle_scripts/deps.sh` runs and the next slices of `libjni-c-toxcore.so`.
 
     | Where | Files |
     |-------|-------|
@@ -725,6 +725,102 @@ tries to connect to it again every 36 s.
     still, with the packets sent meanwhile; a copy whose acknowledgement was lost; a ban by the founder, one by a
     member, and broken `02 6F` packets; the limit of an instance over two groups; 205 texts while away; and a leave
     with texts kept.
+
+## A private group's history after an absence (Android, iOS, desktop)
+
+Added 26.12.2026, a contract: Android has it first, then iOS, and the desktop once it takes `02 02` (C6, GRP-32); a
+client that does not have it yet does as before. In a private group the clients serve no history: rule 38 of
+DESIGN-history-new-members.md keeps the 130 minutes, and C6 with them, to public groups, so that nobody reads there
+what was written before they came. What a member misses there comes only from toxcore, from its memory and within 15
+minutes (rule 73); after a longer absence, past the limits of rule 73, or from a sender that started again, it is lost.
+
+74. **A member back in a private group gets what it missed there, up to 24 hours back, from members that saw it in
+    the group before each row was written.** It is the long catch-up of C6 (its rules 35, 36 and 38) in a private
+    group, with these changes.
+    - **Who asks, and when.** At each moment a client would ask a public group for its history, the moments the
+      catch-up of C6 follows (a member who joins or comes back, the group connecting or opened, a reconnect, the
+      network coming back), in a private group it reads its newest row there, as C6 rule 35 names it (a text or a
+      file, its own or another's, neither private nor a system line; with none it does not ask), and looks again 10 s
+      on, as the catch-up of C6 does (Android `NgcHistoryCatchUpClient.START_DELAY_MS`, iOS
+      `kOCTNgcHistoryCatchUpStartDelay`). It starts a catch-up when that row was more than 60 s old at the moment it
+      read it: a member that hears nothing from another for 58 s stops sending to it (rule 73). What comes within the
+      10 s, by rule 73 or live, does not hold it back, as it may be only a part of what was missed.
+    - **What it asks.** The long form of C6 rule 35, `since` being the time of that row less 5 minutes, at most 24
+      hours back, to 2 members online at a time whose history-signing key it knows; when 60 s bring no answer, to the
+      next 2; 3 pairs at most. It starts one at most once in 30 minutes for a group, whatever its `since`: once a run
+      for one `since` (C6 rule 35) does not hold here, as a member away again from a group nobody wrote in has the
+      same `since`. It asks only while the group's privacy reads as private (DESIGN-history-new-members.md rule 38),
+      and never there with the `01 01` of 8 bytes: Android sends that one to a member it cannot reach, to wake the
+      connection, and nobody answers it.
+    - **Who serves, and what.** Android and iOS, to a `01 01` of exactly 16 bytes in a group whose privacy reads as
+      private, from a member they saw there (its first sight, below) and do not hold banned. They send the rows of the
+      group from `since` to now, newest first, by the rules of the long part of C6 rule 36 without its bound of 130
+      minutes, as no serve of 130 minutes comes before it:
+      - only rows they can send signed, `02 02` before each `01 02`, and only rows written after their first sight
+        of the asker;
+      - never a private row, one deleted, one edited, one of the asker's own, a second-hand one, one that ends by
+        auto-delete in 60 s or less, or one that GROUP-MODERATION.md rules 36 and 37 keep out of the history;
+      - at most 500 rows and 512 KiB of their `01 02` and `02 02`, the texts stopping at the first that would pass
+        either, from the 2000 newest such rows at most (Android `NgcHistoryCatchUp.LONG_PART_READ`, iOS
+        `kOCTNgcHistoryCatchUpLongPartRead`); one serve to a member in 30 minutes;
+      - no file: no `01 03` and no record `02 53`, a later step (GRP-28).
+
+      The desktop serves nothing in a private group.
+    - **The first sight** of a member is the time a device first saw its key online in the group: Android
+      `GroupPeerDB.first_join_timestamp`, iOS `OCTGroupMember.firstSeenDateInterval` (C6 rule 36). A member's key in
+      a group is new at each join: `gc_group_join` and `gc_accept_invite` make a group with a new pair of keys
+      (`create_new_group`, `create_new_chat_ext_keypair`), and `tox_group_leave` deletes the group with its keys. So a
+      member that left and came back has a new key, first seen after its return. A device forgets the first sight of
+      a key, so that its next sight is its first, when:
+      - toxcore says that the key was removed: its moderation event of a kick (`TOX_GROUP_MOD_EVENT_KICK`) whose
+        target is that key; or the device removed it itself (`tox_group_mod_kick_peer`), which toxcore reports by no
+        event;
+      - a ban of the key comes to hold there (GROUP-MODERATION.md rules 11 and 12), whatever way it came: at the
+        action, or from a manager at a join (its rules 24 to 27), so a device that was offline at the ban learns it
+        too. An unban gives nothing back.
+
+      Not when a member quits: toxcore sends the same exit (`GM_PEER_EXIT`, read as a quit) when a member leaves,
+      when a client stops in order (`tox_kill`), and at `tox_group_disconnect` and `tox_group_reconnect`, which
+      Android runs to start a group's connection again; such a member comes back with its key.
+    - **Not closed** (accepted, 26.12.2026): no record of a removal travels, so a device that was offline when a
+      member was removed does not learn it. A removed member's device leaves the group in toxcore and never joins it
+      again by itself (GROUP-MODERATION.md rule 39), so its key does not come back. A client that does not do that
+      (one from before GRP-33, or a changed one) keeps the key: toxcore leaves the group disconnected with it
+      (`handle_gc_kick_peer`), and `tox_group_reconnect` connects it again with the same keys (`gc_rejoin_group`). A
+      device that did not see the removal then serves that member what was written after its first sight, the time
+      it was out included. An entry of a removal in `02 6F` is a later question of moderation.
+    - **Who takes, and what.** In a private group a client takes `02 02` and `01 02` only from a member it asked with
+      the long form, while that catch-up is open there: from the request to that member until 60 s pass with no such
+      row from it, each row taken keeping it open 60 s more. It takes a `01 02` only when its `02 02` verified
+      (DESIGN-ngc-signed-history-sync.md section 4.4) and its time is from `since` to 5 minutes ahead. It drops the
+      rest without a word, as before: every `01 03` and `02 53` there, and every row from a member it did not ask, but
+      the server of its open session (DESIGN-history-new-members.md rule 27). The first row taken ends the catch-up as
+      an answer of C6 rule 35 does: no next pair is asked, and the members asked go on. A row taken is kept as a row
+      of the history is kept (DESIGN-history-new-members.md rule 28: its check by group, author and id drops a copy of
+      what rule 73 handed on), notifies as one does (never one older than 130 minutes, C6 rule 38), and counts against
+      the budget of a run (5000 rows and 8 MB a group).
+    - **Old clients.** A client from before this rule answers nothing in a private group and takes nothing there
+      (DESIGN-history-new-members.md rule 38): asked, it is a member that does not answer, and 60 s on the next pair
+      is asked. A client that served its 130 minutes in a private group (Android before 11.12.2026) may send them to
+      a member that asked it; of them the member takes the rows that verify, which can only be that client's own
+      texts, from `since` on, also those written before the member came, as a member that joined again keeps its rows
+      of before.
+    - **The desktop** asks and takes once it keeps the directory of `02 50` and verifies `02 02` (C6, GRP-32). Until
+      then it has rule 73 alone in a private group.
+    - **What it costs**, as C6 rule 36: from each member asked, one serve of at most 500 rows and 512 KiB in 30
+      minutes, and a member asks 2 to 6 members at most once in 30 minutes for a group. In a group nobody wrote in, a
+      serve holds the rows of the 5 minutes up to the asker's newest one, which it has.
+    - **Cases.** `ngc_histsync_vectors.py` gets them with Android's code, and both phones run them as they run those of
+      C6: who asks, and its `since`; a serve in a private group (the first sight, forgotten at a removal and at a ban;
+      a key banned here; a member never seen); what a member takes (from a member asked, within the 60 s, from `since`
+      on, a `01 02` with its `02 02` only) and what it drops.
+
+    | Where | Files |
+    |-------|-------|
+    | Android | `NgcHistoryCatchUp.java` and `NgcHistoryCatchUpClient.java` (the catch-up of a private group), `NgcHistoryPrivacy.java` (what a private group serves and takes), `HelperGroup.java` (`sync_group_message_history`, `handle_incoming_sync_group_message`), `MainActivity.java` (the long form in the private packet callback; the first sight forgotten at a removal, `android_tox_callback_group_moderation_cb_method`, and where it removes a member itself), `GroupModeration.java` (at a ban); tests `NgcHistoryCatchUpTest`, `GroupLongCatchUpServeTest`, `GroupLongCatchUpRequestTest` |
+    | iOS | `OCTNgcHistoryCatchUp.{h,m}` (with `OCTNgcHistoryCatchUpClient`), `OCTNgcGroupHistSync.m`, `OCTRealmManager.m` (the rows, the first sight forgotten), `OCTSubmanagerGroupsImpl.m` (the removal); test `GroupLongCatchUpTests`; at a ban once iOS keeps the entries of moderation (GRP-33) |
+    | Desktop | once GRP-32 has it: `src/model/air/airhistorysync.{h,cpp}`, `src/core/core.cpp` |
+    | Vectors | `ngc_histsync_vectors.py`: the cases of this rule |
 
 ## Wave 2
 
@@ -1156,7 +1252,9 @@ signed:
 40. Privacy: the last 130 minutes go to anyone in a public group, as today; older rows only to a
     member who was in the group before them, the member they were written for. The one exception is a
     group whose founder made its history visible to new members (docs/DESIGN-history-new-members.md):
-    a new member there gets up to 500 rows of the last 7 days from one member online.
+    a new member there gets up to 500 rows of the last 7 days from one member online. A private group
+    has a long catch-up of its own (rule 74, 26.12.2026): no 130 minutes, and its rows go only to a
+    member seen in the group before them.
 
 **Files.** Android (23.12.2026): `NgcHistoryCatchUp.java` (the rules: the long request read and
 written, the long part, the age of a row taken, whom a catch-up asks), `NgcHistoryCatchUpClient.java`

@@ -19,6 +19,10 @@
  * its word, once a connection, that it is the founder and they are its admin, and it sets the roles that an
  * admin asks from the app as a command sets them, answering each (section 10.2, rules 50 and 53).
  *
+ * With --online-file it writes, each minute, how many members are online and when it counted them, for
+ * khandaq.org to show (community_live.h): the count and the time alone, once its group has been connected for
+ * five minutes.
+ *
  * It links the toxcore the iOS client ships (see build.sh), so NGC behaves exactly as it does
  * between the clients, with two changes for the founder: its group is connected as soon as it is
  * restored (toxcore-founder-connected.patch), rather than silent until a member it invited syncs;
@@ -67,6 +71,7 @@
 #include "community_common.h"
 #include "community_keeper.h"
 #include "community_links.h"
+#include "community_live.h"
 #include "community_toxcore.h"
 
 #ifndef PATH_MAX
@@ -110,6 +115,7 @@
 #define MUTE_FAIL_LOG_MS    (10u * 60u * 1000u)
 #define UNMUTE_GRACE_MS     3000u
 #define ONLINE_LOG_MS       (10u * 60u * 1000u)
+#define ONLINE_FILE_FAIL_LOG_MS (10u * 60u * 1000u)
 #define TRAFFIC_LOG_MS      (60u * 60u * 1000u)
 #define SAVE_DEBOUNCE_MS    3000u
 #define SAVE_PERIOD_MS      (10u * 60u * 1000u)
@@ -160,6 +166,8 @@ static uint16_t g_port = DEFAULT_PORT;
 static bool g_lan;
 static bool g_have_expected_group;
 static uint8_t g_expected_group[KEY_SIZE];
+/* --online-file: the file of the members online (community_live.h); empty, none is written. */
+static char g_online_path[PATH_MAX];
 
 /* Join a directory and a file name. A path that does not fit is a configuration error, not
  * something to truncate silently into a different file. */
@@ -2474,12 +2482,14 @@ static void on_signal(int sig)
 static void usage(const char *argv0)
 {
     fprintf(stderr,
-            "usage: %s [--data DIR] [--nodes FILE] [--port N] [--lan] [--expect-group CHAT_ID] [--print-id]\n"
+            "usage: %s [--data DIR] [--nodes FILE] [--port N] [--lan] [--expect-group CHAT_ID]\n"
+            "       [--online-file FILE] [--print-id]\n"
             "  --data DIR             identity, group and admin state (default ./data); never recreate it\n"
             "  --nodes FILE           bootstrap list (default ./assets/nodes.txt)\n"
             "  --port N               first UDP port to try; the ten after it are tried too (default %d)\n"
             "  --lan                  enable LAN discovery (local testing only)\n"
             "  --expect-group ID      refuse to start unless DIR holds the founder key of this chat id\n"
+            "  --online-file FILE     write the members online and the time to FILE each minute, for the site\n"
             "  --print-id             print the bot's Tox ID and exit, changing nothing\n",
             argv0, DEFAULT_PORT);
 }
@@ -2511,6 +2521,13 @@ int main(int argc, char **argv)
                 return 2;
             }
             g_have_expected_group = true;
+        } else if (!strcmp(argv[i], "--online-file") && i + 1 < argc) {
+            const char *file = argv[++i];
+            const int n = snprintf(g_online_path, sizeof g_online_path, "%s", file);
+            if (*file == '\0' || n < 0 || (size_t)n >= sizeof g_online_path) {
+                usage(argv[0]);
+                return 2;
+            }
         } else if (!strcmp(argv[i], "--print-id")) {
             print_id = true;
         } else {
@@ -2679,6 +2696,12 @@ int main(int argc, char **argv)
     uint64_t last_bootstrap = mono_ms();
     uint64_t next_group_poll = 0;
     uint64_t next_online_log = mono_ms() + ONLINE_LOG_MS;
+    uint64_t next_online_file = 0;
+    uint64_t next_online_file_fail_log = 0;
+    if (g_online_path[0]) {
+        log_line("writes the members online to %s each minute, once the group has been connected for %u s",
+                 g_online_path, LIVE_SETTLE_MS / 1000u);
+    }
     uint64_t next_traffic_log = mono_ms() + TRAFFIC_LOG_MS;
     g_next_mute_check_ms = mono_ms() + MUTE_CHECK_MS;
     while (g_running) {
@@ -2709,6 +2732,12 @@ int main(int argc, char **argv)
             log_line("online: %zu members, peer limit %u", members_online(),
                      (unsigned)tox_group_get_peer_limit(g_tox, g_group, &qerr));
             next_online_log = now + ONLINE_LOG_MS;
+        }
+        if (g_online_path[0] && live_due(now, g_group_connected_since_ms, &next_online_file) &&
+            !live_write(g_online_path, (unsigned long)members_online(), (int64_t)time(NULL)) &&
+            now >= next_online_file_fail_log) {
+            log_line("online file not written: %s", strerror(errno));
+            next_online_file_fail_log = now + ONLINE_FILE_FAIL_LOG_MS;
         }
         if (now >= next_traffic_log) {
             log_line("last hour: %u joins, %u exits, %u contact requests dropped", g_joins, g_exits,

@@ -145,8 +145,10 @@ built from the same tree, so a passing probe says nothing about such clients.
 | `community_keeper_test.c` | the keeper on a world of its own that plays toxcore, the clocks and the data dir; `build.sh` runs it |
 | `community_links.h` | the founder linking its admins to their keys in its group (`docs/GROUP-MODERATION.md` section 10.1): the questions of member proof to its admins, `admin-keys.txt`, the role moderator a link gives and takes back, and its own answers; all it asks of toxcore, the clock and the data dir goes through `Links_Ops` |
 | `community_links_test.c` | the links on a world of its own that plays toxcore, the founder's contacts, the clock and the data dir; `build.sh` runs it |
+| `community_live.h` | the file of the members online for the site (`--online-file`): its text, its write whole or not at all, readable by all, and when the founder writes it |
+| `community_live_test.c` | that file on folders of its own, with the founder's umask; `build.sh` runs it |
 | `toxcore-founder-connected.patch`, `toxcore-founder-announce.patch` | the two changes above |
-| `build.sh` | builds the bot, the probe, the test client and the four tests against the pod toxcore (Linux and macOS) |
+| `build.sh` | builds the bot, the probe, the test client and the five tests against the pod toxcore (Linux and macOS) |
 | `assets/nodes.txt` | bootstrap nodes and TCP relays: a copy of `infra/demo-contact/assets/nodes.txt` |
 
 ## State: the `--data` directory
@@ -198,6 +200,14 @@ instead of founding another. The admins add the Tox ID in `toxid.txt` (`--print-
 changes nothing); the pairing code is in `admin-code.txt` and nowhere else. The bot binds UDP port
 33470 (`--port` for another, and the ten after it are tried too); no inbound rule is needed. It logs
 to stderr.
+
+`--online-file <file>` makes the bot write, each minute, how many members are online and when it
+counted them, for khandaq.org to show: `{"online":98,"at":1767225600}` and a newline, the count as
+`/stats` gives it (the bot left out) and the unix time, nothing else of the group. It writes the
+file only once its group has been connected for five minutes, as members come back to it over the
+first minutes after a start, and not while the group is not connected, so the file grows old then.
+Each write is whole: a new file beside it, mode 0644 whatever the umask, synced, then renamed over
+it. A write that fails is logged at most every 10 minutes. Without the flag nothing is written.
 
 ## Check it
 

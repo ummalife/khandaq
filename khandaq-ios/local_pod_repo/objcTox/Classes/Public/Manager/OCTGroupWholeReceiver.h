@@ -26,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
  *
  * tools/long-texts/build_long_text_vectors.py (Receiver: on_map, on_text, tick) is the same receiver of the live path;
  * LongTextVectorsTests holds the two together (wholeRuns), and GroupWholeReceiverTests what the runs do not reach.
- * Nothing calls it yet: the receive path of a group takes it in a level of its own.
+ * The receive path of a group holds one for each group a map of which waits (OCTGroupWholeReceive).
  */
 
 /// The maps of one member that wait at most (7.4).

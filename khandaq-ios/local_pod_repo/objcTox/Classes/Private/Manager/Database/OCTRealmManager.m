@@ -20,6 +20,7 @@
 #import "OCTGroupPeer.h"
 #import "OCTGroupMember.h"
 #import "OCTChatBadge.h"
+#import "OCTGroupWholeReceiver.h"
 #import "OCTAutoDeleteBook.h"
 #import "OCTNgcHistoryCatchUp.h"
 #import "OCTSettingsStorageObject.h"
@@ -5044,24 +5045,154 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 
 #pragma mark -  KHANDAQ (task 50, MSG-44) the wholes of a group (docs/LONG-TEXTS.md 7.4 and 7.9)
 
+static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message);
+
+/// Whether a row is a text of a member of the group of `author`, as a map of theirs takes one: no private message, no
+/// line of the system, not ours (ours keeps no key).
+static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString *author)
+{
+    NSString *key = message.groupPrivatePeerPubkey;
+    return message.messageText != nil && ! message.groupPrivateMessage && ! message.groupSystemMessage
+        && key.length > 0 && [key caseInsensitiveCompare:author] == NSOrderedSame;
+}
+
 - (BOOL)bindGroupWholeRows:(NSArray<NSString *> *)rows
                     inChat:(OCTChat *)chat
                     author:(NSString *)author
                      words:(NSString *)words
                        map:(NSData *)map
 {
-    return NO;
+    NSParameterAssert(rows);
+    NSParameterAssert(chat);
+    NSParameterAssert(author);
+    NSParameterAssert(words);
+    NSParameterAssert(map);
+
+    __block BOOL bound = NO;
+    dispatch_sync(self.queue, ^{
+        if (rows.count < 2 || [NSSet setWithArray:rows].count != rows.count || chat.isInvalidated
+            || author.length == 0 || words == nil || map == nil) {
+            return;
+        }
+        NSMutableArray<OCTMessageAbstract *> *messages = [NSMutableArray arrayWithCapacity:rows.count];
+        NSMutableArray<NSData *> *texts = [NSMutableArray arrayWithCapacity:rows.count];
+        for (NSString *row in rows) {
+            OCTMessageAbstract *message = row.length > 0
+                ? [OCTMessageAbstract objectInRealm:self.realm forPrimaryKey:row] : nil;
+            if (message == nil || ! [message.chatUniqueIdentifier isEqualToString:chat.uniqueIdentifier]
+                || ! OCTGroupWholeRowIsTextOfAuthor(message, author) || message.groupWholeFirst.length > 0) {
+                return;
+            }
+            [messages addObject:message];
+            [texts addObject:[message.messageText.text dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data]];
+        }
+        // 7.6a: a whole is made of its texts as they are when its last part comes, so a part edited while its map
+        // waited, its new words in place of the old, makes none.
+        if (! [[OCTGroupWholeReceiver wordsOfTexts:texts] isEqualToString:words]) {
+            return;
+        }
+
+        OCTMessageAbstract *first = messages.firstObject;
+        [self.realm beginWriteTransaction];
+        NSInteger index = 1;
+        for (OCTMessageAbstract *message in messages) {
+            message.groupWholeFirst = first.uniqueIdentifier;
+            message.groupWholeIndex = index++;
+        }
+        first.messageText.groupWholeWords = words;
+        first.messageText.groupWholeMap = map;
+        // One mark of a mention of us for the whole, on its first part: the mark of a part after it moves there.
+        OCTChatBadge *moved = nil;
+        for (NSUInteger i = 1; i < messages.count; i++) {
+            NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindMention
+                                           messageUniqueIdentifier:messages[i].uniqueIdentifier
+                                                             actor:nil];
+            OCTChatBadge *mark = [OCTChatBadge objectInRealm:self.realm forPrimaryKey:identifier];
+            if (mark == nil) {
+                continue;
+            }
+            if (moved == nil) {
+                moved = [OCTChatBadge new];
+                moved.actor = mark.actor;
+                moved.cameDateInterval = mark.cameDateInterval;
+            }
+            [self.realm deleteObject:mark];
+        }
+        NSString *firstMark = [OCTChatBadge identifierForKind:OCTChatBadgeKindMention
+                                      messageUniqueIdentifier:first.uniqueIdentifier
+                                                        actor:nil];
+        if (moved != nil && [OCTChatBadge objectInRealm:self.realm forPrimaryKey:firstMark] == nil) {
+            moved.uniqueIdentifier = firstMark;
+            moved.chatUniqueIdentifier = first.chatUniqueIdentifier ?: @"";
+            moved.messageUniqueIdentifier = first.uniqueIdentifier;
+            moved.kind = OCTChatBadgeKindMention;
+            moved.emoji = @"";
+            moved.messageOrder = OCTChatBadgeOrderOfMessage(first);
+            [self.realm addObject:moved];
+        }
+        [self.realm commitWriteTransaction];
+        bound = YES;
+    });
+    return bound;
 }
 
 - (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(NSString *)first inChat:(OCTChat *)chat
 {
-    return @[];
+    NSParameterAssert(first);
+    NSParameterAssert(chat);
+
+    __block NSArray<OCTMessageAbstract *> *rows = @[];
+    dispatch_sync(self.queue, ^{
+        if (first.length == 0 || chat.isInvalidated) {
+            return;
+        }
+        rows = [self groupWholeRowsInRealmOfFirst:first chatUniqueIdentifier:chat.uniqueIdentifier];
+    });
+    return rows;
 }
 
 - (void)unbindGroupWholeOfMessage:(OCTMessageAbstract *)message
               thenUpdateWithBlock:(void (^)(OCTMessageAbstract *theMessage))updateBlock
 {
-    [self updateObject:message withBlock:updateBlock];
+    NSParameterAssert(message);
+    NSParameterAssert(updateBlock);
+
+    dispatch_sync(self.queue, ^{
+        // As updateObject:withBlock: does: a row deleted meanwhile is not written.
+        if (message.isInvalidated) {
+            return;
+        }
+        NSString *first = message.groupWholeFirst;
+        NSArray<OCTMessageAbstract *> *rows = first.length > 0
+            ? [self groupWholeRowsInRealmOfFirst:first chatUniqueIdentifier:message.chatUniqueIdentifier] : @[];
+
+        [self.realm beginWriteTransaction];
+        for (OCTMessageAbstract *row in rows) {
+            if (row.groupWholeIndex == 1 && row.messageText != nil) {
+                row.messageText.groupWholeWords = nil;
+                row.messageText.groupWholeMap = nil;
+            }
+            row.groupWholeFirst = nil;
+            row.groupWholeIndex = 0;
+        }
+        updateBlock(message);
+        [self.realm commitWriteTransaction];
+    });
+}
+
+/// The rows of the chat whose whole's first part is `first`, in the order of their parts. On the queue.
+- (NSArray<OCTMessageAbstract *> *)groupWholeRowsInRealmOfFirst:(NSString *)first
+                                           chatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    RLMResults<OCTMessageAbstract *> *found =
+        [OCTMessageAbstract objectsInRealm:self.realm
+                                     where:@"chatUniqueIdentifier == %@ AND groupWholeFirst == %@",
+                                           chatUniqueIdentifier ?: @"", first];
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:found.count];
+    for (OCTMessageAbstract *row in [found sortedResultsUsingKeyPath:@"groupWholeIndex" ascending:YES]) {
+        [rows addObject:row];
+    }
+    return rows;
 }
 
 // Delete an NSArray, RLMArray, or RLMResults of messages from this Realm.

@@ -210,6 +210,9 @@ class NotificationCoordinator: NSObject {
     /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): one alert for a forwarded file and its line.
     fileprivate let lineGate = ForwardLineAlertGate()
     fileprivate var albumVerdicts = [String: MediaAlbumAlertGate.Verdict]()
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the new rows hear(inserted:fresh:) passed over as a map of a
+    /// whole held them, by id: the notice that gives one back notifies it then, as hear would have.
+    fileprivate var heldByWholes = Set<String>()
 
     // KHANDAQ (#H3): when the app last became active. On foreground Realm flushes the backlog of
     // messages that arrived while away as a single insertion batch; those must not ring on entry
@@ -262,6 +265,9 @@ class NotificationCoordinator: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.chatNotificationsChanged), name: .chatNotificationsDidChange, object: nil)
         // KHANDAQ (GRP-08): a mention or a reaction seen, or a new one, changes what a group held back counts.
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.chatBadgesChanged), name: ChatBadgeBook.didChange, object: nil)
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole made, or a text a map took given back.
+        NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.groupWholeNoticed(_:)),
+                                               name: .octGroupWholeNotice, object: nil)
     }
 
     deinit {
@@ -463,6 +469,45 @@ extension NotificationCoordinator {
 
     @objc func chatBadgesChanged() {
         updateBadges()
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): texts of a group notify now as one message
+    /// (kOCTGroupWholeNoticeNotification). A whole notifies once, as its first part with its words, when any of its
+    /// parts would have notified as a message of its own, and rings once in the chat open on screen as any of them
+    /// would have; a text a map gave back notifies as hear(inserted:fresh:) would have when it came, if hear passed it
+    /// over: one hear has not heard yet is told of by hear itself, the map holding it no more.
+    @objc func groupWholeNoticed(_ notification: Notification) {
+        let rows = notification.userInfo?[kOCTGroupWholeNoticeRowsKey] as? [String] ?? []
+        let whole = (notification.userInfo?[kOCTGroupWholeNoticeWholeKey] as? NSNumber)?.boolValue ?? false
+        let heard = whole ? rows : rows.filter { heldByWholes.contains($0) }
+        for row in rows {
+            heldByWholes.remove(row)
+        }
+        let messages = heard.compactMap {
+            submanagerObjects.object(withUniqueIdentifier: $0, for: .messageAbstract) as? OCTMessageAbstract
+        }.filter { !$0.isInvalidated }
+        // A whole whose rows are not all there is none (OCTGroupWholeReceive binds no such whole).
+        guard let first = messages.first, !whole || messages.count == rows.count else {
+            wholeNoticesHeard?(WholeNoticeHeard(rows: rows, whole: whole, notified: nil, rung: nil))
+            return
+        }
+        var notified: OCTMessageAbstract?
+        var rung: OCTMessageAbstract?
+        if whole {
+            notified = messages.contains { shouldEnqueueMessage($0) } ? first : nil
+            rung = messages.contains { ringsInOpenChat($0) } ? first : nil
+        }
+        else {
+            notified = shouldEnqueueMessage(first) ? first : nil
+            rung = ringsInOpenChat(first) ? first : nil
+        }
+        if let message = notified {
+            enqueueNotification(.newMessage(message))
+        }
+        if let message = rung {
+            playChatSound(of: .newMessage(message))
+        }
+        wholeNoticesHeard?(WholeNoticeHeard(rows: rows, whole: whole, notified: notified, rung: rung))
     }
 
     /// KHANDAQ (GRP-08, GRP-09): what a chat holds that the badges may count for: an unread message it shows, and of a
@@ -782,7 +827,9 @@ private extension NotificationCoordinator {
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so that an
         // album alerts once, for its first row to come.
         let silent = passAlbumGate(fresh)
-        let passing = fresh.indices.filter { !silent.contains($0) }.map { fresh[$0] }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a part of a whole, and a text a map that waits took, tell
+        // of nothing as they come: the notice of the whole or of the map does (groupWholeNoticed).
+        let passing = fresh.indices.filter { !silent.contains($0) }.map { fresh[$0] }.filter { !heldForWhole($0) }
         // KHANDAQ (notification parity, 2026-11-20): not only the newest row of the change (freshRows).
         let notified = passing.first { shouldEnqueueMessage($0) }
         if let message = notified {
@@ -796,6 +843,20 @@ private extension NotificationCoordinator {
         }
         messagesHeard?(MessagesHeard(inserted: inserted, fresh: fresh, anyOutgoing: anyOutgoing, notified: notified,
                                      rung: rung))
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): whether a new `message` waits for a notice of the wholes: a
+    /// part of a whole made already, which its whole told of, or a text a map that waits took, which the notice that
+    /// gives it back tells of (groupWholeNoticed), kept here for it.
+    func heldForWhole(_ message: OCTMessageAbstract) -> Bool {
+        if message.groupWholeIndex > 0 {
+            return true
+        }
+        guard let id = message.uniqueIdentifier, groupWholeHolds?(message) == true else {
+            return false
+        }
+        heldByWholes.insert(id)
+        return true
     }
 
     /// KHANDAQ (sounds, 29.11.2026): what decides the sound of `notification` now (ChatSoundPolicy). Incoming
@@ -1402,7 +1463,9 @@ private extension NotificationCoordinator {
             let defaultString = String(localized: "notification_new_message")
 
             if shown?.body == .text {
-                let preview = GroupMentionHelper.notificationPreviewText(messageText.text)
+                // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole tells of its words, as its first part.
+                let words = messageText.groupWholeWords ?? messageText.text
+                let preview = GroupMentionHelper.notificationPreviewText(words)
                 // KHANDAQ (owner, 28.11): a place is named as the push names it, not shown as its wire text.
                 // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left of them.
                 let shown = PushPreviewText.isLocation(preview)
@@ -1558,8 +1621,9 @@ private extension NotificationCoordinator {
     }
 
     /// Whether `message`, of someone else, names us: by our key in the group, or by our name from an older client.
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole's first part by the whole's words.
     func namesSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
-        guard !message.isOutgoing(), let text = message.messageText?.text,
+        guard !message.isOutgoing(), let text = message.messageText?.groupWholeWords ?? message.messageText?.text,
               text.contains(GroupMentionHelper.mentionBlockPrefix) else {
             return false
         }

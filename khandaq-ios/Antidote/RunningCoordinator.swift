@@ -206,6 +206,8 @@ private extension RunningCoordinator {
         // KHANDAQ (QA live, F11): a logout (also the way to another profile) leaves the groups whose leave still
         // waits for the notice's resends and saves the profile without them.
         toxManager?.groups.leavePendingGroupsNow()
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): and the maps of wholes that wait end as at their 60 s.
+        toxManager?.groups.endGroupWholeMapsNow()
         ChatBadgeBook.forget()
         GlobalChatSearch.cancelSearch()
         delegate?.runningCoordinatorDidLogout(self, importToxProfileFromURL: url)

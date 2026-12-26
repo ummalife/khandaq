@@ -5591,6 +5591,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                           senderKey:(senderPubkeyHex.length > 0 ? senderPubkeyHex : [NSString stringWithFormat:@"%u", peerId])
                                                                text:message
                                                       windowSeconds:15.0];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the checks of a copy by the words alone, of 15 s above (which
+    // keeps the words all the same) and of 45 s below, pass a text that a map of its author that waits takes as its
+    // next part: two parts of a whole may hold the same words. A copy by its id (#114) is dropped as before.
+    const BOOL wholeTakes = senderPubkeyHex.length > 0 && chat.groupChatIdHex.length > 0
+        && [self.wholeReceive takesText:message groupId:chat.groupChatIdHex fromMember:senderPubkeyHex];
+    if (wholeTakes) {
+        alreadyStored = NO;
+    }
 
     // KHANDAQ (#88): the in-memory map above is EMPTY after an app restart and is keyed by the volatile
     // peer_id, so an Android delivery-retry storm (it re-sends the same text up to ~30s apart, each with
@@ -5598,7 +5606,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // content dedup scoped by the STABLE sender name (frozen groupPeerName) so already-stored copies are
     // caught regardless of restart / peer_id churn, WITHOUT eating an identical short message ("Да")
     // legitimately sent by a DIFFERENT peer. Window 45s covers the sender's full resync spread.
-    if (! alreadyStored) {
+    if (! alreadyStored && ! wholeTakes) {
         NSTimeInterval nowTs = [[NSDate date] timeIntervalSince1970];
         alreadyStored = [realmManager groupTextMessageExistsInChat:chat
                                                               text:message
@@ -5674,6 +5682,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): an event in it is taken as it comes, by the role
         // toxcore gives its author now.
         [self.forumTopics takeEventOfRow:stored inChat:chat own:NO];
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): and the maps of the group that wait: one that takes it
+        // holds its notification until the whole is made or the map ends.
+        if (stored && ! stored.isInvalidated && senderPubkeyHex.length > 0 && chat.groupChatIdHex.length > 0) {
+            [self.wholeReceive text:message
+                                row:stored.uniqueIdentifier
+                            groupId:chat.groupChatIdHex
+                         fromMember:senderPubkeyHex];
+        }
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -8216,7 +8232,10 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (found.edited && found.editedTimestamp >= (NSTimeInterval)editTs) {
         return YES; // last-write-wins
     }
-    [realmManager updateObject:found withBlock:^(OCTMessageAbstract *m) {
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 5): an edit of a part of a whole makes its parts messages
+    // of their own again and then changes its part, in one write: the readers of the chat never see one without the
+    // other.
+    [realmManager unbindGroupWholeOfMessage:found thenUpdateWithBlock:^(OCTMessageAbstract *m) {
         [m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];
     }];
     // KHANDAQ (task 19 B): an edit that takes our key out takes the mention; one that puts it in makes one while the
@@ -8587,6 +8606,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // (02 51), first hand from its author, to the group only: the private path takes none. A wrong one is dropped here.
     if ([OCTGroupLiveSignature isLiveSignaturePacket:data]) {
         [self takeLiveSignaturePacket:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.3 and 7.4): the map of a member's whole (02 6E), first hand from
+    // its author, to the group; one on the private path is of the history (7.5). A wrong one is dropped here.
+    if ([OCTGroupWholeMap isWholeMapPacket:data]) {
+        [self takeGroupWholeMap:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -17565,29 +17591,69 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
 #pragma mark - KHANDAQ (task 50, MSG-44) the wholes of a group (docs/LONG-TEXTS.md 7.4)
 
+/// The live path of the wholes, made with the first map that comes (OCTGroupWholeReceive). Main thread.
+- (OCTGroupWholeReceive *)groupWholeReceive
+{
+    if (! self.wholeReceive) {
+        self.wholeReceive = [[OCTGroupWholeReceive alloc] initWithPlatform:self];
+    }
+    return self.wholeReceive;
+}
+
+/// A map of a member's whole (02 6E) that came to the group, to the receiver of its group: its author is the member
+/// toxcore names as its sender (7.3); one of ours, came back, is dropped.
+- (void)takeGroupWholeMap:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (chat.groupChatIdHex.length == 0) {
+        return;
+    }
+    __block NSString *senderKey = nil;
+    __block NSString *selfKey = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        senderKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+        selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    }];
+    if (senderKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE
+        || (selfKey.length > 0 && [senderKey caseInsensitiveCompare:selfKey] == NSOrderedSame)) {
+        return;
+    }
+    [[self groupWholeReceive] map:data groupId:chat.groupChatIdHex fromMember:senderKey.uppercaseString];
+}
+
 - (void)endGroupWholeMapsNow
 {
+    [self.wholeReceive ends];
 }
 
 - (BOOL)groupWholeHoldsMessage:(nullable OCTMessageAbstract *)message
 {
-    return NO;
+    return message != nil && ! message.isInvalidated && [self.wholeReceive holdsRow:message.uniqueIdentifier];
 }
 
 #pragma mark OCTGroupWholeReceivePlatform
 
 - (int64_t)wholeNowMs
 {
-    return 0;
+    // The 60 s of a map go on while the device sleeps, as its author's do.
+    return (int64_t)(clock_gettime_nsec_np(CLOCK_MONOTONIC) / NSEC_PER_MSEC);
 }
 
 - (void)wholeAfterMs:(int64_t)delayMs run:(dispatch_block_t)block
 {
+    dispatch_after(dispatch_walltime(NULL, MAX((int64_t)0, delayMs) * (int64_t)NSEC_PER_MSEC),
+                   dispatch_get_main_queue(), block);
 }
 
 - (nullable NSData *)wholeSigningKeyOfMember:(NSString *)member groupId:(NSString *)groupId
 {
-    return nil;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = groupId.length > 0 ? [realmManager chatWithGroupChatIdHex:groupId] : nil;
+    if (! chat || member.length == 0) {
+        return nil;
+    }
+    [self setupSignedHistoryIfNeeded];
+    return [self.signedHistory learnedSigningKeyForGroupNumber:(OCTToxGroupNumber)chat.groupNumber authorPubHex:member];
 }
 
 - (BOOL)wholeBindRows:(NSArray<NSString *> *)rows
@@ -17596,16 +17662,27 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
                 words:(NSString *)words
                   map:(NSData *)map
 {
-    return NO;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = groupId.length > 0 ? [realmManager chatWithGroupChatIdHex:groupId] : nil;
+    return chat != nil && [realmManager bindGroupWholeRows:rows inChat:chat author:author words:words map:map];
 }
 
 - (BOOL)wholeRowStored:(NSString *)row
 {
-    return NO;
+    OCTMessageAbstract *message = row.length > 0
+        ? [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:row class:[OCTMessageAbstract class]]
+        : nil;
+    return message != nil && ! message.isInvalidated;
 }
 
 - (void)wholeNotifyRows:(NSArray<NSString *> *)rows groupId:(NSString *)groupId whole:(BOOL)whole
 {
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupWholeNoticeNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTGroupWholeNoticeRowsKey: [rows copy] ?: @[],
+        kOCTGroupWholeNoticeWholeKey: @(whole),
+    }];
 }
 
 @end

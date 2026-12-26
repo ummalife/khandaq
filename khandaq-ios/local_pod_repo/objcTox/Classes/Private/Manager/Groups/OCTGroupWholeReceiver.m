@@ -202,23 +202,9 @@ static NSString *_Nullable OCTGroupWholeWords(NSData *utf8)
         NSMutableArray<OCTGroupWholeNotice *> *out = [NSMutableArray new];
         [self expire:at into:out];
         OCTGroupWholeTaken *text = [[OCTGroupWholeTaken alloc] initWithRow:row ?: @"" words:words ?: [NSData data]];
-        NSArray<OCTGroupWholeWaiting *> *theirs = member != nil ? [self theirs:member.uppercaseString] : @[];
-        // The map of theirs that took a part, then those that took none, in the order they came.
-        NSMutableArray<OCTGroupWholeWaiting *> *tried = [NSMutableArray arrayWithCapacity:theirs.count];
-        for (OCTGroupWholeWaiting *waits in theirs) {
-            if (waits.taken.count > 0) {
-                [tried addObject:waits];
-            }
-        }
-        for (OCTGroupWholeWaiting *waits in theirs) {
-            if (waits.taken.count == 0) {
-                [tried addObject:waits];
-            }
-        }
-        for (OCTGroupWholeWaiting *waits in tried) {
+        for (OCTGroupWholeWaiting *waits in [self triedBy:member]) {
             const NSUInteger k = waits.taken.count;
-            if (text.part.length == waits.read.lengths[k].unsignedIntegerValue
-                && (k == 0 || [text.block isEqualToData:waits.taken.firstObject.block])) {
+            if ([self waits:waits takes:text]) {
                 [waits.taken addObject:text];
                 if (k + 1 == waits.read.lengths.count) {
                     [self.waiting removeObjectIdenticalTo:waits];
@@ -271,15 +257,67 @@ static NSString *_Nullable OCTGroupWholeWords(NSData *utf8)
 
 - (BOOL)takes:(NSData *)words fromMember:(nullable NSString *)member at:(int64_t)at
 {
-    return NO;
+    @synchronized(self) {
+        // As text: tries it, a map past its 60 s by `at` left out: the maps that do not take it would end, which
+        // changes none of the others.
+        OCTGroupWholeTaken *text = [[OCTGroupWholeTaken alloc] initWithRow:@"" words:words ?: [NSData data]];
+        for (OCTGroupWholeWaiting *waits in [self triedBy:member]) {
+            if (waits.at + kOCTGroupWholeReceiverMapWaitMs > at && [self waits:waits takes:text]) {
+                return YES;
+            }
+        }
+        return NO;
+    }
 }
 
 + (nullable NSString *)wordsOfTexts:(NSArray<NSData *> *)texts
 {
-    return nil;
+    NSMutableData *whole = nil;
+    NSData *block = nil;
+    for (NSData *words in texts) {
+        OCTGroupWholeTaken *text = [[OCTGroupWholeTaken alloc] initWithRow:@"" words:words];
+        if (whole == nil) {
+            block = text.block;
+            whole = [NSMutableData dataWithData:block];
+        }
+        else if (! [text.block isEqualToData:block]) {
+            return nil;
+        }
+        [whole appendData:text.part];
+    }
+    return whole != nil ? OCTGroupWholeWords(whole) : nil;
 }
 
 #pragma mark - Private
+
+/// The maps of `member` a text of theirs is tried against: the one that took a part, then those that took none, in
+/// the order they came (7.4 rule 2).
+- (NSArray<OCTGroupWholeWaiting *> *)triedBy:(nullable NSString *)member
+{
+    NSArray<OCTGroupWholeWaiting *> *theirs = member != nil ? [self theirs:member.uppercaseString] : @[];
+    NSMutableArray<OCTGroupWholeWaiting *> *tried = [NSMutableArray arrayWithCapacity:theirs.count];
+    for (OCTGroupWholeWaiting *waits in theirs) {
+        if (waits.taken.count > 0) {
+            [tried addObject:waits];
+        }
+    }
+    for (OCTGroupWholeWaiting *waits in theirs) {
+        if (waits.taken.count == 0) {
+            [tried addObject:waits];
+        }
+    }
+    return tried;
+}
+
+/// Whether `text` is the next part of the map: that part's length, the block of a topic not counted, and after the
+/// first part the block the first opened with, or none as it did.
+- (BOOL)waits:(OCTGroupWholeWaiting *)waits takes:(OCTGroupWholeTaken *)text
+{
+    const NSUInteger k = waits.taken.count;
+    return k < waits.read.lengths.count
+        && text.part.length == waits.read.lengths[k].unsignedIntegerValue
+        && (k == 0 || [text.block isEqualToData:waits.taken.firstObject.block]);
+}
 
 /// Rule 2 of 7.3 for a map of `member`, by the key the app knows for them (OCTGroupWholeMap admits:).
 - (BOOL)admits:(OCTGroupWholeMapRead *)read member:(NSString *)member

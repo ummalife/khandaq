@@ -242,6 +242,76 @@ final class LongTextVectorsTests: XCTestCase {
         XCTAssertEqual(verified, 1, "the map alone")
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the numbers of a receiver are the client's: the maps of one
+    /// member and of a group that wait at most, and how long each waits.
+    func testTheNumbersOfAReceiverAreThoseOfTheClient() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        XCTAssertEqual(try LongTextVectors.int(group["mapsPerMember"]), Int(kOCTGroupWholeReceiverMapsPerMember))
+        XCTAssertEqual(try LongTextVectors.int(group["mapsPerGroup"]), Int(kOCTGroupWholeReceiverMapsPerGroup))
+        XCTAssertEqual(try LongTextVectors.int(group["mapWaitMs"]), Int(kOCTGroupWholeReceiverMapWaitMs))
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): what a member shows of a run of maps (02 6E) and texts of a
+    /// group, and what it notifies, as the reference's receiver does (wholeRuns). OCTGroupWholeReceiver takes each map
+    /// and each text of a run in its order and at its time, with the keys of the members the case knows in the group,
+    /// and the test keeps the rows as the receive path keeps them on Android: a copy of a text here, its id and its
+    /// words, is dropped before the receiver as the dedup of the live path drops it (j13); every other text is a row in
+    /// the order it came; the rows of a whole are one message where its first stands. The runs of a delete or an edit
+    /// (j15, j16, j25, j26) and those of the history (h01 to h08) are for the levels that take those. Every run is
+    /// played before the test says anything.
+    func testAReceiverShowsAndNotifiesTheRunsOfTheReference() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        let groupId = try LongTextVectors.string(group["groupId"])
+        let members = try LongTextVectors.object(group["members"])
+        let cases = try LongTextVectors.cases("wholeRuns")
+        XCTAssertEqual(cases.count, 34)
+        let later = ["j15", "j16", "j25", "j26", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08"]
+        var notPlayed: [String] = []
+        var differ: [String] = []
+        var how = ""
+        for c in cases {
+            let name = try LongTextVectors.string(c["name"])
+            guard !later.contains(name) else {
+                notPlayed.append(name)
+                continue
+            }
+            var keys: [String: Data] = [:]
+            for label in try LongTextVectors.strings(c["known"]) {
+                let member = try LongTextVectors.object(members[label])
+                let key = try LongTextVectors.string(member["key"]).uppercased()
+                keys[key] = try LongTextVectors.data(member["hsk"])
+            }
+            let known = keys
+            let receiver = OCTGroupWholeReceiver(groupId: groupId, signingKey: { known[$0.uppercased()] })
+            let run = WholeRun(receiver: receiver, members: members)
+            for event in try XCTUnwrap(c["events"] as? [[String: Any]], LongTextVectors.name(c)) {
+                try run.play(event)
+            }
+            var wantShown: [String] = []
+            for shown in try XCTUnwrap(c["shown"] as? [[String: Any]], LongTextVectors.name(c)) {
+                let from = try LongTextVectors.string(shown["from"])
+                let ids = try LongTextVectors.strings(shown["ids"])
+                let words = try LongTextVectors.string(shown["words"])
+                wantShown.append("\(from) \(WholeRun.list(ids)) \(words)")
+            }
+            var wantNotified: [String] = []
+            for notified in try XCTUnwrap(c["notified"] as? [[String: Any]], LongTextVectors.name(c)) {
+                let at = try LongTextVectors.int(notified["at"])
+                let ids = try LongTextVectors.strings(notified["ids"])
+                wantNotified.append("\(at) \(WholeRun.list(ids))")
+            }
+            let shown = run.shown()
+            if shown != wantShown || run.notified != wantNotified {
+                differ.append(name)
+                how += "\n\(LongTextVectors.name(c))\n  shown expected \(wantShown)\n  but was        \(shown)"
+                    + "\n  notified expected \(wantNotified)\n  but was           \(run.notified)"
+            }
+        }
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(cases.count - notPlayed.count) runs differ: "
+                      + differ.joined(separator: " ") + how)
+        XCTAssertEqual(notPlayed, later, "the runs of a delete, an edit and the history are for later levels")
+    }
+
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what opens a text of ours to a group before its words is its
     /// head (AirTextLimit.groupHead): the header of a reply and the block of the members it mentions, else the header
     /// lines of a forward; and a text that waited whole goes in the parts of one message the reference cuts
@@ -896,6 +966,89 @@ final class LongTextReceiveTests: XCTestCase {
             with: try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self),
             predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText != nil", chat.uniqueIdentifier)))
         return (0 ..< found.count).map { unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+}
+
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a run of wholeRuns as the receive path plays it: its rows, each
+/// named by its number from 1, and what was notified, each its time and the ids of its rows.
+private final class WholeRun {
+    private let receiver: OCTGroupWholeReceiver
+    private let members: [String: Any]
+    /// Each row: its author's label, its id and its words, in the order they came.
+    private var rows: [(from: String, id: String, words: String)] = []
+    /// The notice of each whole, by its first row.
+    private var wholes: [String: OCTGroupWholeNotice] = [:]
+    /// The first row of the whole of each row of one.
+    private var firstOf: [String: String] = [:]
+    private(set) var notified: [String] = []
+
+    init(receiver: OCTGroupWholeReceiver, members: [String: Any]) {
+        self.receiver = receiver
+        self.members = members
+    }
+
+    /// A list as the test writes those of the vectors: "[a, b]".
+    static func list(_ items: [String]) -> String {
+        return "[" + items.joined(separator: ", ") + "]"
+    }
+
+    func play(_ event: [String: Any]) throws {
+        let at = Int64(try LongTextVectors.int(event["at"]))
+        let from = try LongTextVectors.string(event["from"])
+        let key = try LongTextVectors.string(try LongTextVectors.object(members[from])["key"]).uppercased()
+        let kind = try LongTextVectors.string(event["kind"])
+        if kind == "map" {
+            took(receiver.map(try LongTextVectors.data(event["packet"]), from: key, at: at))
+            return
+        }
+        guard kind == "text" else {
+            XCTFail("a run with a \(kind) is for a later level")
+            return
+        }
+        let id = try LongTextVectors.string(event["id"])
+        let words = try LongTextVectors.string(event["words"])
+        if rows.contains(where: { $0.from == from && $0.id == id && $0.words == words }) {
+            return
+        }
+        rows.append((from: from, id: id, words: words))
+        took(receiver.text(Data(words.utf8), row: String(rows.count), from: key, at: at))
+    }
+
+    /// The messages the log shows, in the order their first texts came: each its author, its ids, its words.
+    func shown() -> [String] {
+        var out: [String] = []
+        for (index, row) in rows.enumerated() {
+            let name = String(index + 1)
+            if let first = firstOf[name], first != name {
+                continue
+            }
+            if let whole = wholes[name] {
+                out.append("\(row.from) \(Self.list(whole.rows.map { idOf($0) })) \(whole.words ?? "")")
+            } else {
+                out.append("\(row.from) \(Self.list([row.id])) \(row.words)")
+            }
+        }
+        return out
+    }
+
+    private func took(_ notices: [OCTGroupWholeNotice]) {
+        for notice in GroupWholeNotices.read(notices) {
+            notified.append("\(notice.at) \(Self.list(notice.rows.map { idOf($0) }))")
+            if notice.words != nil, let first = notice.rows.first {
+                wholes[first] = notice
+                for row in notice.rows {
+                    firstOf[row] = first
+                }
+            }
+        }
+    }
+
+    /// The id of the text of a row, named by its number.
+    private func idOf(_ row: String) -> String {
+        guard let number = Int(row), number >= 1, number <= rows.count else {
+            return "no row \(row)"
+        }
+        return rows[number - 1].id
     }
 }
 

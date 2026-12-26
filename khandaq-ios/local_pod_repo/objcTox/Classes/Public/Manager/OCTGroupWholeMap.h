@@ -87,6 +87,17 @@ FOUNDATION_EXPORT const NSUInteger kOCTGroupWholeMapWholeBytesMax;
               authorKey:(NSData *)authorKey
              signingKey:(NSData *)signingKey NS_SWIFT_NAME(verifies(_:groupId:authorKey:signingKey:));
 
+/**
+ * Rule 2: whether a map of the member whose key in the group is `authorKey` is taken in the group. It is dropped when
+ * that member's history-signing key is known here, `signingKey`, and the signature does not verify with it; a map
+ * whose author's key is not known yet, nil, is taken unchecked: the group's connection says who sent it, as it says
+ * who sent a text (OCTGroupWholeReceiver; GroupWholeMap.admits on Android).
+ */
++ (BOOL)admits:(nullable OCTGroupWholeMapRead *)map
+       groupId:(nullable NSData *)groupId
+     authorKey:(nullable NSData *)authorKey
+    signingKey:(nullable NSData *)signingKey NS_SWIFT_NAME(admits(_:groupId:authorKey:signingKey:));
+
 @end
 
 NS_ASSUME_NONNULL_END

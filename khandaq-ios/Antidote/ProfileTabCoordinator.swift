@@ -16,6 +16,8 @@ class ProfileTabCoordinator: ActiveSessionNavigationCoordinator {
     weak var delegate: ProfileTabCoordinatorDelegate?
 
     fileprivate weak var toxManager: OCTManager!
+    /// KHANDAQ (Password and PIN, 26.12.2026): the sheets behind the Lock screen of the row Lock, while it is open.
+    fileprivate var lockFlow: AirLockSettingsFlow?
 
     /// `navigationController`: on the phone the stack is shared with the Air screen at its root.
     init(theme: Theme, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
@@ -104,5 +106,14 @@ extension ProfileTabCoordinator: ProfileDetailsControllerDelegate {
 
         let toPresent = KhandaqNavigationController(rootViewController: controller)
         navigationController.present(toPresent, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.2): the row Lock opens the Lock screen of Settings >
+    /// Privacy, with its flow, for the profile open now.
+    func profileDetailsControllerShowLock(_ controller: ProfileDetailsController) {
+        let flow = AirLockSettingsFlow(theme: theme, objects: toxManager?.objects,
+                                       navigationController: navigationController)
+        lockFlow = flow
+        navigationController.pushViewController(flow.makeController(), animated: true)
     }
 }

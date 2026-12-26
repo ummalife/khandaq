@@ -235,7 +235,8 @@ final class GroupWholeBook
      * The reactions of a whole made (docs/LONG-TEXTS.md 7.6 rule 4): those that came on its later parts before it was
      * one, each on the part it named, stand on it at its first. Of each member the newest by the time it was sent
      * stands, its time with it, as HelperMessageReaction.handleIncomingGroupReaction keeps them; ours where the first
-     * holds none, waiting to go as it waited on its part. The later parts keep none.
+     * holds none, waiting to go as it waited on its part. KHANDAQ (MSG-46): a reaction that moves takes along when it
+     * was given (HelperMessageReaction.groupReactionShownTime). The later parts keep none.
      */
     private static void oneReactions(final List<GroupMessage> parts)
     {
@@ -255,11 +256,17 @@ final class GroupWholeBook
             {
                 final String emoji = HelperMessageReaction.actorEmoji(part.reactions, actor);
                 final boolean none = HelperMessageReaction.actorEmoji(reactions, actor) == null;
+                final long given = (emoji == null)
+                                   ? 0 : HelperMessageReaction.groupReactionShownTime(part.reactions, actor);
                 if (HelperMessageReaction.OWN_MARKER.equals(actor))
                 {
                     if (emoji != null && none)
                     {
                         reactions = HelperMessageReaction.applyActor(reactions, actor, emoji, true);
+                        if (given > 0)
+                        {
+                            reactions = HelperMessageReaction.withGroupReactionTimes(reactions, actor, 0, given);
+                        }
                         pending |= part.reactions_pending;
                     }
                     continue;
@@ -270,9 +277,10 @@ final class GroupWholeBook
                 {
                     reactions = HelperMessageReaction.applyActor(reactions, actor, (emoji == null) ? "" : emoji,
                                                                  emoji != null);
-                    if (time > kept)
+                    if ((time > kept) || (given > 0))
                     {
-                        reactions = HelperMessageReaction.withGroupReactionTime(reactions, actor, time);
+                        reactions = HelperMessageReaction.withGroupReactionTimes(reactions, actor,
+                                                                                 (time > kept) ? time : 0, given);
                     }
                 }
             }

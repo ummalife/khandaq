@@ -720,6 +720,10 @@
     <string name="air_join_how">گروه وقتی پیدا می‌شود که یکی از اعضایش آنلاین باشد. اگر یکی از مخاطبان شما در میان آن‌ها باشد، Khandaq از او می‌خواهد برایتان دعوت‌نامه بفرستد.</string>
     <string name="air_join_why_key">اول کلید گروه</string>
     <string name="air_reaction_who_reacted">چه کسانی واکنش نشان دادند</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d واکنش</item>
+        <item quantity="other">%1$d واکنش</item>
+    </plurals>
     <string name="air_edit_history_title">تاریخچهٔ ویرایش</string>
     <string name="air_edit_history_original">متن اصلی، %1$s</string>
     <string name="air_edit_history_gap">برخی نسخه‌های میانی نگه داشته نشده‌اند.</string>

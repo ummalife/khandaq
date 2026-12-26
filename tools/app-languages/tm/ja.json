@@ -2918,6 +2918,9 @@
    "other": "プライベートの未読{1}件"
   },
   "{1} px": "{1} px",
+  "{1} reactions": {
+   "other": "リアクション{1}件"
+  },
   "{1} removed the group photo": "{1}がグループの写真を削除しました",
   "{1} renamed the group to {2}": "{1}がグループ名を{2}に変更しました",
   "{1} set messages to auto-delete after {2}.": "{1}がメッセージを{2}後に自動削除するよう設定しました。",

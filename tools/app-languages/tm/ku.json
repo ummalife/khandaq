@@ -2964,6 +2964,10 @@
    "one": "{1} nexwendiya taybet",
    "other": "{1} nexwendiyên taybet"
   },
+  "{1} reactions": {
+   "one": "{1} bertek",
+   "other": "{1} bertek"
+  },
   "{1} removed the group photo": "{1} wêneyê komê rakir",
   "{1} renamed the group to {2}": "{1} navê komê kir {2}",
   "{1} set messages to auto-delete after {2}.": "{1} jêbirina xweber a peyaman vekir: {2}.",

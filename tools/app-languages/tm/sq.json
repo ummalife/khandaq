@@ -2976,6 +2976,10 @@
    "one": "{1} mesazh privat i palexuar",
    "other": "{1} mesazhe private të palexuara"
   },
+  "{1} reactions": {
+   "one": "{1} reagim",
+   "other": "{1} reagime"
+  },
   "{1} removed the group photo": "{1} hoqi foton e grupit",
   "{1} renamed the group to {2}": "{1} e riemërtoi grupin në {2}",
   "{1} set messages to auto-delete after {2}.": "{1} aktivizoi fshirjen automatike të mesazheve: {2}.",

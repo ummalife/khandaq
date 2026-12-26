@@ -290,6 +290,26 @@ public class MediaAlbumTest
         assertNull(MediaAlbum.mergedReactions(Arrays.asList(null, "", "[]")));
     }
 
+    /**
+     * KHANDAQ (MSG-46): the times its rows keep come along, last, each member's from the first row that keeps one, for
+     * the list Who reacted; nothing but times is no reaction.
+     */
+    @Test
+    public void the_album_keeps_the_times_of_its_rows_each_members_from_the_first_that_keeps_one()
+    {
+        assertEquals("[{\"e\":\"👍\",\"p\":[\"a\",\"c\"]},{\"e\":\"❤\",\"p\":[\"b\"]},"
+                     + "{\"e\":\"\",\"p\":[],\"t\":{\"a\":10,\"b\":20},\"s\":{\"a\":9,\"c\":30}}]",
+                     MediaAlbum.mergedReactions(Arrays.asList(
+                             "[{\"e\":\"👍\",\"p\":[\"a\"]},{\"e\":\"\",\"p\":[],\"t\":{\"a\":10},\"s\":{\"a\":9}}]",
+                             "[{\"e\":\"❤\",\"p\":[\"b\"]},{\"e\":\"\",\"p\":[],\"t\":{\"a\":11,\"b\":20}}]",
+                             "[{\"e\":\"👍\",\"p\":[\"c\",\"a\"]},"
+                             + "{\"e\":\"\",\"p\":[],\"t\":{},\"s\":{\"a\":12,\"c\":30}}]")));
+        assertEquals("[{\"e\":\"👍\",\"p\":[\"a\"]},{\"e\":\"\",\"p\":[],\"t\":{\"a\":10}}]",
+                     MediaAlbum.mergedReactions(Arrays.asList(
+                             "[{\"e\":\"👍\",\"p\":[\"a\"]},{\"e\":\"\",\"p\":[],\"t\":{\"a\":10}}]")));
+        assertNull(MediaAlbum.mergedReactions(Arrays.asList("[{\"e\":\"\",\"p\":[],\"t\":{\"a\":10}}]")));
+    }
+
     @Test
     public void an_album_with_its_caption_counts_once_among_the_unread()
     {

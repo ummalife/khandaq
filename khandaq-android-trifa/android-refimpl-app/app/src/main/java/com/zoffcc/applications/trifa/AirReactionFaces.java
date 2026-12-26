@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DimenRes;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
@@ -46,9 +47,15 @@ final class AirReactionFaces extends ViewGroup
 
     AirReactionFaces(final Context context)
     {
+        this(context, R.dimen.kq_size_icon_small);
+    }
+
+    /** KHANDAQ (MSG-46): faces {@code sideRes} square, as the line of reactions at the bottom of a menu draws them. */
+    AirReactionFaces(final Context context, @DimenRes final int sideRes)
+    {
         super(context);
         final Resources res = context.getResources();
-        side = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        side = res.getDimensionPixelSize(sideRes);
         step = side - res.getDimensionPixelSize(R.dimen.kq_space_4);
         ring = res.getDimension(R.dimen.kq_stroke_strong);
         cornerRatio = ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner);

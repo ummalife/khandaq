@@ -720,6 +720,10 @@
     <string name="air_join_how">ګروپ هغه وخت موندل کېږي چې یو غړی یې آنلاین وي. که ستاسو کومه اړیکه د هغوی په منځ کې وي، Khandaq له هغې غواړي چې تاسو ته بلنه درولېږي.</string>
     <string name="air_join_why_key">لومړی د ګروپ کیلي</string>
     <string name="air_reaction_who_reacted">چا غبرګون وښود</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d غبرګون</item>
+        <item quantity="other">%1$d غبرګونونه</item>
+    </plurals>
     <string name="air_edit_history_title">د سمونو تاریخچه</string>
     <string name="air_edit_history_original">اصلي پیغام، %1$s</string>
     <string name="air_edit_history_gap">په منځ کې ځینې نسخې نه دي ساتل شوې.</string>

@@ -720,6 +720,10 @@
     <string name="air_join_how">ئەزالىرىدىن بىرى تورغا چىققاندا گۇرۇپپا تېپىلىدۇ. ئەگەر ئۇلارنىڭ ئىچىدە ئالاقىداشلىرىڭىزدىن بىرى بولسا، Khandaq ئۇنىڭدىن سىزگە تەكلىپ يوللاشنى سورايدۇ.</string>
     <string name="air_join_why_key">ئالدى بىلەن گۇرۇپپا ئاچقۇچى</string>
     <string name="air_reaction_who_reacted">كىم ئىنكاس بىلدۈردى</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d ئىنكاس</item>
+        <item quantity="other">%1$d ئىنكاس</item>
+    </plurals>
     <string name="air_edit_history_title">تەھرىرلەش خاتىرىسى</string>
     <string name="air_edit_history_original">ئەسلى ئۇچۇر، %1$s</string>
     <string name="air_edit_history_gap">ئارىلىقتىكى بەزى نەشرلەر ساقلانمىدى.</string>

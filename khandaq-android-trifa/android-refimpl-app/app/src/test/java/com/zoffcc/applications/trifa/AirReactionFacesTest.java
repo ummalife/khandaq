@@ -33,11 +33,15 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -108,6 +112,12 @@ public class AirReactionFacesTest
             }
 
             @Override
+            public String getQuantityString(final int id, final int quantity, final Object... formatArgs)
+            {
+                return String.format(Locale.ROOT, englishPlural(id, quantity), formatArgs);
+            }
+
+            @Override
             public float getDimension(final int id)
             {
                 return looks.getDimension(id);
@@ -163,6 +173,43 @@ public class AirReactionFacesTest
                 return both;
             }
         };
+    }
+
+    /**
+     * KHANDAQ (MSG-46): the app's counted words with this id in English, as res/values writes them: the form "one" for
+     * 1, else "other".
+     */
+    static String englishPlural(final int id, final int quantity)
+    {
+        String name = null;
+        try
+        {
+            for (final Field field : R.plurals.class.getFields())
+            {
+                if (field.getInt(null) == id)
+                {
+                    name = field.getName();
+                }
+            }
+        }
+        catch (IllegalAccessException e)
+        {
+            throw new AssertionError(e);
+        }
+        assertNotNull("no plurals " + id, name);
+        for (final String file : new String[]{"strings_air.xml", "strings.xml"})
+        {
+            final Matcher block = Pattern.compile("<plurals name=\"" + name + "\">(.*?)</plurals>", Pattern.DOTALL)
+                                         .matcher(ChatPinsTest.read("src/main/res/values/" + file));
+            if (block.find())
+            {
+                final Matcher item = Pattern.compile("<item quantity=\"" + (quantity == 1 ? "one" : "other")
+                                                     + "\">([^<]*)</item>").matcher(block.group(1));
+                assertTrue(name, item.find());
+                return item.group(1);
+            }
+        }
+        throw new AssertionError("no plurals " + name + " in res/values");
     }
 
     private static String key(final char letter)
@@ -493,10 +540,14 @@ public class AirReactionFacesTest
                     "ChatReactionsUiHelper.bind_reactions_row(itemView,m_react.reactions,"
                     + "emoji->HelperMessageReaction.toggleOwnFriendReaction(m_react,emoji));"));
         }
-        // An album: the group of its rows, and not the reactions of members hidden here.
+        // An album: the group of its rows, and not the reactions of members hidden here. KHANDAQ (MSG-46): the line of
+        // reactions of its menu reads the same reactions (MediaAlbumUi.reactionsOf).
         final String album = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "MediaAlbumUi.java"));
-        assertTrue(album.contains("groupId=((GroupMessage)row).group_identifier;"));
-        assertTrue(album.contains("MediaAlbum.mergedReactions(reactions),groupId,"));
+        assertTrue(album.contains("return((GroupMessage)row).group_identifier;"));
+        assertTrue(album.contains("finalStringgroupId=groupOf(album);"));
+        assertTrue(album.contains("ChatReactionsUiHelper.bind_reactions_row(itemView,reactionsOf(album),groupId,"));
+        assertTrue(album.contains("reactions.add(reactionsOf(album.caption));"
+                                  + "returnMediaAlbum.mergedReactions(reactions);"));
         assertTrue(album.contains("returnGroupHiddenMembers.shownReactions((GroupMessage)row);"));
         // The chips of a person's chat: those of a group without one.
         final String helper = ChatPinsTest.read(JAVA + "ChatReactionsUiHelper.java");

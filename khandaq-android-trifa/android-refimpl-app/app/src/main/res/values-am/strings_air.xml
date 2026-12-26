@@ -720,6 +720,10 @@
     <string name="air_join_how">ቡድኑ የሚገኘው ከአባላቱ አንዱ መስመር ላይ ሲሆን ነው። ከእነሱ መካከል የእርስዎ እውቂያ ካለ Khandaq ግብዣ እንዲልኩልዎ ይጠይቃቸዋል።</string>
     <string name="air_join_why_key">መጀመሪያ የቡድኑ ቁልፍ</string>
     <string name="air_reaction_who_reacted">ማን የስሜት ምላሽ ሰጠ</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d የስሜት ምላሽ</item>
+        <item quantity="other">%1$d የስሜት ምላሾች</item>
+    </plurals>
     <string name="air_edit_history_title">የማስተካከያ ታሪክ</string>
     <string name="air_edit_history_original">የመጀመሪያው፣ %1$s</string>
     <string name="air_edit_history_gap">በመካከል ያሉ አንዳንድ ስሪቶች አልተቀመጡም።</string>

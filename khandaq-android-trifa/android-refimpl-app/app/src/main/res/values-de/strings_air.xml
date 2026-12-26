@@ -720,6 +720,10 @@
     <string name="air_join_how">Die Gruppe wird gefunden, sobald eines ihrer Mitglieder online ist. Ist einer Ihrer Kontakte darunter, bittet Khandaq ihn, Ihnen eine Einladung zu senden.</string>
     <string name="air_join_why_key">Zuerst der Gruppenschlüssel</string>
     <string name="air_reaction_who_reacted">Wer reagiert hat</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d Reaktion</item>
+        <item quantity="other">%1$d Reaktionen</item>
+    </plurals>
     <string name="air_edit_history_title">Bearbeitungsverlauf</string>
     <string name="air_edit_history_original">Ursprüngliche Fassung, %1$s</string>
     <string name="air_edit_history_gap">Einige Fassungen dazwischen wurden nicht gespeichert.</string>

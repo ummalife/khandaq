@@ -938,10 +938,14 @@ final class MediaAlbum
     /**
      * The reactions of an album: those of all its items and of its caption together, one entry per emoji in the order
      * first seen, each person once per emoji. The stored form, [{"e": emoji, "p": [actors]}]; null when there are none.
+     * KHANDAQ (MSG-46): and, last, the times the rows keep (HelperMessageReaction: "t", the newest packet's, and "s",
+     * when a reaction was given), each person's from the first row that keeps one, for the list of who reacted.
      */
     static String mergedReactions(final List<String> reactionsJson)
     {
         final Map<String, List<String>> merged = new LinkedHashMap<>();
+        final JsonObject sent = new JsonObject();
+        final JsonObject given = new JsonObject();
         for (final String json : reactionsJson)
         {
             if ((json == null) || json.trim().isEmpty())
@@ -968,6 +972,15 @@ final class MediaAlbum
                     continue;
                 }
                 final JsonObject object = entry.getAsJsonObject();
+                if (object.has("t") && object.get("t").isJsonObject())
+                {
+                    firstTimes(object.getAsJsonObject("t"), sent);
+                    if (object.has("s") && object.get("s").isJsonObject())
+                    {
+                        firstTimes(object.getAsJsonObject("s"), given);
+                    }
+                    continue;
+                }
                 final JsonElement emoji = object.get("e");
                 final JsonElement actors = object.get("p");
                 if ((emoji == null) || !emoji.isJsonPrimitive() || (actors == null) || !actors.isJsonArray())
@@ -1001,7 +1014,31 @@ final class MediaAlbum
             object.add("p", people);
             out.add(object);
         }
+        if ((out.size() > 0) && ((sent.size() > 0) || (given.size() > 0)))
+        {
+            final JsonObject times = new JsonObject();
+            times.addProperty("e", "");
+            times.add("p", new JsonArray());
+            times.add("t", sent);
+            if (given.size() > 0)
+            {
+                times.add("s", given);
+            }
+            out.add(times);
+        }
         return (out.size() == 0) ? null : out.toString();
+    }
+
+    /** KHANDAQ (MSG-46): the times of {@code times} into {@code into}, of each person not there yet. */
+    private static void firstTimes(final JsonObject times, final JsonObject into)
+    {
+        for (final Map.Entry<String, JsonElement> time : times.entrySet())
+        {
+            if (!into.has(time.getKey()) && time.getValue().isJsonPrimitive())
+            {
+                into.add(time.getKey(), time.getValue());
+            }
+        }
     }
 
     /**

@@ -76,6 +76,9 @@
   "delete",
   "removeContact"
  ],
+ "reactionsPending": [
+  "desktop"
+ ],
  "cases": {
   "menu": [
    {
@@ -1670,6 +1673,481 @@
      "leaveGroup",
      "delete"
     ]
+   }
+  ],
+  "reactions": [
+   {
+    "name": "x01 a group's text: ours on top, then the others in the order of the chips; each when it was given",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "❤️",
+        "p": [
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ]
+       },
+       {
+        "e": "👍",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+         "-OWN-"
+        ]
+       },
+       {
+        "e": "",
+        "p": [],
+        "t": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766743200,
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB": 1766749800
+        },
+        "s": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766743200,
+         "-OWN-": 1766750340
+        }
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "-OWN-",
+       "👍",
+       1766750340
+      ],
+      [
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "❤️",
+       1766749800
+      ],
+      [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "👍",
+       1766743200
+      ]
+     ],
+     "line": {
+      "count": 3,
+      "emoji": [
+       "❤️",
+       "👍"
+      ],
+      "faces": [
+       "-OWN-",
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x02 a member's clock ahead: the time it came here, and for an older record never later than now",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ]
+       },
+       {
+        "e": "",
+        "p": [],
+        "t": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766754000,
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB": 1766757600
+        },
+        "s": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766750370
+        }
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "👍",
+       1766750370
+      ],
+      [
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "👍",
+       1766750400
+      ]
+     ],
+     "line": {
+      "count": 2,
+      "emoji": [
+       "👍"
+      ],
+      "faces": [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x03 no time kept (a build before 01.12.2026, a profile copy): the row says none",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "🔥",
+        "p": [
+         "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ]
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+       "🔥",
+       0
+      ]
+     ],
+     "line": {
+      "count": 1,
+      "emoji": [
+       "🔥"
+      ],
+      "faces": [
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x04 an album: its rows and caption, a member once per emoji, a time from the first row with one",
+    "facts": {
+     "kind": "album",
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+       },
+       {
+        "e": "",
+        "p": [],
+        "t": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766749500
+        },
+        "s": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766749500
+        }
+       }
+      ],
+      [
+       {
+        "e": "❤️",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ]
+       },
+       {
+        "e": "",
+        "p": [],
+        "t": {
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB": 1766750200
+        },
+        "s": {
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB": 1766750200
+        }
+       }
+      ],
+      [
+       {
+        "e": "👍",
+        "p": [
+         "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+       }
+      ]
+     ],
+     "chat": "group",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "👍",
+       1766749500
+      ],
+      [
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+       "👍",
+       0
+      ],
+      [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "❤️",
+       1766749500
+      ],
+      [
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "❤️",
+       1766750200
+      ]
+     ],
+     "line": {
+      "count": 4,
+      "emoji": [
+       "👍",
+       "❤️"
+      ],
+      "faces": [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x05 more than three emoji and members: three of each on the line, every reaction counted",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+         "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ]
+       },
+       {
+        "e": "❤️",
+        "p": [
+         "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+        ]
+       },
+       {
+        "e": "👎",
+        "p": [
+         "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        ]
+       },
+       {
+        "e": "🔥",
+        "p": [
+         "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+         "-OWN-"
+        ]
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "-OWN-",
+       "🔥",
+       0
+      ],
+      [
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "👍",
+       0
+      ],
+      [
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "👍",
+       0
+      ],
+      [
+       "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+       "❤️",
+       0
+      ],
+      [
+       "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+       "👎",
+       0
+      ],
+      [
+       "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+       "🔥",
+       0
+      ]
+     ],
+     "line": {
+      "count": 6,
+      "emoji": [
+       "👍",
+       "❤️",
+       "👎"
+      ],
+      "faces": [
+       "-OWN-",
+       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+       "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x06 our reaction alone, its time kept when it was picked",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "❤️",
+        "p": [
+         "-OWN-"
+        ]
+       },
+       {
+        "e": "",
+        "p": [],
+        "t": {},
+        "s": {
+         "-OWN-": 1766750395
+        }
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [
+      [
+       "-OWN-",
+       "❤️",
+       1766750395
+      ]
+     ],
+     "line": {
+      "count": 1,
+      "emoji": [
+       "❤️"
+      ],
+      "faces": [
+       "-OWN-"
+      ]
+     }
+    }
+   },
+   {
+    "name": "x07 every reaction taken back, their times still kept: no line",
+    "facts": {
+     "rows": [
+      [
+       {
+        "e": "",
+        "p": [],
+        "t": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766750300
+        },
+        "s": {
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA": 1766750300
+        }
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [],
+     "line": null
+    }
+   },
+   {
+    "name": "x08 a chat with a person: no line, its chips say whose a reaction is by their ground",
+    "facts": {
+     "chat": "person",
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "-OWN-",
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+       }
+      ]
+     ],
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [],
+     "line": null
+    }
+   },
+   {
+    "name": "x09 Saved Messages: no line",
+    "facts": {
+     "chat": "saved",
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "-OWN-"
+        ]
+       }
+      ]
+     ],
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [],
+     "line": null
+    }
+   },
+   {
+    "name": "x10 a private message of a group, which takes no reactions: no line",
+    "facts": {
+     "privateMessage": true,
+     "rows": [
+      [
+       {
+        "e": "👍",
+        "p": [
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+       }
+      ]
+     ],
+     "chat": "group",
+     "kind": "text",
+     "nowSec": 1766750400
+    },
+    "expect": {
+     "rows": [],
+     "line": null
+    }
    }
   ]
  }

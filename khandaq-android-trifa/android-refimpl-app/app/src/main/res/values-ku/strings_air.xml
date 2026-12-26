@@ -720,6 +720,10 @@
     <string name="air_join_how">Gava yek ji endamên komê serhêl be, kom tê dîtin. Heke yek ji têkiliyên we di nav wan de be, Khandaq jê dixwaze ku vexwendinekê ji we re bişîne.</string>
     <string name="air_join_why_key">Pêşî kilîla komê</string>
     <string name="air_reaction_who_reacted">Kê bertek da</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d bertek</item>
+        <item quantity="other">%1$d bertek</item>
+    </plurals>
     <string name="air_edit_history_title">Dîroka guhertinan</string>
     <string name="air_edit_history_original">Peyama resen, %1$s</string>
     <string name="air_edit_history_gap">Hin guhertoyên di navberê de nehatine hilanîn.</string>

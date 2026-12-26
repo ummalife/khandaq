@@ -736,6 +736,11 @@
     <string name="air_join_how">El grupo se encuentra en cuanto uno de sus miembros está en línea. Si alguno de tus contactos está entre ellos, Khandaq le pide que te envíe una invitación.</string>
     <string name="air_join_why_key">Primero la clave del grupo</string>
     <string name="air_reaction_who_reacted">Quién reaccionó</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d reacción</item>
+        <item quantity="many">%1$d reacciones</item>
+        <item quantity="other">%1$d reacciones</item>
+    </plurals>
     <string name="air_edit_history_title">Historial de ediciones</string>
     <string name="air_edit_history_original">Versión original, %1$s</string>
     <string name="air_edit_history_gap">Algunas versiones intermedias no se guardaron.</string>

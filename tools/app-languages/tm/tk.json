@@ -2970,6 +2970,10 @@
    "one": "{1} okalmadyk şahsy habar",
    "other": "{1} okalmadyk şahsy habar"
   },
+  "{1} reactions": {
+   "one": "{1} reaksiýa",
+   "other": "{1} reaksiýa"
+  },
   "{1} removed the group photo": "{1} toparyň suratyny aýyrdy",
   "{1} renamed the group to {2}": "{1} toparyň adyny üýtgetdi: {2}",
   "{1} set messages to auto-delete after {2}.": "{1} habarlary {2} geçenden soň awtomatik pozular ýaly sazlady.",

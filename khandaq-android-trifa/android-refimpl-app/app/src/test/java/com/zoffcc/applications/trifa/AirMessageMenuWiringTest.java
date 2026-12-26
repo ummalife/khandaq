@@ -227,6 +227,31 @@ public class AirMessageMenuWiringTest
                       "if(!cell.goingOurs()){continue;}", "cell.cancel(context);");
     }
 
+    /**
+     * KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): the menu of a group's message ends with the line of its
+     * reactions, after the items and over the line of the time left, as the chips show them (an album's of all its
+     * rows, never a hidden member's); a tap opens Who reacted and lets the message go as an item does. A chat with a
+     * person has none.
+     */
+    @Test
+    public void the_line_of_reactions_ends_the_menu_of_a_groups_message_and_opens_who_reacted()
+    {
+        final String popup = read(JAVA + "AirMessagePopup.java");
+        assertTrue(bare(body(popup, "static boolean openGroup(")).contains(
+                "held.groupId=m.group_identifier;held.privateMessage=m.private_message!=0;"
+                + "held.whoReacted=(held.album!=null)?MediaAlbumUi.reactionsOf(held.album)"
+                + ":GroupHiddenMembers.shownReactions(m);returnopen(activity,held);"));
+        assertFalse(bare(body(popup, "static boolean openDirect(")).contains("whoReacted"));
+        assertInOrder(bare(body(popup, "private ScrollView card()")), "rows.addView(itemRow(item),",
+                      "finalAirReactionWho.Lineline=AirReactionWho.menuLine(held.group,held.privateMessage,"
+                      + "held.whoReacted);if(line!=null){rows.addView(hairline(),hairlineParams());"
+                      + "rows.addView(AirReactionWho.menuRow(activity,line,held.groupId,this::whoReacted),",
+                      "finalStringfooter=footerText();", "autoDeleteRow(");
+        assertTrue(bare(body(popup, "private void whoReacted(final View from)")).contains(
+                "if(closing){return;}handled=true;AirReactionWho.show(from,held.groupId,held.whoReacted);"
+                + "ToolbarActionMode.clear_selection();close();"));
+    }
+
     @Test
     public void message_info_is_for_debugging_and_a_group_offers_no_export()
     {

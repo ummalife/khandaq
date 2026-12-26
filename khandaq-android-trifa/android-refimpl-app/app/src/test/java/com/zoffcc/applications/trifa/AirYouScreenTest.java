@@ -665,6 +665,34 @@ public class AirYouScreenTest
     }
 
     /**
+     * KHANDAQ (S2; docs/DESIGN-spaces.md 3.3): the second space has no Log out and no Delete profile, on the page and
+     * in More: its lock leaves it, Lock beside your photo in Chats among the ways, and Delete this space in Settings >
+     * Privacy > Lock erases it, as on iOS and the desktop. Password and PIN stays; there it opens the space's Lock
+     * page.
+     */
+    @Test
+    public void the_second_space_has_no_log_out_and_no_delete_profile()
+    {
+        final String build = body(bare(code("AirYouScreen.java")),
+                                  "AirYouScreen(final LinearLayout column, final Actions actions,");
+        final int leaving = build.indexOf("if (!Spaces.secondLive()) { "
+                                          + "final AirSettingRow logout = new AirSettingRow(");
+        assertTrue("Log out and Delete profile only in the main space", leaving >= 0);
+        final String inside = body(build.substring(leaving), "if (!Spaces.secondLive())");
+        assertTrue(inside.contains("logout.setOnClickListener(v -> actions.logOut());"));
+        assertTrue(inside.contains("delete.setOnClickListener(v -> actions.deleteProfile());"));
+        assertTrue("their plate too", inside.contains("AirScreenKit.addSection(column, null, null, leave);"));
+        assertEquals(build.indexOf("actions.logOut()"), build.lastIndexOf("actions.logOut()"));
+        assertEquals(build.indexOf("actions.deleteProfile()"), build.lastIndexOf("actions.deleteProfile()"));
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        assertTrue("nor in More", body(fragment, "public void onCreateMenu(@NonNull final Menu menu,").contains(
+                "if (!Spaces.secondLive()) { item(more, R.id.air_you_more_logout, R.string.air_you_logout, "
+                + "youActions::logOut); }"));
+        assertTrue(fragment.contains("startActivity(new Intent(requireContext(), Spaces.secondLive() "
+                                     + "? AirLockSettingsActivity.class : ProfileDetailsActivity.class));"));
+    }
+
+    /**
      * Redesign v2, the kit's question cards: Reset link?, Log out? and Delete the profile from this device? stand under
      * their hero, centred, with the verb filled and Cancel as a link, the same words and verbs and the same work after
      * them. Only the new ways in (AirSheet.card, AirQuestion.confirm) draw the card, from My profile alone: every

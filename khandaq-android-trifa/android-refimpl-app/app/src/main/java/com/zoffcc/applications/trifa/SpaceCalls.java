@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
+
+import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): a call to the second space while it is open, by its notification
@@ -17,7 +20,8 @@ import androidx.preference.PreferenceManager;
  * names the caller as before, and our own call names who we call as before. KHANDAQ (SEC-05, A4): the notification
  * of a call under way names nobody, nor shows a photo, where the level keeps the person to the call: in the main space
  * a call that came in at No sender name and at Off; in the second space at those levels any call, ours too, and a
- * group's.
+ * group's. KHANDAQ (S2): so does the call screen of the second space, over a lock or not; it calls the person of our
+ * own call "Khandaq", as that notification does, and who calls us "Incoming call".
  */
 final class SpaceCalls
 {
@@ -41,7 +45,7 @@ final class SpaceCalls
         return !Spaces.secondLive() || level(PreferenceManager.getDefaultSharedPreferences(context)) != NotifyLevel.OFF;
     }
 
-    /** Whether the call screen and its notification keep who calls to themselves: the second space at No sender name. */
+    /** Whether the call's notification keeps who calls to itself in the second space: at No sender name. */
     static boolean hidesCaller(@NonNull final Context context)
     {
         return Spaces.secondLive()
@@ -62,18 +66,30 @@ final class SpaceCalls
     }
 
     /**
-     * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.4): whether the call screen keeps who calls to itself, {@code overLock}
-     * whether it stands over a lock (overLock): in the second space at No sender name, over a lock or not
-     * (hidesCaller); in the main space at No sender name and at Off, for a call that came in (HelperCall.callCameIn)
-     * and over a lock only. Our own call is not one: the screen's word for a person kept to it is "Incoming call".
+     * KHANDAQ (SEC-05; S2; docs/DESIGN-spaces.md 9.4): whether the call screen keeps the person of the call to itself,
+     * {@code overLock} whether it stands over a lock (overLock): in the second space any call, ours too, at No sender
+     * name and at Off, which never shows more, over a lock or not, as the notification of a call under way
+     * (ongoingHidesPerson); in the main space at those levels a call that came in (HelperCall.callCameIn), over a
+     * lock only. The screen's word for the person kept to it is screenWord.
      */
     static boolean screenHidesCaller(@NonNull final Context context, final boolean overLock)
     {
         if (Spaces.secondLive())
         {
-            return hidesCaller(context);
+            return levelKeepsPerson(context);
         }
         return overLock && HelperCall.callCameIn() && levelKeepsPerson(context);
+    }
+
+    /**
+     * KHANDAQ (S2; docs/DESIGN-spaces.md 9.4): the call screen's word for a person the level keeps to the call
+     * (screenHidesCaller), {@code cameIn} whether the call came in (HelperCall.callCameIn): "Incoming call" for theirs,
+     * the app's name for ours, as the notification of a call under way says it.
+     */
+    @StringRes
+    static int screenWord(final boolean cameIn)
+    {
+        return cameIn ? R.string.notification_incoming_call_title : R.string.notification_app_title;
     }
 
     /**

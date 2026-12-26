@@ -652,7 +652,8 @@ public class ProfileContentFragment extends Fragment
     /**
      * KHANDAQ (task 20, F3): More in the toolbar over My profile, on this tab only: Edit name, Edit status, Change
      * photo, Show QR code and Log out, each also on the screen. The items answer their own taps: the activity takes
-     * every other item of the toolbar.
+     * every other item of the toolbar. KHANDAQ (S2; docs/DESIGN-spaces.md 3.3): no Log out in the second space, as on
+     * the screen.
      */
     private final MenuProvider youMenu = new MenuProvider()
     {
@@ -677,7 +678,10 @@ public class ProfileContentFragment extends Fragment
                     youActions.showQr(link, global_my_name);
                 }
             });
-            item(more, R.id.air_you_more_logout, R.string.air_you_logout, youActions::logOut);
+            if (!Spaces.secondLive())
+            {
+                item(more, R.id.air_you_more_logout, R.string.air_you_logout, youActions::logOut);
+            }
         }
 
         @Override

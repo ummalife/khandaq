@@ -48,13 +48,16 @@ enum SettingsSection
         this.group = group;
     }
 
-    /** The sections Settings lists, in order: all of them, but Debugging only in a debug build. */
+    /**
+     * The sections Settings lists, in order: all of them, but Debugging only in a debug build and those the open space
+     * has (inThisSpace).
+     */
     static List<SettingsSection> listed(final boolean debugBuild)
     {
         final List<SettingsSection> sections = new ArrayList<>();
         for (final SettingsSection section : values())
         {
-            if (section != DEBUGGING || debugBuild)
+            if ((section != DEBUGGING || debugBuild) && section.inThisSpace())
             {
                 sections.add(section);
             }
@@ -79,7 +82,10 @@ enum SettingsSection
         return groups;
     }
 
-    /** The section of a name kept by {@link #name()}, null for none or one this version does not have. */
+    /**
+     * The section of a name kept by {@link #name()}, null for none, for one this version does not have and for one the
+     * open space has not (inThisSpace).
+     */
     @Nullable
     static SettingsSection named(@Nullable final String name)
     {
@@ -91,9 +97,18 @@ enum SettingsSection
         {
             if (section.name().equals(name))
             {
-                return section;
+                return section.inThisSpace() ? section : null;
             }
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (S2; docs/DESIGN-spaces.md 3.3): whether the open space has this section: the second space has no Profile
+     * transfer, as on iOS and the desktop, since the file of its profile would carry the space's contacts out of it.
+     */
+    boolean inThisSpace()
+    {
+        return (this != PROFILE_TRANSFER) || !Spaces.secondLive();
     }
 }

@@ -521,6 +521,15 @@ public class HelperMessageEdit
                 gm.author_sig_ts = 0;
                 gm.author_sig = null;
             }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 5): an edit of a part of a whole makes its parts messages
+            // of their own again, each with its words and this one with the new; unbound once the row holds them, so
+            // that the log read again for the whole reads them, and the row drawn as a message of its own.
+            if (gm.whole_first > 0L)
+            {
+                GroupWholeBook.unbind(groupIdentifier, gm.whole_first);
+                gm.whole_first = 0L;
+                gm.whole_index = 0;
+            }
             updateGroupMessageInUi(gm);
             // KHANDAQ (task 19 B): an edit may put our key into the message or take it out.
             ChatBadgeBook.groupMessageEdited(gm);

@@ -149,6 +149,7 @@ MOVES = {
     ("ChatGroupController+MessageTools.swift", "ChatGroupController.searchListShown"): (1, PANEL),
     ("ChatGroupController+MessageTools.swift", "ChatGroupController.startReply"): (1, ASKED),
     ("ChatInputView.swift", "ChatInputView.emojiButtonPressed"): (1, ASKED),
+    ("ChatInputView.swift", "ChatInputView.focusTheRecordButton"): (1, CIRCLE),
     ("ChatInputView.swift", "ChatInputView.hideRecordingBar"): (1, VOICE_BAR),
     ("ChatInputView.swift", "ChatInputView.lockRecording"): (2, ROW + "The recording locks: the slide up, Lock"),
     ("ChatInputView.swift", "ChatInputView.showRecordingBar"): (1, VOICE_BAR),

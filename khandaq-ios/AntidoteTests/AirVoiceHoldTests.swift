@@ -70,8 +70,8 @@ private final class RecordingSteps: ChatInputViewDelegate {
 }
 
 /// A screen reader as the field tells it where to go (ChatInputView.post and isFocused): its focus goes where a layout
-/// change takes it, as VoiceOver's does.
-private final class ScreenReader {
+/// change takes it, as VoiceOver's does. The circle's tests hear the field through it too (VideoMessageRecordingTests).
+final class ScreenReader {
     /// The view the focus stands on; nil for somewhere out of the field.
     var focused: UIView?
     /// The views layout changes took the focus to, in order.

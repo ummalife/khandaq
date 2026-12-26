@@ -472,22 +472,94 @@ final class GroupLongCatchUpTests: XCTestCase {
     }
 
     /// A catch-up that finds nobody to ask has not started: the same since starts one once a member whose key is known
-    /// is online. The client looks 10 s after the first request, once for the requests meanwhile.
+    /// is online. The client reads the newest row as the first request goes and looks 10 s on, once for the requests
+    /// meanwhile (GRP-32).
     func testACatchUpThatFindsNobodyToAskHasNotStartedAndTheRequestsMeanwhileLookOnce() {
         let phone = Self.phone([("m1", true, false), ("m2", false, true)])
         phone.newest = phone.now - Double(5 * Self.hour)
         let start = phone.now
         phone.client.requested(groupNumber: phone.groupNumber)
+        XCTAssertEqual(phone.newestReads, 1)
         phone.client.requested(groupNumber: phone.groupNumber)
         phone.run(until: start + kOCTNgcHistoryCatchUpStartDelay - 0.001)
-        XCTAssertEqual(phone.newestReads, 0)
         phone.client.requested(groupNumber: phone.groupNumber)
+        XCTAssertEqual(phone.newestReads, 1)
+        XCTAssertEqual(phone.ended, [])
         phone.run(until: start + kOCTNgcHistoryCatchUpStartDelay)
         XCTAssertEqual(phone.newestReads, 1)
         XCTAssertEqual(phone.ended, ["no one left"])
         // A member whose key is known comes online a minute on.
         phone.online.append("m2")
         phone.run(until: phone.now + 60)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m2")
+    }
+
+    /// A look starts from the newest row as the first request went, not from one the serves of the 130 minutes brought
+    /// before the client looks (GRP-32).
+    func testTheNewestRowIsTheOneAsTheRequestGoesNotOneThatCameBeforeTheClientLooks() {
+        let phone = Self.phone(Self.reachable(4))
+        phone.newest = phone.now - Double(5 * Self.hour)
+        phone.client.requested(groupNumber: phone.groupNumber)
+        // The serves of the 130 minutes brought a row 10 minutes old before it looks.
+        phone.newest = phone.now - Double(10 * Self.minute)
+        phone.run(until: phone.now + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.pairs, "m1 m2")
+        XCTAssertEqual(phone.asked.first?.since, Self.now - 5 * Self.hour - 5 * Self.minute)
+    }
+
+    /// A look that finds nobody to ask keeps the row it read, and a later look starts from the older of that row and
+    /// its own: after looks that found nobody, from the oldest row they read, as the rows that came in between are
+    /// newer than the absence.
+    func testALookAfterOnesThatFoundNobodyToAskStartsFromTheOldestRowTheyRead() {
+        let phone = Self.phone([("m1", true, false), ("m2", false, true)])
+        phone.newest = phone.now - Double(5 * Self.hour)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.ended, ["no one left"])
+        // The serves of the 130 minutes bring a row 10 minutes old; a minute on, a look finds nobody to ask again.
+        phone.newest = phone.now - Double(10 * Self.minute)
+        phone.run(until: phone.now + 60)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.ended, ["no one left", "no one left"])
+        // A member whose key is known comes online: the look starts from the row the first look read.
+        phone.online.append("m2")
+        phone.run(until: phone.now + 60)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m2")
+        XCTAssertEqual(phone.asked.first?.since, Self.now - 5 * Self.hour - 5 * Self.minute)
+    }
+
+    /// A look that asks nothing as its row is of the 130 minutes keeps nothing: 40 minutes on, that row is older than
+    /// them, and a look from a newest row 10 minutes old asks nothing though a member whose key is known is online.
+    func testALookThatAskedNothingAsItsRowWasOfThe130MinutesKeepsNothing() {
+        let phone = Self.phone([("m1", true, false), ("m2", false, true)])
+        phone.newest = phone.now - Double(100 * Self.minute)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.ended, [])
+        phone.online.append("m2")
+        phone.run(until: phone.now + Double(40 * Self.minute))
+        phone.newest = phone.now - Double(10 * Self.minute)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "")
+        XCTAssertEqual(phone.ended, [])
+    }
+
+    /// The row kept goes once a catch-up starts from it: past the 30 minutes of that one, a look from a newest row 10
+    /// minutes old asks nothing.
+    func testTheRowKeptIsForgottenOnceACatchUpStartsFromIt() {
+        let phone = Self.phone([("m1", true, false), ("m2", false, true)])
+        phone.newest = phone.now - Double(30 * Self.hour)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.ended, ["no one left"])
+        // A member whose key is known comes online, and the serves brought a row 10 minutes old: asked from a day back.
+        phone.online.append("m2")
+        phone.newest = phone.now - Double(10 * Self.minute)
+        phone.run(until: phone.now + 60)
+        let started = phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m2")
+        XCTAssertEqual(phone.asked.first?.since, UInt64(started) - Self.day)
+        phone.run(until: started + Double(31 * Self.minute))
+        phone.newest = phone.now - Double(10 * Self.minute)
         phone.requestAndRun()
         XCTAssertEqual(phone.pairs, "m2")
     }
@@ -770,13 +842,16 @@ final class GroupLongCatchUpTests: XCTestCase {
  its group, the members online and whose keys it knows, the long requests it sent and the catch-ups that ended, and the
  client's one queue, which a test runs by hand (run(until:)). The answer a test sets for a member comes that many
  seconds after it was asked, before what the queue has due then, as a row 3 hours old. GroupLiveSignatureTests and
- GroupFileRecordClientTests put its client in the history sync, which then hands it the rows that came.
+ GroupFileRecordClientTests put its client in the history sync, which then hands it the rows that came, and
+ GroupLiveSignatureTests may have it read its newest row as the history sync reads it of the profile (readNewest).
  */
 final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
     let groupNumber: UInt32
     var now: TimeInterval
     var isPublic = true
     var newest: TimeInterval = 0
+    /// Where the newest row is read instead of `newest`, when set.
+    var readNewest: (() -> TimeInterval)?
     private(set) var newestReads = 0
     var online: [String] = []
     var known: Set<String> = []
@@ -840,7 +915,7 @@ final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
 
     func catchUpNewestRow(groupNumber: UInt32) -> TimeInterval {
         newestReads += 1
-        return newest
+        return readNewest?() ?? newest
     }
 
     func catchUpOnlineMembers(groupNumber: UInt32) -> [String] {

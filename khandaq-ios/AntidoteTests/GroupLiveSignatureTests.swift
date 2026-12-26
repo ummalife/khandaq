@@ -1065,6 +1065,63 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
     }
 
+    /// GRP-32: the client reads the newest row as a member comes, before the request for the history goes to it 1 to 7
+    /// s on. A row of the 130 minutes another member serves before that request goes, or the member asked serves after
+    /// it went, does not hide an absence of 5 hours from the look 10 s on.
+    func testRowsOfThe130MinutesServedBeforeTheClientLooksDoNotHideTheAbsence() throws {
+        let world = try start()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try newestRow("Five hours ago 32", id: 0x0C32_0001, at: now - 5 * 3600, in: world)
+        let phone = catchUpPhone(of: sync, in: world)
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.relayPeer)
+        serve(Self.historyPacket(id: 0x0C32_0002, author: Self.writerKey, at: UInt32(now - 10 * 60), name: "Writer",
+                                 text: "Before the request went 32"), from: Self.otherPeer, in: world)
+        waitForHistoryRequest(to: Self.relayPeer, in: world)
+        serve(Self.historyPacket(id: 0x0C32_0003, author: Self.writerKey, at: UInt32(now - 5 * 60), name: "Writer",
+                                 text: "After the request went 32"), from: Self.relayPeer, in: world)
+        XCTAssertEqual(sync.catchUpNewestRow(groupNumber: world.bed.group), TimeInterval(now - 5 * 60),
+                       "the rows served are not the newest with their own time")
+
+        phone.run(until: phone.now + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased(), "the absence of 5 hours was not asked for")
+        XCTAssertEqual(phone.asked.first?.since, now - 5 * 3600 - 5 * 60)
+    }
+
+    /// A look that finds nobody to ask keeps the row it read (C6 rule 35): a member whose key it knows, coming a minute
+    /// on, is asked from the absence, though the member online before served its 130 minutes in between.
+    func testALookAfterOneThatFoundNobodyToAskStartsFromTheRowThatOneRead() throws {
+        let world = try start()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try newestRow("Five hours ago 32b", id: 0x0C32_0011, at: now - 5 * 3600, in: world)
+        let phone = catchUpPhone(of: sync, in: world)
+        // As the client asks, only a member whose key it does not know is online; it serves a row 10 minutes old.
+        phone.online = [Self.otherKey]
+        phone.known = [Self.relayKey]
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.otherPeer)
+        waitForHistoryRequest(to: Self.otherPeer, in: world)
+        serve(Self.historyPacket(id: 0x0C32_0012, author: Self.writerKey, at: UInt32(now - 10 * 60), name: "Writer",
+                                 text: "Served by the one online 32b"), from: Self.otherPeer, in: world)
+        phone.run(until: phone.now + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.ended, ["no one left"])
+
+        // A minute on, a member whose key it knows comes and is asked for the history, as the sync asks a member who
+        // comes.
+        phone.online.append(Self.relayKey)
+        phone.run(until: phone.now + 60)
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.relayPeer)
+        waitForHistoryRequest(to: Self.relayPeer, in: world)
+        phone.run(until: phone.now + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased(), "the absence of 5 hours was not asked for")
+        XCTAssertEqual(phone.asked.first?.since, now - 5 * 3600 - 5 * 60)
+    }
+
     /// A row of the history older than 130 minutes whose author's signed copy verified, served by the member the
     /// catch-up asked, is its answer: not one within the 130 minutes, one no signature proves, nor one another member
     /// served.
@@ -1367,6 +1424,40 @@ final class GroupLiveSignatureTests: XCTestCase {
                                                       "online": true]], for: world.bed.chat, at: time)
         XCTAssertEqual(world.bed.realmManager.groupMemberFirstSeen(chat: world.bed.chat, key: key), time,
                        "this device saw the member before the test did")
+    }
+
+    /// A text of the author that came live, dated `time`: the newest row of the bed's group before an absence.
+    private func newestRow(_ words: String, id: UInt32, at time: UInt64, in world: World) throws {
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        row.dateInterval = TimeInterval(time)
+        row.sortTimestamp = TimeInterval(time)
+        try realm.commitWriteTransaction()
+        XCTAssertEqual(try XCTUnwrap(world.groups.histSync).catchUpNewestRow(groupNumber: world.bed.group),
+                       TimeInterval(time))
+    }
+
+    /// A phone for the client of the long catch-up in the bed's history sync, reading its newest row as the sync reads
+    /// it of the profile, where the rows of a serve go.
+    private func catchUpPhone(of sync: OCTNgcGroupHistSync, in world: World) -> CatchUpPhone {
+        let group = world.bed.group
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: group)
+        phone.readNewest = { sync.catchUpNewestRow(groupNumber: group) }
+        sync.catchUp = phone.client
+        return phone
+    }
+
+    /// Waits until the request for the history (01 01) went to `peer`, as the sync's queue sends it 1 to 7 s after the
+    /// member came, and lets the main queue run what was put on it meanwhile.
+    private func waitForHistoryRequest(to peer: UInt32, in world: World) {
+        let plain = Self.historyRequest(since: nil)
+        let deadline = Date().addingTimeInterval(15)
+        while !world.tox.packets(to: peer).contains(plain), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(world.tox.packets(to: peer).contains(plain), "no request for the history went")
+        settle(0.5)
     }
 
     /// Waits until the row of the history (01 02) with `words` went to `peer`, as the sync's queue sends them one by

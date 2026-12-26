@@ -1396,12 +1396,18 @@ enum AirHiddenMembers {
 enum AirGroupKey {
     static let length = 64
     private static let prefixes = ["KHANDAQ:GROUP:", "KHANDAQ://GROUP/"]
+    private static let nfkcTransform = StringTransform(rawValue: "NFKC")
 
     /// The characters after a known prefix, upper case, without the spacing; and whether a prefix was there.
-    /// Full-width letters and digits (a Chinese or Japanese keyboard) become the ordinary ones.
+    /// KHANDAQ (GRP-30): the compatibility forms of letters and digits become the ordinary ones by NFKC, as Android
+    /// (AirGroupKeyVerdict.clean) and the desktop (Air::GroupKeyText) read them: full width (a Chinese or Japanese
+    /// keyboard), circled, superscript, of mathematics; it read full width alone. NFKC by ICU's transform, as
+    /// KhandaqNames takes it, Foundation's only if that fails; upper case after it, as the small letters of modifiers
+    /// become a to f there.
     static func clean(_ raw: String) -> (text: String, prefixed: Bool) {
-        let joined = raw.components(separatedBy: .whitespacesAndNewlines).joined()
-        var text = (joined.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? joined).uppercased()
+        let ordinary = raw.applyingTransform(nfkcTransform, reverse: false)
+            ?? (raw as NSString).precomposedStringWithCompatibilityMapping
+        var text = ordinary.uppercased().components(separatedBy: .whitespacesAndNewlines).joined()
         for prefix in prefixes where text.hasPrefix(prefix) {
             text = String(text.dropFirst(prefix.count))
             return (text, true)

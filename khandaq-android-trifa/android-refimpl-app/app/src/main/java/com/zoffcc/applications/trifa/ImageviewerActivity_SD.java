@@ -287,6 +287,8 @@ public class ImageviewerActivity_SD extends KqActivity
     protected void onDestroy()
     {
         AutoDeleteOpen.viewerCloses(this);
+        // KHANDAQ (APP-13 level 2): its page of an album goes too, which would keep this screen till the app ends.
+        MediaAlbumViewer.detach(this);
         super.onDestroy();
     }
 }

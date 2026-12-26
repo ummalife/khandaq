@@ -71,6 +71,19 @@ final class AppSettings
 {
     private static final String TAG = "trifa.AppSettings";
 
+    /**
+     * KHANDAQ (docs/PARITY-settings.md, Differences that stay; 26.12.2026): Settings' developer groups, ! unsafe ! and
+     * ! eXperimental ! of pref_general.xml, which only a debug build shows.
+     */
+    static final String[] DEVELOPER_CATEGORIES = {"cat_dev_unsafe", "cat_dev_experimental"};
+
+    /**
+     * Whether the developer groups are shown, and so read: in a debug build. A release shows none of their rows and
+     * takes each at its default, whatever value an older version kept, as nothing there can set it back (releases up to
+     * 0.2.10 showed them); the kept value stays for the debug builds. Tests set it.
+     */
+    static boolean developerRowsShown = org.khandaq.messenger.BuildConfig.DEBUG;
+
     private AppSettings()
     {
     }

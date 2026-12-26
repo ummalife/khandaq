@@ -873,11 +873,16 @@ class ChatGroupController: PortraitChatController {
 
         // After the layout pass of viewDidAppear, as the search jump does (#126). A message that came in
         // meanwhile moves the rows by one; the check keeps a list that shrank from a row it no longer has.
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
             guard index < tableView.numberOfRows(inSection: 0) else {
                 return
             }
             tableView.scrollToRow(at: IndexPath(row: index, section: 0), at: .middle, animated: false)
+            // KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirUnreadMark.openAt): as in the conversation
+            // with one person, "Unread messages" once the log stands at the band, after what VoiceOver says
+            // (SpokenGate).
+            SpokenGate.say(String(localized: "unread_messages_separator"), from: tableView, queued: true,
+                           still: { self?.unreadBand.messageId != nil })
         }
     }
 

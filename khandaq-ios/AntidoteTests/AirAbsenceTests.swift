@@ -662,6 +662,92 @@ final class AirAbsenceTests: XCTestCase {
         XCTAssertTrue(screen.unreadBand.marks(first))
     }
 
+    // MARK: - What VoiceOver hears of the line (APP-13 i13)
+
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirUnreadMark.openAt): a chat with a person that opens
+    /// with messages not read stands at "Unread messages" and says it once, after what VoiceOver says of the screen,
+    /// with the line on the screen as it is said. It was not said.
+    func testAChatWithAPersonThatOpensAtTheLineSaysItOnceItStandsThere() throws {
+        AirSelfNetwork.update(.direct)
+        let world = try self.world(group: false)
+        try fill(world)
+        try comeInto(world, "Came")
+        let screen = personChat(world)
+        let reader = listenToTheLine(of: screen) { screen.messageEntry(atDisplayIndex: $0).message }
+        try show(screen)
+        settle(for: 0.3)
+        XCTAssertEqual(reader.log, ["said queued, over Came 1"])
+    }
+
+    /// A group that opens with messages not read: the same.
+    func testAGroupThatOpensAtTheLineSaysItOnceItStandsThere() throws {
+        AirSelfNetwork.update(.direct)
+        let world = try self.world(group: true)
+        try fill(world)
+        try comeInto(world, "Came")
+        let screen = groupChat(world)
+        let reader = listenToTheLine(of: screen) { screen.messageEntry(atDisplayIndex: $0).message }
+        try show(screen)
+        settle(for: 0.3)
+        XCTAssertEqual(reader.log, ["said queued, over Came 1"])
+    }
+
+    /// Back from another screen over it, a chat with a person stands at the line over the first that came, and says it
+    /// once, as it does when it opens there; it said nothing as it opened at its end.
+    func testAChatWithAPersonBackAtTheFirstThatCameSaysTheLineOnce() throws {
+        AirSelfNetwork.update(.direct)
+        let world = try self.world(group: false)
+        try fill(world)
+        let screen = personChat(world)
+        let reader = listenToTheLine(of: screen) { screen.messageEntry(atDisplayIndex: $0).message }
+        try show(screen)
+        XCTAssertEqual(reader.log, [], "a chat that opened at its end said the line")
+        let navigation = try XCTUnwrap(screen.navigationController)
+        navigation.pushViewController(UIViewController(), animated: false)
+        settle(for: 0.3)
+        try comeInto(world, "Came")
+        navigation.popViewController(animated: false)
+        settle(for: 0.6)
+        XCTAssertEqual(reader.log, ["said queued, over Came 1"])
+    }
+
+    /// A chat with nothing not read opens at its end and says nothing of a line.
+    func testAChatWithAPersonThatOpensAtItsEndSaysNothingOfALine() throws {
+        AirSelfNetwork.update(.direct)
+        let world = try self.world(group: false)
+        try fill(world)
+        let screen = personChat(world)
+        let reader = listenToTheLine(of: screen) { screen.messageEntry(atDisplayIndex: $0).message }
+        try show(screen)
+        settle(for: 0.3)
+        XCTAssertEqual(reader.log, [])
+    }
+
+    /// What the lock's gate tells VoiceOver of "Unread messages" from now on: each time, whether the words wait for
+    /// what is said before them, and the entry under the line on the screen as they are said (`words` gives the
+    /// message of a row of the log of `screen`). Other words of the gate are not the line's.
+    private func listenToTheLine(of screen: UIViewController,
+                                 words: @escaping (Int) -> OCTMessageAbstract) -> LineReader {
+        let reader = LineReader()
+        let post = SpokenGate.post
+        SpokenGate.post = { [weak self] notification, argument in
+            var under = "nothing"
+            if let self = self, let table = screen.view.descendants.compactMap({ $0 as? UITableView }).first {
+                do {
+                    under = try self.lineOnScreen(in: table, words: words) ?? "nothing"
+                }
+                catch {
+                    under = "nothing"
+                }
+            }
+            reader.hear(notification, argument, under: under)
+        }
+        addTeardownBlock {
+            SpokenGate.post = post
+        }
+        return reader
+    }
+
     // MARK: - The desk
 
     private struct Put: Equatable {
@@ -877,6 +963,13 @@ final class AirAbsenceTests: XCTestCase {
     private func bookClub() throws -> (ChatGroupController, World) {
         let world = try self.world(group: true)
         try fill(world)
+        let screen = groupChat(world)
+        try show(screen)
+        return (screen, world)
+    }
+
+    /// A screen of the group of `world`, not shown yet.
+    private func groupChat(_ world: World) -> ChatGroupController {
         let realm: RLMRealm = world.realmManager.realm
         let groups = OCTSubmanagerGroupsMock()
         groups.realm = realm
@@ -887,16 +980,14 @@ final class AirAbsenceTests: XCTestCase {
         let user = OCTSubmanagerUserMock()
         let delegate = QuietGroupChat()
         kept += [groups, friends, chats, user, delegate]
-        let screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(),
-                                         chat: world.chat,
-                                         submanagerGroups: groups,
-                                         submanagerObjects: world.objects,
-                                         submanagerFriends: friends,
-                                         submanagerChats: chats,
-                                         submanagerUser: user,
-                                         delegate: delegate)
-        try show(screen)
-        return (screen, world)
+        return ChatGroupController(theme: ThemeAppearance.resolvedTheme(),
+                                   chat: world.chat,
+                                   submanagerGroups: groups,
+                                   submanagerObjects: world.objects,
+                                   submanagerFriends: friends,
+                                   submanagerChats: chats,
+                                   submanagerUser: user,
+                                   delegate: delegate)
     }
 
     private func show(_ screen: UIViewController) throws {
@@ -995,6 +1086,26 @@ final class AirAbsenceTests: XCTestCase {
     fileprivate static func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
         return unsafeBitCast(cls, to: type)
+    }
+}
+
+/// KHANDAQ (APP-13 i13): what the lock's gate tells a screen reader of "Unread messages", in order: whether its words
+/// wait for what is said before them, and the entry under the line on the screen as they are said.
+private final class LineReader {
+    private(set) var log: [String] = []
+
+    func hear(_ notification: UIAccessibilityNotifications, _ argument: Any?, under: String) {
+        let line = String(localized: "unread_messages_separator")
+        guard notification == UIAccessibilityAnnouncementNotification else {
+            return
+        }
+        if let words = argument as? NSAttributedString, words.string == line {
+            let queued = words.isEqual(to: TheirVideosAskedFor.queued(line))
+            log.append((queued ? "said queued, over " : "said with other attributes, over ") + under)
+        }
+        else if let words = argument as? String, words == line {
+            log.append("said at once, over " + under)
+        }
     }
 }
 

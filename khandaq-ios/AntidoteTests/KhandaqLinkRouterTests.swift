@@ -387,6 +387,66 @@ final class KhandaqLinkRouterTests: XCTestCase {
         XCTAssertTrue(AirLinkSheets.sheet(over: host)?.viewControllers.first === card)
     }
 
+    // MARK: - What VoiceOver hears of the card (APP-13 i13)
+
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's LinkCardActivity.onAction, APP-13 a2): Add to contacts
+    /// with VoiceOver's focus on it. The button takes the name Open chat under the focus, which VoiceOver does not
+    /// read: it is said again where the focus stands, by a layout change that names the button, then "Request sent,
+    /// waiting for a reply.", once, after what VoiceOver says of it. Both changed in silence.
+    func testAddSaysOpenChatWhereTheFocusStoodThenThatTheRequestWent() throws {
+        let reader = listenToTheCard()
+        let delegate = TapRecorder(friends: CountingFriends())
+        let card = makeCard(relation: .none, delegate: delegate)
+        let add = try XCTUnwrap(card.view.firstLinkSubview("link.card.action") as? UIControl)
+        reader.focused = add
+        add.sendActions(for: .touchUpInside)
+        XCTAssertEqual(card.model.card.state, .requestSent)
+        XCTAssertEqual(add.accessibilityLabel, String(localized: "link_card_open_chat"))
+        XCTAssertEqual(reader.log, ["focus link.card.action",
+                                    "said queued: " + String(localized: "link_card_status_request_sent")])
+    }
+
+    /// The same with VoiceOver's focus elsewhere: it stays where it stood, and the line of the relation still says
+    /// that the request went, after what VoiceOver says.
+    func testWithTheFocusElsewhereTheCardStillSaysTheRequestWent() throws {
+        let reader = listenToTheCard()
+        let delegate = TapRecorder(friends: CountingFriends())
+        let card = makeCard(relation: .none, delegate: delegate)
+        let add = try XCTUnwrap(card.view.firstLinkSubview("link.card.action") as? UIControl)
+        reader.focused = try XCTUnwrap(card.view.firstLinkSubview("link.card.name"))
+        add.sendActions(for: .touchUpInside)
+        XCTAssertEqual(add.accessibilityLabel, String(localized: "link_card_open_chat"))
+        XCTAssertEqual(reader.log, ["said queued: " + String(localized: "link_card_status_request_sent")])
+    }
+
+    /// Unblock with VoiceOver's focus on it: the button, which takes the name Add to contacts, is said again there; the
+    /// line of the relation goes, and nothing more is said.
+    func testUnblockSaysAddToContactsWhereTheFocusStood() throws {
+        let reader = listenToTheCard()
+        let delegate = TapRecorder(friends: CountingFriends())
+        let card = makeCard(relation: .blocked, delegate: delegate)
+        let button = try XCTUnwrap(card.view.firstLinkSubview("link.card.action") as? UIControl)
+        reader.focused = button
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "link_card_add"))
+        XCTAssertEqual(reader.log, ["focus link.card.action"])
+    }
+
+    /// A request refused: nothing of the card changes but the note under the button, which says its own words
+    /// (AirFieldNote); the card moves no focus and says nothing.
+    func testARefusedRequestTellsNothingOfTheCard() throws {
+        let reader = listenToTheCard()
+        let delegate = TapRecorder(friends: CountingFriends())
+        delegate.holds = true
+        let card = makeCard(relation: .none, delegate: delegate)
+        let add = try XCTUnwrap(card.view.firstLinkSubview("link.card.action") as? UIControl)
+        reader.focused = add
+        add.sendActions(for: .touchUpInside)
+        delegate.answer("Too many requests")
+        XCTAssertEqual(add.accessibilityLabel, String(localized: "link_card_add"))
+        XCTAssertEqual(reader.log, [])
+    }
+
     // MARK: - The entry points (§7, §13)
 
     func testTheRouterTakesOurSchemesAndHttpsOnly() throws {
@@ -597,6 +657,24 @@ final class KhandaqLinkRouterTests: XCTestCase {
         return AirLinkCardModel.make(target: target, card: card, ownName: "", localName: "")
     }
 
+    /// A screen reader the card tells where its focus goes and what it says, its focus nowhere yet; the card's and the
+    /// lock gate's own ways to VoiceOver come back after the test.
+    private func listenToTheCard() -> CardReader {
+        let reader = CardReader()
+        let post = AirLinkCardController.post
+        let isFocused = AirLinkCardController.isFocused
+        let gatePost = SpokenGate.post
+        AirLinkCardController.post = { reader.hear($0, $1) }
+        AirLinkCardController.isFocused = { $0 === reader.focused }
+        SpokenGate.post = { reader.hear($0, $1) }
+        addTeardownBlock {
+            AirLinkCardController.post = post
+            AirLinkCardController.isFocused = isFocused
+            SpokenGate.post = gatePost
+        }
+        return reader
+    }
+
     private func makeCard(relation: KhandaqLinkRoute.Relation, delegate: TapRecorder) -> AirLinkCardController {
         let card = AirLinkCardController(model: model(relation: relation))
         card.delegate = delegate
@@ -703,6 +781,37 @@ private final class TapRecorder: AirLinkCardDelegate {
         let done = pending
         pending = nil
         done?(refusal)
+    }
+}
+
+/// KHANDAQ (APP-13 i13): what a card tells a screen reader, in order: each layout change, by the identifier of the
+/// element it names, and each announcement, with whether its words wait for what is said before them.
+private final class CardReader {
+    /// The view a screen reader's focus stands on; nil for nowhere.
+    var focused: UIView?
+    private(set) var log: [String] = []
+
+    func hear(_ notification: UIAccessibilityNotifications, _ argument: Any?) {
+        if notification == UIAccessibilityLayoutChangedNotification {
+            let element = argument as? UIView
+            log.append("focus " + (element?.accessibilityIdentifier ?? String(describing: argument)))
+            focused = element
+        }
+        else if notification == UIAccessibilityAnnouncementNotification {
+            if let words = argument as? String {
+                log.append("said at once: " + words)
+            }
+            else if let words = argument as? NSAttributedString {
+                let queued = words.isEqual(to: TheirVideosAskedFor.queued(words.string))
+                log.append((queued ? "said queued: " : "said with other attributes: ") + words.string)
+            }
+            else {
+                log.append("said: \(String(describing: argument))")
+            }
+        }
+        else {
+            log.append("\(notification): \(String(describing: argument))")
+        }
     }
 }
 

@@ -70,7 +70,6 @@ KEPT = {
     ("AirNewContactScreen.swift", "AirNewContactController.refresh"): (2, TOUCH),
     ("AirNewContactScreen.swift", "AirNewContactController.sendTapped"): (1, TOUCH),
     ("AirOwnNodesScreen.swift", "AirOwnNodeController.show"): (1, TOUCH),
-    ("AirSignIn.swift", "AirSignInController.announce"): (1, TOUCH),
     ("ChatNotifications.swift", "ChatMuteUntilController.muteTapped"): (1, TOUCH),
     ("ChatPrivateController.swift", "ChatPrivateController.performTrayAction"): (1, TOUCH),
     ("ChatPrivateController.swift", "ChatPrivateController.wireDossier"): (1, TOUCH),

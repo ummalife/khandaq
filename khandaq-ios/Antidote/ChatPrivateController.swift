@@ -864,8 +864,13 @@ class ChatPrivateController: PortraitChatController {
             return
         }
 
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
             tableView.scrollToRow(at: IndexPath(row: row, section: 0), at: .middle, animated: false)
+            // KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirUnreadMark.openAt): the log stands at the
+            // band now, as the conversation opens or comes back from an absence: "Unread messages" is said once, after
+            // what VoiceOver says of the screen; under a lock once it goes, while the band still stands (SpokenGate).
+            SpokenGate.say(String(localized: "unread_messages_separator"), from: tableView, queued: true,
+                           still: { self?.unreadBand.messageId != nil })
         }
     }
 
@@ -3275,7 +3280,8 @@ private extension ChatPrivateController {
             guard let self = self, self.friend != nil, !self.chat.isSavedMessages else {
                 return false
             }
-            AirFailedSends.shared.add(text: text, toChat: self.chat.uniqueIdentifier)
+            let item = AirFailedSends.shared.add(text: text, toChat: self.chat.uniqueIdentifier)
+            self.sayNotSent(item)
             return true
         }
     }
@@ -5578,6 +5584,18 @@ extension ChatPrivateController {
                 self.view.layoutIfNeeded()
             }, completion: nil)
         }
+    }
+
+    /**
+     KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5; Android's AirChatSpeech.notSent, A-06): a text refused as it goes,
+     which waits with Retry over the field from now on, is said so with the start of its words, once, after what
+     VoiceOver says; under a lock once it goes, while the text still waits (SpokenGate). It changed in silence: only a
+     Retry that failed said "not sent".
+     */
+    fileprivate func sayNotSent(_ item: AirFailedSend) {
+        let chatId: String = chat.uniqueIdentifier
+        SpokenGate.say(AirFailedSends.notSentWords(plainEntryText(item.text)), from: failedList, queued: true,
+                       still: { AirFailedSends.shared.items(forChat: chatId).contains { $0.id == item.id } })
     }
 
     /// "Retry": the same text through the same call as the send button.

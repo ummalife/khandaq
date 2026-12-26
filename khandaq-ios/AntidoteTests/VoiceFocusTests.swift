@@ -94,7 +94,8 @@ final class VoiceFocusTests: XCTestCase {
     }
 
     /// The speed goes as the note ends, with VoiceOver's focus on it: the focus goes to the play button, which says
-    /// Listen by then; the speed's name changing under its focus moves nothing.
+    /// Listen by then. KHANDAQ (APP-13 i13): a new speed under its focus is said again there first, which moves
+    /// nothing.
     func testTheSpeedThatGoesAtTheEndGivesTheFocusToThePlayButton() throws {
         let note = ChatVoiceMessageView()
         let button = try playButton(of: note)
@@ -103,7 +104,8 @@ final class VoiceFocusTests: XCTestCase {
         let speed = try speedButton(of: note)
         focused = speed
         note.showSpeed(2)
-        XCTAssertTrue(told.isEmpty, "a new speed under the focus moved it")
+        assertSaidAgain(speed, times: 1, "a new speed under the focus was not said again where it stands, or not once")
+        told = []
 
         note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
         XCTAssertTrue(told.isEmpty, "Listen was said with the focus on the speed")
@@ -112,6 +114,27 @@ final class VoiceFocusTests: XCTestCase {
         assertSaidAgain(button, times: 1, "the speed that went did not give its focus to the play button, or not once")
         note.showSpeed(nil)
         XCTAssertEqual(told.count, 1, "the speed gone already gave the focus again")
+    }
+
+    /// KHANDAQ (APP-13 i13, docs/SPOKEN.md section 5): a tap on the speed with VoiceOver's focus on it gives the next
+    /// speed, which VoiceOver does not read under its focus: it is said again where the focus stands, by a layout
+    /// change that names the speed, once a speed. The same speed again says nothing, and with the focus elsewhere
+    /// nothing is said and no focus moves. It changed in silence.
+    func testANewSpeedUnderTheFocusIsSaidAgainWhereItStands() throws {
+        let note = ChatVoiceMessageView()
+        note.update(isPlaying: true, progress: 0.2, currentTime: 3, duration: 14, enabled: true)
+        note.showSpeed(1)
+        XCTAssertTrue(told.isEmpty, "the speed that came said something")
+        let speed = try speedButton(of: note)
+        focused = speed
+        note.showSpeed(1.5)
+        XCTAssertEqual(speed.accessibilityValue, VoicePlaybackSpeed.text(for: 1.5))
+        assertSaidAgain(speed, times: 1, "the new speed under the focus was not said again, or not once")
+        note.showSpeed(1.5)
+        assertSaidAgain(speed, times: 1, "the same speed was said again")
+        focused = UILabel()
+        note.showSpeed(2)
+        assertSaidAgain(speed, times: 1, "a new speed with the focus elsewhere was said, or moved the focus")
     }
 
     /// The play button of a row of the gallery's Voice says its new name under VoiceOver's focus, as in the

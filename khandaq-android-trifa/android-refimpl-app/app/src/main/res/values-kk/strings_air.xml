@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Фото таңдау</string>
     <string name="air_you_photo_remove">Фотоны алып тастау</string>
     <string name="air_you_logout_message_no_password">Профиль осы құрылғыда қалады. Оның құпиясөзі жоқ, сондықтан осы телефонда қолданбаны ашқан кез келген адам оған қайта кіре алады.</string>
+    <string name="air_you_logout_message_pin">Профиль осы құрылғыда қалады. Оған тек PIN-кодты білетін адам ғана қайта кіре алады.</string>
+    <string name="air_you_logout_message_lock_password">Профиль осы құрылғыда қалады. Оған тек құлып құпиясөзін білетін адам ғана қайта кіре алады.</string>
     <string name="air_you_saved">Сақталды</string>
     <string name="air_you_page_title">Менің профилім</string>
     <string name="air_you_qr_title">Менің QR-кодым</string>

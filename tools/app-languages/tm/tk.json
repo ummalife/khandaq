@@ -2192,6 +2192,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profil bu enjamda galýar we diňe şu ýerde ýene parolsyz açylýar.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profil bu enjamda galýar. Onuň paroly ýok, şonuň üçin bu kompýuterde programmany açan islendik adam oňa girip biler.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profil bu enjamda galýar. Onuň paroly ýok, şonuň üçin bu telefonda programmany açan islendik adam oňa girip biler.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profil bu enjamda galýar. Oňa diňe PIN kody bilýän adam girip biler.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profil bu enjamda galýar. Oňa diňe gulp parolyny bilýän adam girip biler.",
   "The profile stays on this device; you can log in again with its password.": "Profil bu enjamda galýar; onuň paroly bilen täzeden girip bilersiňiz.",
   "The profile was not created. Try again.": "Profili döredip bolmady. Täzeden synanyşyň.",
   "The profile was not exported": "Profili eksport edip bolmady",

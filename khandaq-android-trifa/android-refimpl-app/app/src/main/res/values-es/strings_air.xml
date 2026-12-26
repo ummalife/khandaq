@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Elegir una foto</string>
     <string name="air_you_photo_remove">Quitar la foto</string>
     <string name="air_you_logout_message_no_password">El perfil se queda en este dispositivo. No tiene contraseña, así que cualquiera que abra la app en este teléfono puede volver a entrar.</string>
+    <string name="air_you_logout_message_pin">El perfil se queda en este dispositivo. Solo quien conozca el PIN puede volver a entrar.</string>
+    <string name="air_you_logout_message_lock_password">El perfil se queda en este dispositivo. Solo quien conozca la contraseña de bloqueo puede volver a entrar.</string>
     <string name="air_you_saved">Guardado</string>
     <string name="air_you_page_title">Mi perfil</string>
     <string name="air_you_qr_title">Mi código QR</string>

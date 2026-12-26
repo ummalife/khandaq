@@ -2194,6 +2194,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Профиль осы құрылғыда қалады және қайтадан құпиясөзсіз, тек осында ашылады.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Профиль осы құрылғыда қалады. Оның құпиясөзі жоқ, сондықтан осы компьютерде қолданбаны ашқан кез келген адам оған қайта кіре алады.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Профиль осы құрылғыда қалады. Оның құпиясөзі жоқ, сондықтан осы телефонда қолданбаны ашқан кез келген адам оған қайта кіре алады.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Профиль осы құрылғыда қалады. Оған тек PIN-кодты білетін адам ғана қайта кіре алады.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Профиль осы құрылғыда қалады. Оған тек құлып құпиясөзін білетін адам ғана қайта кіре алады.",
   "The profile stays on this device; you can log in again with its password.": "Профиль осы құрылғыда қалады; оның құпиясөзімен қайта кіре аласыз.",
   "The profile was not created. Try again.": "Профиль жасалмады. Қайталап көріңіз.",
   "The profile was not exported": "Профиль экспортталмады",

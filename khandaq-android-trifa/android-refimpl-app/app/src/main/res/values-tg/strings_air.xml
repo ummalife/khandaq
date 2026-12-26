@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Интихоби акс</string>
     <string name="air_you_photo_remove">Хориҷ кардани акс</string>
     <string name="air_you_logout_message_no_password">Профил дар ин дастгоҳ мемонад. Он парол надорад, бинобар ин ҳар касе, ки барномаро дар ин телефон кушояд, метавонад ба он баргардад.</string>
+    <string name="air_you_logout_message_pin">Профил дар ин дастгоҳ мемонад. Танҳо касе, ки PIN-ро медонад, метавонад ба он баргардад.</string>
+    <string name="air_you_logout_message_lock_password">Профил дар ин дастгоҳ мемонад. Танҳо касе, ки пароли қулфро медонад, метавонад ба он баргардад.</string>
     <string name="air_you_saved">Захира шуд</string>
     <string name="air_you_page_title">Профили ман</string>
     <string name="air_you_qr_title">QR-коди ман</string>

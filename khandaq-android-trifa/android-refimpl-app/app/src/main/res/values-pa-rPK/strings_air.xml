@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">تصویر چݨو</string>
     <string name="air_you_photo_remove">تصویر ہٹاؤ</string>
     <string name="air_you_logout_message_no_password">پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدا کوئی پاس ورڈ نہیں، ایس لئی جیہڑا وی ایس فون اُتے ایپ کھولے، اوہ ایہدے وچ واپس آ سکدا اے۔</string>
+    <string name="air_you_logout_message_pin">پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدے وچ واپس صرف اوہ آ سکدا اے جیہڑا PIN جاندا اے۔</string>
+    <string name="air_you_logout_message_lock_password">پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدے وچ واپس صرف اوہ آ سکدا اے جیہڑا لاک دا پاس ورڈ جاندا اے۔</string>
     <string name="air_you_saved">سانبھیا گیا</string>
     <string name="air_you_page_title">میرا پروفائل</string>
     <string name="air_you_qr_title">میرا QR کوڈ</string>

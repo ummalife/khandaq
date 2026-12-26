@@ -40,6 +40,8 @@
     <string name="air_you_photo_choose">选择照片</string>
     <string name="air_you_photo_remove">移除照片</string>
     <string name="air_you_logout_message_no_password">资料仍保留在此设备上。它没有密码，任何在这部手机上打开应用的人都能重新进入。</string>
+    <string name="air_you_logout_message_pin">资料仍保留在此设备上。只有知道 PIN 码的人才能重新进入。</string>
+    <string name="air_you_logout_message_lock_password">资料仍保留在此设备上。只有知道锁定密码的人才能重新进入。</string>
     <string name="air_you_saved">已保存</string>
     <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
     <string name="air_you_page_title">我的资料</string>

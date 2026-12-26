@@ -2185,6 +2185,8 @@
   "The profile stays on this device and opens again without a password, here only.": "پروفایل په دې وسیله کې پاتې کېږي او بیا له پاسورډ پرته پرانیستل کېږي، یوازې دلته.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "پروفایل په دې وسیله کې پاتې کېږي. پاسورډ نه لري، نو هر څوک چې په دې کمپیوټر کې اپلیکېشن پرانیزي، بیا ورته ننوتلی شي.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "پروفایل په دې وسیله کې پاتې کېږي. پاسورډ نه لري، نو هر څوک چې په دې تلیفون کې اپلیکېشن پرانیزي، بیا ورته ننوتلی شي.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "پروفایل په دې وسیله کې پاتې کېږي. یوازې هغه څوک بیا ورته ننوتلی شي چې PIN پېژني.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "پروفایل په دې وسیله کې پاتې کېږي. یوازې هغه څوک بیا ورته ننوتلی شي چې د قلف پاسورډ پېژني.",
   "The profile stays on this device; you can log in again with its password.": "پروفایل په دې وسیله کې پاتې کېږي؛ تاسو کولی شئ د هغه په پاسورډ بیا ننوځئ.",
   "The profile was not created. Try again.": "پروفایل جوړ نشو. بیا هڅه وکړئ.",
   "The profile was not exported": "پروفایل صادر نشو",

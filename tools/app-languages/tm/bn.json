@@ -2175,6 +2175,8 @@
   "The profile stays on this device and opens again without a password, here only.": "প্রোফাইলটি এই ডিভাইসেই থাকবে এবং আবার পাসওয়ার্ড ছাড়াই খুলবে, শুধু এখানে।",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "প্রোফাইলটি এই ডিভাইসেই থাকবে। এর কোনো পাসওয়ার্ড নেই, তাই এই কম্পিউটারে যে কেউ অ্যাপ খুললে আবার এতে ঢুকতে পারবেন।",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "প্রোফাইলটি এই ডিভাইসেই থাকবে। এর কোনো পাসওয়ার্ড নেই, তাই এই ফোনে যে কেউ অ্যাপ খুললে আবার এতে ঢুকতে পারবেন।",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "প্রোফাইলটি এই ডিভাইসেই থাকবে। শুধু যিনি PIN জানেন, তিনিই আবার এতে ঢুকতে পারবেন।",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "প্রোফাইলটি এই ডিভাইসেই থাকবে। শুধু যিনি লকের পাসওয়ার্ড জানেন, তিনিই আবার এতে ঢুকতে পারবেন।",
   "The profile stays on this device; you can log in again with its password.": "প্রোফাইলটি এই ডিভাইসেই থাকবে; এর পাসওয়ার্ড দিয়ে আবার লগ ইন করতে পারবেন।",
   "The profile was not created. Try again.": "প্রোফাইল তৈরি হয়নি। আবার চেষ্টা করুন।",
   "The profile was not exported": "প্রোফাইল এক্সপোর্ট করা যায়নি",

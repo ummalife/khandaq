@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">تصویر منتخب کریں</string>
     <string name="air_you_photo_remove">تصویر ہٹائیں</string>
     <string name="air_you_logout_message_no_password">پروفائل اس ڈیوائس پر رہتا ہے۔ اس کا کوئی پاس ورڈ نہیں، اس لیے اس فون پر ایپ کھولنے والا کوئی بھی اس میں دوبارہ داخل ہو سکتا ہے۔</string>
+    <string name="air_you_logout_message_pin">پروفائل اس ڈیوائس پر رہتا ہے۔ اس میں دوبارہ صرف وہی داخل ہو سکتا ہے جو PIN جانتا ہو۔</string>
+    <string name="air_you_logout_message_lock_password">پروفائل اس ڈیوائس پر رہتا ہے۔ اس میں دوبارہ صرف وہی داخل ہو سکتا ہے جو لاک کا پاس ورڈ جانتا ہو۔</string>
     <string name="air_you_saved">محفوظ ہو گیا</string>
     <string name="air_you_page_title">میرا پروفائل</string>
     <string name="air_you_qr_title">میرا QR کوڈ</string>

@@ -40,6 +40,8 @@
     <string name="air_you_photo_choose">Выбрать фото</string>
     <string name="air_you_photo_remove">Убрать фото</string>
     <string name="air_you_logout_message_no_password">Профиль остаётся на этом устройстве. Пароля у него нет, поэтому войти в него снова может любой, кто откроет приложение на этом телефоне.</string>
+    <string name="air_you_logout_message_pin">Профиль остаётся на этом устройстве. Войти в него снова сможет только тот, кто знает PIN-код.</string>
+    <string name="air_you_logout_message_lock_password">Профиль остаётся на этом устройстве. Войти в него снова сможет только тот, кто знает пароль блокировки.</string>
     <string name="air_you_saved">Сохранено</string>
     <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
     <string name="air_you_page_title">Мой профиль</string>

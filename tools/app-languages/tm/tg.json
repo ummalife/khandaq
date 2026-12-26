@@ -2163,6 +2163,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Профил дар ин дастгоҳ мемонад ва боз бе парол, танҳо дар ин ҷо, кушода мешавад.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Профил дар ин дастгоҳ мемонад. Он парол надорад, бинобар ин ҳар касе, ки барномаро дар ин компютер кушояд, метавонад ба он баргардад.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Профил дар ин дастгоҳ мемонад. Он парол надорад, бинобар ин ҳар касе, ки барномаро дар ин телефон кушояд, метавонад ба он баргардад.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Профил дар ин дастгоҳ мемонад. Танҳо касе, ки PIN-ро медонад, метавонад ба он баргардад.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Профил дар ин дастгоҳ мемонад. Танҳо касе, ки пароли қулфро медонад, метавонад ба он баргардад.",
   "The profile stays on this device; you can log in again with its password.": "Профил дар ин дастгоҳ мемонад; шумо метавонед бо пароли он дубора ворид шавед.",
   "The profile was not created. Try again.": "Профил сохта нашуд. Боз кӯшиш кунед.",
   "The profile was not exported": "Профил содир нашуд",

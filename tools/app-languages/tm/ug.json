@@ -2174,6 +2174,8 @@
   "The profile stays on this device and opens again without a password, here only.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ ۋە قايتا پارولسىز ئېچىلىدۇ، پەقەت مۇشۇ يەردىلا.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭ پارولى يوق، شۇڭا بۇ كومپيۇتېردا ئەپنى ئاچقان ھەر قانداق كىشى ئۇنىڭغا قايتا كىرەلەيدۇ.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭ پارولى يوق، شۇڭا بۇ تېلېفوندا ئەپنى ئاچقان ھەر قانداق كىشى ئۇنىڭغا قايتا كىرەلەيدۇ.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭغا پەقەت PIN كودنى بىلىدىغان كىشىلا قايتا كىرەلەيدۇ.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭغا پەقەت قۇلۇپ پارولىنى بىلىدىغان كىشىلا قايتا كىرەلەيدۇ.",
   "The profile stays on this device; you can log in again with its password.": "ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ؛ ئۇنىڭ پارولى بىلەن قايتا كىرەلەيسىز.",
   "The profile was not created. Try again.": "ئارخىپ قۇرۇلمىدى. قايتا سىناڭ.",
   "The profile was not exported": "ئارخىپ چىقىرىلمىدى",

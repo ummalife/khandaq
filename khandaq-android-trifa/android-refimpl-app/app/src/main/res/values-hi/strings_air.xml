@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">फ़ोटो चुनें</string>
     <string name="air_you_photo_remove">फ़ोटो हटाएँ</string>
     <string name="air_you_logout_message_no_password">प्रोफ़ाइल इसी डिवाइस पर रहती है। इस पर कोई पासवर्ड नहीं है, इसलिए इस फ़ोन पर ऐप खोलने वाला कोई भी इसमें फिर से जा सकता है।</string>
+    <string name="air_you_logout_message_pin">प्रोफ़ाइल इसी डिवाइस पर रहती है। सिर्फ़ PIN जानने वाला ही इसमें फिर से जा सकता है।</string>
+    <string name="air_you_logout_message_lock_password">प्रोफ़ाइल इसी डिवाइस पर रहती है। सिर्फ़ लॉक का पासवर्ड जानने वाला ही इसमें फिर से जा सकता है।</string>
     <string name="air_you_saved">सेव हो गया</string>
     <string name="air_you_page_title">मेरी प्रोफ़ाइल</string>
     <string name="air_you_qr_title">मेरा QR कोड</string>

@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Foto wählen</string>
     <string name="air_you_photo_remove">Foto entfernen</string>
     <string name="air_you_logout_message_no_password">Das Profil bleibt auf diesem Gerät. Es hat kein Passwort, daher kann jeder, der die App auf diesem Smartphone öffnet, wieder hinein.</string>
+    <string name="air_you_logout_message_pin">Das Profil bleibt auf diesem Gerät. Nur wer die PIN kennt, kann wieder hinein.</string>
+    <string name="air_you_logout_message_lock_password">Das Profil bleibt auf diesem Gerät. Nur wer das Passwort der Sperre kennt, kann wieder hinein.</string>
     <string name="air_you_saved">Gespeichert</string>
     <string name="air_you_page_title">Mein Profil</string>
     <string name="air_you_qr_title">Mein QR-Code</string>

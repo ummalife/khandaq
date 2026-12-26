@@ -144,7 +144,7 @@ final class AirYouScreen
     @Nullable
     private AirModel.NetworkState shownNetwork;
 
-    AirYouScreen(final LinearLayout column, final Actions actions, final boolean passwordSet)
+    AirYouScreen(final LinearLayout column, final Actions actions, final boolean passwordSet, final int lockFormat)
     {
         this.column = column;
         this.actions = actions;
@@ -307,7 +307,7 @@ final class AirYouScreen
         // device in the danger colour, on one plate at the bottom as the kit's, a hairline between them.
         final AirSettingRow logout = new AirSettingRow(context, context.getString(R.string.air_you_logout), true)
                 .icon(R.drawable.kq_ic_log_out)
-                .detail(context.getString(logoutMeaning(passwordSet)));
+                .detail(context.getString(logoutMeaning(passwordSet, lockFormat)));
         logout.setOnClickListener(v -> actions.logOut());
         final AirSettingRow delete = new AirSettingRow(context, context.getString(R.string.air_you_delete), true)
                 .icon(R.drawable.kq_ic_trash)
@@ -327,13 +327,24 @@ final class AirYouScreen
     }
 
     /**
-     * What logging out means for this profile: with a password it waits for that password; without one
-     * the start screen leads back into it for anyone with the phone.
+     * What logging out means for this profile: with a password it waits for that password, which stands for the PIN of
+     * a lock; without one, a lock on (lockFormat, AppLockHelper.lockFormat) asks for its PIN or its password before the
+     * profile opens again (KHANDAQ, Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1), and with neither the
+     * start screen leads back into it for anyone with the phone.
      */
     @StringRes
-    static int logoutMeaning(final boolean passwordSet)
+    static int logoutMeaning(final boolean passwordSet, final int lockFormat)
     {
-        return passwordSet ? R.string.air_you_logout_message : R.string.air_you_logout_message_no_password;
+        if (passwordSet)
+        {
+            return R.string.air_you_logout_message;
+        }
+        if (lockFormat < 0)
+        {
+            return R.string.air_you_logout_message_no_password;
+        }
+        return lockFormat == LockVault.FORMAT_PASSWORD ? R.string.air_you_logout_message_lock_password
+                                                       : R.string.air_you_logout_message_pin;
     }
 
     /** KHANDAQ (task 20, F9): an ID the actions can use; before it exists they wait and the card says so. */

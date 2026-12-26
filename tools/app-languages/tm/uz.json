@@ -2189,6 +2189,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profil shu qurilmada qoladi va yana parolsiz, faqat shu yerda ochiladi.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profil shu qurilmada qoladi. Unda parol yo‘q, shuning uchun bu kompyuterda ilovani ochgan har kim unga qayta kira oladi.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profil shu qurilmada qoladi. Unda parol yo‘q, shuning uchun bu telefonda ilovani ochgan har kim unga qayta kira oladi.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profil shu qurilmada qoladi. Unga faqat PIN-kodni biladigan kishi qayta kira oladi.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profil shu qurilmada qoladi. Unga faqat qulf parolini biladigan kishi qayta kira oladi.",
   "The profile stays on this device; you can log in again with its password.": "Profil shu qurilmada qoladi; unga parol bilan qayta kirishingiz mumkin.",
   "The profile was not created. Try again.": "Profilni yaratib bo‘lmadi. Qayta urinib ko‘ring.",
   "The profile was not exported": "Profilni eksport qilib bo‘lmadi",

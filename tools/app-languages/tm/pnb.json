@@ -2175,6 +2175,8 @@
   "The profile stays on this device and opens again without a password, here only.": "پروفائل ایس ڈیوائس اُتے رہندا اے تے فیر پاس ورڈ بغیر کھلدا اے، صرف ایتھے۔",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدا کوئی پاس ورڈ نہیں، ایس لئی جیہڑا وی ایس کمپیوٹر اُتے ایپ کھولے، اوہ ایہدے وچ واپس آ سکدا اے۔",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدا کوئی پاس ورڈ نہیں، ایس لئی جیہڑا وی ایس فون اُتے ایپ کھولے، اوہ ایہدے وچ واپس آ سکدا اے۔",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدے وچ واپس صرف اوہ آ سکدا اے جیہڑا PIN جاندا اے۔",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "پروفائل ایس ڈیوائس اُتے رہندا اے۔ ایہدے وچ واپس صرف اوہ آ سکدا اے جیہڑا لاک دا پاس ورڈ جاندا اے۔",
   "The profile stays on this device; you can log in again with its password.": "پروفائل ایس ڈیوائس اُتے رہندا اے؛ تسیں ایہدے پاس ورڈ نال فیر لاگ اِن کر سکدے او۔",
   "The profile was not created. Try again.": "پروفائل نہیں بݨیا۔ فیر کوشش کرو۔",
   "The profile was not exported": "پروفائل ایکسپورٹ نہیں ہویا",

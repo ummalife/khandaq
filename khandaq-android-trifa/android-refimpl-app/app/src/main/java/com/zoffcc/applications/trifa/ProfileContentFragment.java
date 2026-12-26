@@ -156,8 +156,10 @@ public class ProfileContentFragment extends Fragment
     // KHANDAQ (redesign, E17): the You screen over the legacy views; null while the view does not exist.
     @Nullable
     private AirYouScreen you = null;
-    // What the note under Log out was written for, and whether "Password and PIN" was opened since.
+    // What the note under Log out was written for (a password of the profile, and the format of a lock that is on, -1
+    // for none: AppLockHelper.lockFormat), and whether "Password and PIN" was opened since.
     private boolean youPasswordSet = false;
+    private int youLockFormat = -1;
     private boolean youSecurityOpened = false;
     /** KHANDAQ (task 20): the state of our node under the name, read as the Network screen reads it. */
     private final Handler youNetworkHandler = new Handler(android.os.Looper.getMainLooper());
@@ -716,7 +718,8 @@ public class ProfileContentFragment extends Fragment
         }
         column.removeAllViews();
         youPasswordSet = DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext());
-        you = new AirYouScreen(column, youActions, youPasswordSet);
+        youLockFormat = AppLockHelper.lockFormat(requireContext());
+        you = new AirYouScreen(column, youActions, youPasswordSet, youLockFormat);
         you.bindProfile(global_my_name, global_my_status_message);
         refreshYouPhoto();
     }
@@ -931,11 +934,12 @@ public class ProfileContentFragment extends Fragment
                 return;
             }
             final boolean passwordSet = DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext());
+            final int lockFormat = AppLockHelper.lockFormat(requireContext());
             // E21: asked from below with what logging out means for this profile; redesign v2: the kit's question card.
             AirQuestion.confirm(requireContext(), AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_log_out),
                                 getString(R.string.air_you_logout_title),
-                                getString(AirYouScreen.logoutMeaning(passwordSet)), getString(R.string.air_you_logout),
-                                0, false, () -> performLogout());
+                                getString(AirYouScreen.logoutMeaning(passwordSet, lockFormat)),
+                                getString(R.string.air_you_logout), 0, false, () -> performLogout());
         }
 
         @Override
@@ -1126,17 +1130,18 @@ public class ProfileContentFragment extends Fragment
     public void onResume()
     {
         super.onResume();
-        if (youSecurityOpened)
+        // What logging out means follows a lock turned on, off or changed, on every return, as it changes in Settings >
+        // Privacy > Lock too, and a first password set in "Password and PIN" after it, as before (reading the password
+        // can take the key store): the screen is made again for either (AirYouScreen.logoutMeaning).
+        final View root = getView();
+        if (you != null && root != null
+            && (AppLockHelper.lockFormat(requireContext()) != youLockFormat
+                || (youSecurityOpened
+                    && DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext()) != youPasswordSet)))
         {
-            youSecurityOpened = false;
-            // A first password set in "Password and PIN" changes what logging out means.
-            final View root = getView();
-            if (you != null && root != null
-                && DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext()) != youPasswordSet)
-            {
-                buildYouScreen(root);
-            }
+            buildYouScreen(root);
         }
+        youSecurityOpened = false;
         reloadProfileFromTox();
         if (youTabShown())
         {
@@ -1755,6 +1760,9 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
     {
         final android.app.Activity act = getActivity();
         MainActivity.manually_log_out();
+        // KHANDAQ (Password and PIN, 26.12.2026): the lock counts this process as ended, as every other way out ends
+        // it: the profile opened again from the sign-in page asks for the PIN, unless its password is typed there.
+        AppLockHelper.loggedOut();
 
         // KHANDAQ (session persistence): logout must STICK across an app close. The foreground
         // service keeps the process (and the mounted VFS) alive, so without a persisted flag the

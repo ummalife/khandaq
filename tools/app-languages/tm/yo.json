@@ -2174,6 +2174,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí, yóò sì tún ṣí láìsí ọ̀rọ̀ aṣínà, níbí nìkan.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Kò ní ọ̀rọ̀ aṣínà, nítorí náà ẹnikẹ́ni tí ó bá ṣí áàpù náà lórí kọ̀ǹpútà yìí lè padà wọlé sínú rẹ̀.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Kò ní ọ̀rọ̀ aṣínà, nítorí náà ẹnikẹ́ni tí ó bá ṣí áàpù náà lórí fóònù yìí lè padà wọlé sínú rẹ̀.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ PIN nìkan ló lè padà wọlé sínú rẹ̀.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ ọ̀rọ̀ aṣínà títìpa nìkan ló lè padà wọlé sínú rẹ̀.",
   "The profile stays on this device; you can log in again with its password.": "Profáìlì náà yóò wà lórí ẹ̀rọ yìí; ẹ lè tún wọlé pẹ̀lú ọ̀rọ̀ aṣínà rẹ̀.",
   "The profile was not created. Try again.": "A kò ṣẹ̀dá profáìlì náà. Ẹ tún gbìyànjú.",
   "The profile was not exported": "A kò kó profáìlì náà jáde",

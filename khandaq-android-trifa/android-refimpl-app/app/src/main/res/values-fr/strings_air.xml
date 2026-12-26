@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Choisir une photo</string>
     <string name="air_you_photo_remove">Retirer la photo</string>
     <string name="air_you_logout_message_no_password">Le profil reste sur cet appareil. Il n’a pas de mot de passe : toute personne qui ouvre l’application sur ce téléphone peut y accéder.</string>
+    <string name="air_you_logout_message_pin">Le profil reste sur cet appareil. Seule une personne qui connaît le code PIN peut y accéder de nouveau.</string>
+    <string name="air_you_logout_message_lock_password">Le profil reste sur cet appareil. Seule une personne qui connaît le mot de passe de verrouillage peut y accéder de nouveau.</string>
     <string name="air_you_saved">Enregistré</string>
     <string name="air_you_page_title">Mon profil</string>
     <string name="air_you_qr_title">Mon QR code</string>

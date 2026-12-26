@@ -2177,6 +2177,8 @@
   "The profile stays on this device and opens again without a password, here only.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል፣ እዚህ ብቻ ያለ የይለፍ ቃል እንደገና ይከፈታል።",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። የይለፍ ቃል ስለሌለው በዚህ ኮምፒውተር ላይ መተግበሪያውን የሚከፍት ማንኛውም ሰው ተመልሶ ሊገባበት ይችላል።",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። የይለፍ ቃል ስለሌለው በዚህ ስልክ ላይ መተግበሪያውን የሚከፍት ማንኛውም ሰው ተመልሶ ሊገባበት ይችላል።",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው PIN የሚያውቅ ሰው ብቻ ነው።",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው የመቆለፊያ የይለፍ ቃሉን የሚያውቅ ሰው ብቻ ነው።",
   "The profile stays on this device; you can log in again with its password.": "መገለጫው በዚህ መሣሪያ ላይ ይቆያል፤ በይለፍ ቃሉ እንደገና መግባት ይችላሉ።",
   "The profile was not created. Try again.": "መገለጫው አልተፈጠረም። እንደገና ይሞክሩ።",
   "The profile was not exported": "መገለጫው ወደ ውጭ አልተላከም",

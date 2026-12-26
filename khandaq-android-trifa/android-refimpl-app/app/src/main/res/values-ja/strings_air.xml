@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">写真を選択</string>
     <string name="air_you_photo_remove">写真を削除</string>
     <string name="air_you_logout_message_no_password">プロファイルはこの端末に残ります。パスワードがないため、このスマートフォンでアプリを開いた人なら誰でも、プロファイルに戻れます。</string>
+    <string name="air_you_logout_message_pin">プロファイルはこの端末に残ります。プロファイルに戻れるのは、PINを知っている人だけです。</string>
+    <string name="air_you_logout_message_lock_password">プロファイルはこの端末に残ります。プロファイルに戻れるのは、ロックのパスワードを知っている人だけです。</string>
     <string name="air_you_saved">保存しました</string>
     <string name="air_you_page_title">マイプロファイル</string>
     <string name="air_you_qr_title">マイQRコード</string>

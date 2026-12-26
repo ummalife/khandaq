@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Surat saýla</string>
     <string name="air_you_photo_remove">Suraty aýyr</string>
     <string name="air_you_logout_message_no_password">Profil bu enjamda galýar. Onuň paroly ýok, şonuň üçin bu telefonda programmany açan islendik adam oňa girip biler.</string>
+    <string name="air_you_logout_message_pin">Profil bu enjamda galýar. Oňa diňe PIN kody bilýän adam girip biler.</string>
+    <string name="air_you_logout_message_lock_password">Profil bu enjamda galýar. Oňa diňe gulp parolyny bilýän adam girip biler.</string>
     <string name="air_you_saved">Ýatda saklandy</string>
     <string name="air_you_page_title">Meniň profilim</string>
     <string name="air_you_qr_title">Meniň QR kodum</string>

@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Rasm tanlash</string>
     <string name="air_you_photo_remove">Rasmni olib tashlash</string>
     <string name="air_you_logout_message_no_password">Profil shu qurilmada qoladi. Unda parol yo‘q, shuning uchun bu telefonda ilovani ochgan har kim unga qayta kira oladi.</string>
+    <string name="air_you_logout_message_pin">Profil shu qurilmada qoladi. Unga faqat PIN-kodni biladigan kishi qayta kira oladi.</string>
+    <string name="air_you_logout_message_lock_password">Profil shu qurilmada qoladi. Unga faqat qulf parolini biladigan kishi qayta kira oladi.</string>
     <string name="air_you_saved">Saqlandi</string>
     <string name="air_you_page_title">Mening profilim</string>
     <string name="air_you_qr_title">Mening QR-kodim</string>

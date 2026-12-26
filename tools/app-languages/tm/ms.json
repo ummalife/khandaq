@@ -2166,6 +2166,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profil kekal pada peranti ini dan dibuka semula tanpa kata laluan, di sini sahaja.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profil kekal pada peranti ini. Profil ini tiada kata laluan, jadi sesiapa yang membuka aplikasi pada komputer ini boleh masuk semula ke dalamnya.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profil kekal pada peranti ini. Profil ini tiada kata laluan, jadi sesiapa yang membuka aplikasi pada telefon ini boleh masuk semula ke dalamnya.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profil kekal pada peranti ini. Hanya orang yang mengetahui PIN boleh masuk semula ke dalamnya.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profil kekal pada peranti ini. Hanya orang yang mengetahui kata laluan kunci aplikasi boleh masuk semula ke dalamnya.",
   "The profile stays on this device; you can log in again with its password.": "Profil kekal pada peranti ini; anda boleh log masuk semula dengan kata laluannya.",
   "The profile was not created. Try again.": "Profil tidak dapat dicipta. Cuba lagi.",
   "The profile was not exported": "Profil tidak dapat dieksport",

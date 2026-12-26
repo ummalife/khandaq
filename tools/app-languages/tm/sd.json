@@ -2172,6 +2172,8 @@
   "The profile stays on this device and opens again without a password, here only.": "پروفائل هن ڊيوائس تي رهي ٿو ۽ ٻيهر پاسورڊ کانسواءِ کلي ٿو، صرف هتي.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "پروفائل هن ڊيوائس تي رهي ٿو. ان جو پاسورڊ ناهي، تنهنڪري جيڪو به هن ڪمپيوٽر تي ايپ کولي، اهو ان ۾ واپس داخل ٿي سگھي ٿو.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "پروفائل هن ڊيوائس تي رهي ٿو. ان جو پاسورڊ ناهي، تنهنڪري جيڪو به هن فون تي ايپ کولي، اهو ان ۾ واپس داخل ٿي سگھي ٿو.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "پروفائل هن ڊيوائس تي رهي ٿو. ان ۾ واپس صرف اهو داخل ٿي سگھي ٿو، جيڪو PIN ڄاڻي ٿو.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "پروفائل هن ڊيوائس تي رهي ٿو. ان ۾ واپس صرف اهو داخل ٿي سگھي ٿو، جيڪو تالي جو پاسورڊ ڄاڻي ٿو.",
   "The profile stays on this device; you can log in again with its password.": "پروفائل هن ڊيوائس تي رهي ٿو؛ اوهان ان جي پاسورڊ سان ٻيهر لاگ ان ٿي سگھو ٿا.",
   "The profile was not created. Try again.": "پروفائل نه ٺهيو. ٻيهر ڪوشش ڪريو.",
   "The profile was not exported": "پروفائل ايڪسپورٽ نه ٿيو",

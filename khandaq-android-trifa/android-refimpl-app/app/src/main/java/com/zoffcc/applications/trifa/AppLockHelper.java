@@ -209,6 +209,16 @@ public class AppLockHelper
         return lockSession(c).hasLock();
     }
 
+    /**
+     * KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1): the format of the lock the profile opens
+     * behind after Log out (loggedOut), LockVault.FORMAT_PASSWORD, FORMAT_FOUR or FORMAT_SIX, or -1 without a lock that
+     * is on with its PIN or password. What My profile says Log out means follows it (AirYouScreen.logoutMeaning).
+     */
+    static int lockFormat(final Context c)
+    {
+        return isEnabled(c) ? lockSession(c).format() : -1;
+    }
+
     /** Erase after ten wrong tries in a row: on only where the person turned it on (13.1). */
     static boolean eraseAfterTen(final Context c)
     {
@@ -640,6 +650,18 @@ public class AppLockHelper
         // unlocks through CheckPasswordActivity would be asked for the PIN right on top of the
         // password it just typed (the flag is no longer consumed by the auth screens themselves).
         was_backgrounded = false;
+    }
+
+    /**
+     * KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1, 13.2): Log out on You, the one way out of a
+     * profile after which this process goes on (every other one ends it). The lock counts the process as ended: the
+     * sign-in page comes as before, and the profile opened from it asks for the PIN first, whatever the interval; its
+     * password typed there stands for the PIN (markProcessUnlocked), as at a start of the app. Without a lock with its
+     * PIN the next screen settles it, as in a new process. Before, the profile opened at Log in without the PIN.
+     */
+    static void loggedOut()
+    {
+        process_unlocked = false;
     }
 
     /**

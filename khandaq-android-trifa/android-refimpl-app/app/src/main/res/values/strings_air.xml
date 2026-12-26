@@ -40,6 +40,9 @@
     <string name="air_you_photo_choose">Choose a photo</string>
     <string name="air_you_photo_remove">Remove the photo</string>
     <string name="air_you_logout_message_no_password">The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.</string>
+    <!-- Log out with a lock on, a profile without a password (docs/DESIGN-spaces.md 13.1): the lock opens it again. -->
+    <string name="air_you_logout_message_pin">The profile stays on this device. Only someone who knows the PIN can get back into it.</string>
+    <string name="air_you_logout_message_lock_password">The profile stays on this device. Only someone who knows the lock password can get back into it.</string>
     <string name="air_you_saved">Saved</string>
     <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
     <string name="air_you_page_title">My profile</string>

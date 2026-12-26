@@ -963,11 +963,12 @@ its rule in `tokens.json`):
     year, by the system's clock and in the digits of the language. The name keeps its one line; the row grows in
     height with large text. The screen reader hears it last: "name, emoji, today at 20:34". The time: ours when it
     was picked; a member's as its packet dates it, never later than it came here (docs/MESSAGE-TIME-AND-EDITS.md
-    2.4), and when it came for a packet without a time (a build before 01.12.2026); a copy of the packet and a newer
-    packet of the same reaction leave it. It is kept with the reactions, beside the time of each member's newest
-    packet (the entry of the times: "s" beside "t"); a record kept before this has the time of the packet alone,
-    shown never later than now. Where no time was kept (a build before 01.12.2026; a profile restored from a
-    backup, whose reactions carry no time, docs/PROFILE-BACKUP.md 4.7) the row has no second line, never a guess.
+    2.4), and when it came for a packet without a time (a build before 01.12.2026); a copy of the packet, a newer
+    packet of the same reaction and an emoji the message has no room for (a 13th) leave it. It is kept with the
+    reactions, beside the time of each member's newest packet (the entry of the times: "s" beside "t"); a record
+    kept before this has the time of the packet alone, shown never later than now. Where no time was kept (a build
+    before 01.12.2026; a profile restored from a backup, whose reactions carry no time, docs/PROFILE-BACKUP.md 4.7)
+    the row has no second line, never a guess.
   - **The line of reactions in the menu (MSG-46, docs/MESSAGE-MENU.md 3.6).** At the bottom of the card of the menu
     of a group's message with reactions, after the items and over the line of the time left: a row as an item, up to
     three emoji where an item has its icon, "3 reactions", and up to three faces at the end, drawn as on a chip at

@@ -532,7 +532,7 @@ def row_cases():
 
 
 def reaction_cases():
-    now = 1766750400  # 26.12.2026 12:00 UTC
+    now = 1766750400  # 26.12.2025 12:00 UTC
     thumb, heart, down, fire = "\U0001F44D", "\u2764\uFE0F", "\U0001F44E", "\U0001F525"
     a, b, c, d, e = ("%s" % letter * 64 for letter in "ABCDE")
 

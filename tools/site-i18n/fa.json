@@ -9,6 +9,7 @@
   "A messenger with no phone number and no servers": "پیام‌رسانی بدون شماره تلفن و بدون سرور",
   "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.": "میان شما و مخاطبتان هیچ سروری از Khandaq نیست: پیام‌ها با رمزگذاری سرتاسری، از طریق شبکهٔ باز Tox، مستقیم از دستگاه شما به دستگاه طرف مقابل می‌روند. اگر او آفلاین باشد، پیام روی دستگاه شما می‌ماند و وقتی آنلاین شد، خودش ارسال می‌شود.",
   "Download Khandaq": "دانلود Khandaq",
+  "Online now in <t1/>: <t2/>": "هم‌اکنون آنلاین در <t1/>: <t2/>",
   "Free and open source, for Android, iPhone, Windows, macOS and Linux.": "رایگان و متن‌باز، برای Android، iPhone، Windows، macOS و Linux.",
   "AS": "آ ص",
   "Amina Safina": "آمنه صفینا",

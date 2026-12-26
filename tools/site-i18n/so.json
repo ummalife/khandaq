@@ -9,6 +9,7 @@
   "A messenger with no phone number and no servers": "Barnaamij fariimeed aan lahayn lambar taleefan iyo server-yo",
   "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.": "Server Khandaq ah dhexdiinna kuma jiro. Fariimaha waxaa lagu sireeyaa dhammaad-ilaa-dhammaad, waxayna qalabkaaga toos uga gudbaan qalabka qofka kale, iyagoo maraya shabakadda furan ee Tox. Haddii qofku khadka ka maqan yahay, fariintu qalabkaaga ayay ku sugtaa, waxayna iskeed u baxdaa marka uu khadka soo galo.",
   "Download Khandaq": "Soo deji Khandaq",
+  "Online now in <t1/>: <t2/>": "Hadda khadka ku jira <t1/>: <t2/>",
   "Free and open source, for Android, iPhone, Windows, macOS and Linux.": "Bilaash iyo koodh furan, loogu talagalay Android, iPhone, Windows, macOS iyo Linux.",
   "AS": "AS",
   "Amina Safina": "Aamina Safiina",

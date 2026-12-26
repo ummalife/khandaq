@@ -1184,6 +1184,78 @@ catchup-take-ahead                  take
 catchup-take-further-ahead          drop
 ```
 
+Since 26 Dec 2026 it also freezes the cases of the long catch-up of a private group (docs/NETWORK.md rule 74),
+checked the same way: when and from when a client asks there (`private-since`, `private-start`), what a member
+serves there (`private-serve`: its texts, newest first; no file), its first sight of the asker after what it saw
+of that key (`private-sight`), which rows a client takes there (`private-take`) and which row taken ends a
+catch-up (`private-answer`). Their now is that of the catch-up's cases. Unless a case says otherwise, a serve
+answers the long form from a day back, from a member first seen two days before and not banned, with first-hand
+texts it can send signed, 200 bytes each with their `02 02`; a row taken is a `01 02` 3 hours old whose `02 02`
+verified, from a member asked from a day back, 10 s after the request:
+
+```
+case                                outcome
+private-since-no-rows               none
+private-since-60-s                  none
+private-since-61-s                  since now - 361
+private-since-130-minutes           since now - 8100
+private-since-a-day                 since now - 86400
+private-since-system                since now - 18300
+private-since-private               since now - 18300
+private-start-first                 yes
+private-start-within-30-min         no
+private-start-after-30-min          yes
+private-start-same-since            yes
+private-start-clock-back            yes
+private-serve-newest-first          t1, t3, t2
+private-serve-up-to-now             t1, t2, t3
+private-serve-since                 t2
+private-serve-plain                 none
+private-serve-15                    none
+private-serve-future                none
+private-serve-past-a-day            t1
+private-serve-unknown-privacy       none
+private-serve-unsigned              t1
+private-serve-private               t1
+private-serve-deleted               t1
+private-serve-edited                t1
+private-serve-second-hand           t1
+private-serve-ending                t1
+private-serve-askers-own            t1
+private-serve-kept-out              t1
+private-serve-files                 t1
+private-serve-before-seen           t1
+private-serve-never-seen            none
+private-serve-banned                none
+private-serve-again                 none
+private-serve-after-30-min          t1
+private-serve-clock-back            t1
+private-serve-500-rows              500 texts, r001 to r500
+private-serve-512-kib               374 texts, r001 to r374
+private-sight-first                 seen now - 172800
+private-sight-quit                  seen now - 172800
+private-sight-kick                  seen now - 86340
+private-sight-removed               seen now - 86340
+private-sight-ban                   seen now - 86280
+private-sight-banned-since          none
+private-sight-never                 none
+private-take-asked                  take, silent
+private-take-fresh                  take
+private-take-at-60-s                take, silent
+private-take-after-60-s             drop
+private-take-unproved               drop
+private-take-not-asked              drop
+private-take-file                   drop
+private-take-record                 drop
+private-take-at-since               take, silent
+private-take-before-since           drop
+private-take-ahead                  take
+private-take-further-ahead          drop
+private-answer-fresh                yes
+private-answer-old                  yes
+private-answer-public-fresh         no
+```
+
 Векторы **не случайные** — каждый изолирует конкретную ошибку:
 
 | вектор | что ловит |

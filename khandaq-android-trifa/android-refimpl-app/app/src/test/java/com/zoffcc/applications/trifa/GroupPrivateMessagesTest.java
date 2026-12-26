@@ -50,12 +50,39 @@ public class GroupPrivateMessagesTest
         final String catchUp = read("NgcHistoryCatchUp.java");
         assertTrue(catchUp.indexOf("return NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);")
                    > catchUp.indexOf("static final Rows APP = new Rows()"));
-        // Those two queries are the only ones that serve history: two senders of synced texts, the 130 minutes' and
-        // the long part's, and one of files.
+        // KHANDAQ (docs/NETWORK.md rule 74): the private catch-up's query, after them, leaves private rows out too; its
+        // rows go through NgcHistoryCatchUp.privatePart with the app's rows, whose check above asks
+        // NgcHistoryServePolicy of each, and each is asked again as it goes, before its signed copy and its text.
+        final int privateServe = helper.indexOf("static void serve_private_catch_up(");
+        assertTrue(privateServe > longRows);
+        final int privateQuery = helper.indexOf("orma.selectFromGroupMessage()", privateServe);
+        final int privateRows = helper.indexOf(".toList()", privateQuery);
+        assertTrue(privateQuery > privateServe && privateRows > privateQuery);
+        assertTrue(helper.substring(privateQuery, privateRows).contains(".private_messageEq(0)"));
+        final int privatePart = helper.indexOf("NgcHistoryCatchUp.privatePart(", privateServe);
+        assertTrue(privatePart > privateServe && privatePart < privateQuery);
+        final int privateLoop = helper.indexOf("for (final GroupMessage gm : part.rows)", privateRows);
+        final int appRows = helper.indexOf("NgcHistoryCatchUp.APP);", privateRows);
+        assertTrue(appRows > privateRows && privateLoop > appRows);
+        assertTrue(catchUp.indexOf("return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, false);")
+                   > catchUp.indexOf("static LongPart privatePart("));
+        assertTrue(catchUp.indexOf("|| !device.serves(gm))") > catchUp.indexOf("private static LongPart part("));
+        final int signedCopy = helper.indexOf("NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)",
+                                              privateLoop);
+        final int privateText = helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", privateLoop);
+        assertTrue(signedCopy > privateLoop && privateText > signedCopy);
+        for (final String asked : new String[]{"if (!AutoDeleteGroup.serves(gm))", "if (!GroupModeration.serves(gm))"})
+        {
+            final int at = helper.indexOf(asked, privateLoop);
+            assertTrue(asked, at > privateLoop && at < signedCopy);
+        }
+        // Those three queries are the only ones that serve history: three senders of synced texts, the 130 minutes',
+        // the long part's and the private catch-up's, and one of files.
         final int firstText = helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)");
         final int longText = helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", firstText + 1);
         assertTrue(longText > helper.indexOf("for (final GroupMessage gm : long_part.rows)", serve));
-        assertTrue(longText == helper.lastIndexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)"));
+        assertTrue(privateText == helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", longText + 1));
+        assertTrue(privateText == helper.lastIndexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)"));
         assertTrue(helper.indexOf("send_ngch_syncfile(group_identifier, peer_pubkey, gm)")
                    == helper.lastIndexOf("send_ngch_syncfile(group_identifier, peer_pubkey, gm)"));
     }

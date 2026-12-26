@@ -343,7 +343,8 @@ public class GroupHistoryPrivacyTest
     public void only_the_gated_serve_and_the_session_send_rows_of_history() throws IOException
     {
         // Every 01 02 and 01 03 this phone sends goes out of sync_group_message_history (the 130 minutes, behind the
-        // rule) or of NewMemberHistoryServer (a new member's session, section 3).
+        // rule), of NewMemberHistoryServer (a new member's session, section 3) or of serve_private_catch_up (the long
+        // catch-up of a private group, docs/NETWORK.md rule 74, behind a rule of its own).
         int senders = 0;
         for (final File f : sources())
         {
@@ -358,9 +359,10 @@ public class GroupHistoryPrivacyTest
                              || name.equals("HelperFiletransfer.java"));
             senders += calls;
         }
-        // HelperGroup: the two calls of the 130 minutes, the one of the long part (docs/NETWORK.md C6 rule 36) and the
-        // two definitions; the server's two; a comment of HelperFiletransfer.
-        assertEquals(8, senders);
+        // HelperGroup: the two calls of the 130 minutes, the one of the long part (docs/NETWORK.md C6 rule 36), the one
+        // of a private group's catch-up (rule 74) and the two definitions; the server's two; a comment of
+        // HelperFiletransfer.
+        assertEquals(9, senders);
         final String helper = read("HelperGroup.java");
         final int serve = helper.indexOf(
                 "static void sync_group_message_history(final long group_number, final long peer_id,");
@@ -368,6 +370,17 @@ public class GroupHistoryPrivacyTest
         final int gate = helper.indexOf("if (!NgcHistoryPrivacy.servesRecent(group_number))", serve);
         final int first = helper.indexOf("NgcHistoryRequestPolicy.allowRequest(", serve);
         assertTrue("the rule comes first, before the cooldown is spent", gate > serve && gate < first);
+        // A private group's serve: the long form in a private group, to a member seen and not banned, before its 30
+        // minutes are spent.
+        final int privateServe = helper.indexOf(
+                "static void serve_private_catch_up(final long group_number, final long peer_id, final long since)");
+        assertTrue(privateServe > 0);
+        final int privateGate = helper.indexOf("if (since < 0L || !NgcHistoryPrivacy.isPrivate(group_number))",
+                                               privateServe);
+        final int seenGate = helper.indexOf("GroupModeration.banned(group_identifier, peer_pubkey)", privateServe);
+        final int spent = helper.indexOf("NgcHistoryRequestPolicy.allowLongPart(", privateServe);
+        assertTrue("its rule comes first, before its 30 minutes are spent",
+                   privateGate > privateServe && privateGate < seenGate && seenGate < spent);
     }
 
     // ---- the paths ----

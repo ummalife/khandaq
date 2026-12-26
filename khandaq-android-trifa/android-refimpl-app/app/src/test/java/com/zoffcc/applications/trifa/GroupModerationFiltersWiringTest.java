@@ -135,6 +135,14 @@ public class GroupModerationFiltersWiringTest
                       + "if(!GroupModeration.serves(gm)){file_records.drop(gm);continue;}",
                       "file_records.send(gm);",
                       "NgcSignedHistory.sendSignedTextTo(group_identifier,peer_pubkey,gm)");
+        // The catch-up of a private group (docs/NETWORK.md rule 74), row by row as each goes too; it serves no file.
+        assertInOrder(bare(body(read(JAVA + "HelperGroup.java"), "static void serve_private_catch_up(final long "
+                                                                 + "group_number, final long peer_id, final long "
+                                                                 + "since)")),
+                      "NgcHistoryCatchUp.privatePart(",
+                      "for(finalGroupMessagegm:part.rows){if(!AutoDeleteGroup.serves(gm)){continue;}"
+                      + "if(!GroupModeration.serves(gm)){continue;}",
+                      "NgcSignedHistory.sendSignedTextTo(group_identifier,peer_pubkey,gm)");
         for (final String chooser : new String[]{"NgcHistoryCatchUp.java", "GroupFileRecordServer.java"})
         {
             assertTrue(chooser, bare(body(read(JAVA + chooser), "public boolean serves(final GroupMessage gm)")).equals(

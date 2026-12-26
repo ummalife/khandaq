@@ -744,7 +744,9 @@ minutes (rule 73); after a longer absence, past the limits of rule 73, or from a
       on, as the catch-up of C6 does (Android `NgcHistoryCatchUpClient.START_DELAY_MS`, iOS
       `kOCTNgcHistoryCatchUpStartDelay`). It starts a catch-up when that row was more than 60 s old at the moment it
       read it: a member that hears nothing from another for 58 s stops sending to it (rule 73). What comes within the
-      10 s, by rule 73 or live, does not hold it back, as it may be only a part of what was missed.
+      10 s, by rule 73 or live, does not hold it back, as it may be only a part of what was missed. A look that finds
+      no member to ask keeps the row it read, as C6 rule 35 says, and a later look starts from the older of that row
+      and its own.
     - **What it asks.** The long form of C6 rule 35, `since` being the time of that row less 5 minutes, at most 24
       hours back, to 2 members online at a time whose history-signing key it knows; when 60 s bring no answer, to the
       next 2; 3 pairs at most. It starts one at most once in 30 minutes for a group, whatever its `since`: once a run
@@ -817,7 +819,7 @@ minutes (rule 73); after a longer absence, past the limits of rule 73, or from a
 
     | Where | Files |
     |-------|-------|
-    | Android | `NgcHistoryCatchUp.java` and `NgcHistoryCatchUpClient.java` (the catch-up of a private group), `NgcHistoryPrivacy.java` (what a private group serves and takes), `HelperGroup.java` (`sync_group_message_history`, `handle_incoming_sync_group_message`), `MainActivity.java` (the long form in the private packet callback; the first sight forgotten at a removal, `android_tox_callback_group_moderation_cb_method`, and where it removes a member itself), `GroupModeration.java` (at a ban); tests `NgcHistoryCatchUpTest`, `GroupLongCatchUpServeTest`, `GroupLongCatchUpRequestTest` |
+    | Android | `NgcHistoryCatchUp.java` and `NgcHistoryCatchUpClient.java` (the catch-up of a private group), `NgcHistoryPrivacy.java` (`isPrivate`), `HelperGroup.java` (`serve_private_catch_up`, `handle_incoming_sync_group_message`; the first sight forgotten, `forget_group_peer_first_sight`, and gone with its row where it removes a member itself, `forget_group_member_we_removed`), `NgcSignedHistory.java` (the `02 02` of a member asked), `MainActivity.java` (the long form in the private packet callback; a member who joins; the kick, `android_tox_callback_group_moderation_cb_method`), `GroupModeration.java` (at a ban); tests `NgcHistoryCatchUpTest`, `GroupPrivateCatchUpTest`, `GroupModerationTest` |
     | iOS | `OCTNgcHistoryCatchUp.{h,m}` (with `OCTNgcHistoryCatchUpClient`), `OCTNgcGroupHistSync.m`, `OCTRealmManager.m` (the rows, the first sight forgotten), `OCTSubmanagerGroupsImpl.m` (the removal); test `GroupLongCatchUpTests`; at a ban once iOS keeps the entries of moderation (GRP-33) |
     | Desktop | once GRP-32 has it: `src/model/air/airhistorysync.{h,cpp}`, `src/core/core.cpp` |
     | Vectors | `ngc_histsync_vectors.py`: the cases of this rule |

@@ -21,9 +21,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -66,6 +71,8 @@ public class GroupPrivateCatchUpTest
     private static final int PAST_A_DAY = 0x0A00001E;
     /** The text a member asked serves this device, 3 hours old. */
     private static final int MISSED = 0x0A000033;
+    /** A text whose 02 02 comes from a member asked, and its 01 02 from one not asked. */
+    private static final int HALF_ASKED = 0x0A000034;
 
     private static final AtomicInteger GROUPS = new AtomicInteger();
 
@@ -171,7 +178,128 @@ public class GroupPrivateCatchUpTest
         assertEquals(Collections.emptyList(), served(THIRD, 0));
     }
 
+    @Test
+    public void one_serve_in_30_minutes_and_none_while_the_privacy_cannot_be_read() throws Exception
+    {
+        serverRows();
+        seen(SECOND_KEY, now - 2L * DAY_MS);
+        askedBy(SECOND, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        assertEquals(4, served(SECOND, 4).size());
+        askedBy(SECOND, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        assertEquals("the same member again within 30 minutes", 4, served(SECOND, 5).size());
+
+        seen(THIRD_KEY, now - 2L * DAY_MS);
+        GroupHistoryPrivacyTest.Tox.throwOnPrivacy = true;
+        askedBy(THIRD, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        assertEquals(Collections.emptyList(), served(THIRD, 0));
+    }
+
+    /**
+     * docs/GROUP-MODERATION.md section 6 and rule 37: an entry takes effect when it is taken, in the middle of a serve
+     * too. The serve chooses its rows first and asks of each again as it goes, as the long part of a public group does:
+     * a ban of the first member taken as its first text goes, dated before its row that follows, stops that row. What
+     * went stays, and the texts of another member go.
+     */
+    @Test
+    public void a_ban_taken_during_the_serve_stops_the_rows_of_its_member_that_follow() throws Exception
+    {
+        final int others = 0x0A000035;
+        final int othersOlder = 0x0A000036;
+        serverRows();
+        db.insertIntoGroupMessage(text(others, THIRD_KEY, 2L * HOUR_MS, true));
+        db.insertIntoGroupMessage(text(othersOlder, THIRD_KEY, 5L * HOUR_MS, true));
+        seen(SECOND_KEY, now - 2L * DAY_MS);
+        final GroupModerationTest.World world = new GroupModerationTest.World();
+        world.now = now;
+        // Nothing is held as the serve chooses its rows.
+        GroupModerationAdmitsTest.hold(world, group);
+        takenAs(SECOND, "01 02 " + id(RECENT), world, GroupModerationRules.Entry.ban(
+                GroupContactPackets.fromHex(FIRST_KEY, GroupModerationRules.KEY_SIZE), (now - 5L * HOUR_MS) / 1000L));
+        askedBy(SECOND, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        // Without a check as each row goes, the first member's THREE_HOURS goes after the ban too.
+        assertEquals(Arrays.asList("02 02 " + id(RECENT), "01 02 " + id(RECENT),
+                                   "02 02 " + id(others), "01 02 " + id(others),
+                                   "02 02 " + id(othersOlder), "01 02 " + id(othersOlder)),
+                     served(SECOND, 6));
+    }
+
+    // ---- whom this device serves: its first sight of a member ----
+
+    @Test
+    public void a_kick_a_removal_by_this_device_or_a_ban_forgets_the_first_sight_and_a_quit_does_not()
+    {
+        final long twoDaysAgo = now - 2L * DAY_MS;
+        // private-sight-quit: a quit forgets nothing, and the next sight is not the first.
+        seen(SECOND_KEY, twoDaysAgo);
+        HelperGroup.remove_group_peer_from_db_on_exit(GroupHistoryPrivacyTest.Tox.group, group, SECOND_KEY,
+                                                      ToxVars.Tox_Group_Exit_Type.TOX_GROUP_EXIT_TYPE_QUIT.value,
+                                                      false);
+        joins(SECOND, SECOND_KEY);
+        assertEquals(Long.valueOf(twoDaysAgo), firstSeen(SECOND_KEY));
+
+        // private-sight-kick: toxcore's kick naming the key forgets it; the next sight is the first.
+        MainActivity.android_tox_callback_group_moderation_cb_method(
+                GroupHistoryPrivacyTest.Tox.group, FIRST, SECOND, ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_KICK.value);
+        assertEquals(Long.valueOf(0L), firstSeen(SECOND_KEY));
+        final long kicked = System.currentTimeMillis();
+        joins(SECOND, SECOND_KEY);
+        assertTrue(firstSeen(SECOND_KEY) >= kicked);
+
+        // private-sight-removed: a removal by this device, which toxcore reports by no event, takes its row.
+        seen(THIRD_KEY, twoDaysAgo);
+        HelperGroup.forget_group_member_we_removed(group, THIRD_KEY);
+        assertNull(firstSeen(THIRD_KEY));
+        final long removed = System.currentTimeMillis();
+        joins(THIRD, THIRD_KEY);
+        assertTrue(firstSeen(THIRD_KEY) >= removed);
+
+        // private-sight-ban: a ban that comes to hold, whatever way it came (GroupModerationTest: its platform is
+        // told), forgets it; an unban gives nothing back, and the next sight is the first.
+        seen(FIRST_KEY, twoDaysAgo);
+        new GroupModeration.AppPlatform().banHeld(group, FIRST_KEY.toLowerCase(Locale.ROOT));
+        assertEquals(Long.valueOf(0L), firstSeen(FIRST_KEY));
+        final long banned = System.currentTimeMillis();
+        joins(FIRST, FIRST_KEY);
+        assertTrue(firstSeen(FIRST_KEY) >= banned);
+
+        // private-sight-never: a key never seen online has none.
+        assertNull(firstSeen(AWAY_KEY));
+    }
+
     // ---- what this device asks ----
+
+    @Test
+    public void a_client_asks_from_its_newest_row_as_the_private_since_cases_say()
+    {
+        assertPrivateSince("private-since-no-rows", "none");
+        assertPrivateSince("private-since-60-s", "none", text(0x0C000001, THIRD_KEY, 60L * SECOND_MS, false));
+        assertPrivateSince("private-since-61-s", "since now - 361", text(0x0C000002, THIRD_KEY, 61L * SECOND_MS, false),
+                           text(0x0C000003, THIRD_KEY, 5L * HOUR_MS, false));
+        assertPrivateSince("private-since-130-minutes", "since now - 8100",
+                           text(0x0C000004, THIRD_KEY, 130L * MINUTE_MS, false));
+        assertPrivateSince("private-since-a-day", "since now - 86400",
+                           text(0x0C000005, THIRD_KEY, 30L * HOUR_MS, false));
+        final GroupMessage system = text(0x0C000006, THIRD_KEY, 30L * SECOND_MS, false);
+        system.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+        assertPrivateSince("private-since-system", "since now - 18300", system,
+                           text(0x0C000007, THIRD_KEY, 5L * HOUR_MS, false));
+        final GroupMessage privately = text(0x0C000008, THIRD_KEY, 30L * SECOND_MS, false);
+        privately.private_message = 1;
+        final GroupMessage file = text(0x0C000009, THIRD_KEY, 5L * HOUR_MS, false);
+        file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        file.direction = 1;
+        assertPrivateSince("private-since-private", "since now - 18300", privately, file);
+    }
+
+    @Test
+    public void a_member_who_joins_a_private_group_is_a_moment_of_its_catch_up()
+    {
+        assertInOrder(bare(body(read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java"),
+                                "static void android_tox_callback_group_peer_join_cb_method(")),
+                      "if(NgcHistoryPrivacy.servesRecent(group_number)){",
+                      "elseif(NgcHistoryPrivacy.isPrivate(group_number)){"
+                      + "NgcHistoryCatchUpClient.requested(temp_group_identifier);}");
+    }
 
     @Test
     public void back_after_more_than_60_s_it_asks_two_members_it_knows_with_the_long_form()
@@ -217,6 +345,10 @@ public class GroupPrivateCatchUpTest
         askFirstAndSecond();
         servedBy(UNKNOWN, MISSED, (now - 3L * HOUR_MS) / 1000L, "Not asked");
         assertTrue(rows(MISSED).isEmpty());
+        // Its 02 02 verified from a member asked does not let its 01 02 in from one not asked.
+        signedCopyBy(FIRST, HALF_ASKED, (now - 3L * HOUR_MS) / 1000L, "Half asked");
+        rowBy(UNKNOWN, HALF_ASKED, (now - 3L * HOUR_MS) / 1000L, "Half asked");
+        assertTrue(rows(HALF_ASKED).isEmpty());
         phone.runUntil(phone.nowMs + NgcHistoryCatchUp.ASK_WAIT_MS + SECOND_MS);
         servedBy(SECOND, MISSED, (now - 3L * HOUR_MS) / 1000L, "Too late");
         assertTrue(rows(MISSED).isEmpty());
@@ -265,6 +397,36 @@ public class GroupPrivateCatchUpTest
         db.insertIntoGroupMessage(text(PAST_A_DAY, FIRST_KEY, 30L * HOUR_MS, true));
     }
 
+    /**
+     * These entries taken as the packet {@code said} goes to {@code member}, as {@link #history} names it: on the
+     * serve's thread, before it asks of the next row.
+     */
+    private void takenAs(final long member, final String said, final GroupModerationTest.World world,
+                         final GroupModerationRules.Entry... entries)
+    {
+        GroupHistoryPrivacyTest.Tox.onNextSent = new Runnable()
+        {
+            /** How many packets of the history had gone to the member at the last packet. */
+            private int named = 0;
+
+            @Override
+            public void run()
+            {
+                final List<String> h = history(member);
+                final boolean it = h.size() > named && said.equals(h.get(h.size() - 1));
+                named = h.size();
+                if (it)
+                {
+                    GroupModerationAdmitsTest.hold(world, group, entries);
+                }
+                else
+                {
+                    GroupHistoryPrivacyTest.Tox.onNextSent = this;
+                }
+            }
+        };
+    }
+
     /** A member's request for the history, as toxcore hands it to the app. */
     private static void askedBy(final long member, final byte[] request)
     {
@@ -275,12 +437,24 @@ public class GroupPrivateCatchUpTest
     /** A member serves a text of the first member's: its 02 02, signed with the key learned here, then its 01 02. */
     private static void servedBy(final long member, final int msgId, final long tsSeconds, final String words)
     {
-        final byte[] body = words.getBytes(StandardCharsets.UTF_8);
+        signedCopyBy(member, msgId, tsSeconds, words);
+        rowBy(member, msgId, tsSeconds, words);
+    }
+
+    /** The 02 02 of a text of the first member's from a member, signed with the key learned here. */
+    private static void signedCopyBy(final long member, final int msgId, final long tsSeconds, final String words)
+    {
         final byte[] signed = NgcHistSigParser.buildSignedText(bigEndian(msgId), HelperGeneric.hex_to_bytes(FIRST_KEY),
                                                                tsSeconds, new byte[NgcHistSigParser.PEERNAME_SIZE],
-                                                               body, GOOD_SIGNATURE);
+                                                               words.getBytes(StandardCharsets.UTF_8), GOOD_SIGNATURE);
         assertNotNull(signed);
         NgcSignedHistory.handleIncomingSignedText(GroupHistoryPrivacyTest.Tox.group, member, signed, signed.length);
+    }
+
+    /** The 01 02 of a text of the first member's from a member. */
+    private static void rowBy(final long member, final int msgId, final long tsSeconds, final String words)
+    {
+        final byte[] body = words.getBytes(StandardCharsets.UTF_8);
         final byte[] packet = new byte[73 + body.length];
         System.arraycopy(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35}, 0, packet, 0, 6);
         packet[6] = 0x01;
@@ -293,6 +467,33 @@ public class GroupPrivateCatchUpTest
         System.arraycopy(body, 0, packet, 73, body.length);
         HelperGroup.handle_incoming_sync_group_message(GroupHistoryPrivacyTest.Tox.group, member, packet,
                                                        packet.length);
+    }
+
+    /** As the case writes it: the since of the long request from the newest row of the database it holds. */
+    private void assertPrivateSince(final String name, final String want, final GroupMessage... rows)
+    {
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+        for (final GroupMessage m : rows)
+        {
+            db.insertIntoGroupMessage(m);
+        }
+        final long since = NgcHistoryCatchUp.privateSince(NgcHistoryCatchUpClient.APP.newestMs(group), now);
+        assertEquals(name, want, (since == NgcHistoryCatchUp.PLAIN) ? "none" : "since now - " + (now / 1000L - since));
+    }
+
+    /** The member comes online in the group, as toxcore's join writes it. */
+    private void joins(final long member, final String key)
+    {
+        HelperGroup.record_group_peer_on_join(GroupHistoryPrivacyTest.Tox.group, group, member, key,
+                                              ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value);
+    }
+
+    /** When this device first saw the member in the group, as its row says it; null for no row. */
+    private Long firstSeen(final String member)
+    {
+        final GroupPeerDB row = HelperGroup.lookup_group_peer_by_pubkey(group, member);
+        return (row == null) ? null : row.first_join_timestamp;
     }
 
     /** When this device first saw the member in the group, 0 for never. */

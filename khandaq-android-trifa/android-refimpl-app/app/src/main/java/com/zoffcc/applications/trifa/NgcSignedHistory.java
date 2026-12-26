@@ -389,11 +389,14 @@ final class NgcSignedHistory
                 return;
             }
             // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): as its unsigned copy, only in a public
-            // group or from the server of our open session (rule 27).
+            // group or from the server of our open session (rule 27). KHANDAQ (docs/NETWORK.md rule 74): or in a
+            // private group from a member its long catch-up asked, while that is open.
             final String syncer = HelperGroup.tox_group_peer_get_public_key__wrapper(groupNum, peerId);
             if (!NgcHistoryPrivacy.takesRecent(groupNum, NewMemberHistoryClient.accept(groupIdentifier, syncer,
                                                                                         st.timestamp)
-                                                         == NewMemberHistory.ACCEPT_SESSION))
+                                                         == NewMemberHistory.ACCEPT_SESSION)
+                && !(NgcHistoryPrivacy.isPrivate(groupNum)
+                     && NgcHistoryCatchUpClient.takesPrivate(groupIdentifier, syncer, st.timestamp)))
             {
                 return;
             }

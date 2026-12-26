@@ -212,6 +212,12 @@ final class GroupModeration
         /** Our own device leaves the group and keeps it as a group that we left, its line kept already (rule 39). */
         void leave(String groupId, long groupNumber);
 
+        /**
+         * KHANDAQ (docs/NETWORK.md rule 74): a ban of a member's key came to hold here, at the action or from a manager
+         * at a join; this device forgets when it first saw the key in the group.
+         */
+        void banHeld(String groupId, String key);
+
         /** The listeners, on the main thread. */
         void changed(String groupId);
     }
@@ -763,6 +769,10 @@ final class GroupModeration
                 {
                     bannedUs = true;
                 }
+                else if (e.kind() == GroupModerationRules.KIND_BAN)
+                {
+                    platform.banHeld(groupId, e.keyHex());
+                }
             }
             if (bannedUs)
             {
@@ -1088,6 +1098,13 @@ final class GroupModeration
             return Result.FAILED;
         }
         publish(groupId, working);
+        for (final GroupModerationRules.Entry e : made)
+        {
+            if (e.kind() == GroupModerationRules.KIND_BAN)
+            {
+                platform.banHeld(groupId, e.keyHex());
+            }
+        }
         // Rule 23: to the group with bit 0, 18 to a packet, at once.
         int sent = 0;
         int packets = 0;
@@ -1501,6 +1518,12 @@ final class GroupModeration
             // As Leave and keep the history: left in toxcore, kept in the list, never joined again by itself, Khandaq
             // Community included (rule 41). The chat stays open while the line is kept, its field saying why.
             GroupListHolder.leave_group(groupId);
+        }
+
+        @Override
+        public void banHeld(final String groupId, final String key)
+        {
+            HelperGroup.forget_group_peer_first_sight(groupId, key);
         }
 
         @Override

@@ -46,7 +46,10 @@ final class MediaAlbumViewer
 {
     private static final String TAG = "trifa.MediaAlbumViewer";
 
-    /** How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first). */
+    /**
+     * How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first), and the page
+     * of a viewer made again for the viewer made then (detach).
+     */
     static final long PENDING_MS = 30_000L;
 
     /** KHANDAQ (accessibility A-12): the keys of Previous and Next, by which a page turned gives their focus back. */
@@ -86,6 +89,11 @@ final class MediaAlbumViewer
 
     /** The page asked for and not yet shown. */
     private static Pages pending = null;
+    /**
+     * KHANDAQ (26.12.2026, APP-13 level 3): the page of a viewer made again in its place, for the viewer made then
+     * (detach, attach). Apart from pending: a page turned to just before waits there for a viewer of its own.
+     */
+    private static Pages remade = null;
     /** The page each open viewer shows, till it closes (detach). */
     private static final Map<Activity, Pages> SHOWN = new WeakHashMap<>();
 
@@ -257,14 +265,22 @@ final class MediaAlbumViewer
      */
     static void attach(final Activity activity, final long messageId, final PhotoView photo)
     {
-        final Pages page = pending;
-        if ((page == null) || (messageId < 0)
-            || (System.currentTimeMillis() - page.openedAtMs > PENDING_MS)
-            || (MediaAlbumUi.idOf(page.rows.get(page.at)) != messageId))
+        final Pages page;
+        if (fits(pending, messageId))
+        {
+            page = pending;
+            pending = null;
+        }
+        else if (fits(remade, messageId))
+        {
+            // KHANDAQ (APP-13 level 3): made again in place of the viewer that showed this page (detach).
+            page = remade;
+            remade = null;
+        }
+        else
         {
             return;
         }
-        pending = null;
         SHOWN.put(activity, page);
         final Activity previous = (page.previous == null) ? null : page.previous.get();
         if ((previous != null) && !previous.isFinishing())
@@ -318,10 +334,29 @@ final class MediaAlbumViewer
      * KHANDAQ (26.12.2026, APP-13 level 2): a viewer closes (its onDestroy), and its page goes. SHOWN holds a viewer
      * weakly, but the page's gesture detector holds it strongly (its listener turns that viewer's page): a page left
      * there kept its viewer, and the whole screen with it, till the app's process ended.
+     * <p>
+     * KHANDAQ (26.12.2026, APP-13 level 3): a viewer made again in its place (isChangingConfigurations) leaves its page
+     * to the viewer made then, for PENDING_MS at most: by the system for a change the viewers do not take themselves
+     * (dark or light, the size of the text or of the display, Bold text, a split screen) or by KqActivity.recreate for
+     * a new look. Made again, a viewer showed no "2 of 5", no caption, no Previous and Next, and a throw turned
+     * nothing. A copy of the page waits there: with no gesture detector, it holds nothing of this viewer; not turned,
+     * it lets the viewer made again say nothing and move no focus, as its page is the same.
      */
     static void detach(final Activity activity)
     {
-        SHOWN.remove(activity);
+        final Pages page = SHOWN.remove(activity);
+        if ((page != null) && activity.isChangingConfigurations())
+        {
+            remade = new Pages(new ArrayList<>(page.rows), new ArrayList<>(page.places),
+                               new ArrayList<>(page.captions), page.at, System.currentTimeMillis());
+        }
+    }
+
+    /** Whether {@code page} waits for a viewer of the message {@code messageId}: its item, PENDING_MS at most. */
+    private static boolean fits(@Nullable final Pages page, final long messageId)
+    {
+        return (page != null) && (messageId >= 0) && (System.currentTimeMillis() - page.openedAtMs <= PENDING_MS)
+               && (MediaAlbumUi.idOf(page.rows.get(page.at)) == messageId);
     }
 
     /** A viewer's touch, before its views have it: a throw sideways may turn the page. It takes nothing away. */

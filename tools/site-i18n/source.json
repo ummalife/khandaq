@@ -101,6 +101,12 @@
    ]
   },
   {
+   "key": "Online now in <t1/>: <t2/>",
+   "where": [
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-live > span"
+   ]
+  },
+  {
    "key": "Free and open source, for Android, iPhone, Windows, macOS and Linux.",
    "where": [
     "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"

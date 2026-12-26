@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/am/changelog.html","level":{"critical":"ወሳኝ","important":"አስፈላጊ","medium":"መካከለኛ","low":"ዝቅተኛ"},"filter":{"critical":"ወሳኝ","important":"አስፈላጊ","medium":"መካከለኛ","low":"ዝቅተኛ","all":"ሁሉም"},"partLevel":{"critical":"ወሳኝ","important":"አስፈላጊ","medium":"መካከለኛ","low":"ዝቅተኛ"},"platform":{"desktop":"ዴስክቶፕ","web":"ድረ ገጽ","network":"አውታረ መረብ","infra":"መሠረተ ልማት"},"filterGroup":"ለውጦችን በደረጃ ያሳዩ","commits":"ኮሚቶች","nothing":"በዚህ ደረጃ ለውጥ ያለው ልቀት የለም።","failed":"የለውጦች መዝገቡን አሁን መጫን አልተቻለም።","fallback":"ልቀቶች በGitHub ላይ","count":"ለውጦች፦ {total}","countParts":"ለውጦች፦ {total} ({parts})","part":"{level}፦ {n}","sep":"፣ ","shown":"የሚታዩ ልቀቶች፦ {n}።","generated":"ከማከማቻው የተወሰደበት ቀን፦ {date}።"},"stats":{"label":"የጉብኝት ስታቲስቲክስ","before":"የዚህን ድረ ገጽ ጉብኝቶች በYandex Metrica እና Google Analytics የምንቆጥረው እርስዎ ከፈቀዱ ብቻ ነው። ይህ መተግበሪያውን አይመለከትም። ለዝርዝሩ ","link":"የግላዊነት ፖሊሲውን","after":" ይመልከቱ።","brief":"በዚህ ድረ ገጽ ላይ Yandex Metrica እና Google Analytics ይፈቀዱ? ","briefLink":"ዝርዝሮች","accept":"እቀበላለሁ","decline":"አልቀበልም","href":"/am/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/am/#webpage","url":"https://khandaq.org/am/","name":"Khandaq Messenger፦ በTox ላይ የግል ውይይት፣ ያለ ስልክ ቁጥር","inLanguage":"am","dateModified":"2026-12-23","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/am/#webpage","url":"https://khandaq.org/am/","name":"Khandaq Messenger፦ በTox ላይ የግል ውይይት፣ ያለ ስልክ ቁጥር","inLanguage":"am","dateModified":"2026-12-26","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -75,9 +75,10 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=11216de8b0">
+  <link rel="stylesheet" href="/style.css?v=994e83e066">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+  <script src="/assets/live-online.js?v=c33bf33093" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">ወደ ይዘቱ ይዝለሉ</a>
@@ -210,6 +211,7 @@
             <a class="btn btn-accent btn-hero" href="#download" data-hero-cta><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-hero-cta-label>Khandaqን ያውርዱ</span></a>
             <a class="btn btn-ghost btn-hero" href="#how">እንዴት እንደሚሠራ</a>
           </div>
+          <p class="hero-live" data-live-online><span class="hero-live-dot" aria-hidden="true"></span><span>አሁን በ<bdi translate="no">Khandaq Community</bdi> መስመር ላይ ያሉ፦ <b data-live-count></b></span></p>
           <ul class="hero-platforms">
             <li><a href="#dl-android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a></li>
             <li><a href="#dl-ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a></li>

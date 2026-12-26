@@ -1356,6 +1356,66 @@ pre code {
   font: 400 14px/1.45 var(--kq-font-text);
 }
 
+/* KHANDAQ (26.12.2026): the members of Khandaq Community online, under the buttons (assets/live-online.js). The
+   line keeps its place while it is hidden, so nothing moves when the number comes or goes; the number keeps the
+   width of three figures for the same reason. */
+.hero-live {
+  display: flex;
+  align-items: center;
+  gap: var(--kq-space-8);
+  margin: -10px 0 var(--kq-space-16);
+  color: color-mix(in srgb, var(--site-hero-ink) 79%, var(--site-sky));
+  font: 500 14px/1.3 var(--kq-font-text);
+  visibility: hidden;
+}
+
+.hero-live.is-on {
+  visibility: visible;
+}
+
+.hero-live b {
+  display: inline-block;
+  min-width: 3ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.hero-live-dot {
+  position: relative;
+  flex: none;
+  width: var(--kq-size-dot);
+  height: var(--kq-size-dot);
+  border-radius: var(--kq-radius-round);
+  background: var(--kq-live-dot);
+}
+
+.hero-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--kq-live-dot);
+  opacity: 0;
+}
+
+.hero-live.is-on .hero-live-dot::after {
+  animation: live-pulse 2.4s var(--kq-ease-out) infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
 @media (max-width: 1150px) {
   .btn-hero {
     min-height: 53px;
@@ -1430,6 +1490,11 @@ pre code {
     justify-content: center;
   }
 
+  .hero-live {
+    justify-content: center;
+    margin: -4px 0 var(--kq-space-14);
+  }
+
   .hero-facts {
     margin-inline: auto;
   }
@@ -1481,6 +1546,10 @@ pre code {
     padding: 12px 11px;
     border-radius: 13px;
     font-size: clamp(14px, 3.8vw, 16px);
+  }
+
+  .hero-live {
+    margin: var(--kq-space-14) 0 0;
   }
 
   .hero-facts {
@@ -4091,5 +4160,10 @@ pre code {
   /* The notice moves to its new place at once when the bar fades out. */
   .consent {
     transition: none;
+  }
+
+  /* The dot of the members online stays still. */
+  .hero-live.is-on .hero-live-dot::after {
+    animation: none;
   }
 }

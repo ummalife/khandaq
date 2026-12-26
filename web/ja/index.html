@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/ja/changelog.html","level":{"critical":"重大","important":"重要","medium":"中程度","low":"軽微"},"filter":{"critical":"重大","important":"重要","medium":"中程度","low":"軽微","all":"すべて"},"partLevel":{"critical":"重大","important":"重要","medium":"中程度","low":"軽微"},"platform":{"desktop":"デスクトップ","web":"ウェブサイト","network":"ネットワーク","infra":"インフラ"},"filterGroup":"重要度で変更を絞り込む","commits":"コミット","nothing":"この重要度の変更を含むリリースはありません。","failed":"現在、変更履歴を読み込めません。","fallback":"GitHubのリリース","count":"変更：{total}件","countParts":"変更：{total}件（{parts}）","part":"{level}：{n}件","sep":"、","shown":"表示中のリリース：{n}件。","generated":"{date}にリポジトリから作成しました。"},"stats":{"label":"訪問統計","before":"このサイトでは、許可いただいた場合に限り、Yandex MetricaとGoogle Analyticsで訪問数を計測します。アプリには関係ありません。","link":"プライバシーポリシー","after":"に詳しく記載しています。","brief":"このサイトでYandex MetricaとGoogle Analyticsを許可しますか？","briefLink":"詳細","accept":"同意する","decline":"拒否する","href":"/ja/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ja/#webpage","url":"https://khandaq.org/ja/","name":"Khandaq Messenger：電話番号なしで使える、Tox上のプライベートチャット","inLanguage":"ja","dateModified":"2026-12-23","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ja/#webpage","url":"https://khandaq.org/ja/","name":"Khandaq Messenger：電話番号なしで使える、Tox上のプライベートチャット","inLanguage":"ja","dateModified":"2026-12-26","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -75,9 +75,10 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=11216de8b0">
+  <link rel="stylesheet" href="/style.css?v=994e83e066">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+  <script src="/assets/live-online.js?v=c33bf33093" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">本文へスキップ</a>
@@ -210,6 +211,7 @@
             <a class="btn btn-accent btn-hero" href="#download" data-hero-cta><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-hero-cta-label>Khandaqをダウンロード</span></a>
             <a class="btn btn-ghost btn-hero" href="#how">仕組み</a>
           </div>
+          <p class="hero-live" data-live-online><span class="hero-live-dot" aria-hidden="true"></span><span><bdi translate="no">Khandaq Community</bdi> で現在オンライン：<b data-live-count></b></span></p>
           <ul class="hero-platforms">
             <li><a href="#dl-android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a></li>
             <li><a href="#dl-ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a></li>

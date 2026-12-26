@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/zh/changelog.html","level":{"critical":"严重","important":"重要","medium":"中等","low":"低"},"filter":{"critical":"严重","important":"重要","medium":"中等","low":"低","all":"全部"},"partLevel":{"critical":"严重","important":"重要","medium":"中等","low":"低"},"platform":{"desktop":"桌面版","web":"网站","network":"网络","infra":"基础设施"},"filterGroup":"按级别显示更改","commits":"提交","nothing":"没有版本包含此级别的更改。","failed":"暂时无法加载更新日志。","fallback":"GitHub 上的版本","count":"更改：{total}","countParts":"更改：{total}（{parts}）","part":"{level}：{n}","sep":"、","shown":"显示的版本数：{n}。","generated":"本页内容于 {date} 从仓库生成。"},"stats":{"label":"访问统计","before":"我们使用 Yandex Metrica 和 Google Analytics 统计本网站的访问量，但仅在你允许时才会这样做。这与应用无关。详情请见","link":"隐私政策","after":"。","brief":"允许本站使用 Yandex Metrica 和 Google Analytics 吗？","briefLink":"详情","accept":"接受","decline":"拒绝","href":"/zh/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/zh/#webpage","url":"https://khandaq.org/zh/","name":"Khandaq Messenger：基于 Tox 的私密聊天，无需手机号","inLanguage":"zh-Hans","dateModified":"2026-12-23","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/zh/#webpage","url":"https://khandaq.org/zh/","name":"Khandaq Messenger：基于 Tox 的私密聊天，无需手机号","inLanguage":"zh-Hans","dateModified":"2026-12-26","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -75,9 +75,10 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=11216de8b0">
+  <link rel="stylesheet" href="/style.css?v=994e83e066">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+  <script src="/assets/live-online.js?v=c33bf33093" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -210,6 +211,7 @@
             <a class="btn btn-accent btn-hero" href="#download" data-hero-cta><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-hero-cta-label>下载 Khandaq</span></a>
             <a class="btn btn-ghost btn-hero" href="#how">工作原理</a>
           </div>
+          <p class="hero-live" data-live-online><span class="hero-live-dot" aria-hidden="true"></span><span><bdi translate="no">Khandaq Community</bdi> 当前在线：<b data-live-count></b></span></p>
           <ul class="hero-platforms">
             <li><a href="#dl-android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a></li>
             <li><a href="#dl-ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a></li>

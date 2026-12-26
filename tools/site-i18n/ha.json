@@ -9,6 +9,7 @@
   "A messenger with no phone number and no servers": "Manhajar saƙonni ba tare da lambar waya ko sabar ba",
   "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.": "Babu wani sabar Khandaq a tsakaninku: saƙonni suna tafiya a ɓoye daga ƙarshe zuwa ƙarshe, kai tsaye daga naʼurarku zuwa ta ɗayan mutumin, ta buɗaɗɗiyar hanyar sadarwa ta Tox. Idan ba ya kan layi, saƙon zai jira a naʼurarku, kuma zai tafi da kansa da zarar ya shigo kan layi.",
   "Download Khandaq": "Sauke Khandaq",
+  "Online now in <t1/>: <t2/>": "Yanzu a kan layi a <t1/>: <t2/>",
   "Free and open source, for Android, iPhone, Windows, macOS and Linux.": "Kyauta, kuma buɗaɗɗen tushe, don Android, iPhone, Windows, macOS da Linux.",
   "AS": "AS",
   "Amina Safina": "Amina Safina",

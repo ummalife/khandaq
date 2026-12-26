@@ -9,6 +9,7 @@
   "A messenger with no phone number and no servers": "Programu ya ujumbe isiyo na nambari ya simu wala seva",
   "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.": "Hakuna seva ya Khandaq kati yenu: ujumbe husafiri ukiwa umesimbwa kwa njia fiche kutoka mwanzo hadi mwisho, moja kwa moja kutoka kifaa chako hadi kifaa cha mtu mwingine, kupitia mtandao wazi wa Tox. Ikiwa yuko nje ya mtandao, ujumbe husubiri kwenye kifaa chako na huondoka wenyewe anapoingia mtandaoni.",
   "Download Khandaq": "Pakua Khandaq",
+  "Online now in <t1/>: <t2/>": "Walio mtandaoni sasa katika <t1/>: <t2/>",
   "Free and open source, for Android, iPhone, Windows, macOS and Linux.": "Bure na ya chanzo huria, kwa Android, iPhone, Windows, macOS na Linux.",
   "AS": "AS",
   "Amina Safina": "Amina Safina",

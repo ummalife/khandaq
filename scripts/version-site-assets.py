@@ -50,6 +50,8 @@ VERSIONED = {
     # KHANDAQ (links, task 11): the invitation page's parser and its own few styles (web/link.html).
     "/assets/link.js": WEB / "assets" / "link.js",
     "/assets/link.css": WEB / "assets" / "link.css",
+    # KHANDAQ (26.12.2026): the members of Khandaq Community online, on the home page.
+    "/assets/live-online.js": WEB / "assets" / "live-online.js",
 }
 
 # src="..." and href="..." in either quote style. The leading whitespace keeps data-src and

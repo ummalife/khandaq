@@ -9,6 +9,7 @@
   "A messenger with no phone number and no servers": "Паёмрасон бе рақами телефон ва бе серверҳо",
   "There is no Khandaq server between you: messages go end-to-end encrypted from your device straight to the other person’s, over the open Tox network. If they are offline, the message waits on your device and leaves by itself when they come online.": "Байни шумо ягон сервери Khandaq нест: паёмҳо бо рамзгузории охир ба охир аз дастгоҳи шумо рост ба дастгоҳи ҳамсӯҳбат тавассути шабакаи кушодаи Tox мераванд. Агар ӯ дар шабака набошад, паём дар дастгоҳи шумо интизор мешавад ва ҳамин ки ӯ ба шабака ояд, худ ба худ меравад.",
   "Download Khandaq": "Боргирии Khandaq",
+  "Online now in <t1/>: <t2/>": "Дар <t1/> ҳоло дар шабака: <t2/>",
   "Free and open source, for Android, iPhone, Windows, macOS and Linux.": "Ройгон ва бо коди кушода, барои Android, iPhone, Windows, macOS ва Linux.",
   "AS": "АС",
   "Amina Safina": "Амина Сафина",

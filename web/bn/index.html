@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/bn/changelog.html","level":{"critical":"জরুরি","important":"গুরুত্বপূর্ণ","medium":"মাঝারি","low":"কম"},"filter":{"critical":"জরুরি","important":"গুরুত্বপূর্ণ","medium":"মাঝারি","low":"কম","all":"সব"},"partLevel":{"critical":"জরুরি","important":"গুরুত্বপূর্ণ","medium":"মাঝারি","low":"কম"},"platform":{"desktop":"ডেস্কটপ","web":"ওয়েবসাইট","network":"নেটওয়ার্ক","infra":"অবকাঠামো"},"filterGroup":"মাত্রা অনুযায়ী পরিবর্তন দেখুন","commits":"কমিট","nothing":"কোনো রিলিজে এই মাত্রার পরিবর্তন নেই।","failed":"এই মুহূর্তে পরিবর্তনের তালিকা লোড করা যায়নি।","fallback":"GitHub-এ রিলিজ","count":"পরিবর্তন: {total}","countParts":"পরিবর্তন: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"দেখানো রিলিজ: {n}।","generated":"{date} তারিখে রিপোজিটরি থেকে নেওয়া।"},"stats":{"label":"ভিজিট পরিসংখ্যান","before":"আমরা Yandex Metrica ও Google Analytics দিয়ে এই ওয়েবসাইটের ভিজিট গণনা করি, তবে কেবল আপনি অনুমতি দিলে। অ্যাপের সঙ্গে এর কোনো সম্পর্ক নেই। বিস্তারিত আছে ","link":"গোপনীয়তা নীতিতে","after":"।","brief":"এই সাইটে Yandex Metrica ও Google Analytics চালুর অনুমতি দেবেন? ","briefLink":"বিস্তারিত","accept":"গ্রহণ করুন","decline":"প্রত্যাখ্যান করুন","href":"/bn/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/bn/#webpage","url":"https://khandaq.org/bn/","name":"Khandaq মেসেঞ্জার: Tox-এ ব্যক্তিগত চ্যাট, ফোন নম্বর ছাড়াই","inLanguage":"bn","dateModified":"2026-12-23","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/bn/#webpage","url":"https://khandaq.org/bn/","name":"Khandaq মেসেঞ্জার: Tox-এ ব্যক্তিগত চ্যাট, ফোন নম্বর ছাড়াই","inLanguage":"bn","dateModified":"2026-12-26","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -75,9 +75,10 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=11216de8b0">
+  <link rel="stylesheet" href="/style.css?v=994e83e066">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
+  <script src="/assets/live-online.js?v=c33bf33093" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">মূল অংশে যান</a>
@@ -210,6 +211,7 @@
             <a class="btn btn-accent btn-hero" href="#download" data-hero-cta><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-hero-cta-label>Khandaq ডাউনলোড করুন</span></a>
             <a class="btn btn-ghost btn-hero" href="#how">কীভাবে কাজ করে</a>
           </div>
+          <p class="hero-live" data-live-online><span class="hero-live-dot" aria-hidden="true"></span><span><bdi translate="no">Khandaq Community</bdi>-এ এখন অনলাইনে: <b data-live-count></b></span></p>
           <ul class="hero-platforms">
             <li><a href="#dl-android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a></li>
             <li><a href="#dl-ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a></li>

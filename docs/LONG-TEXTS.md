@@ -449,8 +449,15 @@ their order (4 bytes each), 138 + 6N bytes. That is the first part when the serv
 first part out (one the member is known to hold, or one past the bounds of the serve) sends the map before the first
 part it does send, and a serve that sends no part of a whole sends no map of it. It sends one only for a whole whose
 every part it holds, each under its id (a part of ours that waits as the rest of its whole has none yet, 7.1), and
-serves the parts as before. The map is no row of the serve: as a record (`02 53`), it takes no place among the 500
-rows of a new member's serve and counts nothing toward its 8 MiB (docs/DESIGN-history-new-members.md rule 11).
+serves the parts as before. The map goes before all that goes with that part: its end (`02 68`, docs/AUTO-DELETE.md
+section 8, rule 1) and its signed copy (`02 02`), and in a new member's session the records (`02 53`) of the files
+that go right before it too. One serve sends the map of a whole once: the 130 minutes and their long part
+(docs/NETWORK.md C6, rule 36) are one serve, and as the long part goes newest first, there the map goes before the
+newest of the parts it sends. When toxcore refuses the map, the 130 minutes try it no more in that serve and serve
+its parts all the same; a new member's session tries it as it tries each of its packets, and ends with `02 65`
+status 1 when toxcore refused it ten times (docs/DESIGN-history-new-members.md rule 23). The map is no row of the
+serve: as a record (`02 53`), it takes no place among the 500 rows of a new member's serve and counts nothing toward
+its 8 MiB (docs/DESIGN-history-new-members.md rule 11).
 
 A member that gets one drops it when its map is to be dropped by 7.3 rule 1, when it does not know the author's
 history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group, a new one

@@ -10,11 +10,14 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import androidx.annotation.Nullable;
 
@@ -41,7 +44,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  *
  * <p>tools/long-texts/build_long_text_vectors.py (relayed_map, read_relayed, Receiver.on_relayed, on_history and
  * try_relayed) is the same; LongTextVectorsTest holds the two together (relayedWrites, relayedReads, wholeRuns h01 to
- * h08).
+ * h08). A serve sends the map of a whole once, right before the first of its parts that goes (Serve).
  */
 final class GroupWholeRelayed
 {
@@ -190,6 +193,96 @@ final class GroupWholeRelayed
             b.put(bytes);
         }
         return b.array();
+    }
+
+    /**
+     * The maps of one serve of the history to one member (docs/LONG-TEXTS.md 7.5): the 130 minutes and their long part
+     * are one serve (docs/NETWORK.md C6 rule 36), a new member's session another (NewMemberHistoryServer). Right before
+     * a row goes, before all that goes with it, the map of its whole goes when the row is a part of one whose map this
+     * serve did not try yet and every part is here under its id; each whole is tried once a serve, taken or refused.
+     */
+    static final class Serve
+    {
+        /** How the serve sends a map to its member: true when toxcore took it. */
+        interface Sender
+        {
+            boolean send(byte[] packet);
+        }
+
+        @Nullable
+        private final String groupId;
+        private final Sender sender;
+        /** The wholes whose map this serve tried, by the row of their first part. */
+        private final Set<Long> tried = new HashSet<>();
+
+        Serve(@Nullable final String groupId, final Sender sender)
+        {
+            this.groupId = groupId;
+            this.sender = sender;
+        }
+
+        /** Right before row goes: the map of its whole, when there is one to go. False only when toxcore refused it. */
+        boolean before(@Nullable final GroupMessage row)
+        {
+            if (row == null || row.whole_first <= 0L || !tried.add(row.whole_first))
+            {
+                return true;
+            }
+            final byte[] packet = served(groupId, row.whole_first);
+            return packet == null || sender.send(packet);
+        }
+    }
+
+    /**
+     * The map of the history of the whole whose first part's row is first, as a serve sends it (packet), or null: the
+     * book keeps no map of it, or not every part is here, under its id, as a row of the group of one author and no
+     * private message; a part of ours that waits as the rest of its whole has no id yet (7.1). The parts are read by
+     * the index of the group's rows, each row of the group looked at for its whole: one read for a whole a serve, and
+     * none where the book keeps no map.
+     */
+    @Nullable
+    static byte[] served(@Nullable final String groupId, final long first)
+    {
+        if (groupId == null || first <= 0L || TrifaToxService.orma == null)
+        {
+            return null;
+        }
+        final GroupWholeBook.Entry entry = GroupWholeBook.of(first);
+        if (entry == null)
+        {
+            return null;
+        }
+        final List<GroupMessage> found;
+        try
+        {
+            found = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId.toLowerCase(Locale.ROOT))
+                                        .whole_firstEq(first).toList();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "served:EE:" + e.getMessage());
+            return null;
+        }
+        // sorm gives null when it could not bind the values.
+        if (found == null || found.isEmpty())
+        {
+            return null;
+        }
+        final List<GroupMessage> parts = new ArrayList<>(found);
+        // A part stored before the first, as a long part brings them, is in its place all the same.
+        Collections.sort(parts, (x, y) -> Integer.compare(x.whole_index, y.whole_index));
+        final String author = parts.get(0).tox_group_peer_pubkey;
+        final List<String> ids = new ArrayList<>(parts.size());
+        for (final GroupMessage m : parts)
+        {
+            if (m.private_message != 0 || author == null || !author.equalsIgnoreCase(m.tox_group_peer_pubkey)
+                || HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(m.message_id_tox))
+            {
+                return null;
+            }
+            ids.add(m.message_id_tox);
+        }
+        return packet(entry.map, author, ids);
     }
 
     /**

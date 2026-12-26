@@ -55,8 +55,9 @@ public class GroupWholeShownWiringTest
     /**
      * A row that comes is read for its whole on the worker of the adds, before the log takes it and off its lock: a
      * part that stands nowhere is not handed to it, and a part of ours that waits draws its whole again. A row that
-     * changes draws its whole again through that worker; that drawing reads the rows of the whole as the log keeps
-     * them, asks a read under way to read again, and draws on the main thread.
+     * changes draws its whole again through that worker; that drawing reads the rows of the whole wherever they were
+     * stored (a whole of the history may have come newest first), keeps those the log shows, asks a read under way to
+     * read again, and draws on the main thread.
      */
     @Test
     public void a_row_that_comes_or_changes_shows_its_whole_as_it_stands_now_off_the_log_lock()
@@ -79,8 +80,8 @@ public class GroupWholeShownWiringTest
         assertFalse(bare(body(fragment, "synchronized void add_message(final GroupMessage m)"))
                             .contains("GroupWholeShown"));
         assertInOrder(bare(body(fragment, "void whole_shown_again(final long firstId)")),
-                      "orma.selectFromGroupMessage().idGe(firstId).group_identifierEq(group.toLowerCase())"
-                      + ".whole_firstEq(firstId).toList();",
+                      "orma.selectFromGroupMessage().group_identifierEq(group.toLowerCase()).whole_firstEq(firstId)"
+                      + ".toList();",
                       "GroupWholeShown.shown(AutoDeleteGroup.shown(GroupHiddenMembers.shown(place.shownOf(rows),"
                       + "GroupHiddenMembers.keysIn(group))));",
                       "GroupWholeShown.again(group);",

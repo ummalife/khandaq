@@ -147,7 +147,10 @@ What a switch costs on each client:
   into the space), and nobody is asked to restart the app. The space key crosses the restart in a handoff file
   wrapped by a single-use Keystore key; the new process reads it within 30 s, deletes the file and the key, and
   refuses anything older. Locking the second space ends its process, which is also the most complete wipe of its
-  memory there is.
+  memory there is. In the second space My profile has no Log out or Delete profile, More no Log out and Settings no
+  Profile transfer (S2, 26 December 2026), as on iOS and the desktop: the space is left by its lock, Lock beside your
+  photo in Chats among the ways, and erased by Delete this space in Settings > Privacy > Lock; Password and PIN there
+  opens that Lock page.
 
   **Limitation (F14).** A switch inside one process needs the TRIfA core (its statics, `tox_global`, the service)
   made re-entrant: a project of its own, weeks of work, not part of task 18. Until then an Android switch costs a
@@ -708,7 +711,9 @@ exist only inside it.
   a missed call in its log; no text: the name; no sender name: "Incoming call" without name or avatar). iOS
   `includesCallsInRecents = false` for the second space. On Android the notification of a call under way names
   nobody at no sender name and at off, neither who calls nor who we call nor the group of a group call, and shows no
-  photo (SEC-05 A4, 25.12.2026).
+  photo (SEC-05 A4, 25.12.2026). Android's call screen keeps the person of our own call to the call there too, at
+  no sender name and at off, over a lock or not: it says "Khandaq", without the name or the photo, as that
+  notification and CallKit on iOS (CALL-04) do (S2, 26.12.2026); who calls us stays "Incoming call".
 - A call to the main space while the second space is open: the main space is offline (F2), so it is the same as
   above for the main space: its wake shows by the main level, and answering means locking the second space and
   opening the main one.

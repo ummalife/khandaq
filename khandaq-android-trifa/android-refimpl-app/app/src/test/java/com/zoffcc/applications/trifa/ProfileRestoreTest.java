@@ -426,6 +426,36 @@ public class ProfileRestoreTest
         assertProfileHereUntouched();
     }
 
+    @Test
+    public void a_state_is_written_over_the_one_before_and_never_over_a_folder() throws Exception
+    {
+        // KHANDAQ (PRF-02, 26.12.2026): writeState puts state.new over state, which is there from the first state on.
+        // File.renameTo does that on Android (rename(2)) and fails on Windows, where the JVM tests run, so no test
+        // reached the end of a swap there. ProfileRestore.moveOver replaces it on both.
+        final java.lang.reflect.Method moveOver = ProfileRestore.class.getDeclaredMethod("moveOver", File.class,
+                                                                                         File.class);
+        moveOver.setAccessible(true);
+        final File state = new File(root, "state");
+        final File next = new File(root, "state.new");
+        write(state, "staged".getBytes(StandardCharsets.US_ASCII));
+        write(next, "swapping".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(true, moveOver.invoke(null, next, state));
+        assertArrayEquals("swapping".getBytes(StandardCharsets.US_ASCII), Files.readAllBytes(state.toPath()));
+        assertFalse(next.exists());
+        // As File.renameTo: false and nothing moved, never an exception.
+        final File elsewhere = new File(root, "elsewhere");
+        assertEquals(false, moveOver.invoke(null, new File(root, "missing"), elsewhere));
+        assertFalse(elsewhere.exists());
+        final File folder = new File(root, "a folder");
+        assertTrue(folder.mkdirs());
+        write(new File(folder, "inside"), "kept".getBytes(StandardCharsets.US_ASCII));
+        write(next, "committed".getBytes(StandardCharsets.US_ASCII));
+        assertEquals(false, moveOver.invoke(null, next, folder));
+        assertTrue(next.isFile());
+        assertArrayEquals("kept".getBytes(StandardCharsets.US_ASCII),
+                          Files.readAllBytes(new File(folder, "inside").toPath()));
+    }
+
     // ---- the lock, the password, the parked identities ----
 
     @Test

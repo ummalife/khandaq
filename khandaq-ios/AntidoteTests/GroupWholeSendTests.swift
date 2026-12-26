@@ -98,6 +98,35 @@ final class GroupWholeSendTests: XCTestCase {
         XCTAssertEqual(GroupWholeSend.dated(first, messages: 1), t + 16)
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): while a Send with a caption goes to the group, a file of ours
+    /// there leaves the floor 1 ms past the last row its caption would have under it, 16 ms at the least, by the
+    /// largest caption of the Sends under way; another group keeps its own floor, and once the Sends ended a file
+    /// leaves 16 ms.
+    func testAFileOfASendKeepsTheRoomOfItsCaptionAfterItUntilTheSendEnds() throws {
+        let t = Self.someTime()
+        GroupWholeSend.clock = { t }
+        let chat = try Self.group()
+        let other = try Self.group()
+
+        XCTAssertNil(GroupWholeSend.filesWithCaption(rows: 0, in: chat), "a caption of no rows opened a room")
+        let small = try XCTUnwrap(GroupWholeSend.filesWithCaption(rows: 3, in: chat))
+        XCTAssertEqual(GroupWholeSend.datedFile(chat), t)
+        XCTAssertEqual(GroupWholeSend.dated(chat, messages: 1), t + 16, "a caption of 3 rows left less than a message")
+        let large = try XCTUnwrap(GroupWholeSend.filesWithCaption(rows: 20, in: chat))
+        XCTAssertEqual(GroupWholeSend.datedFile(chat), t + 32)
+        XCTAssertEqual(GroupWholeSend.datedFile(other), t)
+        XCTAssertEqual(GroupWholeSend.dated(other, messages: 1), t + 16, "another group took the room of this one")
+        XCTAssertEqual(GroupWholeSend.dated(chat, messages: 1), t + 53, "a text stood among the 20 rows of the caption")
+
+        GroupWholeSend.endRoom(large)
+        XCTAssertEqual(GroupWholeSend.datedFile(chat), t + 69)
+        XCTAssertEqual(GroupWholeSend.dated(chat, messages: 1), t + 85, "the room of the Send that ended stayed")
+        GroupWholeSend.endRoom(small)
+        GroupWholeSend.endRoom(small)
+        XCTAssertEqual(GroupWholeSend.datedFile(chat), t + 101)
+        XCTAssertEqual(GroupWholeSend.dated(chat, messages: 1), t + 117)
+    }
+
     /// objcTox refused part 2, counted over the parts of the whole text: the parts before it went, so the text was
     /// taken, and then refused there. A refusal of the first part says no more than that.
     func testARefusedPartSaysWhetherTheTextWasTakenBeforeIt() throws {

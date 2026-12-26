@@ -226,6 +226,34 @@ final class GroupMediaBatchTests: XCTestCase {
         XCTAssertFalse(log.events.contains { $0.hasPrefix("text") }, "the caption of a file went as a text")
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the batch says once that it ended, right after its caption
+    /// was written under the last file that went, sent as a text or left out: the room its files kept after them for
+    /// the rows of the caption (GroupWholeSend.datedFile) ends there, not before the last item.
+    func testTheBatchSaysOnceThatItEndedRightAfterItsCaption() {
+        let held = Log()
+        let underAFile = makeBatch(count: 2, caption: "Mine", log: held, ends: true)
+        underAFile.start()
+        answer(held, index: 0, .staged)
+        XCTAssertFalse(held.events.contains("ended"), "the batch ended before its last item")
+        answer(held, index: 1, .skipped)
+        settle(held, index: 0)
+        underAFile.start()
+        XCTAssertEqual(held.events, ["sound", "stage 0", "staged 0", "stage 1", "staged 1", "hold Mine", "ended",
+                                     "release caption-1 caption-2"])
+
+        let text = Log()
+        let asAText = makeBatch(count: 3, caption: "Words", log: text, asText: true, ends: true)
+        asAText.start()
+        answer(text, index: 0, .refused)
+        XCTAssertEqual(text.events, ["sound", "stage 0", "staged 0", "text Words", "ended"])
+
+        let stopped = Log()
+        let calledOff = makeBatch(count: 3, caption: "Gone", log: stopped, ends: true)
+        calledOff.start()
+        answer(stopped, index: 0, .stopped)
+        XCTAssertEqual(stopped.events, ["sound", "stage 0", "staged 0", "ended"])
+    }
+
     /// The reply the send answers goes with the first file that went, and with no other.
     func testTheReplyGoesWithTheFirstFileThatWent() {
         let log = Log()
@@ -243,9 +271,10 @@ final class GroupMediaBatchTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// `asText`: the batch can send a text of ours (Steps.sendText), as the group's field gives it one.
+    /// `asText`: the batch can send a text of ours (Steps.sendText), as the group's field gives it one. `ends`: the
+    /// batch says when it ended (Steps.ended), as the group's field asks.
     private func makeBatch(count: Int, caption: String, replyHeader: String? = nil, log: Log,
-                           asText: Bool = false) -> GroupMediaBatch {
+                           asText: Bool = false, ends: Bool = false) -> GroupMediaBatch {
         var steps = GroupMediaBatch.Steps(stage: { index, replyHeader, staged, settled in
             log.events.append("stage \(index)")
             log.replies[index] = replyHeader
@@ -274,6 +303,11 @@ final class GroupMediaBatchTests: XCTestCase {
         if asText {
             steps.sendText = { text in
                 log.events.append("text \(text)")
+            }
+        }
+        if ends {
+            steps.ended = {
+                log.events.append("ended")
             }
         }
         return GroupMediaBatch(count: count, caption: caption, replyHeader: replyHeader, steps: steps)

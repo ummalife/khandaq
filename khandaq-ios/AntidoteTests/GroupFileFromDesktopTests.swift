@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
 import CryptoKit
 import XCTest
 @testable import Antidote
@@ -1547,6 +1548,80 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                        "the text after the photo is not dated 16 ms past it")
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours sent while the last video of a Send is being
+    /// prepared, after its photo went, stands after the whole caption of the Send. The video is called off, and the
+    /// caption goes with the photo, its rows dated right after it, also when they are more than the 16 ms a file of
+    /// ours leaves after it: the text is dated after the last of them. A file of a Send keeps the room of its caption
+    /// after it, as the last one to go is not known until the Send ends. Before the fix the text was dated 16 ms past
+    /// the photo, among the rows of the caption. The clock of the texts stands still, and the preparation of the video
+    /// waits on its own queue, where it asks what an export would write, until the text went: no time is raced.
+    func testATextSentWhileTheLastVideoOfASendIsPreparedStandsAfterItsWholeCaption() throws {
+        let (screen, tox) = try start()
+        let chatId = try XCTUnwrap(bed?.chat.uniqueIdentifier)
+        let caption = String(repeating: "Peace be upon you all. ", count: 1_000)
+        let parts = AirComposeLimit.parts(ofComposed: caption, body: caption, maxBytes: AirGroupComposeLimit.bytes)
+        XCTAssertGreaterThanOrEqual(parts.count, 16, "the caption is not 16 messages of the group or more")
+        let video = try wideClip()
+        let t = GroupWholeSend.deviceClock()
+        GroupWholeSend.clock = { t }
+        // Off the main queue the first ask holds the preparation until the gate opens; asked on its queue alone.
+        let held = DispatchSemaphore(value: 0)
+        let gate = DispatchSemaphore(value: 0)
+        var asked = 0
+        let keptEstimate = VideoSendPreprocessor.estimatedBytes
+        VideoSendPreprocessor.estimatedBytes = { _ in
+            if !Thread.isMainThread {
+                asked += 1
+                if asked == 1 {
+                    held.signal()
+                    gate.wait()
+                }
+            }
+            return Int64.max / 4
+        }
+        var opened = false
+        defer {
+            if !opened {
+                gate.signal()
+            }
+            VideoSendPreprocessor.estimatedBytes = keptEstimate
+            VideoPreparationBoard.shared.reset()
+        }
+
+        screen.sendConfirmedPreviewItems([.image(Self.plainPhoto(side: 64), fileName: nil),
+                                          .video(video, fileName: nil)], caption: caption)
+        var isHeld = false
+        try waitUntil("the photo went and its video waits in its preparation") {
+            isHeld = isHeld || held.wait(timeout: .now()) == .success
+            return try isHeld && self.rows().contains { $0.fileType != nil }
+        }
+        let field = ChatInputView(theme: try Self.defaultTheme())
+        kept.append(field)
+        field.text = "Meanwhile"
+        screen.chatInputViewSendButtonPressed(field)
+        try waitUntil("the text went") { tox.wire.contains("Meanwhile") }
+        let entry = try XCTUnwrap(VideoPreparationBoard.shared.entry(chatId: chatId), "the video has no entry")
+        VideoPreparationBoard.shared.cancel(entry.number)
+        opened = true
+        gate.signal()
+        try waitUntil("the caption went with the photo") {
+            try self.rows().count == 2 + parts.count && tox.wire.count == 2 + parts.count
+        }
+
+        let rows = try self.rows()
+        XCTAssertEqual(rows.map { $0.fileType != nil ? "photo" : $0.text == "Meanwhile" ? "text" : "caption" },
+                       ["photo"] + Array(repeating: "caption", count: parts.count) + ["text"],
+                       "the feed is not the photo, the whole caption, then the text")
+        let photo = try XCTUnwrap(rows.first { $0.fileType != nil }, "the photo has no row")
+        let photoAt = Self.ms(photo.at)
+        XCTAssertEqual(rows.filter { $0.fileType == nil && $0.text != "Meanwhile" }.map { Self.ms($0.at) },
+                       (0 ..< Int64(parts.count)).map { photoAt + 1 + $0 },
+                       "the rows of the caption are not dated right after the photo")
+        let text = try XCTUnwrap(rows.first { $0.text == "Meanwhile" }, "the text has no row")
+        XCTAssertGreaterThan(Self.ms(text.at), photoAt + Int64(parts.count),
+                             "the text is not dated after the last row of the caption")
+    }
+
     /// The person calls the photo off once its offer went. The caption went with the offer, as from Android and the
     /// desktop: the members have it under a photo that never comes whole. The sender's own feed shows the photo called
     /// off (Send again) with its caption. Before the fix the caption never went.
@@ -2222,6 +2297,55 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
             return nil
         }
         return alert
+    }
+
+    /// An H.264 video of 1920 by 1080 pixels, two frames: wider than the 1280 a video of a send is kept at, so that its
+    /// preparation asks what an export of it would write (VideoSendPreprocessor.estimatedBytes).
+    private func wideClip() throws -> URL {
+        let url = try XCTUnwrap(folder).appendingPathComponent("wide.mp4")
+        let width = 1920
+        let height = 1080
+        let writer = try AVAssetWriter(outputURL: url, fileType: AVFileType.mp4)
+        let input = AVAssetWriterInput(mediaType: AVMediaType.video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting(), "the writer did not start: \(String(describing: writer.error))")
+        writer.startSession(atSourceTime: kCMTimeZero)
+        for frame in 0..<2 {
+            while !input.isReadyForMoreMediaData {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            var buffer: CVPixelBuffer?
+            guard let pool = adaptor.pixelBufferPool,
+                  CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer) == kCVReturnSuccess,
+                  let pixels = buffer else {
+                XCTFail("no pixel buffer for frame \(frame)")
+                break
+            }
+            CVPixelBufferLockBaseAddress(pixels, [])
+            if let base = CVPixelBufferGetBaseAddress(pixels) {
+                memset(base, Int32(frame * 64), CVPixelBufferGetDataSize(pixels))
+            }
+            CVPixelBufferUnlockBaseAddress(pixels, [])
+            XCTAssertTrue(adaptor.append(pixels, withPresentationTime: CMTimeMake(Int64(frame), 10)))
+        }
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTimeMake(2, 10))
+        let written = expectation(description: "the video is written")
+        writer.finishWriting {
+            written.fulfill()
+        }
+        wait(for: [written], timeout: 20)
+        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
+        return url
     }
 
     private static func defaultTheme() throws -> Theme {

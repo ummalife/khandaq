@@ -11,7 +11,8 @@ import Foundation
 /// clock, but never before the floor the text before it left in the same group, 16 ms past each of its messages, so
 /// that the rows of two texts never stand among each other (GroupWholeSend.dated on Android), nor a text among the rows
 /// of a caption, which objcTox dates 1 + j ms after its file. A file of ours is dated so too, as a text of one
-/// message. The floors are kept in memory, one a group, by its chat id in any case, or by its chat while it has none.
+/// message, and while a Send with a caption goes, with the room of that caption after it (datedFile). The floors are
+/// kept in memory, one a group, by its chat id in any case, or by its chat while it has none.
 enum GroupWholeSend {
     /// The ms from a message of a text of ours to the next in their rows.
     static let messageMs: Int64 = 16
@@ -24,17 +25,62 @@ enum GroupWholeSend {
 
     private static let lock = NSLock()
     private static var floors: [String: Int64] = [:]
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rooms of the captions of the Sends under way, by their
+    /// number: the key of the group and the rows of the caption (filesWithCaption).
+    private static var captionRooms: [Int: (key: String, rows: Int)] = [:]
+    private static var lastRoom = 0
 
     /// The time t of a text of ours to `chat` of `messages` messages, written now: now, and no earlier than 16 ms past
     /// each message of the text before it in the group; it leaves the floor 16 ms past each message of this one, one at
     /// the least.
     static func dated(_ chat: OCTChat, messages: Int) -> Int64 {
+        return datedWith(chat) { _ in messageMs * Int64(max(1, messages)) }
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the time t of a file of ours to `chat`, its row written now,
+    /// as a text of one message (dated). While a Send with a caption goes to the group (filesWithCaption), the floor is
+    /// also 1 ms past the last row of that caption, which objcTox dates 1 + j ms after the file of ours it was handed
+    /// last there: each file of the Send keeps that room after it, the largest of the Sends under way there, as the
+    /// caption goes under the last file handed over, known only once the Send ended. 1 ms, as 7.1 says: the app knows
+    /// the rows of a caption by their flag, not by their dates.
+    static func datedFile(_ chat: OCTChat) -> Int64 {
+        return datedWith(chat) { key in
+            let rows = captionRooms.values.filter { $0.key == key }.map { $0.rows }.max() ?? 0
+            return max(messageMs, Int64(rows) + 1)
+        }
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a Send to `chat` whose caption goes in `rows` rows begins:
+    /// the number of the room each of its files keeps after it (datedFile) until endRoom; nil for no rows.
+    static func filesWithCaption(rows: Int, in chat: OCTChat) -> Int? {
+        guard rows > 0 else {
+            return nil
+        }
+        let key = floorKey(of: chat)
+        lock.lock()
+        defer { lock.unlock() }
+        lastRoom += 1
+        captionRooms[lastRoom] = (key: key, rows: rows)
+        return lastRoom
+    }
+
+    /// The Send of the room `number` ended (filesWithCaption), its caption written: the files of ours after it are
+    /// dated without that room. A room that ended already is left as it is.
+    static func endRoom(_ number: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        captionRooms[number] = nil
+    }
+
+    /// The t of a row of ours to `chat` written now: now, or the floor of the group when it is later; the floor is then
+    /// `room` past t, asked under the lock with the key of the group.
+    private static func datedWith(_ chat: OCTChat, room: (String) -> Int64) -> Int64 {
         let key = floorKey(of: chat)
         let now = clock()
         lock.lock()
         defer { lock.unlock() }
         let t = max(now, floors[key] ?? now)
-        floors[key] = t + messageMs * Int64(max(1, messages))
+        floors[key] = t + room(key)
         return t
     }
 
@@ -90,11 +136,11 @@ enum GroupWholeSend {
 
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the floors kept here are those of the rows of ours that
     /// objcTox writes in `groups`, the groups submanager of the app (AutomationCoordinator): a file of ours is dated
-    /// as a text of one message (dated), and the rows of its caption, which objcTox dates after it, move them on
-    /// (rowsWritten).
+    /// as a text of one message, with the room of the caption of its Send (datedFile), and the rows of its caption,
+    /// which objcTox dates after it, move them on (rowsWritten).
     static func shareFloors(with groups: OCTSubmanagerGroups) {
         groups.groupFileDated = { chat in
-            dated(chat, messages: 1)
+            datedFile(chat)
         }
         groups.groupOwnRowsWritten = { chat, lastMs in
             rowsWritten(in: chat, upTo: lastMs)

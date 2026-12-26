@@ -35,9 +35,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static com.zoffcc.applications.trifa.GroupWholeEditInTest.assertWhole;
@@ -81,6 +83,8 @@ public class GroupWholeDeleteInTest
     private static final String B_KEY = "BB".repeat(32);
     private static final String C_KEY = "CC".repeat(32);
     private static final String SELF = "5E".repeat(32);
+    /** The chat id of another group, whose notification is shown. */
+    private static final String OTHER_CHAT = "dd".repeat(32);
     private static final String NAME = "Halaqa";
     /** The map of a whole of ours as the book keeps it; nothing here reads its bytes. */
     private static final byte[] OUR_MAP = {0x02, 0x6E, 0x01, 0x00, (byte) 0xFF, 0x7F};
@@ -111,6 +115,8 @@ public class GroupWholeDeleteInTest
     private List<Long> savedChosen;
     /** The rows the tombstones of the test are kept in. */
     private final Map<String, String> tombstoneRows = new HashMap<>();
+    /** How many times the store wrote a row of tombstones. */
+    private int tombstoneWrites;
     private GroupModerationTest.World world;
     private WholeReceiveProbe probe;
     /** The group as its rows say it, in small letters, as toxcore's chat id gives it. */
@@ -151,32 +157,7 @@ public class GroupWholeDeleteInTest
         AppSchemaForTest.create(db, AppSchemaForTest.version());
         db.execSQL(GroupWholeBook.SCHEMA_SQL);
         GroupWholeBook.setTriggers();
-        HelperMessageDelete.GROUP_TOMBSTONES = new GroupMessageTombstones.Store(new GroupMessageTombstones.Rows()
-        {
-            @Override
-            public boolean ready()
-            {
-                return true;
-            }
-
-            @Override
-            public String get(final String key)
-            {
-                return tombstoneRows.get(key);
-            }
-
-            @Override
-            public void put(final String key, final String value)
-            {
-                tombstoneRows.put(key, value);
-            }
-
-            @Override
-            public void remove(final String key)
-            {
-                tombstoneRows.remove(key);
-            }
-        });
+        freshTombstones();
         ChatBadgeBook.useStoreForTest(new ChatBadgesTest.MemoryStore());
         GroupWholeMap.useForTest(new GroupWholeStoredNewestFirstTest.KnownKeys(KNOWN), null);
         AutoDeleteGroup.useForTest(null, null, null, null);
@@ -242,7 +223,7 @@ public class GroupWholeDeleteInTest
             final long[] rows = whole(B_KEY, "ab", "cd", "ef");
             assertNotNull("the history serves the map of the whole", GroupWholeRelayed.served(group, rows[0]));
             final List<String> stones = stones(GroupMessageTombstones.Origin.REMOTE, rows);
-            tombstoneRows.clear();
+            freshTombstones();
 
             deletes(B, idOf(rows[k]));
 
@@ -354,7 +335,7 @@ public class GroupWholeDeleteInTest
 
         final long[] next = whole(B_KEY, "gh", "ij");
         final List<String> deleted = stones(GroupMessageTombstones.Origin.REMOTE, next);
-        tombstoneRows.clear();
+        freshTombstones();
         log.reads.clear();
         deletes(B, idOf(next[0]));
         assertGone("the delete of its first", next);
@@ -367,6 +348,49 @@ public class GroupWholeDeleteInTest
 
         assertEquals("nothing more read: " + log.reads, 3, log.reads.size());
         assertEquals("no other tombstone", stones, tombstones());
+    }
+
+    /**
+     * A part that went with its whole and is deleted here again, as the moderation deletes the messages of a member
+     * it read before the first of them went, withdraws the notification of its chat once more, as its files and its
+     * notification go before the check: nothing else. No row, no read of the log, no tombstone written again, the
+     * notification of another chat kept and none more, nothing sent.
+     */
+    @Test
+    public void a_part_gone_with_its_whole_deleted_here_again_only_withdraws_the_notification_of_its_chat_again()
+    {
+        final OpenLog log = openLog();
+        final long[] rows = whole(B_KEY, "ab", "cd", "ef");
+        final GroupMessage readBefore = read(rows[1]);
+        new GroupModeration.AppPlatform().apply(group, Entry.purge(keyOf(B_KEY), WRITTEN), true);
+        assertGone("the purge", rows);
+        final Set<String> shown = new HashSet<>(HelperMsgNotification.global_active_notifications);
+        try
+        {
+            HelperMsgNotification.global_active_notifications.clear();
+            HelperMsgNotification.global_active_notifications.add(ForumTopicPlace.chatIdOfRow(readBefore));
+            HelperMsgNotification.global_active_notifications.add(OTHER_CHAT);
+            final int stored = count("SELECT COUNT(*) FROM GroupMessage");
+            final List<String> stones = tombstones();
+            final int writes = tombstoneWrites;
+            final int sent = GroupPrivateMessageEditTest.Tox.sent().size();
+            log.reads.clear();
+
+            HelperMessageDelete.deleteGroupMessageHere(readBefore);
+
+            assertEquals("no row", stored, count("SELECT COUNT(*) FROM GroupMessage"));
+            assertEquals("no read of the log", Collections.emptyList(), log.reads);
+            assertEquals("no tombstone written again", writes, tombstoneWrites);
+            assertEquals("the same tombstones", stones, tombstones());
+            assertEquals("the notification of its chat withdrawn once more, that of another kept, none more",
+                         Collections.singleton(OTHER_CHAT), HelperMsgNotification.global_active_notifications);
+            assertEquals("nothing sent", sent, GroupPrivateMessageEditTest.Tox.sent().size());
+        }
+        finally
+        {
+            HelperMsgNotification.global_active_notifications.clear();
+            HelperMsgNotification.global_active_notifications.addAll(shown);
+        }
     }
 
     /**
@@ -444,7 +468,7 @@ public class GroupWholeDeleteInTest
             }
             played.add(name);
             db.execSQL("DELETE FROM GroupMessage");
-            tombstoneRows.clear();
+            freshTombstones();
             final Map<String, byte[]> known = new HashMap<>();
             for (final JsonElement label : c.getAsJsonArray("known"))
             {
@@ -691,6 +715,42 @@ public class GroupWholeDeleteInTest
             }
         }
         return out;
+    }
+
+    /**
+     * Tombstones from nothing: an empty map behind a new store. The store keeps each book it read or wrote, so the
+     * map emptied alone would get the earlier tombstones back with the next one kept.
+     */
+    private void freshTombstones()
+    {
+        tombstoneRows.clear();
+        HelperMessageDelete.GROUP_TOMBSTONES = new GroupMessageTombstones.Store(new GroupMessageTombstones.Rows()
+        {
+            @Override
+            public boolean ready()
+            {
+                return true;
+            }
+
+            @Override
+            public String get(final String key)
+            {
+                return tombstoneRows.get(key);
+            }
+
+            @Override
+            public void put(final String key, final String value)
+            {
+                tombstoneRows.put(key, value);
+                tombstoneWrites++;
+            }
+
+            @Override
+            public void remove(final String key)
+            {
+                tombstoneRows.remove(key);
+            }
+        });
     }
 
     /** The tombstones of the group, each its origin and the id it names, in the order they were kept. */

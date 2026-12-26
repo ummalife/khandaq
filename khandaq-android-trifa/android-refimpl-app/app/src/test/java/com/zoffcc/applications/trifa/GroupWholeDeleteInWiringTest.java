@@ -13,8 +13,9 @@ import static org.junit.Assert.assertEquals;
  * from the source. A delete for everyone 0x42 of a member (HelperMessageDelete.handleIncomingGroupDelete) takes the
  * other parts after every check it makes, once its own row went: each as a delete of its author naming it, with the
  * same checks and its own tombstone. A delete here (deleteGroupMessageHere: the moderation and the end of a timer)
- * takes them once its row went too, each as a delete here; a part read before its whole went goes no second time, and
- * what is open on it lets it go first all the same. Delete for me and Delete for everyone
+ * takes them once its row went too, each as a delete here; a part read before its whole went goes no second time,
+ * though what is open on it, its files and its notification let it go first all the same. Delete for me and Delete
+ * for everyone
  * (MainActivity.delete_selected_group_messages_asynchtask) take the other parts of each whole chosen with it.
  */
 public class GroupWholeDeleteInWiringTest
@@ -45,8 +46,8 @@ public class GroupWholeDeleteInWiringTest
         final String here = bare(body(read(JAVA + "HelperMessageDelete.java"), "static void deleteGroupMessageHere("));
         assertInOrder(here,
                       "if(gm==null||gm.group_identifier==null){return;}AutoDeleteOpen.groupMessageGone(gm);"
-                      + "if(GroupWholeBook.wentWithItsWhole(gm)){return;}dropFilesAndNotification(gm);",
-                      "GROUP_TOMBSTONES.record(gm,GroupMessageTombstones.Origin.LOCAL,",
+                      + "dropFilesAndNotification(gm);if(GroupWholeBook.wentWithItsWhole(gm)){return;}"
+                      + "try{GROUP_TOMBSTONES.record(gm,GroupMessageTombstones.Origin.LOCAL,",
                       "orma.deleteFromGroupMessage().idEq(gm.id).execute();",
                       "post(AirPinnedMessageBar::refreshShown);}catch(Exceptionignored){}"
                       + "for(finalGroupMessagepart:GroupWholeBook.takeApart(gm)){deleteGroupMessageHere(part);}}");

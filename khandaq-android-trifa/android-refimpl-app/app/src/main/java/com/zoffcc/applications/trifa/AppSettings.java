@@ -65,11 +65,25 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BIT
  * one place, each under its key and with its default as the main screen read it. It read them twice, in
  * onCreateContinue as it was made and in onResume each time it came back, in two blocks that agreed on every key both
  * read: those are {@link #load}. What only onResume read is {@link #loadOnResume}. The proxy is
- * {@link SocksProxy#load}, which every process reads first.
+ * {@link SocksProxy#load}, which every process reads first. The rows of Settings' developer groups are read only where
+ * Settings shows them, in a debug build ({@link #developerRowsShown}).
  */
 final class AppSettings
 {
     private static final String TAG = "trifa.AppSettings";
+
+    /**
+     * KHANDAQ (docs/PARITY-settings.md, Differences that stay; 26.12.2026): Settings' developer groups, ! unsafe ! and
+     * ! eXperimental ! of pref_general.xml, which only a debug build shows.
+     */
+    static final String[] DEVELOPER_CATEGORIES = {"cat_dev_unsafe", "cat_dev_experimental"};
+
+    /**
+     * Whether the developer groups are shown, and so read: in a debug build. A release shows none of their rows and
+     * takes each at its default, whatever value an older version kept, as nothing there can set it back (releases up to
+     * 0.2.10 showed them); the kept value stays for the debug builds. Tests set it.
+     */
+    static boolean developerRowsShown = org.khandaq.messenger.BuildConfig.DEBUG;
 
     private AppSettings()
     {
@@ -94,11 +108,11 @@ final class AppSettings
         PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
         PREF__fps_half = settings.getBoolean("fps_half", false);
         PREF__h264_encoder_use_intra_refresh = settings.getBoolean("h264_encoder_use_intra_refresh", true);
-        PREF__U_keep_nospam = settings.getBoolean("U_keep_nospam", false);
+        PREF__U_keep_nospam = developerRow(settings, "U_keep_nospam", false);
         PREF__set_fps = settings.getBoolean("set_fps", false);
         PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
-        PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
-        PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
+        PREF__X_battery_saving_mode = developerRow(settings, "X_battery_saving_mode", false);
+        PREF__X_misc_button_enabled = developerRow(settings, "X_misc_button_enabled", false);
         // KHANDAQ (task 45, docs/NETWORK.md rule 61): the node and the relay of the debug builds move into the list of
         // the person's own nodes, every start, before a pass or create_tox reads it.
         OwnBootstrapNodesStore.moveOldKeys(settings);
@@ -120,13 +134,14 @@ final class AppSettings
 
         try
         {
-            if (settings.getString("X_battery_saving_timeout", "15").compareTo("15") == 0)
+            final String timeout = developerRow(settings, "X_battery_saving_timeout", "15");
+            if (timeout.compareTo("15") == 0)
             {
                 PREF__X_battery_saving_timeout = 15;
             }
             else
             {
-                PREF__X_battery_saving_timeout = Integer.parseInt(settings.getString("X_battery_saving_timeout", "15"));
+                PREF__X_battery_saving_timeout = Integer.parseInt(timeout);
                 HelperGeneric.logI(TAG, "PREF__X_battery_saving_timeout:=" + PREF__X_battery_saving_timeout);
             }
         }
@@ -237,7 +252,7 @@ final class AppSettings
 
         try
         {
-            PREF__X_zoom_incoming_video = settings.getBoolean("X_zoom_incoming_video", false);
+            PREF__X_zoom_incoming_video = developerRow(settings, "X_zoom_incoming_video", false);
         }
         catch (Exception e)
         {
@@ -248,7 +263,7 @@ final class AppSettings
         try
         {
             PREF__X_audio_recording_frame_size = Integer.parseInt(
-                    settings.getString("X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
+                    developerRow(settings, "X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
         }
         catch (Exception e)
         {
@@ -369,11 +384,11 @@ final class AppSettings
      */
     static void loadOnResume(final SharedPreferences settings)
     {
-        PREF__tox_set_do_not_sync_av = settings.getBoolean("X_tox_set_do_not_sync_av", false);
+        PREF__tox_set_do_not_sync_av = developerRow(settings, "X_tox_set_do_not_sync_av", false);
 
         try
         {
-            PREF__X_eac_delay_ms = Integer.parseInt(settings.getString("X_eac_delay_ms_2", "80"));
+            PREF__X_eac_delay_ms = Integer.parseInt(developerRow(settings, "X_eac_delay_ms_2", "80"));
         }
         catch (Exception e)
         {
@@ -420,7 +435,8 @@ final class AppSettings
 
         try
         {
-            PREF__X_audio_play_buffer_custom = Integer.parseInt(settings.getString("X_audio_play_buffer_custom", "0"));
+            PREF__X_audio_play_buffer_custom = Integer.parseInt(
+                    developerRow(settings, "X_audio_play_buffer_custom", "0"));
         }
         catch (Exception e)
         {
@@ -461,5 +477,20 @@ final class AppSettings
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
         KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
+    }
+
+    /**
+     * A switch of the developer groups: as kept where they are shown ({@link #developerRowsShown}), at its default
+     * where they are not.
+     */
+    private static boolean developerRow(final SharedPreferences settings, final String key, final boolean byDefault)
+    {
+        return developerRowsShown ? settings.getBoolean(key, byDefault) : byDefault;
+    }
+
+    /** A row of the developer groups kept as text, a number or a choice: the same. */
+    private static String developerRow(final SharedPreferences settings, final String key, final String byDefault)
+    {
+        return developerRowsShown ? settings.getString(key, byDefault) : byDefault;
     }
 }

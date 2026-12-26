@@ -525,9 +525,9 @@ awake. What iOS does is come back to the network fast once the app is in front a
     comes a moment after ours (each side counts whole seconds) turns our handshake away until then, if the packet that
     ends the link does not reach it. The links of the friends in conferences are the same links and go the same way.
     The log says how many links went, with no key or number of a friend. Android does not call it, and its toxcore
-    does not get it: its service keeps toxcore running, and in the optional battery saving, where its loop sleeps, a
-    link a friend dropped meanwhile holds up as before. The desktop's copy of toxcore has it and nothing calls it (the
-    desktop's wake: C11).
+    does not get it: its service keeps toxcore running, and in the battery saving of its debug builds (a release
+    reads it off), where its loop sleeps, a link a friend dropped meanwhile holds up as before. The desktop's copy of
+    toxcore has it and nothing calls it (the desktop's wake: C11).
 
     | Where | Files |
     |-------|-------|

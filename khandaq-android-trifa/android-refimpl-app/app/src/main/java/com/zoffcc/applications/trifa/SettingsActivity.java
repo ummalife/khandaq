@@ -649,12 +649,14 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             // KHANDAQ: developer-only categories (! unsafe ! / ! eXperimental !) expose raw
             // experimental toggles not meant for end users. Hidden in release builds (kept
             // in debug). Done at the END of onCreate so the findPreference setup above still runs.
-            if (!org.khandaq.messenger.BuildConfig.DEBUG)
+            // KHANDAQ (docs/PARITY-settings.md, Differences that stay; 26.12.2026): by the flag that reads their rows,
+            // so that a release neither shows them nor reads what an older version kept there.
+            if (!AppSettings.developerRowsShown)
             {
                 final android.preference.PreferenceScreen prefScreen = getPreferenceScreen();
                 if (prefScreen != null)
                 {
-                    for (final String catKey : new String[]{"cat_dev_unsafe", "cat_dev_experimental"})
+                    for (final String catKey : AppSettings.DEVELOPER_CATEGORIES)
                     {
                         final Preference devCat = findPreference(catKey);
                         if (devCat != null)

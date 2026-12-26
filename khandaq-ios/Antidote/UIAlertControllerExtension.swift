@@ -73,7 +73,14 @@ extension UIAlertController {
         return true
     }
 
-    fileprivate class func visibleViewController(_ rootViewController: UIViewController? = nil) -> UIViewController? {
+    /// KHANDAQ (MED-14, 25.12.2026): the controller a new alert stands over, the last one shown over the window: each
+    /// one shown over another is followed up to the top, so that alerts stand one over another, the newest on top, as
+    /// the sheets of Android do; one being taken down is passed over, and the one under it takes the new one. It took
+    /// the first controller shown over the window, which might show another already: UIKit refused what came over it,
+    /// the third of three alerts one after another. A navigation controller with no screen, or a tab bar controller
+    /// with none chosen, is the top itself: the walk began again at the root of the window from nothing, and went round
+    /// for ever with such a stack over it.
+    class func visibleViewController(_ rootViewController: UIViewController? = nil) -> UIViewController? {
         var root: UIViewController
 
         if let rootViewController = rootViewController {
@@ -89,17 +96,23 @@ extension UIAlertController {
             root = controller
         }
 
-        guard let presented = root.presentedViewController else {
+        guard let presented = root.presentedViewController, !presented.isBeingDismissed else {
             return root
         }
 
         if let navigation = presented as? UINavigationController {
-            return visibleViewController(navigation.topViewController)
+            guard let top = navigation.topViewController else {
+                return navigation
+            }
+            return visibleViewController(top)
         }
         if let tabBar = presented as? UITabBarController {
-            return visibleViewController(tabBar.selectedViewController)
+            guard let selected = tabBar.selectedViewController else {
+                return tabBar
+            }
+            return visibleViewController(selected)
         }
 
-        return presented
+        return visibleViewController(presented)
     }
 }

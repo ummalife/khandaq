@@ -940,7 +940,15 @@ the second node to the phone less those of the first, an hour. The threshold was
 before 1800 or more was expected (about 3780 by the window of 24.12.2026); with the set after, 600 or less holds the
 change and 1800 or more fails it. With the set before 3699 and 3249 an hour (156 and 141 send nodes against 18 and 20 in
 134 s), with the set after -430 and 107 (13 against 29, 19 against 15): holds. The analysis was tried on synthetic
-captures before the window, as the captures of 24.12.2026 were deleted.
+captures before the window, as the captures of 24.12.2026 were deleted. Read since from the same capture, over the
+measured minutes: the phone's get nodes to the node in another bucket against the mean of the two controls, the
+measure of the 1.9 times of 24.12.2026 (above), came to 1.93 and 3.82 with the set before and 1.00 and 1.89 with the
+set after. The controls answered every request. That node answered 4213 and 3760 an hour with the set before and 347
+and 533 with the set after, the node of the same bucket 480 to 773. What nothing answered was about as much at both
+nodes in each position and grew with the position, not with the set: 3600 to 3900 an hour at the first two (before,
+after), 6450 at the third (after) and 7900 to 8000 at the fourth (before). Read from the counts, those were the keys
+the two nodes had before, in the phone's save (the stand's save, above). So the close list's part of the 1.9 times is
+gone with the set after, and the rest is the stand's save, the same with both sets.
 
 **The background and Doze, two pairs of windows.** Each pair: one window with the set before first and one with the set
 after first, each scenario about 2.5 minutes (a window holds 28 minutes at most, so not 30). The second start of a
@@ -986,9 +994,86 @@ answers for each onion request than the set before, 0.97 to 1.00 against 0.88 to
 +0.087 in Doze), beyond the spread between the two positions of one build (0.032 and 0.024), which by the reading's own
 rule refutes it. In the pair of a conversation and a bad network it was not refuted. It has no part in the verdict.
 
-**Open.** The cause of the extra UDP packets in, in the background and in Doze, with the set of #2256, which changes
-three things (the close list, the reads, the stop) that the measurement does not tell apart. A release of Android with
-this set waits for it.
+**The cause, found since** (25.12.2026, the captures of the four windows read again, and the code): the phone's onion
+requests to its own DHT node and the answers to them (toxcore: a node's announces to its own DHT node, below). Both
+sets sent such requests, under the DHT key of each start; the emulator's NAT decided which of them came back, not the
+set, and in these windows more came back to the set after. Without those requests and their answers, B of the UDP
+packets in came to +13 and -196 an hour in the first pair and -947 and -1193 in the second, and B of the announce
+answers into the phone to -248 and +122, then +37 and +49. On a network and a clock in memory the toxcore of both sets
+gave the same datagrams, bit for bit, in each minute (9 seeds, two starts each). By calculation the CPU over in the
+second pair is not theirs: one such request cost the phone about 0.06 ms on that network, about 0.1 s an hour at 2000
+of them.
+
+**Both sets with the change, two windows** (26.12.2026). The native set of #2315 (the set of #2256 with the gc sig key
+and the change of onion self) against the set before with the change of onion self added, the slices of the
+emulator's ABI the only difference, one app code; the background and Doze, about 2.4 minutes each, one window in each
+order, read across the two as above. In each of the 8 runs the phone announced itself to its own DHT node 0 times and
+was a hop of its own paths 0 times. By the rule written before the windows, nothing over:
+
+- UDP packets into the phone, an hour, in the background and in Doze: B -2018 and -2861 (D -936 and -584); UDP bytes
+  in -267 and -503 KB (D -496 and -492 KB).
+- The CPU of the process: B +2.0 and +0.6 s an hour, D -2.2 and -0.8.
+- UDP out: B +690 and -692 packets an hour, +68 and -166 KB.
+- LAT passed, first position against first and second against second: 6 texts and 2 calls to each build in each
+  window, nothing lost or delivered twice, the median receipt 53 to 58 ms, the longest at most 123 ms, no friend seen
+  offline, no packet that sets up a crypto connection, every call reached the app, the median delay of its signal at
+  most 27 ms, the onion sends within 1 %.
+- Seen on the stand, not in the verdict: in 6 of the 8 runs about 3000 announce requests of the phone an hour went
+  unanswered, with both sets and at both starts. A node of the stand, the third of such a path, was given a test node
+  at the address the emulator gives the computer, and the stand's sandbox refused that send. Counted with one answer
+  back for each, the UDP in is not over either (B -661 and -1428).
+
+A release of Android with the set no longer waits for this cause.
 
 **What it does not show.** A phone, the real network, the radio and the battery; iOS and the desktop with the set; media
 and the long run of section 2; runs of 30 minutes.
+
+### toxcore: a node's announces to its own DHT node (PWR-01, onion self, every client, 25.12.2026)
+
+**Why.** A response to an announce request lists the nodes closest to the key that its node knows, up to four, and the
+asking node's own DHT node may be among them. `client_ping_nodes()` asked every node so listed that its list did not
+hold yet, its own included: the request went out over a path of three nodes and came back, the node answered it, and
+the answer put the node into its own announce list and among its path nodes, so that later announces, and hops of its
+own paths, went to itself as well. That was the extra UDP in of Android's native set of task 48 on the emulator
+(above). TokTok c-toxcore (its master of 24.12.2026) asks its own node the same way.
+
+**What changed** (#2287; the desktop's toxcore and both amalgamations, iOS's pod, and Android's by
+`patches/apply_khandaq_onion_self.py`, which `deps.sh` runs since #2315):
+
+- `client_ping_nodes()` skips the node's own DHT node, by its key, for the announce list: the other nodes close to its
+  key hold its announce.
+- `onion_add_path_node()` does not take the node's own DHT node once it holds a path node, so no path of the node goes
+  through it. A node bootstrapped from itself may answer itself before it holds a path node, and it then takes itself:
+  a relay alone, whose clients reach it over TCP only, has no other node for its paths.
+- A search for a friend or a group may still ask the node's own DHT node: in a network of two nodes only the node's
+  own store holds the friend's announce.
+
+Nothing changes on the wire. The toxcore test onion_self runs it (five toxes; two toxes alone; a relay alone and its
+friend over TCP only), red without the change; `scripts/check-onion-self.py` holds it in every copy and, with
+`--binary`, tells a library built with it.
+
+**On a network in memory** (a harness of 8 nodes in one process, a network and a clock in memory, seeded; the toxcore
+of the Android build as one node; 9 seeds, each a start and a start again after 75 s away, 8 minutes each). The
+requests of its own that reached its own address, summed over the seeds, and the datagrams it read a minute, minutes 2
+to 8:
+
+| start | toxcore | announces | searches | answered | hops of its paths | datagrams a minute |
+|---|---|---|---|---|---|---|
+| first | without the change | 1446 | 32 | 1478 | 528 | 868.9 |
+| first | its own node never asked | 0 | 0 | 0 | 0 | 818.6 |
+| first | with the change | 0 | 21 | 21 | 0 | 819.7 |
+| second | without the change | 2257 | 42 | 2296 | 2113 | 1625.0 |
+| second | its own node never asked | 3 | 0 | 0 | 0 | 1505.6 |
+| second | with the change | 3 | 43 | 43 | 0 | 1500.6 |
+
+With the change the node read 5.7 and 7.7 % fewer datagrams than without it, within 0.4 % of a node that never asks
+itself. What it still sends to itself is the searches, which the change keeps, and after the second start 3 announces
+that nothing answered, as a node that never asks itself sends them too. The same run, bit for bit, on the toxcore
+before and after #2256.
+
+**On Android** (the emulator, 26.12.2026): with both native sets of task 48 the phone announced itself to its own DHT
+node 0 times and was a hop of its own paths 0 times in each of 8 runs, and the extra UDP in was gone (the section of
+task 48, above).
+
+**What it does not show.** A phone and the real network; the desktop and iOS apps with the change, not measured; a
+search for a friend that asks the node's own DHT node, kept on purpose, which was 0 in each run on the emulator.

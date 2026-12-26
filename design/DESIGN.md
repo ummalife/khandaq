@@ -957,6 +957,22 @@ its rule in `tokens.json`):
     hears "name, emoji". A long list scrolls under the title. The members hidden here (PARITY GRP-09) are neither on
     the chips nor on the sheet, and neither is an emoji the rules hide. The screen reader names the long press of a
     chip "Who reacted". A tap on a chip still toggles that reaction.
+  - **When each was given (MSG-46, 26.12.2026).** Under the name a second line in `caption` and `ink-3`, one line
+    with an ellipsis, says when the reaction was given, as the line under the menu writes a moment
+    (docs/MESSAGE-MENU.md 3.4): "today at 20:34", "yesterday at 20:34", "21 Dec at 20:34", with the year for another
+    year, by the system's clock and in the digits of the language. The name keeps its one line; the row grows in
+    height with large text. The screen reader hears it last: "name, emoji, today at 20:34". The time: ours when it
+    was picked; a member's as its packet dates it, never later than it came here (docs/MESSAGE-TIME-AND-EDITS.md
+    2.4), and when it came for a packet without a time (a build before 01.12.2026); a copy of the packet and a newer
+    packet of the same reaction leave it. It is kept with the reactions, beside the time of each member's newest
+    packet (the entry of the times: "s" beside "t"); a record kept before this has the time of the packet alone,
+    shown never later than now. Where no time was kept (a build before 01.12.2026; a profile restored from a
+    backup, whose reactions carry no time, docs/PROFILE-BACKUP.md 4.7) the row has no second line, never a guess.
+  - **The line of reactions in the menu (MSG-46, docs/MESSAGE-MENU.md 3.6).** At the bottom of the card of the menu
+    of a group's message with reactions, after the items and over the line of the time left: a row as an item, up to
+    three emoji where an item has its icon, "3 reactions", and up to three faces at the end, drawn as on a chip at
+    the size of an icon (`icon`, 4 over each other, the ring cut out of the row's ground). A tap closes the menu and
+    opens Who reacted. One button to the screen reader: the emoji, the count and the names of the faces.
   - **A long press in a chat with a person** (21.12.2026) on a chip opens the menu of its message, the quick
     reactions over the actions, as a long press anywhere on the bubble does. It never toggles the reaction: only a
     tap does (before, Android took that long press as a tap, and our reaction went away). iOS does so already, its
@@ -970,6 +986,11 @@ its rule in `tokens.json`):
     string `air_reaction_who_reacted`; `ChatReactionsUiHelper.holdOpensMenu` (a person's chip hands its long press
     to `layout_message_container`); tests `AirReactionFacesTest` (which chips, the faces, the ring, the long press,
     a person's chat and its long press, the wiring) and `AirReactionWhoTest` (the order, hidden emoji, a row).
+    KHANDAQ (MSG-46): `AirReactionWho.when` (the time of a row), `AirReactionWho.menuLine` and `menuRow` (the line of
+    the menu), `AirMessagePopup.whoReacted`; the time kept by `HelperMessageReaction` (`withGroupReactionTimes`,
+    `shownAt`) and carried by `MediaAlbum.mergedReactions` and `GroupWholeBook`; the plural `air_reactions_count`;
+    tests `AirReactionLineTest` (the cases of tools/message-menu, the row, the words), `GroupReactionTimesTest`, the
+    receive path in `GroupPacketCopiesTest` and the time of a row in `AirReactionWhoTest`.
   - **iOS:** `AirReactionChipsView` (the faces on a chip: each face its tile on a ring of the chip's fill, which lies
     over the face under it, the first one added last so that it lies over the others; `pressed(in:at:)`, the chips
     under a long press), `AirReactionFace`, `ChatGroupController.facedChips` (the faces on the chips of a message, a
@@ -978,8 +999,9 @@ its rule in `tokens.json`):
     element and its chips as none, so Who reacted is an action of the entry wherever it shows reactions
     (`ChatMovableDateCell.whoReactedAction`). The string `air_reaction_who_reacted`; tests `AirReactionFacesTests`
     (the order, an album, the faces and their place, right to left, a press) and `GroupWhoReactedTests` (the faces,
-    the sheet on a long press, the menu beside the chips, the VoiceOver action).
-  - **The desktop:** next (PARITY MSG-39).
+    the sheet on a long press, the menu beside the chips, the VoiceOver action). The time of a row and the line of
+    the menu: next (PARITY MSG-46).
+  - **The desktop:** next (PARITY MSG-39, MSG-46).
 - **The double-tap reaction (task 52, MSG-45, docs/QUICK-REACTION.md).** A double tap on a message (a double click
   on a computer) puts the reaction Settings > Chats names, a thumbs up at first, and a second takes it back, as a pick
   in the bar does. On the phones the chip that holds ours then comes in with a scale from 0.6 and a fade in `state` on

@@ -1,5 +1,8 @@
 # The menu of a message, the line under it, the attach menu and the menu of a chat's row
 
+Version 5, 26.12.2026: the line of reactions at the bottom of the menu of a group's message (the owner, 26.12.2026,
+after Telegram; PARITY MSG-46): as many reactions as the list Who reacted has rows, their emoji and faces, and a tap
+opens that list (3.6), with its cases.
 Version 4, 23.12.2026: the Contacts list of the phones (inbox #242): a long press on a person opens the menu of their
 row in the chat list, without Select (5.4).
 Version 3, 17.12.2026: Save to phone, item 10 of the menu of a message on the phones, for a photo or a video that is
@@ -216,6 +219,35 @@ Never "seen" in the words: a message is read.
 Every text above is in the translation memory already (tools/app-languages/tm), so the new keys take its
 translations in every language offered.
 
+### 3.6 The line of reactions of a group's message (version 5)
+
+The owner (26.12.2026), after Telegram: the menu of a message says who reacted to it, where people look for it, and
+leads to the list of them (design/DESIGN.md, "Who reacted").
+
+- **When.** In the menu of a message of a group, ours or a member's, of any kind, that shows at least one reaction.
+  It reads the reactions the chips of the message show: an album's of all its rows and its caption, as its chips
+  merge them; a member hidden here (PARITY GRP-09) and an emoji the rules hide count as on the chips, not at all.
+  None in a chat with a person (its chips say whose a reaction is by their ground, and the line under the menu stands
+  there), none in Saved Messages, and none for a private message of a group, which takes no reactions.
+- **Where.** In the card, after the items, a hairline over it, where a chat with a person has the line under the
+  menu. The line of the time left (docs/AUTO-DELETE.md section 9 rule 4) goes under it, with its own hairline.
+- **What it shows.** A row of the kit as an item (`.row`, 54 high at least): where an item has its icon, up to three
+  emoji, each once, in the order of the chips; then the count in the words of the language ("3 reactions", a plural:
+  Android `air_reactions_count`, iOS and the desktop the same text); at the end the faces of up to three members,
+  each once, those of the first rows of Who reacted (you first), drawn as on a chip at the size of an icon. No "of how
+  many": Telegram's "1/2" counts those who saw the message, and a group here keeps no reads.
+- **What is counted.** The rows of Who reacted, one a reaction: the count and the list always agree. On one message a
+  member holds one reaction, so it is the number of members who reacted. An album counts each member once per emoji
+  among all its rows and its caption, as its chips do: a member who reacted to two of its items with two emoji is two
+  rows and counts two; with the same emoji, one.
+- **A tap** closes the menu as an item does, its message let go, and opens Who reacted, the sheet a long press on a
+  chip opens, with the reactions the line counted.
+- **Screen readers.** One button, read after the last item and before the line of the time left, as it is seen. Its
+  name is what it shows: the emoji, the count and the names of the faces ("You" for ours), "👍 ❤️ 3 reactions, You,
+  then the two names". The system's hint of a button, no words of its own: "Who reacted" as the label of an action
+  reads badly after "double-tap to".
+- **When each was given** is the business of the list (design/DESIGN.md, "Who reacted"); the line shows no time.
+
 ## 4. The attach menu
 
 ### 4.1 The items, in this order
@@ -337,8 +369,8 @@ desktop has no Contacts list: every contact is a row of its one list, whose righ
 
 ## 6. Cases
 
-`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (33 menu,
-23 footer, 9 attach and 11 row cases):
+`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (36 menu,
+23 footer, 9 attach, 11 row and 10 reactions cases):
 
 - `menu`: what a client knows of a message (`chat`: person, group or saved; `kind`: text, photo, file for a video, a
   voice note or any other file, album; `ours`, `words`, `link`, `here`, `editable`, `canWrite`, `pinned`,
@@ -352,6 +384,13 @@ desktop has no Contacts list: every contact is a row of its one list, whose righ
   `groupLimit`.
 - `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`, `sharesKey`;
   the items, the desktop's own items of 5.3 left out.
+- `reactions` (version 5): `chat`, `kind`, `privateMessage`, `nowSec` and `rows`: the reactions each row keeps as
+  the clients store them, `[{"e": emoji, "p": [members]}]` with the entry of the times last, `{"e": "", "p": [],
+  "t": {member: seconds}, "s": {member: seconds}}` ("t" the time of each member's newest packet, "s" when their
+  reaction was given, as this device dates it; ours under `-OWN-`); one row for a message, the items and then the
+  caption for an album. Then the rows of Who reacted, `[member, emoji, when given]` in seconds (0 for none kept),
+  and the `line` (`count`, `emoji`, `faces`), or null for none. `reactionsPending` names the clients whose menu has
+  no line yet; their test leaves these cases alone, and the commit that brings the line takes the name out.
 
 `pending` names, by client, items of `menuItems` that client does not offer yet by a decision section 7 writes down;
 its test takes them out of what each case expects, and nothing else. A client takes its name out of `pending` in the
@@ -387,6 +426,10 @@ no longer names iOS. The desktop has its Save in the bubble of a file and is not
 `pending` names it for the desktop too, so its test expects what it expected. The fact `picture` marks a file the chat
 draws as a picture (a video); a client that does not read it ignores it.
 
+Version 5, the line of reactions (3.6): Android with this version (`AirReactionWho.menuLine`, `AirReactionWho.menuRow`,
+the menu's `whoReacted`; the 10 cases in AirReactionLineTest). iOS next, with its own step of MSG-46. The desktop with
+MSG-39, after the phones, by the owner's rule: `reactionsPending` names it.
+
 ## 8. Choices made here that the owner's words do not settle
 
 1. **The line says "sent"** for a message with one check (iOS's way), not "sending" (Android's and the desktop's):
@@ -414,6 +457,9 @@ draws as a picture (a video); a client that does not read it ignores it.
    one chat does.
 10. **Save to phone** (version 3): right after Save to Saved Messages, by the album's Save all, for a photo and a
     video alone; the menu of an album keeps Save all.
+11. **The line of reactions** (version 5; the owner, 26.12.2026, asked for it after Telegram): at the bottom of the
+    card, as Telegram has it; the count of the rows of Who reacted, so the line and the list agree, and no "of how
+    many"; up to three emoji in the order of the chips, up to three faces of the first rows of the list.
 
 ## 9. Found on the way, outside this contract
 

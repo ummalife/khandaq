@@ -470,11 +470,14 @@ Invariants every client MUST keep (and test):
   присланную ссылку: она откроется, как только вы войдёте.» / “Paste the link you were sent: it
   opens as soon as you are in.”; only Paste's tap reads the clipboard, and what is wrong with a
   pasted text is said on that line (Android since 26.12.2026; before, the link's own tap read the
-  clipboard and said an error under it). With nothing to paste Android says the line again, with no
-  error, and iOS 16+ keeps its Paste off. Android puts the line back to those words when the page
-  leaves the screen, and a page made anew shows the link alone. iOS 16+: `UIPasteControl` (no
-  system prompt); iOS 15 (the deployment target, project.pbxproj:2784): a plain button reading
-  `UIPasteboard.general.string` in its action. The text goes through `find_link`.
+  clipboard and said an error under it). With nothing to paste (no text, or spaces only) both say
+  the line again, aloud, with no error, and a link found says it too as it waits (iOS since
+  26.12.2026; before, iOS 15 refused an empty clipboard as no link, and a link found put the line
+  back without a word); iOS 16+ keeps its Paste off while the clipboard holds nothing. Android puts
+  the line back to those words when the page leaves the screen, and a page made anew shows the link
+  alone. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the deployment target,
+  project.pbxproj:2784): a plain button reading `UIPasteboard.general.string` in its action. The
+  text goes through `find_link`.
 - **Names the page uses.** The invitation page tells people where to go by name, so every client
   MUST use these words verbatim: the screen above is «Есть ссылка-приглашение?» / “Have an
   invitation link?”, and the page's button is «Открыть в Khandaq» / “Open in Khandaq”. The page's

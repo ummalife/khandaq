@@ -176,6 +176,25 @@ final class FieldNoteSpeechTests: XCTestCase {
         XCTAssertEqual(heard, ["Wrong password"], "the error was said again")
     }
 
+    /// KHANDAQ (CNT-01, 26.12.2026): the hint a tap asks for again (sayHint: the line under the invitation's Paste,
+    /// which no field reads) is said once its fade ends, after what the screen reader says, and again at each tap; a
+    /// hint shown and a clearing still say nothing.
+    func testTheHintATapAsksForAgainIsSaidEachTime() {
+        let hint = "Paste the link you were sent"
+        let note = shownNote(hint: hint)
+        show { note.sayHint() }
+        XCTAssertEqual(heard, [], "the note spoke as its fade began")
+        waitUntil("the hint was said") { !self.heard.isEmpty }
+        XCTAssertEqual(heard, [hint])
+        XCTAssertEqual(queued, [true], "the note spoke over what the screen reader was saying")
+        note.sayHint()
+        XCTAssertEqual(heard, [hint, hint], "the hint asked for again was not said again")
+        note.clear()
+        note.showHint(hint)
+        settle(fade * 2)
+        XCTAssertEqual(heard, [hint, hint], "a clearing or a hint shown spoke")
+    }
+
     /// A hint, a clearing and a note off the screen say nothing.
     func testAHintAClearingAndANoteOffTheScreenSayNothing() {
         let note = shownNote()
@@ -218,9 +237,9 @@ final class FieldNoteSpeechTests: XCTestCase {
     }
 
     /// A note under a field of a screen of the test's own, in a window.
-    private func shownNote() -> AirFieldNote {
+    private func shownNote(hint: String? = nil) -> AirFieldNote {
         let controller = UIViewController()
-        let note = AirFieldNote(hint: nil)
+        let note = AirFieldNote(hint: hint)
         controller.view.addSubview(note)
         note.frame = CGRect(x: 16, y: 120, width: 358, height: 60)
         host(controller)

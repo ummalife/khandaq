@@ -639,7 +639,8 @@ final class AirLineField: UIView, UITextFieldDelegate {
 /// coming again is said again, and so is a refusal that answers a tap; a refusal the next key leaves as it is says
 /// nothing again; a fade cut short by other words or by the note's clearing says nothing. Under a lock the words wait
 /// for the last lock to go (DESIGN-spaces.md 7.1), and are said then if the note still shows them. A hint is not said:
-/// its field reads it.
+/// its field reads it. Where no field reads it and a tap asks for it again, it is said each time (sayHint: the line
+/// under the invitation's Paste, CNT-01).
 final class AirFieldNote: UIView {
     /// What the notes tell a screen reader goes through here; the tests listen.
     static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
@@ -717,6 +718,13 @@ final class AirFieldNote: UIView {
 
     func clear() {
         set(hint, color: KQColor.ink3, details: false, animated: false, spoken: .never)
+    }
+
+    /// KHANDAQ (CNT-01, 26.12.2026): the hint again as the answer to a tap that is no failure, in the ordinary colour,
+    /// said each time it comes, as Android's AirUi.sayOnLine says a line with no failure: the line under the
+    /// invitation's Paste after a link found or with nothing to paste, which no field reads.
+    func sayHint() {
+        set(hint, color: KQColor.ink2, details: false, animated: true, spoken: .always)
     }
 
     /// What a screen reader hears of the note: its words, then "Details" while it shows, as two sentences with the

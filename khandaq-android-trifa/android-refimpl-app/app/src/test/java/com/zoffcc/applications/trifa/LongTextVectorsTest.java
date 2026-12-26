@@ -330,9 +330,9 @@ public class LongTextVectorsTest
      * is a row in the order it came; the rows of a whole are one message where its first stands. A map of the history
      * (7.5) goes to GroupWholeRelayed, which looks for its texts among the rows of the run, and a row of the history is
      * a row as the receive path keeps it, a copy of one here the one here, and then goes to GroupWholeRelayed, which
-     * notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The run
-     * of a delete (j15) plays through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the
-     * path of an edit (GroupWholeEditInTest). Every run is played before the test says anything.
+     * notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The
+     * runs of a delete (j15, j25, j26) play through the path of a delete (GroupWholeDeleteInTest), that of an edit
+     * (j16) through the path of an edit (GroupWholeEditInTest). Every run is played before the test says anything.
      */
     @Test
     public void aReceiverShowsAndNotifiesTheRunsOfTheReference()
@@ -341,8 +341,8 @@ public class LongTextVectorsTest
         final String groupId = group.get("groupId").getAsString();
         final JsonObject members = group.getAsJsonObject("members");
         final JsonArray cases = cases("wholeRuns");
-        assertEquals(32, cases.size());
-        final List<String> later = Arrays.asList("j15", "j16");
+        assertEquals(34, cases.size());
+        final List<String> later = Arrays.asList("j15", "j16", "j25", "j26");
         final List<String> notPlayed = new ArrayList<>();
         final List<String> differ = new ArrayList<>();
         final StringBuilder how = new StringBuilder();
@@ -360,7 +360,7 @@ public class LongTextVectorsTest
         }
         assertTrue(differ.size() + " of " + (cases.size() - notPlayed.size()) + " runs differ: "
                    + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the run of a delete plays in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
+        assertEquals("the runs of a delete play in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
                      later, notPlayed);
     }
 

@@ -71,7 +71,7 @@ public class GroupWholeShownTest
     private static final long T0 = 1_795_870_000_000L;
     /** A map of the test: the book keeps its bytes as they are. */
     private static final byte[] MAP = {0x02, 0x6E, 0x01, 0x00, (byte) 0xFF, 0x7F};
-    private static final List<String> LATER = Arrays.asList("j15", "j16");
+    private static final List<String> LATER = Arrays.asList("j15", "j16", "j25", "j26");
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -129,9 +129,9 @@ public class GroupWholeShownTest
      * then (GroupWholeBook.theirs), and the rows of the group read in their order through GroupWholeShown. Each message
      * says its author, the ids of its rows and its words. A map of the history goes to GroupWholeRelayed, which looks
      * for its texts in the rows of the group and binds them; a row of the history is stored as the receive path stores
-     * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5). The run of a delete
-     * (j15) plays through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the path of an
-     * edit (GroupWholeEditInTest).
+     * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5). The runs of a delete
+     * (j15, j25, j26) play through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the
+     * path of an edit (GroupWholeEditInTest).
      */
     @Test
     public void the_log_shows_each_run_of_the_reference_one_message_where_its_first_part_stands() throws Exception
@@ -264,7 +264,7 @@ public class GroupWholeShownTest
             WholeRelayedProbe.reset();
         }
         assertTrue(differ.size() + " runs differ: " + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the run of a delete plays in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
+        assertEquals("the runs of a delete play in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
                      LATER, notPlayed);
     }
 

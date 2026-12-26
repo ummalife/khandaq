@@ -20,14 +20,15 @@ document gets fixed.
 
 - **Mentions us:** a message of a group whose mention block lists our key in this group
   (`DESIGN-group-contacts-private-mentions.md` §3), or that the client's own mention test marks as ours as it does
-  today (our handle in the group, docs/NAMES.md §4; the desktop and the phones also match our name). On Android our
-  key in this group is also each key this profile had there before a rejoin (`OwnGroupKeys`), as the chat list counts
-  them (DESIGN-chatlist-badges.md §2.2). Such a key names us by itself, while the key we have now still needs the
-  handle docs/NAMES.md §4 derives for it: no member has an earlier key, so no handle can be derived for it, and one
-  from the name we have now would miss a mention made before a rename. iOS goes by the key it has now only, with any
-  handle (next step). It is the same test that lets a mention through a muted group (docs/SOUNDS.md, rule 11) and
-  that colours the message. A reply to a message of ours is no mention here (it is one for the `@` mark of the chat
-  list, DESIGN-chatlist-badges.md §2.2, which this document does not change).
+  today (our handle in the group, docs/NAMES.md §4; the desktop and the phones also match our name). On the phones our
+  key in this group is also each key this profile had there before a rejoin (`OwnGroupKeys` on Android,
+  `OCTGroupOwnKeys` on iOS), as the chat list counts them (DESIGN-chatlist-badges.md §2.2), while the group gives us a
+  key now. Such a key names us by itself: no member has an earlier key, so no handle can be derived for it, and one
+  from the name we have now would miss a mention made before a rename. The key we have now still needs the handle
+  docs/NAMES.md §4 derives for it on Android; iOS takes it with any handle, as NAMES.md §4 notes. It is the same test
+  that lets a mention through a muted group (docs/SOUNDS.md, rule 11), that colours the message and, on the phones,
+  that holds toxcore's pace for a text to us (PWR-01). A reply to a message of ours is no mention here (it is one for
+  the `@` mark of the chat list, DESIGN-chatlist-badges.md §2.2, which this document does not change).
 - **Private to us:** an NGC private message a member sent us in the group (`DESIGN-group-contacts-private-mentions.md`
   §2).
 - **A reaction to ours:** a member's reaction to a message of ours in the group.
@@ -175,6 +176,6 @@ preview, 5 sender and 2 wakes cases):
 |---|---|---|
 | Desktop | as this document, per profile since 10.12.2026 | as this document since 10.12.2026 (`ChatHistory` keeps and filters, `test_groupattention` runs the arrival and log cases) |
 | Android | this wave; the keys we had in a group before a rejoin since 26.12.2026 (section 1) | this wave |
-| iOS | this wave; the keys we had in a group before a rejoin: next (section 1) | this wave |
+| iOS | this wave; the keys we had in a group before a rejoin since 26.12.2026 (section 1) | this wave |
 
 docs/PARITY.md GRP-08 and GRP-09 follow each client's commit.

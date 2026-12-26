@@ -550,7 +550,8 @@ final class KhandaqLinkRouterTests: XCTestCase {
 
     // MARK: - Paste on the last page of first launch (§9.2)
 
-    /// iOS 15: the button reads the clipboard in its action, and only then.
+    /// iOS 15: the button reads the clipboard in its action, and only then. An empty clipboard is nothing to paste, not
+    /// a text without a link (CNT-01, 26.12.2026).
     func testTheClipboardIsReadOnlyOnATap() {
         var reads = 0
         var clipboard: String? = "Add me: " + KhandaqLinkRouterTests.personLink
@@ -577,7 +578,7 @@ final class KhandaqLinkRouterTests: XCTestCase {
 
         clipboard = nil
         paste.pasteButtonTapped()
-        XCTAssertEqual(noteText(paste), String(localized: "link_error_not_khandaq"))
+        XCTAssertEqual(noteText(paste), String(localized: "air_first_invite_note"), "an empty clipboard refused")
         clipboard = "https://khandaq.org/u#2." + KhandaqLinkRouterTests.isa + ".999FAA"
         paste.pasteButtonTapped()
         XCTAssertEqual(noteText(paste), String(localized: "link_error_update"))
@@ -606,6 +607,67 @@ final class KhandaqLinkRouterTests: XCTestCase {
         paste.paste(itemProviders: [NSItemProvider(object: ("«" + KhandaqLinkRouterTests.groupLink + "»") as NSString)])
         wait(for: [found], timeout: 5)
         XCTAssertEqual(reads, 0)
+    }
+
+    /// KHANDAQ (CNT-01, 26.12.2026; Android AirFirstLaunchActivity.pasteInvitation): Paste with nothing to paste, no
+    /// text or spaces only, says again what to paste, in the ordinary colour and aloud each time, with no error and
+    /// nothing kept; after a text with no link, the error gives way to it.
+    func testNothingToPasteSaysWhatToPasteWithNoError() {
+        let heard = listenToTheNote()
+        var clipboard: String?
+        let paste = AirInvitePasteView(usesPasteControl: false, readPasteboard: { clipboard })
+        var found: [String] = []
+        paste.onLink = { found.append($0) }
+        _ = hostInWindow(paste)
+        let hint = String(localized: "air_first_invite_note")
+        let notKhandaq = String(localized: "link_error_not_khandaq")
+        for nothing in [nil, "", " \n\t "] as [String?] {
+            clipboard = nothing
+            paste.pasteButtonTapped()
+            XCTAssertEqual(noteText(paste), hint, String(describing: nothing))
+            XCTAssertEqual(noteColor(paste), KQColor.ink2, String(describing: nothing))
+        }
+        XCTAssertEqual(heard(), [hint, hint, hint], "nothing to paste was not said each time")
+        clipboard = "Hello"
+        paste.pasteButtonTapped()
+        XCTAssertEqual(noteText(paste), notKhandaq)
+        clipboard = nil
+        paste.pasteButtonTapped()
+        XCTAssertEqual(noteText(paste), hint, "the error stayed")
+        XCTAssertEqual(noteColor(paste), KQColor.ink2)
+        XCTAssertEqual(heard(), [hint, hint, hint, notKhandaq, hint])
+        XCTAssertEqual(found, [], "nothing to paste was kept")
+    }
+
+    /// KHANDAQ (CNT-01, 26.12.2026; Android AirFirstLaunchActivity.pasteInvitation): a link found goes on, and the line
+    /// says again what to paste, in the ordinary colour and aloud, at each paste, as Android says it.
+    func testALinkFoundSaysWhatToPaste() {
+        let heard = listenToTheNote()
+        let paste = AirInvitePasteView(usesPasteControl: false, readPasteboard: { "Add me: " + KhandaqLinkRouterTests.personLink })
+        var found: [String] = []
+        paste.onLink = { found.append($0) }
+        _ = hostInWindow(paste)
+        let hint = String(localized: "air_first_invite_note")
+        paste.pasteButtonTapped()
+        XCTAssertEqual(found, [KhandaqLinkRouterTests.personLink])
+        XCTAssertEqual(noteText(paste), hint)
+        XCTAssertEqual(noteColor(paste), KQColor.ink2)
+        XCTAssertEqual(heard(), [hint], "the link found was not said")
+        paste.pasteButtonTapped()
+        XCTAssertEqual(found, [KhandaqLinkRouterTests.personLink, KhandaqLinkRouterTests.personLink])
+        XCTAssertEqual(heard(), [hint, hint], "the same link again was not said again")
+    }
+
+    /// The link's tap brings Paste and the line of what to paste in the hint's colour, without a word: VoiceOver goes
+    /// on to Paste (CNT-01).
+    func testTheLinksTapBringsTheLineWithoutAWord() {
+        let heard = listenToTheNote()
+        let paste = AirInvitePasteView(usesPasteControl: false, collapsed: true, readPasteboard: { nil })
+        _ = hostInWindow(paste)
+        paste.openTapped()
+        XCTAssertEqual(noteText(paste), String(localized: "air_first_invite_note"))
+        XCTAssertEqual(noteColor(paste), KQColor.ink3)
+        XCTAssertEqual(heard(), [], "the link's tap said the line")
     }
 
     /// The pasted link waits in the router while there is no profile, and opens once there is.
@@ -744,6 +806,30 @@ final class KhandaqLinkRouterTests: XCTestCase {
 
     private func noteText(_ paste: AirInvitePasteView) -> String? {
         return (paste.note.firstLinkSubview("air.field.note") as? UILabel)?.text
+    }
+
+    private func noteColor(_ paste: AirInvitePasteView) -> UIColor? {
+        return (paste.note.firstLinkSubview("air.field.note") as? UILabel)?.textColor
+    }
+
+    /// What the notes tell VoiceOver from now to the end of the test, in order, each said as it comes (Reduce Motion:
+    /// no fade to wait for); AirFieldNote's hooks are put back after the test.
+    private func listenToTheNote() -> () -> [String] {
+        var heard: [String] = []
+        let postBefore = AirFieldNote.post
+        let reduceBefore = AirFieldNote.reduceMotion
+        AirFieldNote.post = { notification, argument in
+            guard notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            heard.append((argument as? NSAttributedString)?.string ?? (argument as? String) ?? String(describing: argument))
+        }
+        AirFieldNote.reduceMotion = { true }
+        addTeardownBlock {
+            AirFieldNote.post = postBefore
+            AirFieldNote.reduceMotion = reduceBefore
+        }
+        return { heard }
     }
 }
 

@@ -112,11 +112,17 @@ final class AirInvitePasteView: UIView {
         }
     }
 
-    /// The pasted text: the first of our links in it goes on; otherwise what is wrong, under the button.
+    /// The pasted text: the first of our links in it goes on, and the line says again what to paste; nothing to paste
+    /// (no text, or spaces only) says it again too, with no error and nothing kept; otherwise what is wrong, under the
+    /// button. KHANDAQ (CNT-01, 26.12.2026): the line says its words at each paste, as Android's does.
     func handle(_ text: String?) {
-        switch KhandaqLink.find(text ?? "") {
+        guard let text = text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            note.sayHint()
+            return
+        }
+        switch KhandaqLink.find(text) {
             case .link(let target):
-                note.clear()
+                note.sayHint()
                 onLink?(target.canonical)
             case .refused(let refusal, let damage):
                 // The codes only: the pasted text is written nowhere.

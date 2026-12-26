@@ -20,7 +20,10 @@ import XCTest
  source that comes asks again. A record of a new member's session is read and waits for a tap, at most 64 a session,
  and the preview of the session fills its row. The members' signing keys are CryptoKit's, made for one run.
  The row of a signed record keeps its tail and is drawn with it when the run keeps none; one whose record withheld its
- tail keeps the tail of a BEGIN with the signed hash.
+ tail keeps the tail of a BEGIN with the signed hash. A record that proves nothing gives its row the hash of the tail it
+ says and the tail it brings, the record's word and no proof: the row is drawn only with a tail of that hash, a BEGIN
+ with that hash from any member gives it the tail, its author's own BEGIN gives it the tail that BEGIN says (never a
+ 01 11), and the row is no source of its file, no holder serves it and no record goes of it, after a restart too.
  */
 final class GroupFileRecordClientTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -263,6 +266,211 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(tail.kind, .video)
         XCTAssertEqual(tail.width, 1920)
         XCTAssertEqual(tail.durationMs, 15_000)
+    }
+
+    /// KHANDAQ (GRP-28, rule 5): a record that proves nothing gives its row the hash of the tail it says, withheld or
+    /// not: the record's word, not a proof, so the row keeps no signature and stays nobody's. The row is drawn only
+    /// with a tail of that hash, never with the one the run keeps for its file's id: with none while its record
+    /// withheld it, then with the tail of a BEGIN of its file with that hash, whoever sends it. A BEGIN with another
+    /// tail changes nothing, before it or after it.
+    func testARecordThatProvesNothingGivesItsRowTheHashOfItsTailAndOnlyThatTailIsDrawn() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let file = Self.file(0x5A, name: "clip.mp4", count: Self.chunked, tail: GroupFileVectors.videoTail)
+        let other = SharedFile(fileId: file.fileId, name: file.name, bytes: file.bytes,
+                               tail: GroupFileVectors.posterTail(kind: 0x02, width: 1280, height: 720, lengthMs: 9_000))
+        let runs = try XCTUnwrap(OCTBeginTail.tail(recordFileId: file.fileId, name: Data(file.name.utf8),
+                                                   tail: other.tail))
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        // Signed by nobody, its tail withheld, served by a member that is not its author.
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        let made = try XCTUnwrap(row.messageFile)
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(file.tail), "the row keeps no hash of its tail")
+        XCTAssertNil(made.fileTail)
+        XCTAssertNil(made.fileSig)
+        XCTAssertNil(made.fileSha256)
+        XCTAssertEqual(made.fileSigTs, 0)
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat))
+        let drawn = { ChatGroupController.tailBeforeBytes(of: made, kept: { _ in runs }) }
+        XCTAssertNil(drawn(), "the row is drawn with the tail the run keeps for its file")
+
+        // A BEGIN of its file with another tail, from a member that is not its author.
+        deliver(Self.packets(of: other)[0], from: Self.otherPeer, in: world)
+        settle(0.5)
+        XCTAssertNil(made.fileTail, "the row kept a tail of another hash")
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(file.tail), "a BEGIN changed the hash of the row")
+        XCTAssertNil(drawn())
+
+        // A BEGIN with the tail of that hash, from that member too: kept with the row, which is drawn with it.
+        deliver(Self.packets(of: file)[0], from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { made.fileTail == file.tail },
+                      "the row did not keep the tail of its hash")
+        let tail = try XCTUnwrap(drawn(), "the row is not drawn with the tail a BEGIN brought")
+        XCTAssertEqual(tail.kind, .video)
+        XCTAssertEqual(tail.width, 1920)
+        XCTAssertEqual(tail.durationMs, 15_000)
+
+        // Another tail after it changes nothing.
+        deliver(Self.packets(of: other)[0], from: Self.otherPeer, in: world)
+        settle(0.5)
+        XCTAssertEqual(made.fileTail, file.tail, "a BEGIN with another tail changed the row")
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(file.tail))
+        XCTAssertEqual(drawn()?.width, 1920)
+        // Nobody's still, and nothing proves it.
+        XCTAssertNil(made.fileSig)
+        XCTAssertNil(made.fileSha256)
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat))
+        XCTAssertEqual(made.fileType, .waitingConfirmation, "a BEGIN fetched the file")
+    }
+
+    /// KHANDAQ (GRP-28, rule 5): the tail a record that proves nothing brings stays with its row under the hash it
+    /// said: a record signed by nobody, and one signed with a key this device never learned. Each row is drawn with
+    /// its tail from the first time, never with the tail the run keeps for its file's id, and after the app starts
+    /// again too.
+    func testTheTailARecordThatProvesNothingBroughtStaysWithItsRowAfterARestart() throws {
+        var world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let photo = Self.file(0x5B, name: "c.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let video = Self.file(0x5C, name: "lesson.mp4", count: Self.chunked, tail: GroupFileVectors.videoTail)
+        serve(try record(of: photo, author: Self.writerKey, ts: ts, signer: otherSigner, in: world.bed),
+              from: Self.relayPeer, in: world)
+        serve(try record(of: video, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let anotherTail = GroupFileVectors.posterTail(kind: 0x02, width: 1280, height: 720, lengthMs: 9_000)
+        let runs = try XCTUnwrap(OCTBeginTail.tail(recordFileId: video.fileId, name: Data(video.name.utf8),
+                                                   tail: anotherTail))
+
+        for run in 0 ..< 2 {
+            if run == 1 {
+                // The app starts again: a new submanager over the profile, and no tail of the run before.
+                world = try restart(world)
+            }
+            let byId = try rowsById(in: world.bed)
+            let photoRow = try XCTUnwrap(byId[photo.idHex]?.messageFile, "no row of the record of a key never learned")
+            let videoRow = try XCTUnwrap(byId[video.idHex]?.messageFile, "no row of the record nobody signed")
+            for (made, file) in [(photoRow, photo), (videoRow, video)] {
+                XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(file.tail), file.name)
+                XCTAssertEqual(made.fileTail, file.tail, file.name)
+                XCTAssertNil(made.fileSig, file.name)
+            }
+            let photoTail = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: photoRow, kept: { _ in runs }),
+                                          "the photo is not drawn with the tail its record brought")
+            XCTAssertEqual(photoTail.kind, .photo)
+            XCTAssertEqual(photoTail.width, 1200)
+            let videoTail = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: videoRow, kept: { _ in runs }),
+                                          "the video is not drawn with the tail its record brought")
+            XCTAssertEqual(videoTail.width, 1920)
+            XCTAssertEqual(videoTail.durationMs, 15_000)
+        }
+    }
+
+    /// KHANDAQ (GRP-28, rule 5): its author's own BEGIN names the row nobody named with the tail it says, as with the
+    /// name and the size it says: the row keeps the hash of that tail, no longer the one the record of another member
+    /// said, keeps the tail and is drawn with it, and a BEGIN with the record's tail from another member changes it no
+    /// more. The row keeps no signature still. Its author's BEGIN of no tail leaves it the hash of none and no tail to
+    /// draw; its author's 01 11 names it and leaves it the hash and the tail its record said.
+    func testItsAuthorsOwnBeginGivesTheRowNobodyNamedTheTailItSaysOverTheOneItsRecordSaid() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x6A, name: "clip.mp4", count: Self.chunked, tail: GroupFileVectors.videoTail)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        let made = try XCTUnwrap(row.messageFile)
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(file.tail), "the row keeps no hash of its tail")
+        XCTAssertEqual(made.fileTail, file.tail)
+        let tails = try appTails()
+
+        // Its author's BEGIN, with a tail of its own.
+        let own = SharedFile(fileId: file.fileId, name: file.name, bytes: file.bytes,
+                             tail: GroupFileVectors.posterTail(kind: 0x02, width: 640, height: 360, lengthMs: 15_000))
+        deliver(Self.packets(of: own)[0], from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(row, in: world.bed.chat) },
+                      "the author's own BEGIN did not name the row")
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(own.tail), "the row keeps the hash its record said")
+        XCTAssertEqual(made.fileTail, own.tail)
+        XCTAssertNil(made.fileSig)
+        XCTAssertEqual(made.fileType, .waitingConfirmation)
+        tails.forgetAll()
+        let drawn = try XCTUnwrap(ChatGroupController.tailBeforeBytes(of: made, kept: { tails.theirs(fileId: $0) }),
+                                  "the row is not drawn with its author's tail")
+        XCTAssertEqual(drawn.width, 640)
+        XCTAssertEqual(drawn.height, 360)
+
+        // The tail its record said, from another member, changes it no more.
+        deliver(Self.packets(of: file)[0], from: Self.otherPeer, in: world)
+        settle(0.5)
+        XCTAssertEqual(made.fileTailSha256, GroupFileVectors.sha256(own.tail))
+        XCTAssertEqual(made.fileTail, own.tail, "a BEGIN with the tail its record said changed the row")
+
+        // Its author's BEGIN of no tail: the row keeps the hash of none, and is drawn with none.
+        let plain = Self.file(0x6B, name: "talk.mp4", count: Self.chunked, tail: GroupFileVectors.videoTail)
+        serve(try record(of: plain, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let plainRow = try XCTUnwrap(try rowsById(in: world.bed)[plain.idHex], "no row of the second record")
+        let noTail = SharedFile(fileId: plain.fileId, name: plain.name, bytes: plain.bytes, tail: Data())
+        deliver(Self.packets(of: noTail)[0], from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(plainRow, in: world.bed.chat) },
+                      "the author's own BEGIN did not name the second row")
+        let plainFile = try XCTUnwrap(plainRow.messageFile)
+        XCTAssertEqual(plainFile.fileTailSha256, GroupFileVectors.sha256(Data()),
+                       "the row keeps the hash its record said")
+        XCTAssertNil(plainFile.fileTail)
+        XCTAssertNil(ChatGroupController.tailBeforeBytes(of: plainFile, kept: { tails.theirs(fileId: $0) }))
+
+        // Its author's 01 11 names the row of a file of one packet, and leaves it what its record said of its tail.
+        let small = Self.file(0x6C, name: "c.jpg", count: 900, tail: GroupFileVectors.photoTail)
+        serve(try record(of: small, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let smallRow = try XCTUnwrap(try rowsById(in: world.bed)[small.idHex], "no row of the third record")
+        XCTAssertEqual(smallRow.messageFile?.fileType, .waitingConfirmation)
+        deliver(Self.single(of: small), from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(smallRow, in: world.bed.chat) },
+                      "the author's own 01 11 did not name the third row")
+        XCTAssertEqual(smallRow.messageFile?.fileTailSha256, GroupFileVectors.sha256(small.tail),
+                       "a 01 11 gave the row the hash of another tail")
+        XCTAssertEqual(smallRow.messageFile?.fileTail, small.tail)
+    }
+
+    /// KHANDAQ (GRP-28, rules 4, 6 and 7): the hash and the tail a row whose record proves nothing keeps serve its
+    /// drawing alone. Such a row is no source of its file, no holder serves it and no record goes of it, though its
+    /// record said that its sender holds the file and the file is here whole, and after the app starts again too.
+    func testARowWhoseRecordProvesNothingIsNoSourceNorServedNorRecordedWhateverTailItKeeps() throws {
+        var world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x7A, name: "c.jpg", count: 900, tail: GroupFileVectors.photoTail)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed, holds: true), from: Self.relayPeer, in: world)
+        serve(Self.historyFilePacket(of: file, at: UInt32(ts), data: file.bytes), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the file is not here whole")
+        XCTAssertEqual(row.messageFile?.fileTailSha256, GroupFileVectors.sha256(file.tail), "the row keeps no hash")
+        XCTAssertEqual(row.messageFile?.fileTail, file.tail)
+        XCTAssertNil(row.messageFile?.fileSig)
+        settle(0.5)
+        XCTAssertTrue(world.tox.requestedOfHolders.isEmpty, "the member whose record said it holds the file was asked")
+        XCTAssertTrue(world.tox.requestedAlone.isEmpty, "a member was asked alone for the file")
+
+        for run in 0 ..< 2 {
+            if run == 1 {
+                // The app starts again: a new submanager over the profile, and no tail of the run before.
+                world = try restart(world)
+            }
+            let seen = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex])
+            XCTAssertFalse(try isSourced(seen, in: world), "a row whose record proved nothing is a source of its file")
+            let nowMs = UInt64(Date().timeIntervalSince1970 * 1000)
+            let held = try XCTUnwrap(holderFile(of: file, at: nowMs, in: world), "no file of the row for a holder")
+            XCTAssertTrue(held.whole, "the file is not here whole for a holder")
+            XCTAssertFalse(held.signature, "the tail the row keeps reads as its author's signature")
+            XCTAssertNil(held.tail, "a holder would send the tail the row keeps")
+            if run == 0 {
+                let holder = unsafeBitCast(try XCTUnwrap(world.groups.value(forKey: "holderServe") as AnyObject?,
+                                                         "no holder of the files of the group"),
+                                           to: OCTGroupFileHolderServe.self)
+                XCTAssertFalse(holder.holds(file: held, groupNumber: world.bed.group, nowMs: nowMs),
+                               "a holder serves the file of the row")
+            }
+            XCTAssertNil(try recordFile(of: seen, in: world), "a record goes of a row of the history")
+        }
     }
 
     // MARK: - Its bytes
@@ -946,6 +1154,52 @@ final class GroupFileRecordClientTests: XCTestCase {
         return World(bed: bed, members: members, tox: tox, groups: groups)
     }
 
+    /// The app starts again on the profile of `world`: a new submanager over the same profile and members, with a new
+    /// stand-in for Tox, and none of the tails the run kept (OCTBeginTail). The submanager before it stays, unused.
+    private func restart(_ world: World) throws -> World {
+        let tox = RecordTox(members: world.members, real: world.bed.tox)
+        let source = RecordSource(tox: tox, realmManager: world.bed.realmManager, folder: world.bed.directory.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(source, forKey: "dataSource")
+        kept.append(source)
+        kept.append(groups)
+        try appTails().forgetAll()
+        return World(bed: world.bed, members: world.members, tox: tox, groups: groups)
+    }
+
+    private typealias RowCheck = @convention(c) (AnyObject, Selector, AnyObject?) -> Bool
+    private typealias RowRecordFile = @convention(c) (AnyObject, Selector, AnyObject, UInt32, AnyObject?, AnyObject?,
+                                                      AnyObject?, AnyObject?) -> AnyObject?
+
+    /// Whether the submanager of `world` takes `row` for one whose bytes come from its sources (rule 6), asked through
+    /// the runtime: -isSourcedGroupFileRow: is its own.
+    private func isSourced(_ row: OCTMessageAbstract, in world: World) throws -> Bool {
+        let selector = NSSelectorFromString("isSourcedGroupFileRow:")
+        let method = try XCTUnwrap(class_getInstanceMethod(object_getClass(world.groups), selector),
+                                   "the submanager has no -isSourcedGroupFileRow:")
+        return unsafeBitCast(method_getImplementation(method), to: RowCheck.self)(world.groups, selector, row)
+    }
+
+    /// The file of `row` as a serve of the history would give it a record (rule 4), nil for none, asked through the
+    /// runtime as above.
+    private func recordFile(of row: OCTMessageAbstract, in world: World) throws -> AnyObject? {
+        world.groups.setupHistSyncIfNeeded()
+        let histSync = try XCTUnwrap(world.groups.histSync, "no history sync")
+        let selector = NSSelectorFromString("recordFileOfMessage:groupNumber:selfKey:histSync:autoDelete:servedChat:")
+        let method = try XCTUnwrap(class_getInstanceMethod(object_getClass(world.groups), selector),
+                                   "the submanager has no -recordFileOfMessage:...")
+        return unsafeBitCast(method_getImplementation(method), to: RowRecordFile.self)(world.groups, selector, row,
+                                                                                         world.bed.group, nil, histSync,
+                                                                                         nil, nil)
+    }
+
+    /// The file with the id of `file` as a member that holds it reads it to answer a 02 54 (rule 7). The submanager is
+    /// of the app's copy of objcTox: asked through the runtime, not cast.
+    private func holderFile(of file: SharedFile, at nowMs: UInt64, in world: World) -> OCTGroupFileHolderFile? {
+        let device = unsafeBitCast(world.groups as AnyObject, to: OCTGroupFileHolderDevice.self)
+        return device.holderFile(groupNumber: world.bed.group, fileIdHex: file.idHex, nowMs: nowMs)
+    }
+
     /// The downloads setting as the app hands it to objcTox: whether a member's file comes by itself now.
     private func downloads(_ comes: Bool, in world: World) {
         let api = world.api
@@ -1146,6 +1400,19 @@ final class GroupFileRecordClientTests: XCTestCase {
             packets.append(chunk)
         }
         return packets
+    }
+
+    /// The file of one packet (01 11) the author's peer sends of `file`, which says `created`: its id, the name field
+    /// and its bytes.
+    private static func single(of file: SharedFile, created: UInt32 = 0) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x11])
+        packet.append(file.fileId)
+        packet.append(Data(GroupFileVectors.bigEndian(created)))
+        var nameField = Data(file.name.utf8.prefix(254))
+        nameField.append(Data(count: 255 - nameField.count))
+        packet.append(nameField)
+        packet.append(file.bytes)
+        return packet
     }
 
     private static func within(seconds: TimeInterval, _ condition: () -> Bool) -> Bool {

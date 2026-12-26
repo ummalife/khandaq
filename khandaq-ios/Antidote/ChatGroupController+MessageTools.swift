@@ -109,9 +109,9 @@ extension ChatGroupController {
         guard groupTakesOurMessages else {
             return false
         }
-        // KHANDAQ (GRP-16 stage 3): a message of a topic offers no Reply until writing comes, as a reply carries the
-        // block of its topic.
-        guard ForumTopicScreens.topicOfRow(message) == nil else {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): a message of a topic closed to us offers no Reply, in
+        // its menu or by a swipe, wherever it shows; a manager still gets it.
+        guard !closedToUs(rowOf: message) else {
             return false
         }
         guard message.groupPrivateMessage else {
@@ -930,10 +930,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): `isCaption`, the message is the caption of a photo, a video, a file or an album, edited from the
     /// menu of its picture; saved empty, it goes.
     func presentGroupMessageEditor(for message: OCTMessageAbstract, isCaption: Bool = false) {
-        // KHANDAQ (GRP-19): no edit goes to a group we left. KHANDAQ (GRP-16 stage 3): nor one in a topic, until writing
-        // comes, whatever opens it.
-        guard groupTakesOurMessages, ChatMessageEditRules.canEditGroupMessage(message),
-              ForumTopicScreens.topicOfRow(message) == nil, let text = message.messageText?.text else {
+        // KHANDAQ (GRP-19): no edit goes to a group we left. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): nor
+        // one in a topic closed to us, whatever opens it.
+        guard groupTakesOurMessages, ChatMessageEditRules.canEditGroupMessage(message), !closedToUs(rowOf: message),
+              let text = message.messageText?.text else {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
@@ -1099,9 +1099,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption.
         let caption = editableCaption(under: message, cell: cell)
         facts.canEdit = facts.canEdit || caption != nil
-        // KHANDAQ (GRP-16 stage 3): no Edit of ours in a topic until writing comes, as an edit carries the block of its
-        // topic.
-        facts.canEdit = facts.canEdit && ForumTopicScreens.topicOfRow(message) == nil
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): no Edit of ours in a topic closed to us; a manager
+        // still gets it.
+        facts.canEdit = facts.canEdit && !closedToUs(rowOf: message)
         let messageId: String? = message.uniqueIdentifier
         // KHANDAQ (GRP-16 stage 3, rule 47): under the key of the place it is pinned in.
         facts.isPinned = ChatPinStore.isPinned(messageId: messageId, inChat: messageId.map { pinsKey(of: $0) } ?? pinsKey)

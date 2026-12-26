@@ -155,8 +155,8 @@ enum ForumTopicScreens {
     }
 
     /// The group went from this device (deleted, rule 50): what this device kept for its places goes with it: where
-    /// each was left, their pins, their marks of reading, and Show as messages. General's are the chat's own, which go
-    /// with it.
+    /// each was left, their pins, their marks of reading, and Show as messages; a topic's draft and reply begun too.
+    /// General's are the chat's own, which go with it.
     static func groupGone(_ chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) {
         guard !chatId.isEmpty else {
             return
@@ -165,6 +165,8 @@ enum ForumTopicScreens {
             let key = ForumTopicPlace.topic(topic).viewKey(chatId)
             ResumePlaceStore.chatGone(key, in: defaults)
             ChatPinStore.clearPins(forChat: key, in: defaults)
+            defaults.removeObject(forKey: draftKeyPrefix + ForumTopicPlace.topic(topic).chatKey(chatId))
+            ChatReplyController.forgetPending(forChatId: ForumTopicPlace.topic(topic).chatKey(chatId), in: defaults)
         }
         ResumePlaceStore.chatGone(ForumTopicPlace.feed.viewKey(chatId), in: defaults)
         defaults.removeObject(forKey: placesKeyPrefix + chatId)
@@ -181,7 +183,10 @@ enum ForumTopicScreens {
         guard !chat.isInvalidated else {
             return nil
         }
-        return chat.enteredText
+        guard let topic = place.topicId else {
+            return chat.enteredText
+        }
+        return defaults.string(forKey: draftKeyPrefix + ForumTopicPlace.topic(topic).chatKey(chat.uniqueIdentifier))
     }
 
     /// Keeps `text` as the draft of `place` of the group of `chat`, none for nil or no words: a topic's by the key of
@@ -191,7 +196,19 @@ enum ForumTopicScreens {
         guard !chat.isInvalidated else {
             return
         }
-        objects.change(chat, enteredText: (text?.isEmpty ?? true) ? nil : text)
+        let draft = (text?.isEmpty ?? true) ? nil : text
+        guard let topic = place.topicId else {
+            objects.change(chat, enteredText: draft)
+            return
+        }
+        let chatId: String = chat.uniqueIdentifier
+        let key = draftKeyPrefix + ForumTopicPlace.topic(topic).chatKey(chatId)
+        guard let words = draft else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        defaults.set(words, forKey: key)
+        keeps(place, ofChat: chatId, in: defaults)
     }
 
     // MARK: - A topic closed to us (rules 53 and 60)
@@ -202,12 +219,19 @@ enum ForumTopicScreens {
     /// role to tell) take what we write, as a group does. The role is asked only of a topic closed. Android's
     /// ForumTopicScreens.closedToUs.
     static func closedToUs(_ topic: String?, in chat: OCTChat, groups: OCTSubmanagerGroups?) -> Bool {
-        return false
+        guard let topic = topic, OCTForumTopicRules.isTopicId(topic), let groups = groups, !chat.isInvalidated,
+              chat.groupNumber >= 0, let held = held(of: chat, groups: groups)[topic], held.closed else {
+            return false
+        }
+        return closed(held, toRole: groups.selfRole(in: chat))
     }
 
     /// closedToUs of the topic held as `held` to our role `role`: a closed one to a member and an observer. Pure.
     static func closed(_ held: OCTForumTopicHeld?, toRole role: OCTToxGroupRole) -> Bool {
-        return false
+        guard let held = held, held.closed else {
+            return false
+        }
+        return role == .user || role == .observer
     }
 
     // MARK: - The topics held, as the screens show them

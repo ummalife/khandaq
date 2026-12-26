@@ -170,6 +170,12 @@ final class ChatReplyController {
         SpaceDefaults.set(data, forKey: key)
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 50): forgets the reply kept for `chatId` (savePending) in
+    /// `defaults`: a topic's goes with its group.
+    static func forgetPending(forChatId chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) {
+        defaults.removeObject(forKey: persistKey(forChatId: chatId))
+    }
+
     func restorePending(forChatId chatId: String, theme: Theme) {
         guard pendingMeta == nil else {
             return

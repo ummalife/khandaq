@@ -62,10 +62,10 @@ class ChatGroupInputViewManager: NSObject {
     var groupSendCapBytes = LargeFileRules.groupSendCapBytes()
     /// KHANDAQ (task 14, part 2): told the question before a long send as it comes up, for a test.
     var longSendAsked: ((AirLongSend.Question) -> Void)?
-    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): false on the screen of a topic, which takes nothing
-    /// written in it until writing comes: Send and the paperclip return before anything, whatever calls them, and the
-    /// field neither shows nor writes the draft, which is General's.
-    let takesText: Bool
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47, decision 5): the place of the screen the field writes in.
+    /// A topic's field shows and keeps the topic's own draft (ForumTopicScreens.draft); General's, the feed's and that of
+    /// a group without topics, General's (OCTChat.enteredText), as before topics.
+    let place: ForumTopicPlace
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.2 rules 2 and 3): the topic the text of the field goes
     /// into, asked as Send is pressed, before the reply is taken into the text (outgoingTextComposer): that of the
     /// message its reply answers, else the place's (ForumTopicPlace.sendsInto); nil, or none set, for General. Its
@@ -80,11 +80,10 @@ class ChatGroupInputViewManager: NSObject {
          submanagerGroups: OCTSubmanagerGroups,
          submanagerObjects: OCTSubmanagerObjects,
          presentingViewController: UIViewController,
-         takesText: Bool = true,
          place: ForumTopicPlace = .group) {
 
         self.chat = chat
-        self.takesText = takesText && place.topicId == nil
+        self.place = place
         self.inputView = inputView
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
@@ -93,7 +92,7 @@ class ChatGroupInputViewManager: NSObject {
         super.init()
 
         inputView.delegate = self
-        inputView.text = takesText ? (chat.enteredText ?? "") : ""
+        inputView.text = ForumTopicScreens.draft(of: place, in: chat) ?? ""
         // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
         // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
         inputView.recordingLevel = { [weak self] in
@@ -119,18 +118,29 @@ class ChatGroupInputViewManager: NSObject {
     }
 
     /// The draft of the group, what the field holds, written now: once the field rests (ChatTypingPause), as the screen
-    /// leaves (ChatGroupController), after a send. Nothing waits for the pause after it.
+    /// leaves (ChatGroupController), after a send. Nothing waits for the pause after it. KHANDAQ (GRP-16, rule 47): the
+    /// draft of the place of the screen (ForumTopicScreens.keepDraft).
     func saveEnteredText() {
         typingPause.stop()
         // KHANDAQ (task 48): written once the field rests, the draft may come after the group was left or deleted, or
         // after the profile's managers or the field went (all held weakly): a field gone leaves the draft written
         // before it, as in a chat with a person.
         // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
-        guard takesText, let submanagerObjects = submanagerObjects, !chat.isInvalidated,
+        guard let submanagerObjects = submanagerObjects, !chat.isInvalidated,
               let text = messageEditor?.draftWhileEditing ?? inputView?.text else {
             return
         }
-        submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
+        ForumTopicScreens.keepDraft(text, of: place, in: chat, objects: submanagerObjects)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether `topic` takes nothing of ours now
+    /// (ForumTopicScreens.closedToUs); if so, the line under the field says "The topic is closed", and nothing is sent.
+    fileprivate func refusedAsClosed(_ topic: String?) -> Bool {
+        guard let chat = chat, ForumTopicScreens.closedToUs(topic, in: chat, groups: submanagerGroups) else {
+            return false
+        }
+        inputView?.hintView?.showNotice(String(localized: "air_forum_topic_closed"))
+        return true
     }
 }
 
@@ -153,6 +163,11 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 13): into the topic of the message its reply
         // answers, else the place's, read before the reply is taken; its tag carries it.
         let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us.
+        guard !refusedAsClosed(topic) else {
+            circle.discard()
+            return
+        }
         if sendFileAtPath(circle.path, replyHeader: fileReplyHeaderTaker?(),
                           msgIdHex: ForumTopicWriting.fileId(circle.tagHex, in: topic)) {
             AlertAudioPlayer.shared.playMessageSent()
@@ -209,6 +224,11 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 12): it goes into the topic of that
             // message, else the place's, read before the reply is taken, its id the topic tag.
             let topic: String? = self.outgoingTopic?() ?? nil
+            // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us; the recording goes.
+            guard !self.refusedAsClosed(topic) else {
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
             if self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?(),
                                    msgIdHex: ForumTopicWriting.fileId(nil, in: topic)) {
                 AlertAudioPlayer.shared.playMessageSent()
@@ -226,7 +246,10 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {
-        guard takesText else {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 53 and 60): nothing is picked for a topic closed to us,
+        // that of the message the reply answers, else the place's.
+        let topic: String? = outgoingTopic?() ?? nil
+        guard !refusedAsClosed(topic) else {
             return
         }
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the menu of the paperclip of a chat with a person, Gallery,
@@ -270,9 +293,6 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {
-        guard takesText else {
-            return
-        }
         if let editor = messageEditor, editor.isEditing {
             editor.submit()
             return
@@ -284,6 +304,12 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
 
         // KHANDAQ (GRP-16, rule 53): read before the composer takes the reply into the text.
         let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 53 and 60): a topic closed to us takes nothing of ours, a
+        // reply into it begun before it closed either: the text stays in the field with its reply; with the reply taken
+        // off, it goes to the place on screen.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         let outgoing = outgoingTextComposer?(text) ?? text
 
         // KHANDAQ (long texts): toxcore refuses a group message longer than 1372 bytes, so a longer text
@@ -452,6 +478,10 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 12): the topic it goes into, read before the
         // reply is taken: that of the message the reply answers, else the place's; its id the topic tag.
         let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us since the paperclip.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         // KHANDAQ (task 14): a file over what goes is refused here, with its name, its size and the limit, and
@@ -567,8 +597,8 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// send preview, as from the attach sheet, once nothing stands over the chat.
     func presentHandedMedia() {
         // KHANDAQ (GRP-16 stage 3, decision 6): what is shared to a group with topics goes into General, whose screen
-        // takes it; a topic leaves it there.
-        guard takesText, let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+        // takes it, the feed's too; a topic leaves it there.
+        guard place.topicId == nil, let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
             return
         }
         SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in
@@ -619,6 +649,10 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         // confirmed, before the bar gives its reply to the first file: that of the message the reply answers, else the
         // place's. Each file carries it in its id, and the caption opens every part with its block.
         let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us, from the paperclip, a paste or a share.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         let groups: OCTSubmanagerGroups? = submanagerGroups
@@ -1146,8 +1180,12 @@ extension ChatGroupInputViewManager: LocationSharingChat {
             return
         }
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): into the place on screen, with the block of its
-        // topic.
-        GroupWholeSend.send(payload, to: chat, with: groups, topic: placeTopic?() ?? nil, refused: { _, error in
+        // topic; none into a topic closed to us since the paperclip (rules 53 and 60).
+        let topic: String? = placeTopic?() ?? nil
+        guard !refusedAsClosed(topic) else {
+            return
+        }
+        GroupWholeSend.send(payload, to: chat, with: groups, topic: topic, refused: { _, error in
             DispatchQueue.main.async {
                 if let error = error as NSError? {
                     handleErrorWithType(.sendMessageToFriend, error: error)

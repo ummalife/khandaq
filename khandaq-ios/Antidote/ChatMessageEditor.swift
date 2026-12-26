@@ -321,6 +321,11 @@ final class ChatMessageEditor {
             onRefused?(String(localized: "chat_edit_gone"))
             return .gone
         }
+        if let words = refusal?(message) {
+            end(keepingWords: true)
+            onRefused?(words)
+            return .notNow
+        }
         // KHANDAQ (13.12.2026, MSG-03): the way it has now (section 3.2).
         guard let how = way(of: message, session: session) else {
             end(keepingWords: true)

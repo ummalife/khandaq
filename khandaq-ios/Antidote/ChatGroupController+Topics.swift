@@ -54,23 +54,25 @@ extension ChatGroupController {
 }
 
 extension ChatGroupController {
-    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): whether the field of the screen writes: a topic takes
-    /// nothing written in it until writing comes, and keeps no draft and no reply begun; General, the feed and a group
-    /// without topics as before.
-    var placeTakesText: Bool {
-        return place.topicId == nil
-    }
-
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): the key of the reply begun that the place keeps: a topic's
     /// own, General's on General, the feed and a group without topics.
     var replyKey: String {
-        return chat.uniqueIdentifier
+        return place.chatKey(chat.uniqueIdentifier)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether the place on screen is a topic closed
+    /// to us (ForumTopicScreens.closedToUs): the bar "The topic is closed" stands in place of its field.
+    var placeClosedToUs: Bool {
+        return ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: submanagerGroups)
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): whether the topic `message` stands in is closed to us: it
     /// offers no Reply, and a text of ours in it no Edit, wherever it shows.
     func closedToUs(rowOf message: OCTMessageAbstract) -> Bool {
-        return false
+        guard !message.isInvalidated else {
+            return false
+        }
+        return ForumTopicScreens.closedToUs(ForumTopicScreens.topicOfRow(message), in: chat, groups: submanagerGroups)
     }
 }
 

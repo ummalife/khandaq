@@ -282,10 +282,16 @@ extension ChatGroupController {
                                   note: right.privateRefusalText)
             setGroupReadOnly(true)
         }
+        else if placeClosedToUs {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rule 53): a topic closed takes nothing of a member who is
+            // no manager: the bar of a read-only group says so in place of its field, nobody to ask, and a reply begun
+            // goes with the field. A founder and a moderator still write in it.
+            readOnlyBar.configure(text: String(localized: "air_forum_topic_closed"), askTitle: nil, canAsk: false,
+                                  note: nil)
+            setGroupReadOnly(true)
+        }
         else {
             setGroupReadOnly(false)
-            // KHANDAQ (GRP-16 stage 3): a topic shows no field where we may write, until writing comes.
-            setGroupFieldless(!placeTakesText)
             // KHANDAQ (GRP-10, section 4, rule 9.4): while a join by its ID after Enter password waits, its line in
             // place of the words of offline.
             var hint = reach.hint

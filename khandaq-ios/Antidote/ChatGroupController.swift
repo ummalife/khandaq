@@ -239,10 +239,6 @@ class ChatGroupController: PortraitChatController {
     var communityHintMarks: CommunityHintMarks = AirLocalStore.shared
     var readOnlyBar: AirGroupReadOnlyBar!
     fileprivate var tableToReadOnlyConstraint: Constraint!
-    /// KHANDAQ (GRP-16 stage 3): the log down to the bottom, on the screen of a topic with no field (setGroupFieldless).
-    fileprivate var tableToSafeBottomConstraint: Constraint!
-    /// KHANDAQ (GRP-16 stage 3): whether the screen shows no field where we may write: a topic until writing comes.
-    private(set) var groupFieldless = false
     var groupSearchItem: UIBarButtonItem?
     var groupVideoItem: UIBarButtonItem?
     var groupAudioItem: UIBarButtonItem?
@@ -470,10 +466,8 @@ class ChatGroupController: PortraitChatController {
             $0.leading.trailing.equalTo(view)
             tableViewToChatInputConstraint = $0.bottom.equalTo(replyController.previewView.snp.top).constraint
             tableToReadOnlyConstraint = $0.bottom.equalTo(readOnlyBar.snp.top).constraint
-            tableToSafeBottomConstraint = $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).constraint
         }
         tableToReadOnlyConstraint.deactivate()
-        tableToSafeBottomConstraint.deactivate()
         // KHANDAQ (inbox #178): the floating day in the log's own frame, under the pinned strip and the card of Khandaq
         // Community; the search in the header and the bar of Select, in the field's place, stay clear of it.
         floatingDay.install(over: tableView, in: view)
@@ -547,10 +541,9 @@ class ChatGroupController: PortraitChatController {
             lastAutoScrolledOutgoingId = newest.uniqueIdentifier
         }
 
-        // KHANDAQ (GRP-16 stage 3): a topic keeps no reply begun until writing comes; General's stays General's.
-        if placeTakesText {
-            replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
-        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): the reply begun that the place keeps, by its key: a
+        // topic's own, General's on General and the feed.
+        replyController.restorePending(forChatId: replyKey, theme: theme)
         // KHANDAQ (inbox #109, MSG-20): a reply to a picture quotes the caption the log shows under it.
         replyController.captionOf = { [weak self] message in
             return self?.captionShown(under: message)
@@ -560,7 +553,7 @@ class ChatGroupController: PortraitChatController {
                                                      submanagerGroups: submanagerGroups,
                                                      submanagerObjects: submanagerObjects,
                                                      presentingViewController: self,
-                                                     takesText: placeTakesText)
+                                                     place: place)
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): a text goes into the topic of the message its reply
         // answers, else into the place's; the location pin into the place's.
         inputViewManager?.outgoingTopic = { [weak self] in
@@ -580,7 +573,7 @@ class ChatGroupController: PortraitChatController {
             // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): while that head leaves the first part room for words.
             let composed = self.replyController.composeOutgoingText(self.sentMentionBlock(for: text) + text)
             // KHANDAQ (dup fix): purge the PERSISTED reply too — see ChatPrivateController
-            self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
+            self.replyController.savePending(forChatId: self.replyKey)
             return composed
         }
         // KHANDAQ (28.11.2026): the caption of media names the members it mentions and goes without a reply's header:
@@ -593,7 +586,7 @@ class ChatGroupController: PortraitChatController {
                 return nil
             }
             let header = self.replyController.takeFileReplyHeader()
-            self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
+            self.replyController.savePending(forChatId: self.replyKey)
             self.updateGroupComposeLimit()
             return header
         }
@@ -624,6 +617,14 @@ class ChatGroupController: PortraitChatController {
                 return
             }
             AirToast.show(notice, in: self.view, above: self.replyController.previewView)
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): an edit begun before its topic closed to us saves
+        // nothing, and says so.
+        messageEditor.refusal = { [weak self] message in
+            guard let self = self, self.closedToUs(rowOf: message) else {
+                return nil
+            }
+            return String(localized: "air_forum_topic_closed")
         }
         // KHANDAQ (task 24): a caption saved empty goes for everyone, as Delete takes a text of ours.
         messageEditor.remove = { [weak self] caption in
@@ -1617,10 +1618,8 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.setStarted(nil)
         // KHANDAQ (task 48): the draft typed since the field last rested is written as the group leaves the screen.
         inputViewManager?.saveEnteredText()
-        // KHANDAQ (GRP-16 stage 3): not from a topic, which would take General's reply begun away.
-        if placeTakesText {
-            replyController.savePending(forChatId: chat.uniqueIdentifier)
-        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): by the key of the place.
+        replyController.savePending(forChatId: replyKey)
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
         if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
             replyReturns.clear()
@@ -1668,26 +1667,8 @@ class ChatGroupController: PortraitChatController {
             replyController.clear()
         }
         pinLogBottom(readOnly: readOnly)
-        chatInputView.isHidden = readOnly || groupFieldless
+        chatInputView.isHidden = readOnly
         readOnlyBar.isHidden = !readOnly
-        view.setNeedsLayout()
-    }
-
-    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md 12.15): a topic takes nothing written in it until writing
-    /// comes: where we may write, its screen has no field and no line under it, and the log reaches the bottom. A group
-    /// left or read only keeps its bar (setGroupReadOnly).
-    func setGroupFieldless(_ fieldless: Bool) {
-        guard groupFieldless != fieldless else {
-            return
-        }
-        groupFieldless = fieldless
-        if fieldless {
-            _ = chatInputView.resignFirstResponder()
-            messageEditor?.cancel()
-        }
-        let readOnly = !readOnlyBar.isHidden
-        pinLogBottom(readOnly: readOnly)
-        chatInputView.isHidden = readOnly || fieldless
         view.setNeedsLayout()
     }
 
@@ -1703,15 +1684,11 @@ class ChatGroupController: PortraitChatController {
         tableViewToChatInputConstraint.deactivate()
         tableToReadOnlyConstraint.deactivate()
         tableViewToSearchStepsConstraint.deactivate()
-        tableToSafeBottomConstraint.deactivate()
         if showsSearchSteps {
             tableViewToSearchStepsConstraint.activate()
         }
         else if readOnly {
             tableToReadOnlyConstraint.activate()
-        }
-        else if groupFieldless {
-            tableToSafeBottomConstraint.activate()
         }
         else {
             tableViewToChatInputConstraint.activate()

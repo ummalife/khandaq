@@ -184,8 +184,8 @@ final class ForumTopicListController: UIViewController {
 
     /// The rows of the list of the topics of the group of `chat` (rule 35): General, then the topics held by their
     /// latest message here, then the ids of the messages here that no topic held names; each with the newest message
-    /// shown in it, its time, its unread, the marks of task 19 B, the mute of the group, and General's draft
-    /// (decision 5).
+    /// shown in it, its time, its unread, the marks of task 19 B, the mute of the group, and its draft: General's, a
+    /// topic's own (decision 5).
     static func rows(of chat: OCTChat, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects,
                      timeFormatter: DateFormatter, dateFormatter: DateFormatter)
         -> (entries: [AirEntry], places: [ForumTopicPlace]) {
@@ -212,7 +212,7 @@ final class ForumTopicListController: UIViewController {
             let last = newest(of: place, in: chat, realm: realm)
             var preview = ChatListContent.Preview(text: "", kind: .message)
             var style = AirEntry.PreviewStyle.message
-            if place == .general, let draft = ChatListContent.draftPreview(of: chat.enteredText) {
+            if let draft = ChatListContent.draftPreview(of: ForumTopicScreens.draft(of: place, in: chat)) {
                 preview = draft
                 style = .draft
             }

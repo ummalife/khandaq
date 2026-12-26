@@ -116,6 +116,13 @@ final class ForumTopicListController: UIViewController {
         return [feed]
     }
 
+    func askNewTopic() {
+    }
+
+    func rowMenu(at row: Int) -> UIMenu? {
+        return nil
+    }
+
     /// Kept for the group on this device; the feed takes the place of the list.
     func showAsMessages() {
         guard !chat.isInvalidated else {
@@ -366,6 +373,11 @@ extension ForumTopicListController: UITableViewDataSource, UITableViewDelegate {
             return
         }
         delegate?.forumTopicList(self, didOpen: places[indexPath.row])
+    }
+
+    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath,
+                   point: CGPoint) -> UIContextMenuConfiguration? {
+        return nil
     }
 }
 

@@ -834,6 +834,15 @@ jobs:
       # (the group must exist in the portal first) and recorded with an expiry; a NEW one fails here.
       - name: Every App Group used by the code must be declared
         run: python3 scripts/check-ios-app-groups.py
+      # KHANDAQ (APP-13, 26.12.2026): every target of the iOS app builds in Swift 4 (SWIFT_VERSION = 4.0), where a
+      # name Swift 4.2 gave the SDK is an error. Two such lines (bringSubviewToFront) passed every check here and
+      # stopped only the build of the app. This finds those names by text, each with what Swift 4 writes and where
+      # the code writes it so; its self-test feeds every rule its line of Swift 4.2 and its line of Swift 4.
+      - name: The Swift of the iOS app must take the names of Swift 4, the mode it builds in
+        run: |
+          set -euo pipefail
+          python3 -I scripts/check-ios-swift4-names.py --check
+          python3 -I scripts/check-ios-swift4-names.py --self-test
 
       # KHANDAQ (re-audit 2026-08-22): a device build overwrites this tracked binary with its own
       # slice. It has been swept into a commit twice, and in a diff it looks like a deliberate change.

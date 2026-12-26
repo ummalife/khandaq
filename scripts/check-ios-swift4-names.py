@@ -50,11 +50,184 @@ COMMENT_STOP = re.compile(r"/\*|\*/")
 # The names Swift 4.2 gave, by families: the owner (empty for a case written after a dot), the end every member
 # takes in Swift 4.2, its members, and the name in Swift 4, where {M} is the member with a capital first letter; a
 # member written member=NAME is named NAME in Swift 4.
-FAMILIES = ()
+FAMILIES = (
+    ("UIApplication", "Notification",
+     "didBecomeActive willResignActive didEnterBackground willEnterForeground didFinishLaunching willTerminate "
+     "didReceiveMemoryWarning significantTimeChange backgroundRefreshStatusDidChange "
+     "protectedDataWillBecomeUnavailable protectedDataDidBecomeAvailable userDidTakeScreenshot "
+     "willChangeStatusBarOrientation didChangeStatusBarOrientation willChangeStatusBarFrame didChangeStatusBarFrame",
+     ".UIApplication{M}"),
+    ("UIResponder", "Notification",
+     "keyboardWillShow keyboardDidShow keyboardWillHide keyboardDidHide keyboardWillChangeFrame keyboardDidChangeFrame",
+     ".UI{M}"),
+    ("UIWindow", "Notification", "didBecomeVisible didBecomeHidden didBecomeKey didResignKey", ".UIWindow{M}"),
+    ("UIDevice", "Notification", "orientationDidChange batteryStateDidChange batteryLevelDidChange "
+     "proximityStateDidChange", ".UIDevice{M}"),
+    ("UIScreen", "Notification", "didConnect didDisconnect modeDidChange brightnessDidChange capturedDidChange",
+     ".UIScreen{M}"),
+    ("UITextField", "Notification", "textDidBeginEditing textDidEndEditing textDidChange", ".UITextField{M}"),
+    ("UITextView", "Notification", "textDidBeginEditing textDidEndEditing textDidChange", ".UITextView{M}"),
+    ("UIContentSizeCategory", "Notification", "didChange", ".UIContentSizeCategory{M}"),
+    ("UIPasteboard", "Notification", "changed removed", ".UIPasteboard{M}"),
+    ("UIMenuController", "Notification", "willShowMenu didShowMenu willHideMenu didHideMenu menuFrameDidChange",
+     ".UIMenuController{M}"),
+    ("UITableView", "Notification", "selectionDidChange", ".UITableView{M}"),
+    ("UIViewController", "Notification", "showDetailTargetDidChange", ".UIViewController{M}"),
+    ("UIAccessibility", "Notification",
+     "voiceOverStatusDidChange monoAudioStatusDidChange closedCaptioningStatusDidChange invertColorsStatusDidChange "
+     "guidedAccessStatusDidChange boldTextStatusDidChange grayscaleStatusDidChange reduceTransparencyStatusDidChange "
+     "reduceMotionStatusDidChange darkerSystemColorsStatusDidChange switchControlStatusDidChange "
+     "speakSelectionStatusDidChange speakScreenStatusDidChange shakeToUndoDidChange assistiveTouchStatusDidChange "
+     "hearingDevicePairedEarDidChange elementFocused announcementDidFinish", ".UIAccessibility{M}"),
+    ("AVAudioSession", "Notification",
+     "interruption routeChange mediaServicesWereLost mediaServicesWereReset silenceSecondaryAudioHint",
+     ".AVAudioSession{M}"),
+    ("AVPlayerItem", "Notification",
+     "didPlayToEndTime failedToPlayToEndTime playbackStalled timeJumped newAccessLogEntry newErrorLogEntry",
+     ".AVPlayerItem{M}"),
+    ("AVCaptureSession", "Notification", "runtimeError didStartRunning didStopRunning wasInterrupted "
+     "interruptionEnded", ".AVCaptureSession{M}"),
+    ("AVCaptureDevice", "Notification", "wasConnected wasDisconnected subjectAreaDidChange", ".AVCaptureDevice{M}"),
+    ("UIResponder", "UserInfoKey", "keyboardFrameBegin keyboardFrameEnd keyboardAnimationDuration "
+     "keyboardAnimationCurve keyboardIsLocal", "UI{M}UserInfoKey"),
+    ("UIContentSizeCategory", "", "newValueUserInfoKey=UIContentSizeCategoryNewValueKey", ""),
+    ("UIAccessibility", "UserInfoKey",
+     "announcementStringValue=UIAccessibilityAnnouncementKeyStringValue "
+     "announcementWasSuccessful=UIAccessibilityAnnouncementKeyWasSuccessful "
+     "focusedElement=UIAccessibilityFocusedElementKey unfocusedElement=UIAccessibilityUnfocusedElementKey "
+     "assistiveTechnology=UIAccessibilityAssistiveTechnologyKey", ""),
+    ("UIAccessibility", "",
+     "isVoiceOverRunning isSwitchControlRunning isAssistiveTouchRunning isMonoAudioEnabled isClosedCaptioningEnabled "
+     "isInvertColorsEnabled isGuidedAccessEnabled isBoldTextEnabled isGrayscaleEnabled isReduceTransparencyEnabled "
+     "isReduceMotionEnabled isSpeakSelectionEnabled isSpeakScreenEnabled isShakeToUndoEnabled hearingDevicePairedEar "
+     "isDarkerSystemColorsEnabled=UIAccessibilityDarkerSystemColorsEnabled()", "UIAccessibility{M}()"),
+    ("UIAccessibility", "",
+     "post=UIAccessibilityPostNotification(_:_:) focusedElement=UIAccessibilityFocusedElement(_:) "
+     "convertToScreenCoordinates=UIAccessibilityConvertFrameToScreenCoordinates(_:_:) "
+     "zoomFocusChanged=UIAccessibilityZoomFocusChanged(_:_:_:) "
+     "registerGestureConflictWithZoom=UIAccessibilityRegisterGestureConflictWithZoom() "
+     "requestGuidedAccessSession=UIAccessibilityRequestGuidedAccessSession(_:_:)", ""),
+    ("UIAccessibility.Notification", "", "announcement=UIAccessibilityAnnouncementNotification", ""),
+    ("", "", "screenChanged layoutChanged pageScrolled pauseAssistiveTechnology resumeAssistiveTechnology",
+     "UIAccessibility{M}Notification"),
+    ("", "", "notificationVoiceOver=UIAccessibilityNotificationVoiceOverIdentifier "
+     "notificationSwitchControl=UIAccessibilityNotificationSwitchControlIdentifier", ""),
+    ("UIAccessibilityTraits", "",
+     "none button link header searchField image selected playsSound keyboardKey staticText summaryElement notEnabled "
+     "updatesFrequently startsMediaSession adjustable allowsDirectInteraction causesPageTurn tabBar",
+     "UIAccessibilityTrait{M}"),
+    ("", "",
+     "accessibilitySpeechPunctuation=UIAccessibilitySpeechAttributePunctuation "
+     "accessibilitySpeechLanguage=UIAccessibilitySpeechAttributeLanguage "
+     "accessibilitySpeechPitch=UIAccessibilitySpeechAttributePitch "
+     "accessibilitySpeechQueueAnnouncement=UIAccessibilitySpeechAttributeQueueAnnouncement "
+     "accessibilitySpeechIPANotation=UIAccessibilitySpeechAttributeIPANotation "
+     "accessibilityTextHeadingLevel=UIAccessibilityTextAttributeHeadingLevel "
+     "accessibilityTextCustom=UIAccessibilityTextAttributeCustom", ""),
+    ("UIView", "", "layoutFittingCompressedSize=UILayoutFittingCompressedSize "
+     "layoutFittingExpandedSize=UILayoutFittingExpandedSize noIntrinsicMetric=UIViewNoIntrinsicMetric", ""),
+    ("UITableView", "", "automaticDimension=UITableViewAutomaticDimension indexSearch=UITableViewIndexSearch", ""),
+    ("UICollectionViewFlowLayout", "", "automaticSize=UICollectionViewFlowLayoutAutomaticSize", ""),
+    ("UICollectionView", "", "elementKindSectionHeader=UICollectionElementKindSectionHeader "
+     "elementKindSectionFooter=UICollectionElementKindSectionFooter", ""),
+    ("UIApplication", "", "openSettingsURLString backgroundFetchIntervalMinimum backgroundFetchIntervalNever",
+     "UIApplication{M}"),
+    ("UIBackgroundTaskIdentifier", "", "invalid=UIBackgroundTaskInvalid", ""),
+    ("UIWindow.Level", "", "normal alert statusBar", "UIWindowLevel{M}"),
+    ("UIScrollView.DecelerationRate", "", "normal fast", "UIScrollViewDecelerationRate{M}"),
+    ("NSUnderlineStyle", "", "single thick double", "NSUnderlineStyle.style{M}"),
+    ("CMTime", "", "zero invalid indefinite positiveInfinity negativeInfinity", "kCMTime{M}"),
+    ("CMTimeRange", "", "zero invalid", "kCMTimeRange{M}"),
+    ("CAMediaTimingFunctionName", "", "linear easeIn easeOut easeInEaseOut default", "kCAMediaTimingFunction{M}"),
+    ("CAMediaTimingFillMode", "", "forwards backwards both removed", "kCAFillMode{M}"),
+    ("CAShapeLayerLineCap", "", "butt round square", "kCALineCap{M}"),
+    ("CAShapeLayerLineJoin", "", "miter round bevel", "kCALineJoin{M}"),
+    ("CAShapeLayerFillRule", "", "nonZero evenOdd", "kCAFillRule{M}"),
+    ("CALayerContentsGravity", "", "center top bottom left right topLeft topRight bottomLeft bottomRight resize "
+     "resizeAspect resizeAspectFill", "kCAGravity{M}"),
+    ("CALayerContentsFilter", "", "nearest linear trilinear", "kCAFilter{M}"),
+    ("CAGradientLayerType", "", "axial radial", "kCAGradientLayer{M}"),
+    ("CATransitionType", "", "fade moveIn push reveal", "kCATransition{M}"),
+    ("CATransitionSubtype", "", "fromRight fromLeft fromTop fromBottom", "kCATransition{M}"),
+    ("CAAnimationCalculationMode", "", "linear discrete paced cubic cubicPaced", "kCAAnimation{M}"),
+    ("AVAudioSession.Category", "", "ambient soloAmbient playback record playAndRecord multiRoute",
+     "AVAudioSessionCategory{M}"),
+    ("AVAudioSession.Mode", "", "default voiceChat gameChat videoRecording measurement moviePlayback videoChat "
+     "spokenAudio", "AVAudioSessionMode{M}"),
+    ("AVAudioSession.Port", "", "lineIn builtInMic headsetMic lineOut headphones bluetoothA2DP builtInReceiver "
+     "builtInSpeaker carAudio airPlay bluetoothLE bluetoothHFP HDMI usbAudio=AVAudioSessionPortUSBAudio",
+     "AVAudioSessionPort{M}"),
+    ("UIImagePickerController.InfoKey", "", "mediaType originalImage editedImage cropRect mediaURL referenceURL "
+     "mediaMetadata livePhoto imageURL phAsset=UIImagePickerControllerPHAsset", "UIImagePickerController{M}"),
+    ("RunLoop.Mode", "", "common=RunLoopMode.commonModes default=RunLoopMode.defaultRunLoopMode "
+     "tracking=RunLoopMode.UITrackingRunLoopMode", ""),
+)
 
 # The forms of Swift 4.2 that are no name of their own: what it is, the form, what Swift 4 writes, and how to find
 # where the code writes that.
-FORMS = ()
+_AV_MODES = "voiceChat|gameChat|videoRecording|measurement|moviePlayback|videoChat|spokenAudio"
+_AV_PORTS = ("lineIn|builtInMic|headsetMic|lineOut|headphones|bluetoothA2DP|builtInReceiver|builtInSpeaker|carAudio"
+             "|airPlay|bluetoothLE|bluetoothHFP|HDMI|usbAudio")
+_CA_STRINGS = ("fillMode|lineCap|lineJoin|fillRule|contentsGravity|calculationMode|magnificationFilter"
+               "|minificationFilter")
+_PICKED = "mediaType|originalImage|editedImage|cropRect|mediaURL|referenceURL|mediaMetadata|livePhoto|phAsset|imageURL"
+FORMS = (
+    ("bringSubviewToFront(_:)", r"bringSubviewToFront\(", "bringSubview(toFront:)", r"bringSubview\(toFront:"),
+    ("sendSubviewToBack(_:)", r"sendSubviewToBack\(", "sendSubview(toBack:)", r"sendSubview\(toBack:"),
+    ("addChild(_:)", r"addChild\(\s*[\w.!?]+\s*\)", "addChildViewController(_:)", r"addChildViewController\("),
+    ("removeFromParent()", r"removeFromParent\(\)", "removeFromParentViewController()",
+     r"removeFromParentViewController\(\)"),
+    ("didMove(toParent:) and willMove(toParent:)", r"(?:did|will)Move\(toParent\b",
+     "didMove(toParentViewController:) and willMove(toParentViewController:)",
+     r"(?:did|will)Move\(toParentViewController\b"),
+    (".pngData()", r"\.pngData\(\)", "UIImagePNGRepresentation(_:)", r"UIImagePNGRepresentation\("),
+    (".jpegData(compressionQuality:)", r"\.jpegData\(compressionQuality:", "UIImageJPEGRepresentation(_:_:)",
+     r"UIImageJPEGRepresentation\("),
+    (".inset(by:)", r"\.inset\(by:", "UIEdgeInsetsInsetRect(_:_:)", r"UIEdgeInsetsInsetRect\("),
+    ("CMTimeMake(value:timescale:)", r"CMTimeMake\(\s*value:", "CMTimeMake(_:_:)", r"CMTimeMake\((?!\s*value:)"),
+    ("CMTimeMakeWithSeconds(_:preferredTimescale:)", r"CMTimeMakeWithSeconds\([^\n]*\bpreferredTimescale:",
+     "CMTimeMakeWithSeconds(_:_:)", r"CMTimeMakeWithSeconds\((?![^\n]*\bpreferredTimescale:)"),
+    ("CMTimeRangeMake(start:duration:)", r"CMTimeRangeMake\(\s*start:", "CMTimeRangeMake(_:_:)",
+     r"CMTimeRangeMake\((?!\s*start:)"),
+    ("accessibilityTraits as a set",
+     r"accessibilityTraits\s*(?:\.\s*(?:contains|insert|remove|formUnion|formIntersection|formSymmetricDifference"
+     r"|subtract|union|intersection|symmetricDifference|update|isSuperset|isSubset|isDisjoint|isEmpty|rawValue)\b"
+     r"|(?:=|==|!=|\+=|-=)\s*\[|(?:=|==|!=)\s*\.[a-z])",
+     "a number: = UIAccessibilityTraitButton | UIAccessibilityTraitSelected to set, |= to add, &= ~ to take away, "
+     "& UIAccessibilityTraitSelected != 0 to ask", r"accessibilityTraits\s*\|=\s*UIAccessibilityTrait"),
+    ("windowLevel = .statusBar", r"windowLevel\s*(?:=|==|!=|<=|>=|<|>)\s*\.(?:normal|alert|statusBar)\b",
+     "UIWindowLevelNormal, UIWindowLevelAlert, UIWindowLevelStatusBar", r"UIWindowLevel(?:Normal|Alert|StatusBar)\b"),
+    ("decelerationRate = .fast", r"decelerationRate\s*=\s*\.(?:normal|fast)\b",
+     "UIScrollViewDecelerationRateNormal, UIScrollViewDecelerationRateFast",
+     r"UIScrollViewDecelerationRate(?:Normal|Fast)\b"),
+    ("forMode: .common", r"forMode:\s*\.(?:common|default|tracking)\b",
+     "forMode: .commonModes, .defaultRunLoopMode, .UITrackingRunLoopMode",
+     r"forMode:\s*\.(?:commonModes|defaultRunLoopMode|UITrackingRunLoopMode)\b"),
+    ("run(mode: .default)", r"run\(mode:\s*\.(?:default|common|tracking)\b",
+     "run(mode: RunLoopMode.defaultRunLoopMode, before:)", r"run\(mode:\s*RunLoopMode\.\w+"),
+    ("setCategory(.playAndRecord)", r"setCategory\(\s*\.(?:ambient|soloAmbient|playback|record|playAndRecord"
+     r"|multiRoute)\b", "setCategory(AVAudioSessionCategoryPlayAndRecord) and its kin",
+     r"setCategory\(\s*AVAudioSessionCategory\w+"),
+    ("setMode(.default)", r"setMode\(\s*\.(?:default|" + _AV_MODES + r")\b",
+     "setMode(AVAudioSessionModeDefault) and its kin", r"setMode\(\s*AVAudioSessionMode\w+"),
+    ("mode: .voiceChat", r"mode:\s*\.(?:" + _AV_MODES + r")\b", "mode: AVAudioSessionModeVoiceChat and its kin",
+     r"mode:\s*AVAudioSessionMode\w+"),
+    ("portType == .builtInSpeaker", r"portType\s*(?:==|!=)\s*\.(?:" + _AV_PORTS + r")\b",
+     "portType == AVAudioSessionPortBuiltInSpeaker and its kin", r"portType\s*(?:==|!=)\s*AVAudioSessionPort\w+"),
+    ("CAMediaTimingFunction(name: .easeOut)",
+     r"CAMediaTimingFunction\(\s*name:\s*\.(?:linear|easeIn|easeOut|easeInEaseOut|default)\b",
+     "CAMediaTimingFunction(name: kCAMediaTimingFunctionEaseOut) and its kin",
+     r"CAMediaTimingFunction\(\s*name:\s*kCAMediaTimingFunction\w+"),
+    ("a layer's string set after a dot", r"(?:" + _CA_STRINGS + r")\s*=\s*\.[a-z]\w*",
+     "its constant: kCAFillModeForwards, kCALineCapRound, kCAGravityResizeAspectFill and their kin",
+     r"(?:" + _CA_STRINGS + r")\s*=\s*kCA\w+"),
+    ("a gradient's type or a transition's subtype set after a dot",
+     r"\.(?:type\s*=\s*\.(?:axial|radial)|subtype\s*=\s*\.from(?:Right|Left|Top|Bottom))\b",
+     "kCAGradientLayerAxial, kCAGradientLayerRadial, kCATransitionFromRight and their kin",
+     r"\.(?:sub)?type\s*=\s*kCA\w+"),
+    ("info[.originalImage]", r"\[\s*\.(?:" + _PICKED + r")\s*\]",
+     "info[UIImagePickerControllerOriginalImage] and its kin", r"\[\s*UIImagePickerController[A-Z]\w*\s*\]"),
+)
 
 
 def _names(families):

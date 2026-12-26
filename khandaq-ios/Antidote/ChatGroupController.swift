@@ -1918,6 +1918,14 @@ extension ChatGroupController: UITableViewDelegate {
     /// A change of the log, as its notification gives it: noted now, put on the screen at the next frame with every
     /// other change that comes before it (KHANDAQ, inbox #118).
     func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>, heard rows: GroupLogRows? = nil) {
+        // KHANDAQ (GRP-16, task 48): a change with no row deleted, put in or changed leaves the log and its screen as
+        // they are: its frame read the log again, reloaded the table and drew each row again, which reads the log. A
+        // write of the profile that touched no row of the log, as each of the walk of the rows of a group stored before
+        // its label, tells the screen nothing today; none such may cost it a frame.
+        if case .update(_, let deletions, let insertions, let modifications) = change,
+           deletions.isEmpty, insertions.isEmpty, modifications.isEmpty {
+            return
+        }
         // KHANDAQ (task 48): the log as `change` left it: as its notification gave it (`rows`), read in it; read now
         // when none did, as for a change handed here alone.
         if let rows = rows {
@@ -3532,9 +3540,16 @@ private extension ChatGroupController {
                                     hiddenKeys: [String]) -> Results<OCTMessageAbstract> {
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a private message stands in the feed too, in
         // its place among the others, for the two who have it: toxcore gives it to nobody else.
-        let predicateFormat = showSystemMessages
-            ? "chatUniqueIdentifier == %@"
-            : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
+        // KHANDAQ (GRP-16, task 48): Realm runs this query again at each message stored anywhere in the profile while
+        // the screen is open. The chat is named as ChatListContent.namesByLike says, as its unread count names it: by
+        // == Realm takes the rows of the chat from the index and tests every other term row by row, which in a group of
+        // 120 000 rows took most of the time of each run. And a row's payload is read through its text only for a
+        // notice: the same rows, where the OR read the text of every row of the group.
+        let chatTerm = ChatListContent.namesByLike(chat.uniqueIdentifier, submanagerObjects: submanagerObjects)
+            ? "chatUniqueIdentifier LIKE %@"
+            : "chatUniqueIdentifier == %@"
+        let notices = "groupSystemMessage == NO OR (groupSystemMessage == YES AND \(AutoDeleteWords.lineFormat))"
+        let predicateFormat = showSystemMessages ? chatTerm : "\(chatTerm) AND (\(notices))"
         // KHANDAQ (GRP-09): without the rows of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): nor
         // those past their end, whether they went yet or not; the lines of our own timer show with the notices hidden.
         let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),

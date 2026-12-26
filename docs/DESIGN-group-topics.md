@@ -108,7 +108,7 @@ Clients older than that rule, and other Tox clients (qTox, TRIfA, aTox), show `[
 they show the reply head and the mention block today. Nobody loses a message; whoever has no topics reads one feed.
 
 **Cost:** one group, so no new connections; about 24 bytes of 1372 per message; a field per message in each client's
-store (Android a column, a version step; iOS Realm 49; the desktop schema 17); history sync and signed history carry
+store (Android a column, a version step; iOS Realm 58; the desktop schema 17); history sync and signed history carry
 the block in the text without a change; per join, a state of 43 bytes from each manager online, and the topics only
 to whoever asks for them (§12.7).
 
@@ -490,6 +490,17 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
     of it comes; so does a topic held with no name. Its messages stay where they are: the id is the topic, and nothing
     moves between topics. A title is shown everywhere as a group's name is (docs/NAMES.md section 8), and one that
     comes out empty there shows as Unnamed topic.
+
+How a device finds the message a reply quotes is its own (task 48). A device that keeps the times of the rows of a group
+by their second, to find it without reading the rows of the group, gets the times of the rows stored before the group's
+first message of a topic by a walk of them in the background, in writes of at most 1 000 rows, away from the write of
+that message: a group of hundreds of thousands of rows held that write for tens of seconds. The walk takes the rows in
+the order of their ids, read ten thousand at a time by a pass through the rows of the group outside its writes, so a
+write of it holds the profile for its own thousand rows alone. A walk stopped goes on after the last row it went over,
+by that row's id, whatever rows came or went meanwhile. Until it ends, the message is found through the rows of the
+group, by the same times: the table of times is read only for a group whose rows it holds all. The walk keeps times and
+places nothing: each row stands where it was put as it was stored (rule 34), and a reply finds the same message either
+way.
 
 ### 12.9 The list on the screen
 

@@ -283,6 +283,15 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 /// hold `al` (addAlbumWakeFields:forFileIdHex:), by its album id, `fn` only. Any other file leaves `fields` as they are.
 + (void)addForwardWakeFields:(NSMutableDictionary<NSString *, id> *)fields forFileIdHex:(nullable NSString *)idHex;
 
+#pragma mark - A topic of a group (docs/DESIGN-group-topics.md 12.10)
+
+/// KHANDAQ (GRP-16, rule 37): `fields` of the wake of a group event in the topic `topicId` get `tid`, the topic id (16
+/// lowercase hex), and `tt`, the first 48 characters of `title`, the title held here, when there is one. Nothing for
+/// General (nil) or an id that is no topic's. Over 900 bytes `tt` goes whole first (rule 39), and `tid` is never cut.
++ (void)addForumTopicWakeFields:(NSMutableDictionary<NSString *, id> *)fields
+                        topicId:(nullable NSString *)topicId
+                          title:(nullable NSString *)title NS_SWIFT_NAME(addForumTopicWakeFields(_:topicId:title:));
+
 @end
 
 /**

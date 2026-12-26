@@ -667,6 +667,8 @@ enum ProfileBackupRestore {
             }
             let made = ProfileBackupRestore.messageObject(of: row, chat: chat, kind: chatKind, friend: friend,
                                                           keyOfHash: { [weak self] in self?.keyOfHash[$0] })
+            // KHANDAQ (GRP-16): a row of a group stands where it stands as it is written, as every add of one does.
+            OCTForumTopicPlaces.place(made, in: chat, realm: realm)
             realm.add(made)
             chat.lastMessage = made
             chat.lastActivityDateInterval = made.dateInterval

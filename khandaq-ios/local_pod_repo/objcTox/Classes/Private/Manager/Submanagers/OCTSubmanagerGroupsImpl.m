@@ -59,6 +59,9 @@
 #import "OCTGroupPhotos.h"
 #import "OCTGroupHiddenList.h"
 #import "OCTGroupHiddenLists.h"
+#import "OCTForumTopics.h"
+#import "OCTForumTopicListRules.h"
+#import "OCTForumTopicRules.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -66,6 +69,7 @@
 #import "OCTOnlineSeen.h"
 #import "OCTOnlineSeenSenders.h"
 #import <toxcore/tox.h>
+#import <time.h>
 
 #if TARGET_OS_IPHONE
 @import MobileCoreServices;
@@ -165,7 +169,8 @@ NSNotificationName const kOCTGroupSelfNameChangedNotification = @"kOCTGroupSelfN
 NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueIdentifier";
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 
-@interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice>
+@interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
+                                       OCTForumTopicsPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -216,6 +221,9 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md): the hidden member lists of the groups: their states, joins and our
 // changes. Made when first asked for (-groupHiddenLists).
 @property (nonatomic, strong) OCTGroupHiddenLists *groupHiddenLists;
+// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.5): the topics of the groups as their events come. Made when first
+// asked for (-forumTopics). Main thread.
+@property (nonatomic, strong) OCTForumTopics *forumTopics;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -1143,6 +1151,10 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         // KHANDAQ (inbox #137): the setting heard for the group, the join and its attempt go with it; a later join is new.
         [self setupNewMemberHistoryIfNeeded];
         [self.memberHistoryClient leftChatId:deferredChatIdHex ?: chatIdHex];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and the topics the profile holds for it.
+        [[self.dataSource managerGetRealmManager] forgetForumTopicsOfGroupId:deferredChatIdHex ?: chatIdHex];
+        // And what the session keeps of them: its asks, its waits, the pace of its answers and its topics not written.
+        [self.forumTopics forgetChatId:deferredChatIdHex ?: chatIdHex];
         // KHANDAQ (0.2.69, group message wakes): a group left wakes us no more; its chat goes right after this.
         [self scheduleGroupWakeBroadcast];
         // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
@@ -1190,6 +1202,10 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     // join of it starts by itself; toxcore gives its number to the next group.
     [self cancelGroupJoinRetryForChat:chat];
     [realmManager markGroupLeftKeepingHistoryForChat:chat];
+    // KHANDAQ (GRP-16, rule 21): the topics the profile holds for it go, a group toxcore no longer has too; the rows of
+    // its history stay where they stand.
+    [realmManager forgetForumTopicsOfGroupId:chat.groupChatIdHex];
+    [self.forumTopics forgetChatId:chat.groupChatIdHex];
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): the chat keeps the group's photo; its asks and waits end here.
     if ([OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
         [self.groupPhotos forgetChatId:chat.groupChatIdHex];
@@ -2039,6 +2055,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                  peerId:0
                                                                peerName:nil
                                                               messageId:messageId];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): an event of ours is taken as toxcore takes it, with our key
+    // and our role in the group now; one that waits, as it goes (-flushPendingGroupTextMessage:...).
+    [self.forumTopics takeEventOfRow:message inChat:chat own:YES];
     // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 1): its signature right after it.
     [self sendLiveSignatureOfGroupMessage:message groupNumber:groupNumber];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer its end goes right after it.
@@ -2178,6 +2197,13 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                         chat:chat
                                                                   messageIds:tried.ids
                                                                      firstMs:messageMs];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9 and 55): an event of ours is taken as toxcore takes its
+        // text, with our key and our role in the group now: each part that went as its row is written, in their order,
+        // so an event cut in parts by the row of its first part, which it opens. A part that waits, as it goes
+        // (-flushPendingGroupTextMessage:...).
+        for (NSUInteger k = 0; k < went && k < made.count; k++) {
+            [self.forumTopics takeEventOfRow:made[k] inChat:chat own:YES];
+        }
         [self followOwnGroupParts:made went:went chat:chat groupNumber:tried.groupNumber];
         [self wakeAwayContactsForGroupTextWithMessageId:tried.ids.firstObject.unsignedIntValue
                                                    text:parts.firstObject
@@ -2893,6 +2919,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         [self.groupPhotos forgetChatId:photoChatId];
         // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): the state of its member list goes the same way.
         [self.groupHiddenLists forgetChatId:photoChatId];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and what the session keeps of its topics.
+        [self.forumTopics forgetChatId:photoChatId];
     }
 }
 
@@ -5411,6 +5439,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                             messageId:(uint32_t)relayedText.messageId
                                          authorPubHex:relayedText.groupSenderPubkey
                                                  text:relayedText.text];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): the row names its author now: an event in it is read again,
+    // by the role toxcore gives them at this moment.
+    [self.forumTopics takeEventOfRow:relayed inChat:chat own:NO];
 }
 
 /// KHANDAQ (PWR-01 step 4, inbox #87): a member's text holds toxcore's pace only when the app's rule says it is for us
@@ -5628,6 +5659,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 2): and its author's signature, if it came
         // first.
         [self takeWaitingLiveSignatureForGroupMessage:stored inChat:chat groupNumber:groupNumber authorKey:senderPubkeyHex];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): an event in it is taken as it comes, by the role
+        // toxcore gives its author now.
+        [self.forumTopics takeEventOfRow:stored inChat:chat own:NO];
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -5679,6 +5713,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             [self setupHskAnnounceIfNeeded];
             [self.hskAnnounce announceToGroupNumber:groupNumber force:NO];
             [self scheduleGroupPresenceBroadcast];
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 30): a join of our own; the asks of the topics start
+            // again with the states the managers send.
+            [self.forumTopics selfJoinedChat:chat];
         }
 
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupConnectionStatusChangeNotification
@@ -5805,6 +5842,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 14): a founder or moderator gives the state of the member list
         // to a peer that joins, at once and again 5 to 11 s later.
         [self.groupHiddenLists peerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): a founder or moderator that holds topics tells a peer
+        // that joins its state, or every topic to an observer, 5 to 11 s later.
+        [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:peerId madeMember:NO];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
         // may come from the member ask for them again.
         [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
@@ -7002,10 +7042,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic the text stands in, by its block.
+        NSString *topic = [OCTForumTopicRules readBlock:text].topic;
         [weakSelf wakeAwayContactsInGroupNumber:groupNumber
                                            kind:kOCTPushPreviewKindText
                                            body:(body.length > 0 ? body : nil)
-                                    extraFields:nil
+                                    extraFields:(topic != nil ? @{@"tid": topic} : nil)
                                   mentionedKeys:[OCTPushPreview mentionedMemberKeysInText:text]
                                   eventKeyBlock:^NSString *(NSString *ownKey) {
             return [OCTPushPreview groupTextEventKeyWithMessageId:messageId senderPeerKeyHex:ownKey];
@@ -7022,10 +7064,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic the text stands in, by its block.
+        NSString *topic = [OCTForumTopicRules readBlock:text].topic;
         [weakSelf wakeAwayContactsInGroupNumber:groupNumber
                                            kind:kOCTPushPreviewKindText
                                            body:(body.length > 0 ? body : nil)
-                                    extraFields:nil
+                                    extraFields:(topic != nil ? @{@"tid": topic} : nil)
                                   mentionedKeys:[OCTPushPreview mentionedMemberKeysInText:text]
                                   eventKeyBlock:nil];
     });
@@ -7057,6 +7101,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
     [OCTPushPreview addForwardWakeFields:album forFileIdHex:msgIdHex];
     [album removeObjectForKey:@"k"];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic the file stands in, by its id.
+    NSString *topic = [OCTForumTopicRules fileTopicOfId:msgIdHex inGroup:YES];
+    album[@"tid"] = topic;
     [self wakeAwayContactsInGroupNumber:groupNumber
                                    kind:kind
                                    body:body
@@ -7160,6 +7207,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (extraFields.count > 0) {
         [own addEntriesFromDictionary:extraFields];
     }
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic it stands in, with the title held here, read
+    // once there is someone to wake.
+    NSString *topicId = own[@"tid"];
+    [own removeObjectForKey:@"tid"];
+    [OCTPushPreview addForumTopicWakeFields:own
+                                    topicId:topicId
+                                      title:[self.forumTopics titleHeldOfTopic:topicId chatId:chatIdHex]];
     NSDictionary<NSString *, id> *fields = [OCTPushPreview groupWakeFieldsWithFields:own
                                                                                 body:body
                                                                            groupName:chat.groupName
@@ -7765,6 +7819,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
     if (memberCopy) {
         [realmManager makeGroupSyncedMessageOwn:memberCopy authorPubkeyHex:authorPubkeyHex dateInterval:sentAt];
+        // KHANDAQ (GRP-16, rule 9): ours now, an event in it is ours, with our key and our role in the group now.
+        [self.forumTopics takeEventOfRow:memberCopy inChat:chat own:YES];
         OCTLogInfo(@"NGC history text of ours, kept as a member's, is ours msgid=%u", messageId);
         return OCTNgcGroupHistSyncOwnTextTaken;
     }
@@ -7774,12 +7830,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return OCTNgcGroupHistSyncOwnTextTaken;
     }
 
-    [realmManager addGroupOwnRelayedMessageWithText:text
-                                               type:OCTToxMessageTypeNormal
-                                               chat:chat
-                                    authorPubkeyHex:authorPubkeyHex
-                                          messageId:(OCTToxMessageId)messageId
-                                       dateInterval:sentAt];
+    OCTMessageAbstract *relayedOwn = [realmManager addGroupOwnRelayedMessageWithText:text
+                                                                                type:OCTToxMessageTypeNormal
+                                                                                chat:chat
+                                                                     authorPubkeyHex:authorPubkeyHex
+                                                                           messageId:(OCTToxMessageId)messageId
+                                                                        dateInterval:sentAt];
+    // KHANDAQ (GRP-16, rule 9): an event in it is ours.
+    [self.forumTopics takeEventOfRow:relayedOwn inChat:chat own:YES];
     OCTLogInfo(@"NGC history text of ours, as the ledger of what we sent has it msgid=%u", messageId);
     return OCTNgcGroupHistSyncOwnTextTaken;
 }
@@ -8138,6 +8196,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (! found || found.messageText == nil) {
         return YES;
     }
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 11): an event takes no edit, taken or not: what it says of its
+    // topic stays as it came.
+    if ([OCTForumTopicRules readEvent:found.messageText.text].event != nil) {
+        return YES;
+    }
     if (found.edited && found.editedTimestamp >= (NSTimeInterval)editTs) {
         return YES; // last-write-wins
     }
@@ -8459,6 +8522,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 22 to 27): the list of the topics (02 71), read the same by
+    // either path and as the photo is, before the check of an observer and of a member hidden here: the rules weigh the
+    // sender's role themselves.
+    if ([OCTForumTopics isPacket:data]) {
+        [self.forumTopics packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 18): the photo of the group (02 6A, 02 6B, 02 6C), read the same
     // by either path, before the check of an observer and of a member hidden here: the photo is the group's, as its
     // topic is, and the rules weigh the sender's role themselves.
@@ -8587,6 +8658,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 22 to 27): the list of the topics, as on the public path.
+    if ([OCTForumTopics isPacket:data]) {
+        [self.forumTopics packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 18): the photo of the group, as on the public path.
     if ([OCTGroupPhotos isGroupPhotoPacket:data]) {
         [self.groupPhotos packet:data groupNumber:groupNumber peerId:peerId];
@@ -8709,6 +8786,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
         [[self.dataSource managerGetRealmManager] setGroupPeerRole:role peerId:targetPeerId chat:chat];
         [self refreshPeersForChat:chat];
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): one made member, by the role the event says, is told
+        // the topics as a peer that joins; an observer it was could not ask.
+        if (event == OCTToxGroupModEventUser) {
+            [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:targetPeerId madeMember:YES];
+        }
     }
 
     OCTLogInfo(@"NGC group moderation group=%u source=%u target=%u event=%ld",
@@ -10332,6 +10414,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             }
             return [[self.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
         }];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): a verdict stored names the author of the row of the history
+    // it proves: an event in it is read again.
+    self.signedHistory.verdictStoredBlock = ^(NSString *groupId, NSData *messageId, NSString *authorPubHex, NSString *text) {
+        [weakSelf takeForumTopicEventOfVerdictInGroupId:groupId
+                                              messageId:messageId
+                                           authorKeyHex:authorPubHex
+                                                   text:text];
+    };
 }
 
 #pragma mark - KHANDAQ (inbox #137): the history for new members
@@ -11149,6 +11239,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // KHANDAQ (task 19 B): a mention of us the group's history brings is unread here as well (§2.2.4).
             [self noteChatBadgeMentionInMessage:stored text:text authorHex:senderPubkeyHex chat:chat];
             [[self autoDeleteBook] judgeGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): an event in it is taken once its row names its
+            // author, who is online with the role of a manager.
+            [self.forumTopics takeEventOfRow:stored inChat:chat own:NO];
             return stored;
         }
         insertSyncedFileBlock:^OCTMessageAbstract *(OCTChat *chat,
@@ -12726,6 +12819,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     const NSTimeInterval writtenAt = pendingMessage.dateInterval;
     [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
     [realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9 and 12.15): an event of ours that waited is taken as toxcore
+    // takes it, with our key and our role in the group now; one that ended while it waited never went.
+    [self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];
     // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 2): one toxcore took more than 10 s after it was
     // written says when, right after it; each part of a long text and a caption by its own row and id.
     [self sendWrittenTimeOfGroupMessageId:messageId writtenAt:writtenAt groupNumber:groupNumber];
@@ -12820,6 +12916,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                        intoParts:parts
                                                                       messageIds:ids
                                                                             chat:chat];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 9 and 55): each part that went is taken as its row is written,
+    // in their order, with our role in the group now: an event by the row of its first part, the row it waited in. A
+    // part that still waits, as it goes. No row when the text was deleted meanwhile, and nothing is taken.
+    for (NSUInteger k = 0; k < ids.count && k < rows.count; k++) {
+        [self.forumTopics takeEventOfRow:rows[k] inChat:chat own:YES];
+    }
     [self followOwnGroupParts:rows went:ids.count chat:chat groupNumber:groupNumber];
 
     if (ids.count < parts.count) {
@@ -14710,6 +14812,164 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         ? @"group_system_privacy_private"
         : @"group_system_privacy_public";
     return [[NSBundle mainBundle] localizedStringForKey:key value:key table:nil];
+}
+
+#pragma mark - KHANDAQ (GRP-16) the topics of a group (docs/DESIGN-group-topics.md 12.3 and 12.5)
+
+- (OCTForumTopics *)forumTopics
+{
+    if (! _forumTopics) {
+        _forumTopics = [[OCTForumTopics alloc] initWithPlatform:self];
+    }
+    return _forumTopics;
+}
+
+/// Rule 9: the row of the history that a verdict of OCTNgcSignedHistory proves names its author now, and an event in it
+/// is read again, by the role toxcore gives the author at this moment. Only words that open as an event cost a query,
+/// of the rows of their id.
+- (void)takeForumTopicEventOfVerdictInGroupId:(NSString *)groupId
+                                    messageId:(NSData *)messageId
+                                 authorKeyHex:(NSString *)authorKeyHex
+                                         text:(nullable NSString *)text
+{
+    if (! [text hasPrefix:kOCTForumTopicEventPrefix] || messageId.length != 4 || ! [OCTGroupPhoto isChatId:groupId]
+        || ! [OCTGroupPhoto isChatId:authorKeyHex]) {
+        return;
+    }
+    const uint8_t *bytes = messageId.bytes;
+    const uint32_t messageNumber = ((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) | ((uint32_t)bytes[2] << 8)
+                                   | (uint32_t)bytes[3];
+    // An id of 0 is no id, as -proveRelayedGroupTextInChat:... has it.
+    if (messageNumber == 0) {
+        return;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:groupId];
+    if (chat == nil || chat.isInvalidated) {
+        return;
+    }
+    // The rows of the id alone, as -proveRelayedGroupTextInChat:... reads them, and of those the one of these words and
+    // this author (-[OCTRealmManager firstRowOfPredicate:withText:senderName:authorKeyHex:]).
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupHistorySync == YES AND groupSystemMessage == NO"
+                              @" AND groupPrivateMessage == NO AND forumTopicTaken == NO AND messageText != nil"
+                              @" AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageNumber];
+    OCTMessageAbstract *row = [realmManager firstRowOfPredicate:predicate
+                                                       withText:text
+                                                     senderName:nil
+                                                   authorKeyHex:authorKeyHex];
+    [self.forumTopics takeEventOfRow:row inChat:chat own:NO];
+}
+
+#pragma mark OCTForumTopicsPlatform
+
+- (int64_t)forumTopicNowMs
+{
+    return (int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
+- (int64_t)forumTopicGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+- (NSInteger)forumTopicSelfRole:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfRole:groupNumber];
+}
+
+- (nullable NSString *)forumTopicSelfKey:(uint32_t)groupNumber
+{
+    NSString *key = [self groupPhotoSelfKey:groupNumber];
+    return [OCTGroupPhoto isChatId:key] ? key : nil;
+}
+
+- (NSInteger)forumTopicRoleOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    // A member toxcore has confirmed and reaches now (-groupPhotoPeerOfKey:group:): one it lists again, unconfirmed,
+    // has the role of a member until toxcore confirms them.
+    const int64_t peerId = [self groupPhotoPeerOfKey:key.uppercaseString group:groupNumber];
+    return peerId < 0 ? -1 : [self groupPhotoRoleOfPeer:(uint32_t)peerId group:groupNumber];
+}
+
+- (nullable NSString *)forumTopicAuthorKeyOfRow:(OCTMessageAbstract *)row
+{
+    return kqGroupTextRowAuthorKey(row);
+}
+
+- (BOOL)forumTopicRowNamesItsAuthor:(OCTMessageAbstract *)row inChat:(OCTChat *)chat
+{
+    return [self isGroupMessageAttributable:row inChat:chat];
+}
+
+- (nullable OCTForumTopicOffer *)forumTopicOffer:(OCTForumTopicHeld *)topic
+                                         topicId:(NSString *)topicId
+                                          chatId:(NSString *)chatId
+                                      markingRow:(OCTMessageAbstract *)row
+{
+    return [[self.dataSource managerGetRealmManager] offerForumTopic:topic topicId:topicId groupId:chatId markingRow:row];
+}
+
+- (int64_t)forumTopicElapsedMs
+{
+    // A clock that does not go back and goes on while the device sleeps: the pace of the answers (rule 31).
+    return (int64_t)(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / NSEC_PER_MSEC);
+}
+
+- (uint32_t)forumTopicRandom:(uint32_t)bound
+{
+    return [self groupPhotoRandom:bound];
+}
+
+- (dispatch_block_t)forumTopicAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (nullable NSString *)forumTopicChatIdOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self groupPhotoChatIdOfGroupNumber:groupNumber];
+}
+
+- (int64_t)forumTopicSelfPeerId:(uint32_t)groupNumber
+{
+    NSError *error = nil;
+    const uint32_t peerId = [[self.dataSource managerGetTox] groupSelfPeerIdForGroupNumber:groupNumber error:&error];
+    return error ? -1 : (int64_t)peerId;
+}
+
+- (NSInteger)forumTopicRoleOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoRoleOfPeer:peerId group:groupNumber];
+}
+
+- (nullable NSString *)forumTopicKeyOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    NSString *key = [self groupPhotoKeyOfPeer:peerId group:groupNumber];
+    return [OCTGroupPhoto isChatId:key] ? key : nil;
+}
+
+- (int64_t)forumTopicPeerOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    return [self groupPhotoPeerOfKey:key.uppercaseString group:groupNumber];
+}
+
+- (BOOL)forumTopicSendToPeer:(uint32_t)peerId group:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToPeer:peerId group:groupNumber packet:packet];
+}
+
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicHeldOfChatId:(NSString *)chatId
+{
+    return [[self.dataSource managerGetRealmManager] forumTopicsHeldOfGroupId:chatId];
+}
+
+- (nullable NSArray<OCTForumTopicOffer *> *)forumTopicOfferTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                                         topicIds:(NSArray<NSString *> *)topicIds
+                                                           chatId:(NSString *)chatId
+{
+    return [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
 }
 
 #pragma mark - KHANDAQ (GRP-25) the photo of a group (docs/GROUP-PHOTO.md)

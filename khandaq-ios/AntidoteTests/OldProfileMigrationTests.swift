@@ -84,6 +84,7 @@ final class OldProfileMigrationTests: XCTestCase {
         55: ["OCTMessageAbstract": ["groupRelayerPubkey"], "OCTMessageText": ["authorSigTs", "authorSig"]],
         56: ["OCTMessageFile": ["fileSigTs", "fileSha256", "fileSig", "fileTailSha256", "fileTail"]],
         57: ["OCTGroupMember": ["firstSeenDateInterval"]],
+        58: ["OCTMessageAbstract": ["forumTopic", "forumTopicTaken"], "OCTForumTopicDated": []],
     ]
 
     /// The indexes of today's classes that came with no version of the schema (an index needs none: Realm adds and
@@ -97,7 +98,7 @@ final class OldProfileMigrationTests: XCTestCase {
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 57
+    private static let today: UInt64 = 58
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000
@@ -172,8 +173,10 @@ final class OldProfileMigrationTests: XCTestCase {
     /// A profile of every version from 5 on opens at today's with all it held, and the steps make of it what they make of
     /// a profile updated a version at a time: the texts we sent delivered (7), a message ordered by the second it was
     /// sent (40, by the second 14 kept), a finished file delivered once somebody confirmed it (27, with the
-    /// confirmations 24 kept), the members of a group known by key (46, with the keys 30 kept), and none of them seen
-    /// online for the first time (57), a member the profile kept or one 46 made of a peer.
+    /// confirmations 24 kept), the members of a group known by key (46, with the keys 30 kept), none of them seen
+    /// online for the first time (57), a member the profile kept or one 46 made of a peer, and every message in no
+    /// topic, a time of none of them kept (58): a row of before stands in General (docs/DESIGN-group-topics.md 12.8
+    /// rule 34).
     func testAProfileOfEveryOlderSchemaOpensAtTodays() throws {
         let directory = try makeDirectory("every-schema")
         for version in Self.oldest ..< Self.today {
@@ -221,6 +224,11 @@ final class OldProfileMigrationTests: XCTestCase {
                     XCTAssertEqual(member.value(forKey: "firstSeenDateInterval") as? TimeInterval, 0,
                                    "\(at): first seen")
                 }
+                for message in try rows("OCTMessageAbstract", in: manager) {
+                    XCTAssertNil(message.value(forKey: "forumTopic") as? String, "\(at): the topic of a row")
+                    XCTAssertEqual(message.value(forKey: "forumTopicTaken") as? Bool, false, "\(at): an event taken")
+                }
+                XCTAssertEqual(try rows("OCTForumTopicDated", in: manager).count, 0, "\(at): the times kept")
                 if version >= 46 {
                     let dana = try row("OCTGroupMember", "group-1:\(Self.hexKey("d1"))", in: manager)
                     XCTAssertEqual(dana.value(forKey: "name") as? String, "Dana", at)

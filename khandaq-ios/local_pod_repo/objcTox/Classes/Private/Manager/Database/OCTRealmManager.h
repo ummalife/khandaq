@@ -16,6 +16,8 @@
 @class OCTGroupPeer;
 @class OCTNgcHistoryLongPart;
 @class OCTSettingsStorageObject;
+@class OCTForumTopicHeld;
+@class OCTForumTopicOffer;
 @class RLMResults;
 @class RLMRealm;
 
@@ -274,7 +276,7 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of one message of a text of ours to the group, one for
  * each of `texts` in their order, and its chat's last message and time, in one write transaction. The first
  * `messageIds.count` of them toxcore took, with those ids; the others wait for the group (groupPendingSend). The row k
- * is dated `firstMs` + k ms.
+ * is dated `firstMs` + k ms. Each row gets where it stands in that write (OCTForumTopicPlaces placeRow, GRP-16).
  */
 - (NSArray<OCTMessageAbstract *> *)addOwnGroupTexts:(NSArray<NSString *> *)texts
                                                type:(OCTToxMessageType)type
@@ -286,6 +288,7 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the rows of a caption of ours to the group, one for each of
  * `texts` in their order, waiting for the group (groupPendingSend), the first marked as the caption, row j dated
  * `firstMs` + j ms, in one write transaction. The chat shows the last row when it is no older than what it shows.
+ * Each row gets where it stands in that write (OCTForumTopicPlaces placeRow, GRP-16).
  */
 - (NSArray<OCTMessageAbstract *> *)addOwnGroupCaptionTexts:(NSArray<NSString *> *)texts
                                                       chat:(OCTChat *)chat
@@ -295,7 +298,9 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited whole for the group, in the parts it
  * went as, in one write transaction: its row takes the words of the first, and each part after it is a row of its own,
  * dated k ms after it, with the end the text keeps under a timer. The first `messageIds.count` parts toxcore took,
- * with those ids; the others wait. The chat shows the last row when it is no older than what it shows.
+ * with those ids; the others wait. The chat shows the last row when it is no older than what it shows. Each part
+ * after the first gets where it stands in that write (OCTForumTopicPlaces placeRow, GRP-16); the row of the text
+ * keeps where it stood.
  *
  * @return the rows of the parts, its own first; none when the row is gone.
  */
@@ -830,5 +835,36 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 /// §2.3: a key blocked takes its marks, reactions and mentions, in every chat. actor in upper case.
 - (void)removeChatBadgesOfActor:(NSString *)actor;
+
+#pragma mark -  KHANDAQ (GRP-16) the topics held for each group (OCTForumTopicBook, docs/DESIGN-group-topics.md 12.5)
+
+/// The topics the profile holds for the group of the chat id `groupId`, by id; none for an id that is none.
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldOfGroupId:(nullable NSString *)groupId;
+
+/**
+ * Rules 18, 19 and 9 in one write: `topic` merged into what the profile holds for the topic `topicId` of the group of the
+ * chat id `groupId`, within the limit, and `row`, the row of the event that set it, kept as an event taken
+ * (forumTopicTaken) unless the outcome is limit. Unchanged, with nothing written, for an id of a group or of a topic that
+ * is none; nil when the write failed, which changed neither.
+ */
+- (nullable OCTForumTopicOffer *)offerForumTopic:(OCTForumTopicHeld *)topic
+                                         topicId:(NSString *)topicId
+                                         groupId:(NSString *)groupId
+                                      markingRow:(nullable OCTMessageAbstract *)row;
+
+/**
+ * Rules 18, 19 and 26 in one write: the topics of packets, `topics[i]` for `topicIds[i]`, offered one after another in
+ * their order to what the profile holds for the group of the chat id `groupId` (OCTForumTopicBook offerTopics:...), the
+ * value written once; and, when any was taken, the group's chat labelled as one with topics (OCTForumTopicPlaces, task
+ * 48), whose walk of the rows stored before starts after the write. The outcome of each, in their order: unchanged for
+ * each, with nothing written, for an id of a group that is none or lists of two lengths; nil when the profile has no chat
+ * of the group, or the write failed, which changed nothing.
+ */
+- (nullable NSArray<OCTForumTopicOffer *> *)offerForumTopics:(NSArray<OCTForumTopicHeld *> *)topics
+                                                    topicIds:(NSArray<NSString *> *)topicIds
+                                                     groupId:(NSString *)groupId;
+
+/// Rule 21: leaving the group forgets what the profile holds for it, in a write of its own; none when it held none.
+- (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
 
 @end

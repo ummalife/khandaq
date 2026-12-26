@@ -15,6 +15,13 @@ typedef NSString *_Nullable (^OCTNgcSignedHistorySelfGroupPubBlock)(uint32_t gro
 typedef NSString *_Nullable (^OCTNgcSignedHistorySelfToxPubBlock)(void);
 typedef NSString *_Nullable (^OCTNgcSignedHistoryGetValueBlock)(NSString *key);
 typedef BOOL (^OCTNgcSignedHistorySetValueBlock)(NSString *key, NSString *value);
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): the row of the history a verdict stored now proves: its group's
+/// chat id, its message id as the packet carries it (4 bytes, big-endian), its author's key in the group and the words
+/// signed.
+typedef void (^OCTNgcSignedHistoryVerdictStoredBlock)(NSString *groupId,
+                                                      NSData *messageId,
+                                                      NSString *authorPubHex,
+                                                      NSString *_Nullable text);
 
 /**
  * KHANDAQ (external audit #2, finding 1, step 3) — history-sync text signed by its author.
@@ -58,6 +65,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                          selfToxPubBlock:(OCTNgcSignedHistorySelfToxPubBlock)selfToxPubBlock
                            getValueBlock:(OCTNgcSignedHistoryGetValueBlock)getValueBlock
                            setValueBlock:(OCTNgcSignedHistorySetValueBlock)setValueBlock;
+
+/**
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9): called where the packet is handled, the main thread, right after
+ * a verdict is stored and before kOCTNgcSignedHistoryVerdictStoredNotification goes: the row it proves names its author
+ * from now on, and an event in it is read again. Not for a verdict stored already, nor for the proof of a live copy,
+ * which the groups submanager hands over itself.
+ */
+@property (nonatomic, copy, nullable) OCTNgcSignedHistoryVerdictStoredBlock verdictStoredBlock;
 
 /**
  * Resolves (and mints on first use) this group's signing key, caching it in memory.

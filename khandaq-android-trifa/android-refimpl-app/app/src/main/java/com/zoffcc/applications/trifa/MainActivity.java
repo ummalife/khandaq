@@ -12345,6 +12345,9 @@ public class MainActivity extends KqActivity
         @Override
         protected String doInBackground(Void... voids)
         {
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 3): Delete for me and Delete for everyone take each part of
+            // a whole chosen, which the log shows as one message where its first part stands.
+            ids_snapshot.addAll(GroupWholeBook.otherPartIds(ids_snapshot));
             // KHANDAQ (delete-scope race): operate on the snapshot, not the global selected_group_messages.
             // sort ascending (lowest ID on top)
             Collections.sort(ids_snapshot, new Comparator<Long>()

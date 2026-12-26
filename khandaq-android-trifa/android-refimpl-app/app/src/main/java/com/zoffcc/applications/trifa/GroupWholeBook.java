@@ -9,8 +9,11 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import androidx.annotation.Nullable;
 
@@ -232,8 +235,8 @@ final class GroupWholeBook
     /**
      * The whole whose first part's row is firstId is no whole any more (docs/LONG-TEXTS.md 7.1, a part of a text sent
      * now refused, GroupWholeSend.sendText; 7.6 rule 5, an edit of a part of a whole of a member,
-     * HelperMessageEdit.handleIncomingGroupEdit): the rows of its parts are messages of their own, and the book
-     * forgets it.
+     * HelperMessageEdit.handleIncomingGroupEdit; 7.6 rule 3, a delete of any part of a whole, takeApart): the rows of
+     * its parts are messages of their own, and the book forgets it.
      * Its rows are read by their first wherever they were stored: the later parts of a whole the history put together
      * may stand before it, as the long part of a serve goes newest first (docs/LONG-TEXTS.md 7.5). A whole that
      * waited, refused as the queue sends it, stays one (GroupRefusedRows).
@@ -248,6 +251,123 @@ final class GroupWholeBook
                             .whole_firstEq(firstId).whole_first(0).whole_index(0).execute();
         OrmaDatabase.run_update_with_args(FORGET_SQL, firstId);
         GroupWholeShown.changed(groupId, firstId, false);
+    }
+
+    /**
+     * A delete of any part of a whole is the delete of the whole (docs/LONG-TEXTS.md 7.6 rule 3): row went, and its
+     * whole is no whole any more. The rows of its other parts, read by their first wherever they were stored, in the
+     * order of their places, each a message of its own from now on (unbind): the book forgets the whole and the
+     * history serves no map of it. Its caller takes each of them as the delete of row took it, each with a tombstone
+     * of its own. None for a row of no whole or of one whose other parts went, and none where they cannot be read.
+     */
+    static List<GroupMessage> takeApart(@Nullable final GroupMessage row)
+    {
+        final List<GroupMessage> others = new ArrayList<>();
+        if (row == null || row.whole_first <= 0L || row.group_identifier == null || TrifaToxService.orma == null)
+        {
+            return others;
+        }
+        try
+        {
+            for (final GroupMessage part : TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(
+                    row.group_identifier.toLowerCase(Locale.ROOT)).whole_firstEq(row.whole_first).toList())
+            {
+                if (part.id != row.id)
+                {
+                    others.add(part);
+                }
+            }
+            if (others.isEmpty())
+            {
+                return others;
+            }
+            others.sort((a, b) -> Integer.compare(a.whole_index, b.whole_index));
+            unbind(row.group_identifier, row.whole_first);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "takeApart:EE:" + e.getMessage());
+            return new ArrayList<>();
+        }
+        for (final GroupMessage part : others)
+        {
+            part.whole_first = 0L;
+            part.whole_index = 0;
+        }
+        return others;
+    }
+
+    /**
+     * Whether the row, read before, was a part of a whole that went with another of its parts since (docs/LONG-TEXTS.md
+     * 7.6 rule 3): it says a whole, and no row of its id is stored now. A delete that read its rows before the first of
+     * them went, as the moderation reads the messages of a member, finds the other parts of a whole gone with it, and
+     * takes them no second time. False where it cannot be read.
+     */
+    static boolean wentWithItsWhole(@Nullable final GroupMessage row)
+    {
+        if (row == null || row.whole_first <= 0L || TrifaToxService.orma == null)
+        {
+            return false;
+        }
+        try
+        {
+            return TrifaToxService.orma.selectFromGroupMessage().idEq(row.id).toList().isEmpty();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "wentWithItsWhole:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * The rows of the other parts of each whole that a row of ids is a part of, not among ids (docs/LONG-TEXTS.md 7.6
+     * rule 3): Delete for me and Delete for everyone take each part of a whole chosen, which the log shows as one
+     * message where its first part stands. Each whole's in the order of their places, the wholes in the order of the
+     * rows of ids; none where they cannot be read.
+     */
+    static List<Long> otherPartIds(@Nullable final List<Long> ids)
+    {
+        final Set<Long> out = new LinkedHashSet<>();
+        if (ids == null || ids.isEmpty() || TrifaToxService.orma == null)
+        {
+            return new ArrayList<>(out);
+        }
+        try
+        {
+            final Set<Long> chosen = new HashSet<>(ids);
+            final Set<Long> firsts = new HashSet<>();
+            for (final Long id : ids)
+            {
+                if (id == null)
+                {
+                    continue;
+                }
+                final List<GroupMessage> found = TrifaToxService.orma.selectFromGroupMessage().idEq(id).toList();
+                if (found.isEmpty() || found.get(0).whole_first <= 0L || found.get(0).group_identifier == null
+                    || !firsts.add(found.get(0).whole_first))
+                {
+                    continue;
+                }
+                final List<GroupMessage> parts = new ArrayList<>(TrifaToxService.orma.selectFromGroupMessage()
+                        .group_identifierEq(found.get(0).group_identifier.toLowerCase(Locale.ROOT))
+                        .whole_firstEq(found.get(0).whole_first).toList());
+                parts.sort((a, b) -> Integer.compare(a.whole_index, b.whole_index));
+                for (final GroupMessage part : parts)
+                {
+                    if (!chosen.contains(part.id))
+                    {
+                        out.add(part.id);
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "otherPartIds:EE:" + e.getMessage());
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(out);
     }
 
     /** What the book keeps of the whole whose first part's row is firstId, or null. */

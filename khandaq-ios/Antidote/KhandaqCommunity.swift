@@ -186,11 +186,32 @@ enum KhandaqCommunity {
         return nil
     }
 
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 41): the chat of the group when this profile keeps it as left,
+    /// with its history: the person left it, or objcTox left it once toxcore removed us or a ban of our key took us
+    /// out.
+    static func leftChat(in objects: OCTSubmanagerObjects, groups: OCTSubmanagerGroups) -> OCTChat? {
+        let chats = objects.chats(predicate: NSPredicate(format: "isGroup == YES AND groupChatIdHex ==[c] %@",
+                                                         chatIdHex))
+        for index in 0..<chats.count {
+            let chat = chats[index]
+            if !chat.isInvalidated && groups.isGroupLeft(for: chat) {
+                return chat
+            }
+        }
+        return nil
+    }
+
     /// One try of the join, from the session: at its start and whenever its node comes online. The name in
     /// the group is the profile's own, as for a join by hand; there is no password.
     @discardableResult
     static func autoJoinIfDue(manager: OCTManager, marks: KhandaqCommunityMarks = AirLocalStore.shared) -> OCTChat? {
         let groups = manager.groups
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 41): the group kept here as left once it removed us or banned
+        // our key is not joined by itself again, as after a leave: it gets the mark a leave of the person gives it
+        // (willLeave). A join by hand, by the group's ID or its link, reads no mark and goes as before.
+        if leftChat(in: manager.objects, groups: groups) != nil, noteGroupLeft(chatIdHex: chatIdHex, marks: marks) {
+            log("Community: kept here as left with no mark of it; it is not joined by itself again")
+        }
         let peerName = GroupJoinHelper.peerName(userName: manager.user.userName(), // names: raw (announced as is, §3.5)
                                                 profileName: UserDefaultsManager().lastActiveProfile)
         let joined = autoJoin(marks: marks,

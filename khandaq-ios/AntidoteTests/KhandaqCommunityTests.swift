@@ -541,6 +541,101 @@ class KhandaqCommunityTests: XCTestCase {
         XCTAssertTrue(third.isBlocked(publicKey: blocked), "the sealed part is the one that was there")
     }
 
+    // MARK: Rule 41 (GRP-33): a group that took us out, as one the person left
+
+    /// docs/GROUP-MODERATION.md rule 41: Khandaq Community, joined by hand, removes us without a ban, and objcTox keeps
+    /// it here as left, with its history. The next start does not join it by itself again, as after a leave, and keeps
+    /// that mark; a join by hand, by its ID or its link, goes as before.
+    func testTheCommunityThatRemovedUsIsNotJoinedByItselfAgainAfterARestart() throws {
+        let directory = makeDirectory()
+        let profile = try communityProfile(joinedByHand: true)
+        let first = AirLocalStore(sealing: PlainSealing())
+        first.attach(directory: directory)
+        XCTAssertNil(KhandaqCommunity.autoJoinIfDue(manager: profile.manager, marks: first), "joined by hand: in it")
+        XCTAssertEqual(profile.groups.joinsAsked, 0)
+        XCTAssertFalse(first.communityLeft, "a group that we are in got the mark of a leave")
+
+        try profile.takenOut(line: kOCTGroupModerationLineRemoved)
+        first.flush()
+
+        // A new launch: the same profile directory, a new store.
+        let second = AirLocalStore(sealing: PlainSealing())
+        second.attach(directory: directory)
+        XCTAssertNil(KhandaqCommunity.autoJoinIfDue(manager: profile.manager, marks: second))
+        XCTAssertEqual(profile.groups.joinsAsked, 0, "the group that removed us was joined by itself again")
+        XCTAssertTrue(second.communityLeft)
+        XCTAssertFalse(second.communityAutoJoinDone)
+        second.flush()
+        let third = AirLocalStore(sealing: PlainSealing())
+        third.attach(directory: directory)
+        XCTAssertTrue(third.communityLeft, "the mark is not kept across a restart")
+
+        // The person joins it again by its ID: the mark keeps away only the join the app makes by itself.
+        let coordinator = ChatsTabCoordinator(theme: ThemeAppearance.resolvedTheme(),
+                                              submanagerObjects: profile.manager.objects,
+                                              submanagerChats: profile.manager.chats,
+                                              submanagerGroups: profile.manager.groups,
+                                              submanagerFiles: profile.manager.files,
+                                              submanagerUser: profile.manager.user,
+                                              submanagerFriends: profile.manager.friends)
+        guard case .joined(let joined) = coordinator.joinGroup(withChatIdHex: KhandaqCommunity.chatIdHex,
+                                                               password: nil) else {
+            return XCTFail("the join by hand was refused")
+        }
+        XCTAssertTrue(KhandaqCommunity.isCommunity(joined))
+        XCTAssertEqual(profile.groups.joinsAsked, 1)
+    }
+
+    /// A profile that never had the group's chat joins it by itself once, as before; another group that removed us,
+    /// kept here as left, changes nothing.
+    func testAProfileThatNeverHadTheCommunityJoinsItByItselfAsBefore() throws {
+        let profile = try communityProfile(joinedByHand: false)
+        try addLeftGroup(to: profile, line: kOCTGroupModerationLineRemoved)
+        let marks = FakeMarks()
+
+        let joined = try XCTUnwrap(KhandaqCommunity.autoJoinIfDue(manager: profile.manager, marks: marks),
+                                   "the group was not joined by itself")
+
+        XCTAssertTrue(KhandaqCommunity.isCommunity(joined))
+        XCTAssertEqual(profile.groups.joinsAsked, 1)
+        XCTAssertTrue(marks.communityAutoJoinDone)
+        XCTAssertFalse(marks.communityLeft)
+    }
+
+    /// The person leaves the group joined by hand, which marks it (KhandaqCommunity.willLeave), and keeps its chat: it
+    /// is not joined by itself again after a restart, as before.
+    func testTheCommunityThePersonLeftIsNotJoinedByItselfAgainAsBefore() throws {
+        let directory = makeDirectory()
+        let profile = try communityProfile(joinedByHand: true)
+        let first = AirLocalStore(sealing: PlainSealing())
+        first.attach(directory: directory)
+        let community = try XCTUnwrap(profile.community)
+        KhandaqCommunity.willLeave(community, marks: first)
+        try profile.takenOut(line: nil)
+        first.flush()
+
+        let second = AirLocalStore(sealing: PlainSealing())
+        second.attach(directory: directory)
+        XCTAssertTrue(second.communityLeft)
+        XCTAssertNil(KhandaqCommunity.autoJoinIfDue(manager: profile.manager, marks: second))
+        XCTAssertEqual(profile.groups.joinsAsked, 0)
+        XCTAssertFalse(second.communityAutoJoinDone)
+    }
+
+    /// A ban of our key takes us out of the group joined by hand: it is not joined again, as before; objcTox refuses a
+    /// join of a group kept with the line of a ban.
+    func testTheCommunityThatBannedUsIsNotJoinedAgainAsBefore() throws {
+        let profile = try communityProfile(joinedByHand: true)
+        try profile.takenOut(line: kOCTGroupModerationLineBanned)
+        let marks = FakeMarks()
+
+        XCTAssertNil(KhandaqCommunity.autoJoinIfDue(manager: profile.manager, marks: marks))
+
+        XCTAssertNil(KhandaqCommunity.joinedChat(in: profile.manager.objects), "in the group that banned us")
+        XCTAssertTrue(profile.groups.isGroupLeft(for: profile.community))
+        XCTAssertFalse(marks.communityAutoJoinDone)
+    }
+
     // MARK: Item 6, every file waits
 
     /// Files of others wait whenever they came (KhandaqCommunity.fileHold), so the moment a build before the
@@ -762,6 +857,129 @@ class KhandaqCommunityTests: XCTestCase {
         directories.append(url)
         return url
     }
+
+    /// A profile of the test's own over the submanagers of the unit tests, in a Realm of its own; with the chat of
+    /// Khandaq Community, and the number toxcore gave it, when the person joined the group by hand.
+    private func communityProfile(joinedByHand: Bool) throws -> CommunityProfile {
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = makeDirectory().appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        var community: OCTChat?
+        if joinedByHand {
+            let chat = try group(KhandaqCommunity.chatIdHex)
+            chat.groupNumber = 3
+            chat.groupPrivacyState = Int32(OCTToxGroupPrivacyState.public.rawValue)
+            realmManager.add(chat)
+            community = chat
+        }
+        return CommunityProfile(realmManager: realmManager, community: community)
+    }
+
+    /// Another group of the profile, kept here as left with `line`, as objcTox keeps one that took us out.
+    private func addLeftGroup(to profile: CommunityProfile, line: String) throws {
+        let chat = try group(String(repeating: "B", count: 64))
+        chat.groupNumber = 4
+        profile.realmManager.add(chat)
+        profile.groups.moderationLines[chat.uniqueIdentifier] = line
+        try profile.groups.leaveGroupKeepingHistory(in: chat)
+    }
+}
+
+/// A profile of the test's own: its Realm, the submanagers of the unit tests over it, and the manager the session hands
+/// KhandaqCommunity.autoJoinIfDue. A coordinator holds the submanagers weakly; the profile keeps them.
+private final class CommunityProfile {
+    let realmManager: OCTRealmManager
+    /// The chat of Khandaq Community, when the person joined the group by hand.
+    let community: OCTChat?
+    let groups: CommunityGroups
+    let manager: CommunityManager
+
+    init(realmManager: OCTRealmManager, community: OCTChat?) {
+        let groups = CommunityGroups()
+        groups.realm = realmManager.realm
+        groups.knownChats = community.map { [$0] } ?? []
+        self.realmManager = realmManager
+        self.community = community
+        self.groups = groups
+        manager = CommunityManager(realm: realmManager.realm, groups: groups)
+    }
+
+    /// As objcTox takes us out of Khandaq Community: the line of a removal or a ban kept first (none: the person left
+    /// it), then the group left with its history.
+    func takenOut(line: String?) throws {
+        guard let chat = community else {
+            return
+        }
+        if let line = line {
+            groups.moderationLines[chat.uniqueIdentifier] = line
+        }
+        try groups.leaveGroupKeepingHistory(in: chat)
+    }
+}
+
+/// The submanager of the unit tests counting the joins asked of it, and refusing a join of a group kept with the line
+/// of a ban, as objcTox does (OCTToxErrorGroupJoinBanned); any other join as the submanager makes it.
+private final class CommunityGroups: OCTSubmanagerGroupsMock {
+    /// The chats whose groups it knows: objcTox reads the line kept with a group's chat.
+    var knownChats: [OCTChat] = []
+    private(set) var joinsAsked = 0
+
+    override func joinGroup(withChatIdHex chatIdHex: String!, peerName: String!, password: String?,
+                            error: NSErrorPointer) -> OCTToxGroupNumber {
+        joinsAsked += 1
+        let id = (chatIdHex ?? "").uppercased()
+        let banned = knownChats.contains { chat in
+            !chat.isInvalidated && (chat.groupChatIdHex ?? "").uppercased() == id
+                && groupModerationLine(in: chat) == kOCTGroupModerationLineBanned
+        }
+        guard !banned else {
+            error?.pointee = NSError(domain: kOCTToxErrorDomain, code: OCTToxErrorGroupJoin.banned.rawValue,
+                                     userInfo: nil)
+            return kOCTToxGroupNumberFailure
+        }
+        return super.joinGroup(withChatIdHex: chatIdHex, peerName: peerName, password: password, error: error)
+    }
+}
+
+/// The manager the session hands KhandaqCommunity.autoJoinIfDue: its node online (OCTSubmanagerUserMock).
+private final class CommunityManager: NSObject, OCTManager {
+    let bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    let calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    let chats: OCTSubmanagerChats
+    let files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    let friends: OCTSubmanagerFriends
+    let groups: OCTSubmanagerGroups
+    let objects: OCTSubmanagerObjects
+    let user: OCTSubmanagerUser = OCTSubmanagerUserMock()
+
+    init(realm: RLMRealm, groups: OCTSubmanagerGroups) {
+        chats = OCTSubmanagerChatsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = realm
+        self.friends = friends
+        self.groups = groups
+        objects = OCTSubmanagerObjectsMock(realm: realm)
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+
+    func setIdleIteration(allowed: Bool) {}
+    func holdToxcorePace() {}
 }
 
 private final class FakeMarks: KhandaqCommunityMarks {

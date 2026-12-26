@@ -149,6 +149,11 @@ extension ChatGroupController {
     /// phone; someone else's from this phone.
     func confirmAlbumDelete(_ album: MediaAlbumLog.Album, sourceView: UIView) {
         let rows = album.allRows
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 6): a manager's Delete of a member's album moderates it, each of
+        // its items and its caption with it.
+        if presentModerationSheet(rows: rows.filter { !$0.isInvalidated }, chosen: 1) {
+            return
+        }
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
         // KHANDAQ (GRP-19): in a group we left ours goes from this phone alone (Delete for me), as a text of ours does.

@@ -83,7 +83,9 @@ struct AirGroupSettingsView: Equatable {
 }
 
 /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the items of the menu of a member, in this order, each while
-/// its condition holds.
+/// its condition holds. KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): the founder's Make moderator and
+/// Make member, asked of its contact, first among the changes of role; Ban, or Unban for a key banned here, right after
+/// Remove.
 enum AirGroupMemberItem: String, CaseIterable {
     case write
     case open
@@ -95,10 +97,14 @@ enum AirGroupMemberItem: String, CaseIterable {
     case show
     case details
     case botInfo
+    case founderMakeModerator
+    case founderMakeMember
     case makeModerator
     case makeMember
     case makeObserver
     case remove
+    case ban
+    case unban
 
     /// The words of the item.
     var title: String {
@@ -123,18 +129,24 @@ enum AirGroupMemberItem: String, CaseIterable {
                 return String(localized: "air_group_member_details")
             case .botInfo:
                 return String(localized: "air_group_member_bot_info")
-            case .makeModerator:
+            // The founder's items in the words of the changes of role toxcore makes here.
+            case .founderMakeModerator, .makeModerator:
                 return AirGroupMemberAction.makeModerator.title
-            case .makeMember:
+            case .founderMakeMember, .makeMember:
                 return AirGroupMemberAction.makeUser.title
             case .makeObserver:
                 return AirGroupMemberAction.makeObserver.title
             case .remove:
                 return AirGroupMemberAction.kick.title
+            case .ban:
+                return String(localized: "air_group_moderation_ban")
+            case .unban:
+                return String(localized: "air_group_moderation_unban")
         }
     }
 
-    /// The change of role or the removal it asks for, which needs the member listed.
+    /// The change of role or the removal it asks for, which needs the member listed. Ban, Unban and the founder's
+    /// items are none: toxcore does not make them here.
     var action: AirGroupMemberAction? {
         switch self {
             case .makeModerator:
@@ -145,6 +157,19 @@ enum AirGroupMemberItem: String, CaseIterable {
                 return .makeObserver
             case .remove:
                 return .kick
+            default:
+                return nil
+        }
+    }
+
+    /// KHANDAQ (GRP-33, rule 52): the role the founder is asked to give, which needs the member listed; nil for every
+    /// other item.
+    var founderRole: OCTToxGroupRole? {
+        switch self {
+            case .founderMakeModerator:
+                return .moderator
+            case .founderMakeMember:
+                return .user
             default:
                 return nil
         }
@@ -172,6 +197,12 @@ struct AirGroupMemberFacts: Equatable {
     /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): the group's member list is hidden from us and the member is
     /// neither founder nor moderator (OCTSubmanagerGroups.groupMemberListHidesMember): no Add to contacts.
     var listHides = false
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 43): the group is connected here.
+    var connected = false
+    /// Their key is banned in the group here.
+    var banned = false
+    /// KHANDAQ (GRP-33, rule 52): the founder's word stands for the group (OCTSubmanagerGroups.groupFounderWordStands).
+    var founderWord = false
 }
 
 enum AirGroupMemberMenu {
@@ -203,6 +234,16 @@ enum AirGroupMemberMenu {
             items.append(.botInfo)
         }
         if member.listed {
+            // KHANDAQ (GRP-33, rule 52): the founder's item first among the changes of role while its word stands.
+            let founder = OCTGroupModeration.founderItem(admin: member.founderWord, checked: member.founderWord,
+                                                         ourRole: member.selfRole.rawValue, isSelf: member.isSelf,
+                                                         listed: true, targetRole: member.role.rawValue)
+            if founder == kOCTGroupModerationItemMakeModerator {
+                items.append(.founderMakeModerator)
+            }
+            else if founder == kOCTGroupModerationItemMakeMember {
+                items.append(.founderMakeMember)
+            }
             for item in [AirGroupMemberItem.makeModerator, .makeMember, .makeObserver] {
                 if let role = item.action?.role, AirGroupRoles.canSet(role, on: member.role, by: member.selfRole) {
                     items.append(item)
@@ -211,6 +252,17 @@ enum AirGroupMemberMenu {
             if AirGroupRoles.canKick(member.role, by: member.selfRole) {
                 items.append(.remove)
             }
+        }
+        // KHANDAQ (GRP-33, rule 43): Ban, or Unban for a key banned here, by their key, listed or not; for a member
+        // toxcore does not list, their role is the one kept here, else member.
+        let ban = OCTGroupModeration.menu(isSelf: false, banned: member.banned, connected: member.connected,
+                                          keyKnown: member.key, ourRole: member.selfRole.rawValue,
+                                          targetRole: member.role.rawValue)
+        if ban == kOCTGroupModerationItemBan {
+            items.append(.ban)
+        }
+        else if ban == kOCTGroupModerationItemUnban {
+            items.append(.unban)
         }
         return items
     }

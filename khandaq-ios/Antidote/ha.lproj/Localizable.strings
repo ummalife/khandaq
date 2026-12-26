@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "An riga an goge saƙonni %d da kansu.";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "Ƙarin ayyuka";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "Goge duk saƙonnin %@";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "Hana %@ shiga";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "Ci gaba";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "An hana %@ shiga";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "Hana shiga";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "A hana %@ shiga?";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "Za a cire su daga rukunin, kuma a sake cire su duk lokacin da suka dawo da wannan maɓalli. Saƙonninsu za su kasance. Ba a hana sake shiga da sabon maɓalli ba.";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "Ɗage hani";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "A ɗage hanin %@?";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "An ɗage hanin %@";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "Waɗanda aka hana";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "Ba a hana kowa ba";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "An cire ku daga wannan rukuni.";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "An hana ku shiga wannan rukuni.";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "Wanda ya kafa bai amsa ba";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "Ba a yi ba. Ku sake gwadawa.";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "A goge wannan saƙo?";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "A goge saƙonni %d?";

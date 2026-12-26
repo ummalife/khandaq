@@ -722,5 +722,23 @@
 			<string>dernière connexion il y a %d min</string>
 		</dict>
 	</dict>
+	<key>air_delete_messages_question</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Supprimer %d message ?</string>
+			<key>many</key>
+			<string>Supprimer %d messages ?</string>
+			<key>other</key>
+			<string>Supprimer %d messages ?</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

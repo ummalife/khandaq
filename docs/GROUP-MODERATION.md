@@ -373,6 +373,11 @@ Each entry takes effect when it is taken, and holds while the device holds it (r
     - the record of a file (`02 53`), and a file from a member that holds it (`02 54`, GRP-28);
     - our own text relayed back;
     - a live file (`01 11` to `01 14`, `02 12` to `02 14`) whose id a deletion names.
+
+    A row of a file that this device stored before the entry came, as a ban leaves it (rule 32), takes none of the
+    file's bytes when this rule holds for it, by its author and its time on this device as the chat shows it: none
+    of the file's sources is asked for them, and a BEGIN of them from a member that holds the file (`02 54`) is not
+    taken.
 37. **Never served.** A device serves no message for which rule 36 holds, by any of those ways,
     even one that it stored before the entry came. Each client checks its entries where it reads the rows that it
     serves (section 17), on top of what it checks today.

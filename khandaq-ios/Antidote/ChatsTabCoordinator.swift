@@ -427,6 +427,31 @@ extension ChatsTabCoordinator {
         navigation.presentationController?.delegate = newGroup
         controller.present(navigation, animated: true, completion: nil)
     }
+
+    enum JoinResult {
+        case joined(OCTChat)
+        case refused(String)
+    }
+
+    /// The join by key as objcTox does it: toxcore looks for the group, objcTox asks the contacts among
+    /// its members for an invitation. Only a key or a password toxcore cannot take is refused at once.
+    func joinGroup(withChatIdHex chatIdHex: String, password: String?) -> JoinResult {
+        var error: NSError?
+        let groupNumber = submanagerGroups.joinGroup(withChatIdHex: chatIdHex, peerName: defaultPeerName(), password: password, error: &error)
+
+        if error != nil || groupNumber == kOCTToxGroupNumberFailure {
+            return .refused(AirGroupJoinError.text(for: error))
+        }
+
+        submanagerGroups.syncGroupsWithTox()
+
+        guard let chat = submanagerGroups.chat(forGroupNumber: groupNumber) else {
+            return .refused(String(localized: "group_join_failed"))
+        }
+
+        submanagerGroups.refreshPeers(for: chat)
+        return .joined(chat)
+    }
 }
 
 private extension ChatsTabCoordinator {
@@ -612,31 +637,6 @@ private extension ChatsTabCoordinator {
             return external
         }
         return navigationController.topViewController ?? navigationController
-    }
-
-    enum JoinResult {
-        case joined(OCTChat)
-        case refused(String)
-    }
-
-    /// The join by key as objcTox does it: toxcore looks for the group, objcTox asks the contacts among
-    /// its members for an invitation. Only a key or a password toxcore cannot take is refused at once.
-    func joinGroup(withChatIdHex chatIdHex: String, password: String?) -> JoinResult {
-        var error: NSError?
-        let groupNumber = submanagerGroups.joinGroup(withChatIdHex: chatIdHex, peerName: defaultPeerName(), password: password, error: &error)
-
-        if error != nil || groupNumber == kOCTToxGroupNumberFailure {
-            return .refused(AirGroupJoinError.text(for: error))
-        }
-
-        submanagerGroups.syncGroupsWithTox()
-
-        guard let chat = submanagerGroups.chat(forGroupNumber: groupNumber) else {
-            return .refused(String(localized: "group_join_failed"))
-        }
-
-        submanagerGroups.refreshPeers(for: chat)
-        return .joined(chat)
     }
 
     func normalizedGroupChatIdHex(from string: String) -> String? {

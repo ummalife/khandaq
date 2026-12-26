@@ -175,6 +175,13 @@
 - (void)tox:(OCTTox *)tox friendMemberProofPacket:(OCTGroupMemberProofPacket *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.4): the founder's word, a change of role asked of the founder or
+ * its answer ("KQ" lossless packet 162 of why 06, 07 or 08), with the length toxcore gave, whatever it is: the receiver
+ * reads it, and drops what rule 58 drops.
+ */
+- (void)tox:(OCTTox *)tox friendFounderPacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (0.2.64): the friend's push preview key (lossless packet 190/01, docs/PUSH_PREVIEWS.md): what
  * we seal the previews of our wakes to that friend with. 32 bytes.
  */

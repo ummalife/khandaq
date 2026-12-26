@@ -744,6 +744,14 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (void)markGroupLeftKeepingHistoryForChat:(OCTChat *)chat;
 - (BOOL)isGroupLeftForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): the line kept with the chat of a group that removed or
+ * banned us (kOCTGroupModerationLineRemoved or LineBanned), next to the mark of a group left. -getOrCreateGroupChat...
+ * takes it off when the group is joined again, and it goes with the chat.
+ */
+- (nullable NSString *)groupOutLineForChat:(nonnull OCTChat *)chat;
+- (BOOL)setGroupOutLine:(nonnull NSString *)line forChat:(nonnull OCTChat *)chat;
 - (void)setGroupPeerPrivateLastReadDateInterval:(NSTimeInterval)interval peerId:(uint32_t)peerId chat:(OCTChat *)chat;
 // KHANDAQ (#54): clear in-group private-message unread across the whole chat (all peer rows).
 - (void)markAllGroupPrivateThreadsReadForChat:(OCTChat *)chat dateInterval:(NSTimeInterval)interval;

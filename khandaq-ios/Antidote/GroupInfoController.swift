@@ -52,6 +52,8 @@ final class GroupInfoController: AirScrollController {
     private var hiddenListCheck: OCTGroupHiddenListResult = .notAllowed
     private var listHidden = false
     private let hiddenListFailure = AirKit.note("")
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 44 and 45): how many keys the row Banned shows; 0: no row.
+    private var bans = 0
     private var peersObserver: NSObjectProtocol?
     private var privacyToken: RLMNotificationToken?
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 2.2 and 9.1): our own timer here, for every member who may write.
@@ -95,7 +97,8 @@ final class GroupInfoController: AirScrollController {
     /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): the switch follows the state another founder or moderator
     /// sends, our role and the group's connection while the screen is open; it is built again only when one of them
     /// changed what it shows. The answer waits for the next turn of the main loop, as privacyMayHaveChanged's: reload()
-    /// writes, and whoever posted may be inside a write.
+    /// writes, and whoever posted may be inside a write. KHANDAQ (GRP-33, rule 44): the row Banned follows a change of
+    /// the moderation the same way, which objcTox tells by the same word.
     private func observeHiddenList() {
         let chatId = chat.uniqueIdentifier
         peersObserver = NotificationCenter.default.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
@@ -113,11 +116,17 @@ final class GroupInfoController: AirScrollController {
             return
         }
         guard groups.groupMemberListEditCheck(in: chat) != hiddenListCheck
-                || groups.groupMemberListHidden(in: chat) != listHidden else {
+                || groups.groupMemberListHidden(in: chat) != listHidden || bansShown(groups) != bans else {
             return
         }
         reload()
         build()
+    }
+
+    /// Rules 44 and 45: the number of keys banned here, for a founder or a moderator; 0 for anyone else.
+    private func bansShown(_ groups: OCTSubmanagerGroups) -> Int {
+        return OCTGroupModeration.banListRow(ourRole: groups.selfRole(in: chat).rawValue,
+                                             banned: groups.groupModerationBans(in: chat).count)
     }
 
     /// Who can join changes in the profile when the founder changes it (here or in the dossier) and when
@@ -195,6 +204,7 @@ final class GroupInfoController: AirScrollController {
         historyVisible = submanagerGroups.isNewMemberHistoryVisible(in: chat)
         hiddenListCheck = submanagerGroups.groupMemberListEditCheck(in: chat)
         listHidden = submanagerGroups.groupMemberListHidden(in: chat)
+        bans = bansShown(submanagerGroups)
         // KHANDAQ (task 31, section 2.2): every member who may write (an observer cannot), never Khandaq Community, not a
         // group we left.
         offersAutoDelete = autoDelete?.groupKey(of: chat) != nil
@@ -328,6 +338,7 @@ final class GroupInfoController: AirScrollController {
         }
 
         buildHiddenList()
+        buildBans()
 
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): Auto-delete my messages, after History for new members.
         if offersAutoDelete, let autoDelete = autoDelete {
@@ -362,6 +373,27 @@ final class GroupInfoController: AirScrollController {
         note.accessibilityIdentifier = "air.group.settings.hiddenList.note"
         section.addArrangedSubview(note)
         section.addArrangedSubview(hiddenListFailure)
+    }
+
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 44 and 45): Banned, with how many keys are banned here, for a
+    /// founder or a moderator while one is, right after Hide the member list; it opens their list.
+    private func buildBans() {
+        guard bans > 0 else {
+            return
+        }
+        let row = AirSettingRow(title: String(localized: "air_group_moderation_banned_list"),
+                                value: AirGroupSettingsText.number(bans), opens: true)
+        row.accessibilityIdentifier = "air.group.settings.banned"
+        row.addTarget(self, action: #selector(bansTapped), for: .touchUpInside)
+        addSection(nil, rows: [row])
+    }
+
+    @objc private func bansTapped() {
+        guard !chat.isInvalidated, let groups = submanagerGroups else {
+            return
+        }
+        navigationController?.pushViewController(AirGroupBansController(chat: chat, submanagerGroups: groups),
+                                                 animated: true)
     }
 
     /// Hide the member list switched: kept here and sent to the group; refused, the switch goes back to what the

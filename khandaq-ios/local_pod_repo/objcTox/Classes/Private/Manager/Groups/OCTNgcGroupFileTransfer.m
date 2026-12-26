@@ -706,6 +706,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a file of one packet or a BEGIN the group's moderation
+    // keeps out keeps nothing, asked by the member that sends it before a source or the downloads rule is.
+    if ((pkt == kOCTNgcPktFileSingle || pkt == kOCTNgcPktFileBegin)
+        && [self keepsOutFileData:data groupNumber:groupNumber peerPublicKeyHex:peerPublicKeyHex]) {
+        return;
+    }
+
     // KHANDAQ (0.2.56): the directory block reads the Realm (it looks the group's chat up), and the Realm
     // lives on the main thread, the thread of this callback. It ran on sendQueue with the handlers below
     // and threw "Realm accessed from incorrect thread" on EVERY incoming group file, a photo of a few
@@ -1827,6 +1834,24 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  fileSize:[self readU64BEFromData:data offset:299]
                                    sentAt:[OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0
                                      what:@"BEGIN"];
+}
+
+/// KHANDAQ (GRP-33): whether the group's moderation keeps out the file of one packet or the BEGIN in `data`
+/// (incomingKeptOutBlock), by the member that sends it and the file's id in its bytes 8 to 39. On the main thread.
+- (BOOL)keepsOutFileData:(NSData *)data
+             groupNumber:(uint32_t)groupNumber
+        peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+{
+    BOOL (^keptOut)(uint32_t, NSString *, NSString *) = self.incomingKeptOutBlock;
+    if (! keptOut || data.length < 40) {
+        return NO;
+    }
+    NSString *msgIdHex = [OCTTox binToHexString:(uint8_t *)data.bytes + 8 length:32];
+    if (! keptOut(groupNumber, peerPublicKeyHex, msgIdHex)) {
+        return NO;
+    }
+    OCTLogInfo(@"NGC group file %@: kept out by the group's moderation", OCTNgcShortMsgId(msgIdHex));
+    return YES;
 }
 
 /// KHANDAQ (X-5): whether the file of one packet in `data` is written here (incomingTakesFileBlock), as a BEGIN is

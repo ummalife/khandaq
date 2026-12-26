@@ -621,6 +621,8 @@ extension OCTToxErrorGroupInviteAccept {
                         String(localized: "group_invite_accept_bad_invite"))
             case .initFailed:
                 fallthrough
+            case .banned:
+                fallthrough
             case .core:
                 return (String(localized: "group_invite_accept_failed"),
                         String(localized: "group_join_failed"))

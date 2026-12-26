@@ -21,11 +21,14 @@ final class GroupOwnOldTextsTests: XCTestCase {
     private let newKey = String(repeating: "C0DE", count: 16)
     private let memberKey = String(repeating: "A07A", count: 16)
     private let joinerKey = String(repeating: "B0B0", count: 16)
+    private let moderatorKey = String(repeating: "E0E0", count: 16)
     /// The member who serves the history (any peer but us: our own peer id is 0).
     private let memberPeer: UInt32 = 7
     /// Where toxcore would list a key we had, should it list one.
     private let ghostPeer: UInt32 = 3
     private let joinerPeer: UInt32 = 8
+    /// A moderator of the group, whose entries its moderation takes (GRP-33).
+    private let moderatorPeer: UInt32 = 9
 
     private var bed: GroupTestBed?
     private var tox: OwnKeysTox?
@@ -468,6 +471,35 @@ final class GroupOwnOldTextsTests: XCTestCase {
         XCTAssertEqual(rows().map(text(of:)), [], "a text of ours deleted here came back")
     }
 
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 34 and 36): a text of ours that a moderator's deletion names
+    /// stays out when the members hand it back under the key we had, and another of ours comes back. The deletion came
+    /// after the rejoin, so nothing here was deleted: only the group's entries keep it out.
+    func testATextOfOursThatAModeratorDeletedStaysOutWhenItComesBack() throws {
+        try start()
+        let gone = try send("Deleted by a moderator")
+        let goneId = try sentId(of: gone)
+        let kept = try send("Salam")
+        let keptId = try sentId(of: kept)
+        try leaveAndDeleteChat()
+        try restart()
+        try rejoin(listing: [member, .init(peerId: moderatorPeer, key: moderatorKey, name: "Moderator",
+                                           role: .moderator)])
+        let bed = try XCTUnwrap(self.bed)
+        let deletion = ModerationClasses.entry.deletionOfText(key: OCTNewMemberHistory.data(hex: oldKey) ?? Data(),
+                                                              at: UInt64(Date().timeIntervalSince1970), textId: goneId)
+        try XCTUnwrap(impl).tox(try XCTUnwrap(tox), groupCustomPacketWithGroupNumber: bed.group, peerId: moderatorPeer,
+                                data: ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                                            entries: [deletion]))
+        XCTAssertEqual(try XCTUnwrap(impl).groupModerations.held(chatId: chatIdHex.uppercased()).count, 1,
+                       "the deletion was not taken")
+
+        let at = UInt32(Date().timeIntervalSince1970)
+        serve(historyPacket(id: goneId, author: oldKey, at: at, text: "Deleted by a moderator"))
+        serve(historyPacket(id: keptId, author: oldKey, at: at, text: "Salam"))
+
+        XCTAssertEqual(rows().map(text(of:)), ["Salam"], "a text of ours a moderator deleted came back")
+    }
+
     // MARK: - The membership
 
     private var member: OwnKeysTox.Peer {
@@ -759,6 +791,15 @@ private final class OwnKeysTox: NSObject {
         let peerId: UInt32
         let key: String
         let name: String
+        /// A member's, unless the test says otherwise.
+        let role: OCTToxGroupRole
+
+        init(peerId: UInt32, key: String, name: String, role: OCTToxGroupRole = .user) {
+            self.peerId = peerId
+            self.key = key
+            self.name = name
+            self.role = role
+        }
     }
 
     private let real: OCTTox
@@ -841,7 +882,7 @@ private final class OwnKeysTox: NSObject {
         return listed.map {
             ["peerId": NSNumber(value: $0.peerId),
              "name": $0.name,
-             "role": NSNumber(value: ($0.peerId == 0 ? OCTToxGroupRole.founder : OCTToxGroupRole.user).rawValue)]
+             "role": NSNumber(value: ($0.peerId == 0 ? OCTToxGroupRole.founder : $0.role).rawValue)]
         }
     }
 
@@ -855,9 +896,14 @@ private final class OwnKeysTox: NSObject {
         return listed.first { $0.peerId == peerId }?.key
     }
 
+    /// As toxcore answers: a key it does not list is nobody's, with an error, and never our own peer 0.
     @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
     func groupPeerId(publicKeyHex: String, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
-        return listed.first { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }?.peerId ?? 0
+        guard let peer = listed.first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) else {
+            error?.pointee = NSError(domain: "OwnKeysTox", code: 1, userInfo: nil)
+            return 0
+        }
+        return peer.peerId
     }
 
     @objc(groupPeerConnectionStatusForGroupNumber:peerId:error:)
@@ -867,7 +913,7 @@ private final class OwnKeysTox: NSObject {
 
     @objc(groupPeerRoleForGroupNumber:peerId:error:)
     func groupPeerRole(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxGroupRole {
-        return peerId == 0 ? .founder : .user
+        return peerId == 0 ? .founder : listed.first { $0.peerId == peerId }?.role ?? .user
     }
 
     @objc(groupSavedPeerPublicKeyHexesForGroupNumber:error:)

@@ -1211,6 +1211,79 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return !OCTGroupHiddenList.offersContact(hiddenView: true, manager: OCTGroupPhoto.isManager(role: role))
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): a demo group keeps no entries; the screens' actions are kept here in
+    // their order, each made as `moderationResult` says, and nothing goes.
+    private(set) var moderations: [OCTGroupModerationAction] = []
+    private(set) var removedBanned: [OCTGroupModerationAction] = []
+    var moderationResult = OCTGroupModerationActionResult.done
+
+    func groupModerationRole(ofMember publicKeyHex: String, in chat: OCTChat) -> Int {
+        // Rule 1: the demo peer's role, else the one a member kept from before has, else member.
+        if let listed = peer(withKey: publicKeyHex, in: chat) {
+            return Int(listed.peerRole)
+        }
+        let kept = knownMembers(for: chat)?.objects(with: NSPredicate(format: "publicKeyHex ==[c] %@", publicKeyHex))
+            .firstObject() as? OCTGroupMember
+        return kept.map { Int($0.role) } ?? OCTToxGroupRole.user.rawValue
+    }
+
+    func groupModerationLists(member publicKeyHex: String, in chat: OCTChat) -> Bool {
+        return OCTGroupPhoto.isChatId(publicKeyHex) && peer(withKey: publicKeyHex, in: chat) != nil
+    }
+
+    func groupModerate(_ action: OCTGroupModerationAction, in chat: OCTChat) -> OCTGroupModerationActionResult {
+        moderations.append(action)
+        return moderationResult
+    }
+
+    func groupModerationRemoveBanned(_ action: OCTGroupModerationAction, in chat: OCTChat) {
+        removedBanned.append(action)
+    }
+
+    // Rules 39 and 40: no demo group is left by a removal or a ban; the line of a chat is the one set here.
+    var moderationLines: [String: String] = [:]
+
+    func groupModerationLine(in chat: OCTChat) -> String? {
+        guard !chat.isInvalidated else {
+            return nil
+        }
+        return moderationLines[chat.uniqueIdentifier]
+    }
+
+    // Rule 44: the bans of a chat are the ones set here, by its unique identifier, in the order given (objcTox gives
+    // the newest first); the actions above change nothing of them.
+    var moderationBans: [String: [OCTGroupModerationEntry]] = [:]
+
+    func groupModerationBans(in chat: OCTChat) -> [OCTGroupModerationEntry] {
+        guard !chat.isInvalidated else {
+            return []
+        }
+        return moderationBans[chat.uniqueIdentifier] ?? []
+    }
+
+    func groupModerationBanned(member publicKeyHex: String, in chat: OCTChat) -> Bool {
+        return groupModerationBans(in: chat).contains { $0.keyHex.caseInsensitiveCompare(publicKeyHex) == .orderedSame }
+    }
+
+    // Rule 52: the founder's word stands for the chats of these unique identifiers; each ask is kept in its order and
+    // answered as `founderAnswer` says, on the main queue after the call, as objcTox answers.
+    var founderWordChats: Set<String> = []
+    private(set) var founderAsks: [(role: OCTToxGroupRole, key: String)] = []
+    var founderAnswer = OCTGroupFounderWordOutcome.done
+
+    func groupFounderWordStands(in chat: OCTChat) -> Bool {
+        return !chat.isInvalidated && founderWordChats.contains(chat.uniqueIdentifier)
+    }
+
+    func groupAskFounder(toGive role: OCTToxGroupRole, member publicKeyHex: String, in chat: OCTChat,
+                         answer: @escaping (OCTGroupFounderWordOutcome) -> Void) {
+        founderAsks.append((role: role, key: publicKeyHex))
+        let outcome = founderAnswer
+        DispatchQueue.main.async {
+            answer(outcome)
+        }
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

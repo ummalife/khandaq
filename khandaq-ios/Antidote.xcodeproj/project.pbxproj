@@ -657,6 +657,18 @@
 		KQGHLRT00000000000000001 /* GroupHiddenListRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLRT00000000000000002 /* GroupHiddenListRuntimeTests.swift */; };
 		KQGHLST00000000000000001 /* GroupHiddenListStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */; };
 		KQGHLCT00000000000000001 /* GroupHiddenListScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */; };
+		KQGMDVT00000000000000001 /* GroupModerationVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */; };
+		KQGMDRT00000000000000001 /* GroupModerationRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */; };
+		KQGMDWT00000000000000001 /* GroupModerationWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */; };
+		KQGMDST00000000000000001 /* GroupModerationStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */; };
+		KQGMDHT00000000000000001 /* GroupModerationHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDHT00000000000000002 /* GroupModerationHistoryTests.swift */; };
+		KQGMDFT00000000000000001 /* GroupFounderWordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDFT00000000000000002 /* GroupFounderWordTests.swift */; };
+		KQGMDOT00000000000000001 /* GroupModeratorRoleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDOT00000000000000002 /* GroupModeratorRoleTests.swift */; };
+		KQGMDQT00000000000000001 /* GroupFounderWordStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDQT00000000000000002 /* GroupFounderWordStoreTests.swift */; };
+		KQGMDLT00000000000000001 /* GroupModerationWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDLT00000000000000002 /* GroupModerationWordsTests.swift */; };
+		KQGMDSV00000000000000001 /* GroupModerationSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDSV00000000000000002 /* GroupModerationSheetTests.swift */; };
+		KQGMDSC00000000000000001 /* GroupModerationScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDSC00000000000000002 /* GroupModerationScreensTests.swift */; };
+		KQGMDLN00000000000000001 /* GroupModerationLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDLN00000000000000002 /* GroupModerationLineTests.swift */; };
 		KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */; };
 		KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGC00000000000000000002 /* GroupConversationLookTests.swift */; };
 		KQGC00000000000000000003 /* GroupConversationSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */; };
@@ -767,6 +779,8 @@
 		C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2611260FB0000000000A001 /* AirGroupContacts.swift */; };
 		KQGPUI000000000000000001 /* AirGroupPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000002 /* AirGroupPhoto.swift */; };
 		KQGHLUI00000000000000001 /* AirGroupHiddenList.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */; };
+		KQGMDUI00000000000000001 /* GroupModerationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDUI00000000000000002 /* GroupModerationSheet.swift */; };
+		KQGMDBL00000000000000001 /* AirGroupBansController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGMDBL00000000000000002 /* AirGroupBansController.swift */; };
 		B3C344149902230000000003 /* AirGroupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902230000000002 /* AirGroupModel.swift */; };
 		B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000004 /* AirNewContactScreen.swift */; };
 		B3C343706707710000000003 /* AirNewContactModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000002 /* AirNewContactModel.swift */; };
@@ -1671,6 +1685,18 @@
 		KQGHLRT00000000000000002 /* GroupHiddenListRuntimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenListRuntimeTests.swift; sourceTree = "<group>"; };
 		KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenListStoreTests.swift; sourceTree = "<group>"; };
 		KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenListScreensTests.swift; sourceTree = "<group>"; };
+		KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationVectorTests.swift; sourceTree = "<group>"; };
+		KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationRuntimeTests.swift; sourceTree = "<group>"; };
+		KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationWiringTests.swift; sourceTree = "<group>"; };
+		KQGMDHT00000000000000002 /* GroupModerationHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationHistoryTests.swift; sourceTree = "<group>"; };
+		KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationStoreTests.swift; sourceTree = "<group>"; };
+		KQGMDFT00000000000000002 /* GroupFounderWordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFounderWordTests.swift; sourceTree = "<group>"; };
+		KQGMDOT00000000000000002 /* GroupModeratorRoleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModeratorRoleTests.swift; sourceTree = "<group>"; };
+		KQGMDQT00000000000000002 /* GroupFounderWordStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFounderWordStoreTests.swift; sourceTree = "<group>"; };
+		KQGMDLT00000000000000002 /* GroupModerationWordsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationWordsTests.swift; sourceTree = "<group>"; };
+		KQGMDSV00000000000000002 /* GroupModerationSheetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationSheetTests.swift; sourceTree = "<group>"; };
+		KQGMDSC00000000000000002 /* GroupModerationScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationScreensTests.swift; sourceTree = "<group>"; };
+		KQGMDLN00000000000000002 /* GroupModerationLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationLineTests.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoScreensTests.swift; sourceTree = "<group>"; };
 		KQGC00000000000000000002 /* GroupConversationLookTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupConversationLookTests.swift; sourceTree = "<group>"; };
 		KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupConversationSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1781,6 +1807,8 @@
 		C2611260FB0000000000A001 /* AirGroupContacts.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupContacts.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000002 /* AirGroupPhoto.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupPhoto.swift; sourceTree = "<group>"; };
 		KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupHiddenList.swift; sourceTree = "<group>"; };
+		KQGMDUI00000000000000002 /* GroupModerationSheet.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupModerationSheet.swift; sourceTree = "<group>"; };
+		KQGMDBL00000000000000002 /* AirGroupBansController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupBansController.swift; sourceTree = "<group>"; };
 		B3C344149902230000000002 /* AirGroupModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModel.swift; sourceTree = "<group>"; };
 		B3C343706707710000000004 /* AirNewContactScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactScreen.swift; sourceTree = "<group>"; };
 		B3C343706707710000000002 /* AirNewContactModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModel.swift; sourceTree = "<group>"; };
@@ -2203,6 +2231,18 @@
 				KQGHLRT00000000000000002 /* GroupHiddenListRuntimeTests.swift */,
 				KQGHLST00000000000000002 /* GroupHiddenListStoreTests.swift */,
 				KQGHLCT00000000000000002 /* GroupHiddenListScreensTests.swift */,
+				KQGMDVT00000000000000002 /* GroupModerationVectorTests.swift */,
+				KQGMDRT00000000000000002 /* GroupModerationRuntimeTests.swift */,
+				KQGMDWT00000000000000002 /* GroupModerationWiringTests.swift */,
+				KQGMDST00000000000000002 /* GroupModerationStoreTests.swift */,
+				KQGMDHT00000000000000002 /* GroupModerationHistoryTests.swift */,
+				KQGMDFT00000000000000002 /* GroupFounderWordTests.swift */,
+				KQGMDOT00000000000000002 /* GroupModeratorRoleTests.swift */,
+				KQGMDQT00000000000000002 /* GroupFounderWordStoreTests.swift */,
+				KQGMDLT00000000000000002 /* GroupModerationWordsTests.swift */,
+				KQGMDSV00000000000000002 /* GroupModerationSheetTests.swift */,
+				KQGMDSC00000000000000002 /* GroupModerationScreensTests.swift */,
+				KQGMDLN00000000000000002 /* GroupModerationLineTests.swift */,
 				KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */,
 				KQGC00000000000000000002 /* GroupConversationLookTests.swift */,
 				KQGC00000000000000000004 /* GroupConversationSnapshotTest.swift */,
@@ -2917,6 +2957,8 @@
 				C2611260FB0000000000A001 /* AirGroupContacts.swift */,
 				KQGPUI000000000000000002 /* AirGroupPhoto.swift */,
 				KQGHLUI00000000000000002 /* AirGroupHiddenList.swift */,
+				KQGMDUI00000000000000002 /* GroupModerationSheet.swift */,
+				KQGMDBL00000000000000002 /* AirGroupBansController.swift */,
 				B3C344149902230000000002 /* AirGroupModel.swift */,
 				B3C343706707710000000004 /* AirNewContactScreen.swift */,
 				B3C343706707710000000002 /* AirNewContactModel.swift */,
@@ -3778,6 +3820,8 @@
 				C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */,
 				KQGPUI000000000000000001 /* AirGroupPhoto.swift in Sources */,
 				KQGHLUI00000000000000001 /* AirGroupHiddenList.swift in Sources */,
+				KQGMDUI00000000000000001 /* GroupModerationSheet.swift in Sources */,
+				KQGMDBL00000000000000001 /* AirGroupBansController.swift in Sources */,
 				B3C344149902230000000003 /* AirGroupModel.swift in Sources */,
 				B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */,
 				B3C343706707710000000003 /* AirNewContactModel.swift in Sources */,
@@ -4353,6 +4397,18 @@
 				KQGHLRT00000000000000001 /* GroupHiddenListRuntimeTests.swift in Sources */,
 				KQGHLST00000000000000001 /* GroupHiddenListStoreTests.swift in Sources */,
 				KQGHLCT00000000000000001 /* GroupHiddenListScreensTests.swift in Sources */,
+				KQGMDVT00000000000000001 /* GroupModerationVectorTests.swift in Sources */,
+				KQGMDRT00000000000000001 /* GroupModerationRuntimeTests.swift in Sources */,
+				KQGMDWT00000000000000001 /* GroupModerationWiringTests.swift in Sources */,
+				KQGMDST00000000000000001 /* GroupModerationStoreTests.swift in Sources */,
+				KQGMDHT00000000000000001 /* GroupModerationHistoryTests.swift in Sources */,
+				KQGMDFT00000000000000001 /* GroupFounderWordTests.swift in Sources */,
+				KQGMDOT00000000000000001 /* GroupModeratorRoleTests.swift in Sources */,
+				KQGMDQT00000000000000001 /* GroupFounderWordStoreTests.swift in Sources */,
+				KQGMDLT00000000000000001 /* GroupModerationWordsTests.swift in Sources */,
+				KQGMDSV00000000000000001 /* GroupModerationSheetTests.swift in Sources */,
+				KQGMDSC00000000000000001 /* GroupModerationScreensTests.swift in Sources */,
+				KQGMDLN00000000000000001 /* GroupModerationLineTests.swift in Sources */,
 				KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */,
 				KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */,
 				KQGC00000000000000000003 /* GroupConversationSnapshotTest.swift in Sources */,

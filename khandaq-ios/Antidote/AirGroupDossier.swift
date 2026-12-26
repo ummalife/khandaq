@@ -485,7 +485,9 @@ final class AirGroupDossierController: AirScrollController {
             head.append(line)
         }
         let leftLine = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
-        leftLine.text = String(localized: "air_group_left_bar")
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): the line of the field, of the removal or the ban
+        // that took us out, as Android's dossier says it.
+        leftLine.text = AirGroupLeftLine.text(for: chat, submanagerGroups: submanagerGroups)
         leftLine.accessibilityIdentifier = "air.group.dossier.left"
         head.append(leftLine)
         // KHANDAQ (GRP-25, rule 4): the photo it had stays, with no rows of it.
@@ -1441,7 +1443,8 @@ final class AirGroupMemberSheet {
                                       message: AirGroupRoster.statusLine(for: member, now: Date().timeIntervalSince1970),
                                       preferredStyle: .actionSheet)
         for item in items {
-            let action = UIAlertAction(title: item.title, style: item == .remove ? .destructive : .default) { [weak self] _ in
+            let style: UIAlertActionStyle = item == .remove || item == .ban ? .destructive : .default
+            let action = UIAlertAction(title: item.title, style: style) { [weak self] _ in
                 self?.run(item, on: member, from: source, rect: rect)
             }
             action.accessibilityIdentifier = "air.group.member.item." + item.rawValue
@@ -1480,6 +1483,11 @@ final class AirGroupMemberSheet {
         facts.selfRole = submanagerGroups.selfRole(in: chat)
         // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): wherever the menu or the page is opened from.
         facts.listHides = !key.isEmpty && submanagerGroups.groupMemberListHidesMember(publicKey: key, in: chat)
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 52): the connection, the ban of their key here and the
+        // founder's word, as the moderation reads them.
+        facts.connected = !facts.groupLeft && submanagerGroups.isGroupConnected(for: chat)
+        facts.banned = !key.isEmpty && submanagerGroups.groupModerationBanned(member: key, in: chat)
+        facts.founderWord = !facts.groupLeft && submanagerGroups.groupFounderWordStands(in: chat)
         return facts
     }
 
@@ -1551,6 +1559,12 @@ final class AirGroupMemberSheet {
             case .makeModerator, .makeMember, .makeObserver, .remove:
                 if let action = item.action {
                     confirm(action, on: member, from: source, rect: rect)
+                }
+            case .ban, .unban:
+                confirmBan(item == .ban, on: member, from: source, rect: rect)
+            case .founderMakeModerator, .founderMakeMember:
+                if let role = item.founderRole {
+                    askFounder(role, on: member, from: source, rect: rect)
                 }
         }
     }
@@ -1657,6 +1671,92 @@ final class AirGroupMemberSheet {
         }
         catch let error as NSError {
             handleErrorWithType(.setGroupPeerRole, error: error)
+        }
+    }
+
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 43 and 44): Ban, asked once from below in the danger colour with
+    /// what it does, or Unban, asked once with no message. By their key: a ban needs no peer number.
+    private func confirmBan(_ ban: Bool, on member: AirGroupMember, from source: UIView, rect: CGRect?) {
+        guard let host = host, !member.publicKey.isEmpty else {
+            return
+        }
+        let name = NameDisplay.isolate(member.name)
+        let sheet = UIAlertController(title: String(localized: ban ? "air_group_moderation_ban_question"
+                                                        : "air_group_moderation_unban_question", name),
+                                      message: ban ? String(localized: "air_group_moderation_ban_message") : nil,
+                                      preferredStyle: .actionSheet)
+        let verb = String(localized: ban ? "air_group_moderation_ban" : "air_group_moderation_unban")
+        sheet.addAction(UIAlertAction(title: verb, style: ban ? .destructive : .default) { [weak self] _ in
+            self?.moderate(ban, of: member)
+        })
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        if AirConfirm.pointsAtSource() {
+            point(sheet, at: source, rect: rect)
+        }
+        host.present(sheet, animated: true, completion: nil)
+    }
+
+    /// The ban or the unban made, the member of a ban removed while toxcore lists them (rule 8, step 3), then a toast
+    /// says it, or why not; the screen is read again either way, so that an item no longer allowed goes (Q18).
+    private func moderate(_ ban: Bool, of member: AirGroupMember) {
+        let key = member.publicKey.uppercased()
+        let action = OCTGroupModerationAction()
+        if ban {
+            action.ban(author: key)
+        }
+        else {
+            action.unban(author: key)
+        }
+        let result: OCTGroupModerationActionResult = chat.isInvalidated ? .notAllowed
+            : submanagerGroups.groupModerate(action, in: chat)
+        if result == .done, ban, !chat.isInvalidated {
+            submanagerGroups.groupModerationRemoveBanned(action, in: chat)
+        }
+        toast(GroupModerationSheet.banWords(result, ban: ban, name: member.name))
+        onMembersChanged?()
+    }
+
+    /// KHANDAQ (GRP-33, rule 52): the founder's Make moderator or Make member, asked once as a change of role is, then
+    /// of the founder's contact for the member as the group lists them by then (rule 4). Done is told by today's toast
+    /// of a change of role without its Undo, which would be another ask, and the screen is read again; otherwise why
+    /// not.
+    private func askFounder(_ role: OCTToxGroupRole, on member: AirGroupMember, from source: UIView, rect: CGRect?) {
+        guard let host = host else {
+            return
+        }
+        let change: AirGroupMemberAction = role == .moderator ? .makeModerator : .makeUser
+        let words = change.confirmation(name: member.name)
+        let sheet = UIAlertController(title: words.title, message: words.message, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: change.title, style: .default) { [weak self] _ in
+            guard let self = self, !self.chat.isInvalidated, self.currentPeerId(of: member) != nil else {
+                return
+            }
+            let groups = self.submanagerGroups
+            groups.groupAskFounder(toGive: role, member: member.publicKey, in: self.chat) { [weak self] outcome in
+                self?.founderAnswered(outcome, change: change, of: member)
+            }
+        })
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        if AirConfirm.pointsAtSource() {
+            point(sheet, at: source, rect: rect)
+        }
+        host.present(sheet, animated: true, completion: nil)
+    }
+
+    private func founderAnswered(_ outcome: OCTGroupFounderWordOutcome, change: AirGroupMemberAction,
+                                 of member: AirGroupMember) {
+        switch outcome {
+            case .done:
+                toast(change.doneText(name: member.name))
+                onMembersChanged?()
+            case .notHere:
+                toast(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)))
+            case .noAnswer:
+                toast(String(localized: "air_group_moderation_founder_no_answer"))
+            case .failed:
+                toast(String(localized: "group_role_set_failed"))
+            @unknown default:
+                toast(String(localized: "group_role_set_failed"))
         }
     }
 

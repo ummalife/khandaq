@@ -3888,3 +3888,60 @@
 
 /* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "Wọ́n ti pa ìfiránṣẹ́ %d rẹ́ láìfọwọ́yí tẹ́lẹ̀.";
+
+/* group moderation: the heading of the boxes of the sheet of Delete (rule 7) */
+"air_group_moderation_more_actions" = "Àwọn ìgbésẹ̀ míràn";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_delete_all_from" = "Pa gbogbo ìfiránṣẹ́ %@ rẹ́";
+
+/* group moderation: a box of the sheet: %@ the author's name (rule 7) */
+"air_group_moderation_ban_who" = "Fòfin de %@";
+
+/* group moderation: the button of the sheet, in the danger colour (rule 7) */
+"air_group_moderation_continue" = "Tẹ̀síwájú";
+
+/* group moderation: the toast of a ban: %@ the member's name (rule 8) */
+"air_group_moderation_banned_toast" = "A ti fòfin de %@";
+
+/* group moderation: the item of the member menu and the button of its question (rule 43) */
+"air_group_moderation_ban" = "Fòfin de";
+
+/* group moderation: the question of Ban: %@ the member's name (rule 43) */
+"air_group_moderation_ban_question" = "Ṣé kí a fòfin de %@?";
+
+/* group moderation: the words under the question of Ban (rule 43) */
+"air_group_moderation_ban_message" = "A ó yọ wọ́n kúrò nínú ẹgbẹ́ náà, a ó sì tún yọ wọ́n nígbàkúùgbà tí wọ́n bá padà wá pẹ̀lú kọ́kọ́rọ́ yìí. Àwọn ìfiránṣẹ́ wọn yóò wà. Kò dí dídarapọ̀ padà pẹ̀lú kọ́kọ́rọ́ tuntun lọ́wọ́.";
+
+/* group moderation: the item of the member menu and of the ban list (rules 43 and 44) */
+"air_group_moderation_unban" = "Mú ìfòfindè kúrò";
+
+/* group moderation: the question of Unban: %@ the member's name (rule 44) */
+"air_group_moderation_unban_question" = "Ṣé kí a mú ìfòfindè %@ kúrò?";
+
+/* group moderation: the toast of an unban: %@ the member's name (rule 44) */
+"air_group_moderation_unbanned_toast" = "A kò fòfin de %@ mọ́";
+
+/* group moderation: the row of the group's settings and the title of the ban list (rule 44) */
+"air_group_moderation_banned_list" = "Àwọn tí a fòfin dè";
+
+/* group moderation: the ban list with no one in it (rule 44) */
+"air_group_moderation_no_one_banned" = "A kò fòfin de ẹnikẹ́ni";
+
+/* group moderation: in place of the field of a group that removed us (rule 39) */
+"air_group_moderation_removed" = "A ti yọ yín kúrò nínú ẹgbẹ́ yìí.";
+
+/* group moderation: in place of the field of a group that banned us, and the toast of a join it refuses (rule 40) */
+"air_group_moderation_banned" = "A ti fòfin de yín nínú ẹgbẹ́ yìí.";
+
+/* group moderation: the toast of a role asked of the founder that did not answer (rule 52) */
+"air_group_moderation_founder_no_answer" = "Olùdásílẹ̀ kò dáhùn";
+
+/* group moderation: the toast of what could not be made (rule 8) */
+"air_group_moderation_not_done" = "A kò lè ṣe é. Ẹ tún gbìyànjú.";
+
+/* Delete: the question of one message (docs/MESSAGE-MENU.md 2.2), the title of the sheet of a group */
+"air_delete_message_question" = "Pa ìfiránṣẹ́ yìí rẹ́?";
+
+/* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
+"air_delete_messages_question" = "Pa ìfiránṣẹ́ %d rẹ́?";

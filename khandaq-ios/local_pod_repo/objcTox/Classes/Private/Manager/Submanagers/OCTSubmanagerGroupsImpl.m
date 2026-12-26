@@ -63,6 +63,8 @@
 #import "OCTForumTopics.h"
 #import "OCTForumTopicListRules.h"
 #import "OCTForumTopicRules.h"
+#import "OCTGroupModerations.h"
+#import "OCTGroupFounderWord.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -171,7 +173,7 @@ NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueId
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
-                                       OCTForumTopicsPlatform>
+                                       OCTForumTopicsPlatform, OCTGroupModerationsPlatform, OCTGroupFounderWordPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -225,6 +227,13 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
 // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.5): the topics of the groups as their events come. Made when first
 // asked for (-forumTopics). Main thread.
 @property (nonatomic, strong) OCTForumTopics *forumTopics;
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md): the moderation of the groups: their entries, the states, asks and answers,
+// the bans at a join, our actions and our own removal or ban. Made when first asked for (-groupModerations).
+@property (nonatomic, strong) OCTGroupModerations *groupModerations;
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.2): the founder's word on this device, an admin's: the word that
+// stands, waits or is asked about, and the changes of role asked of the founder. Made when first asked for
+// (-groupFounderWord); a new session is a new submanager, whose word holds nothing. Main thread.
+@property (nonatomic, strong) OCTGroupFounderWord *groupFounderWord;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -786,6 +795,18 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         return kOCTToxGroupNumberFailure;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban is not joined again by
+    // its ID or link, before toxcore is asked; Delete of the group lifts it.
+    if ([self.groupModerations refusesJoinOfChatId:normalizedChatIdHex]) {
+        OCTLogInfo(@"NGC join by ID refused: the group banned us");
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupJoinBanned
+                                     description:@"Cannot join group"
+                                   failureReason:@"The group banned us"];
+        }
+        return kOCTToxGroupNumberFailure;
+    }
+
     __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
     __block NSError *localError = nil;
     __block NSArray<OCTGroupPendingLeave *> *rejoinedLeaves = nil;
@@ -1088,6 +1109,9 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     if (chat) {
         [self cancelGroupJoinRetryForChat:chat];
     }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): the founder's word for the group goes with it.
+    [self.groupFounderWord groupGoneChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]];
 
     __block BOOL result = NO;
     __block NSError *localError = nil;
@@ -1726,6 +1750,19 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 
     NSString *chatIdHex = [self normalizedGroupChatIdHexString:[self chatIdHexFromInviteData:inviteData]];
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): nor by an invitation, from its card or one that answers our
+    // join by ID; Delete of the group lifts it.
+    if ([self.groupModerations refusesJoinOfChatId:chatIdHex]) {
+        OCTLogInfo(@"NGC group invite refused: the group banned us friend=%d", friendNumber);
+        if (error) {
+            *error = [OCTTox createErrorWithCode:OCTToxErrorGroupInviteAcceptBanned
+                                     description:@"Cannot accept group invite"
+                                   failureReason:@"The group banned us"];
+        }
+        return nil;
+    }
+
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     __block OCTToxGroupNumber existingGroupNumber = kOCTToxGroupNumberFailure;
     __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
@@ -2933,6 +2970,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         [self.groupHiddenLists forgetChatId:photoChatId];
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 21): and what the session keeps of its topics.
         [self.forumTopics forgetChatId:photoChatId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 74): and its moderation's entries, its asks and its waits.
+        [self.groupModerations forgetChatId:photoChatId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word for it.
+        [self.groupFounderWord groupGoneChatId:photoChatId];
     }
 }
 
@@ -5145,6 +5186,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
     [self contact:contactKey answeredSubject:packet.subject yes:packet.why == OCTGroupMemberProofWhyYes];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word it was asked for, if any.
+    [self.groupFounderWord answeredContact:contactKey
+                                   subject:packet.subject
+                                       yes:packet.why == OCTGroupMemberProofWhyYes];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 10.4): a friend's founder's word, a change of role asked of the
+/// founder or its answer, to the word.
+- (void)tox:(OCTTox *)tox friendFounderPacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    [self.groupFounderWord packet:packet friendNumber:friendNumber];
 }
 
 /// Section 5: the answer to a contact's question: only about ourselves, and at most 30 answers to one contact in a
@@ -5387,6 +5439,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                 [self.memberQuestionsAsked removeObject:asked];
             }
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): its founder's words go with it.
+        [self.groupFounderWord contactWent:contactKey];
         return;
     }
     [self askMemberClaimsOfContact:contactKey];
@@ -5592,6 +5646,18 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a text the group's moderation keeps out is not taken,
+    // and nothing tells of it; the notification its push preview showed goes.
+    if (! [self.groupModerations admitsLiveOfChatId:[tox groupChatIdHexForGroupNumber:groupNumber error:nil]
+                                             author:senderPubkeyHex
+                                               what:kOCTGroupModerationWhatMessage
+                                             anchor:[OCTGroupModeration textAnchorOfId:messageId]]) {
+        [OCTAutoDeleteBook postRefusedEvent:[OCTPushPreview groupTextEventKeyWithMessageId:messageId
+                                                                  senderPeerKeyHex:senderPubkeyHex]
+                                     center:[self.dataSource managerGetNotificationCenter]];
+        return;
+    }
+
     if (! chat) {
         NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
         chat = [realmManager getOrCreateGroupChatWithGroupNumber:groupNumber
@@ -5770,6 +5836,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             [self.histSync handleGroupConnectedWithGroupNumber:groupNumber];
             // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
             [self.memberHistoryClient peersChangedInGroupNumber:groupNumber];
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 25): a join of our own asks the managers again, three
+            // times at most.
+            [self.groupModerations selfJoinedGroupNumber:groupNumber];
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and a founder's word that waits.
+            [self.groupFounderWord peerCameGroupNumber:groupNumber];
             [self setupHskAnnounceIfNeeded];
             [self.hskAnnounce announceToGroupNumber:groupNumber force:NO];
             [self scheduleGroupPresenceBroadcast];
@@ -5905,6 +5976,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): a founder or moderator that holds topics tells a peer
         // that joins its state, or every topic to an observer, 5 to 11 s later.
         [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:peerId madeMember:NO];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 24 and 28): a founder or moderator that holds an entry gives
+        // the state to a peer that joins, 5 to 11 s later, and a banned one its ban at once and its removal.
+        [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): a founder's word that waits for the founder is checked.
+        [self.groupFounderWord peerCameGroupNumber:groupNumber];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
         // may come from the member ask for them again.
         [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
@@ -6380,9 +6456,10 @@ partMessage:(NSString *)partMessage
     if (found) {
         OCTLogInfo(@"group delete: removing retracted %@ message", isFile ? @"file" : @"text");
         // KHANDAQ (tester 21.11, 8256/8261): a member who missed the retraction serves the message in the history
-        // sync; it is not stored again.
-        [self recordDeletedGroupMessages:@[found] inChat:chat];
-        [realmManager removeMessages:@[found]];
+        // sync; it is not stored again (removeGroupMessages keeps the mark).
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md Q16): and it goes as a message at its end goes: the copy of its file,
+        // its transfer and its notification with it.
+        [self removeGroupMessagesGoneHere:@[found] inChat:chat];
     }
     (void)tox;
     return YES;
@@ -6591,6 +6668,51 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     return key;
 }
 
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md Q16): the event of a group's row as the app keys its notification
+// (NotificationCoordinator eventKey(of:)): a text by its id and its author's key, a file by its id, a message private to
+// the group, a row of the history and a line by the row. nil for a row without an identifier.
+static NSString *_Nullable kqGroupRowEventKey(OCTMessageAbstract *message)
+{
+    NSString *row = message.uniqueIdentifier.length > 0 ? [@"row:" stringByAppendingString:message.uniqueIdentifier] : nil;
+    if (message.groupPrivateMessage || message.groupHistorySync || message.groupSystemMessage) {
+        return row;
+    }
+    if (message.messageText) {
+        return [OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)message.messageText.messageId
+                                             senderPeerKeyHex:kqGroupTextRowAuthorKey(message)] ?: row;
+    }
+    return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex] ?: row;
+}
+
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the author the moderation asks of for a row of the group, as the
+// rows an entry takes name it: ours `selfKey`, a member's text the key it kept (kqGroupTextRowAuthorKey), a member's
+// file the key frozen at receipt. nil for a row that kept none.
+static NSString *_Nullable OCTGroupModerationAuthorOfRow(OCTMessageAbstract *message, NSString *_Nullable selfKey)
+{
+    if ([message isOutgoing]) {
+        return selfKey;
+    }
+    return message.messageFile ? message.messageFile.groupSenderPubkey : kqGroupTextRowAuthorKey(message);
+}
+
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): whether a row of the group goes by a way of history, by `serve`,
+// the entries held when the walk of the rows began (OCTGroupModerationServe); nil serves every row. At its time as the
+// chat shows it; a message private to the group and a line are not asked of.
+static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve,
+                                        OCTMessageAbstract *message,
+                                        NSString *_Nullable selfKey)
+{
+    OCTMessageFile *file = message.messageFile;
+    if (! serve || message.groupPrivateMessage || message.groupSystemMessage || (! file && ! message.messageText)) {
+        return YES;
+    }
+    return [serve servesAuthor:OCTGroupModerationAuthorOfRow(message, selfKey)
+                          what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                        anchor:file ? [OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]
+                                    : [OCTGroupModeration textAnchorOfId:(uint32_t)message.messageText.messageId]
+                        timeMs:(int64_t)(MAX(0.0, [message shownDateInterval]) * 1000.0)];
+}
+
 /// KHANDAQ (#48 packet copies): whether the group keeps a public text of this author under this message id that a
 /// record of the history adds nothing to: one that came live, one proved theirs (-isGroupMessageAttributable:inChat:,
 /// as the chat names it), or one they edited. The dedup by words misses it once an edit changed the words kept, and its
@@ -6773,6 +6895,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
     NSString *reactorHex = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
     if (reactorHex.length == 0) {
+        return YES;
+    }
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 32): nor a reaction of a member banned here.
+    if (! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex
+                                             author:reactorHex
+                                               what:kOCTGroupModerationWhatReaction
+                                             anchor:nil]) {
         return YES;
     }
     NSString *oldJson = found.reactionsJSON;
@@ -7866,6 +7995,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return OCTNgcGroupHistSyncOwnTextTaken;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 34 and 36): and one the group's moderation keeps out, ours too.
+    if ([self moderationKeepsOutHistoryInChat:chat author:authorPubkeyHex textId:messageId fileIdHex:nil dateInterval:sentAt]) {
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
     // KHANDAQ (task 48): the words and the author compared on the rows of the id only
     // (-[OCTRealmManager firstRowOfPredicate:withText:senderName:authorKeyHex:]).
     NSPredicate *memberCopyPredicate = [NSPredicate predicateWithFormat:
@@ -8243,6 +8377,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (peerName.length == 0 && senderPubkey.length == 0) {
         return YES;
     }
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 32): nor an edit of a member banned here.
+    if (! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex
+                                             author:senderPubkey
+                                               what:kOCTGroupModerationWhatEdit
+                                             anchor:nil]) {
+        return YES;
+    }
     // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1): never a private message of the group, which has no
     // edit: an edit that names one (from another client, or a build before the rule) changes nothing, as a 0x42 that
     // names one.
@@ -8609,6 +8750,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 14, 21 and 22): the entries of the group's moderation and its
+    // states (02 6F, 02 70), read the same by either path and as the hidden list is, before the check of a member muted
+    // or hidden here: the rules weigh the sender's role themselves.
+    if ([OCTGroupModeration isModerationPacket:data]) {
+        [self.groupModerations packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -8748,6 +8897,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 14, 21 and 22): the moderation's entries and states, as on the
+    // public path.
+    if ([OCTGroupModeration isModerationPacket:data]) {
+        [self.groupModerations packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -8849,6 +9005,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 42): toxcore's removal of our own peer, whoever removed
+    // us, leaves the group keeping its history with the line of the removal, before anything else of the event. An
+    // event that names no peer (UINT32_MAX) is nobody's.
+    NSError *selfError = nil;
+    const uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&selfError];
+    const BOOL named = ! selfError && sourcePeerId != UINT32_MAX && targetPeerId != UINT32_MAX;
+    if (named && event == OCTToxGroupModEventKick && targetPeerId == selfPeerId) {
+        [self.groupModerations removedGroupNumber:groupNumber];
+    }
+
     OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
 
     if (chat) {
@@ -8860,6 +9026,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         // the topics as a peer that joins; an observer it was could not ask.
         if (event == OCTToxGroupModEventUser) {
             [self.forumTopics peerJoinedChat:chat groupNumber:groupNumber peerId:targetPeerId madeMember:YES];
+        }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 24): another member made member counts as a peer that joins.
+        // toxcore's event does not say the role before it: one made member from moderator compares as a joiner does.
+        if (named && event == OCTToxGroupModEventUser && targetPeerId != selfPeerId) {
+            [self.groupModerations madeMemberGroupNumber:groupNumber peerId:targetPeerId];
         }
     }
 
@@ -9159,6 +9330,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 {
     if (isSelfPeer || peerRole == OCTToxGroupRoleFounder || newRole == OCTToxGroupRoleFounder) {
         return NO;
+    }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 5): a moderator gives the role observer or member to a member or
+    // an observer, and nothing else, as Air::canSetRole does. The founder's row is as it was.
+    if (selfRole == OCTToxGroupRoleModerator) {
+        const BOOL fromMember = peerRole == OCTToxGroupRoleUser || peerRole == OCTToxGroupRoleObserver;
+        const BOOL toMember = newRole == OCTToxGroupRoleUser || newRole == OCTToxGroupRoleObserver;
+        return fromMember && toMember && newRole != peerRole;
     }
 
     return selfRole == OCTToxGroupRoleFounder;
@@ -9921,6 +10100,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                 offeredAt:offeredAt
                                                    sentAt:sentAt];
     };
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a file of one packet or a BEGIN the group's moderation
+    // keeps out keeps nothing.
+    self.fileTransfer.incomingKeptOutBlock = ^BOOL (uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        return self && [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber
+                                                                     author:senderPublicKeyHex
+                                                                   msgIdHex:msgIdHex];
+    };
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file a tap asked for that came to nothing says its sender
     // did not send it, on its entry, before the drop below ends the entry.
     self.fileTransfer.incomingNotSentAgainBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {
@@ -10631,6 +10819,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             return sent;
         }];
     };
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): asked again as each row and each record goes, by the entries
+    // held then: one taken during a serve stops what follows of its member.
+    server.servesItemBlock = ^BOOL (uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {
+        return [weakSelf moderationServesItem:item groupNumber:groupNumber];
+    };
+    server.servedRecordsBlock = ^NSArray<OCTGroupFileRecordFile *> *(uint32_t groupNumber, NSArray<OCTGroupFileRecordFile *> *files) {
+        return [weakSelf moderationServedRecordFiles:files groupNumber:groupNumber] ?: files;
+    };
     server.sendBlock = ^BOOL(NSString *chatIdHex, NSString *key, NSData *packet) {
         return [weakSelf sendMemberHistoryPacket:packet toPeerKey:key chatIdHex:chatIdHex];
     };
@@ -10771,10 +10967,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTNgcGroupHistSync *histSync = self.histSync;
     OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
     OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as the block below runs on the queue of the realm. A
+    // row it keeps out counts for nothing, as one deleted here; the server asks again as each row goes.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
 
     return [realmManager groupNewMemberHistoryRowsForGroupNumber:groupNumber
                                                            since:(NSTimeInterval)since
                                                   rowFromMessage:^id (OCTMessageAbstract *message) {
+        const BOOL served = OCTGroupModerationServesRow(moderation, message, selfKey);
         OCTNewMemberHistoryServeItem *item = [OCTNewMemberHistoryServeItem new];
         item.messageId = message.uniqueIdentifier ?: @"";
         // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member by when it said it was sent.
@@ -10796,6 +10996,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                    ? (messageText.groupSenderPubkey.length > 0 ? nil : selfKey)
                    : [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:message.groupSenderPeerId error:nil]);
             hasAuthor = author.length == 64 && bytes > 0;
+            item.textId = (uint32_t)messageText.messageId;
+            item.authorKey = OCTGroupModerationAuthorOfRow(message, selfKey).uppercaseString ?: @"";
         }
         else {
             OCTMessageFile *file = message.messageFile;
@@ -10821,12 +11023,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 // Counted at its most: the preview is made when its turn comes.
                 preview = (int64_t)kOCTNewMemberHistoryPreviewMax;
             }
-            item.recordFile = [self recordFileOfMessage:message
-                                            groupNumber:groupNumber
-                                                selfKey:selfKey
-                                               histSync:histSync
-                                             autoDelete:autoDelete
-                                             servedChat:servedChat];
+            item.recordFile = served ? [self recordFileOfMessage:message
+                                                     groupNumber:groupNumber
+                                                         selfKey:selfKey
+                                                        histSync:histSync
+                                                      autoDelete:autoDelete
+                                                      servedChat:servedChat]
+                                     : nil;
         }
 
         return [[OCTNewMemberHistoryRow alloc] initWithTs:item.ts
@@ -10836,7 +11039,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                   preview:preview
                                                 firstHand:! message.groupHistorySync
                                                privateRow:message.groupPrivateMessage
-                                                  deleted:NO
+                                                  deleted:! served
                                                   pending:message.groupPendingSend
                                                 hasAuthor:hasAuthor
                                                       tag:item];
@@ -11184,6 +11387,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 return YES;
             }
 
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): so is one the group's moderation keeps out, by the time
+            // its author's app wrote for it.
+            if ([self moderationKeepsOutHistoryInChat:chat
+                                               author:senderPubkeyHex
+                                               textId:messageId
+                                            fileIdHex:nil
+                                         dateInterval:dateInterval]) {
+                return YES;
+            }
+
             // KHANDAQ (#48 packet copies): toxcore may hand a record over again later. One of a text kept here under its
             // author and id, live, proved or edited since, is no second row, whatever its words: old words never come
             // back beside an edit, and once the author is proved the other words under that id are dropped.
@@ -11493,6 +11706,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        fileData:fileData
                                         preview:preview];
     };
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file of the history the group's moderation keeps out.
+    self.histSync.fileKeptOutBlock = ^BOOL (OCTChat *chat, NSString *senderPubkeyHex, NSString *msgIdHashHex, uint64_t timestamp) {
+        return [weakSelf moderationKeepsOutHistoryInChat:chat
+                                                  author:senderPubkeyHex
+                                                  textId:0
+                                               fileIdHex:msgIdHashHex
+                                            dateInterval:(NSTimeInterval)timestamp];
+    };
 
     // KHANDAQ (inbox #74): our own old texts, which the members hand back under a key we had in the group before.
     self.histSync.ownRelayedTextBlock = ^OCTNgcGroupHistSyncOwnText (uint32_t groupNumber,
@@ -11633,6 +11854,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [self performSyncOnToxQueue:^(OCTTox *tox) {
             selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
         }];
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as for the 130 minutes.
+        OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
         // Each row it holds, newest first: the packets of a text, or the file of a record (OCTGroupFileRecordFile).
         NSMutableArray *rows = [NSMutableArray new];
         NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray new];
@@ -11640,6 +11863,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
                                           rowFromMessage:^BOOL (OCTMessageAbstract *message) {
+            if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+                return YES;
+            }
             if (message.messageFile) {
                 OCTGroupFileRecordFile *file = [self recordFileOfMessage:message
                                                              groupNumber:groupNumber
@@ -12149,6 +12375,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (message.uniqueIdentifier) {
             [self.groupFileRowsAwaitingSource removeObjectForKey:message.uniqueIdentifier];
         }
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): one whose file the group's moderation keeps out asks
+        // nobody, and comes to nothing as a file with no source in the group does.
+        [self moderationKeepsOutSourcesOfGroupFileRow:message inChat:chat groupNumber:(uint32_t)chat.groupNumber];
         [self.fileTransfer.sources askedAgainInGroupNumber:(uint32_t)chat.groupNumber fileIdHex:file.groupMsgIdHashHex];
         [self.fileTransfer fetchSourcedFileWithGroupNumber:(uint32_t)chat.groupNumber
                                         authorPublicKeyHex:file.groupSenderPubkey
@@ -12308,6 +12537,13 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             }
         }
 
+        return;
+    }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a file whole that has no row, kept out by an entry
+    // taken while it came, keeps nothing: its copy goes.
+    if ([self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber author:senderPublicKeyHex msgIdHex:msgIdHex]) {
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
         return;
     }
 
@@ -15322,6 +15558,22 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return _groupHiddenLists;
 }
 
+- (OCTGroupModerations *)groupModerations
+{
+    if (! _groupModerations) {
+        _groupModerations = [[OCTGroupModerations alloc] initWithPlatform:self];
+    }
+    return _groupModerations;
+}
+
+- (OCTGroupFounderWord *)groupFounderWord
+{
+    if (! _groupFounderWord) {
+        _groupFounderWord = [[OCTGroupFounderWord alloc] initWithPlatform:self];
+    }
+    return _groupFounderWord;
+}
+
 /// Our role in the group as toxcore gives it; -1 for a group we left with its history, whose role is not known (rule 17).
 - (NSInteger)hiddenListOurRoleInChat:(OCTChat *)chat
 {
@@ -15526,6 +15778,468 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                 userInfo:@{
         kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier,
     }];
+}
+
+#pragma mark - KHANDAQ (GRP-33) a group's moderation from the screens (docs/GROUP-MODERATION.md)
+
+- (NSInteger)groupModerationRoleOfMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    // A group of no id has no entries and is found by none (moderationMemberRoleOfKey:chatId: finds it by its id).
+    if (! chat || chat.isInvalidated || chat.groupChatIdHex.length == 0) {
+        return OCTToxGroupRoleUser;
+    }
+    return [self moderationMemberRoleOfKey:publicKeyHex chatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupModerationListsMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || chat.groupNumber < 0) {
+        return NO;
+    }
+    return [self groupPhotoPeerOfKey:publicKeyHex.uppercaseString group:(uint32_t)chat.groupNumber] >= 0;
+}
+
+- (OCTGroupModerationActionResult)groupModerate:(OCTGroupModerationAction *)action inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return OCTGroupModerationActionResultNotAllowed;
+    }
+    return [self.groupModerations moderateChatId:chat.groupChatIdHex action:action];
+}
+
+- (void)groupModerationRemoveBanned:(OCTGroupModerationAction *)action inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    [self.groupModerations removeBannedOfChatId:chat.groupChatIdHex action:action];
+}
+
+- (nullable NSString *)groupModerationLineInChat:(OCTChat *)chat
+{
+    // A chat deleted reads nothing: its line went with its row (rule 40).
+    if (! chat || chat.isInvalidated) {
+        return nil;
+    }
+    return [self.groupModerations lineForChatId:chat.groupChatIdHex];
+}
+
+- (NSArray<OCTGroupModerationEntry *> *)groupModerationBansInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return @[];
+    }
+    return [self.groupModerations bansForChatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupModerationBannedMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    return [self.groupModerations isBannedKey:publicKeyHex chatId:chat.groupChatIdHex];
+}
+
+- (BOOL)groupFounderWordStandsInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    return [self.groupFounderWord standsForChatId:chat.groupChatIdHex];
+}
+
+- (void)groupAskFounderToGiveRole:(OCTToxGroupRole)role
+              memberWithPublicKey:(NSString *)publicKeyHex
+                           inChat:(OCTChat *)chat
+                           answer:(void (^)(OCTGroupFounderWordOutcome outcome))answer
+{
+    // A chat deleted has no word that stands: the ask fails, told on the main thread as every answer is.
+    NSString *chatId = chat && ! chat.isInvalidated ? chat.groupChatIdHex : nil;
+    [self.groupFounderWord askChatId:chatId member:publicKeyHex role:role answer:answer];
+}
+
+#pragma mark OCTGroupModerationsPlatform
+
+- (int64_t)moderationNowMs
+{
+    return [self groupPhotoNowMs];
+}
+
+- (uint32_t)moderationRandom:(uint32_t)bound
+{
+    return [self groupPhotoRandom:bound];
+}
+
+- (dispatch_block_t)moderationAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (int64_t)moderationGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+- (NSString *)moderationChatIdOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self groupPhotoChatIdOfGroupNumber:groupNumber];
+}
+
+- (BOOL)moderationConnected:(uint32_t)groupNumber
+{
+    return [self groupPhotoConnected:groupNumber];
+}
+
+- (NSInteger)moderationSelfRole:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfRole:groupNumber];
+}
+
+- (NSString *)moderationSelfKey:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfKey:groupNumber];
+}
+
+- (NSInteger)moderationRoleOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoRoleOfPeer:peerId group:groupNumber];
+}
+
+- (NSString *)moderationKeyOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoKeyOfPeer:peerId group:groupNumber];
+}
+
+- (int64_t)moderationPeerOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    return [self groupPhotoPeerOfKey:key group:groupNumber];
+}
+
+/// Rule 1: toxcore's role while it lists the member, else the one this device kept with their key, else member.
+- (NSInteger)moderationMemberRoleOfKey:(NSString *)key chatId:(NSString *)chatId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId];
+    const NSInteger role = chat && ! chat.isInvalidated ? [self lastKnownRoleOfMemberWithPublicKey:key inChat:chat] : -1;
+    return role >= 0 ? role : OCTToxGroupRoleUser;
+}
+
+- (BOOL)moderationSendToGroup:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToGroup:groupNumber packet:packet];
+}
+
+- (BOOL)moderationSendToPeer:(uint32_t)peerId group:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToPeer:peerId group:groupNumber packet:packet];
+}
+
+/// As Remove from the group removes a member: toxcore's removal, and the member goes from the lists here at once.
+- (BOOL)moderationRemovePeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    NSError *error = nil;
+    const BOOL removed = [self kickPeerWithId:peerId inChat:chat error:&error];
+    if (! removed) {
+        OCTLogInfo(@"moderation: group %u, toxcore did not remove a member: %ld", groupNumber, (long)error.code);
+    }
+    return removed;
+}
+
+/// Rules 30, 31 and 34: the rows here that a deletion or a purge takes go as a message whose end came goes, each with its
+/// file, its transfer and its notification (Q16); nothing is said (rule 35).
+- (void)moderationApplyEntry:(OCTGroupModerationEntry *)entry
+                      chatId:(NSString *)chatId
+                      moment:(BOOL)moment
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    NSArray<OCTMessageAbstract *> *rows = [self groupRowsTakenByModerationEntry:entry inChat:chat moment:moment];
+    if (rows.count == 0) {
+        return;
+    }
+    OCTLogInfo(@"moderation: group %ld, an entry takes %lu rows here", (long)chat.groupNumber, (unsigned long)rows.count);
+    [self removeGroupMessagesGoneHere:rows inChat:chat];
+}
+
+/// The rows of the group that an entry takes here, ours among them (rule 34), none private to the group and no line, as
+/// OCTGroupModeration entry:takesRowOfAuthor:... says of each by its author's key, its ids and its time as the chat shows
+/// it. A row of our own is of the key it went with as the ledger of our texts keeps it, else of our key now.
+- (NSArray<OCTMessageAbstract *> *)groupRowsTakenByModerationEntry:(OCTGroupModerationEntry *)entry
+                                                            inChat:(OCTChat *)chat
+                                                            moment:(BOOL)moment
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *key = entry.keyHex;
+    NSString *selfKey = [self groupPhotoSelfKey:(uint32_t)chat.groupNumber];
+    const BOOL ours = [OCTGroupPhoto isChatId:key]
+                      && ([key isEqualToString:selfKey] || [self isOwnGroupKeyHex:key inChat:chat]);
+    NSPredicate *named = nil;
+    if (entry.kind == OCTGroupModerationKindDeletion && entry.anchorKind == OCTGroupModerationAnchorKindText) {
+        named = [NSPredicate predicateWithFormat:@"messageText.messageId == %d", (int32_t)entry.textId];
+    }
+    else if (entry.kind == OCTGroupModerationKindDeletion && entry.anchorKind == OCTGroupModerationAnchorKindFile) {
+        named = [NSPredicate predicateWithFormat:@"messageFile.groupMsgIdHashHex ==[c] %@", entry.anchorHex];
+    }
+    else if (entry.kind == OCTGroupModerationKindPurge) {
+        // The key as a row keeps it: on the text of the history, on the file, on the row of a live text. A row of our
+        // own keeps none (isOutgoing).
+        NSString *format = @"messageText.groupSenderPubkey ==[c] %@ OR messageFile.groupSenderPubkey ==[c] %@"
+                           @" OR groupPrivatePeerPubkey ==[c] %@";
+        if (ours) {
+            format = [format stringByAppendingString:@" OR (groupHistorySync == NO AND groupSenderPeerId <= 0"
+                                                     @" AND senderUniqueIdentifier == nil)"];
+        }
+        named = [NSPredicate predicateWithFormat:format, key, key, key];
+    }
+    if (! named) {
+        return @[];
+    }
+    NSPredicate *inChat = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO"
+                                                           @" AND groupSystemMessage == NO",
+                                                           chat.uniqueIdentifier];
+    RLMResults *found = [realmManager objectsWithClass:[OCTMessageAbstract class]
+                                             predicate:[NSCompoundPredicate andPredicateWithSubpredicates:@[inChat, named]]];
+    NSMutableArray<OCTMessageAbstract *> *taken = [NSMutableArray array];
+    for (OCTMessageAbstract *row in found) {
+        NSString *author = nil;
+        if ([row isOutgoing]) {
+            OCTGroupOwnSentLedgerEntry *sent = row.messageText
+                ? [[self groupOwnSentLedger] entryForChatIdHex:chat.groupChatIdHex messageId:(uint32_t)row.messageText.messageId]
+                : nil;
+            author = [OCTGroupPhoto isChatId:sent.authorKey] ? sent.authorKey : selfKey;
+        }
+        else {
+            author = row.messageText ? kqGroupTextRowAuthorKey(row) : row.messageFile.groupSenderPubkey;
+        }
+        const uint64_t time = (uint64_t)MAX(0.0, [row shownDateInterval]);
+        if ([OCTGroupModeration entry:entry
+                     takesRowOfAuthor:author
+                               textId:row.messageText ? (uint32_t)row.messageText.messageId : 0
+                            fileIdHex:row.messageFile.groupMsgIdHashHex
+                                 time:time
+                               moment:moment]) {
+            [taken addObject:row];
+        }
+    }
+    return [taken copy];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): whether the group's moderation keeps out a member's file
+/// that comes live, by the member that sends it and its id; the notification its push preview showed goes then.
+- (BOOL)moderationKeepsOutLiveGroupFileWithGroupNumber:(uint32_t)groupNumber
+                                                author:(nullable NSString *)author
+                                              msgIdHex:(NSString *)msgIdHex
+{
+    if ([self.groupModerations admitsLiveOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]
+                                           author:author
+                                             what:kOCTGroupModerationWhatFile
+                                           anchor:[OCTGroupModeration fileAnchorOfHex:msgIdHex]]) {
+        return NO;
+    }
+    [OCTAutoDeleteBook postRefusedEvent:[OCTPushPreview groupFileEventKeyWithMsgIdHex:msgIdHex]
+                                 center:[self.dataSource managerGetNotificationCenter]];
+    return YES;
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps out a message of `author`
+/// that a way of history brings, a text by its id or a file by its id, at the time its author's app wrote for it. One
+/// kept out goes as one deleted here goes.
+- (BOOL)moderationKeepsOutHistoryInChat:(nullable OCTChat *)chat
+                                 author:(nullable NSString *)author
+                                 textId:(uint32_t)textId
+                              fileIdHex:(nullable NSString *)fileIdHex
+                           dateInterval:(NSTimeInterval)dateInterval
+{
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+    const BOOL file = fileIdHex.length > 0;
+    return ! [self.groupModerations admitsHistoryOfChatId:chat.groupChatIdHex
+                                                   author:author
+                                                     what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                                                   anchor:file ? [OCTGroupModeration fileAnchorOfHex:fileIdHex]
+                                                               : [OCTGroupModeration textAnchorOfId:textId]
+                                                   timeMs:(int64_t)(MAX(0.0, dateInterval) * 1000.0)];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): whether the group's moderation keeps out the file of `row`, a row
+/// of the history that keeps its author's signature, by its author and its time as the chat shows it, as a file that a
+/// member that holds it sends (02 54). A row stored before the entry came stays, and takes no bytes: its sources hear
+/// it (OCTGroupFileSources keptOut:...), so that nothing of the file is asked of anyone and no BEGIN of a member that
+/// holds it is taken. Main thread.
+- (BOOL)moderationKeepsOutSourcesOfGroupFileRow:(OCTMessageAbstract *)row
+                                         inChat:(OCTChat *)chat
+                                    groupNumber:(uint32_t)groupNumber
+{
+    OCTMessageFile *file = row.messageFile;
+    const BOOL keptOut = [self moderationKeepsOutHistoryInChat:chat
+                                                        author:file.groupSenderPubkey
+                                                        textId:0
+                                                     fileIdHex:file.groupMsgIdHashHex
+                                                  dateInterval:[row shownDateInterval]];
+    [self.fileTransfer.sources keptOut:keptOut
+                         inGroupNumber:groupNumber
+                             fileIdHex:file.groupMsgIdHashHex ?: @""
+                          authorKeyHex:file.groupSenderPubkey ?: @""];
+    return keptOut;
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held for the group now, for a walk of its rows on the
+/// queue of the realm, where the moderation may not be read (OCTGroupModerationServe); nil when nothing is held. Main
+/// thread, before the walk.
+- (nullable OCTGroupModerationServe *)moderationServeOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self.groupModerations serveOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): whether a row of a new member's session still goes as the server
+/// sends it, by the entries held now. Main thread, in a hop of the server.
+- (BOOL)moderationServesItem:(OCTNewMemberHistoryServeItem *)item groupNumber:(uint32_t)groupNumber
+{
+    const BOOL file = item.msgIdHex.length > 0;
+    return [self.groupModerations servesOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]
+                                          author:item.authorKey
+                                            what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                                          anchor:file ? [OCTGroupModeration fileAnchorOfHex:item.msgIdHex]
+                                                      : [OCTGroupModeration textAnchorOfId:item.textId]
+                                          timeMs:(int64_t)item.ts * 1000];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): of the records of `files` a new member's session sends, those
+/// that still go by the entries held now; nil when nothing is held, as all go. Main thread, in a hop of the server.
+- (nullable NSArray<OCTGroupFileRecordFile *> *)moderationServedRecordFiles:(NSArray<OCTGroupFileRecordFile *> *)files
+                                                               groupNumber:(uint32_t)groupNumber
+{
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+    if (! moderation) {
+        return nil;
+    }
+    NSMutableArray<OCTGroupFileRecordFile *> *served = [NSMutableArray arrayWithCapacity:files.count];
+    for (OCTGroupFileRecordFile *file in files) {
+        if ([moderation servesAuthor:[OCTNgcHskStore hexFromData:file.authorKey]
+                                what:kOCTGroupModerationWhatFile
+                              anchor:file.fileId
+                              timeMs:(int64_t)file.sentTs * 1000]) {
+            [served addObject:file];
+        }
+    }
+    return served;
+}
+
+/// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq
+/// Community included.
+- (void)moderationLeaveChatId:(NSString *)chatId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    const int32_t groupNumber = chat.groupNumber;
+    NSError *error = nil;
+    if (! [self leaveGroupKeepingHistoryInChat:chat error:&error]) {
+        OCTLogWarn(@"moderation: group %d, the leave did not go: %ld", groupNumber, (long)error.code);
+    }
+}
+
+- (NSString *)moderationLineOfChatId:(NSString *)chatId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    return chat && ! chat.isInvalidated ? [realmManager groupOutLineForChat:chat] : nil;
+}
+
+- (BOOL)moderationKeepLine:(NSString *)line chatId:(NSString *)chatId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    return chat && ! chat.isInvalidated && [realmManager setGroupOutLine:line forChat:chat];
+}
+
+- (NSString *)moderationValueForKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] ngcValueForKey:key];
+}
+
+- (BOOL)moderationSetValue:(NSString *)value forKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
+}
+
+- (void)moderationRemoveValueForKey:(NSString *)key
+{
+    [[self.dataSource managerGetRealmManager] removeNgcValueForKey:key];
+}
+
+/// As a change of the hidden list: the screens of the group read it again.
+- (void)moderationChangedOfChatId:(NSString *)chatId
+{
+    [self hiddenListChangedOfChatId:chatId];
+}
+
+#pragma mark OCTGroupFounderWordPlatform
+
+- (NSString *)founderWordKeyOfFriend:(OCTToxFriendNumber)friendNumber
+{
+    return [[[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil] uppercaseString];
+}
+
+- (int64_t)founderWordFriendOfKey:(NSString *)contactKey
+{
+    if (contactKey.length != kOCTToxPublicKeyLength) {
+        return -1;
+    }
+    NSError *error = nil;
+    const OCTToxFriendNumber friendNumber = [[self.dataSource managerGetTox] friendNumberWithPublicKey:contactKey error:&error];
+    return error || friendNumber == kOCTToxFriendNumberFailure ? -1 : friendNumber;
+}
+
+- (BOOL)founderWordSend:(NSData *)packet toFriend:(OCTToxFriendNumber)friendNumber
+{
+    return [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil];
+}
+
+- (int64_t)founderWordGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+/// The key of the peer that toxcore lists as the group's founder. A group has one founder: none, or two that toxcore
+/// gives as such, are none to be sure of.
+- (NSString *)founderWordFounderKeyOfGroup:(uint32_t)groupNumber
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *founder = nil;
+    NSUInteger founders = 0;
+    for (NSDictionary *entry in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
+        if ([entry[@"role"] integerValue] != OCTToxGroupRoleFounder) {
+            continue;
+        }
+        founders += 1;
+        founder = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:[entry[@"peerId"] unsignedIntValue] error:nil]
+                   uppercaseString];
+    }
+    return founders == 1 ? founder : nil;
+}
+
+- (uint32_t)founderWordNonce
+{
+    return arc4random();
+}
+
+- (dispatch_block_t)founderWordAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (void)founderWordOnMain:(dispatch_block_t)block
+{
+    dispatch_async(dispatch_get_main_queue(), block);
 }
 
 #pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)
@@ -15913,8 +16627,15 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
     OCTTox *tox = [self.dataSource managerGetTox];
     NSString *serverKey = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:serverPeerId error:nil] uppercaseString];
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one of a file the group's moderation keeps out, as one of a
+    // file deleted here.
     if (! chat || chat.groupChatIdHex.length == 0 || serverKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE
-        || [self isDeletedGroupFileInChat:chat msgIdHashHex:record.fileIdHex]) {
+        || [self isDeletedGroupFileInChat:chat msgIdHashHex:record.fileIdHex]
+        || [self moderationKeepsOutHistoryInChat:chat
+                                          author:record.authorKeyHex
+                                          textId:0
+                                       fileIdHex:record.fileIdHex
+                                    dateInterval:(NSTimeInterval)record.timestamp]) {
         return OCTNgcGroupHistSyncRecordDropped;
     }
 
@@ -16853,11 +17574,16 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
         selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     }];
     OCTNgcGroupHistSync *histSync = self.histSync;
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as the walk below runs on the queue of the realm.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
     const NSTimeInterval since = now - kOCTGroupFileRecordRecentSeconds;
     NSArray<OCTGroupFileRecordFile *> *files =
         [[self.dataSource managerGetRealmManager] groupNewMemberHistoryRowsForGroupNumber:groupNumber
                                                                                     since:since
                                                                            rowFromMessage:^id (OCTMessageAbstract *message) {
+        if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+            return nil;
+        }
         return message.dateInterval > since ? [self recordFileOfMessage:message
                                                             groupNumber:groupNumber
                                                                 selfKey:selfKey
@@ -16889,6 +17615,10 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
 {
     OCTNgcGroupHistSync *histSync = self.histSync;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held now, read here: on the queue of the realm, in
+    // the block below, a read of them would wait for itself. Our own rows are asked of by our key now.
+    OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+    NSString *selfKey = [self groupPhotoSelfKey:groupNumber];
 
     // Filled from inside the per-message block below, which Realm runs serially on its own queue,
     // so no locking is needed and every twin belongs to the row built immediately before it.
@@ -16901,6 +17631,9 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
                                                                    packetFromMessage:^NSData *(OCTMessageAbstract *message) {
         [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
                          toPackets:withEnds];
+        if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+            return nil;
+        }
         NSData *signedTwin = nil;
         NSData *packet = [histSync buildSyncPacketForMessage:message
                                                  groupNumber:groupNumber
@@ -17088,12 +17821,17 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     }
 
     OCTMessageFile *file = row.messageFile;
-    OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];
-    // Rule 5: whoever sends it, a BEGIN with the signed tail gives it to a row whose record withheld it.
-    [self keepTail:offer.tail ofBeginOnGroupFileRow:row];
     OCTNgcSourcedFile *sourced = [OCTNgcSourcedFile new];
     sourced.authorKeyHex = [file.groupSenderPubkey uppercaseString];
     sourced.signedSha256 = file.fileSha256;
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a row whose file the group's moderation keeps out takes nothing
+    // of the BEGIN, its tail neither: its sources hear it, so no member that holds the file is the one asked.
+    if ([self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:groupNumber]) {
+        return sourced;
+    }
+    OCTGroupFileOffer *offer = [OCTGroupFileSignature offerOfPacket:begin];
+    // Rule 5: whoever sends it, a BEGIN with the signed tail gives it to a row whose record withheld it.
+    [self keepTail:offer.tail ofBeginOnGroupFileRow:row];
     sourced.beginAsSigned = offer && offer.size == (uint64_t)file.fileSize
                             && [OCTNgcHistSigSha256(offer.tail) isEqualToData:file.fileTailSha256]
                             && [self groupFileRow:row signsName:offer.name groupNumber:groupNumber];
@@ -17117,6 +17855,10 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file the group's moderation keeps out has none.
+    if ([self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:(uint32_t)groupNumber]) {
+        return NO;
+    }
     OCTTox *tox = [self.dataSource managerGetTox];
     __block NSSet<NSNumber *> *confirmed = nil;
     return [self.fileTransfer.sources hasSourceInGroupNumber:(uint32_t)groupNumber
@@ -17174,7 +17916,9 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 
     switch (file.fileType) {
         case OCTMessageFileTypeLoading:
-            if ([sources stoppedInGroupNumber:groupNumber fileIdHex:fileIdHex]) {
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one whose file the group's moderation keeps out.
+            if ([sources stoppedInGroupNumber:groupNumber fileIdHex:fileIdHex]
+                && ! [self moderationKeepsOutSourcesOfGroupFileRow:row inChat:chat groupNumber:groupNumber]) {
                 [sources askedAgainInGroupNumber:groupNumber fileIdHex:fileIdHex];
                 [self.fileTransfer fetchSourcedFileWithGroupNumber:groupNumber
                                                 authorPublicKeyHex:file.groupSenderPubkey
@@ -17291,7 +18035,9 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
                    && ! [self isNewMemberHistoryPreviewInChat:chat msgIdHex:file.groupMsgIdHashHex];
     holder.path = holder.whole ? path : nil;
     holder.privateFile = row.groupPrivateMessage;
-    holder.deleted = [self isDeletedGroupFileInChat:chat msgIdHashHex:file.groupMsgIdHashHex];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): so is one the group's moderation keeps out.
+    holder.deleted = [self isDeletedGroupFileInChat:chat msgIdHashHex:file.groupMsgIdHashHex]
+                     || ! OCTGroupModerationServesRow([self moderationServeOfGroupNumber:groupNumber], row, nil);
     holder.restored = row.restoredFromBackup;
     holder.ends = ! [[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)nowMs] evaluateWithObject:row];
     holder.takes = would && ! [self isGroupMemberHiddenWithKey:file.groupSenderPubkey]
@@ -17605,6 +18351,45 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     NSString *inside = [[home stringByResolvingSymlinksInPath] stringByAppendingString:@"/"];
     NSString *resolved = [path stringByResolvingSymlinksInPath];
     return [resolved hasPrefix:inside] && ! [resolved.pathComponents containsObject:@".."];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md Q16): rows of the group that go here as a message whose end came goes
+/// (removeGroupMessagesAtTheirEnd:inChat:): the copy of a file, its transfer and the mark against a serve; then the
+/// screens and the notifications are told by the events the app keyed them with, read before the rows go.
+- (void)removeGroupMessagesGoneHere:(NSArray<OCTMessageAbstract *> *)messages
+                             inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray array];
+    NSMutableArray<NSString *> *identifiers = [NSMutableArray array];
+    NSMutableArray<NSString *> *eventKeys = [NSMutableArray array];
+    for (OCTMessageAbstract *message in messages) {
+        if (message.isInvalidated) {
+            continue;
+        }
+        [rows addObject:message];
+        if (message.uniqueIdentifier.length > 0) {
+            [identifiers addObject:message.uniqueIdentifier];
+        }
+        NSString *eventKey = kqGroupRowEventKey(message);
+        if (eventKey) {
+            [eventKeys addObject:eventKey];
+        }
+    }
+    if (rows.count == 0) {
+        return;
+    }
+    NSString *chatIdentifier = chat.uniqueIdentifier;
+    [self removeGroupMessagesAtTheirEnd:rows inChat:chat];
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTAutoDeleteRemovedIdentifiersKey : identifiers,
+        kOCTAutoDeleteRemovedEventKeysKey : eventKeys,
+        kOCTAutoDeleteRemovedChatsKey : chatIdentifier ? @[chatIdentifier] : @[],
+    }];
 }
 
 - (void)removeGroupMessagesAtTheirEnd:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat

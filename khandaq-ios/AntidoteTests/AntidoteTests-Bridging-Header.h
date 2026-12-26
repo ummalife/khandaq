@@ -743,6 +743,8 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @end
 
 @interface OCTSubmanagerGroupsImpl : NSObject
+// GRP-33 (rule 43): the refresh of a group's members that the screens ask of objcTox (GroupModerationStoreTests).
+- (void)refreshPeersForChat:(OCTChat *)chat;
 // 16.12.2026: whether the file of a row at its end may be removed (AutoDeleteGroupTests).
 + (BOOL)removableFileAtPath:(nullable NSString *)path home:(nonnull NSString *)home
     NS_SWIFT_NAME(removableFile(atPath:home:));
@@ -1859,4 +1861,36 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @interface OCTSubmanagerGroupsImpl (GroupWholes)
 - (int64_t)wholeNowMs NS_SWIFT_NAME(wholeNowMs());
 - (void)wholeAfterMs:(int64_t)delayMs run:(nonnull dispatch_block_t)block NS_SWIFT_NAME(wholeAfter(ms:run:));
+@end
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md): the rules of a group's moderation, from their own header (Foundation
+// only), which GroupModerationVectorTests runs against every case of the vectors.
+#import <objcTox/OCTGroupModeration.h>
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md sections 5, 8 and 10): a group's moderation on this device, the runtime
+// over the rules (OCTGroupModerations.h, Foundation only), which GroupModerationRuntimeTests runs over a platform of its
+// own; the runtime of the groups submanager and the line the profile keeps with a group that removed or banned us
+// (GroupModerationStoreTests). objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupModerations.h"
+@interface OCTSubmanagerGroupsImpl (Moderation)
+@property (nonatomic, strong, readonly, nonnull) OCTGroupModerations *groupModerations;
+@end
+@interface OCTRealmManager (Moderation)
+- (nullable NSString *)groupOutLineForChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupOutLine(for:));
+@end
+
+// 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md section 10.2 and rule 5): the founder's word on an admin's device
+// (OCTGroupFounderWord.h, Foundation only), which GroupFounderWordTests runs over a platform of its own; the word of
+// the groups submanager, which a friend's packets and member proof's answers reach (GroupFounderWordStoreTests); and
+// who may give a member which role (GroupModeratorRoleTests). objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFounderWord.h"
+@interface OCTSubmanagerGroupsImpl (FounderWord)
+@property (nonatomic, strong, readonly, nonnull) OCTGroupFounderWord *groupFounderWord;
+- (void)tox:(nonnull id)tox friendFounderPacket:(nonnull NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
+- (void)tox:(nonnull id)tox friendMemberProofPacket:(nonnull OCTGroupMemberProofPacket *)packet
+    friendNumber:(OCTToxFriendNumber)friendNumber;
++ (BOOL)canSetPeerRole:(OCTToxGroupRole)newRole
+              peerRole:(OCTToxGroupRole)peerRole
+              selfRole:(OCTToxGroupRole)selfRole
+            isSelfPeer:(BOOL)isSelfPeer NS_SWIFT_NAME(canSetPeerRole(_:peerRole:selfRole:isSelfPeer:));
 @end

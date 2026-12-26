@@ -404,7 +404,92 @@ final class GroupFileRecordServeTests: XCTestCase {
         XCTAssertEqual(end.rows, 1)
     }
 
+    /// docs/GROUP-MODERATION.md rule 37: the server asks of each row again as it goes, on the main thread: a text in
+    /// the hop of its packets, the records due before a row once for them all, with the row of a picture's preview, and
+    /// the records left at the end. A ban taken during the serve stops the rows and the records of its member that
+    /// follow; what went stays, and another member's rows go.
+    func testABanTakenDuringAServeStopsTheRowsAndTheRecordsOfItsMemberThatFollow() throws {
+        let other = Self.hex(Self.otherKey)
+        let third = String(repeating: "3C", count: 32)
+        let world = try makeServer(textAuthors: ["text-1": other, "text-2": third, "text-3": other])
+        let moderation = ServeModeration()
+        let names = world.names
+        world.server.servesItemBlock = { _, item in
+            moderation.ask("row \(item.messageId)")
+            return !moderation.bans(item.authorKey)
+        }
+        world.server.servedRecordsBlock = { _, files in
+            // Read through objects(_:), as the files of a plan are: a Swift array of the files the member that
+            // serves them hands over stopped the host at its first file.
+            let given = Self.objects(files)
+            moderation.ask("records " + given.map { names[$0.fileId] ?? "of another file" }.joined(separator: " "))
+            return given.filter { !moderation.bans(Self.hex($0.authorKey)) }
+        }
+        let send = try XCTUnwrap(world.server.sendBlock)
+        world.server.sendBlock = { chatId, peer, packet in
+            let sent = send(chatId, peer, packet)
+            if packet == Data("text-1".utf8) {
+                moderation.ban(other)
+            }
+            return sent
+        }
+
+        let packets = serve(world)
+
+        XCTAssertEqual(said(packets, in: world), ["answer", "text-1", "text-2", "end of the serve"])
+        XCTAssertEqual(OCTNewMemberHistory.readEnd(packets.last)?.rows, 2, "a row kept out counted")
+        let asks = moderation.asks
+        XCTAssertEqual(asks.filter { $0.hasPrefix("row ") }, ["row text-1", "row text-2", "row pic.jpg", "row text-3"],
+                       "a row was not asked of as it went")
+        let records = asks.filter { $0.hasPrefix("records ") }
+        XCTAssertEqual(records.count, 3, "the records due were not asked of once for each place: \(records)")
+        XCTAssertEqual(records.first, "records doc.pdf")
+        XCTAssertTrue(records.dropFirst().first?.contains("pic.jpg") == true, "\(records)")
+        XCTAssertTrue(records.last?.contains("late.pdf") == true, "\(records)")
+        XCTAssertEqual(moderation.offMain, 0, "the server asked off the main thread")
+    }
+
     // MARK: - Helpers
+
+    /// What the server asked of the moderation, and the members banned while it serves: a lock of its own, its blocks
+    /// run on the main thread and its sends on the queue of the serve.
+    private final class ServeModeration {
+        private let lock = NSLock()
+        private var asked: [String] = []
+        private var banned: Set<String> = []
+        private var notOnMain = 0
+
+        var asks: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return asked
+        }
+
+        var offMain: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return notOnMain
+        }
+
+        func ask(_ what: String) {
+            lock.lock()
+            asked.append(what)
+            notOnMain += Thread.isMainThread ? 0 : 1
+            lock.unlock()
+        }
+
+        func ban(_ key: String) {
+            lock.lock()
+            banned.insert(key.uppercased())
+            lock.unlock()
+        }
+
+        func bans(_ key: String) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return banned.contains(key.uppercased())
+        }
+    }
 
     /// A server and what it sent, with the names of the files by their ids and by their ends.
     private struct ServeWorld {
@@ -416,8 +501,9 @@ final class GroupFileRecordServeTests: XCTestCase {
 
     /// A server whose profile holds a visible group of three texts, with a document and a picture between them, and
     /// after the last text a file whose row ends, one whose row ended since, and one of the new member's own; each file
-    /// with what its record names, none of them signed. `refused`: the file whose record toxcore refuses.
-    private func makeServer(refusing refused: String? = nil) throws -> ServeWorld {
+    /// with what its record names, none of them signed. `refused`: the file whose record toxcore refuses;
+    /// `textAuthors`: the key of the author of each text, by its words, none for the others.
+    private func makeServer(refusing refused: String? = nil, textAuthors: [String: String] = [:]) throws -> ServeWorld {
         var settings: [String: String] = [:]
         let store = OCTNewMemberHistoryStore(get: { settings[$0] },
                                              set: { key, value in
@@ -437,6 +523,7 @@ final class GroupFileRecordServeTests: XCTestCase {
             let item = OCTNewMemberHistoryServeItem()
             item.messageId = words
             item.ts = time
+            item.authorKey = textAuthors[words] ?? ""
             rows.append(OCTNewMemberHistoryRow(ts: time, text: true, bytes: UInt64(words.utf8.count), filename: nil,
                                                preview: -1, firstHand: true, privateRow: false, deleted: false,
                                                pending: false, hasAuthor: true, tag: item))

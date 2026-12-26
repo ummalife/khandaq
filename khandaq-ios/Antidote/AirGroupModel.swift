@@ -1519,8 +1519,41 @@ enum AirGroupJoinError {
                 return String(localized: "air_join_key_not_key")
             case .some(.password):
                 return String(localized: "group_password_too_long")
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): a group kept with the line of a ban, joined by its
+            // link or its ID: that line.
+            case .some(.banned):
+                return String(localized: "air_group_moderation_banned")
             default:
                 return String(localized: "group_join_failed")
         }
+    }
+
+    /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 40): the line of a ban, said by a toast, for an invitation that
+    /// objcTox refused because the group banned us here; nil for any other refusal, told as before.
+    static func invitationBanned(_ error: NSError?) -> String? {
+        guard case .some(.banned) = error.flatMap({ OCTToxErrorGroupInviteAccept(rawValue: $0.code) }) else {
+            return nil
+        }
+        return String(localized: "air_group_moderation_banned")
+    }
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 39 and 40): what a group that we left says in place of its field and
+/// in its dossier: "You were removed from this group." or "You were banned from this group." once toxcore removed us
+/// or a ban of our key took us out, by the line objcTox keeps with the group; "You left this group." for one that we
+/// left ourselves (docs/GROUP-SETTINGS.md section 8, rule 2). As Android's GroupModeration.leftWords.
+enum AirGroupLeftLine {
+    static func text(line: String?) -> String {
+        if line == kOCTGroupModerationLineBanned {
+            return String(localized: "air_group_moderation_banned")
+        }
+        if line == kOCTGroupModerationLineRemoved {
+            return String(localized: "air_group_moderation_removed")
+        }
+        return String(localized: "air_group_left_bar")
+    }
+
+    static func text(for chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> String {
+        return text(line: chat.isInvalidated ? nil : submanagerGroups.groupModerationLine(in: chat))
     }
 }

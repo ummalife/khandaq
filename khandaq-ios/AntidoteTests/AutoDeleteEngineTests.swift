@@ -10,8 +10,8 @@ import XCTest
  its book (OCTAutoDeleteBook) on a Realm of the test's own, with a stand-in for Tox that records every packet and text it
  is given, in order: a change made here and one that comes (165), the end that goes right before a text (166) and again
  before its resend, the end of a text of theirs that came before it or after its end, the timer this device holds for a
- message without an end, the sweep at the end and what is shown before it, the timer sent at each connection, and Saved
- Messages without one.
+ message without an end, the sweep at the end and what is shown before it, the timer sent at each connection, Saved
+ Messages without one, and the events the sweep tells of the rows of a group.
  */
 final class AutoDeleteEngineTests: XCTestCase {
     private var directory: URL?
@@ -425,6 +425,54 @@ final class AutoDeleteEngineTests: XCTestCase {
         chats.sweepAutoDelete()
         XCTAssertNil(try rows().first { $0.messageText?.text == "No id" })
         XCTAssertEqual(heard, ["row:" + row])
+    }
+
+    /// A member's text that came to a group live keeps its author's key on its row, not on its text: the app names its
+    /// notification by its id and that key (NotificationCoordinator.groupEventKey), as the push preview of its wake names
+    /// it, and the sweep names it so, so that both go at its end. A private message of the group and a row of its history
+    /// go by their row, as the app keys their notifications.
+    func testTheNotificationOfAMembersLiveTextOfAGroupGoesAtItsEnd() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chats = try XCTUnwrap(chatsObject)
+        let group = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: String(repeating: "D", count: 64),
+                                                                    groupName: "Hiking club", privacyState: .public))
+        let memberKey = String(repeating: "c", count: 64)
+        let live = try XCTUnwrap(realmManager.addGroupMessage(withText: "At the gate at nine", type: .normal, chat: group,
+                                                              peerId: 4, peerName: "Yusuf",
+                                                              messageId: OCTToxMessageId(bitPattern: 0x5EC2_E7A1),
+                                                              authorKeyHex: memberKey))
+        let privateText = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: "Just to you", type: .normal, chat: group,
+                                                                            peerId: 4, peerName: "Yusuf", counterpartyId: 4,
+                                                                            counterpartyPubkey: memberKey,
+                                                                            messageId: OCTToxMessageId(bitPattern: 0x5EC2_E7A2),
+                                                                            isOutgoing: false))
+        let history = try XCTUnwrap(realmManager.addGroupSyncedMessage(withText: "Before you came", type: .normal, chat: group,
+                                                                       peerId: 4, peerName: "Yusuf", senderPubkeyHex: memberKey,
+                                                                       messageId: OCTToxMessageId(bitPattern: 0x5EC2_E7A3),
+                                                                       dateInterval: TimeInterval(clock / 1000 - 60)))
+        // As the app names their notifications in a group (NotificationCoordinator eventKey(of:)).
+        let named = [live, privateText, history].map {
+            NotificationCoordinator.groupEventKey(of: $0) ?? NotificationCoordinator.rowEventKey(of: $0) ?? "none"
+        }
+        XCTAssertEqual(named, ["gt:5EC2E7A1:" + memberKey.uppercased(), "row:" + privateText.uniqueIdentifier,
+                               "row:" + history.uniqueIdentifier])
+
+        let end = clock - 1000
+        for message in [live, privateText, history] {
+            realmManager.update(message, with: { ($0 as AnyObject).setValue(NSNumber(value: end), forKey: "autoDeleteExpires") })
+        }
+        var heard: [String] = []
+        let center = try XCTUnwrap(dataSource).notificationCenter
+        let observer = center.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil, queue: nil) { note in
+            heard += note.userInfo?[kOCTAutoDeleteRemovedEventKeysKey] as? [String] ?? []
+        }
+        defer { center.removeObserver(observer) }
+        chats.sweepAutoDelete()
+        XCTAssertTrue(live.isInvalidated && privateText.isInvalidated && history.isInvalidated, "the three went")
+        XCTAssertTrue(heard.contains(named[0]), "the live text by its id and its author's key: \(heard)")
+        XCTAssertTrue(heard.contains(named[1]), "the private message by its row: \(heard)")
+        XCTAssertTrue(heard.contains(named[2]), "the row of the history by its row: \(heard)")
+        XCTAssertEqual(heard.count, 3)
     }
 
     func testTheNotificationsOfAnEventAreFound() {

@@ -9,6 +9,7 @@
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupPhoto.h"
 #import "OCTGroupHiddenList.h"
+#import "OCTGroupModeration.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -964,5 +965,65 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  */
 - (BOOL)groupMemberListHidesMemberWithPublicKey:(nonnull NSString *)publicKeyHex
                                          inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHidesMember(publicKey:in:));
+
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 1): the role of the member of this key as the moderation reads it
+ * (an OCTToxGroupRole): toxcore's while it lists them, confirmed, else the one this device kept with their key, else
+ * member. Main thread.
+ */
+- (NSInteger)groupModerationRoleOfMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                               inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationRole(ofMember:in:));
+
+/// KHANDAQ (GRP-33, rules 7 and 8): whether toxcore lists the member of this key in the group now and reaches them.
+/// Main thread.
+- (BOOL)groupModerationListsMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                         inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationLists(member:in:));
+
+/**
+ * KHANDAQ (GRP-33, rules 8, 10, 23 and 43): a manager's action, its entries in their order: held here at once, what they
+ * take gone from this device, and sent to the group. Done, or why nothing of it was made. The removal of a member that it
+ * bans is a step of its own (groupModerationRemoveBanned:inChat:). Main thread.
+ */
+- (OCTGroupModerationActionResult)groupModerate:(nonnull OCTGroupModerationAction *)action
+                                         inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerate(_:in:));
+
+/// KHANDAQ (GRP-33, rule 8, step 3): once the entries of an action went, and ours after them by `01 42` whether those
+/// went or not, the member of each of its bans is removed while the ban is held and toxcore lists them. Main thread.
+- (void)groupModerationRemoveBanned:(nonnull OCTGroupModerationAction *)action
+                             inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationRemoveBanned(_:in:));
+
+/// KHANDAQ (GRP-33, rules 39 and 40): the line kept with a group that we left once toxcore removed us or a ban of our
+/// key came, kOCTGroupModerationLineRemoved or kOCTGroupModerationLineBanned, said in place of the field; nil for any
+/// other group and for a chat deleted. A join of a group kept with the line of a ban is refused by objcTox itself
+/// (OCTToxErrorGroupJoinBanned, OCTToxErrorGroupInviteAcceptBanned). Main thread.
+- (nullable NSString *)groupModerationLineInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupModerationLine(in:));
+
+/// KHANDAQ (GRP-33, rule 44): the bans held here for the group, the newest first (of two at the same second, the
+/// smaller key first); none for a chat deleted or of no group id. Main thread.
+- (nonnull NSArray<OCTGroupModerationEntry *> *)groupModerationBansInChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationBans(in:));
+
+/// KHANDAQ (GRP-33, rule 43): whether the key, of any case, is banned in the group here: the member's menu offers Unban
+/// in place of Ban. Main thread.
+- (BOOL)groupModerationBannedMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                          inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupModerationBanned(member:in:));
+
+/// KHANDAQ (GRP-33, rules 51 and 52): whether the founder's word stands for the group: a moderator is offered the
+/// founder's Make moderator and Make member. Main thread.
+- (BOOL)groupFounderWordStandsInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupFounderWordStands(in:));
+
+/**
+ * KHANDAQ (GRP-33, rule 52): asks the founder's contact to give the member of this key the role,
+ * OCTToxGroupRoleModerator or OCTToxGroupRoleUser. The answer is told once, on the main thread and never within the
+ * call: what the founder said, or that it did not answer within 10 s; it fails at once without a word that stands,
+ * for a chat deleted too. Main thread.
+ */
+- (void)groupAskFounderToGiveRole:(OCTToxGroupRole)role
+              memberWithPublicKey:(nonnull NSString *)publicKeyHex
+                           inChat:(nonnull OCTChat *)chat
+                           answer:(nonnull void (^)(OCTGroupFounderWordOutcome outcome))answer
+    NS_SWIFT_NAME(groupAskFounder(toGive:member:in:answer:));
 
 @end

@@ -1135,6 +1135,18 @@ static NSMutableDictionary<NSString *, NSNumber *> *OCTOrderFloors(void)
     }
 }
 
+/// The key a text of a group kept of its author when it came, as the app reads it (AirGroupTranscript.authorKey(of:)):
+/// a text of ours the history brought back on the text, a member's live text on its row; nil for one that kept none (our
+/// own live text).
+static NSString *KQAutoDeleteGroupTextAuthorKey(OCTMessageAbstract *message)
+{
+    NSString *key = message.messageText.groupSenderPubkey;
+    if (key.length > 0) {
+        return key;
+    }
+    return [message isOutgoing] ? nil : message.groupPrivatePeerPubkey;
+}
+
 /// The event of a message, as a push preview names it in `khq_ev` (docs/PUSH_PREVIEWS.md): to a person a text "t:" and
 /// its msgV3 id, a file "f:" and its Tox file id; in a group as the wakes of a group name them (OCTPushPreview).
 static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
@@ -1147,9 +1159,11 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         if (message.groupPrivateMessage || message.groupHistorySync) {
             return row;
         }
+        // KHANDAQ (25.12.2026): a member's live text by the key its row kept of its author, as the app names its
+        // notification and the push preview its wake; the key of its text alone named none, and they stayed.
         if (message.messageText) {
             return [OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)message.messageText.messageId
-                                                 senderPeerKeyHex:message.messageText.groupSenderPubkey] ?: row;
+                                                 senderPeerKeyHex:KQAutoDeleteGroupTextAuthorKey(message)] ?: row;
         }
         return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex] ?: row;
     }

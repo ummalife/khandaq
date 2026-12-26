@@ -233,7 +233,10 @@ class UserDefaultsManager {
 
     /// KHANDAQ (docs/PARITY-settings.md, Differences that stay; 26.12.2026): whether the rows of Settings that only a
     /// debug build shows are read: Debug Mode and Always show date on Messages of Debugging, and Longer Background Mode
-    /// of Network. The build gives its value; the tests change it, through @testable, and nothing else does.
+    /// of Network. The build gives its value; the tests change it, through @testable, and nothing else does. A debug
+    /// build reads what is kept; a release takes each row at its default, whatever value a debug build, a restored
+    /// backup or a release before 17.06.2026 kept, as nothing in it can set the row back. The kept values stay, for the
+    /// debug builds.
     #if DEBUG
     static var readsDeveloperRows = true
     #else
@@ -247,30 +250,31 @@ class UserDefaultsManager {
             // TOGGLE is compiled out of release (SettingsMainController); the stored value survives in
             // UserDefaults, so a device that had it on in a debug build (a tester's phone, a restored
             // backup) keeps showing "rx:... sendV:... feed:..." over a call on release with no way to turn it
-            // off. Force it off wherever it cannot be turned back off.
-            #if DEBUG
-            return boolForKey(Keys.DebugMode, defaultValue: false)
-            #else
-            return false
-            #endif
+            // off. Force it off wherever it cannot be turned back off: readsDeveloperRows does, as for the other rows
+            // only a debug build shows.
+            return developerRow(Keys.DebugMode, defaultValue: false)
         }
         set {
             setBool(newValue, forKey: Keys.DebugMode)
         }
     }
 
+    /// KHANDAQ (26.12.2026): Always show date on Messages, a row of Debugging, which only a debug build shows; a
+    /// release takes it on (readsDeveloperRows).
     var DateonmessageMode: Bool {
         get {
-            return boolForKey(Keys.DateonmessageMode, defaultValue: true)
+            return developerRow(Keys.DateonmessageMode, defaultValue: true)
         }
         set {
             setBool(newValue, forKey: Keys.DateonmessageMode)
         }
     }
 
+    /// KHANDAQ (26.12.2026): Longer Background Mode, a row of Network that only a debug build shows; a release takes it
+    /// off (readsDeveloperRows), so it no longer pushes our own device.
     var LongerbgMode: Bool {
         get {
-            return boolForKey(Keys.LongerbgMode, defaultValue: false)
+            return developerRow(Keys.LongerbgMode, defaultValue: false)
         }
         set {
             setBool(newValue, forKey: Keys.LongerbgMode)
@@ -724,6 +728,15 @@ private extension UserDefaultsManager {
         else {
             return defaultValue
         }
+    }
+
+    /// A row that only a debug build shows: what is kept where the build reads those rows (readsDeveloperRows), else
+    /// its default, with nothing read.
+    func developerRow(_ key: String, defaultValue: Bool) -> Bool {
+        guard UserDefaultsManager.readsDeveloperRows else {
+            return defaultValue
+        }
+        return boolForKey(key, defaultValue: defaultValue)
     }
 
     func removeObjectForKey(_ key: String) {

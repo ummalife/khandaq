@@ -2749,11 +2749,16 @@ release. Nothing is listed as tested without a run.
   lock's classes. Not tested: a phone; the switch with a real Tox profile on each side by a test (the pass by hand
   on the simulator does it); a recovery key typed for the second space at the lock.
 - Task 18, I10 on iOS (notifications, calls, push previews and shares of the second space, behind LockSession.spaces,
-  off): SpaceNotifyTests (a notification of it with its tag and category, opening only in its own space, found by
-  its close; a call of it by its level and out of Recents; the extension finding the space by its M, with its level
-  and without the main space's names; a share sealed for the app and opened only with its key). Not tested: a
-  phone; the lock screen with the system's previews hidden, a real push to the second space (none until R2), a
-  CallKit call of the second space by hand, a share from another app on the simulator.
+  off): SpaceNotifyTests (a notification of it with its tag and category, opening only in its own space, found by its
+  close; its delivered notifications removed at its close and at a start after the app ended with it open, the tagged
+  ones only, through a notification center of the test's own, the close and the start read from the source (SEC-05,
+  I5); the icon's badge set in one place of the app, and only with no second space open, read from the source (I5); a
+  call of it by its level and out of Recents, the call screen of a call that keeps who calls without a photo or the
+  tone of anyone (I5); the extension finding the space by its M, with its level and without the main space's names; a
+  share sealed for the app and opened only with its key). Not tested: a phone; the app's own notification center with
+  a permission, and the badge on a device; the lock screen with the system's previews hidden, a real push to the
+  second space (none until R2), a CallKit call of the second space by hand, a share from another app on the
+  simulator.
 - Task 18, I8 hardened on iOS (the second space's files read in memory, a copy only for a viewer): SpaceDataTests
   (ranges read across chunks, no plain file left by a read or a download, a viewer's copy Complete and removed,
   an upload's transfer copy) and SpaceMediaTests (a photo, a sound and a video of the space read in memory, the

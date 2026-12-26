@@ -109,12 +109,24 @@ final class PushPreviewText
         final String body;
         /** True when the body is a text of the sender, which the app shows as it shows message text. */
         final boolean messageText;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 63 and 68): true when the title is the group's
+         * name, which the place of a group with topics follows in the title of its notification; false where the level
+         * names no group, for a preview that came too late and where no name of the group is known.
+         */
+        final boolean namesGroup;
 
         Shown(final String title, final String body, final boolean messageText)
+        {
+            this(title, body, messageText, false);
+        }
+
+        Shown(final String title, final String body, final boolean messageText, final boolean namesGroup)
         {
             this.title = title;
             this.body = body;
             this.messageText = messageText;
+            this.namesGroup = namesGroup;
         }
     }
 
@@ -168,7 +180,8 @@ final class PushPreviewText
         final boolean group = p.isGroupEvent();
         final String groupTitle = firstNonEmpty(NameRules.sanitizeDisplayText(localGroupName),
                                                 NameRules.sanitizeDisplayText(p.groupName));
-        final String title = (group && groupTitle != null) ? groupTitle : senderTitle;
+        final boolean namesGroup = group && groupTitle != null;
+        final String title = namesGroup ? groupTitle : senderTitle;
         final boolean reaction = PushPreviewPayload.KIND_REACTION.equals(p.kind);
 
         if (PushPreviewPayload.KIND_CALL.equals(p.kind))
@@ -186,7 +199,8 @@ final class PushPreviewText
         if (NotifyLevel.of(level) == NotifyLevel.NO_TEXT)
         {
             return new Shown(title, reaction ? labels.newReaction() : (isFile(p.kind) ? labels.newFile()
-                                                                                    : labels.newMessage()), false);
+                                                                                    : labels.newMessage()), false,
+                             namesGroup);
         }
 
         String body;
@@ -263,9 +277,10 @@ final class PushPreviewText
         if (group && sender != null)
         {
             // A group event names its group in the title and who it was in the body (n: + the body).
-            return new Shown(title, NameRules.isolate(sender) + ": " + (messageText ? oneLine(body) : body), false);
+            return new Shown(title, NameRules.isolate(sender) + ": " + (messageText ? oneLine(body) : body), false,
+                             namesGroup);
         }
-        return new Shown(title, body, messageText);
+        return new Shown(title, body, messageText, namesGroup);
     }
 
     /** A file, a voice message, a video or a photo: what No text calls "New file". */

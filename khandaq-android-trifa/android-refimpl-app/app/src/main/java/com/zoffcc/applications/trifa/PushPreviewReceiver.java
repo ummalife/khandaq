@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
@@ -33,8 +34,9 @@ import java.util.concurrent.TimeUnit;
  * <p>The relay sends it data-only, so this runs in the background too, often in a process that has just started for
  * it: no database, no Tox, no screen. All it needs is in SharedPreferences: this installation's master key M, from
  * which the key of the sender follows, and the settings. It decrypts the preview, shows it on the chat's own
- * notification (so that the message, when Tox brings it, updates that one rather than adding a second), and wakes
- * Tox as a wake always did. A preview it cannot read goes the way every wake went before (WakePush).
+ * notification, a topic's on the notification of its place (so that the message, when Tox brings it, updates that one
+ * rather than adding a second), and wakes Tox as a wake always did. A preview it cannot read goes the way every wake
+ * went before (WakePush).
  */
 public final class PushPreviewReceiver
 {
@@ -184,7 +186,17 @@ public final class PushPreviewReceiver
 
         // The app keeps a friend's chat under the friend's key and a group's under its chat id, lowercase.
         final String chatKey = (p.groupId != null) ? p.groupId.toLowerCase(Locale.ROOT) : senderKey;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 68): a preview of a topic goes in the notification
+        // of its place, under the place's key (ForumTopicPlace.chatId): its tag, its tap and its marks; one without
+        // tid in General's, the group's own. Its sound, its channel and the chat on screen stay the group's.
+        final String placeKey = ForumTopicPlace.ofTopic(p.forumTopicId).chatId(chatKey);
         if (PushPreviewStore.isMuted(context, chatKey))
+        {
+            return Outcome.MUTED;
+        }
+        // KHANDAQ (rule 68): the topic's own mute holds back a preview of the topic, a mention too, as the group's
+        // holds back every preview of the group; the mention gets through when its message comes (rule 67).
+        if ((p.forumTopicId != null) && PushPreviewStore.isMuted(context, placeKey))
         {
             return Outcome.MUTED;
         }
@@ -225,15 +237,16 @@ public final class PushPreviewReceiver
         // KHANDAQ (docs/NAMES.md §9): the names this device has come first, whatever the preview says.
         final String localName = localName(senderKey);
         final String localGroupName = (p.groupId != null) ? localGroupName(p.groupId) : null;
+        final String placeTitle = placeTitle(context, chatKey, p);
         final SharedPreferences seen = PushPreviewSeen.prefs(context);
         final PushPreviewSeen.Event event = PushPreviewSeen.forPreview(senderKey, p);
         final long nowMs = System.currentTimeMillis();
         // One decision for the check and the record: the Tox path (HelperMsgNotification) asks the same memory.
         synchronized (PushPreviewSeen.SHARED)
         {
-            // The marks of the previews the chat's notification shows and Tox has not brought yet: one of them
+            // The marks of the previews the place's notification shows and Tox has not brought yet: one of them
             // again is a retry of that event under another event id, and adds nothing.
-            final ArrayList<String> held = HelperMsgNotification.active_push_preview_marks(nm, chatKey);
+            final ArrayList<String> held = HelperMsgNotification.active_push_preview_marks(nm, placeKey);
             if (((held != null) && !Collections.disjoint(held, event.marks))
                 || !PushPreviewSeen.SHARED.pushMayShow(seen, event, nowMs))
             {
@@ -242,10 +255,11 @@ public final class PushPreviewReceiver
             final PushPreviewText.Shown shown = PushPreviewText.selectAt(
                     p, localName, localGroupName, NotificationPreference.level(settings), nowMs / 1000L,
                     labels(context));
-            post(context, nm, settings, chatKey, shown, event, (held != null) ? held : new ArrayList<String>());
+            post(context, nm, settings, chatKey, shown, event, (held != null) ? held : new ArrayList<String>(),
+                 placeKey, placeTitle);
             PushPreviewSeen.SHARED.pushShown(seen, event, nowMs);
         }
-        HelperMsgNotification.note_chat_notification_shown(chatKey);
+        HelperMsgNotification.note_chat_notification_shown(placeKey);
         return Outcome.SHOWN;
     }
 
@@ -304,6 +318,37 @@ public final class PushPreviewReceiver
         });
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 68): the title of the preview's place, which follows the
+     * group's name (rule 63): a topic's as this device holds it, else as the preview carries it (rule 40), General's
+     * for none (ForumTopicNotify.previewPlaceTitle). Null for a contact's preview.
+     */
+    @Nullable
+    private static String placeTitle(final Context context, final String chatKey, final PushPreviewPayload p)
+    {
+        if (p.groupId == null)
+        {
+            return null;
+        }
+        final String held = (p.forumTopicId != null) ? heldTopicTitle(chatKey, p.forumTopicId) : null;
+        return ForumTopicNotify.previewPlaceTitle(context, chatKey, p.forumTopicId, held, p.forumTopicTitle);
+    }
+
+    /**
+     * The title this device holds for the topic, under the same limits as the names: as the screens read the topics,
+     * else from their table, read without keeping it, so that a read the wait cuts short is never kept as the topics
+     * held (ForumTopicScreens.held). Null for a topic not held or held with no name.
+     */
+    @Nullable
+    private static String heldTopicTitle(final String groupId, final String topicId)
+    {
+        return lookUp(() -> {
+            final Map<String, ForumTopicListRules.Topic> read = ForumTopicScreens.heldIfRead(groupId);
+            final ForumTopicListRules.Topic held = ((read != null) ? read : ForumTopicBook.held(groupId)).get(topicId);
+            return (held != null) ? held.titleText() : null;
+        });
+    }
+
     private static String lookUp(final java.util.concurrent.Callable<String> query)
     {
         if (TrifaToxService.orma == null)
@@ -326,10 +371,15 @@ public final class PushPreviewReceiver
         }
     }
 
-    /** {@code held}: the marks the chat's notification holds; this preview's join them on the one posted now. */
+    /**
+     * {@code held}: the marks the place's notification holds; this preview's join them on the one posted now. KHANDAQ
+     * (GRP-16, rule 68): posted under the key of the place, {@code placeKey}, which a tap opens, titled with the place
+     * after the group's name where the title is the group's; the sound and the channel are the chat's, {@code chatKey}.
+     */
     private static void post(final Context context, final NotificationManager nm, final SharedPreferences settings,
                              final String chatKey, final PushPreviewText.Shown shown,
-                             final PushPreviewSeen.Event event, final ArrayList<String> held)
+                             final PushPreviewSeen.Event event, final ArrayList<String> held, final String placeKey,
+                             @Nullable final String placeTitle)
     {
         // The defaults the running app ends up with (MainActivity.onResume). KHANDAQ (sounds v2, 30.11): the vibration
         // setting with the ringer mode of this moment (docs/SOUNDS.md, rule 12), as MainApplication loaded it.
@@ -341,7 +391,7 @@ public final class PushPreviewReceiver
         final NotificationCompat.Builder b = NotificationGroup.builder(
                 context, nm, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, shown.title,
                                                                       chatSound));
-        b.setContentIntent(HelperMsgNotification.open_chat_pending_intent(context, chatKey));
+        b.setContentIntent(HelperMsgNotification.open_chat_pending_intent(context, placeKey));
         // KHANDAQ (redesign v2, C12): the app's mark in the accent, as the notification the app shows itself.
         b.setSmallIcon(R.drawable.ic_stat_khandaq);
         b.setColor(AirUi.color(context, R.color.kq_accent));
@@ -359,7 +409,7 @@ public final class PushPreviewReceiver
         {
             b.setSilent(true);
         }
-        b.setContentTitle(shown.title);
+        b.setContentTitle(shown.namesGroup ? ForumTopicNotify.titled(shown.title, placeTitle) : shown.title);
         final String body = shown.messageText ? HelperMsgNotification.trim_message_preview(context, shown.body)
                                               : shown.body;
         b.setContentText(body);
@@ -373,7 +423,7 @@ public final class PushPreviewReceiver
         HelperMsgNotification.put_push_preview_marks(b, marks);
 
         final Notification notification = b.build();
-        HelperMsgNotification.post_msg_notification(context, nm, chatKey, notification);
+        HelperMsgNotification.post_msg_notification(context, nm, placeKey, notification);
     }
 
     /** The words of push previews and reaction notifications, from the app's resources. */

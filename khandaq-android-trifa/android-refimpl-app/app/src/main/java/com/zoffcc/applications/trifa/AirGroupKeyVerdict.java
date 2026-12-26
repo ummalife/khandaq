@@ -46,7 +46,11 @@ final class AirGroupKeyVerdict
         this.typed = typed;
     }
 
-    /** The characters after a known prefix, upper case, without any spacing; full-width ones as the ordinary. */
+    /**
+     * The characters after a known prefix, upper case, without any spacing; full-width ones as the ordinary.
+     * KHANDAQ (parity GRP-30): the spacing is Unicode's White_Space, as iOS and the desktop take it (docs/LINKS.md
+     * section 6): the next line, U+0085, is spacing, the separators U+001C to U+001F are not.
+     */
     static String clean(@Nullable final String raw)
     {
         if (raw == null)
@@ -58,7 +62,7 @@ final class AirGroupKeyVerdict
         for (int i = 0; i < half.length(); i++)
         {
             final char c = half.charAt(i);
-            if (!Character.isWhitespace(c) && !Character.isSpaceChar(c))
+            if (!KhandaqLink.isWhiteSpace(c))
             {
                 kept.append(c);
             }

@@ -113,6 +113,54 @@ public class AirNewContactModelTest
         assertNull(AirNewContactModel.commandCandidate(null));
     }
 
+    /**
+     * KHANDAQ (parity GRP-30, docs/LINKS.md section 6): the spacing of an ID is Unicode's White_Space, as iOS
+     * (whitespacesAndNewlines) takes it: the next line, U+0085, is spacing in the command line and in the field, where
+     * an ID it splits within a sentence is still the ID, not the hex letters of the words.
+     */
+    @Test
+    public void a_next_line_is_spacing_in_the_command_line_and_in_an_id_in_a_sentence()
+    {
+        assertEquals("the command line", ADDRESS.substring(0, 16),
+                     AirNewContactModel.commandCandidate(startSplitBy("\u0085")));
+        assertEquals("an ID in a sentence", ADDRESS, AirNewContactModel.clean(inASentenceSplitBy("\u0085")));
+    }
+
+    /** The separators of files, groups, records and units, U+001C to U+001F, are no spacing in the command line. */
+    @Test
+    public void a_separator_of_files_groups_records_or_units_is_no_spacing_in_the_command_line()
+    {
+        for (char c = '\u001C'; c <= '\u001F'; c++)
+        {
+            assertNull(Integer.toHexString(c), AirNewContactModel.commandCandidate(startSplitBy(String.valueOf(c))));
+        }
+    }
+
+    /** The guard: spaces, tabs and line breaks were spacing in an ID and in the command line, and still are. */
+    @Test
+    public void spaces_tabs_and_line_breaks_stay_spacing_in_an_id_and_in_the_command_line()
+    {
+        for (final String between : new String[]{" ", "\t", "\n", "\r\n", "\u00A0", "\u2028", "\u3000"})
+        {
+            final String named = Integer.toHexString(between.charAt(0));
+            assertEquals(named, ADDRESS.substring(0, 16), AirNewContactModel.commandCandidate(startSplitBy(between)));
+            assertEquals(named, ADDRESS, AirNewContactModel.clean(inASentenceSplitBy(between)));
+        }
+    }
+
+    /** The first 16 characters of the ID in groups of four, {@code between} after the second group. */
+    private static String startSplitBy(final String between)
+    {
+        return ADDRESS.substring(0, 4) + " " + ADDRESS.substring(4, 8) + between + ADDRESS.substring(8, 12) + " "
+               + ADDRESS.substring(12, 16);
+    }
+
+    /** The ID within a sentence whose words have hex letters, {@code between} at its middle. */
+    private static String inASentenceSplitBy(final String between)
+    {
+        return "Add me: " + ADDRESS.substring(0, 38) + between + ADDRESS.substring(38) + " bye";
+    }
+
     @Test
     public void the_command_row_says_what_is_wrong_so_far()
     {

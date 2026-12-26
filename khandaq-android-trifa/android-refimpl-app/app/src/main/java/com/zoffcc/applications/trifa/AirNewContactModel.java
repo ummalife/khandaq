@@ -100,7 +100,8 @@ final class AirNewContactModel
 
     /**
      * The hex of an ID in any usual shape: spaces, line breaks, invisible characters, a "tox:" prefix,
-     * lower case, or a whole sentence around it. Upper case, at most 76 characters.
+     * lower case, or a whole sentence around it. Upper case, at most 76 characters. KHANDAQ (parity GRP-30): the
+     * spaces and line breaks are Unicode's White_Space, as iOS takes them (docs/LINKS.md section 6).
      */
     static String clean(final String raw)
     {
@@ -113,7 +114,7 @@ final class AirNewContactModel
         for (int i = 0; i < upper.length(); i++)
         {
             final char c = upper.charAt(i);
-            if (Character.isWhitespace(c) || Character.isSpaceChar(c) || INVISIBLE.indexOf(c) >= 0)
+            if (KhandaqLink.isWhiteSpace(c) || INVISIBLE.indexOf(c) >= 0)
             {
                 continue;
             }
@@ -190,7 +191,8 @@ final class AirNewContactModel
 
     /**
      * What the command line holds when it reads as an ID: 12 to 76 hex characters with at least one digit,
-     * spaces, line breaks and a "tox:" prefix aside. Null for names and sentences.
+     * spaces, line breaks (Unicode's White_Space, as in {@link #clean}) and a "tox:" prefix aside. Null for names
+     * and sentences.
      */
     static String commandCandidate(final String raw)
     {
@@ -203,7 +205,7 @@ final class AirNewContactModel
         for (int i = 0; i < upper.length(); i++)
         {
             final char c = upper.charAt(i);
-            if (!Character.isWhitespace(c) && !Character.isSpaceChar(c))
+            if (!KhandaqLink.isWhiteSpace(c))
             {
                 kept.append(c);
             }

@@ -618,16 +618,16 @@ response ends the join (`handle_gc_sync_response`), and only a sync request that
     first ping after them; and the handshake request by which a handshaked peer starts a new session makes the peer's
     next sync request a first one, answered with the member list whatever was sent to anybody in the 3 s before, and
     taken however soon after the last answer to the peer's earlier session. A connected group asks as before, and the
-    packets are as they were. Android's toxcore is the next step: it takes the change with a patch that
-    `circle_scripts/deps.sh` runs and the next slices of `libjni-c-toxcore.so`.
+    packets are as they were. Android's toxcore has the same change, from a patch that `circle_scripts/deps.sh`
+    runs on it for each ABI, in the slices of `libjni-c-toxcore.so` built with it.
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/group_chats.c`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/group_join_sync_test.c` and `auto_test(group_join_sync)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/group_chats.m`, the same text as the desktop's |
-    | toxcore, Android | the next step: a patch script that `circle_scripts/deps.sh` runs, and the next slices of `libjni-c-toxcore.so`, pinned in `SHA256SUMS.txt`; until then Android's toxcore is as it was |
+    | toxcore, Android | `khandaq-android-trifa/patches/apply_khandaq_gc_join_sync.py`, the same text as the desktop's, run by `circle_scripts/deps.sh` for each of the 4 ABIs after the quiet links patch; the slices of `libjni-c-toxcore.so` built with it, pinned in `SHA256SUMS.txt`; `.github/workflows/android-native-so.yml` counts the runs and looks for the change in every patched tree |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `gc-join-sync` |
-    | Checks | `scripts/check-gc-join-sync.py`: the same text in the desktop's copy, both amalgamations and the iOS pod, with `--self-test`, and `--binary` for a built library; Android's copy once its slices take the change |
+    | Checks | `scripts/check-gc-join-sync.py`: the same text in the desktop's copy, both amalgamations, the iOS pod and the Android script, which it runs on the desktop's file without the change; the script's run in `deps.sh` for each ABI and the native workflow's lines; with `--self-test`, and `--binary` for a built library or slice |
 
     **Tests:** `group_join_sync` (toxcore): a member and the peer that holds it, and the two with a third member that
     joins as the member comes back.

@@ -425,6 +425,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
 @synthesize groupPhotoClean = _groupPhotoClean;
 @synthesize partsOfGroupText = _partsOfGroupText;
+@synthesize textOfGroupParts = _textOfGroupParts;
 @synthesize groupOwnRowsWritten = _groupOwnRowsWritten;
 @synthesize groupFileDated = _groupFileDated;
 

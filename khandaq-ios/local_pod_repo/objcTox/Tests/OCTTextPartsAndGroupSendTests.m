@@ -69,6 +69,8 @@ static uint32_t mocked_tox_file_send(Tox *tox, uint32_t friend_number, uint32_t 
 - (void)wakeAwayContactsForGroupFileWithMsgIdHex:(NSString *)msgIdHex
                                         fileName:(NSString *)fileName
                                      groupNumber:(OCTToxGroupNumber)groupNumber;
+- (NSData *)wholeMapOfParts:(NSArray<NSString *> *)parts groupNumber:(OCTToxGroupNumber)groupNumber;
+- (void)wakeAwayContactsForWaitingGroupText:(NSString *)text groupNumber:(OCTToxGroupNumber)groupNumber;
 
 @end
 
@@ -1127,6 +1129,179 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         @"progresses": progresses,
         @"mocks": @[dataSource, tox, realmManager, transfer, answers],
     };
+}
+
+#pragma mark - A whole that waits, as the app puts its parts together
+
+// KHANDAQ (task 50, MSG-44, GRP-16): the block each part of a text of a topic opens with, 24 bytes
+// (DESIGN-group-topics.md 12.2); objcTox knows nothing of it.
+static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
+
+/// The parts of a text of a topic as the app cuts it: its words cut to the room of a part, each part opening with the
+/// block of the topic; the first holds one message of the group whole.
+- (NSArray<NSString *> *)topicParts
+{
+    NSString *words = [@"" stringByPaddingToLength:kOCTToxGroupMaxMessageLength - kGroupTestTopicBlock.length
+                                         withString:@"a"
+                                    startingAtIndex:0];
+    return @[
+        [kGroupTestTopicBlock stringByAppendingString:words],
+        [kGroupTestTopicBlock stringByAppendingString:@"and the rest of the words"],
+    ];
+}
+
+/// How the app puts such parts together (textOfGroupParts): the block once, then the words of every part.
+- (NSString * (^)(NSArray<NSString *> *))topicText
+{
+    return ^NSString *(NSArray<NSString *> *parts) {
+        NSMutableString *text = [NSMutableString new];
+        for (NSString *part in parts) {
+            BOOL later = text.length > 0 && [part hasPrefix:kGroupTestTopicBlock];
+            [text appendString:later ? [part substringFromIndex:kGroupTestTopicBlock.length] : part];
+        }
+        return text;
+    };
+}
+
+/// Makes the realm manager of `rig` keep the rows of texts of ours (-addOwnGroupTexts:...) in its queue, a row without
+/// an id as one that waits, and the submanager sign no map, wake nobody and time no end; the texts of those rows, in
+/// their order.
+- (NSMutableArray<NSString *> *)keepOwnGroupTextsOfRig:(NSDictionary *)rig
+{
+    NSMutableArray<NSString *> *kept = [NSMutableArray new];
+    NSMutableArray<OCTMessageAbstract *> *queue = rig[@"queue"];
+    id realmManager = rig[@"mocks"][2];
+    NSMutableArray<NSArray *> *answers = rig[@"mocks"][4];
+    [[[[realmManager stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
+        __unsafe_unretained NSArray<NSString *> *texts = nil;
+        __unsafe_unretained NSArray<NSNumber *> *messageIds = nil;
+        [invocation getArgument:&texts atIndex:2];
+        [invocation getArgument:&messageIds atIndex:5];
+        NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+        for (NSUInteger k = 0; k < texts.count; k++) {
+            [kept addObject:[texts[k] copy]];
+            OCTMessageAbstract *row = [self queuedText:texts[k]];
+            row.groupPendingSend = (k >= messageIds.count);
+            [queue addObject:row];
+            [rows addObject:row];
+        }
+        // Kept, as every answer of the rig: the invocation does not hold what it returns.
+        [answers addObject:rows];
+        __unsafe_unretained NSArray *result = rows;
+        [invocation setReturnValue:&result];
+    }] addOwnGroupTexts:[OCMArg any] type:0 chat:[OCMArg any] messageIds:[OCMArg any] firstMs:0];
+    [[[rig[@"partial"] stub] ignoringNonObjectArgs] wakeAwayContactsForWaitingGroupText:[OCMArg any] groupNumber:0];
+    [[[rig[@"partial"] stub] ignoringNonObjectArgs] autoDeleteOwnGroupMessage:[OCMArg any]
+                                                                        inChat:[OCMArg any]
+                                                                       sendEnd:NO];
+    [[[[rig[@"partial"] stub] ignoringNonObjectArgs] andReturn:nil] wholeMapOfParts:[OCMArg any] groupNumber:0];
+    return kept;
+}
+
+/// Sends `messages`, a text of ours to the group of `rig`, written now; the send must answer and take it.
+- (void)sendMessages:(NSArray<NSArray<NSString *> *> *)messages withRig:(NSDictionary *)rig
+{
+    __block BOOL answered = NO;
+    const int64_t nowMs = (int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0);
+    [rig[@"submanager"] sendTextToChat:rig[@"chat"]
+                              messages:messages
+                             writtenMs:nowMs
+                          successBlock:^(NSArray<OCTMessageAbstract *> *rows) {
+        answered = YES;
+    } failureBlock:^(NSUInteger refusedAt, NSError *error) {
+        XCTFail(@"the text was refused at its part %lu: %@", (unsigned long)refusedAt, error);
+    }];
+    XCTAssertTrue(answered, @"the send did not answer");
+}
+
+- (void)testAWholeThatWaitedGoesInTheAppsPartsThatMakeItsTextTheAppsWay
+{
+    NSArray<NSString *> *parts = [self topicParts];
+    NSString *waiting = [self topicText](parts);
+    NSDictionary *rig = [self rigWithQueue:@[[self queuedText:waiting]]];
+    [self keepOwnGroupTextsOfRig:rig];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    submanager.partsOfGroupText = ^NSArray<NSString *> *(NSString *text) {
+        return [text isEqualToString:waiting] ? parts : @[];
+    };
+    submanager.textOfGroupParts = [self topicText];
+
+    XCTAssertTrue([submanager flushPendingGroupMessagesForChat:rig[@"chat"]]);
+    // Each part goes as the app cut it, its block first: none after the first goes without it, outside its topic.
+    XCTAssertEqualObjects(rig[@"sent"], parts);
+
+    [rig[@"partial"] stopMocking];
+}
+
+- (void)testAWholeThatMustWaitWaitsInTheTextItsPartsMakeTheAppsWay
+{
+    NSArray<NSString *> *parts = [self topicParts];
+    NSDictionary *rig = [self rigWithQueue:@[]];
+    NSMutableDictionary *group = rig[@"group"];
+    group[@"status"] = @0;
+    group[@"peers"] = @1;
+    NSMutableArray<NSString *> *kept = [self keepOwnGroupTextsOfRig:rig];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    submanager.textOfGroupParts = [self topicText];
+
+    // The first waits as nobody can get its first part, the second behind the first.
+    [self sendMessages:@[parts] withRig:rig];
+    [self sendMessages:@[parts] withRig:rig];
+    // The row each waits in holds the block once and then its words, as the app reads it when it cuts it to go.
+    NSString *waiting = [self topicText](parts);
+    XCTAssertEqualObjects(kept, (@[waiting, waiting]));
+    XCTAssertEqualObjects(rig[@"sent"], @[]);
+
+    [rig[@"partial"] stopMocking];
+}
+
+- (void)testWithoutTheAppsWayAWholeWaitsAndGoesAsItsPartsOneAfterTheOther
+{
+    NSString *words = [@"" stringByPaddingToLength:kOCTToxGroupMaxMessageLength withString:@"b" startingAtIndex:0];
+    NSArray<NSString *> *parts = @[words, @"and the rest of the words"];
+    NSString *whole = [parts componentsJoinedByString:@""];
+    NSDictionary *rig = [self rigWithQueue:@[]];
+    NSMutableDictionary *group = rig[@"group"];
+    group[@"status"] = @0;
+    group[@"peers"] = @1;
+    NSMutableArray<NSString *> *kept = [self keepOwnGroupTextsOfRig:rig];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    submanager.partsOfGroupText = ^NSArray<NSString *> *(NSString *text) {
+        return [text isEqualToString:whole] ? parts : @[];
+    };
+
+    // The first waits as nobody can get its first part, the second behind the first.
+    [self sendMessages:@[parts] withRig:rig];
+    [self sendMessages:@[parts] withRig:rig];
+    XCTAssertEqualObjects(kept, (@[whole, whole]), @"a row of a whole that waits is not its parts one after the other");
+
+    // Somebody is there: each goes in the parts of the cut, which make it one after the other.
+    group[@"status"] = @1;
+    group[@"peers"] = @2;
+    XCTAssertTrue([submanager flushPendingGroupMessagesForChat:rig[@"chat"]]);
+    XCTAssertEqualObjects(rig[@"sent"], [parts arrayByAddingObjectsFromArray:parts]);
+
+    [rig[@"partial"] stopMocking];
+}
+
+- (void)testTheAppsPartsThatDoNotMakeTheTextTheAppsWayGoCutAfterTheLastCharacter
+{
+    NSArray<NSString *> *parts = [self topicParts];
+    NSString *waiting = [[self topicText](parts) stringByAppendingString:@", changed in place"];
+    NSDictionary *rig = [self rigWithQueue:@[[self queuedText:waiting]]];
+    [self keepOwnGroupTextsOfRig:rig];
+    OCTSubmanagerGroupsImpl *submanager = rig[@"submanager"];
+    submanager.partsOfGroupText = ^NSArray<NSString *> *(NSString *text) {
+        return parts;
+    };
+    submanager.textOfGroupParts = [self topicText];
+
+    XCTAssertTrue([submanager flushPendingGroupMessagesForChat:rig[@"chat"]]);
+    // As before: parts that are not the text do not go; the text goes cut after the last whole character that fits.
+    NSString *rest = [waiting substringFromIndex:parts.firstObject.length];
+    XCTAssertEqualObjects(rig[@"sent"], (@[parts.firstObject, rest]));
+
+    [rig[@"partial"] stopMocking];
 }
 
 #pragma mark - A group file that comes slowly

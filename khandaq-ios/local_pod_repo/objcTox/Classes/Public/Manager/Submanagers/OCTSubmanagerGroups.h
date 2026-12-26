@@ -212,6 +212,15 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1; GRP-16): the text a message of a text of ours to a group is made
+ * of, put together from the parts it goes as: the row it waits in for the group whole, and what the parts of
+ * partsOfGroupText must make again for the queue to send them. nil: the parts one after the other, as they are. The
+ * app gives it when its parts are not its words cut, as those of a text of a topic, each of which opens with the
+ * block of the topic. Asked on the main thread, as partsOfGroupText.
+ */
+@property (nonatomic, copy, nullable) NSString *_Nonnull (^textOfGroupParts)(NSArray<NSString *> *_Nonnull parts);
+
+/**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): told, on the main thread, the time in ms since 1970 of the last of
  * the rows of ours just written into the log of the group that the app did not date: those of a caption, after its
  * file (-addHeldGroupCaptionWithParts:toChat:). The app dates the next text or file of ours there at least 1 ms after

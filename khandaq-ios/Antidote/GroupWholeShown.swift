@@ -67,8 +67,12 @@ enum GroupWholeShown {
 extension GroupWholeShown {
     /// The message `message` stands in: the first part of its whole for any part of one, else `message` itself, a part
     /// whose first is gone too.
-    /// RED: the body changes nothing yet.
     static func whole(of message: OCTMessageAbstract) -> OCTMessageAbstract {
-        return message
+        guard !message.isInvalidated, message.groupWholeIndex > 1, let first = message.groupWholeFirst, !first.isEmpty,
+              let whole = message.realm.flatMap({ OCTMessageAbstract.object(in: $0, forPrimaryKey: first) }),
+              !whole.isInvalidated, whole.groupWholeIndex == 1 else {
+            return message
+        }
+        return whole
     }
 }

@@ -176,3 +176,64 @@ NSString *kqGroupReactionsWithActorTime(NSString *reactionsJSON, NSString *actor
     NSData *d = [NSJSONSerialization dataWithJSONObject:out options:0 error:nil];
     return d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : reactionsJSON;
 }
+
+// KHANDAQ (task 50, MSG-44): who the reactions name: each who holds one, in their order, then each whose time they
+// keep, in the order of their keys; none where they cannot be read. Android reads them so (GroupWholeBook.actorsOf).
+static NSArray<NSString *> *kqGroupReactionsActors(NSString *reactionsJSON)
+{
+    NSArray *arr = nil;
+    if (reactionsJSON.length > 0) {
+        arr = [NSJSONSerialization JSONObjectWithData:[reactionsJSON dataUsingEncoding:NSUTF8StringEncoding]
+                                              options:0 error:nil];
+    }
+    if (! [arr isKindOfClass:[NSArray class]]) {
+        return @[];
+    }
+    NSMutableOrderedSet<NSString *> *actors = [NSMutableOrderedSet new];
+    for (NSDictionary *entry in arr) {
+        if (! [entry isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        if ([entry[@"p"] isKindOfClass:[NSArray class]]) {
+            for (id actor in entry[@"p"]) {
+                if ([actor isKindOfClass:[NSString class]]) {
+                    [actors addObject:actor];
+                }
+            }
+        }
+        NSDictionary *times = entry[kKQGroupReactionTimesKey];
+        if ([times isKindOfClass:[NSDictionary class]]) {
+            [actors addObjectsFromArray:[times.allKeys sortedArrayUsingSelector:@selector(compare:)]];
+        }
+    }
+    return actors.array;
+}
+
+NSString *kqGroupReactionsOfWhole(NSString *first, NSArray<NSString *> *later)
+{
+    NSString *reactions = first;
+    for (NSString *part in later) {
+        for (NSString *actor in kqGroupReactionsActors(part)) {
+            NSString *emoji = kqGroupReactionsActorEmoji(part, actor);
+            const BOOL none = kqGroupReactionsActorEmoji(reactions, actor) == nil;
+            // Ours keeps no time: the first takes it when it holds none of ours.
+            if ([actor isEqualToString:kKQGroupOwnReactionMarker]) {
+                if (emoji != nil && none) {
+                    reactions = kqGroupReactionsApplyActor(reactions, actor, emoji, YES);
+                }
+                continue;
+            }
+            // A member's newest stands, the one they took back too; of the same second, one they hold where the first
+            // holds none of theirs.
+            const uint32_t time = kqGroupReactionsActorTime(part, actor);
+            const uint32_t kept = kqGroupReactionsActorTime(reactions, actor);
+            if (time > kept || (time == kept && emoji != nil && none)) {
+                reactions = kqGroupReactionsApplyActor(reactions, actor, emoji ?: @"", emoji != nil);
+                if (time > kept) {
+                    reactions = kqGroupReactionsWithActorTime(reactions, actor, time);
+                }
+            }
+        }
+    }
+    return reactions;
+}

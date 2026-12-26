@@ -29,4 +29,10 @@ uint32_t kqGroupReactionsActorTime(NSString *_Nullable reactionsJSON, NSString *
 /// The reactions with `time` as `actor`'s newest.
 NSString *_Nullable kqGroupReactionsWithActorTime(NSString *_Nullable reactionsJSON, NSString *actor, uint32_t time);
 
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): the reactions of a whole as it is bound, those of its
+/// first part (`first`) and those that came on its later parts before it was one (`later`, in their order), each on
+/// the part it named. Of each member the newest by the time it was sent stands, its time with it, as a reaction that
+/// comes keeps them; ours where the first holds none. Android makes them so (GroupWholeBook.oneReactions).
+NSString *_Nullable kqGroupReactionsOfWhole(NSString *_Nullable first, NSArray<NSString *> *later);
+
 NS_ASSUME_NONNULL_END

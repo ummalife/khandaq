@@ -6721,6 +6721,16 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
     if (! found) {
         return YES; // reactions never create rows for unknown originals
     }
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): one that names a later part of a whole, as a client
+    // before this version may send one, stands on the whole, at its first part, as one that names the first; a part
+    // whose first is gone stands alone.
+    if (found.groupWholeIndex > 1 && found.groupWholeFirst.length > 0) {
+        OCTMessageAbstract *first = [realmManager objectWithUniqueIdentifier:found.groupWholeFirst
+                                                                       class:[OCTMessageAbstract class]];
+        if (first != nil && first.groupWholeIndex == 1) {
+            found = first;
+        }
+    }
 
     NSString *reactorHex = [[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
     if (reactorHex.length == 0) {

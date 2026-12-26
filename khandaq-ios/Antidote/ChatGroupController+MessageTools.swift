@@ -165,6 +165,10 @@ extension ChatGroupController {
         guard groupTakesOurMessages else {
             return
         }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): a whole by any of its parts: its first part, where
+        // the log shows it, quoted by the words of the whole.
+        let message = GroupWholeShown.whole(of: message)
+        let wholeWords = message.groupWholeIndex == 1 ? GroupWholeShown.plainBody(of: message) : nil
         if message.groupPrivateMessage {
             openPrivateAnswer(to: message)
             return
@@ -177,7 +181,7 @@ extension ChatGroupController {
         // KHANDAQ (inbox #65, 29.11): an entry the chat shows as of an author not confirmed is quoted as of nobody.
         replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: ownReplyAuthor, theme: theme,
                                    withholdsAuthor: !submanagerGroups.isGroupMessageAttributable(message, in: chat),
-                                   quoting: quoting)
+                                   quoting: quoting ?? wholeWords)
         _ = chatInputView.becomeFirstResponder()
     }
 

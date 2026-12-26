@@ -436,8 +436,8 @@ What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md
   until the core reports any event, then toxcore's own until the next wake sets the pace again.
 - The background is short. The app keeps a background task 25 s after it leaves the screen; then iOS suspends it and
   the loop stops. A push wakes it for up to 25 s, ending 3 s after the sender's message is in. Longer Background
-  Mode, off by default, pushes our own device up to 9 times 21 s apart, about 3 minutes. A background fetch, at most
-  every 47 minutes, gives 5 s.
+  Mode, a row of the debug builds, off by default and off in any release, pushes our own device up to 9 times 21 s
+  apart, about 3 minutes. A background fetch, at most every 47 minutes, gives 5 s.
 - So the system keeps the background cheap, and the app open and idle on the chat list runs the loop at the full
   pace, as Android did before inbox #87.
 
@@ -459,8 +459,8 @@ What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md
   at the next wake, and setting it forgot the event. Now each event holds it 30 s (`kOCTToxEventHoldMs`, as Android's
   `HOLD_MS`) on a clock that counts the device's sleep, and the idle pace comes back once the last event is older;
   setting the pace keeps the hold.
-- In the background this changes little: a wake lasts 25 s at most. What gains is Longer Background Mode, about 3
-  minutes of wakes, and the calm chat list of step 3, where no wake ends the hold.
+- In the background this changes little: a wake lasts 25 s at most. What gains is Longer Background Mode of the debug
+  builds, about 3 minutes of wakes, and the calm chat list of step 3, where no wake ends the hold.
 - Leaving the idle pace sets the timer again at once (`setTheTimerAgainNow`, as Android's `IterateSleeper.wake`): a
   call that begins or a screen that opens waits toxcore's gap, not what is left of the idle one.
 

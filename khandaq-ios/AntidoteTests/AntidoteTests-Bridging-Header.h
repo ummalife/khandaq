@@ -1857,6 +1857,10 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (nonnull NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(nonnull NSString *)first
                                                           inChat:(nonnull OCTChat *)chat
     NS_SWIFT_NAME(groupWholeRows(ofFirst:in:));
+// The write of an edit of a part, which unbinds its whole with it (GroupWholeLogTests).
+- (void)unbindGroupWholeOfMessage:(nonnull OCTMessageAbstract *)message
+              thenUpdateWithBlock:(nonnull void (^)(OCTMessageAbstract *_Nonnull theMessage))updateBlock
+    NS_SWIFT_NAME(unbindGroupWhole(of:thenUpdate:));
 @end
 @interface OCTSubmanagerGroupsImpl (GroupWholes)
 - (int64_t)wholeNowMs NS_SWIFT_NAME(wholeNowMs());

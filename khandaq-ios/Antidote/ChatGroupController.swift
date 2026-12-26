@@ -3537,7 +3537,8 @@ extension ChatGroupController: PlayNextScreen {
     }
 }
 
-private extension ChatGroupController {
+/// KHANDAQ (task 50, MSG-44): the query of the log, which the tests read as the screen does.
+extension ChatGroupController {
     static func makeMessagesResults(for chat: OCTChat,
                                     submanagerObjects: OCTSubmanagerObjects,
                                     showSystemMessages: Bool,

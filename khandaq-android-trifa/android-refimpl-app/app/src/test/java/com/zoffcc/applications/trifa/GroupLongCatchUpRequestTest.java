@@ -203,6 +203,31 @@ public class GroupLongCatchUpRequestTest
     }
 
     @Test
+    public void a_look_after_one_that_found_nobody_to_ask_starts_from_the_row_that_one_read()
+    {
+        // As the client asks, only the member whose key it does not know is online; it serves a row 10 minutes old.
+        for (final long member : new long[]{FIRST, SECOND, THIRD})
+        {
+            GroupHistoryPrivacyTest.Tox.offline(member);
+        }
+        db.insertIntoGroupMessage(text(5L * HOUR));
+        HelperGroup.request_history_sync_from_transport_peers(GroupHistoryPrivacyTest.Tox.group, group);
+        GroupHistoryPrivacyTest.handOver(UNKNOWN, UNKNOWN_KEY, 0x0E000003, now / 1000L - 10L * MINUTE, "Unknown",
+                                         "Served by the one online");
+        phone.runUntil(now + NgcHistoryCatchUpClient.START_DELAY_MS);
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+
+        // A minute on, a member whose key it knows comes online and is asked, as the app asks a member that joins.
+        GroupHistoryPrivacyTest.Tox.online(FIRST);
+        phone.runUntil(phone.nowMs + 60_000L);
+        HelperGroup.send_ngch_request(group, FIRST_KEY);
+        phone.runUntil(phone.nowMs + NgcHistoryCatchUpClient.START_DELAY_MS);
+        assertTrue("the gap of 5 hours is asked for", requests(FIRST).contains(16));
+        assertArrayEquals(NgcHistoryCatchUp.longRequest((now - 5L * HOUR * 1000L) / 1000L - 5L * MINUTE),
+                          lastRequest(FIRST));
+    }
+
+    @Test
     public void a_group_that_is_not_public_or_a_newest_row_of_the_130_minutes_gets_no_long_request()
     {
         db.insertIntoGroupMessage(text(5L * HOUR));

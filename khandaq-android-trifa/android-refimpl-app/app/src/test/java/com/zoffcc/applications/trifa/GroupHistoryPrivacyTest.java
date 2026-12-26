@@ -576,6 +576,12 @@ public class GroupHistoryPrivacyTest
             OFFLINE.add(peer);
         }
 
+        /** A member listed whose connection toxcore has again. */
+        static void online(final long peer)
+        {
+            OFFLINE.remove(peer);
+        }
+
         static int history()
         {
             return HISTORY.size();

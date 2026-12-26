@@ -1503,12 +1503,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     }
 
     /**
-     * KHANDAQ (task 18; SEC-05; docs/DESIGN-spaces.md 9.4): the person of the call as the screen may show them now:
-     * their name and photo, or "Incoming call" without either where the level keeps who calls to itself
-     * (SpaceCalls.screenHidesCaller): in the second space at No sender name; in the main space at No sender name and
-     * at Off, for a call that came in, while the screen stands over a lock, the phone's or the app's. Again as the
-     * screen comes back, as its window has the focus again and as the phone's lock goes: the person shows once the
-     * lock has gone from over the screen, and goes as one comes over it.
+     * KHANDAQ (task 18; SEC-05; S2; docs/DESIGN-spaces.md 9.4): the person of the call as the screen may show them
+     * now: their name and photo, or the screen's word for them without either where the level keeps them to the call
+     * (SpaceCalls.screenHidesCaller, SpaceCalls.screenWord), "Incoming call" for theirs and "Khandaq" for ours: in
+     * the second space any call at No sender name and at Off; in the main space at those levels a call that came in,
+     * while the screen stands over a lock, the phone's or the app's. Again as the screen comes back, as its window has
+     * the focus again and as the phone's lock goes: the person shows once the lock has gone from over the screen, and
+     * goes as one comes over it.
      */
     private void show_person()
     {
@@ -1519,11 +1520,12 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         person_hidden = SpaceCalls.screenHidesCaller(this, SpaceCalls.overLock(this));
         // KHANDAQ: never show the pubkey sentinel "-1" as the caller name (it comes into the name field
         // when the friend isn't resolved yet: the reported "-1" at the top). Fall back to a localized title.
-        top_text_line_str1 = (person_hidden || "-1".equals(Callstate.friend_alias_name)
-                              || Callstate.friend_alias_name == null
-                              || Callstate.friend_alias_name.trim().isEmpty())
-                             ? getString(R.string.notification_incoming_call_title)
-                             : Callstate.friend_alias_name;
+        // KHANDAQ (S2): a person kept to the call goes by the screen's word for them (call_person_name).
+        top_text_line_str1 = person_hidden ? call_person_name()
+                             : ("-1".equals(Callstate.friend_alias_name) || Callstate.friend_alias_name == null
+                                || Callstate.friend_alias_name.trim().isEmpty())
+                               ? getString(R.string.notification_incoming_call_title)
+                               : Callstate.friend_alias_name;
         update_top_text_line();
         call_name.setText(call_person_name());
         if (call_stage != null)
@@ -1538,8 +1540,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     {
         if (person_hidden)
         {
-            // KHANDAQ (task 18; SEC-05; docs/DESIGN-spaces.md 9.4): who calls kept to the call (show_person).
-            return getString(R.string.notification_incoming_call_title);
+            // KHANDAQ (task 18; SEC-05; S2; docs/DESIGN-spaces.md 9.4): the person kept to the call (show_person), by
+            // the screen's word for them: "Incoming call" for theirs, "Khandaq" for ours.
+            return getString(SpaceCalls.screenWord(HelperCall.callCameIn()));
         }
         final String key = Callstate.friend_pubkey;
         final boolean knownKey = (key != null) && !key.trim().isEmpty() && !"-1".equals(key);

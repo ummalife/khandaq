@@ -305,22 +305,27 @@ final class AirYouScreen
 
         // 5. Log out, with what it means under its words before it is pressed, and deleting the profile from this
         // device in the danger colour, on one plate at the bottom as the kit's, a hairline between them.
-        final AirSettingRow logout = new AirSettingRow(context, context.getString(R.string.air_you_logout), true)
-                .icon(R.drawable.kq_ic_log_out)
-                .detail(context.getString(logoutMeaning(passwordSet, lockFormat)));
-        logout.setOnClickListener(v -> actions.logOut());
-        final AirSettingRow delete = new AirSettingRow(context, context.getString(R.string.air_you_delete), true)
-                .icon(R.drawable.kq_ic_trash)
-                .danger();
-        delete.setOnClickListener(v -> actions.deleteProfile());
-        final LinearLayout leave = AirScreenKit.plateOf(context, logout);
-        final View rule = new View(context);
-        rule.setBackgroundColor(AirUi.color(context, R.color.kq_line));
-        rule.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        leave.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                          res.getDimensionPixelSize(R.dimen.kq_stroke_hairline)));
-        leave.addView(delete, AirScreenKit.matchWidth());
-        AirScreenKit.addSection(column, null, null, leave);
+        // KHANDAQ (S2; docs/DESIGN-spaces.md 3.3): neither in the second space, as on iOS and the desktop: its lock
+        // leaves it, and Delete this space in Settings > Privacy > Lock erases it.
+        if (!Spaces.secondLive())
+        {
+            final AirSettingRow logout = new AirSettingRow(context, context.getString(R.string.air_you_logout), true)
+                    .icon(R.drawable.kq_ic_log_out)
+                    .detail(context.getString(logoutMeaning(passwordSet, lockFormat)));
+            logout.setOnClickListener(v -> actions.logOut());
+            final AirSettingRow delete = new AirSettingRow(context, context.getString(R.string.air_you_delete), true)
+                    .icon(R.drawable.kq_ic_trash)
+                    .danger();
+            delete.setOnClickListener(v -> actions.deleteProfile());
+            final LinearLayout leave = AirScreenKit.plateOf(context, logout);
+            final View rule = new View(context);
+            rule.setBackgroundColor(AirUi.color(context, R.color.kq_line));
+            rule.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            leave.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                              res.getDimensionPixelSize(R.dimen.kq_stroke_hairline)));
+            leave.addView(delete, AirScreenKit.matchWidth());
+            AirScreenKit.addSection(column, null, null, leave);
+        }
 
         bindNetwork(AirModel.NetworkState.CONNECTING);
         bindReady(false);

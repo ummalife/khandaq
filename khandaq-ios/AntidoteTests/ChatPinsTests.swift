@@ -450,6 +450,22 @@ final class ChatChoiceTests: XCTestCase {
         withExtendedLifetime(screen) {}
     }
 
+    /// KHANDAQ (G-32, 26.12.2026): the iPad's list has no tabs any more, so it holds every chat, the group beside the
+    /// people, as the iPhone's list under All.
+    func testTheIpadsListHoldsEveryChat() throws {
+        let (realmManager, screen, _, manager) = try iPadWithChats()
+        let chats = try XCTUnwrap(realmManager.objects(with: try GroupTestBed.appClass("OCTChat", as: AnyClass.self),
+                                                       predicate: nil))
+        let ids = (0..<chats.count).compactMap {
+            (chats.object(at: $0) as AnyObject).value(forKey: "uniqueIdentifier") as? String
+        }
+        XCTAssertEqual(ids.count, 4, "the profile has not its four chats")
+        for id in ids {
+            XCTAssertNotNil(row(of: id, in: manager), "\(id) is not in the iPad's list")
+        }
+        withExtendedLifetime(screen) {}
+    }
+
     // MARK: - The iPhone
 
     func testTakingAwayTheLastChatChosenEndsTheIphonesChoice() throws {

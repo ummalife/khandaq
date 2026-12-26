@@ -1000,6 +1000,9 @@ public class HelperMessageReaction
             {
                 return;
             }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 4): one that names a later part of a whole, as a client
+            // before this version may send one, stands on the whole, at its first part.
+            gm = GroupWholeBook.standsOn(gm);
 
             final String actor = senderPubkey.toUpperCase(Locale.ENGLISH);
             final String oldJson = gm.reactions;

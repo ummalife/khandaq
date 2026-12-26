@@ -136,16 +136,17 @@ public class HelperConference
                     try
                     {
                         // KHANDAQ (owner, 30.11.2026): a service line is copied as it is shown, not as it is stored.
+                        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 4): a whole in its whole words, by any part.
                         if (first)
                         {
                             first = false;
                             copy_text = new StringBuilder(GroupMessageLayoutHelper.plainTextForMessage(c,
-                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0)));
+                                    GroupWholeShown.whole(orma.selectFromGroupMessage().idEq((Long) i.next()).get(0))));
                         }
                         else
                         {
                             copy_text.append("\n").append(GroupMessageLayoutHelper.plainTextForMessage(c,
-                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0)));
+                                    GroupWholeShown.whole(orma.selectFromGroupMessage().idEq((Long) i.next()).get(0))));
                         }
                     }
                     catch (Exception e)

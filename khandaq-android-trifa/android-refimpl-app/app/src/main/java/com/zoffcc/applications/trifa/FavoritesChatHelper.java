@@ -901,12 +901,14 @@ final class FavoritesChatHelper
      * nobody, and so does a service line, which no member wrote.
      */
     @Nullable
-    private static ForwardRow groupRow(final Context context, final GroupMessage m)
+    private static ForwardRow groupRow(final Context context, final GroupMessage row)
     {
-        if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        if (row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
             return null;
         }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 4): a whole goes in its whole words, by any of its parts.
+        final GroupMessage m = GroupWholeShown.whole(row);
         return groupRow(context, m,
                         NameRules.withoutKeyTagIsolates(GroupMessageLayoutHelper.plainTextForMessage(context, m)));
     }

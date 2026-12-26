@@ -5,11 +5,15 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -119,7 +123,8 @@ final class GroupWholeBook
      * its parts was, its one mark moved to its first (ChatBadgeBook). False, and nothing changed, when a row is not a
      * text of author in the group, or is a part of a whole already, or when the words are not those of its texts as
      * they are now: a whole is made of its texts as they are when its last part comes, and a text a map took that an
-     * edit gave new words since makes none (docs/LONG-TEXTS.md 7.4, 7.6 rule 5).
+     * edit gave new words since makes none (docs/LONG-TEXTS.md 7.4, 7.6 rule 5). The reactions that came on its later
+     * parts stand on it from then on, at its first (7.6 rule 4, oneReactions).
      */
     static boolean theirs(@Nullable final String groupId, @Nullable final String author, @Nullable final long[] rows,
                           @Nullable final String words, @Nullable final byte[] map)
@@ -161,6 +166,7 @@ final class GroupWholeBook
             Log.i(TAG, "keep:EE:" + rows[0]);
         }
         oneMention(parts);
+        oneReactions(parts);
         GroupWholeShown.changed(group, rows[0], true);
         return true;
     }
@@ -222,6 +228,134 @@ final class GroupWholeBook
         if (later && !book.holdsMention(chat, ChatBadgeBook.entryOf(first.id)))
         {
             book.addMention(chat, first.id, first.sent_timestamp, first.tox_group_peer_pubkey);
+        }
+    }
+
+    /**
+     * The reactions of a whole made (docs/LONG-TEXTS.md 7.6 rule 4): those that came on its later parts before it was
+     * one, each on the part it named, stand on it at its first. Of each member the newest by the time it was sent
+     * stands, its time with it, as HelperMessageReaction.handleIncomingGroupReaction keeps them; ours where the first
+     * holds none, waiting to go as it waited on its part. The later parts keep none.
+     */
+    private static void oneReactions(final List<GroupMessage> parts)
+    {
+        final GroupMessage first = parts.get(0);
+        String reactions = first.reactions;
+        boolean pending = first.reactions_pending;
+        final List<GroupMessage> reacted = new ArrayList<>();
+        for (int i = 1; i < parts.size(); i++)
+        {
+            final GroupMessage part = parts.get(i);
+            if (part.reactions == null || part.reactions.isEmpty())
+            {
+                continue;
+            }
+            reacted.add(part);
+            for (final String actor : actorsOf(part.reactions))
+            {
+                final String emoji = HelperMessageReaction.actorEmoji(part.reactions, actor);
+                final boolean none = HelperMessageReaction.actorEmoji(reactions, actor) == null;
+                if (HelperMessageReaction.OWN_MARKER.equals(actor))
+                {
+                    if (emoji != null && none)
+                    {
+                        reactions = HelperMessageReaction.applyActor(reactions, actor, emoji, true);
+                        pending |= part.reactions_pending;
+                    }
+                    continue;
+                }
+                final long time = HelperMessageReaction.groupReactionTime(part.reactions, actor);
+                final long kept = HelperMessageReaction.groupReactionTime(reactions, actor);
+                if ((time > kept) || ((time == kept) && (emoji != null) && none))
+                {
+                    reactions = HelperMessageReaction.applyActor(reactions, actor, (emoji == null) ? "" : emoji,
+                                                                 emoji != null);
+                    if (time > kept)
+                    {
+                        reactions = HelperMessageReaction.withGroupReactionTime(reactions, actor, time);
+                    }
+                }
+            }
+        }
+        if (reacted.isEmpty())
+        {
+            return;
+        }
+        TrifaToxService.orma.updateGroupMessage().idEq(first.id).reactions(reactions).reactions_pending(pending)
+                            .execute();
+        for (final GroupMessage part : reacted)
+        {
+            TrifaToxService.orma.updateGroupMessage().idEq(part.id).reactions(null).reactions_pending(false).execute();
+        }
+        first.reactions = reactions;
+        reactionMarks(parts, reactions);
+    }
+
+    /**
+     * Who the reactions of a row name: each who holds one on it, then each whose time it keeps, as
+     * HelperMessageReaction keeps them; none where they cannot be read.
+     */
+    private static Set<String> actorsOf(final String reactions)
+    {
+        final Set<String> actors = new LinkedHashSet<>();
+        try
+        {
+            final JSONArray entries = new JSONArray(reactions);
+            for (int i = 0; i < entries.length(); i++)
+            {
+                final JSONObject entry = entries.getJSONObject(i);
+                final JSONArray holders = entry.optJSONArray("p");
+                for (int j = 0; (holders != null) && (j < holders.length()); j++)
+                {
+                    actors.add(holders.getString(j));
+                }
+                for (final Iterator<String> keys = entry.keys(); keys.hasNext(); )
+                {
+                    final JSONObject times = entry.optJSONObject(keys.next());
+                    for (final Iterator<String> timed = (times == null) ? null : times.keys();
+                         (timed != null) && timed.hasNext(); )
+                    {
+                        actors.add(timed.next());
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "actorsOf:EE:" + e.getMessage());
+        }
+        return actors;
+    }
+
+    /**
+     * The marks in the chat list of new reactions to the later parts of a whole made, of a message of ours: each goes
+     * to its first, where the reaction of its member stands now (reactions), or goes where another of theirs stands
+     * there, as their newest.
+     */
+    private static void reactionMarks(final List<GroupMessage> parts, @Nullable final String reactions)
+    {
+        final ChatBadgeBook book = ChatBadgeBook.get();
+        if (book == null)
+        {
+            return;
+        }
+        final GroupMessage first = parts.get(0);
+        for (int i = 1; i < parts.size(); i++)
+        {
+            final GroupMessage part = parts.get(i);
+            final String entry = ChatBadgeBook.entryOf(part.id);
+            for (final ChatBadges.Mark mark : book.marks(ChatBadgeBook.groupChatOf(part)))
+            {
+                if (mark.kind != ChatBadges.Kind.REACTION || !mark.entry.equals(entry))
+                {
+                    continue;
+                }
+                ChatBadgeBook.groupReactionChanged(part, true, mark.actor, null);
+                if (mark.emoji.equals(HelperMessageReaction.actorEmoji(reactions, mark.actor)))
+                {
+                    ChatBadgeBook.groupReactionChanged(first, true, mark.actor, mark.emoji);
+                }
+            }
         }
     }
 
@@ -368,6 +502,36 @@ final class GroupWholeBook
             return new ArrayList<>();
         }
         return new ArrayList<>(out);
+    }
+
+    /**
+     * The row a reaction (0x43) to row stands on (docs/LONG-TEXTS.md 7.6 rule 4): for a later part of a whole the book
+     * keeps, the row of its first part, where the whole stands; else row itself, as for a row whose first cannot be
+     * read. A reaction names the first part of a whole; one that names another part, as a client before this version
+     * may send one, stands on the whole.
+     */
+    @Nullable
+    static GroupMessage standsOn(@Nullable final GroupMessage row)
+    {
+        if (row == null || row.whole_first <= 0L || row.whole_first == row.id || TrifaToxService.orma == null)
+        {
+            return row;
+        }
+        try
+        {
+            if (of(row.whole_first) == null)
+            {
+                return row;
+            }
+            final List<GroupMessage> first = TrifaToxService.orma.selectFromGroupMessage().idEq(row.whole_first)
+                                                                 .toList();
+            return first.isEmpty() ? row : first.get(0);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "standsOn:EE:" + e.getMessage());
+            return row;
+        }
     }
 
     /** What the book keeps of the whole whose first part's row is firstId, or null. */

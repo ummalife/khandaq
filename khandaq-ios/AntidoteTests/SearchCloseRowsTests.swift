@@ -223,6 +223,37 @@ final class SearchCloseRowsTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (APP-13 i20, docs/SPOKEN.md section 4): in a chat with a person, as in a group, the query as typed
+    /// brings its newest match up and moves no focus, and Up takes VoiceOver's focus to the match it brings up.
+    func testInAChatWithAPersonTheQueryAsTypedMovesNoFocusAndUpTakesIt() throws {
+        let reader = listenToTheLog()
+        let screen = try open(.person)
+        let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view))
+        waitUntilStill(table, "person")
+        // Each bring-up lays its row out at once, so its glow and its move come on the next turn of the main loop.
+        UIView.setAnimationsEnabled(false)
+        let search = try openSearch(on: screen, says: "person")
+        search.searchBar.text = "tea"
+        (screen as? UISearchResultsUpdating)?.updateSearchResults(for: search)
+        let steps = try XCTUnwrap(Self.find(ChatSearchStepperBar.self, in: screen.view))
+        waitUntil("the steps do not stand at the newest of four") {
+            steps.counterLabel.text == String(localized: "chat_search_counter_format", 1, 4)
+        }
+        waitUntil("the newest match does not glow") {
+            table.visibleCells.contains { AirBubbleLight.glows(on: $0) }
+        }
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 0, "the query as typed moved VoiceOver's focus")
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        waitUntil("up does not take VoiceOver's focus to its match") { reader.moves.count == 1 }
+        let cell = try XCTUnwrap(reader.moves.first.flatMap { $0 } as? UITableViewCell, "up took the focus to no row")
+        let row = try XCTUnwrap(table.indexPath(for: cell)?.row, "up took the focus to a row not in the log")
+        XCTAssertEqual(name(ofRow: row, of: screen), "Tea at 120", "up took the focus elsewhere than to its match")
+        XCTAssertEqual(reader.others, [])
+        close()
+    }
+
     /// KHANDAQ (MSG-13, 15.12.2026): every way into a reply and into an edit closes an open search before the bar
     /// shows, in a chat with a person, Saved Messages and a group: the menu, the swipe, a quote, a caption and the tray
     /// come through these. An edit is not chosen in the test above: its rules ask for a message the screen of the test

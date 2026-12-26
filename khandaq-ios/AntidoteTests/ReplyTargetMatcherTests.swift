@@ -644,6 +644,68 @@ class ReplyTargetMatcherTests: XCTestCase {
         XCTAssertTrue(returns.isEmpty)
     }
 
+    /// KHANDAQ (APP-13 i20, docs/SPOKEN.md section 4): the tap on a quote and the way back to its reply, the person's
+    /// own presses, take VoiceOver's focus to the message each brings up as it glows, once each
+    /// (`ChatReplyController.bringUp`); a log hidden behind the list of what a search found moves none.
+    func testTheTapOnAQuoteAndTheWayBackTakeVoiceOversFocusToTheirMessage() throws {
+        let reader = listenToTheLog()
+        let realmManager = try profile()
+        let (chat, friend) = try chatWithThePerson(realmManager)
+        let start = TimeInterval(t / 1000)
+        var ours: OCTMessageAbstract?
+        var reply: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store("are you coming today?", at: start, in: chat, realmManager)
+            for minute in 1...30 {
+                reply = try store("after \(minute)", at: start + TimeInterval(minute * 60), in: chat, realmManager,
+                                  sender: friend, tssent: start + TimeInterval(minute * 60))
+            }
+        }
+        let messages = log(of: chat, realmManager)
+        let table = try logOnScreen(rows: messages.count)
+        let quoted = IndexPath(row: messages.indexOfObject(try XCTUnwrap(ours)), section: 0)
+        let replied = IndexPath(row: messages.indexOfObject(try XCTUnwrap(reply)), section: 0)
+        let replyId = try XCTUnwrap(reply?.uniqueIdentifier)
+        let replies = ChatReplyController()
+        let returns = ReplyReturnStack()
+        let theme = ThemeAppearance.resolvedTheme()
+        let authors = ReplyTargetMatcher.Authors.direct(ownTail: tail(me), personTail: tail(person))
+        let tap = {
+            replies.scrollToReplyTarget(self.meta(907, self.tail(self.me), self.t + 700, "are you coming today?"),
+                                        messages: messages,
+                                        authors: authors,
+                                        tableView: table,
+                                        theme: theme,
+                                        ensureLoaded: { _ in },
+                                        returns: returns,
+                                        replyId: replyId,
+                                        notInChat: { XCTFail("the chat holds the message") })
+        }
+        UIView.setAnimationsEnabled(false)
+
+        tap()
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 1, "the tap took VoiceOver's focus nowhere, or more than once")
+        let target = try XCTUnwrap(table.cellForRow(at: quoted), "the tap did not bring the message up")
+        XCTAssertTrue(reader.moves.last.flatMap { $0 } === target,
+                      "the tap took the focus elsewhere than to its message")
+
+        XCTAssertTrue(replies.returnToReply(from: returns, messages: messages, tableView: table, theme: theme,
+                                            ensureLoaded: { _ in }), "no way back to the reply")
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 2, "the way back took VoiceOver's focus nowhere, or more than once")
+        let back = try XCTUnwrap(table.cellForRow(at: replied), "the way back did not bring the reply up")
+        XCTAssertTrue(reader.moves.last.flatMap { $0 } === back,
+                      "the way back took the focus elsewhere than to the reply")
+
+        // Behind the list of what a search found the log is hidden, and the list keeps the focus.
+        table.isHidden = true
+        tap()
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 2, "a log hidden behind the list took VoiceOver's focus")
+        XCTAssertEqual(reader.others, [])
+    }
+
     /// KHANDAQ (29.11.2026, the way back from a quote): the button down says where it goes while a reply waits, in every
     /// language of the app.
     func testTheWayBackIsNamedInEveryLanguageOfTheApp() throws {

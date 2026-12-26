@@ -610,7 +610,7 @@ extension ChatGroupController: ChatSearchStepperHost {
         return messageSearchQuery
     }
 
-    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int) {
+    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int, movesFocus: Bool) {
         guard let tableView = tableView else {
             return
         }
@@ -624,7 +624,8 @@ extension ChatGroupController: ChatSearchStepperHost {
                                     ensureLoaded: { [weak self] storageIndex in
                                         self?.loadHistory(through: storageIndex)
                                     },
-                                    closeSearch: nil)
+                                    closeSearch: nil,
+                                    movesFocus: movesFocus)
     }
 
     /// KHANDAQ (inbox #181): who wrote `message`, as the log names them (configureGroupEntry): you by your own tile and

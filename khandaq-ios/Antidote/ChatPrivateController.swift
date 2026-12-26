@@ -6373,7 +6373,7 @@ extension ChatPrivateController: ChatSearchStepperHost {
         return messageSearchQuery
     }
 
-    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int) {
+    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int, movesFocus: Bool) {
         guard let tableView = tableView else {
             return
         }
@@ -6387,7 +6387,8 @@ extension ChatPrivateController: ChatSearchStepperHost {
                                     ensureLoaded: { [weak self] storageIndex in
                                         self?.loadHistory(through: storageIndex)
                                     },
-                                    closeSearch: nil)
+                                    closeSearch: nil,
+                                    movesFocus: movesFocus)
     }
 
     /// KHANDAQ (inbox #181): you by your own tile and "You" (every row of Saved Messages is yours), the person by their

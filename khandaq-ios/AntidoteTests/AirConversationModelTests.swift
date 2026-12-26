@@ -3844,6 +3844,35 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(table.numberOfRows(inSection: 0), 8, "a step hides messages of the feed")
     }
 
+    /// KHANDAQ (APP-13 i20, docs/SPOKEN.md section 4): the query as typed brings its newest match up, and it glows, and
+    /// VoiceOver's focus stays in the field, where the person types; Up and Down, the person's steps, take it to the
+    /// match each brings up as it glows.
+    func testTheQueryAsTypedMovesNoFocusAndUpAndDownTakeItToTheirMatch() throws {
+        let reader = listenToTheLog()
+        let screen = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let table = try XCTUnwrap(screen.tableView)
+        let newest = try XCTUnwrap(row(showing: "I will bring the tea.", in: screen))
+        let twice = try XCTUnwrap(row(showing: "Green tea or black tea?", in: screen))
+        waitOnTheState("the newest match does not glow, or another one does") {
+            glowingRows(in: table) == [newest]
+        }
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 0, "the query as typed moved VoiceOver's focus")
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        waitOnTheState("up does not take VoiceOver's focus to its match") { reader.moves.count == 1 }
+        let up = try XCTUnwrap(table.cellForRow(at: IndexPath(row: twice, section: 0)))
+        XCTAssertTrue(reader.moves[0] === up, "up took the focus elsewhere than to its match")
+
+        steps.newerButton.sendActions(for: .touchUpInside)
+        waitOnTheState("down does not take VoiceOver's focus to its match") { reader.moves.count == 2 }
+        let down = try XCTUnwrap(table.cellForRow(at: IndexPath(row: newest, section: 0)))
+        XCTAssertTrue(reader.moves[1] === down, "down took the focus elsewhere than to its match")
+        XCTAssertEqual(reader.others, [])
+    }
+
     /// A match older than all the feed loaded is counted at once, and up brings it up, loading the history down to it.
     func testUpFindsAnOlderMatchInTheHistoryTheFeedHasNotLoaded() throws {
         let (chat, realmManager) = try group()
@@ -4211,6 +4240,29 @@ final class GroupSearchListTests: XCTestCase, GroupScreenTesting {
                                                KQColor.selected), "the row the steps stand at is not on selected")
     }
 
+    /// KHANDAQ (APP-13 i20, docs/SPOKEN.md section 4): a tap on a row of the list, the person's step, takes VoiceOver's
+    /// focus to its message in the feed as it glows; the query as typed took it nowhere.
+    func testARowOfTheListTakesVoiceOversFocusToItsMessage() throws {
+        let reader = listenToTheLog()
+        let (screen, _) = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        let table = try XCTUnwrap(screen.tableView)
+        let newest = try XCTUnwrap(row(showing: "I will bring the tea.", in: screen))
+        let oldest = try XCTUnwrap(row(showing: "Shall we have tea after maghrib?", in: screen))
+        waitOnTheState("the newest match does not glow, or another one does") { glowingRows(in: table) == [newest] }
+        settle(for: 0.3)
+        XCTAssertEqual(reader.moves.count, 0, "the query as typed moved VoiceOver's focus")
+        steps.listButton.sendActions(for: .touchUpInside)
+
+        list.tableView(list.table, didSelectRowAt: IndexPath(row: 2, section: 0))
+        waitOnTheState("the row does not take VoiceOver's focus to its message") { reader.moves.count == 1 }
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: oldest, section: 0)))
+        XCTAssertTrue(reader.moves[0] === cell, "the row took the focus elsewhere than to its message")
+        XCTAssertEqual(reader.others, [])
+    }
+
     /// Up while the list shows: its message in the feed, the list gone.
     func testAStepTakesTheListAwayAndShowsItsMessageInTheFeed() throws {
         let (screen, _) = try openWithThreeMatches()
@@ -4359,6 +4411,41 @@ final class GroupSearchListTests: XCTestCase, GroupScreenTesting {
         return (0..<screen.displayableRowCount()).first {
             screen.messageEntry(atDisplayIndex: $0).message.messageText?.text == text
         }
+    }
+}
+
+/// KHANDAQ (APP-13 i20): VoiceOver as the log tells it where its focus goes (ChatReplyController.post): its moves, in
+/// order, and what else it was told.
+final class LogFocusReader {
+    private(set) var moves: [UIView?] = []
+    private(set) var others: [String] = []
+
+    func hear(_ notification: UIAccessibilityNotifications, _ argument: Any?) {
+        guard notification == UIAccessibilityLayoutChangedNotification else {
+            others.append("\(notification): \(String(describing: argument))")
+            return
+        }
+        moves.append(argument as? UIView)
+    }
+}
+
+extension XCTestCase {
+    /// Listens to the log through ChatReplyController.post, VoiceOver running for it, until the test ends.
+    func listenToTheLog() -> LogFocusReader {
+        let reader = LogFocusReader()
+        let postBefore = ChatReplyController.post
+        let runningBefore = ChatReplyController.voiceOverRunning
+        ChatReplyController.post = { notification, argument in
+            reader.hear(notification, argument)
+        }
+        ChatReplyController.voiceOverRunning = {
+            return true
+        }
+        addTeardownBlock {
+            ChatReplyController.post = postBefore
+            ChatReplyController.voiceOverRunning = runningBefore
+        }
+        return reader
     }
 }
 

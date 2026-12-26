@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profáìlì náà yóò wà lórí ẹ̀rọ yìí, yóò sì tún ṣí láìsí ọ̀rọ̀ aṣínà, níbí nìkan.";
 
+"air_you_logout_message_pin" = "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ PIN nìkan ló lè padà wọlé sínú rẹ̀.";
+
+"air_you_logout_message_lock_password" = "Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ ọ̀rọ̀ aṣínà títìpa nìkan ló lè padà wọlé sínú rẹ̀.";
+
 "air_pin_set_note" = "Ẹ yan PIN tí ó ní ẹyọ nọ́ńbà %1$ld. Lẹ́yìn náà ẹ lè sọ ọ́ di ẹyọ nọ́ńbà %2$ld tàbí ọ̀rọ̀ aṣínà.";
 
 "air_pin_entered_format" = "A ti tẹ %1$ld nínú %2$ld";

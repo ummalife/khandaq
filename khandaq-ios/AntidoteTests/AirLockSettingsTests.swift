@@ -9,11 +9,12 @@ import XCTest
 /**
  KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1, 13.2, 14, 9.7): Settings > Privacy > Lock, as Android's
  AirLockSettingsTest. The intervals are the list of every client, and the two iOS had that the list lacks are read as
- the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock;
- Lock by hand raises the lock only when there is one; during a call the app switcher sees the cover and the PIN waits
- for the call's end; a new recovery key whose write was refused is tried again by the PIN in force, and a new lock
- comes with its key in one write or not at all (11). The lock runs on a folder of its own with a profile in a Realm of
- its own, never the app's.
+ the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock,
+ which You > Password and PIN opens too, and My profile reads the lock for what Log out means; Lock by hand raises
+ the lock only when there is one; during a call the app switcher sees the cover and the PIN waits for the call's end;
+ a new recovery key whose write was refused is tried again by the PIN in force, and a new lock comes with its key in
+ one write or not at all (11). The lock runs on a folder of its own with a profile in a Realm of its own, never the
+ app's.
  */
 final class AirLockSettingsTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -308,6 +309,58 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertEqual(row.titleLabel.text, String(localized: "air_security_lock"))
         row.sendActions(for: .touchUpInside)
         XCTAssertEqual(opened, 1)
+    }
+
+    /// KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.2): You > Password and PIN has Lock too, in the
+    /// words of the row of Privacy and with the lock's glyph, the password's row keeping the key, on a plate of its
+    /// own under the password. It opens the same Lock screen, whose rows answer to the flow that came with it; the
+    /// screen is not shown here.
+    func testPasswordAndPinOpensTheLockToo() throws {
+        let theme = ThemeAppearance.resolvedTheme()
+        let manager = DetailsManager(objects: objects)
+        let navigation = UINavigationController()
+        let profile = ProfileTabCoordinator(theme: theme, toxManager: manager, navigationController: navigation)
+        let details = ProfileDetailsController(theme: theme, toxManager: manager)
+        details.delegate = profile
+        navigation.setViewControllers([details], animated: false)
+        details.loadViewIfNeeded()
+        let rows = details.view.lockTreeViews.compactMap { $0 as? AirSettingRow }
+        let password = try XCTUnwrap(rows.first { $0.accessibilityIdentifier == "air.security.password" })
+        let lock = try XCTUnwrap(rows.first { $0.accessibilityIdentifier == "air.security.lock_screen" },
+                                 "Password and PIN has no row Lock")
+        XCTAssertEqual(lock.titleLabel.text, String(localized: "air_security_lock"))
+        let glyph = try XCTUnwrap(png(lock.iconView?.image), "the row Lock has no glyph")
+        XCTAssertEqual(glyph, png(AirIcon.image("lock")), "the row Lock does not have the lock's glyph")
+        XCTAssertEqual(png(password.iconView?.image), png(AirIcon.image("key-round")))
+        let sections = details.column.arrangedSubviews
+        let passwordAt = try XCTUnwrap(sections.firstIndex { password.isDescendant(of: $0) })
+        let lockAt = try XCTUnwrap(sections.firstIndex { lock.isDescendant(of: $0) })
+        XCTAssertEqual(lockAt, passwordAt + 1, "the row Lock is not on a plate of its own under the password")
+
+        lock.sendActions(for: .touchUpInside)
+        let screen = try XCTUnwrap(navigation.viewControllers.last as? AirLockSettingsController,
+                                   "the row Lock opened no Lock screen")
+        XCTAssertTrue(screen.delegate is AirLockSettingsFlow, "the rows of the Lock screen answer nobody")
+        withExtendedLifetime((manager, profile)) {}
+    }
+
+    /// KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.1): My profile, as the coordinator makes it, reads
+    /// what Log out means from the lock of this phone with the PIN record of the profile open now: none without a
+    /// lock, and 4 digits for the record of the builds before the vault. The lock is one of the test's own.
+    func testMyProfileReadsTheLockWithThePinRecordOfTheProfileOpenNow() throws {
+        let navigation = UINavigationController()
+        let manager = DetailsManager(objects: objects)
+        let profile = ProfileTabCoordinator(theme: ThemeAppearance.resolvedTheme(), toxManager: manager,
+                                            navigationController: navigation)
+        let lockOfTheTest: (OCTSubmanagerObjects?) -> LockSession = { [unowned self] in self.session($0) }
+        profile.makeLockSession = lockOfTheTest
+        profile.startWithOptions(nil)
+        let you = try XCTUnwrap(navigation.viewControllers.first as? ProfileMainController)
+        let lockFormat = you.lockFormat
+        XCTAssertNil(lockFormat(), "a format without a lock")
+        setPin("1357")
+        XCTAssertEqual(lockFormat(), LockVault.formatFour, "My profile does not read the PIN record of the profile")
+        withExtendedLifetime((manager, profile)) {}
     }
 
     /// The Lock screen: Ask for a PIN; Lock timeout with its value only while a lock is on; Change the PIN only with
@@ -621,6 +674,11 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertFalse(detail.contains("you have now"), detail)
         XCTAssertEqual(detail, "Any earlier key will open nothing.")
     }
+
+    /// The PNG bytes of an image, to compare two glyphs.
+    private func png(_ image: UIImage?) -> Data? {
+        return image.flatMap { UIImagePNGRepresentation($0) }
+    }
 }
 
 private extension UIView {
@@ -628,4 +686,40 @@ private extension UIView {
     var lockTreeViews: [UIView] {
         return subviews.flatMap { [$0] + $0.lockTreeViews }
     }
+}
+
+/// The manager of the profile of Password and PIN: nothing of it runs; its objects are the test's own database.
+private final class DetailsManager: NSObject, OCTManager {
+    var bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    var calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    var chats: OCTSubmanagerChats = OCTSubmanagerChatsMock()
+    var files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    var friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    var groups: OCTSubmanagerGroups = OCTSubmanagerGroupsMock()
+    var objects: OCTSubmanagerObjects
+    var user: OCTSubmanagerUser = OCTSubmanagerUserMock()
+
+    init(objects: OCTSubmanagerObjects) {
+        self.objects = objects
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+
+    func setIdleIteration(allowed: Bool) {}
+    func holdToxcorePace() {}
 }

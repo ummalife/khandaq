@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profil kekal pada peranti ini dan dibuka semula tanpa kata laluan, di sini sahaja.";
 
+"air_you_logout_message_pin" = "Profil kekal pada peranti ini. Hanya orang yang mengetahui PIN boleh masuk semula ke dalamnya.";
+
+"air_you_logout_message_lock_password" = "Profil kekal pada peranti ini. Hanya orang yang mengetahui kata laluan kunci aplikasi boleh masuk semula ke dalamnya.";
+
 "air_pin_set_note" = "Pilih PIN %1$ld digit. Kemudian anda boleh menukarnya kepada %2$ld digit atau kata laluan.";
 
 "air_pin_entered_format" = "%1$ld daripada %2$ld dimasukkan";

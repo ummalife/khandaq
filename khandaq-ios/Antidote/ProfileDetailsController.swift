@@ -6,12 +6,14 @@ import UIKit
 
 protocol ProfileDetailsControllerDelegate: class {
     func profileDetailsControllerChangePassword(_ controller: ProfileDetailsController)
+    func profileDetailsControllerShowLock(_ controller: ProfileDetailsController)
 }
 
 /// "Password and PIN" from "You" (E17, E20), drawn as the screens of Settings are: the password of the profile, or a
 /// password for a profile that opens with this iPhone's key; what cannot be recovered is said under it. KHANDAQ (task 18,
 /// I4; docs/DESIGN-spaces.md 13.2): the PIN, when it locks and the face or the finger moved to Settings > Privacy >
-/// Lock (AirLockSettingsController), and the copy of the profile file is in Settings > Profile transfer alone.
+/// Lock (AirLockSettingsController), and the copy of the profile file is in Settings > Profile transfer alone. KHANDAQ
+/// (Password and PIN, 26.12.2026): the row Lock under the password opens that Lock screen too.
 final class ProfileDetailsController: AirScrollController {
     weak var delegate: ProfileDetailsControllerDelegate?
 
@@ -47,6 +49,13 @@ final class ProfileDetailsController: AirScrollController {
         let passwordSection = addSection(String(localized: "air_security_password_section"), rows: [passwordRow])
         passwordNote = AirKit.note("")
         passwordSection.addArrangedSubview(passwordNote)
+
+        // KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.2): the lock is looked for here too. Lock, in the
+        // words of the row of Privacy, with the lock's glyph and not the key of the password, on a plate of its own.
+        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"), icon: "lock")
+        lockRow.accessibilityIdentifier = "air.security.lock_screen"
+        lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
+        addSection(nil, rows: [lockRow])
 
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(profileSettingsDidChange),
@@ -94,5 +103,11 @@ final class ProfileDetailsController: AirScrollController {
 
     @objc private func passwordTapped() {
         delegate?.profileDetailsControllerChangePassword(self)
+    }
+
+    // MARK: The lock
+
+    @objc private func lockTapped() {
+        delegate?.profileDetailsControllerShowLock(self)
     }
 }

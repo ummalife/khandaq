@@ -16,6 +16,7 @@ import XCTest
  modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
  next session. The app leaving the screen between two sessions, which no session's lock sees, is owed to the next
  session, which asks for the PIN as its interval says; a PIN answered before the session answers a leaving before it.
+ A profile opened at the sign-in by its key on this phone owes its session a lock, which asks whatever the interval.
 
  Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
  started as the app does at a restart of the network; what a toast tells a screen reader is heard through
@@ -963,6 +964,43 @@ final class LockQuietTests: XCTestCase {
         waitUntil("the next session's lock opened") { window.isHidden }
     }
 
+    /**
+     KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.1): a profile opened at the sign-in by its key on this
+     phone, after Log out or at a start, owes its session a lock of long ago (LoginCoordinator.signIn), and the session
+     asks for the PIN first whatever the interval, as a start of the app does; the password typed there answers the
+     lock, as before. Before, the session of a profile opened by its key started open, the app going on.
+     */
+    func testASignInByTheKeyOnThisPhoneOwesItsSessionTheLock() throws {
+        XCTAssertEqual(try stepsOnceTheSignInOpened(),
+                       "ifpassword!=nil{PinAuthorizationCoordinator.answeredBeforeSession()}"
+                           + "else{PinAuthorizationCoordinator.owedLock=.longAgo}",
+                       "a profile opened by its key on this phone owes its session no lock")
+    }
+
+    /// A lock of long ago owed to a session is put up as the session starts, whatever the interval, and the PIN opens
+    /// it; a session with no lock starts open and leaves nothing owed to the next one.
+    func testALockOwedFromLongAgoAsksForThePinWhateverTheInterval() throws {
+        let vault = try makeVault("owed from long ago", format: LockVault.formatSix)
+        setInterval(.Hour1, on: vault)
+        PinAuthorizationCoordinator.owedLock = .longAgo
+        let before = appeared
+        var running: RunningCoordinator? = try startSession(on: vault)
+        let window = try XCTUnwrap(running?.pinAuthorizationCoordinator.window)
+        _ = try XCTUnwrap(window.rootViewController as? EnterPinController,
+                          "the session owed a lock of long ago started open")
+        XCTAssertNil(PinAuthorizationCoordinator.owedLock, "the lock owed stayed owed")
+        waitUntil("the session's lock appeared") { self.appeared > before }
+        try type(mainPin)
+        waitUntil("the session's lock opened") { window.isHidden }
+        teardownForRestart(&running)
+
+        try FileManager.default.removeItem(at: vault.root.appendingPathComponent("support/lock/vault.bin"))
+        PinAuthorizationCoordinator.owedLock = .longAgo
+        let open = try startSession(on: vault)
+        XCTAssertTrue(open.pinAuthorizationCoordinator.window.isHidden, "a session with no lock asked for a PIN")
+        XCTAssertNil(PinAuthorizationCoordinator.owedLock, "a session with no lock left its lock owed to the next one")
+    }
+
     // MARK: - A field of the lock and the key window
 
     /**
@@ -1342,6 +1380,23 @@ final class LockQuietTests: XCTestCase {
             }
         }
         return nil
+    }
+
+    /// What LoginCoordinator.signIn does once the profile opened and before it enters it: its code, without the
+    /// comments and the spaces.
+    private func stepsOnceTheSignInOpened() throws -> String {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let file = app.appendingPathComponent("Antidote/LoginCoordinator.swift")
+        let code = try String(contentsOf: file, encoding: .utf8)
+        let signIn = try XCTUnwrap(code.range(of: "func signIn(_ profile: AirSignInProfile"), "no signIn")
+        let opened = try XCTUnwrap(code.range(of: "case .opened(let manager):",
+                                              range: signIn.upperBound..<code.endIndex), "signIn opens no profile")
+        let enter = try XCTUnwrap(code.range(of: "self?.enter(manager,", range: opened.upperBound..<code.endIndex),
+                                  "signIn enters no profile")
+        return code[opened.upperBound..<enter.lowerBound].split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined()
+            .filter { !$0.isWhitespace }
     }
 
     /// Whether `condition` came true within `timeout`: an observation, which fails nothing.

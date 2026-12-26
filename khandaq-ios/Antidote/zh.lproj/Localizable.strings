@@ -1703,6 +1703,8 @@
 "air_export_needs_password_title" = "请先设置密码";
 "air_export_needs_password_message" = "没有密码的档案只能用这台设备的密钥打开，它的文件在其他设备上打不开。设置密码后，文件就能用密码打开。";
 "air_you_logout_message_device" = "档案会留在这台设备上，之后无需密码即可再次打开，但只能在这里。";
+"air_you_logout_message_pin" = "资料仍保留在此设备上。只有知道 PIN 码的人才能重新进入。";
+"air_you_logout_message_lock_password" = "资料仍保留在此设备上。只有知道锁定密码的人才能重新进入。";
 "air_pin_set_note" = "请设置 %1$ld 位数字的 PIN 码。之后可以改为 %2$ld 位数字或密码。";
 "air_pin_entered_format" = "已输入 %1$ld 位，共 %2$ld 位";
 

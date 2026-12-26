@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "El perfil se queda en este dispositivo y se vuelve a abrir sin contraseña, solo aquí.";
 
+"air_you_logout_message_pin" = "El perfil se queda en este dispositivo. Solo quien conozca el PIN puede volver a entrar.";
+
+"air_you_logout_message_lock_password" = "El perfil se queda en este dispositivo. Solo quien conozca la contraseña de bloqueo puede volver a entrar.";
+
 "air_pin_set_note" = "Elige un PIN de %1$ld dígitos. Más adelante puedes cambiarlo a %2$ld dígitos o a una contraseña.";
 
 "air_pin_entered_format" = "%1$ld de %2$ld escritos";

@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profîl li ser vê amûrê dimîne û dîsa bê şîfre vedibe, tenê li vir.";
 
+"air_you_logout_message_pin" = "Profîl li ser vê amûrê dimîne. Tenê kesê ku PIN-ê dizane dikare dîsa têkevê.";
+
+"air_you_logout_message_lock_password" = "Profîl li ser vê amûrê dimîne. Tenê kesê ku şîfreya kilîtê dizane dikare dîsa têkevê.";
+
 "air_pin_set_note" = "PIN-eke %1$ld reqemî hilbijêrin. Paşê hûn dikarin wê bikin %2$ld reqem an şîfre.";
 
 "air_pin_entered_format" = "%1$ld ji %2$ld hatin nivîsandin";

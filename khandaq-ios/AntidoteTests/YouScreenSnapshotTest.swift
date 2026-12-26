@@ -11,8 +11,8 @@ import XCTest
  code that opens full screen; Details closed, Password and PIN, Log out with what it means, and Delete set apart at
  the bottom. The QR card stays white in the dark theme, and on the narrowest phone (320 pt) everything keeps inside
  the margins. The copies go to a clipboard of the test and the full-screen code's Brightness raises a brightness of
- the test: never the phone's; the note under Log out follows a profile of the test, never the one the simulator opened
- last.
+ the test: never the phone's; the note under Log out follows a profile and a lock of the test, never the profile the
+ simulator opened last or its lock.
  */
 class YouScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -354,6 +354,45 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1): with a lock on, a profile made without a
+    /// password says under Log out and in its question that only someone who knows the PIN, or the lock password, can
+    /// get back into it; one with a password, which stands for the PIN, and one without a lock say what they said. A
+    /// lock changed while My profile was away is read again on the way back.
+    func testLogOutSaysWhoCanGetBackInWithALockOn() throws {
+        let cases: [(hasDeviceKey: Bool, lock: UInt8?, words: String)] = [
+            (true, LockVault.formatSix, "air_you_logout_message_pin"),
+            (true, LockVault.formatFour, "air_you_logout_message_pin"),
+            (true, LockVault.formatPassword, "air_you_logout_message_lock_password"),
+            (false, LockVault.formatSix, "air_you_logout_message"),
+            (false, LockVault.formatPassword, "air_you_logout_message"),
+            (true, nil, "air_you_logout_message_device"),
+        ]
+        for (hasDeviceKey, lock, words) in cases {
+            let expected = String(localized: words)
+            let controller = makeController(hasDeviceKey: hasDeviceKey, lockFormat: { lock })
+            try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+            XCTAssertTrue(controller.view.labels().contains { $0.text == expected },
+                          "the note under Log out, \(words)")
+
+            item(controller, "air.you.more.logout").perform()
+            let logout = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+            logout.loadViewIfNeeded()
+            XCTAssertTrue(logout.view.labels().contains { $0.text == expected }, "the question of Log out, \(words)")
+            dismissPresented(by: controller)
+            window?.isHidden = true
+            window = nil
+        }
+
+        var lockNow: UInt8?
+        let controller = makeController(hasDeviceKey: true, lockFormat: { lockNow })
+        try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+        lockNow = LockVault.formatPassword
+        controller.viewWillAppear(false)
+        let back = String(localized: "air_you_logout_message_lock_password")
+        XCTAssertTrue(controller.view.labels().contains { $0.text == back },
+                      "a lock set while My profile was away was not read on the way back")
+    }
+
     /// KHANDAQ (redesign v2, C10 qr): your own code full screen is the kit's page: the code at the top with whole
     /// modules in the kit's share of the column, the name and the scan line under it, the ID card, Copy ID and Copy
     /// link with what they copy, and Share profile at the bottom.
@@ -588,9 +627,11 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
 
     // MARK: - Helpers
 
-    /// My profile of a profile made with a password unless `hasDeviceKey` says otherwise, as the references show it.
+    /// My profile of a profile made with a password unless `hasDeviceKey` says otherwise, with no lock unless
+    /// `lockFormat` gives one, as the references show it.
     private func makeController(address: String = OCTManagerMock.demoOwnAddress,
-                                hasDeviceKey: Bool = false) -> ProfileMainController {
+                                hasDeviceKey: Bool = false,
+                                lockFormat: @escaping () -> UInt8? = { nil }) -> ProfileMainController {
         let user = OCTSubmanagerUserMock()
         user.userAddress = address
         if !address.isEmpty {
@@ -604,6 +645,7 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         controller.screenBrightness = FakeBrightness(0.5)
         controller.copyText = { _ in }
         controller.profileHasDeviceKey = { hasDeviceKey }
+        controller.lockFormat = lockFormat
         return controller
     }
 

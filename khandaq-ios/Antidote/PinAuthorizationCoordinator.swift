@@ -106,8 +106,9 @@ class PinAuthorizationCoordinator: NSObject {
 
     /// KHANDAQ (DESIGN-spaces.md 7.1, 13.1): the moment of a lock owed to the next session, which starts without
     /// asking: the lock a session left up as it went at a restart of the network (goWithSession), or the app leaving
-    /// the screen while no session's lock watched it (appLeftBetweenSessions); the first moment stays. Nil when none is
-    /// owed. A test clears it.
+    /// the screen while no session's lock watched it (appLeftBetweenSessions); the first moment stays. A profile
+    /// opened at the sign-in by its key on this phone owes a lock of long ago (LoginCoordinator.signIn; Password and
+    /// PIN, 26.12.2026). Nil when none is owed. A test clears it.
     static var owedLock: PinLockMoment?
 
     /// KHANDAQ (DESIGN-spaces.md 13.1): the lock of the session that runs, which sees the app leave the screen itself;

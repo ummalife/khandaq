@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Het profiel blijft op dit apparaat en opent weer zonder wachtwoord, alleen hier.";
 
+"air_you_logout_message_pin" = "Het profiel blijft op dit apparaat. Alleen wie de pincode kent, kan er weer in.";
+
+"air_you_logout_message_lock_password" = "Het profiel blijft op dit apparaat. Alleen wie het wachtwoord van de vergrendeling kent, kan er weer in.";
+
 "air_pin_set_note" = "Kies een pincode van %1$ld cijfers. Later kun je er %2$ld cijfers of een wachtwoord van maken.";
 
 "air_pin_entered_format" = "%1$ld van %2$ld ingevoerd";

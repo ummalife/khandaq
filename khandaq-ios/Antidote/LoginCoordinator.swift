@@ -283,8 +283,14 @@ private extension LoginCoordinator {
                 case .opened(let manager):
                     if password != nil {
                         // KHANDAQ (DESIGN-spaces.md 13.1): the password typed, once it opened the profile, answered
-                        // the app leaving the screen before it. A profile opened by its key on this phone answers none.
+                        // the app leaving the screen before it, and stands for the PIN of the lock.
                         PinAuthorizationCoordinator.answeredBeforeSession()
+                    }
+                    else {
+                        // KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.1): a profile opened by its key
+                        // on this phone, after Log out or at a start, answers nothing: its session, which starts
+                        // without asking, puts the lock up first whatever the interval, as a start of the app does.
+                        PinAuthorizationCoordinator.owedLock = .longAgo
                     }
                     self?.enter(manager, profile: profile.name, password: secret)
                 case .failed(.wrongPassword) where password == nil:

@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Wasifu unabaki kwenye kifaa hiki na utafunguka tena bila nenosiri, hapa tu.";
 
+"air_you_logout_message_pin" = "Wasifu unabaki kwenye kifaa hiki. Ni anayejua PIN pekee anayeweza kuingia tena.";
+
+"air_you_logout_message_lock_password" = "Wasifu unabaki kwenye kifaa hiki. Ni anayejua nenosiri la kufuli pekee anayeweza kuingia tena.";
+
 "air_pin_set_note" = "Chagua PIN yenye tarakimu %1$ld. Baadaye unaweza kuifanya iwe na tarakimu %2$ld au nenosiri.";
 
 "air_pin_entered_format" = "%1$ld kati ya %2$ld zimewekwa";

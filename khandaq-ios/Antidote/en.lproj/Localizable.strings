@@ -1724,6 +1724,8 @@
 "air_export_needs_password_title" = "Set a password first";
 "air_export_needs_password_message" = "A profile without a password opens only with this device's key, so its file would not open on another device. Set a password, and the file opens with it.";
 "air_you_logout_message_device" = "The profile stays on this device and opens again without a password, here only.";
+"air_you_logout_message_pin" = "The profile stays on this device. Only someone who knows the PIN can get back into it.";
+"air_you_logout_message_lock_password" = "The profile stays on this device. Only someone who knows the lock password can get back into it.";
 "air_pin_set_note" = "Choose a PIN of %1$ld digits. Later you can make it %2$ld digits or a password.";
 "air_pin_entered_format" = "%1$ld of %2$ld entered";
 

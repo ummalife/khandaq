@@ -173,6 +173,17 @@ final class MediaAlbumTileView: UIControl {
     /// The longer side of a thumbnail, in pixels: a cell is at most 160 pt.
     private static let thumbnailSide: CGFloat = 160 * UIScreen.main.scale
 
+    /// KHANDAQ (MED-28b): reads the photo at a path down to the longer side of a box in pixels, off the main thread;
+    /// the tests put their own and count the reads.
+    static var readPhoto: (String, CGSize) -> UIImage? = { path, box in
+        return ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: max(box.width, box.height))
+    }
+
+    /// KHANDAQ (MED-28b): the pixels of a cell `size` points large on a screen of `scale`, each side rounded up.
+    static func pixelBox(of size: CGSize, scale: CGFloat) -> CGSize {
+        return CGSize(width: (size.width * scale).rounded(.up), height: (size.height * scale).rounded(.up))
+    }
+
     /// KHANDAQ (task 18, I9): another space opens: the thumbnails and lengths of its files go.
     static func forgetPictures() {
         thumbnails.removeAllObjects()
@@ -531,8 +542,10 @@ final class MediaAlbumTileView: UIControl {
             }
             return
         }
+        let read = Self.readPhoto
+        let box = CGSize(width: Self.thumbnailSide, height: Self.thumbnailSide)
         DispatchQueue.global(qos: .userInitiated).async {
-            let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: Self.thumbnailSide)
+            let image = read(path, box)
             DispatchQueue.main.async {
                 done(image, nil)
             }

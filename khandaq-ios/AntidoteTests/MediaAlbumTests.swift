@@ -1169,6 +1169,311 @@ final class MediaAlbumShapesTests: XCTestCase {
     }
 }
 
+// MARK: - The pictures of the cells
+
+/// KHANDAQ (MED-28b, DESIGN-media-albums.md 4.2): a cell reads its photo for itself, at the size it is drawn at, as
+/// Android's Glide reads one for the view of its cell: its points times the screen's scale, each side rounded up,
+/// covered by the photo; off the main thread, a layout only starting the read and none reading again what was asked
+/// for; one picture of a file kept, which a smaller cell takes as it is; never the picture of a file the cell left.
+final class MediaAlbumThumbnailTests: XCTestCase {
+    private var directory: URL!
+    private var readPhoto: ((String, CGSize) -> UIImage?)!
+    private let lock = NSLock()
+    /// The reads of photos the cells asked for, in their order: the file, the box, whether on the main thread.
+    private var asked: [(path: String, box: CGSize, onMain: Bool)] = []
+    /// The file whose reads wait until the test opens the gate.
+    private var gated: String?
+    private let gate = DispatchGroup()
+    private var gateClosed = false
+    private let scale = UIScreen.main.scale
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("album-pictures-\(UUID().uuidString)",
+                                                                                 isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        MediaAlbumTileView.forgetPictures()
+        readPhoto = MediaAlbumTileView.readPhoto
+        let read: (String, CGSize) -> UIImage? = MediaAlbumTileView.readPhoto
+        let gate = self.gate
+        MediaAlbumTileView.readPhoto = { [weak self] path, box in
+            var waits = false
+            if let self = self {
+                self.lock.lock()
+                self.asked.append((path, box, Thread.isMainThread))
+                waits = path == self.gated
+                self.lock.unlock()
+            }
+            if waits {
+                _ = gate.wait(timeout: .now() + 5)
+            }
+            return read(path, box)
+        }
+    }
+
+    override func tearDown() {
+        openGate()
+        MediaAlbumTileView.readPhoto = readPhoto
+        MediaAlbumTileView.forgetPictures()
+        try? FileManager.default.removeItem(at: directory)
+        super.tearDown()
+    }
+
+    /// The box of a cell is its points times the screen's scale, each side rounded up.
+    func testTheBoxOfACellIsItsPointsTimesTheScaleRoundedUp() {
+        XCTAssertEqual(MediaAlbumTileView.pixelBox(of: CGSize(width: 200, height: 133), scale: 3),
+                       CGSize(width: 600, height: 399))
+        XCTAssertEqual(MediaAlbumTileView.pixelBox(of: CGSize(width: 67.4, height: 50.1), scale: 3),
+                       CGSize(width: 203, height: 151))
+        XCTAssertEqual(MediaAlbumTileView.pixelBox(of: CGSize(width: 67.4, height: 50.1), scale: 2),
+                       CGSize(width: 135, height: 101))
+    }
+
+    /// A photo covers the box it is read for, cut to its middle: its longer side as long as that takes, a panorama's at
+    /// most three times the box's longer side, and that side for a file that gives no size.
+    func testAPhotoIsReadDownToTheLongerSideThatCoversTheBox() throws {
+        let photo = try self.photo("four-three.jpg", width: 1200, height: 900)
+        XCTAssertEqual(ChatFileMediaLoader.longerSide(ofPhotoAt: photo, covering: CGSize(width: 600, height: 600)), 800,
+                       accuracy: 0.001, "a photo of 4:3 in a square: as tall as the box")
+        XCTAssertEqual(ChatFileMediaLoader.longerSide(ofPhotoAt: photo, covering: CGSize(width: 600, height: 300)), 600,
+                       accuracy: 0.001, "a wide box: as wide as the box")
+        let panorama = try self.photo("panorama.jpg", width: 1200, height: 200)
+        let square = CGSize(width: 100, height: 100)
+        XCTAssertEqual(ChatFileMediaLoader.longerSide(ofPhotoAt: panorama, covering: square), 300, accuracy: 0.001,
+                       "a panorama stops at three times the box")
+        let none = directory.appendingPathComponent("none.jpg").path
+        XCTAssertEqual(ChatFileMediaLoader.longerSide(ofPhotoAt: none, covering: CGSize(width: 201, height: 150)), 201)
+    }
+
+    /// A cell reads its photo for its own pixels once it is laid out, off the main thread: a photo of 4:3 in a cell of
+    /// 200 points as tall as the cell's pixels and a third wider, not 160 points on its longer side.
+    func testACellReadsItsPhotoForItsOwnPixelsOffTheMainThread() throws {
+        let path = try photo("photo.jpg", width: 1200, height: 900)
+        let tile = cell(path, CGSize(width: 200, height: 200))
+        XCTAssertNil(picture(of: tile), "the layout read the photo itself")
+        let shown = pixels(of: try shownPicture(of: tile))
+        XCTAssertEqual(reads().map { $0.box }, [box(200, 200)])
+        XCTAssertEqual(reads().map { $0.onMain }, [false], "a photo was read on the main thread")
+        let side = box(200, 200).height
+        XCTAssertEqual(shown.height, side, accuracy: 1)
+        XCTAssertEqual(shown.width, side * 4 / 3, accuracy: 1)
+    }
+
+    /// In an album of 20 a cell stands about 67 points on a phone 320 wide: each reads its photo for its own pixels,
+    /// less than the 160 points every cell read before.
+    func testTheCellsOfAnAlbumOfTwentyReadLessThanBefore() throws {
+        let bytes = try Data(contentsOf: URL(fileURLWithPath: try photo("photo.jpg", width: 1200, height: 900)))
+        var models: [MediaAlbumTileModel] = []
+        for index in 0..<20 {
+            let url = directory.appendingPathComponent("item-\(index).jpg")
+            try bytes.write(to: url)
+            var model = MediaAlbumTileModel()
+            model.messageId = "item-\(index)"
+            model.state = .done
+            model.path = url.path
+            models.append(model)
+        }
+        let drawn = MediaAlbum.drawnCells(20, width: 270, mirrored: false)
+        let grid = MediaAlbumGridView()
+        grid.configure(models)
+        grid.frame = CGRect(x: 0, y: 0, width: 270, height: CGFloat(drawn.height))
+        grid.layoutIfNeeded()
+        wait(until: "every cell shows its photo") { grid.tiles.prefix(20).allSatisfy { picture(of: $0) != nil } }
+        let before = 160 * scale * (160 * scale * 3 / 4)
+        for (index, cell) in drawn.cells.enumerated() {
+            let own = box(CGFloat(cell.w), CGFloat(cell.h))
+            let boxes = reads().filter { $0.path == models[index].path }.map { $0.box }
+            XCTAssertEqual(boxes, [own], "the box of cell \(index)")
+            let shown = pixels(of: try XCTUnwrap(picture(of: grid.tiles[index])))
+            XCTAssertTrue(shown.width >= own.width - 1 && shown.height >= own.height - 1,
+                          "cell \(index) is not covered")
+            XCTAssertLessThan(shown.width * shown.height, before, "cell \(index) holds as much as before")
+        }
+    }
+
+    /// A cell that grows past the box of its picture reads its photo again and keeps its picture meanwhile; a smaller
+    /// cell takes the picture kept as it is, with no read: one picture of a file is kept, not one of each size.
+    func testACellThatGrowsReadsAgainAndASmallerOneTakesThePictureKept() throws {
+        let path = try photo("photo.jpg", width: 1200, height: 900)
+        let tile = cell(path, CGSize(width: 67, height: 67))
+        let small = try shownPicture(of: tile)
+        tile.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+        tile.layoutIfNeeded()
+        XCTAssertTrue(picture(of: tile) === small, "the cell let its picture go while it reads a larger one")
+        wait(until: "the cell shows a larger picture") { picture(of: tile) !== small }
+        let large = try XCTUnwrap(picture(of: tile))
+        XCTAssertEqual(reads().map { $0.box }, [box(67, 67), box(200, 200)])
+        XCTAssertGreaterThan(pixels(of: large).width, pixels(of: small).width)
+
+        let other = cell(path, CGSize(width: 67, height: 67))
+        XCTAssertTrue(picture(of: other) === large, "a smaller cell did not take the picture kept")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertTrue(picture(of: other) === large, "a smaller cell read a picture of its own")
+        XCTAssertEqual(reads().count, 2, "a smaller cell read the photo again")
+    }
+
+    /// A cell of another shape than the box of the picture kept reads for both boxes together, so that the first shape
+    /// again reads nothing.
+    func testACellOfAnotherShapeReadsForBothBoxes() throws {
+        let path = try photo("photo.jpg", width: 1200, height: 900)
+        let first = try shownPicture(of: cell(path, CGSize(width: 200, height: 100)))
+        let tall = cell(path, CGSize(width: 100, height: 200))
+        XCTAssertTrue(picture(of: tall) === first, "the picture kept does not show at once")
+        wait(until: "the tall cell shows its own picture") { picture(of: tall) !== first }
+        XCTAssertEqual(reads().map { $0.box }, [box(200, 100), box(200, 200)])
+        let wide = cell(path, CGSize(width: 200, height: 100))
+        XCTAssertTrue(picture(of: wide) === picture(of: tall), "the wide cell does not take the picture of both boxes")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(reads().count, 2, "the wide cell read the photo again")
+    }
+
+    /// No layout reads again: not while the cell's read is on its way, not once it ended, not a file that gives no
+    /// picture. A cell filled again with that file reads it once more, as before.
+    func testALayoutReadsNothingAgain() throws {
+        let path = try photo("photo.jpg", width: 1200, height: 900)
+        closeGate(for: path)
+        let tile = cell(path, CGSize(width: 200, height: 200))
+        wait(until: "the cell's read starts") { reads().count == 1 }
+        layOutAgain(tile)
+        XCTAssertEqual(reads().count, 1, "a layout read the photo again while its read was on its way")
+        openGate()
+        _ = try shownPicture(of: tile)
+        layOutAgain(tile)
+        XCTAssertEqual(reads().count, 1, "a layout read the photo again")
+
+        let broken = directory.appendingPathComponent("broken.jpg")
+        try Data("not a photo".utf8).write(to: broken)
+        let empty = cell(broken.path, CGSize(width: 200, height: 200))
+        wait(until: "the file that gives no picture is read") { reads().count == 2 }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        layOutAgain(empty)
+        XCTAssertEqual(reads().count, 2, "a layout read a file that gives no picture again")
+        XCTAssertNil(picture(of: empty))
+        cell(broken.path, CGSize(width: 200, height: 200), tile: empty)
+        wait(until: "a cell filled again reads its file again") { reads().count == 3 }
+    }
+
+    /// A cell given another file before the read of the one before ends never shows the picture of that read, which is
+    /// kept for a cell of that file; it reads its new file for the box it is drawn at now.
+    func testACellGivenAnotherFileNeverShowsThePictureOfTheOneBefore() throws {
+        let left = try photo("left.jpg", width: 1200, height: 900)
+        let next = try photo("next.jpg", width: 900, height: 1200)
+        closeGate(for: left)
+        let tile = cell(left, CGSize(width: 67, height: 67))
+        cell(next, CGSize(width: 200, height: 200), tile: tile)
+        let shown = try shownPicture(of: tile)
+        openGate()
+        let probe = MediaAlbumTileView()
+        wait(until: "the read of the file the cell left ends") {
+            var model = MediaAlbumTileModel()
+            model.messageId = "probe"
+            model.path = left
+            probe.configure(model)
+            return picture(of: probe) != nil
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertTrue(picture(of: tile) === shown, "the cell shows the picture of the file it left")
+        XCTAssertEqual(reads().filter { $0.path == next }.map { $0.box }, [box(200, 200)],
+                       "the new file was not read for the box the cell is drawn at")
+        let side = box(200, 200).width
+        XCTAssertEqual(pixels(of: shown).width, side, accuracy: 1)
+        XCTAssertEqual(pixels(of: shown).height, side * 4 / 3, accuracy: 1)
+    }
+
+    // MARK: - Helpers
+
+    /// A JPEG of `width` by `height` pixels.
+    private func photo(_ name: String, width: Int, height: Int) throws -> String {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size = CGSize(width: width, height: height)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        let url = directory.appendingPathComponent(name)
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1,
+                                                                        nil))
+        CGImageDestinationAddImage(destination, try XCTUnwrap(image.cgImage), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return url.path
+    }
+
+    /// A cell `size` points large that shows the photo at `path`, laid out; `tile` filled again when given.
+    @discardableResult
+    private func cell(_ path: String, _ size: CGSize,
+                      tile: MediaAlbumTileView = MediaAlbumTileView()) -> MediaAlbumTileView {
+        var model = MediaAlbumTileModel()
+        model.messageId = UUID().uuidString
+        model.state = .done
+        model.path = path
+        tile.configure(model)
+        tile.frame = CGRect(origin: .zero, size: size)
+        tile.layoutIfNeeded()
+        return tile
+    }
+
+    /// Five layouts of `tile`, the main loop run after each.
+    private func layOutAgain(_ tile: MediaAlbumTileView) {
+        for _ in 0..<5 {
+            tile.setNeedsLayout()
+            tile.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+    }
+
+    /// The picture a cell shows: its view that fills it, not the mark in its middle.
+    private func picture(of tile: MediaAlbumTileView) -> UIImage? {
+        return tile.subviews.compactMap { $0 as? UIImageView }.first { $0.contentMode == .scaleAspectFill }?.image
+    }
+
+    private func shownPicture(of tile: MediaAlbumTileView) throws -> UIImage {
+        wait(until: "the cell shows a picture") { picture(of: tile) != nil }
+        return try XCTUnwrap(picture(of: tile))
+    }
+
+    private func pixels(of image: UIImage) -> CGSize {
+        return CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+    }
+
+    /// The pixels of a cell `width` by `height` points on this screen.
+    private func box(_ width: CGFloat, _ height: CGFloat) -> CGSize {
+        return CGSize(width: (width * scale).rounded(.up), height: (height * scale).rounded(.up))
+    }
+
+    private func reads() -> [(path: String, box: CGSize, onMain: Bool)] {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return asked
+    }
+
+    private func closeGate(for path: String) {
+        lock.lock()
+        gated = path
+        lock.unlock()
+        gate.enter()
+        gateClosed = true
+    }
+
+    private func openGate() {
+        if gateClosed {
+            gateClosed = false
+            gate.leave()
+        }
+    }
+
+    /// Runs the main loop until `condition` holds, for at most `timeout` seconds.
+    private func wait(until what: String, timeout: TimeInterval = 10, _ condition: () -> Bool) {
+        let end = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < end {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertTrue(condition(), "never: \(what)")
+    }
+}
+
 // MARK: - The viewer
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): the viewer says which of the album's items it shows, and its

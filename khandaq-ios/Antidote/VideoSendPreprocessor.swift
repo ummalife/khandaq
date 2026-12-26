@@ -1335,6 +1335,19 @@ enum ChatFileMediaLoader {
         return UIImage(cgImage: image)
     }
 
+    /// The longer side the photo at `path` is read down to, so that it covers `box`, in pixels, as a view filled with
+    /// it draws it, cut to its middle: read to the box's longer side, a photo of another shape would be drawn larger
+    /// than it was read, blurred. A panorama stops at three times the box's longer side; a photo that gives no size is
+    /// read to that side. KHANDAQ (MED-29): the tiles of the gallery; (MED-28b) the cells of an album.
+    static func longerSide(ofPhotoAt path: String, covering box: CGSize) -> CGFloat {
+        let most = max(box.width, box.height)
+        guard let photo = imagePixelSize(at: path) else {
+            return most
+        }
+        let scale = max(box.width / photo.width, box.height / photo.height)
+        return min(max(photo.width, photo.height) * scale, 3 * most)
+    }
+
     /// The preview of `path` kept; a circle's (`circle`) is its cover (task 47), kept apart from the picture of the
     /// same file as a video.
     static func cachedPreview(for path: String, circle: Bool = false) -> Preview? {

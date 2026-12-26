@@ -359,7 +359,10 @@ enum ChatGalleryPictures {
                     return
                 }
                 queue.async {
-                    let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: longerSide(of: path, covering: tile))
+                    // Read to cover the tile as it draws it, cut to its middle: read to the tile's side, the big tile
+                    // would show it blurred (ChatFileMediaLoader.longerSide, which the cells of an album take too).
+                    let side = ChatFileMediaLoader.longerSide(ofPhotoAt: path, covering: tile)
+                    let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: side)
                     if let image = image {
                         photos.setObject(image, forKey: key)
                     }
@@ -370,18 +373,6 @@ enum ChatGalleryPictures {
             case .file, .voice:
                 done(nil, nil)
         }
-    }
-
-    /// The longer side the photo at `path` is read down to, so that it covers `tile` as the tile draws it, cut to its
-    /// middle: it was read to the tile's side, and the big tile would show it blurred. A panorama stops at three times
-    /// the tile.
-    private static func longerSide(of path: String, covering tile: CGSize) -> CGFloat {
-        let most = max(tile.width, tile.height)
-        guard let photo = ChatFileMediaLoader.imagePixelSize(at: path) else {
-            return most
-        }
-        let scale = max(tile.width / photo.width, tile.height / photo.height)
-        return min(max(photo.width, photo.height) * scale, 3 * most)
     }
 }
 

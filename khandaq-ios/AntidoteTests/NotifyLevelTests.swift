@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Security
 import XCTest
 @testable import Antidote
 
@@ -290,6 +291,159 @@ final class NotifyLevelTests: XCTestCase {
                        "Isa: See you at six")
     }
 
+    /// SEC-05, I3: a contact's chat, the contact with a photo, and a group, in the coordinator's Realm.
+    private func chats() throws -> (contact: OCTChat, group: OCTChat) {
+        let realmManager = try XCTUnwrap(self.realmManager, "no coordinator yet")
+        let realm: RLMRealm = realmManager.realm
+        let contact = try NotifyLevelTests.appClass("OCTChat", as: OCTChat.Type.self).init()
+        realmManager.add(contact)
+        let friend = try NotifyLevelTests.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = String(repeating: "E1", count: 32)
+        friend.nickname = "Amina"
+        friend.name = "Amina"
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4), format: format).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        friend.avatarData = UIImagePNGRepresentation(photo)
+        realm.beginWriteTransaction()
+        realm.add(friend)
+        contact.friends.add(friend)
+        try realm.commitWriteTransaction()
+
+        let group = try NotifyLevelTests.appClass("OCTChat", as: OCTChat.Type.self).init()
+        group.isGroup = true
+        group.groupNumber = 4
+        group.groupName = "Book club"
+        group.groupChatIdHex = String(repeating: "C3", count: 32)
+        realmManager.add(group)
+        return (contact, group)
+    }
+
+    /// A text in `chat` as objcTox keeps it: ours, or a member's under the name it came with.
+    private func text(in chat: OCTChat, by member: String? = nil) throws -> OCTMessageAbstract {
+        let message = try NotifyLevelTests.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        let words = try NotifyLevelTests.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        words.text = "See you at six"
+        if let member = member {
+            message.groupSenderPeerId = 3
+            words.groupPeerName = member
+        }
+        message.messageText = words
+        return message
+    }
+
+    /// A reaction to our message by the level: No text says only that one came, under the contact or the group, with
+    /// the photo; No sender name says what it was under "Khandaq", without the photo or who reacted; Normal says it
+    /// under the contact or the group, and in a group who reacted. At Off nothing is told (the next test).
+    func testAReactionInTheAppFollowsTheLevel() throws {
+        let notifications = try coordinator()
+        let (contact, group) = try chats()
+        let toContact = try text(in: contact)
+        let toGroup = try text(in: group)
+        let emoji = "\u{1F44D}"
+        let line = PushPreviewText.reactionBody(emoji: emoji, reactedKind: .text, text: "See you at six",
+                                                language: AppLanguage.current)
+        let newReaction = PushPreviewText.strings(AppLanguage.current).newReaction
+
+        keep(level: .noText)
+        let contactNoText = notifications.shownObject(reactionTo: toContact, emoji: emoji, reactorName: nil)
+        XCTAssertEqual(contactNoText.title, "Amina")
+        XCTAssertEqual(contactNoText.body, newReaction)
+        XCTAssertNotNil(contactNoText.icon, "the contact's photo is not shown at No text")
+        let groupNoText = notifications.shownObject(reactionTo: toGroup, emoji: emoji, reactorName: "Bilal")
+        XCTAssertEqual(groupNoText.title, "Book club")
+        XCTAssertEqual(groupNoText.body, newReaction)
+        XCTAssertNotNil(groupNoText.tile)
+
+        keep(level: .noSender)
+        let contactNameless = notifications.shownObject(reactionTo: toContact, emoji: emoji, reactorName: nil)
+        XCTAssertEqual(contactNameless.title, "Khandaq")
+        XCTAssertEqual(contactNameless.body, line)
+        XCTAssertNil(contactNameless.icon, "the contact's photo is shown at No sender name")
+        XCTAssertNil(contactNameless.tile)
+        let groupNameless = notifications.shownObject(reactionTo: toGroup, emoji: emoji, reactorName: "Bilal")
+        XCTAssertEqual(groupNameless.title, "Khandaq")
+        XCTAssertEqual(groupNameless.body, line, "who reacted is named at No sender name")
+        XCTAssertNil(groupNameless.tile)
+
+        keep(level: .normal)
+        let contactWhole = notifications.shownObject(reactionTo: toContact, emoji: emoji, reactorName: nil)
+        XCTAssertEqual(contactWhole.title, "Amina")
+        XCTAssertEqual(contactWhole.body, line)
+        XCTAssertNotNil(contactWhole.icon)
+        let groupWhole = notifications.shownObject(reactionTo: toGroup, emoji: emoji, reactorName: "Bilal")
+        XCTAssertEqual(groupWhole.title, "Book club")
+        XCTAssertEqual(groupWhole.body, NameDisplay.isolate("Bilal") + ": " + line)
+    }
+
+    /// At Off nothing is told: what the app tells of in a band or a notification waits in one queue, and the queue's
+    /// one door asks the level before anything joins it. The call's notification keeps its own rule, tested below.
+    func testAtOffNothingJoinsTheQueueOfWhatIsTold() throws {
+        let source = try NotifyLevelTests.source("Antidote/NotificationCoordinator.swift")
+        let door = try XCTUnwrap(source.range(of: "func enqueueNotification(_ notification: NotificationType) {"))
+        let join = try XCTUnwrap(source.range(of: "notificationQueue.append(notification)",
+                                              range: door.upperBound..<source.endIndex))
+        let before = source[door.upperBound..<join.lowerBound]
+        let ask = try XCTUnwrap(before.range(of: "guard userDefaults.notificationLevel != .off else {"),
+                                "the door of the queue does not ask the level")
+        XCTAssertTrue(before[ask.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("return\n"))
+        let ahead = before[..<ask.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        XCTAssertTrue(ahead.allSatisfy { $0.isEmpty || $0.hasPrefix("//") },
+                      "something comes before the level is asked")
+        XCTAssertEqual(source.components(separatedBy: "notificationQueue.append(").count, 2,
+                       "the queue has another door")
+    }
+
+    /// A group's message names who wrote only at Normal: No text says "New message" under the group, No sender name
+    /// the words alone under "Khandaq".
+    func testAGroupsMessageNamesWhoWroteOnlyAtNormal() throws {
+        let notifications = try coordinator()
+        let message = try text(in: chats().group, by: "Bilal")
+
+        keep(level: .noText)
+        let bare = notifications.shownObject(message: message)
+        XCTAssertEqual(bare.title, "Book club")
+        XCTAssertEqual(bare.body, String(localized: "notification_new_message"))
+
+        keep(level: .noSender)
+        let nameless = notifications.shownObject(message: message)
+        XCTAssertEqual(nameless.title, "Khandaq")
+        XCTAssertEqual(nameless.body, "See you at six", "who wrote is named at No sender name")
+        XCTAssertNil(nameless.tile)
+
+        keep(level: .normal)
+        let whole = notifications.shownObject(message: message)
+        XCTAssertEqual(whole.title, "Book club")
+        XCTAssertEqual(whole.body, NameDisplay.isolate("Bilal") + ": See you at six")
+    }
+
+    /// The extension reads the level the app mirrors into the Keychain the two share; with none mirrored, the level
+    /// "show message preview" maps to, as a phone from before the levels has. The items are put back as they were.
+    func testTheExtensionReadsTheLevelTheAppMirrors() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        let accounts = ["level", "show", "lang"]
+        let kept = NotifyLevelTests.previewItems(accounts)
+        defer {
+            NotifyLevelTests.putBack(kept, of: accounts)
+        }
+        PushPreviewStore.mirror(showContent: true, language: "en")
+        for level in [NotifyLevel.off, .noText, .noSender, .normal] {
+            PushPreviewStore.mirror(level: level)
+            XCTAssertEqual(PushPreviewStore.level(), level, "the extension does not read the level mirrored")
+        }
+
+        NotifyLevelTests.removePreviewItems(["level"])
+        XCTAssertEqual(PushPreviewStore.level(), .normal)
+        PushPreviewStore.mirror(showContent: false, language: "en")
+        XCTAssertEqual(PushPreviewStore.level(), .noText)
+    }
+
     /// A call's notification says "Incoming call" at every level but Off: under who calls, with their picture, at No
     /// text and Normal, and under "Khandaq" without one at No sender name. At Off there is none.
     func testACallsNotificationSaysIncomingCallAtEveryLevelButOff() throws {
@@ -521,6 +675,57 @@ final class NotifyLevelTests: XCTestCase {
             .deletingLastPathComponent()      // khandaq-ios
             .appendingPathComponent(path)
         return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// SEC-05, I3: every copy of the extension's Keychain items of `accounts`: its group, protection and value.
+    private static func previewItems(_ accounts: [String]) -> [[String: Any]] {
+        var items: [[String: Any]] = []
+        for account in accounts {
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: PushPreviewStore.service,
+                kSecAttrAccount as String: account,
+                kSecReturnAttributes as String: true,
+                kSecReturnData as String: true,
+                kSecMatchLimit as String: kSecMatchLimitAll,
+            ]
+            var found: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+                  let copies = found as? [[String: Any]] else {
+                continue
+            }
+            for copy in copies {
+                var item: [String: Any] = [kSecAttrAccount as String: account]
+                for key in [kSecAttrAccessGroup, kSecAttrAccessible, kSecValueData] {
+                    item[key as String] = copy[key as String]
+                }
+                items.append(item)
+            }
+        }
+        return items
+    }
+
+    /// Every copy of the items of `accounts`, in whichever group.
+    private static func removePreviewItems(_ accounts: [String]) {
+        for account in accounts {
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: PushPreviewStore.service,
+                kSecAttrAccount as String: account,
+            ]
+            SecItemDelete(query as CFDictionary)
+        }
+    }
+
+    /// The items of `accounts` as previewItems kept them, in place of what a test wrote.
+    private static func putBack(_ items: [[String: Any]], of accounts: [String]) {
+        removePreviewItems(accounts)
+        for item in items {
+            var add = item
+            add[kSecClass as String] = kSecClassGenericPassword
+            add[kSecAttrService as String] = PushPreviewStore.service
+            XCTAssertEqual(SecItemAdd(add as CFDictionary, nil), errSecSuccess, "an item was not put back")
+        }
     }
 
     static func appClass<T>(_ name: String, as type: T.Type) throws -> T {

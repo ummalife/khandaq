@@ -639,6 +639,14 @@ extension NotificationCoordinator {
         return notificationObjectFromGroupInvite(invite)
     }
 
+    /// KHANDAQ (SEC-05, I3): what a reaction with `emoji` to our `message` would show now; `reactorName`, the member
+    /// who reacted, in a group.
+    func shownObject(reactionTo message: OCTMessageAbstract, emoji: String,
+                     reactorName: String?) -> NotificationObject {
+        return notificationObjectFromReaction(ReactionNotice(message: message, emoji: emoji, reactorName: reactorName,
+                                                             eventKey: nil))
+    }
+
     /// KHANDAQ (SEC-05, I2; DESIGN-spaces.md 9.2): what a local notification says of an object's `title` and `body`,
     /// in the main space and in the open second space alike: the title, a colon and the words, or the title alone
     /// when there are none, as for a request at No text.

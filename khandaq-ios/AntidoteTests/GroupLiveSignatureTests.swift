@@ -996,8 +996,9 @@ final class GroupLiveSignatureTests: XCTestCase {
             .init(databaseFileURL: url, encryptionKey: nil))
         // 56 since a member's file keeps its author's signature its record proved (GroupFileRecordClientTests), 57
         // since a member keeps when this device first saw it online (GroupKnownMembersTests), 58 since a row of a group
-        // keeps where it stands and a group with topics the times of its rows (ForumTopicStoreTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 58)
+        // keeps where it stands and a group with topics the times of its rows (ForumTopicStoreTests), 59 since a text
+        // of a group keeps the whole it is a part of (GroupWholeLiveTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 59)
         let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
         let found = try XCTUnwrap(manager.objects(with: messageClass,
                                                   predicate: NSPredicate(format: "uniqueIdentifier == %@", "row-54")))

@@ -29,6 +29,15 @@ FOUNDATION_EXPORT NSString *const kOCTGroupLiveVideoActivityGroupNumberKey;
 FOUNDATION_EXPORT NSNotificationName const kOCTGroupSelfNameChangedNotification;
 FOUNDATION_EXPORT NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey;
 FOUNDATION_EXPORT NSString *const kOCTGroupSelfNameChangedNameKey;
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): texts of a group notify now as one message, posted on the main
+ * thread as the receive path decides it: a whole bound (kOCTGroupWholeNoticeWholeKey YES), its rows in the order of its
+ * parts, the first the message it notifies as, with the whole's words; or a text a map took and gave back, a message of
+ * its own, its row alone. kOCTGroupWholeNoticeRowsKey: the uniqueIdentifiers of their messages.
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTGroupWholeNoticeNotification;
+FOUNDATION_EXPORT NSString *const kOCTGroupWholeNoticeRowsKey;
+FOUNDATION_EXPORT NSString *const kOCTGroupWholeNoticeWholeKey;
 
 typedef NS_ENUM(NSInteger, OCTGroupLiveVideoIconState) {
     OCTGroupLiveVideoIconStateInactive = 0,
@@ -87,6 +96,19 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * the profile, a tox restart. Main queue.
  */
 - (void)leavePendingGroupsNow;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the session ends: every map of a whole that waits ends now, as at
+ * its 60 s, and the texts it took notify now (kOCTGroupWholeNoticeNotification); none waits into the next. The app
+ * calls it before the manager goes on quit, logout and a tox restart. Main queue.
+ */
+- (void)endGroupWholeMapsNow;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): whether a map of a whole that waits took this text of a group: its
+ * notification waits for the notice that names it (kOCTGroupWholeNoticeNotification). Main queue.
+ */
+- (BOOL)groupWholeHoldsMessage:(nullable OCTMessageAbstract *)message NS_SWIFT_NAME(groupWholeHolds(_:));
 
 - (BOOL)sendMessage:(NSString *)message
                type:(OCTToxMessageType)type

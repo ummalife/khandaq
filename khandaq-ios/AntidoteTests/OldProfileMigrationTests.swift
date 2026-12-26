@@ -85,6 +85,8 @@ final class OldProfileMigrationTests: XCTestCase {
         56: ["OCTMessageFile": ["fileSigTs", "fileSha256", "fileSig", "fileTailSha256", "fileTail"]],
         57: ["OCTGroupMember": ["firstSeenDateInterval"]],
         58: ["OCTMessageAbstract": ["forumTopic", "forumTopicTaken"], "OCTForumTopicDated": []],
+        59: ["OCTMessageAbstract": ["groupWholeFirst", "groupWholeIndex"],
+             "OCTMessageText": ["groupWholeWords", "groupWholeMap"]],
     ]
 
     /// The indexes of today's classes that came with no version of the schema (an index needs none: Realm adds and
@@ -98,7 +100,7 @@ final class OldProfileMigrationTests: XCTestCase {
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 58
+    private static let today: UInt64 = 59
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000

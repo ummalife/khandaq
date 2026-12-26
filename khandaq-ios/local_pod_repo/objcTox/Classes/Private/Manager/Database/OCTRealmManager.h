@@ -324,6 +324,34 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (OCTMessageAbstract *)addAutoDeleteLineWithText:(NSString *)text payload:(NSString *)payload inChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4 and 7.9): the rows, in the order of their parts, become one whole of
+ * `author` in one write transaction: each its first's uniqueIdentifier and the place of its part from 1, the first the
+ * whole's words and its map, and a mark of a mention of us on a part after the first moved to the first, which then
+ * has the whole's one. NO, and nothing written, for fewer than two rows; when one is gone, is not in the chat, is no
+ * text of a member of the group (a private message, a line of the system, one of ours), is not of `author` (their key,
+ * whatever the case of its letters) or is a part of a whole already; and when the texts as they are now put together
+ * make other words than these (7.6a: a part edited while its map waited makes no whole).
+ */
+- (BOOL)bindGroupWholeRows:(NSArray<NSString *> *)rows
+                    inChat:(OCTChat *)chat
+                    author:(NSString *)author
+                     words:(NSString *)words
+                       map:(NSData *)map;
+
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.9): the rows of the chat whose whole's first part is the message
+/// `first`, in the order of their parts; none when it is the first part of no whole.
+- (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(NSString *)first inChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 5): in one write transaction, the whole `message` is a part
+ * of ends, each of its rows a message of its own again and its words and map gone from its first, and `updateBlock`
+ * changes `message`: the readers of the chat see the two together, never one without the other. A row of no whole is
+ * only changed, as updateObject:withBlock: changes it.
+ */
+- (void)unbindGroupWholeOfMessage:(OCTMessageAbstract *)message
+              thenUpdateWithBlock:(void (^)(OCTMessageAbstract *theMessage))updateBlock;
+
 - (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
                                            fileSize:(uint64_t)fileSize
                                            filePath:(NSString *)filePath

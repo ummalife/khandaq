@@ -1840,3 +1840,23 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                                groupId:(nonnull NSString *)groupId;
 - (void)forgetForumTopicsOfGroupId:(nullable NSString *)groupId;
 @end
+
+// 26.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.4, 7.6 and 7.9): the live path of the wholes of a group
+// (OCTGroupWholeReceive.h), which GroupWholeReceiveTests runs with an app of the test's own; the rows of a whole as
+// the profile binds and reads them, and the clock and the waits of the groups submanager (GroupWholeLiveTests).
+// objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupWholeReceive.h"
+@interface OCTRealmManager (GroupWholes)
+- (BOOL)bindGroupWholeRows:(nonnull NSArray<NSString *> *)rows
+                    inChat:(nonnull OCTChat *)chat
+                    author:(nonnull NSString *)author
+                     words:(nonnull NSString *)words
+                       map:(nonnull NSData *)map NS_SWIFT_NAME(bindGroupWhole(rows:in:author:words:map:));
+- (nonnull NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(nonnull NSString *)first
+                                                          inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupWholeRows(ofFirst:in:));
+@end
+@interface OCTSubmanagerGroupsImpl (GroupWholes)
+- (int64_t)wholeNowMs NS_SWIFT_NAME(wholeNowMs());
+- (void)wholeAfterMs:(int64_t)delayMs run:(nonnull dispatch_block_t)block NS_SWIFT_NAME(wholeAfter(ms:run:));
+@end

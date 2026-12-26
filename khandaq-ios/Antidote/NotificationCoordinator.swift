@@ -170,6 +170,11 @@ class NotificationCoordinator: NSObject {
     var groupPrivateUnread: ((OCTChat) -> Int)?
     /// KHANDAQ (task 48): what the coordinator made of each change of the messages, for the tests (MessagesHeard).
     var messagesHeard: ((MessagesHeard) -> Void)?
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): whether a map of a whole that waits took a text of a group:
+    /// its notification waits for the notice that names it (OCTSubmanagerGroups.groupWholeHolds).
+    var groupWholeHolds: ((OCTMessageAbstract) -> Bool)?
+    /// KHANDAQ (task 50): what the coordinator made of each notice of the wholes, for the tests (WholeNoticeHeard).
+    var wholeNoticesHeard: ((WholeNoticeHeard) -> Void)?
 
     fileprivate let theme: Theme
     fileprivate let userDefaults = UserDefaultsManager()
@@ -860,6 +865,18 @@ extension NotificationCoordinator {
         /// Whether one of them all is ours: the retries of the delivery watchdog start over.
         let anyOutgoing: Bool
         /// The row a notification or a band tells of, nil for none.
+        let notified: OCTMessageAbstract?
+        /// The row that rings in the chat open on screen, nil for none.
+        let rung: OCTMessageAbstract?
+    }
+
+    /// KHANDAQ (task 50, MSG-44): what the coordinator made of a notice of the wholes (wholeNoticesHeard).
+    struct WholeNoticeHeard {
+        /// The rows the notice named: a whole's in the order of its parts, or a text given back alone.
+        let rows: [String]
+        /// Whether they are a whole.
+        let whole: Bool
+        /// The row a notification or a band tells of, nil for none: a whole's first part.
         let notified: OCTMessageAbstract?
         /// The row that rings in the chat open on screen, nil for none.
         let rung: OCTMessageAbstract?

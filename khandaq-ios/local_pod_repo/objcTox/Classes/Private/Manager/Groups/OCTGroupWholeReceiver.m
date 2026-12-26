@@ -269,6 +269,16 @@ static NSString *_Nullable OCTGroupWholeWords(NSData *utf8)
     }
 }
 
+- (BOOL)takes:(NSData *)words fromMember:(nullable NSString *)member at:(int64_t)at
+{
+    return NO;
+}
+
++ (nullable NSString *)wordsOfTexts:(NSArray<NSData *> *)texts
+{
+    return nil;
+}
+
 #pragma mark - Private
 
 /// Rule 2 of 7.3 for a map of `member`, by the key the app knows for them (OCTGroupWholeMap admits:).

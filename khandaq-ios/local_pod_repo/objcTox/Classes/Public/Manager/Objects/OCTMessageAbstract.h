@@ -164,6 +164,15 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
 @property int64_t autoDeleteSent;
 @property int64_t autoDeletePeriod;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.9; schema 59): on each row of a whole of a group, a text of more than
+ * one message of the group that came as its parts after their map (7.4), the uniqueIdentifier of the message of its
+ * first part, and the place of its part from 1. nil and 0 on every other row, and on every row stored before schema 59.
+ * The whole's words and its map are on the first part's text (OCTMessageText groupWholeWords, groupWholeMap).
+ */
+@property (nullable) NSString *groupWholeFirst;
+@property NSInteger groupWholeIndex;
+
 @property BOOL edited;
 @property NSTimeInterval editedTimestamp;
 @property BOOL editPending;

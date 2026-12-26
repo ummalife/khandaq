@@ -48,6 +48,7 @@
 #import "OCTGroupWrittenTime.h"
 #import "OCTGroupLiveSignature.h"
 #import "OCTGroupWholeMap.h"
+#import "OCTGroupWholeReceive.h"
 #import "OCTGroupFileHolderRequest.h"
 #import "OCTGroupFileHolderServe.h"
 #import "OCTGroupFileRecord.h"
@@ -342,6 +343,17 @@ NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
                                          groupNumber:(OCTToxGroupNumber)groupNumber
                                               peerId:(uint32_t)peerId
                                                 chat:(OCTChat *)chat;
+@end
+
+NSNotificationName const kOCTGroupWholeNoticeNotification = @"kOCTGroupWholeNoticeNotification";
+NSString *const kOCTGroupWholeNoticeRowsKey = @"rows";
+NSString *const kOCTGroupWholeNoticeWholeKey = @"whole";
+
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the live path of the wholes of a group (OCTGroupWholeReceive).
+@interface OCTSubmanagerGroupsImpl () <OCTGroupWholeReceivePlatform>
+/// The maps of wholes that wait and the texts they took, made with the first map that comes (-groupWholeReceive).
+/// Main thread.
+@property (nonatomic, strong, nullable) OCTGroupWholeReceive *wholeReceive;
 @end
 
 /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what came of the tries of one message of a text of ours to the
@@ -17549,6 +17561,51 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
         }
     }
     [self removeGroupMessages:messages inChat:chat];
+}
+
+#pragma mark - KHANDAQ (task 50, MSG-44) the wholes of a group (docs/LONG-TEXTS.md 7.4)
+
+- (void)endGroupWholeMapsNow
+{
+}
+
+- (BOOL)groupWholeHoldsMessage:(nullable OCTMessageAbstract *)message
+{
+    return NO;
+}
+
+#pragma mark OCTGroupWholeReceivePlatform
+
+- (int64_t)wholeNowMs
+{
+    return 0;
+}
+
+- (void)wholeAfterMs:(int64_t)delayMs run:(dispatch_block_t)block
+{
+}
+
+- (nullable NSData *)wholeSigningKeyOfMember:(NSString *)member groupId:(NSString *)groupId
+{
+    return nil;
+}
+
+- (BOOL)wholeBindRows:(NSArray<NSString *> *)rows
+              groupId:(NSString *)groupId
+               author:(NSString *)author
+                words:(NSString *)words
+                  map:(NSData *)map
+{
+    return NO;
+}
+
+- (BOOL)wholeRowStored:(NSString *)row
+{
+    return NO;
+}
+
+- (void)wholeNotifyRows:(NSArray<NSString *> *)rows groupId:(NSString *)groupId whole:(BOOL)whole
+{
 }
 
 @end

@@ -99,6 +99,15 @@
 @property int64_t authorSigTs;
 @property (nullable) NSData *authorSig;
 
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.9; schema 59): on the text of the first part of a whole of a group
+ * (OCTMessageAbstract groupWholeFirst), the whole's words, the block of a topic its first part opens with and its
+ * parts put together without theirs, and its map (02 6E) as it came. nil on every other text, and on every text
+ * stored before schema 59.
+ */
+@property (nullable) NSString *groupWholeWords;
+@property (nullable) NSData *groupWholeMap;
+
 @end
 
 RLM_ARRAY_TYPE(OCTMessageText)

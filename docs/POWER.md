@@ -1025,6 +1025,66 @@ was a hop of its own paths 0 times. By the rule written before the windows, noth
 
 A release of Android with the set no longer waits for this cause.
 
+**Both sets with the change, a conversation and a bad network, one pair** (26.12.2026). The builds of the two windows
+above, a conversation and a bad network as in the first such pair above (4 minutes of texts to the phone and into the
+group; 3 minutes with two drops of 20 s), one window in each order, read across the two. Neither window was under
+load by the rule of section 2, the 8 runs were whole, and in each the phone announced itself to its own DHT node 0
+times and was a hop of its own paths 0 times.
+
+- The stand: each drop turned the emulator's network off and on, and its NAT then gave the phone's flows new ports,
+  so nodes of the stand had the phone at two addresses or more: 1, 6, 2 and 7 ports of the phone in the four runs of
+  each window, 11 in a window (10 and 11 in that first pair). A guard written while the first window ran, once its
+  stand showed this and before any number of the pair was read: where the packets with a node at its second address,
+  put through the arithmetic of B, come to more than half of B, the UDP of that scenario is undecided. They did in
+  both: in the bad network -15380 an hour against B +1240 of the UDP packets in and -7930 against +3410 out, in the
+  conversation -1838 against -1508 in and +1425 against +293 out.
+- B (D) of the UDP, an hour, for the record: packets in +1240 (-840) in the bad network and -1508 (+413) in the
+  conversation, bytes in -359 (+494) and -794 KB (+327 KB), packets out +3410 (-3690) and +293 (-728), bytes out +691
+  (-790) and -200 KB (-333 KB). Nothing over in both scenarios.
+- The CPU of the process: B +2.5 s an hour in the bad network (D -1.5), over there alone and most of it from one run,
+  the set after at the second position, during the race below: 53.7 s an hour against 48.9 to 49.9 in the other
+  three. In the conversation -3.6 (D +1.2).
+- LAT, first position against first, passed: 36 texts to the phone and 35 into the group for each build, nothing lost
+  or delivered twice, the median receipt 60 and 57 ms, the longest 14.7 and 14.6 s, no friend seen offline, no packet
+  that sets up a crypto connection, the onion sends within 1 %. Second position against second: point 1 failed. The
+  set after lost two of its 35 texts into the group, both in the bad network of the window with the set before first;
+  the set before none of 36. The other points passed (the median receipt 60 and 56 ms, the longest 233 and 221 ms).
+- An artifact of the remaps: between the runs of the window with the set before first, outside the measured minutes,
+  a node of the stand sent two requests for nodes to 127.0.0.1 and a port that was another node's address only inside
+  the emulator, where its NAT had moved that node. Nothing answered.
+
+By its rules, every one written before any of its numbers was read, the pair decides nothing for the set: the UDP
+undecided in both scenarios, the CPU over in one alone, point 1 of LAT failed at the second positions. A release of
+Android with the set waits for a second pair.
+
+**The two texts, found since** (26.12.2026: the capture, the logs of the phone and of the test peer, and the code): a
+race in joining a group after a start from the saved profile, in code both sets have alike. At the second position of
+the window with the set before first the app started again over the install within the 58 s after which the test peer
+drops a member it hears nothing from, so the peer still held the phone as a member. On the new handshake it sent the
+phone its own info at once, as toxcore does since the held broadcasts of 30.11.2026 (#378); the phone took it as a
+member on that, and the peer went on pinging the phone on its old schedule, every 12 s. The phone's request to join
+went first by a relay with no route to the peer yet and reached the peer only with its resend, 1 to 2 s later. A ping
+inside that gap made the phone ask the peer for the group's state alone (a save keeps no list of sanctions, so the
+ping showed a newer one), and that request opened the 13 s in which the phone sends no other such request. The answer
+to the join came within them, so the request it calls for, the one that brings the member list and ends the join, was
+not sent, and nothing asked again. The phone stayed half joined: it took the peer's texts but sent no ping of its own
+(its lossy packets into the group in that conversation, 345 an hour, were its acknowledgements alone, against 645 to
+660 in the other three), while the peer's checks of a silent member kept the connection up for 7 minutes. Then the
+first drop of the bad network moved the phone to a new port. The peer kept sending to the old one, its copies by the
+relay went out of band, where the phone takes only handshakes, and the silent phone never showed it the new port. At
+the timeout of a silent member both ends dropped the connection, the peer with it the two texts it had sent
+meanwhile, and the phone joined again a second later, whole: a join after a timeout has no such race. The gap is 1 to
+2 s against 12 s between pings, so about 1 restart in 8 that keeps the peer's connection loses the race, with either
+set: in the four such restarts of these windows and of the two above, two with each set, the gap was 1.0 to 1.7 s and
+a ping fell in it once. A peer of the app gives such texts back after the join, by the 130 minutes of history of a
+public group; the test peer keeps no history, and a private group does not serve it. The copies of toxcore of iOS and
+the desktop have the same code (read, not run).
+
+**The next pair**, both scenarios again, one window in each order, runs on a stand that keeps the phone's ports: a
+drop drops every packet between the phone and the stand in the emulator's firewall and takes the relay's forwarding
+away, with the phone's network up, so the phone sees losses and not its network going away. Its rules and its
+forecast are written before it runs.
+
 **What it does not show.** A phone, the real network, the radio and the battery; iOS and the desktop with the set; media
 and the long run of section 2; runs of 30 minutes.
 

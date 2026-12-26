@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Камдык көчүрмөнүн сырсөзү</string>
     <string name="restore_confirm">Бул учурдагы профилиңизди (билдирүүлөрдү, медианы жана инсандыкты) камдык көчүрмө менен алмаштырат. Улантасызбы?</string>
     <string name="restore_in_progress">Камдык көчүрмө калыбына келтирилүүдө</string>
-    <string name="restore_failed">Калыбына келтирүү ишке ашкан жок:</string>
     <string name="files_exported_to">Файлдар бул жерге экспорттолду:\n%1$s</string>
     <string name="CallingActivity_0">Видеонун кечигүүсү:</string>
     <string name="CallingActivity_23">Видеонун кечигүүсү:</string>

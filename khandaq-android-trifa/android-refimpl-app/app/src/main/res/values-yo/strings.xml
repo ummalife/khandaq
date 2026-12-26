@@ -526,7 +526,6 @@
     <string name="restore_password_enter">Ọ̀rọ̀ aṣínà ẹ̀dà ìpamọ́</string>
     <string name="restore_confirm">Èyí yóò fi ẹ̀dà ìpamọ́ rọ́pò profáìlì yín lọ́wọ́lọ́wọ́ (ìfiránṣẹ́, mídíà àti ìdánimọ̀). Ṣé kí a tẹ̀síwájú?</string>
     <string name="restore_in_progress">À ń dá ẹ̀dà ìpamọ́ padà</string>
-    <string name="restore_failed">Ìdápadà kò yọrí:</string>
     <string name="files_exported_to">A ti kó àwọn fáìlì jáde sí:\n%1$s</string>
     <string name="CallingActivity_0">Ìdádúró fídíò:</string>
     <string name="CallingActivity_23">Ìdádúró fídíò:</string>

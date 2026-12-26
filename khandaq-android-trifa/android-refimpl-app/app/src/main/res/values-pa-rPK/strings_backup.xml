@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">پروفائل بحال ہو گیا۔</string>
     <string name="restore_lock_level_one">بحالی توں بعد “پروفائل صرف PIN نال کھولو” بند اے۔ ایہنوں “سیٹنگاں، پرائیویسی، ایپ لاک” وچ فیر چالو کرو۔</string>
+    <string name="restore_profile_unchanged">بیک اپ بحال نہیں ہویا؛ ایس ڈیوائس دی پروفائل پہلاں وانگوں اے۔</string>
+    <string name="restore_finishes_next_start">بحالی اگلی واری Khandaq چالو ہوݨ اُتے پوری ہووے گی۔</string>
     <string name="backup_include_files">فائلاں شامل کرو (%1$s)</string>
     <string name="backup_include_files_line">ایس ڈیوائس اُتے ہر چیٹ دیاں تصویراں، ویڈیوز، وائس میسج تے فائلاں۔</string>
     <string name="backup_include_photos">میریاں تصویراں شامل کرو (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">تھاں کافی نہیں: بیک اپ نوں %1$s لوڑیندی اے، %2$s خالی اے۔</string>
     <string name="restore_look_newer">تہاڈا روپ بحال نہیں ہویا: ایہہ Khandaq دے نویں ورژن نال بݨیا سی۔</string>
     <string name="restore_no_files">کجھ فائلاں بیک اپ وچ نہیں سن؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔</string>
+    <string name="restore_files_damaged">بیک اپ دیاں فائلاں خراب سن تے بحال نہیں ہوئیاں؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔</string>
     <plurals name="restore_skipped">
         <item quantity="one">نویں قسم دا %d میسج چھڈ دتا گیا۔</item>
         <item quantity="other">نویں قسم دے %d میسج چھڈ دتے گئے۔</item>

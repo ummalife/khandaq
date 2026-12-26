@@ -63,6 +63,18 @@ public final class BackupHelper
         }
     }
 
+    /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): a manifest of a version this reader does not know,
+     * which only a newer app writes: the refusal "newer" (ProfileRestore.codeOf), as the vector of the contract says.
+     */
+    static final class NewerManifest extends BackupException
+    {
+        NewerManifest(final int version)
+        {
+            super("unsupported backup version " + version);
+        }
+    }
+
     /** Optional progress sink for the large DB/VFS copy. */
     interface ProgressListener
     {
@@ -376,7 +388,7 @@ public final class BackupHelper
         final Manifest m = decodeManifestPayload(payload);
         if (m.version != MANIFEST_VERSION)
         {
-            throw new BackupException("unsupported backup version " + m.version);
+            throw new NewerManifest(m.version);
         }
         m.dbLen = d.readLong();
         if (m.dbLen < 0)
@@ -397,11 +409,7 @@ public final class BackupHelper
         final DataInputStream d = new DataInputStream(in);
         final long[] done = {0};
         // dbLen already consumed by readHeader; vfsLen sits between the two blobs.
-        final byte[] dbSha = copyOutVerified(d, m.dbLen, dbOut, done, m.dbLen, progress);
-        if (!MessageDigest.isEqual(dbSha, m.dbSha256))
-        {
-            throw new BackupException("database integrity check failed");
-        }
+        extractDatabase(d, m, dbOut, done, progress);
         m.vfsLen = d.readLong();
         if (m.vfsLen < 0)
         {
@@ -415,8 +423,78 @@ public final class BackupHelper
         }
     }
 
+    /**
+     * KHANDAQ (PRF-02, 26.12.2026): the database of a version 1 file, read as {@link #extractBlobs} reads it, with
+     * {@code in} right after {@link #readHeader}: throws when the file is cut in it or it does not match its digest.
+     */
+    static void extractDatabase(InputStream in, Manifest m, File dbOut, long[] done, ProgressListener progress)
+            throws IOException
+    {
+        final byte[] dbSha = copyOutVerified(new DataInputStream(in), m.dbLen, dbOut, done, m.dbLen, progress);
+        if (!MessageDigest.isEqual(dbSha, m.dbSha256))
+        {
+            throw new BackupException("database integrity check failed");
+        }
+    }
+
+    /** What came of the media store of a version 1 file ({@link #extractStore}). */
+    enum Store
+    {
+        /** All of its length, and it matches its digest. */
+        MATCHED,
+        /**
+         * All of its length, and it does not match its digest: the writer of 0.2.108 and before hashed the store
+         * first and copied it later while the app ran, and a store that changed in between came so.
+         */
+        CHANGED,
+        /** The file ends before the store does, or its length is none a store has: nothing of it is one. */
+        CUT
+    }
+
+    /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): the media store of a version 1 file, after
+     * {@link #extractDatabase}. Exactly its length is copied out, never a byte more: a store that grew after its
+     * length was taken left the rest at the end of the file, which nothing reads. What came of it is returned, not
+     * thrown; it throws only what the device does (writing {@code vfsOut}) and a cancel of the listener.
+     */
+    static Store extractStore(InputStream in, Manifest m, File vfsOut, long[] done, ProgressListener progress)
+            throws IOException
+    {
+        final DataInputStream d = new DataInputStream(in);
+        try
+        {
+            m.vfsLen = d.readLong();
+        }
+        catch (EOFException e)
+        {
+            return Store.CUT;
+        }
+        if (m.vfsLen < 0)
+        {
+            return Store.CUT;
+        }
+        final byte[] vfsSha = copyOut(d, m.vfsLen, vfsOut, done, m.dbLen + m.vfsLen, progress);
+        if (vfsSha == null)
+        {
+            return Store.CUT;
+        }
+        return MessageDigest.isEqual(vfsSha, m.vfsSha256) ? Store.MATCHED : Store.CHANGED;
+    }
+
     private static byte[] copyOutVerified(DataInputStream in, long len, File out, long[] done,
                                           long total, ProgressListener progress) throws IOException
+    {
+        final byte[] digest = copyOut(in, len, out, done, total, progress);
+        if (digest == null)
+        {
+            throw new BackupException("backup truncated");
+        }
+        return digest;
+    }
+
+    /** The digest of the {@code len} bytes copied from {@code in} to {@code out}; null when {@code in} ends first. */
+    private static byte[] copyOut(DataInputStream in, long len, File out, long[] done, long total,
+                                  ProgressListener progress) throws IOException
     {
         final MessageDigest md = newSha256();
         final byte[] buf = new byte[8192];
@@ -429,7 +507,7 @@ public final class BackupHelper
                 final int n = in.read(buf, 0, want);
                 if (n < 0)
                 {
-                    throw new BackupException("backup truncated");
+                    return null;
                 }
                 os.write(buf, 0, n);
                 md.update(buf, 0, n);

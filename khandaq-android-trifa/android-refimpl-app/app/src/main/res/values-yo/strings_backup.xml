@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">A ti dá profáìlì padà.</string>
     <string name="restore_lock_level_one">Lẹ́yìn ìdápadà, “Ṣí profáìlì pẹ̀lú PIN nìkan” ti wà ní pípa. Ẹ tún tàn án nínú “Ètò, Àṣírí, Títìpa áàpù”.</string>
+    <string name="restore_profile_unchanged">A kò dá ẹ̀dà ìpamọ́ náà padà; profáìlì tó wà lórí ẹ̀rọ yìí wà bí ó ti wà tẹ́lẹ̀.</string>
+    <string name="restore_finishes_next_start">Ìdápadà náà yóò parí nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
     <string name="backup_include_files">Fi àwọn fáìlì kún un (%1$s)</string>
     <string name="backup_include_files_line">Àwọn fọ́tò, fídíò, ìfiránṣẹ́ ohùn àti fáìlì ti gbogbo ìjíròrò tó wà lórí ẹ̀rọ yìí.</string>
     <string name="backup_include_photos">Fi àwọn fọ́tò mi kún un (%1$s)</string>
@@ -26,6 +28,7 @@
     <string name="restore_no_space">Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$s, %2$s ló ṣófo.</string>
     <string name="restore_look_newer">A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.</string>
     <string name="restore_no_files">Àwọn fáìlì kan kò sí nínú ẹ̀dà ìpamọ́ náà; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</string>
+    <string name="restore_files_damaged">Àwọn fáìlì inú ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì dá wọn padà; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.</string>
     <plurals name="restore_skipped">
         <item quantity="other">A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.</item>
     </plurals>

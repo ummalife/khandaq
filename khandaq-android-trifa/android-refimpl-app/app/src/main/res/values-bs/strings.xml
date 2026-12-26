@@ -538,7 +538,6 @@
     <string name="restore_password_enter">Lozinka rezervne kopije</string>
     <string name="restore_confirm">Ovo zamjenjuje vaš trenutni profil (poruke, medije i identitet) rezervnom kopijom. Nastaviti?</string>
     <string name="restore_in_progress">Vraćanje rezervne kopije</string>
-    <string name="restore_failed">Vraćanje nije uspjelo:</string>
     <string name="files_exported_to">Datoteke su izvezene u:\n%1$s</string>
     <string name="CallingActivity_0">Kašnjenje videa:</string>
     <string name="CallingActivity_23">Kašnjenje videa:</string>

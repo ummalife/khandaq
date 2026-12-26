@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil dipulihkan.</string>
     <string name="restore_lock_level_one">“Buka profil hanya dengan PIN” nonaktif setelah pemulihan. Aktifkan lagi di Pengaturan, Privasi, Kunci aplikasi.</string>
+    <string name="restore_profile_unchanged">Cadangan tidak dipulihkan; profil di perangkat ini tetap seperti semula.</string>
+    <string name="restore_finishes_next_start">Pemulihan selesai saat Khandaq dimulai berikutnya.</string>
     <string name="backup_include_files">Sertakan file (%1$s)</string>
     <string name="backup_include_files_line">Foto, video, pesan suara, dan file dari setiap chat yang ada di perangkat ini.</string>
     <string name="backup_include_photos">Sertakan foto saya (%1$s)</string>
@@ -26,6 +28,7 @@
     <string name="restore_no_space">Ruang tidak cukup: cadangan memerlukan %1$s, tersedia %2$s.</string>
     <string name="restore_look_newer">Tampilan Anda tidak dipulihkan: tampilan itu dibuat oleh versi Khandaq yang lebih baru.</string>
     <string name="restore_no_files">Beberapa file tidak ada di cadangan; file itu ditampilkan sebagai tidak ada di perangkat ini.</string>
+    <string name="restore_files_damaged">File di cadangan rusak dan tidak dipulihkan; file itu ditampilkan sebagai tidak ada di perangkat ini.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d pesan jenis yang lebih baru dilewati.</item>
     </plurals>

@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Wachtwoord van de back-up</string>
     <string name="restore_confirm">Dit vervangt je huidige profiel (berichten, media en identiteit) door de back-up. Doorgaan?</string>
     <string name="restore_in_progress">De back-up wordt hersteld</string>
-    <string name="restore_failed">Herstellen mislukt:</string>
     <string name="files_exported_to">Bestanden geëxporteerd naar:\n%1$s</string>
     <string name="CallingActivity_0">Videovertraging:</string>
     <string name="CallingActivity_23">Videovertraging:</string>

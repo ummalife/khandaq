@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">ئارخىپ ئەسلىگە كەلتۈرۈلدى.</string>
     <string name="restore_lock_level_one">ئەسلىگە كەلتۈرگەندىن كېيىن «ئارخىپنى پەقەت PIN كود بىلەنلا ئېچىش» تاقالغان. ئۇنى «تەڭشەكلەر، شەخسىيەت، ئەپ قۇلۇپى» بۆلىكىدە قايتا ئېچىڭ.</string>
+    <string name="restore_profile_unchanged">زاپاس نۇسخا ئەسلىگە كەلتۈرۈلمىدى؛ بۇ ئۈسكۈنىدىكى ئارخىپ ئەسلىدىكىدەك تۇرۇپتۇ.</string>
+    <string name="restore_finishes_next_start">ئەسلىگە كەلتۈرۈش Khandaq كېيىنكى قېتىم قوزغالغاندا تاماملىنىدۇ.</string>
     <string name="backup_include_files">ھۆججەتلەرنى قوشۇش (%1$s)</string>
     <string name="backup_include_files_line">بۇ ئۈسكۈنىدىكى ھەر بىر سۆھبەتنىڭ سۈرەتلىرى، سىنلىرى، ئاۋازلىق ئۇچۇرلىرى ۋە ھۆججەتلىرى.</string>
     <string name="backup_include_photos">سۈرەتلىرىمنى قوشۇش (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$s كېرەك، %2$s بوش.</string>
     <string name="restore_look_newer">كۆرۈنۈشىڭىز ئەسلىگە كەلتۈرۈلمىدى: ئۇ Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان.</string>
     <string name="restore_no_files">بەزى ھۆججەتلەر زاپاس نۇسخىدا يوق ئىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.</string>
+    <string name="restore_files_damaged">زاپاس نۇسخىدىكى ھۆججەتلەر بۇزۇلغان بولۇپ، ئەسلىگە كەلتۈرۈلمىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.</string>
     <plurals name="restore_skipped">
         <item quantity="one">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>
         <item quantity="other">يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.</item>

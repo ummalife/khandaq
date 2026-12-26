@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profilo ripristinato.</string>
     <string name="restore_lock_level_one">Dopo il ripristino “Apri il profilo solo con il PIN” è disattivato. Riattivalo da “Impostazioni, Privacy, Blocco app”.</string>
+    <string name="restore_profile_unchanged">Il backup non è stato ripristinato; il profilo di questo dispositivo è rimasto com’era.</string>
+    <string name="restore_finishes_next_start">Il ripristino si completa al prossimo avvio di Khandaq.</string>
     <string name="backup_include_files">Includi i file (%1$s)</string>
     <string name="backup_include_files_line">Foto, video, messaggi vocali e file di ogni chat presenti su questo dispositivo.</string>
     <string name="backup_include_photos">Includi le mie foto (%1$s)</string>
@@ -30,6 +32,7 @@
     <string name="restore_no_space">Spazio insufficiente: il backup richiede %1$s, liberi %2$s.</string>
     <string name="restore_look_newer">L’aspetto non è stato ripristinato: è stato creato con una versione più recente di Khandaq.</string>
     <string name="restore_no_files">Alcuni file non erano nel backup; appaiono come non presenti su questo dispositivo.</string>
+    <string name="restore_files_damaged">I file del backup erano danneggiati e non sono stati ripristinati; appaiono come non presenti su questo dispositivo.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d messaggio di un tipo più recente è stato tralasciato.</item>
         <item quantity="many">%d messaggi di un tipo più recente sono stati tralasciati.</item>

@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil dikeldildi.</string>
     <string name="restore_lock_level_one">Dikeldilenden soň “Profili diňe PIN kod bilen aç” öçürildi. Ony “Sazlamalar, Gizlinlik, Programma gulpy” bölüminde täzeden açyň.</string>
+    <string name="restore_profile_unchanged">Ätiýaçlyk nusga dikeldilmedi; bu enjamdaky profil öňküsi ýaly galdy.</string>
+    <string name="restore_finishes_next_start">Dikeldiş Khandaq indiki gezek açylanda tamamlanar.</string>
     <string name="backup_include_files">Faýllary goş (%1$s)</string>
     <string name="backup_include_files_line">Bu enjamdaky her söhbetdeşligiň suratlary, wideolary, sesli hatlary we faýllary.</string>
     <string name="backup_include_photos">Suratlarymy goş (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$s gerek, %2$s boş.</string>
     <string name="restore_look_newer">Daşky görnüşiňiz dikeldilmedi: ol Khandaq-yň has täze wersiýasy bilen döredildi.</string>
     <string name="restore_no_files">Käbir faýllar ätiýaçlyk nusgada ýokdy; olar bu enjamda ýok ýaly görkeziler.</string>
+    <string name="restore_files_damaged">Ätiýaçlyk nusgadaky faýllar zaýalanandy we dikeldilmedi; olar bu enjamda ýok ýaly görkeziler.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Has täze görnüşdäki %d hat goýberildi.</item>
         <item quantity="other">Has täze görnüşdäki %d hat goýberildi.</item>

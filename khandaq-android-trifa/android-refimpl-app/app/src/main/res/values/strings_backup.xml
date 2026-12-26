@@ -3,6 +3,10 @@
     <!-- KHANDAQ (PRF-02): the end of a restore, in the words of docs/PROFILE-BACKUP.md section 8 (W26, W28) -->
     <string name="restore_done">Profile restored.</string>
     <string name="restore_lock_level_one">Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock.</string>
+    <!-- KHANDAQ (PRF-02, 26.12.2026): the start after a restore that did not finish (W29): the profile as it was, or
+         the restore still waiting for the next start after its last step failed (section 10.1) -->
+    <string name="restore_profile_unchanged">The backup was not restored; the profile on this device is as it was.</string>
+    <string name="restore_finishes_next_start">The restore finishes the next time Khandaq starts.</string>
     <!-- KHANDAQ (PRF-02, version 2): the backup sheet (W10 to W12, W16) -->
     <string name="backup_include_files">Include files (%1$s)</string>
     <string name="backup_include_files_line">Photos, videos, voice messages and files of every chat that are on this device.</string>
@@ -31,6 +35,8 @@
     <string name="restore_no_space">Not enough space: the backup needs %1$s, %2$s free.</string>
     <string name="restore_look_newer">Your appearance was not restored: it was made by a newer version of Khandaq.</string>
     <string name="restore_no_files">Some files were not in the backup; they show as not on this device.</string>
+    <!-- KHANDAQ (PRF-02, 26.12.2026): W27 of a version 1 file whose media store did not come whole (section 2.6) -->
+    <string name="restore_files_damaged">The files in the backup were damaged and were not restored; they show as not on this device.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d message of a newer kind was left out.</item>
         <item quantity="other">%d messages of a newer kind were left out.</item>

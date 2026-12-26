@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil bərpa edildi.</string>
     <string name="restore_lock_level_one">Bərpadan sonra «Profili yalnız PIN ilə aç» söndürülüb. Onu «Ayarlar», «Məxfilik», «Tətbiq kilidi» bölməsində yenidən yandırın.</string>
+    <string name="restore_profile_unchanged">Ehtiyat surəti bərpa edilmədi; bu cihazdakı profil əvvəlki kimi qalır.</string>
+    <string name="restore_finishes_next_start">Bərpa Khandaq növbəti dəfə başlayanda başa çatacaq.</string>
     <string name="backup_include_files">Faylları əlavə et (%1$s)</string>
     <string name="backup_include_files_line">Bu cihazda olan hər çatın fotoları, videoları, səsli mesajları və faylları.</string>
     <string name="backup_include_photos">Fotolarımı əlavə et (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Yer kifayət etmir: ehtiyat surəti üçün %1$s lazımdır, boş yer: %2$s.</string>
     <string name="restore_look_newer">Görünüşünüz bərpa edilmədi: o, Khandaq-ın daha yeni versiyası ilə yaradılıb.</string>
     <string name="restore_no_files">Bəzi fayllar ehtiyat surətində yox idi; onlar bu cihazda olmayan fayllar kimi görünür.</string>
+    <string name="restore_files_damaged">Ehtiyat surətindəki fayllar zədələnmişdi və bərpa edilmədi; onlar bu cihazda olmayan fayllar kimi görünür.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Daha yeni növdən %d mesaj buraxıldı.</item>
         <item quantity="other">Daha yeni növdən %d mesaj buraxıldı.</item>

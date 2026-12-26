@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Yedek parolası</string>
     <string name="restore_confirm">Bu işlem mevcut profilinizi (mesajlar, medya ve kimlik) yedekle değiştirir. Devam edilsin mi?</string>
     <string name="restore_in_progress">Yedek geri yükleniyor</string>
-    <string name="restore_failed">Geri yükleme başarısız oldu:</string>
     <string name="files_exported_to">Dosyalar şuraya aktarıldı:\n%1$s</string>
     <string name="CallingActivity_0">Video gecikmesi:</string>
     <string name="CallingActivity_23">Video gecikmesi:</string>

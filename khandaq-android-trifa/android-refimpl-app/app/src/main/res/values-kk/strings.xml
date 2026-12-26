@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Сақтық көшірме құпиясөзі</string>
     <string name="restore_confirm">Бұл ағымдағы профиліңізді (хабарларды, медианы және жеке басыңызды) сақтық көшірмемен ауыстырады. Жалғастырасыз ба?</string>
     <string name="restore_in_progress">Сақтық көшірме қалпына келтірілуде</string>
-    <string name="restore_failed">Қалпына келтіру сәтсіз аяқталды:</string>
     <string name="files_exported_to">Файлдар мына жерге экспортталды:\n%1$s</string>
     <string name="CallingActivity_0">Бейне кідірісі:</string>
     <string name="CallingActivity_23">Бейне кідірісі:</string>

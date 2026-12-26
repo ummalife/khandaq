@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Профіль відновлено.</string>
     <string name="restore_lock_level_one">Після відновлення «Відкривати профіль лише за PIN-кодом» вимкнено. Увімкніть це знову в розділі «Налаштування, Конфіденційність, Блокування застосунку».</string>
+    <string name="restore_profile_unchanged">Резервну копію не відновлено; профіль на цьому пристрої залишився таким, як був.</string>
+    <string name="restore_finishes_next_start">Відновлення завершиться під час наступного запуску Khandaq.</string>
     <string name="backup_include_files">Додати файли (%1$s)</string>
     <string name="backup_include_files_line">Фото, відео, голосові повідомлення та файли всіх чатів, які є на цьому пристрої.</string>
     <string name="backup_include_photos">Додати мої фото (%1$s)</string>
@@ -32,6 +34,7 @@
     <string name="restore_no_space">Недостатньо місця: для резервної копії потрібно %1$s, вільно %2$s.</string>
     <string name="restore_look_newer">Ваше оформлення не відновлено: його створено новішою версією Khandaq.</string>
     <string name="restore_no_files">Деяких файлів не було в резервній копії; вони показуються як відсутні на цьому пристрої.</string>
+    <string name="restore_files_damaged">Файли в резервній копії були пошкоджені й не відновлені; вони показуються як відсутні на цьому пристрої.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Пропущено %d повідомлення новішого типу.</item>
         <item quantity="few">Пропущено %d повідомлення новішого типу.</item>

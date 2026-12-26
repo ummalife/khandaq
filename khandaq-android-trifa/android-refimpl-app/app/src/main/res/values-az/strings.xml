@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Ehtiyat surətinin parolu</string>
     <string name="restore_confirm">Bu, cari profilinizi (mesajlar, media və kimlik) ehtiyat surəti ilə əvəz edir. Davam edilsin?</string>
     <string name="restore_in_progress">Ehtiyat surəti bərpa olunur</string>
-    <string name="restore_failed">Bərpa alınmadı:</string>
     <string name="files_exported_to">Fayllar bura ixrac edildi:\n%1$s</string>
     <string name="CallingActivity_0">Video gecikməsi:</string>
     <string name="CallingActivity_23">Video gecikməsi:</string>

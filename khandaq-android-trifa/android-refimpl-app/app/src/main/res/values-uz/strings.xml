@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Zaxira nusxa paroli</string>
     <string name="restore_confirm">Bu joriy profilingizni (xabarlar, media va shaxsiy kalit) zaxira nusxa bilan almashtiradi. Davom etasizmi?</string>
     <string name="restore_in_progress">Zaxira nusxa tiklanmoqda</string>
-    <string name="restore_failed">Tiklab bo‘lmadi:</string>
     <string name="files_exported_to">Fayllar bu yerga eksport qilindi:\n%1$s</string>
     <string name="CallingActivity_0">Video kechikishi:</string>
     <string name="CallingActivity_23">Video kechikishi:</string>

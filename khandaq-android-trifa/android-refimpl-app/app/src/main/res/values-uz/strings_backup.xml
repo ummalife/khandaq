@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil tiklandi.</string>
     <string name="restore_lock_level_one">Tiklangandan keyin «Profilni faqat PIN-kod bilan ochish» o‘chirilgan. Uni «Sozlamalar», «Maxfiylik», «Ilova qulfi» bo‘limida qayta yoqing.</string>
+    <string name="restore_profile_unchanged">Zaxira nusxa tiklanmadi; bu qurilmadagi profil avvalgidek qoldi.</string>
+    <string name="restore_finishes_next_start">Tiklash Khandaq keyingi safar ishga tushganda yakunlanadi.</string>
     <string name="backup_include_files">Fayllarni qo‘shish (%1$s)</string>
     <string name="backup_include_files_line">Bu qurilmadagi har bir chatning suratlari, videolari, ovozli xabarlari va fayllari.</string>
     <string name="backup_include_photos">Suratlarimni qo‘shish (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Joy yetarli emas: zaxira nusxaga %1$s kerak, %2$s bo‘sh.</string>
     <string name="restore_look_newer">Ko‘rinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.</string>
     <string name="restore_no_files">Ayrim fayllar zaxira nusxada bo‘lmagan; ular bu qurilmada yo‘qdek ko‘rsatiladi.</string>
+    <string name="restore_files_damaged">Zaxira nusxadagi fayllar shikastlangan edi va tiklanmadi; ular bu qurilmada yo‘qdek ko‘rsatiladi.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
         <item quantity="other">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>

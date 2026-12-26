@@ -692,7 +692,6 @@
     <string name="restore_password_enter">Backup password</string>
     <string name="restore_confirm">This replaces your current profile (messages, media and identity) with the backup. Continue?</string>
     <string name="restore_in_progress">Restoring the backup</string>
-    <string name="restore_failed">Restore failed:</string>
     <string name="files_exported_to">Files exported to:\n%1$s</string>
 
 

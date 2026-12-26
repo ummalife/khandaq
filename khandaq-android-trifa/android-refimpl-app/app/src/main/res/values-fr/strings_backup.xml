@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil restauré.</string>
     <string name="restore_lock_level_one">« Ouvrir le profil uniquement avec le code PIN » est désactivé après la restauration. Réactivez-le dans Paramètres, Confidentialité, Verrouillage de l’application.</string>
+    <string name="restore_profile_unchanged">La sauvegarde n’a pas été restaurée ; le profil de cet appareil est resté tel quel.</string>
+    <string name="restore_finishes_next_start">La restauration se termine au prochain démarrage de Khandaq.</string>
     <string name="backup_include_files">Inclure les fichiers (%1$s)</string>
     <string name="backup_include_files_line">Les photos, vidéos, messages vocaux et fichiers de toutes les discussions qui sont sur cet appareil.</string>
     <string name="backup_include_photos">Inclure mes photos (%1$s)</string>
@@ -30,6 +32,7 @@
     <string name="restore_no_space">Espace insuffisant : la sauvegarde nécessite %1$s, %2$s libres.</string>
     <string name="restore_look_newer">Votre apparence n’a pas été restaurée : elle a été créée par une version plus récente de Khandaq.</string>
     <string name="restore_no_files">Certains fichiers ne figuraient pas dans la sauvegarde ; ils apparaissent comme absents de cet appareil.</string>
+    <string name="restore_files_damaged">Les fichiers de la sauvegarde étaient endommagés et n’ont pas été restaurés ; ils apparaissent comme absents de cet appareil.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d message d’un type plus récent a été ignoré.</item>
         <item quantity="many">%d messages d’un type plus récent ont été ignorés.</item>

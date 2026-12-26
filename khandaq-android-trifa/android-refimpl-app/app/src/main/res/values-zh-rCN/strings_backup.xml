@@ -2,6 +2,8 @@
 <resources>
     <string name="restore_done">档案已恢复。</string>
     <string name="restore_lock_level_one">恢复后，“仅凭 PIN 码打开档案”已关闭。请在“设置”“隐私”“锁定”中重新打开。</string>
+    <string name="restore_profile_unchanged">备份未恢复；这台设备上的档案保持原样。</string>
+    <string name="restore_finishes_next_start">恢复将在下次启动 Khandaq 时完成。</string>
     <string name="backup_include_files">包含文件（%1$s）</string>
     <string name="backup_include_files_line">这台设备上每个聊天的照片、视频、语音消息和文件。</string>
     <string name="backup_include_photos">包含我的照片（%1$s）</string>
@@ -23,6 +25,7 @@
     <string name="restore_no_space">空间不足：备份需要 %1$s，可用 %2$s。</string>
     <string name="restore_look_newer">你的外观没有恢复：它由更新版本的 Khandaq 创建。</string>
     <string name="restore_no_files">部分文件不在备份中；它们会显示为不在这台设备上。</string>
+    <string name="restore_files_damaged">备份中的文件已损坏，未能恢复；它们会显示为不在这台设备上。</string>
     <plurals name="restore_skipped">
         <item quantity="other">略过了 %d 条新类型的消息。</item>
     </plurals>

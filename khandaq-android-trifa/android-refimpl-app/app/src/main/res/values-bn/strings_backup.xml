@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">প্রোফাইল ফিরিয়ে আনা হয়েছে।</string>
     <string name="restore_lock_level_one">ফিরিয়ে আনার পর “শুধু PIN দিয়ে প্রোফাইল খুলুন” বন্ধ আছে। “সেটিংস”, “গোপনীয়তা”, “অ্যাপ লক”-এ গিয়ে এটি আবার চালু করুন।</string>
+    <string name="restore_profile_unchanged">ব্যাকআপ ফিরিয়ে আনা হয়নি; এই ডিভাইসের প্রোফাইল আগের মতোই আছে।</string>
+    <string name="restore_finishes_next_start">Khandaq পরের বার চালু হলে ফিরিয়ে আনা শেষ হবে।</string>
     <string name="backup_include_files">ফাইল যুক্ত করুন (%1$s)</string>
     <string name="backup_include_files_line">এই ডিভাইসে থাকা প্রতিটি চ্যাটের ছবি, ভিডিও, ভয়েস মেসেজ ও ফাইল।</string>
     <string name="backup_include_photos">আমার ছবিগুলো যুক্ত করুন (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$s দরকার, খালি আছে %2$s।</string>
     <string name="restore_look_newer">আপনার চেহারা ফিরিয়ে আনা হয়নি: এটি Khandaq-এর নতুন সংস্করণে তৈরি।</string>
     <string name="restore_no_files">কিছু ফাইল ব্যাকআপে ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।</string>
+    <string name="restore_files_damaged">ব্যাকআপের ফাইলগুলো ক্ষতিগ্রস্ত ছিল, তাই ফিরিয়ে আনা হয়নি; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।</string>
     <plurals name="restore_skipped">
         <item quantity="one">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
         <item quantity="other">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>

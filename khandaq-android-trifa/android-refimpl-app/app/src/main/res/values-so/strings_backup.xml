@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profile-ka waa la soo celiyay.</string>
     <string name="restore_lock_level_one">Soo celinta kadib “Ku fur profile-ka PIN-ka oo keliya” waa dansan yahay. Mar kale ka shid “Dejinta, Asturnaanta, Qufulka app-ka”.</string>
+    <string name="restore_profile_unchanged">Nuqulka kaydka lama soo celin; profile-ka qalabkan sidiisii buu yahay.</string>
+    <string name="restore_finishes_next_start">Soo celintu waxay dhammaanaysaa marka xigta ee Khandaq kaco.</string>
     <string name="backup_include_files">Ku dar faylasha (%1$s)</string>
     <string name="backup_include_files_line">Sawirrada, fiidiyowyada, fariimaha codka iyo faylasha sheeko kasta ee ku jira qalabkan.</string>
     <string name="backup_include_photos">Ku dar sawirradayda (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay %1$s, %2$s ayaa bannaan.</string>
     <string name="restore_look_newer">Muuqaalkaaga lama soo celin: waxaa lagu sameeyay nooc ka cusub oo Khandaq ah.</string>
     <string name="restore_no_files">Faylal qaar ah kuma jirin nuqulka kaydka; waxay u muuqdaan sidii aan ku jirin qalabkan.</string>
+    <string name="restore_files_damaged">Faylasha ku jira nuqulka kaydka way jabnaayeen lamana soo celin; waxay u muuqdaan sidii aan ku jirin qalabkan.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d fariin oo nooc cusub ah ayaa laga reebay.</item>
         <item quantity="other">%d fariimood oo nooc cusub ah ayaa laga reebay.</item>

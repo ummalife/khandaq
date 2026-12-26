@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Профиль калыбына келтирилди.</string>
     <string name="restore_lock_level_one">Калыбына келтиргенден кийин «Профилди PIN-код менен гана ачуу» өчүк. Аны «Жөндөөлөр», «Купуялык», «Колдонмо кулпусу» бөлүмүнөн кайра күйгүзүңүз.</string>
+    <string name="restore_profile_unchanged">Камдык көчүрмө калыбына келтирилген жок; бул түзмөктөгү профиль мурункудай калды.</string>
+    <string name="restore_finishes_next_start">Калыбына келтирүү Khandaq кийинки жолу ачылганда аяктайт.</string>
     <string name="backup_include_files">Файлдарды кошуу (%1$s)</string>
     <string name="backup_include_files_line">Бул түзмөктөгү ар бир чаттын сүрөттөрү, видеолору, үн билдирүүлөрү жана файлдары.</string>
     <string name="backup_include_photos">Сүрөттөрүмдү кошуу (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Орун жетишсиз: камдык көчүрмөгө %1$s керек, бош орун %2$s.</string>
     <string name="restore_look_newer">Көрүнүшүңүз калыбына келтирилген жок: ал Khandaq’тын жаңыраак версиясы менен жасалган.</string>
     <string name="restore_no_files">Айрым файлдар камдык көчүрмөдө болгон эмес; алар бул түзмөктө жок болуп көрсөтүлөт.</string>
+    <string name="restore_files_damaged">Камдык көчүрмөдөгү файлдар бузулган болчу жана калыбына келтирилген жок; алар бул түзмөктө жок болуп көрсөтүлөт.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>
         <item quantity="other">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>

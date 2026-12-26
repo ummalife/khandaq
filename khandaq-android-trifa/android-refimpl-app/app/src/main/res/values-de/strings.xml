@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Passwort der Sicherung</string>
     <string name="restore_confirm">Dadurch wird Ihr aktuelles Profil (Nachrichten, Medien und Identität) durch die Sicherung ersetzt. Fortfahren?</string>
     <string name="restore_in_progress">Sicherung wird wiederhergestellt</string>
-    <string name="restore_failed">Wiederherstellung fehlgeschlagen:</string>
     <string name="files_exported_to">Dateien exportiert nach:\n%1$s</string>
     <string name="CallingActivity_0">Videoverzögerung:</string>
     <string name="CallingActivity_23">Videoverzögerung:</string>

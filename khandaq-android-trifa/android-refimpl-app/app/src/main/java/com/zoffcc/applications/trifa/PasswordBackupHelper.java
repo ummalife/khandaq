@@ -302,11 +302,25 @@ final class PasswordBackupHelper
         }
     }
 
-    /** The reason of a failure for its line: the exception's message, or its kind when it has none. */
-    private static String describe(final Exception e)
+    /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 9, 26.12.2026): the words of a staging of version 1 that did not
+     * finish, one line as a refusal's (sayRefusal); a lack of space says its own (NoSpace). A file that is no whole
+     * backup is damaged; a failure of the device to read or write it says so; never the text of an exception, which
+     * the log has with the code.
+     */
+    static int stagingWords(final Exception e)
     {
-        final String message = e.getMessage();
-        return message == null || message.isEmpty() ? e.getClass().getSimpleName() : message;
+        final String code = ProfileRestore.codeOf(e);
+        if (BackupV2.Refused.NEWER.equals(code))
+        {
+            return R.string.restore_newer;
+        }
+        if (BackupV2.Refused.WRONG_PASSWORD.equals(code))
+        {
+            return R.string.air_signin_wrong_password;
+        }
+        return e instanceof BackupHelper.BackupException || e instanceof java.io.EOFException
+               ? R.string.restore_damaged : R.string.settings_import_tox_profile_failed;
     }
 
     private static EditText passwordField(final Context context, final String hint)
@@ -372,7 +386,8 @@ final class PasswordBackupHelper
             {
                 if (in == null)
                 {
-                    throw new BackupHelper.BackupException("cannot open backup file");
+                    // No fault of the file (stagingWords).
+                    throw new java.io.IOException("cannot open backup file");
                 }
                 requireSpaceFor(activity, uri, places);
 
@@ -405,11 +420,13 @@ final class PasswordBackupHelper
                 // KHANDAQ (stage 5): the catch decides, not the message. readLong() at the end of a backup
                 // cut right after its database throws an EOFException with no message, and a null message
                 // used to read as success. ProfileRestore removed whatever it staged.
+                // KHANDAQ (PRF-02, 26.12.2026): one line in the words of its refusal, never the text of the exception
+                // ("media (VFS) integrity check failed" was read so); the log has the code and the step.
                 failed = true;
-                error = e instanceof NoSpace ? ((NoSpace) e).words(activity)
-                        : (e instanceof ProfileRestore.Refusal && ProfileRestore.Refusal.NEWER.equals(
-                        ((ProfileRestore.Refusal) e).code)) ? activity.getString(R.string.restore_newer) : describe(e);
-                Log.w(TAG, "performRestore staging failed: " + e.getClass().getSimpleName());
+                error = e instanceof NoSpace ? ((NoSpace) e).words(activity) : activity.getString(stagingWords(e));
+                Log.w(TAG, "performRestore staging failed: " + ProfileRestore.codeOf(e) + " ("
+                           + (e instanceof BackupHelper.BackupException ? e.getMessage() : e.getClass().getSimpleName())
+                           + ")");
             }
             finally
             {
@@ -430,8 +447,8 @@ final class PasswordBackupHelper
                     // Nothing of the profile here was touched: it goes on as it was. Said in a sheet, as the
                     // backup's outcome is.
                     AirSheet.sayUnderOrTell(null, activity, activity.getString(R.string.restore_password_title),
-                                            activity.getString(R.string.restore_failed) + "\n"
-                                            + (finalError != null ? finalError : ""), true);
+                                            finalError != null ? finalError
+                                            : activity.getString(R.string.settings_import_tox_profile_failed), true);
                     return;
                 }
                 // Everything is staged: the start that comes next puts it in place.
@@ -529,7 +546,7 @@ final class PasswordBackupHelper
                 {
                     if (in == null)
                     {
-                        throw new BackupHelper.BackupException("cannot open backup file");
+                        throw new java.io.IOException("cannot open backup file");
                     }
                     if (scheme == BackupV2.SCHEME_V1)
                     {
@@ -664,7 +681,7 @@ final class PasswordBackupHelper
             {
                 if (raw == null)
                 {
-                    throw new BackupHelper.BackupException("cannot open backup file");
+                    throw new java.io.IOException("cannot open backup file");
                 }
                 final long size = requireSpaceFor(activity, uri, places);
                 final int[] shown = {-1};
@@ -694,9 +711,10 @@ final class PasswordBackupHelper
             catch (Exception e)
             {
                 code = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).code : e instanceof NoSpace ? "space" : "io";
+                // KHANDAQ (PRF-02, 26.12.2026): never the text of an exception in a person's line; the log has it.
                 step = e instanceof BackupV2.Refused ? ((BackupV2.Refused) e).detail
-                        : e instanceof NoSpace ? ((NoSpace) e).words(activity) : describe(e);
-                Log.w(TAG, "performRestoreV2 staging failed: " + code);
+                        : e instanceof NoSpace ? ((NoSpace) e).words(activity) : null;
+                Log.w(TAG, "performRestoreV2 staging failed: " + code + " (" + e.getClass().getSimpleName() + ")");
             }
             final String refused = code;
             final String detail = step;
@@ -715,8 +733,7 @@ final class PasswordBackupHelper
                 {
                     AirSheet.sayUnderOrTell(anchor, activity, activity.getString(R.string.restore_password_title),
                                             "space".equals(refused) ? detail
-                                                                    : activity.getString(R.string.restore_failed)
-                                                                      + "\n" + detail, true);
+                                            : activity.getString(R.string.settings_import_tox_profile_failed), true);
                 }
                 else
                 {
@@ -767,6 +784,13 @@ final class PasswordBackupHelper
         public boolean store(final File file, final String key)
         {
             return OrmaDatabase.probeEncryptedDatabaseWithPageSize(file.getAbsolutePath(), key,
+                                                                    DbRekeyHelper.IOCIPHER_PAGE_SIZE);
+        }
+
+        @Override
+        public boolean storeWhole(final File file, final String key)
+        {
+            return OrmaDatabase.checkEncryptedDatabaseWithPageSize(file.getAbsolutePath(), key,
                                                                     DbRekeyHelper.IOCIPHER_PAGE_SIZE);
         }
     };
@@ -969,7 +993,8 @@ final class PasswordBackupHelper
     /**
      * What a version 2 build left for the end of the swap, written where Android keeps it outside the database: the
      * pins of messages by their new row ids, the pinned chats and the favourites (replacing the old profile's), the
-     * choice about new members' history, and the notes the end of the restore says (W27).
+     * choice about new members' history, and the notes the end of the restore says (W27). A version 1 restore leaves
+     * only notes ("notesOnly", ProfileRestore.stageV1): the pinned chats and the favourites stay as it left them.
      */
     private static void applyAfter(final Context context, final byte[] after)
     {
@@ -1005,9 +1030,13 @@ final class PasswordBackupHelper
             {
                 favourites.add(favs.getString(i));
             }
-            chats.edit().putString(ChatPins.PINNED, pinned.toString())
-                 .putBoolean(ChatPins.SAVED_UNPINNED, !payload.optBoolean("savedPinned", true))
-                 .putStringSet("favorite_keys", favourites).apply();
+            // KHANDAQ (PRF-02, 26.12.2026): notes alone (a version 1 restore) leave the pinned chats and favourites.
+            if (!payload.optBoolean("notesOnly", false))
+            {
+                chats.edit().putString(ChatPins.PINNED, pinned.toString())
+                     .putBoolean(ChatPins.SAVED_UNPINNED, !payload.optBoolean("savedPinned", true))
+                     .putStringSet("favorite_keys", favourites).apply();
+            }
             final org.json.JSONObject history = payload.optJSONObject("newMemberHistory");
             if (history != null)
             {

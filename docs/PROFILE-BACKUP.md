@@ -829,4 +829,4 @@ version 1, a file's hash) each make `--check` fail.
    iPhone or a computer and an old `.kbk` should be served.
 2. **Include files on by default** (B7) makes large backups on phones full of media; the alternative is off by
    default with the size shown.
-3. **The words** W2, W4, W10 to W12, W16, W19, W21 to W28 and the refusals are new and go through the TM.
+3. **The words** W2, W4, W10 to W12, W16, W19, W21 to W29 and the refusals are new and go through the TM.

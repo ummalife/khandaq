@@ -532,7 +532,6 @@
     <string name="restore_password_enter">ব্যাকআপের পাসওয়ার্ড</string>
     <string name="restore_confirm">এতে আপনার বর্তমান প্রোফাইলের (মেসেজ, মিডিয়া ও পরিচয়) জায়গায় ব্যাকআপটি বসবে। চালিয়ে যাবেন?</string>
     <string name="restore_in_progress">ব্যাকআপ ফিরিয়ে আনা হচ্ছে</string>
-    <string name="restore_failed">ফিরিয়ে আনা ব্যর্থ হয়েছে:</string>
     <string name="files_exported_to">ফাইল এক্সপোর্ট হয়েছে এখানে:\n%1$s</string>
     <string name="CallingActivity_0">ভিডিওর বিলম্ব:</string>
     <string name="CallingActivity_23">ভিডিওর বিলম্ব:</string>

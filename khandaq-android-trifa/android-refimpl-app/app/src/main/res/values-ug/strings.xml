@@ -532,7 +532,6 @@
     <string name="restore_password_enter">زاپاس نۇسخا پارولى</string>
     <string name="restore_confirm">بۇ ھازىرقى ئارخىپىڭىزنى (ئۇچۇرلار، مېدىيا ۋە كىملىك) زاپاس نۇسخا بىلەن ئالماشتۇرىدۇ. داۋاملاشتۇرامسىز؟</string>
     <string name="restore_in_progress">زاپاس نۇسخا ئەسلىگە كەلتۈرۈلۈۋاتىدۇ</string>
-    <string name="restore_failed">ئەسلىگە كەلتۈرگىلى بولمىدى:</string>
     <string name="files_exported_to">ھۆججەتلەر بۇ يەرگە چىقىرىلدى:\n%1$s</string>
     <string name="CallingActivity_0">سىن كېچىكىشى:</string>
     <string name="CallingActivity_23">سىن كېچىكىشى:</string>

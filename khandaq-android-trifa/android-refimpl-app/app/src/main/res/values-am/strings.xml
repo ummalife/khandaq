@@ -532,7 +532,6 @@
     <string name="restore_password_enter">የምትኬ የይለፍ ቃል</string>
     <string name="restore_confirm">ይህ የአሁኑን መገለጫዎን (መልእክቶችን፣ ሚዲያን እና ማንነትን) በምትኬው ይተካል። ይቀጥሉ?</string>
     <string name="restore_in_progress">ምትኬውን በመመለስ ላይ</string>
-    <string name="restore_failed">መመለሱ አልተሳካም፦</string>
     <string name="files_exported_to">ፋይሎቹ ወደዚህ ተልከዋል፦\n%1$s</string>
     <string name="CallingActivity_0">የቪዲዮ መዘግየት፦</string>
     <string name="CallingActivity_23">የቪዲዮ መዘግየት፦</string>

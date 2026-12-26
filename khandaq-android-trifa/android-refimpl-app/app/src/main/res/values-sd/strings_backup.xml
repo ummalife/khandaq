@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">پروفائل بحال ٿي ويو.</string>
     <string name="restore_lock_level_one">بحالي کان پوءِ “پروفائل صرف PIN سان کوليو” بند آهي. ان کي “سيٽنگون، پرائيويسي، ايپ جو تالو” ۾ ٻيهر چالو ڪريو.</string>
+    <string name="restore_profile_unchanged">بيڪ اپ بحال نه ٿيو؛ هن ڊوائيس جي پروفائل اڳ وانگر آهي.</string>
+    <string name="restore_finishes_next_start">بحالي Khandaq جي ايندڙ شروعات تي مڪمل ٿيندي.</string>
     <string name="backup_include_files">فائلون شامل ڪريو (%1$s)</string>
     <string name="backup_include_files_line">هن ڊوائيس تي موجود هر چيٽ جون تصويرون، وڊيوز، وائس پيغام ۽ فائلون.</string>
     <string name="backup_include_photos">منهنجون تصويرون شامل ڪريو (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">ڪافي جاءِ ناهي: بيڪ اپ کي %1$s گھرجي، %2$s خالي آهي.</string>
     <string name="restore_look_newer">توهان جو ڏيک بحال نه ٿيو: اهو Khandaq جي نئين ورزن سان ٺهيو هو.</string>
     <string name="restore_no_files">ڪجهه فائلون بيڪ اپ ۾ نه هيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.</string>
+    <string name="restore_files_damaged">بيڪ اپ جون فائلون خراب هيون ۽ بحال نه ٿيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.</string>
     <plurals name="restore_skipped">
         <item quantity="one">نئين قسم جو %d پيغام ڇڏيو ويو.</item>
         <item quantity="other">نئين قسم جا %d پيغام ڇڏيا ويا.</item>

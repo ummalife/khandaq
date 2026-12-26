@@ -15042,6 +15042,11 @@ public class HelperGroup
                     final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofServe(
                             group_identifier, peer_pubkey, rows_of_serve, long_part.files,
                             packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
+                    // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of a whole right before the first of its
+                    // parts that goes, once for the 130 minutes and their long part, which are one serve; one that
+                    // toxcore refused is tried no more, and its parts go as before.
+                    final GroupWholeRelayed.Serve wholes = new GroupWholeRelayed.Serve(group_identifier,
+                            packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
 
                     while (serves_recent && i1.hasNext())
                     {
@@ -15129,6 +15134,8 @@ public class HelperGroup
                                     {
                                         continue;
                                     }
+                                    // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of its whole first.
+                                    wholes.before(gm);
                                     // KHANDAQ (task 31): the row's end before it.
                                     AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
                                     // KHANDAQ (0.2.56): a row whose signed copy did not go is sent again by the next
@@ -15179,6 +15186,9 @@ public class HelperGroup
                                 }
                                 continue;
                             }
+                            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of its whole first, unless the 130
+                            // minutes sent it.
+                            wholes.before(gm);
                             AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
                             if (NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)
                                 == NgcSignedHistory.SIGNED_COPY_SENT

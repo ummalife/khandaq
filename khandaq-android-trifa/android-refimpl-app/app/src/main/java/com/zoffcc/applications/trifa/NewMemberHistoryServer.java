@@ -264,12 +264,25 @@ final class NewMemberHistoryServer
         // of its window that do not go whole, every tail withheld; no rows of the session, counted nowhere.
         final GroupFileRecordServer.Plan records =
                 GroupFileRecordServer.ofSession(groupId, asker, window, packet -> send(groupId, asker, packet));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of a whole, once, right before the first of its parts that
+        // goes; no row of the session, counted nowhere.
+        final GroupWholeRelayed.Serve wholes = new GroupWholeRelayed.Serve(groupId, packet -> {
+            pause(50, 50);
+            return send(groupId, asker, packet);
+        });
         for (final NewMemberHistory.Pick pick : selection.send)
         {
             if (HelperGroup.get_group_peernum_from_peer_pubkey(groupId, asker) < 0)
             {
                 // The new member left: nobody to tell.
                 return;
+            }
+            // KHANDAQ (task 50): before the records of the files due before the row too; refused ten times over, the
+            // serve stops as for a row (rule 23).
+            if (!wholes.before((GroupMessage) pick.row.tag))
+            {
+                status = NewMemberHistory.STATUS_STOPPED;
+                break;
             }
             final GroupMessage gm = (GroupMessage) pick.row.tag;
             // KHANDAQ (task 41): first the records of the files before this row that go no other way.

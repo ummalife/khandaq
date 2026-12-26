@@ -453,6 +453,8 @@ What the inventories found against rows that are there now; each goes into PARIT
   (26.12.2026, G-32).
 - **CNT-07** (select several chats), Android `yes` is `no` by the code: the list of the redesign has no select mode. Done in PARITY.md.
   iOS selects to Delete only. To be checked on a device first.
+  Since 12.12.2026 Android's list chooses several chats too (AirChatChoice), the desktop's since 10.12.2026
+  (Air::ChatChoice): G-36 is done.
 - **SET-04** (download rules, service messages), `yes` everywhere is `part`: see SET-08 and SET-10.
 - **NOT-02** (hide the text of a notification), Android: a change reaches the notifications the app makes itself only
   once the main screen comes back; push previews follow it at once.
@@ -466,7 +468,7 @@ What the inventories found against rows that are there now; each goes into PARIT
 | Scenario | The same on every client | What differs |
 |---|---|---|
 | Contacts | Add by ID, link and QR code (CNT-01 to CNT-03); the dossier: rename, link, notifications, verify, copy key, QR, attachments, block, remove | The desktop's dossier has a Mute switch, not the menu (CNT-14); clearing the history of a person: desktop only (CNT-12); a status of one's own: desktop only (CNT-11); the old per-contact options: desktop only (CNT-13) |
-| Chats | The filters All, Requests, In transit, Favorites; pin, favourites, rename, delete; the mute menu with its times, Until a date and time, Forever, Choose sound and Turn off sound (NOT-01) | Android adds Vibrate only (NOT-06, iOS cannot); select several: iOS only, for Delete (CNT-07); Mark as read: on no client; the desktop's list menu keeps words of qTox (friend, Quit group, Copy Group ID, Show details) and Move to circle, which nothing shows |
+| Chats | The filters All, Requests, In transit, Favorites; pin, favourites, rename, delete; the mute menu with its times, Until a date and time, Forever, Choose sound and Turn off sound (NOT-01) | Android adds Vibrate only (NOT-06, iOS cannot); select several, for Delete: on every client since 12.12.2026 (CNT-07, G-36); Mark as read: on no client; the desktop's list menu keeps words of qTox (friend, Quit group, Copy Group ID, Show details) and Move to circle, which nothing shows |
 | Groups | The dossier and the group settings (GRP-05), members, roles, invite, files, service messages, clear, leave | Only when someone mentions you and Hide their messages: the desktop and Android, not iOS yet (GRP-08, GRP-09); iOS asks who can join twice, in the dossier and in the group settings |
 | Calls | CALL-01 to CALL-04 | Their settings, CALL-05 to CALL-07 |
 | Files | Download rule, attachments of a chat (MSG-14) | SET-10, SET-11, SET-12 and task 14 |
@@ -517,7 +519,7 @@ the difference; anything else is a gap to close or a decision to take.
 | G-33 | iOS: a background mode switched in a debug build stays in effect in a release build without a switch | iOS | no | S | SET-06, done (closed by #2349: an iOS release reads every row only a debug build shows at its default, so Longer Background Mode is off there) |
 | G-34 | Check spelling is built on Linux only | macOS, Windows | the build lacks the library there | M | SET-06 |
 | G-35 | Android's three hidden IRC names: a bridge of the older app, on Android only | Android | no: removed in wave B (the owner's decision), Hide their messages (GRP-09) is the way | S | GRP-09 |
-| G-36 | Select several chats: iOS only, for Delete | Android, desktop | no | M per client | CNT-07 |
+| G-36 | Select several chats: iOS only, for Delete | Android, desktop | no | M per client | CNT-07, done: the desktop since 10.12.2026 (Air::ChatChoice), Android since 12.12.2026 (AirChatChoice); since 26.12.2026 Android's header and its swipe between the filters take nothing while chats are chosen, as iOS's |
 | G-37 | Pins and favourites belong to the phone on the phones and to the profile on the desktop; on the desktop the proxy belongs to the profile and UDP to the computer | all | no | M, with task 16's move of the appearance into the profile | SET-06 |
 
 ### Other tasks

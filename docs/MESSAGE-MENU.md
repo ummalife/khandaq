@@ -339,7 +339,9 @@ Contacts list (5.4).
   today. What leaving keeps of a group is docs/GROUP-SETTINGS.md section 8's (Leave a group), not this document's.
 - Select (CNT-07, main 10.12.2026): the chats chosen are the rows the list shows; a row that leaves the list (deleted,
   left, out of the filter or the search, a contact with no conversation now) leaves the choice, and taking away the
-  last chat chosen, or the last row chosen leaving the list, ends the choice, on every client.
+  last chat chosen, or the last row chosen leaving the list, ends the choice, on every client. On the phones the
+  header of the list takes nothing while chats are chosen and the sideways swipe between the filters waits, as
+  in iOS's editing mode (Android since 26.12.2026, G-36).
 
 ### 5.2 Words
 

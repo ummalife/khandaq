@@ -371,22 +371,31 @@ static int64_t OCTGroupRowMs(NSTimeInterval dateInterval)
     return (int64_t)llround(dateInterval * 1000.0);
 }
 
-/// Whether `parts` are `text` put together, each one message of the group at most, 16 at the most: the parts of the
-/// app's cut (partsOfGroupText) a text that waited whole goes as.
-static BOOL OCTGroupPartsMakeText(NSArray<NSString *> *_Nullable parts, NSString *text)
+/// KHANDAQ (task 50, MSG-44, GRP-16): the text the parts of a message of ours make, put together as the app puts them
+/// (textOfGroupParts, `join`) or, without its way, one after the other.
+static NSString *OCTGroupTextOfParts(NSArray<NSString *> *parts,
+                                     NSString *_Nonnull (^_Nullable join)(NSArray<NSString *> *_Nonnull))
+{
+    NSString *text = join ? join(parts) : nil;
+    return text ?: [parts componentsJoinedByString:@""];
+}
+
+/// Whether `parts` make `text` put together as the app puts them (OCTGroupTextOfParts), each one message of the group
+/// at most, 16 at the most: the parts of the app's cut (partsOfGroupText) a text that waited whole goes as.
+static BOOL OCTGroupPartsMakeText(NSArray<NSString *> *_Nullable parts,
+                                  NSString *text,
+                                  NSString *_Nonnull (^_Nullable join)(NSArray<NSString *> *_Nonnull))
 {
     if (parts.count == 0 || parts.count > kOCTGroupWholeMapCountMax) {
         return NO;
     }
-    NSMutableString *joined = [NSMutableString stringWithCapacity:text.length];
     for (NSString *part in parts) {
         const NSUInteger bytes = OCTGroupPartBytes(part);
         if (bytes == 0 || bytes > kOCTToxGroupMaxMessageLength) {
             return NO;
         }
-        [joined appendString:part];
     }
-    return [joined isEqualToString:text];
+    return [OCTGroupTextOfParts(parts, join) isEqualToString:text];
 }
 
 /// A text that waited whole in parts of one message of the group each, every part cut after the last whole character
@@ -425,6 +434,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
 @synthesize groupPhotoClean = _groupPhotoClean;
 @synthesize partsOfGroupText = _partsOfGroupText;
+@synthesize textOfGroupParts = _textOfGroupParts;
 @synthesize groupOwnRowsWritten = _groupOwnRowsWritten;
 @synthesize groupFileDated = _groupFileDated;
 
@@ -2118,8 +2128,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         const int64_t messageMs = writtenMs + kOCTGroupWholeMessageMs * (int64_t)m;
 
         if (waits) {
-            // It waits whole. Only a text that waits from its first message on wakes the members away, with it.
-            OCTMessageAbstract *row = [self queueOwnGroupText:[parts componentsJoinedByString:@""]
+            // It waits whole, its parts put together as the app puts them (textOfGroupParts). Only a text that waits
+            // from its first message on wakes the members away, with it.
+            OCTMessageAbstract *row = [self queueOwnGroupText:OCTGroupTextOfParts(parts, self.textOfGroupParts)
                                                       dated:messageMs
                                                        chat:chat
                                                  wakingWith:(m == 0 ? parts.firstObject : nil)];
@@ -2143,7 +2154,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                 refuse(firstPart, tried.error);
                 return;
             }
-            OCTMessageAbstract *row = [self queueOwnGroupText:[parts componentsJoinedByString:@""]
+            OCTMessageAbstract *row = [self queueOwnGroupText:OCTGroupTextOfParts(parts, self.textOfGroupParts)
                                                       dated:messageMs
                                                        chat:chat
                                                  wakingWith:parts.firstObject];
@@ -12735,7 +12746,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
  * a cut that is its words, after the last whole character that fits; its map right before the first part, and the
  * parts one right after the other in one block of the tox queue. Its row becomes the first part and each part after it
  * a row of its own, dated k ms after it (OCTRealmManager splitGroupPendingMessage:...); then of each part that went its
- * 02 69, 02 51 and 02 68, and nobody is woken: the members away were when it began to wait.
+ * 02 69, 02 51 and 02 68, and nobody is woken: the members away were when it began to wait. The parts of the cut are
+ * its words when they make them as the app puts them together (textOfGroupParts), as its row was when it began to wait.
  *
  * As a text of one part: NO when nobody can get its first part now, and it waits whole. When a part after the first
  * waits, the parts from it on wait as rows of their own, and so does what was written after them (NO). One toxcore
@@ -12752,7 +12764,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     NSArray<NSString *> *(^cut)(NSString *) = self.partsOfGroupText;
     NSArray<NSString *> *parts = cut ? cut(text) : nil;
 
-    if (! OCTGroupPartsMakeText(parts, text)) {
+    if (! OCTGroupPartsMakeText(parts, text, self.textOfGroupParts)) {
         parts = OCTGroupPartsByCharacters(text);
     }
     if (parts.count == 0) {

@@ -206,10 +206,20 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 /**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited for the group whole, in the parts it
  * goes as now, as the app cuts a message of a text to a group (AirTextLimit.groupParts(ofWaiting:)). Asked on the main
- * thread, where the queue of a group is sent. nil, or parts that are not the text, each of at most one message of the
- * group and 16 at the most: the text is cut after the last whole character that fits.
+ * thread, where the queue of a group is sent. nil, or parts that do not make the text as the app puts them together
+ * (textOfGroupParts), each of at most one message of the group and 16 at the most: the text is cut after the last whole
+ * character that fits.
  */
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1; GRP-16): the text a message of a text of ours to a group is made
+ * of, put together from the parts it goes as: the row it waits in for the group whole, and what the parts of
+ * partsOfGroupText must make again for the queue to send them. nil: the parts one after the other, as they are. The
+ * app gives it when its parts are not its words cut, as those of a text of a topic, each of which opens with the
+ * block of the topic. Asked on the main thread, as partsOfGroupText.
+ */
+@property (nonatomic, copy, nullable) NSString *_Nonnull (^textOfGroupParts)(NSArray<NSString *> *_Nonnull parts);
 
 /**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): told, on the main thread, the time in ms since 1970 of the last of

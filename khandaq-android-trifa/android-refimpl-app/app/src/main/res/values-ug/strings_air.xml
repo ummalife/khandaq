@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">سۈرەت تاللاش</string>
     <string name="air_you_photo_remove">سۈرەتنى چىقىرىۋېتىش</string>
     <string name="air_you_logout_message_no_password">ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭ پارولى يوق، شۇڭا بۇ تېلېفوندا ئەپنى ئاچقان ھەر قانداق كىشى ئۇنىڭغا قايتا كىرەلەيدۇ.</string>
+    <string name="air_you_logout_message_pin">ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭغا پەقەت PIN كودنى بىلىدىغان كىشىلا قايتا كىرەلەيدۇ.</string>
+    <string name="air_you_logout_message_lock_password">ئارخىپ بۇ ئۈسكۈنىدە قالىدۇ. ئۇنىڭغا پەقەت قۇلۇپ پارولىنى بىلىدىغان كىشىلا قايتا كىرەلەيدۇ.</string>
     <string name="air_you_saved">ساقلاندى</string>
     <string name="air_you_page_title">ئارخىپىم</string>
     <string name="air_you_qr_title">QR كودۇم</string>

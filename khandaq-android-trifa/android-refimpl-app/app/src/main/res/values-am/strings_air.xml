@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">ፎቶ ምረጥ</string>
     <string name="air_you_photo_remove">ፎቶውን አስወግድ</string>
     <string name="air_you_logout_message_no_password">መገለጫው በዚህ መሣሪያ ላይ ይቆያል። የይለፍ ቃል ስለሌለው በዚህ ስልክ ላይ መተግበሪያውን የሚከፍት ማንኛውም ሰው ተመልሶ ሊገባበት ይችላል።</string>
+    <string name="air_you_logout_message_pin">መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው PIN የሚያውቅ ሰው ብቻ ነው።</string>
+    <string name="air_you_logout_message_lock_password">መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው የመቆለፊያ የይለፍ ቃሉን የሚያውቅ ሰው ብቻ ነው።</string>
     <string name="air_you_saved">ተቀምጧል</string>
     <string name="air_you_page_title">የእኔ መገለጫ</string>
     <string name="air_you_qr_title">የእኔ QR ኮድ</string>

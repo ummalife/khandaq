@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Zgjidh një foto</string>
     <string name="air_you_photo_remove">Hiq foton</string>
     <string name="air_you_logout_message_no_password">Profili mbetet në këtë pajisje. Nuk ka fjalëkalim, ndaj kushdo që hap aplikacionin në këtë telefon mund të hyjë sërish në të.</string>
+    <string name="air_you_logout_message_pin">Profili mbetet në këtë pajisje. Vetëm kush e di PIN-in mund të hyjë sërish në të.</string>
+    <string name="air_you_logout_message_lock_password">Profili mbetet në këtë pajisje. Vetëm kush e di fjalëkalimin e kyçjes mund të hyjë sërish në të.</string>
     <string name="air_you_saved">U ruajt</string>
     <string name="air_you_page_title">Profili im</string>
     <string name="air_you_qr_title">Kodi im QR</string>

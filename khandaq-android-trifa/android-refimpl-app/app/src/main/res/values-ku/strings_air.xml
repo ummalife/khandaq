@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Wêneyekî hilbijêrin</string>
     <string name="air_you_photo_remove">Wêneyê rakin</string>
     <string name="air_you_logout_message_no_password">Profîl li ser vê amûrê dimîne. Şîfreya wê tune, ji ber vê her kesê ku sepanê li ser vê telefonê veke dikare dîsa têkevê.</string>
+    <string name="air_you_logout_message_pin">Profîl li ser vê amûrê dimîne. Tenê kesê ku PIN-ê dizane dikare dîsa têkevê.</string>
+    <string name="air_you_logout_message_lock_password">Profîl li ser vê amûrê dimîne. Tenê kesê ku şîfreya kilîtê dizane dikare dîsa têkevê.</string>
     <string name="air_you_saved">Hate tomarkirin</string>
     <string name="air_you_page_title">Profîla min</string>
     <string name="air_you_qr_title">Koda QR ya min</string>

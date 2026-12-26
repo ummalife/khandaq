@@ -2182,6 +2182,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Wasifu unabaki kwenye kifaa hiki na utafunguka tena bila nenosiri, hapa tu.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Wasifu unabaki kwenye kifaa hiki. Hauna nenosiri, kwa hiyo yeyote anayefungua programu kwenye kompyuta hii anaweza kuingia tena.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Wasifu unabaki kwenye kifaa hiki. Hauna nenosiri, kwa hiyo yeyote anayefungua programu kwenye simu hii anaweza kuingia tena.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Wasifu unabaki kwenye kifaa hiki. Ni anayejua PIN pekee anayeweza kuingia tena.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Wasifu unabaki kwenye kifaa hiki. Ni anayejua nenosiri la kufuli pekee anayeweza kuingia tena.",
   "The profile stays on this device; you can log in again with its password.": "Wasifu unabaki kwenye kifaa hiki; unaweza kuingia tena kwa nenosiri lake.",
   "The profile was not created. Try again.": "Wasifu haukuundwa. Jaribu tena.",
   "The profile was not exported": "Imeshindwa kuhamisha wasifu",

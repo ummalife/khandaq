@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">انځور وټاکئ</string>
     <string name="air_you_photo_remove">انځور لرې کړئ</string>
     <string name="air_you_logout_message_no_password">پروفایل په دې وسیله کې پاتې کېږي. پاسورډ نه لري، نو هر څوک چې په دې تلیفون کې اپلیکېشن پرانیزي، بیا ورته ننوتلی شي.</string>
+    <string name="air_you_logout_message_pin">پروفایل په دې وسیله کې پاتې کېږي. یوازې هغه څوک بیا ورته ننوتلی شي چې PIN پېژني.</string>
+    <string name="air_you_logout_message_lock_password">پروفایل په دې وسیله کې پاتې کېږي. یوازې هغه څوک بیا ورته ننوتلی شي چې د قلف پاسورډ پېژني.</string>
     <string name="air_you_saved">خوندي شو</string>
     <string name="air_you_page_title">زما پروفایل</string>
     <string name="air_you_qr_title">زما QR کوډ</string>

@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Foto kiezen</string>
     <string name="air_you_photo_remove">Foto verwijderen</string>
     <string name="air_you_logout_message_no_password">Het profiel blijft op dit apparaat. Het heeft geen wachtwoord, dus iedereen die de app op deze telefoon opent, kan er weer in.</string>
+    <string name="air_you_logout_message_pin">Het profiel blijft op dit apparaat. Alleen wie de pincode kent, kan er weer in.</string>
+    <string name="air_you_logout_message_lock_password">Het profiel blijft op dit apparaat. Alleen wie het wachtwoord van de vergrendeling kent, kan er weer in.</string>
     <string name="air_you_saved">Opgeslagen</string>
     <string name="air_you_page_title">Mijn profiel</string>
     <string name="air_you_qr_title">Mijn QR-code</string>

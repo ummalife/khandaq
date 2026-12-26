@@ -2193,6 +2193,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profile-ku qalabkan ayuu ku jirayaa, wuxuuna mar kale furmayaa eray sir ah la'aan, halkan oo keliya.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profile-ku qalabkan ayuu ku jirayaa. Eray sir ah ma laha, sidaa darteed qof kasta oo app-ka ka fura kombiyuutarkan wuu dib u geli karaa.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profile-ku qalabkan ayuu ku jirayaa. Eray sir ah ma laha, sidaa darteed qof kasta oo app-ka ka fura taleefankan wuu dib u geli karaa.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan PIN-ka oo keliya ayaa dib u geli kara.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan erayga sirta ah ee qufulka oo keliya ayaa dib u geli kara.",
   "The profile stays on this device; you can log in again with its password.": "Profile-ku qalabkan ayuu ku jirayaa; mar kale waad ku geli kartaa erayga sirta ah.",
   "The profile was not created. Try again.": "Profile-ka lama samayn. Isku day mar kale.",
   "The profile was not exported": "Profile-ka lama dhoofin karin",

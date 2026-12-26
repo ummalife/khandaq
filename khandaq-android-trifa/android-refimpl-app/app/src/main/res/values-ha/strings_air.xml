@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Zaɓi hoto</string>
     <string name="air_you_photo_remove">Cire hoton</string>
     <string name="air_you_logout_message_no_password">Bayanan martaba za su zauna a wannan naʼura. Ba su da kalmar sirri, don haka duk wanda ya buɗe manhajar a wannan waya zai iya sake shiga cikinsu.</string>
+    <string name="air_you_logout_message_pin">Bayanan martaba za su zauna a wannan naʼura. Wanda ya san PIN ne kaɗai zai iya sake shiga cikinsu.</string>
+    <string name="air_you_logout_message_lock_password">Bayanan martaba za su zauna a wannan naʼura. Wanda ya san kalmar sirrin kulle ne kaɗai zai iya sake shiga cikinsu.</string>
     <string name="air_you_saved">An ajiye</string>
     <string name="air_you_page_title">Bayanan martabata</string>
     <string name="air_you_qr_title">QR code ɗina</string>

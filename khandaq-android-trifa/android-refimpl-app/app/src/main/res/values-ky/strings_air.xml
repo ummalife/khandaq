@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Сүрөт тандоо</string>
     <string name="air_you_photo_remove">Сүрөттү алып салуу</string>
     <string name="air_you_logout_message_no_password">Профиль ушул түзмөктө калат. Анын сырсөзү жок, ошондуктан бул телефондо колдонмону ачкан ар бир адам ага кайра кире алат.</string>
+    <string name="air_you_logout_message_pin">Профиль ушул түзмөктө калат. Ага PIN-кодду билген адам гана кайра кире алат.</string>
+    <string name="air_you_logout_message_lock_password">Профиль ушул түзмөктө калат. Ага кулпунун сырсөзүн билген адам гана кайра кире алат.</string>
     <string name="air_you_saved">Сакталды</string>
     <string name="air_you_page_title">Менин профилим</string>
     <string name="air_you_qr_title">Менин QR-кодум</string>

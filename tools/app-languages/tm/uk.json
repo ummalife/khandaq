@@ -2225,6 +2225,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Профіль залишиться на цьому пристрої й відкриватиметься знову без пароля, лише тут.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Профіль залишиться на цьому пристрої. Пароля на ньому немає, тож будь-хто, хто відкриє застосунок на цьому комп’ютері, зможе знову в нього ввійти.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Профіль залишиться на цьому пристрої. Пароля на ньому немає, тож будь-хто, хто відкриє застосунок на цьому телефоні, зможе знову в нього ввійти.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Профіль залишиться на цьому пристрої. Знову ввійти в нього зможе лише той, хто знає PIN-код.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Профіль залишиться на цьому пристрої. Знову ввійти в нього зможе лише той, хто знає пароль блокування.",
   "The profile stays on this device; you can log in again with its password.": "Профіль залишиться на цьому пристрої; увійти знову можна з його паролем.",
   "The profile was not created. Try again.": "Профіль не створено. Спробуйте ще раз.",
   "The profile was not exported": "Не вдалося експортувати профіль",

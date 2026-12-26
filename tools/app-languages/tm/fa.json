@@ -2177,6 +2177,8 @@
   "The profile stays on this device and opens again without a password, here only.": "پروفایل روی این دستگاه می‌ماند و دوباره بدون رمز عبور باز می‌شود، فقط اینجا.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "پروفایل روی این دستگاه می‌ماند. رمز عبور ندارد، پس هر کسی که برنامه را روی این کامپیوتر باز کند می‌تواند دوباره واردش شود.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "پروفایل روی این دستگاه می‌ماند. رمز عبور ندارد، پس هر کسی که برنامه را روی این گوشی باز کند می‌تواند دوباره واردش شود.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "پروفایل روی این دستگاه می‌ماند. فقط کسی که PIN را بداند می‌تواند دوباره واردش شود.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "پروفایل روی این دستگاه می‌ماند. فقط کسی که رمز عبور قفل را بداند می‌تواند دوباره واردش شود.",
   "The profile stays on this device; you can log in again with its password.": "پروفایل روی این دستگاه می‌ماند؛ می‌توانید دوباره با رمز عبورش وارد شوید.",
   "The profile was not created. Try again.": "پروفایل ساخته نشد. دوباره تلاش کنید.",
   "The profile was not exported": "از پروفایل خروجی گرفته نشد",

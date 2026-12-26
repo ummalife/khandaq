@@ -2174,6 +2174,8 @@
   "The profile stays on this device and opens again without a password, here only.": "プロファイルはこの端末に残り、この端末でのみパスワードなしで再び開けます。",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "プロファイルはこの端末に残ります。パスワードがないため、このコンピュータでアプリを開いた人なら誰でも、プロファイルに戻れます。",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "プロファイルはこの端末に残ります。パスワードがないため、このスマートフォンでアプリを開いた人なら誰でも、プロファイルに戻れます。",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "プロファイルはこの端末に残ります。プロファイルに戻れるのは、PINを知っている人だけです。",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "プロファイルはこの端末に残ります。プロファイルに戻れるのは、ロックのパスワードを知っている人だけです。",
   "The profile stays on this device; you can log in again with its password.": "プロファイルはこの端末に残ります。パスワードで再びログインできます。",
   "The profile was not created. Try again.": "プロファイルを作成できませんでした。もう一度お試しください。",
   "The profile was not exported": "プロファイルをエクスポートできませんでした",

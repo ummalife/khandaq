@@ -2187,6 +2187,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Bayanan martaba za su zauna a wannan naʼura kuma su sake buɗewa ba tare da kalmar sirri ba, a nan kaɗai.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Bayanan martaba za su zauna a wannan naʼura. Ba su da kalmar sirri, don haka duk wanda ya buɗe manhajar a wannan kwamfuta zai iya sake shiga cikinsu.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Bayanan martaba za su zauna a wannan naʼura. Ba su da kalmar sirri, don haka duk wanda ya buɗe manhajar a wannan waya zai iya sake shiga cikinsu.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Bayanan martaba za su zauna a wannan naʼura. Wanda ya san PIN ne kaɗai zai iya sake shiga cikinsu.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Bayanan martaba za su zauna a wannan naʼura. Wanda ya san kalmar sirrin kulle ne kaɗai zai iya sake shiga cikinsu.",
   "The profile stays on this device; you can log in again with its password.": "Bayanan martaba za su zauna a wannan naʼura; kuna iya sake shiga da kalmar sirrinsu.",
   "The profile was not created. Try again.": "Ba a ƙirƙiri bayanan martaba ba. Ku sake gwadawa.",
   "The profile was not exported": "Ba a iya fitar da bayanan martaba ba",

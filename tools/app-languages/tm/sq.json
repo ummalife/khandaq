@@ -2200,6 +2200,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profili mbetet në këtë pajisje dhe hapet sërish pa fjalëkalim, vetëm këtu.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profili mbetet në këtë pajisje. Nuk ka fjalëkalim, ndaj kushdo që hap aplikacionin në këtë kompjuter mund të hyjë sërish në të.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profili mbetet në këtë pajisje. Nuk ka fjalëkalim, ndaj kushdo që hap aplikacionin në këtë telefon mund të hyjë sërish në të.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profili mbetet në këtë pajisje. Vetëm kush e di PIN-in mund të hyjë sërish në të.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profili mbetet në këtë pajisje. Vetëm kush e di fjalëkalimin e kyçjes mund të hyjë sërish në të.",
   "The profile stays on this device; you can log in again with its password.": "Profili mbetet në këtë pajisje; mund të hyni sërish me fjalëkalimin e tij.",
   "The profile was not created. Try again.": "Profili nuk u krijua. Provoni sërish.",
   "The profile was not exported": "Profili nuk mund të eksportohej",

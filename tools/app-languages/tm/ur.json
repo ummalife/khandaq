@@ -2173,6 +2173,8 @@
   "The profile stays on this device and opens again without a password, here only.": "پروفائل اس ڈیوائس پر رہتا ہے اور دوبارہ پاس ورڈ کے بغیر کھلتا ہے، صرف یہیں۔",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "پروفائل اس ڈیوائس پر رہتا ہے۔ اس کا کوئی پاس ورڈ نہیں، اس لیے اس کمپیوٹر پر ایپ کھولنے والا کوئی بھی اس میں دوبارہ داخل ہو سکتا ہے۔",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "پروفائل اس ڈیوائس پر رہتا ہے۔ اس کا کوئی پاس ورڈ نہیں، اس لیے اس فون پر ایپ کھولنے والا کوئی بھی اس میں دوبارہ داخل ہو سکتا ہے۔",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "پروفائل اس ڈیوائس پر رہتا ہے۔ اس میں دوبارہ صرف وہی داخل ہو سکتا ہے جو PIN جانتا ہو۔",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "پروفائل اس ڈیوائس پر رہتا ہے۔ اس میں دوبارہ صرف وہی داخل ہو سکتا ہے جو لاک کا پاس ورڈ جانتا ہو۔",
   "The profile stays on this device; you can log in again with its password.": "پروفائل اس ڈیوائس پر رہتا ہے؛ آپ اس کے پاس ورڈ سے دوبارہ لاگ ان کر سکتے ہیں۔",
   "The profile was not created. Try again.": "پروفائل نہیں بنا۔ دوبارہ کوشش کریں۔",
   "The profile was not exported": "پروفائل ایکسپورٹ نہیں ہوا",

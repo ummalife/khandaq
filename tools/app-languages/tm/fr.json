@@ -2229,6 +2229,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Le profil reste sur cet appareil et se rouvrira sans mot de passe, ici uniquement.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Le profil reste sur cet appareil. Il n’a pas de mot de passe : quiconque ouvre l’application sur cet ordinateur peut y accéder.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Le profil reste sur cet appareil. Il n’a pas de mot de passe : toute personne qui ouvre l’application sur ce téléphone peut y accéder.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Le profil reste sur cet appareil. Seule une personne qui connaît le code PIN peut y accéder de nouveau.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Le profil reste sur cet appareil. Seule une personne qui connaît le mot de passe de verrouillage peut y accéder de nouveau.",
   "The profile stays on this device; you can log in again with its password.": "Le profil reste sur cet appareil ; vous pourrez vous reconnecter avec son mot de passe.",
   "The profile was not created. Try again.": "Le profil n’a pas été créé. Réessayez.",
   "The profile was not exported": "Impossible d’exporter le profil",

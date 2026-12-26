@@ -2191,6 +2191,8 @@
   "The profile stays on this device and opens again without a password, here only.": "प्रोफ़ाइल इसी डिवाइस पर रहती है और फिर से बिना पासवर्ड के खुलती है, सिर्फ़ यहीं।",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "प्रोफ़ाइल इसी डिवाइस पर रहती है। इस पर कोई पासवर्ड नहीं है, इसलिए इस कंप्यूटर पर ऐप खोलने वाला कोई भी इसमें फिर से जा सकता है।",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "प्रोफ़ाइल इसी डिवाइस पर रहती है। इस पर कोई पासवर्ड नहीं है, इसलिए इस फ़ोन पर ऐप खोलने वाला कोई भी इसमें फिर से जा सकता है।",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "प्रोफ़ाइल इसी डिवाइस पर रहती है। सिर्फ़ PIN जानने वाला ही इसमें फिर से जा सकता है।",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "प्रोफ़ाइल इसी डिवाइस पर रहती है। सिर्फ़ लॉक का पासवर्ड जानने वाला ही इसमें फिर से जा सकता है।",
   "The profile stays on this device; you can log in again with its password.": "प्रोफ़ाइल इसी डिवाइस पर रहती है; आप उसके पासवर्ड से फिर से लॉग इन कर सकते हैं।",
   "The profile was not created. Try again.": "प्रोफ़ाइल नहीं बन सकी। फिर से कोशिश करें।",
   "The profile was not exported": "प्रोफ़ाइल एक्सपोर्ट नहीं हो सकी",

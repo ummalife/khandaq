@@ -2211,6 +2211,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profil ostaje na ovom uređaju i ponovo se otvara bez lozinke, samo ovdje.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profil ostaje na ovom uređaju. Nema lozinku, pa svako ko otvori aplikaciju na ovom računaru može ponovo ući u njega.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profil ostaje na ovom uređaju. Nema lozinku, pa svako ko otvori aplikaciju na ovom telefonu može ponovo ući u njega.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna PIN.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna lozinku zaključavanja.",
   "The profile stays on this device; you can log in again with its password.": "Profil ostaje na ovom uređaju; ponovo se možete prijaviti njegovom lozinkom.",
   "The profile was not created. Try again.": "Profil nije napravljen. Pokušajte ponovo.",
   "The profile was not exported": "Profil nije bilo moguće izvesti",

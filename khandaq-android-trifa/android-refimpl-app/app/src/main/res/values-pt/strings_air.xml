@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Escolher uma foto</string>
     <string name="air_you_photo_remove">Remover a foto</string>
     <string name="air_you_logout_message_no_password">O perfil continua neste dispositivo. Ele não tem senha, então qualquer pessoa que abrir o app neste celular pode entrar nele de novo.</string>
+    <string name="air_you_logout_message_pin">O perfil continua neste dispositivo. Só quem sabe o PIN pode entrar nele de novo.</string>
+    <string name="air_you_logout_message_lock_password">O perfil continua neste dispositivo. Só quem sabe a senha do bloqueio pode entrar nele de novo.</string>
     <string name="air_you_saved">Salvo</string>
     <string name="air_you_page_title">Meu perfil</string>
     <string name="air_you_qr_title">Meu QR code</string>

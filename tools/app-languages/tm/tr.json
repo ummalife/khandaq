@@ -2178,6 +2178,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profil bu cihazda kalır ve yeniden parolasız açılır, ama yalnızca burada.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profil bu cihazda kalır. Parolası olmadığı için bu bilgisayarda uygulamayı açan herkes profile yeniden girebilir.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profil bu cihazda kalır. Parolası olmadığı için bu telefonda uygulamayı açan herkes profile yeniden girebilir.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profil bu cihazda kalır. Profile yeniden yalnızca PIN’i bilen kişi girebilir.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profil bu cihazda kalır. Profile yeniden yalnızca kilit parolasını bilen kişi girebilir.",
   "The profile stays on this device; you can log in again with its password.": "Profil bu cihazda kalır; parolasıyla yeniden giriş yapabilirsiniz.",
   "The profile was not created. Try again.": "Profil oluşturulamadı. Yeniden deneyin.",
   "The profile was not exported": "Profil dışa aktarılamadı",

@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Izaberi fotografiju</string>
     <string name="air_you_photo_remove">Ukloni fotografiju</string>
     <string name="air_you_logout_message_no_password">Profil ostaje na ovom uređaju. Nema lozinku, pa svako ko otvori aplikaciju na ovom telefonu može ponovo ući u njega.</string>
+    <string name="air_you_logout_message_pin">Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna PIN.</string>
+    <string name="air_you_logout_message_lock_password">Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna lozinku zaključavanja.</string>
     <string name="air_you_saved">Sačuvano</string>
     <string name="air_you_page_title">Moj profil</string>
     <string name="air_you_qr_title">Moj QR kod</string>

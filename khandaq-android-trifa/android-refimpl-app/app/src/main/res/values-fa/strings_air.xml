@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">انتخاب عکس</string>
     <string name="air_you_photo_remove">حذف عکس</string>
     <string name="air_you_logout_message_no_password">پروفایل روی این دستگاه می‌ماند. رمز عبور ندارد، پس هر کسی که برنامه را روی این گوشی باز کند می‌تواند دوباره واردش شود.</string>
+    <string name="air_you_logout_message_pin">پروفایل روی این دستگاه می‌ماند. فقط کسی که PIN را بداند می‌تواند دوباره واردش شود.</string>
+    <string name="air_you_logout_message_lock_password">پروفایل روی این دستگاه می‌ماند. فقط کسی که رمز عبور قفل را بداند می‌تواند دوباره واردش شود.</string>
     <string name="air_you_saved">ذخیره شد</string>
     <string name="air_you_page_title">پروفایل من</string>
     <string name="air_you_qr_title">کد QR من</string>

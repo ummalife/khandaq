@@ -40,6 +40,8 @@
     <string name="air_you_photo_choose">اختيار صورة</string>
     <string name="air_you_photo_remove">إزالة الصورة</string>
     <string name="air_you_logout_message_no_password">يبقى الملف الشخصي على هذا الجهاز. ليست له كلمة مرور، لذلك يستطيع أي شخص يفتح التطبيق على هذا الهاتف الدخول إليه مجددًا.</string>
+    <string name="air_you_logout_message_pin">يبقى الملف الشخصي على هذا الجهاز. لا يستطيع الدخول إليه مجددًا إلا من يعرف رمز PIN.</string>
+    <string name="air_you_logout_message_lock_password">يبقى الملف الشخصي على هذا الجهاز. لا يستطيع الدخول إليه مجددًا إلا من يعرف كلمة مرور القفل.</string>
     <string name="air_you_saved">تم الحفظ</string>
     <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
     <string name="air_you_page_title">ملفي الشخصي</string>

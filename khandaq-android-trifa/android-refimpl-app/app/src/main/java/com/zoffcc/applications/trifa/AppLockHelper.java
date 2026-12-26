@@ -209,6 +209,16 @@ public class AppLockHelper
         return lockSession(c).hasLock();
     }
 
+    /**
+     * KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1): the format of the lock the profile opens
+     * behind after Log out (loggedOut), LockVault.FORMAT_PASSWORD, FORMAT_FOUR or FORMAT_SIX, or -1 without a lock that
+     * is on with its PIN or password. What My profile says Log out means follows it (AirYouScreen.logoutMeaning).
+     */
+    static int lockFormat(final Context c)
+    {
+        return isEnabled(c) ? lockSession(c).format() : -1;
+    }
+
     /** Erase after ten wrong tries in a row: on only where the person turned it on (13.1). */
     static boolean eraseAfterTen(final Context c)
     {

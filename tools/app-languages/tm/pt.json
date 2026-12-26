@@ -2231,6 +2231,8 @@
   "The profile stays on this device and opens again without a password, here only.": "O perfil continua neste dispositivo e abre de novo sem senha, só aqui.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "O perfil continua neste dispositivo. Ele não tem senha, então qualquer pessoa que abrir o app neste computador pode entrar nele de novo.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "O perfil continua neste dispositivo. Ele não tem senha, então qualquer pessoa que abrir o app neste celular pode entrar nele de novo.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "O perfil continua neste dispositivo. Só quem sabe o PIN pode entrar nele de novo.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "O perfil continua neste dispositivo. Só quem sabe a senha do bloqueio pode entrar nele de novo.",
   "The profile stays on this device; you can log in again with its password.": "O perfil continua neste dispositivo; você pode entrar de novo com a senha dele.",
   "The profile was not created. Try again.": "O perfil não foi criado. Tente novamente.",
   "The profile was not exported": "O perfil não foi exportado",

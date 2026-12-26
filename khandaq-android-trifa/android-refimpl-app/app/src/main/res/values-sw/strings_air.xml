@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Chagua picha</string>
     <string name="air_you_photo_remove">Ondoa picha</string>
     <string name="air_you_logout_message_no_password">Wasifu unabaki kwenye kifaa hiki. Hauna nenosiri, kwa hiyo yeyote anayefungua programu kwenye simu hii anaweza kuingia tena.</string>
+    <string name="air_you_logout_message_pin">Wasifu unabaki kwenye kifaa hiki. Ni anayejua PIN pekee anayeweza kuingia tena.</string>
+    <string name="air_you_logout_message_lock_password">Wasifu unabaki kwenye kifaa hiki. Ni anayejua nenosiri la kufuli pekee anayeweza kuingia tena.</string>
     <string name="air_you_saved">Imehifadhiwa</string>
     <string name="air_you_page_title">Wasifu wangu</string>
     <string name="air_you_qr_title">Msimbo wangu wa QR</string>

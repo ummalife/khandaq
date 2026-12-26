@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Yan fọ́tò kan</string>
     <string name="air_you_photo_remove">Yọ fọ́tò kúrò</string>
     <string name="air_you_logout_message_no_password">Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Kò ní ọ̀rọ̀ aṣínà, nítorí náà ẹnikẹ́ni tí ó bá ṣí áàpù náà lórí fóònù yìí lè padà wọlé sínú rẹ̀.</string>
+    <string name="air_you_logout_message_pin">Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ PIN nìkan ló lè padà wọlé sínú rẹ̀.</string>
+    <string name="air_you_logout_message_lock_password">Profáìlì náà yóò wà lórí ẹ̀rọ yìí. Ẹni tí ó mọ ọ̀rọ̀ aṣínà títìpa nìkan ló lè padà wọlé sínú rẹ̀.</string>
     <string name="air_you_saved">A ti fi pamọ́</string>
     <string name="air_you_page_title">Profáìlì mi</string>
     <string name="air_you_qr_title">Kóòdù QR mi</string>

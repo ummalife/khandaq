@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Dooro sawir</string>
     <string name="air_you_photo_remove">Ka saar sawirka</string>
     <string name="air_you_logout_message_no_password">Profile-ku qalabkan ayuu ku jirayaa. Eray sir ah ma laha, sidaa darteed qof kasta oo app-ka ka fura taleefankan wuu dib u geli karaa.</string>
+    <string name="air_you_logout_message_pin">Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan PIN-ka oo keliya ayaa dib u geli kara.</string>
+    <string name="air_you_logout_message_lock_password">Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan erayga sirta ah ee qufulka oo keliya ayaa dib u geli kara.</string>
     <string name="air_you_saved">Waa la keydiyay</string>
     <string name="air_you_page_title">Profile-kayga</string>
     <string name="air_you_qr_title">Koodhkayga QR</string>

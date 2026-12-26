@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Pilih foto</string>
     <string name="air_you_photo_remove">Hapus foto</string>
     <string name="air_you_logout_message_no_password">Profil tetap ada di perangkat ini. Profil ini tidak memiliki kata sandi, jadi siapa pun yang membuka aplikasi di ponsel ini bisa masuk kembali ke dalamnya.</string>
+    <string name="air_you_logout_message_pin">Profil tetap ada di perangkat ini. Hanya orang yang mengetahui PIN yang bisa masuk kembali ke dalamnya.</string>
+    <string name="air_you_logout_message_lock_password">Profil tetap ada di perangkat ini. Hanya orang yang mengetahui kata sandi kunci aplikasi yang bisa masuk kembali ke dalamnya.</string>
     <string name="air_you_saved">Tersimpan</string>
     <string name="air_you_page_title">Profil saya</string>
     <string name="air_you_qr_title">Kode QR saya</string>

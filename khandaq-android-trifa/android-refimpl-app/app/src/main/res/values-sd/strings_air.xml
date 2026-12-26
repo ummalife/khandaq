@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">تصوير چونڊيو</string>
     <string name="air_you_photo_remove">تصوير هٽايو</string>
     <string name="air_you_logout_message_no_password">پروفائل هن ڊيوائس تي رهي ٿو. ان جو پاسورڊ ناهي، تنهنڪري جيڪو به هن فون تي ايپ کولي، اهو ان ۾ واپس داخل ٿي سگھي ٿو.</string>
+    <string name="air_you_logout_message_pin">پروفائل هن ڊيوائس تي رهي ٿو. ان ۾ واپس صرف اهو داخل ٿي سگھي ٿو، جيڪو PIN ڄاڻي ٿو.</string>
+    <string name="air_you_logout_message_lock_password">پروفائل هن ڊيوائس تي رهي ٿو. ان ۾ واپس صرف اهو داخل ٿي سگھي ٿو، جيڪو تالي جو پاسورڊ ڄاڻي ٿو.</string>
     <string name="air_you_saved">محفوظ ٿي ويو</string>
     <string name="air_you_page_title">منهنجو پروفائل</string>
     <string name="air_you_qr_title">منهنجو QR ڪوڊ</string>

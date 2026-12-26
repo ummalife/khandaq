@@ -2181,6 +2181,8 @@
   "The profile stays on this device and opens again without a password, here only.": "Profîl li ser vê amûrê dimîne û dîsa bê şîfre vedibe, tenê li vir.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.": "Profîl li ser vê amûrê dimîne. Şîfreya wê tune, ji ber vê her kesê ku sepanê li ser vê komputerê veke dikare dîsa têkevê.",
   "The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.": "Profîl li ser vê amûrê dimîne. Şîfreya wê tune, ji ber vê her kesê ku sepanê li ser vê telefonê veke dikare dîsa têkevê.",
+  "The profile stays on this device. Only someone who knows the PIN can get back into it.": "Profîl li ser vê amûrê dimîne. Tenê kesê ku PIN-ê dizane dikare dîsa têkevê.",
+  "The profile stays on this device. Only someone who knows the lock password can get back into it.": "Profîl li ser vê amûrê dimîne. Tenê kesê ku şîfreya kilîtê dizane dikare dîsa têkevê.",
   "The profile stays on this device; you can log in again with its password.": "Profîl li ser vê amûrê dimîne; hûn dikarin bi şîfreya wê dîsa têkevin.",
   "The profile was not created. Try again.": "Profîl nehat çêkirin. Dîsa biceribînin.",
   "The profile was not exported": "Profîl nehat derxistin",

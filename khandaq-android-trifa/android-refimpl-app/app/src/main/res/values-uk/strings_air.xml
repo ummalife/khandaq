@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Вибрати фото</string>
     <string name="air_you_photo_remove">Прибрати фото</string>
     <string name="air_you_logout_message_no_password">Профіль залишиться на цьому пристрої. Пароля на ньому немає, тож будь-хто, хто відкриє застосунок на цьому телефоні, зможе знову в нього ввійти.</string>
+    <string name="air_you_logout_message_pin">Профіль залишиться на цьому пристрої. Знову ввійти в нього зможе лише той, хто знає PIN-код.</string>
+    <string name="air_you_logout_message_lock_password">Профіль залишиться на цьому пристрої. Знову ввійти в нього зможе лише той, хто знає пароль блокування.</string>
     <string name="air_you_saved">Збережено</string>
     <string name="air_you_page_title">Мій профіль</string>
     <string name="air_you_qr_title">Мій QR-код</string>

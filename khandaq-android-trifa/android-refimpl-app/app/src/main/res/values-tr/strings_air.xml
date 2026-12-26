@@ -39,6 +39,8 @@
     <string name="air_you_photo_choose">Fotoğraf seç</string>
     <string name="air_you_photo_remove">Fotoğrafı kaldır</string>
     <string name="air_you_logout_message_no_password">Profil bu cihazda kalır. Parolası olmadığı için bu telefonda uygulamayı açan herkes profile yeniden girebilir.</string>
+    <string name="air_you_logout_message_pin">Profil bu cihazda kalır. Profile yeniden yalnızca PIN’i bilen kişi girebilir.</string>
+    <string name="air_you_logout_message_lock_password">Profil bu cihazda kalır. Profile yeniden yalnızca kilit parolasını bilen kişi girebilir.</string>
     <string name="air_you_saved">Kaydedildi</string>
     <string name="air_you_page_title">Profilim</string>
     <string name="air_you_qr_title">QR kodum</string>

@@ -202,6 +202,15 @@ final class AirMessagePopup
         AirPhotoCopy.Source photo;
         /** KHANDAQ (MESSAGE-MENU version 3): the message Save to phone puts into the gallery, a Message or GroupMessage. */
         Object message;
+        /**
+         * KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): in a group, the reactions the chips of the message show
+         * (an album's of all its rows), their times with them, for the line of reactions; null for none.
+         */
+        String whoReacted;
+        /** KHANDAQ (MSG-46): the group of the message, for the faces and the names of the line of reactions. */
+        String groupId;
+        /** KHANDAQ (MSG-46): a private message of a group, which takes no reactions and so has no line of them. */
+        boolean privateMessage;
 
         /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
         long reactedId()
@@ -339,6 +348,12 @@ final class AirMessagePopup
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 4): the time it has left, ours and a member's.
         held.autoDeleteEnd = AutoDeleteGroup.expiresOf(m);
+        // KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): the line of reactions reads what the chips show, never
+        // the reactions of a member hidden here.
+        held.groupId = m.group_identifier;
+        held.privateMessage = m.private_message != 0;
+        held.whoReacted = (held.album != null) ? MediaAlbumUi.reactionsOf(held.album)
+                                               : GroupHiddenMembers.shownReactions(m);
         return open(activity, held);
     }
 
@@ -1206,6 +1221,16 @@ final class AirMessagePopup
             rows.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        // KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): in a group, the line of reactions after the items, where
+        // a chat with a person has the line under the menu; the line of the time left goes under it.
+        final AirReactionWho.Line line = AirReactionWho.menuLine(held.group, held.privateMessage, held.whoReacted);
+        if (line != null)
+        {
+            rows.addView(hairline(), hairlineParams());
+            rows.addView(AirReactionWho.menuRow(activity, line, held.groupId, this::whoReacted),
+                         new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         final String footer = footerText();
         final long now = System.currentTimeMillis();
         final boolean ends = held.autoDeleteEnd > now;
@@ -1280,6 +1305,22 @@ final class AirMessagePopup
         row.setContentDescription(activity.getString(labelOf(item)));
         row.setOnClickListener(v -> pick(item));
         return row;
+    }
+
+    /**
+     * KHANDAQ (MSG-46): the line of reactions tapped: Who reacted opens over the chat with what the line counted, and
+     * the menu goes, its message let go as after an item.
+     */
+    private void whoReacted(final View from)
+    {
+        if (closing)
+        {
+            return;
+        }
+        handled = true;
+        AirReactionWho.show(from, held.groupId, held.whoReacted);
+        ToolbarActionMode.clear_selection();
+        close();
     }
 
     private View footerRow(final String words)

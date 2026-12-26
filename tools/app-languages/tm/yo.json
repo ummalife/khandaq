@@ -2914,6 +2914,9 @@
   "{1} private unread": {
    "other": "àdáni tí a kò tíì kà: {1}"
   },
+  "{1} reactions": {
+   "other": "àmì ìmọ̀lára {1}"
+  },
   "{1} removed the group photo": "{1} yọ fọ́tò ẹgbẹ́ kúrò",
   "{1} renamed the group to {2}": "{1} yí orúkọ ẹgbẹ́ padà sí {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn {2}.",

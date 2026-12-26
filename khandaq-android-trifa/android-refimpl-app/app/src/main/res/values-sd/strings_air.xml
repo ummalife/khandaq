@@ -720,6 +720,10 @@
     <string name="air_join_how">گروپ تڏهن ملندو جڏهن ان جو ڪو ميمبر آن لائين هوندو. جيڪڏهن انهن ۾ اوهان جو ڪو رابطو آهي، ته Khandaq ان کي اوهان کي دعوت موڪلڻ لاءِ چوندو.</string>
     <string name="air_join_why_key">پهريان گروپ جي ڪنجي</string>
     <string name="air_reaction_who_reacted">ڪنهن ردعمل ڏنو</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d ردعمل</item>
+        <item quantity="other">%1$d ردعمل</item>
+    </plurals>
     <string name="air_edit_history_title">ترميم جو رڪارڊ</string>
     <string name="air_edit_history_original">اصل پيغام، %1$s</string>
     <string name="air_edit_history_gap">وچ وارا ڪجھ ورزن نه رکيا ويا.</string>

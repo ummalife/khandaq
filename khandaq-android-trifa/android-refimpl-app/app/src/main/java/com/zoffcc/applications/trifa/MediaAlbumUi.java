@@ -1095,24 +1095,44 @@ final class MediaAlbumUi
         }
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
-        final List<String> reactions = new ArrayList<>();
         // KHANDAQ (inbox #172): a group's album with the group's id, for the faces and who reacted.
-        String groupId = null;
-        for (final Object row : album.items)
-        {
-            reactions.add(reactionsOf(row));
-            if ((groupId == null) && (row instanceof GroupMessage))
-            {
-                groupId = ((GroupMessage) row).group_identifier;
-            }
-        }
-        reactions.add(reactionsOf(album.caption));
+        final String groupId = groupOf(album);
         final long firstItem = album.firstItemId();
-        ChatReactionsUiHelper.bind_reactions_row(itemView, MediaAlbum.mergedReactions(reactions), groupId,
+        ChatReactionsUiHelper.bind_reactions_row(itemView, reactionsOf(album), groupId,
                                                  emoji -> HelperMessageReaction.toggleOwnReaction(album.group,
                                                                                                  firstItem, emoji));
         // KHANDAQ (MSG-45): a double tap on the album reacts on item 0 too, after what the row's holder set.
         AirQuickReaction.attachAlbum(itemView, album.rowOf(firstItem));
+    }
+
+    /**
+     * The reactions an album shows: those of all its rows and its caption, one count per emoji (section 5.4); KHANDAQ
+     * (MSG-46) the line of reactions of its menu reads the same.
+     */
+    @Nullable
+    static String reactionsOf(final Album album)
+    {
+        final List<String> reactions = new ArrayList<>();
+        for (final Object row : album.items)
+        {
+            reactions.add(reactionsOf(row));
+        }
+        reactions.add(reactionsOf(album.caption));
+        return MediaAlbum.mergedReactions(reactions);
+    }
+
+    /** The id of the group an album stands in; null for an album of a chat with a person. */
+    @Nullable
+    static String groupOf(final Album album)
+    {
+        for (final Object row : album.items)
+        {
+            if (row instanceof GroupMessage)
+            {
+                return ((GroupMessage) row).group_identifier;
+            }
+        }
+        return null;
     }
 
     private static String reactionsOf(final Object row)

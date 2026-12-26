@@ -720,6 +720,10 @@
     <string name="air_join_how">Ana samun rukunin da zarar ɗaya daga cikin membobinsa yana kan layi. Idan ɗaya daga cikin abokan hulɗarku yana cikinsu, Khandaq zai roƙe shi ya aiko muku da gayyata.</string>
     <string name="air_join_why_key">Ku fara da maɓallin rukuni</string>
     <string name="air_reaction_who_reacted">Waɗanda suka mayar da martani</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">martani %1$d</item>
+        <item quantity="other">martani %1$d</item>
+    </plurals>
     <string name="air_edit_history_title">Tarihin gyare-gyare</string>
     <string name="air_edit_history_original">Asalin saƙon, %1$s</string>
     <string name="air_edit_history_gap">Ba a ajiye wasu sigogin da ke tsakani ba.</string>

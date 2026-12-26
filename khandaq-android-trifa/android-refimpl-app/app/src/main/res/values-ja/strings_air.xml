@@ -704,6 +704,9 @@
     <string name="air_join_how">グループは、メンバーの誰かがオンラインになると見つかります。その中にあなたの連絡先がいれば、Khandaqがその人に招待を送るよう依頼します。</string>
     <string name="air_join_why_key">まずグループの公開鍵を入力</string>
     <string name="air_reaction_who_reacted">リアクションした人</string>
+    <plurals name="air_reactions_count">
+        <item quantity="other">リアクション%1$d件</item>
+    </plurals>
     <string name="air_edit_history_title">編集履歴</string>
     <string name="air_edit_history_original">元のメッセージ、%1$s</string>
     <string name="air_edit_history_gap">途中の一部のバージョンは保存されていません。</string>

@@ -2970,6 +2970,10 @@
    "one": "{1} gaar ah oo aan la akhrin",
    "other": "{1} gaar ah oo aan la akhrin"
   },
+  "{1} reactions": {
+   "one": "{1} falcelin",
+   "other": "{1} falcelin"
+  },
   "{1} removed the group photo": "{1} ayaa ka saaray sawirka kooxda",
   "{1} renamed the group to {2}": "{1} ayaa kooxda u beddelay magaca {2}",
   "{1} set messages to auto-delete after {2}.": "{1} wuxuu dejiyay in fariimaha si toos ah loo tirtiro {2} kadib.",

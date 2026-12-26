@@ -2966,6 +2966,10 @@
    "one": "saƙon sirri {1} da ba a karanta ba",
    "other": "saƙonnin sirri {1} da ba a karanta ba"
   },
+  "{1} reactions": {
+   "one": "martani {1}",
+   "other": "martani {1}"
+  },
   "{1} removed the group photo": "{1} ya cire hoton rukunin",
   "{1} renamed the group to {2}": "{1} ya sake sunan rukunin zuwa {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ya saita saƙonni su goge kansu bayan {2}.",

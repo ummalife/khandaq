@@ -2970,6 +2970,10 @@
    "one": "{1} oxunmamış şəxsi mesaj",
    "other": "{1} oxunmamış şəxsi mesaj"
   },
+  "{1} reactions": {
+   "one": "{1} reaksiya",
+   "other": "{1} reaksiya"
+  },
   "{1} removed the group photo": "{1} qrupun fotosunu sildi",
   "{1} renamed the group to {2}": "{1} qrupun adını dəyişdi: {2}",
   "{1} set messages to auto-delete after {2}.": "{1} mesajların {2} keçdikdən sonra avtomatik silinməsini ayarladı.",

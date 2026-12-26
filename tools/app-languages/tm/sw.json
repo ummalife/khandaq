@@ -2968,6 +2968,10 @@
    "other": "jumbe {1} za faragha hazijasomwa"
   },
   "{1} px": "pikseli {1}",
+  "{1} reactions": {
+   "one": "mwitikio {1}",
+   "other": "miitikio {1}"
+  },
   "{1} removed the group photo": "{1} ameondoa picha ya kikundi",
   "{1} renamed the group to {2}": "{1} amebadilisha jina la kikundi kuwa {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ameweka jumbe zifutwe kiotomatiki baada ya {2}.",

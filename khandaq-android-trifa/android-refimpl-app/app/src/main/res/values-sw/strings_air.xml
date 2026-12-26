@@ -720,6 +720,10 @@
     <string name="air_join_how">Kikundi hupatikana mmoja wa wanachama wake akiwa mtandaoni. Ikiwa mwasiliani wako yuko miongoni mwao, Khandaq itamwomba akutumie mwaliko.</string>
     <string name="air_join_why_key">Ufunguo wa kikundi kwanza</string>
     <string name="air_reaction_who_reacted">Walioitikia</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">mwitikio %1$d</item>
+        <item quantity="other">miitikio %1$d</item>
+    </plurals>
     <string name="air_edit_history_title">Historia ya uhariri</string>
     <string name="air_edit_history_original">Ujumbe asili, %1$s</string>
     <string name="air_edit_history_gap">Baadhi ya matoleo ya katikati hayakuhifadhiwa.</string>

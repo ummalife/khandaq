@@ -2964,6 +2964,10 @@
    "other": "{1} okunmamış özel mesaj"
   },
   "{1} px": "{1} piksel",
+  "{1} reactions": {
+   "one": "{1} tepki",
+   "other": "{1} tepki"
+  },
   "{1} removed the group photo": "{1} grup fotoğrafını kaldırdı",
   "{1} renamed the group to {2}": "{1} grubun adını {2} olarak değiştirdi",
   "{1} set messages to auto-delete after {2}.": "{1}, mesajları {2} sonra otomatik silinecek şekilde ayarladı.",

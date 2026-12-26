@@ -704,6 +704,9 @@
     <string name="air_join_how">Grup akan ditemukan begitu salah satu anggotanya online. Jika salah satu kontak Anda ada di antara mereka, Khandaq akan memintanya mengirimi Anda undangan.</string>
     <string name="air_join_why_key">Kunci grup dulu</string>
     <string name="air_reaction_who_reacted">Siapa yang memberi reaksi</string>
+    <plurals name="air_reactions_count">
+        <item quantity="other">%1$d reaksi</item>
+    </plurals>
     <string name="air_edit_history_title">Riwayat pengeditan</string>
     <string name="air_edit_history_original">Versi asli, %1$s</string>
     <string name="air_edit_history_gap">Beberapa versi di antaranya tidak disimpan.</string>

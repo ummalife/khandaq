@@ -736,6 +736,11 @@
     <string name="air_join_how">Grupa se pronalazi čim neki njen član bude na mreži. Ako je među njima neki vaš kontakt, Khandaq će ga zamoliti da vam pošalje pozivnicu.</string>
     <string name="air_join_why_key">Prvo ključ grupe</string>
     <string name="air_reaction_who_reacted">Ko je reagovao</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d reakcija</item>
+        <item quantity="few">%1$d reakcije</item>
+        <item quantity="other">%1$d reakcija</item>
+    </plurals>
     <string name="air_edit_history_title">Historija uređivanja</string>
     <string name="air_edit_history_original">Izvorna verzija, %1$s</string>
     <string name="air_edit_history_gap">Neke verzije između nisu sačuvane.</string>

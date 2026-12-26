@@ -720,6 +720,10 @@
     <string name="air_join_how">Топ оның қатысушыларының бірі желіге қосылғанда табылады. Олардың арасында контактіңіз болса, Khandaq одан сізге шақыру жіберуін сұрайды.</string>
     <string name="air_join_why_key">Алдымен топ кілті</string>
     <string name="air_reaction_who_reacted">Кім реакция білдірді</string>
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d реакция</item>
+        <item quantity="other">%1$d реакция</item>
+    </plurals>
     <string name="air_edit_history_title">Өңдеу тарихы</string>
     <string name="air_edit_history_original">Түпнұсқа, %1$s</string>
     <string name="air_edit_history_gap">Аралықтағы кейбір нұсқалар сақталмаған.</string>

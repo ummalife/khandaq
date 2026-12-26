@@ -3048,6 +3048,11 @@
    "one": "{1} privado sin leer",
    "other": "{1} privados sin leer"
   },
+  "{1} reactions": {
+   "many": "{1} reacciones",
+   "one": "{1} reacción",
+   "other": "{1} reacciones"
+  },
   "{1} removed the group photo": "{1} ha quitado la foto del grupo",
   "{1} renamed the group to {2}": "{1} ha cambiado el nombre del grupo a {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ha configurado que los mensajes se eliminen automáticamente tras {2}.",

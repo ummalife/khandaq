@@ -3014,6 +3014,10 @@
    "other": "{1} ungelesen (privat)"
   },
   "{1} px": "{1} px",
+  "{1} reactions": {
+   "one": "{1} Reaktion",
+   "other": "{1} Reaktionen"
+  },
   "{1} removed the group photo": "{1} hat das Gruppenfoto entfernt",
   "{1} renamed the group to {2}": "{1} hat die Gruppe in {2} umbenannt",
   "{1} set messages to auto-delete after {2}.": "{1} hat automatisches Löschen eingestellt: {2}.",

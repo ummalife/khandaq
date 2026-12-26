@@ -780,6 +780,12 @@
     <!-- KHANDAQ (inbox #172, 21.12.2026): the title of the sheet a long press on a reaction of a group's message
          opens (the members and their reactions); TalkBack says the long press on a chip with it. -->
     <string name="air_reaction_who_reacted">Who reacted</string>
+    <!-- KHANDAQ (MSG-46, 26.12.2026): the line of reactions at the bottom of the menu of a group's message: how many
+         rows the list Who reacted has, one a reaction, after their emoji and before the faces of who gave them. -->
+    <plurals name="air_reactions_count">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
     <!-- KHANDAQ (inbox #185, 21.12.2026): the sheet a tap on the "edited" mark of a message opens: its title, which
          TalkBack says of the mark too; the moment of the first words, "Original, today at 07:00"; the line where
          versions in between went past what a message keeps; and the line for a message edited before this version. -->

@@ -88,6 +88,19 @@ public class HelperMessageReaction
     static final int MAX_REACTION_TIMES = MAX_DISTINCT_EMOJI * MAX_ACTORS_PER_EMOJI;
 
     /**
+     * KHANDAQ (MSG-46, 26.12.2026): when each member's reaction as it stands now was given, as this device dates it, in
+     * seconds, by the key of the member (ours under OWN_MARKER), in the same entry as the times: the time its packet
+     * carried, never later than it came here (docs/MESSAGE-TIME-AND-EDITS.md section 2.4), and the time it came for a
+     * packet without one; ours when it was picked. Taken when the reaction changes, so that a copy of it, which
+     * toxcore may hand over again, leaves it. The list of who reacted shows it (AirReactionWho).
+     */
+    private static final String SHOWN_KEY = "s";
+
+    /** KHANDAQ (MSG-46): the clock of {@link #nowSeconds}, a test's own where one is set. */
+    @androidx.annotation.Nullable
+    static java.util.function.LongSupplier clockForTests = null;
+
+    /**
      * KHANDAQ (01.12.2026): the time our newest reaction on each message of a group went with, in seconds, by group and
      * anchor, the message reacted on last at the end. Only a time not older than now still counts, so a few are enough.
      */
@@ -299,6 +312,80 @@ public class HelperMessageReaction
     /** KHANDAQ (01.12.2026): the time of the actor's newest group reaction kept with the reactions; 0 for none. */
     static long groupReactionTime(final String reactionsJson, final String actor)
     {
+        return keptTime(reactionsJson, TIMES_KEY, actor);
+    }
+
+    /**
+     * KHANDAQ (MSG-46): when the actor's reaction as it stands now was given, as the reactions keep it (SHOWN_KEY), in
+     * seconds; 0 for none.
+     */
+    static long groupReactionShownTime(final String reactionsJson, final String actor)
+    {
+        return keptTime(reactionsJson, SHOWN_KEY, actor);
+    }
+
+    /**
+     * KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): the time the list of who reacted gives the actor's reaction,
+     * in seconds: the one kept for it (SHOWN_KEY); for a reaction kept before this device kept that, the time of the
+     * member's newest packet, never later than {@code nowSec}; 0 for none, a reaction of a client that sends no time
+     * and came before, or one of a profile brought back from a copy, which keeps no times: never a guess.
+     */
+    static long groupReactionShownAt(final String reactionsJson, final String actor, final long nowSec)
+    {
+        try
+        {
+            if (reactionsJson == null || reactionsJson.isEmpty())
+            {
+                return 0;
+            }
+            return shownAt(timesEntry(new JSONArray(reactionsJson)), actor, nowSec);
+        }
+        catch (Exception ignored)
+        {
+        }
+        return 0;
+    }
+
+    /** KHANDAQ (MSG-46): the entry of the times among {@code reactions}, the reactions read; null when none is kept. */
+    @androidx.annotation.Nullable
+    static JSONObject timesEntry(final JSONArray reactions)
+    {
+        for (int i = 0; i < reactions.length(); i++)
+        {
+            final JSONObject entry = reactions.optJSONObject(i);
+            if (entry != null && entry.optJSONObject(TIMES_KEY) != null)
+            {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * KHANDAQ (MSG-46): {@link #groupReactionShownAt} by the entry of the times ({@link #timesEntry}, null for none),
+     * read once for a whole list.
+     */
+    static long shownAt(@androidx.annotation.Nullable final JSONObject timesEntry, final String actor,
+                        final long nowSec)
+    {
+        if (timesEntry == null)
+        {
+            return 0;
+        }
+        final JSONObject given = timesEntry.optJSONObject(SHOWN_KEY);
+        final long shown = (given == null) ? 0 : given.optLong(actor, 0);
+        if (shown > 0)
+        {
+            return shown;
+        }
+        final JSONObject sent = timesEntry.optJSONObject(TIMES_KEY);
+        final long time = (sent == null) ? 0 : sent.optLong(actor, 0);
+        return (time > 0) ? Math.min(time, nowSec) : 0;
+    }
+
+    /** KHANDAQ (MSG-46): the time under {@code key} (TIMES_KEY or SHOWN_KEY) kept for the actor; 0 for none. */
+    private static long keptTime(final String reactionsJson, final String key, final String actor)
+    {
         try
         {
             if (reactionsJson == null || reactionsJson.isEmpty())
@@ -308,10 +395,11 @@ public class HelperMessageReaction
             final JSONArray arr = new JSONArray(reactionsJson);
             for (int i = 0; i < arr.length(); i++)
             {
-                final JSONObject times = arr.getJSONObject(i).optJSONObject(TIMES_KEY);
-                if (times != null)
+                final JSONObject entry = arr.getJSONObject(i);
+                if (entry.optJSONObject(TIMES_KEY) != null)
                 {
-                    return times.optLong(actor, 0);
+                    final JSONObject times = entry.optJSONObject(key);
+                    return (times == null) ? 0 : times.optLong(actor, 0);
                 }
             }
         }
@@ -321,11 +409,40 @@ public class HelperMessageReaction
         return 0;
     }
 
+    /** KHANDAQ (MSG-46): now, in seconds, by this device's clock (a test's own where {@link #clockForTests} is set). */
+    static long nowSeconds()
+    {
+        final java.util.function.LongSupplier clock = clockForTests;
+        return (clock != null) ? clock.getAsLong() : System.currentTimeMillis() / 1000;
+    }
+
+    /**
+     * KHANDAQ (MSG-46): the time the list of who reacted keeps for a reaction that came with the packet time
+     * {@code sentAt} (0 for none) at {@code nowSec}: the packet's time, never later than now; now without one.
+     */
+    static long shownTimeOf(final long sentAt, final long nowSec)
+    {
+        return (sentAt > 0) ? Math.min(sentAt, nowSec) : nowSec;
+    }
+
     /**
      * KHANDAQ (01.12.2026): the reactions with the time of the actor's newest group reaction, in seconds. Past
      * MAX_REACTION_TIMES the oldest time of another actor without a reaction now goes, else the oldest of another.
      */
     static String withGroupReactionTime(final String reactionsJson, final String actor, final long time)
+    {
+        return withGroupReactionTimes(reactionsJson, actor, time, 0);
+    }
+
+    /**
+     * KHANDAQ (MSG-46): the reactions with the actor's times: {@code sentAt}, the time of their newest packet
+     * (TIMES_KEY), and {@code shownAt}, when their reaction as it stands now was given (SHOWN_KEY); a time of 0 leaves
+     * the one kept. The entry of the times always holds TIMES_KEY, empty too, by which applyActor and the others know
+     * it. Past MAX_REACTION_TIMES actors timed, the times of the oldest other actor without a reaction now go, else
+     * those of the oldest other, by the newer of the two times.
+     */
+    static String withGroupReactionTimes(final String reactionsJson, final String actor, final long sentAt,
+                                         final long shownAt)
     {
         try
         {
@@ -334,6 +451,7 @@ public class HelperMessageReaction
             final JSONArray out = new JSONArray();
             final java.util.Set<String> shown = new java.util.HashSet<>();
             JSONObject times = null;
+            JSONObject given = null;
             for (int i = 0; i < arr.length(); i++)
             {
                 final JSONObject entry = arr.getJSONObject(i);
@@ -341,6 +459,7 @@ public class HelperMessageReaction
                 if (kept != null)
                 {
                     times = kept;
+                    given = entry.optJSONObject(SHOWN_KEY);
                     continue;
                 }
                 final JSONArray actors = entry.getJSONArray("p");
@@ -354,43 +473,74 @@ public class HelperMessageReaction
             {
                 times = new JSONObject();
             }
-            times.put(actor, time);
-            if (times.length() > MAX_REACTION_TIMES)
+            if (given == null)
+            {
+                given = new JSONObject();
+            }
+            if (sentAt != 0)
+            {
+                times.put(actor, sentAt);
+            }
+            if (shownAt != 0)
+            {
+                given.put(actor, shownAt);
+            }
+            final java.util.Set<String> timed = new java.util.HashSet<>();
+            for (final java.util.Iterator<String> keys = times.keys(); keys.hasNext(); )
+            {
+                timed.add(keys.next());
+            }
+            for (final java.util.Iterator<String> keys = given.keys(); keys.hasNext(); )
+            {
+                timed.add(keys.next());
+            }
+            while (timed.size() > MAX_REACTION_TIMES)
             {
                 String oldest = null;
                 String oldestShown = null;
-                final java.util.Iterator<String> keys = times.keys();
-                while (keys.hasNext())
+                for (final String key : timed)
                 {
-                    final String key = keys.next();
                     if (key.equals(actor))
                     {
                         continue;
                     }
+                    final long age = Math.max(times.optLong(key), given.optLong(key));
                     if (shown.contains(key))
                     {
-                        if (oldestShown == null || times.optLong(key) < times.optLong(oldestShown))
+                        if (oldestShown == null
+                            || age < Math.max(times.optLong(oldestShown), given.optLong(oldestShown)))
                         {
                             oldestShown = key;
                         }
                     }
-                    else if (oldest == null || times.optLong(key) < times.optLong(oldest))
+                    else if (oldest == null || age < Math.max(times.optLong(oldest), given.optLong(oldest)))
                     {
                         oldest = key;
                     }
                 }
-                times.remove(oldest != null ? oldest : oldestShown);
+                final String gone = (oldest != null) ? oldest : oldestShown;
+                if (gone == null)
+                {
+                    break;
+                }
+                times.remove(gone);
+                given.remove(gone);
+                timed.remove(gone);
             }
             final JSONObject entry = new JSONObject();
             entry.put("e", "");
             entry.put("p", new JSONArray());
             entry.put(TIMES_KEY, times);
+            if (given.length() > 0)
+            {
+                entry.put(SHOWN_KEY, given);
+            }
             out.put(entry);
             return out.toString();
         }
         catch (Exception e)
         {
-            Log.i(TAG, "withGroupReactionTime:EE:" + e.getMessage());
+            Log.i(TAG, "withGroupReactionTimes:EE:" + e.getMessage());
             return reactionsJson;
         }
     }
@@ -843,12 +993,14 @@ public class HelperMessageReaction
             {
                 final boolean add = !emoji.equals(actorEmoji(gm.reactions, OWN_MARKER));
                 final String newJson = toggledOwn(gm.reactions, emoji);
+                // KHANDAQ (MSG-46): ours given now, for the list of who reacted.
+                final String kept = add ? withGroupReactionTimes(newJson, OWN_MARKER, 0, nowSeconds()) : newJson;
                 final boolean addressable = groupRowAddressable(gm);
                 orma.updateGroupMessage().idEq(gm.id).
-                        reactions(newJson).
+                        reactions(kept).
                         reactions_pending(addressable).
                         execute();
-                gm.reactions = newJson;
+                gm.reactions = kept;
                 gm.reactions_pending = addressable;
                 updateGroupMessageInUi(gm);
 
@@ -1023,7 +1175,6 @@ public class HelperMessageReaction
                 return;
             }
             final String applied = applyActor(oldJson, actor, emoji, add);
-            final String newJson = (time != 0 && !sameSecond) ? withGroupReactionTime(applied, actor, time) : applied;
             // KHANDAQ (audit #17): NGC reaction packets are best-effort broadcast AND re-broadcast/history-
             // relayed, so the same packet arrives more than once. applyActor is idempotent, so a duplicate
             // yields the SAME json — mirror the 1:1 path (#F6) and skip the redundant DB/UI write and,
@@ -1031,6 +1182,12 @@ public class HelperMessageReaction
             // KHANDAQ (01.12.2026): changed is what shows; stored also takes a newer time of the same reaction,
             // which notifies nobody.
             final boolean changed = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
+            // KHANDAQ (MSG-46): a reaction given takes the time the list of who reacted shows (SHOWN_KEY); a copy of
+            // it, and a newer time of the same reaction, leave the one kept.
+            final long sentAt = (time != 0 && !sameSecond) ? time : 0;
+            final long shownAt = (changed && add) ? shownTimeOf(time, nowSeconds()) : 0;
+            final String newJson = (sentAt != 0 || shownAt != 0)
+                                   ? withGroupReactionTimes(applied, actor, sentAt, shownAt) : applied;
             final boolean stored = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);
             if (stored)
             {

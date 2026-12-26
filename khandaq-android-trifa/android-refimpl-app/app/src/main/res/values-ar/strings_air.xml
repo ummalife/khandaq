@@ -827,6 +827,14 @@
     <string name="air_join_how">يُعثر على المجموعة حين يكون أحد أعضائها متصلًا. وإن كان بينهم أحد جهات اتصالك، يطلب منه Khandaq أن يرسل إليك دعوة.</string>
     <string name="air_join_why_key">مفتاح المجموعة أولًا</string>
     <string name="air_reaction_who_reacted">من تفاعل</string>
+    <plurals name="air_reactions_count">
+        <item quantity="zero">%1$d تفاعل</item>
+        <item quantity="one">%1$d تفاعل</item>
+        <item quantity="two">%1$d تفاعلان</item>
+        <item quantity="few">%1$d تفاعلات</item>
+        <item quantity="many">%1$d تفاعلًا</item>
+        <item quantity="other">%1$d تفاعل</item>
+    </plurals>
     <string name="air_edit_history_title">سجل التعديلات</string>
     <string name="air_edit_history_original">النص الأصلي، %1$s</string>
     <string name="air_edit_history_gap">لم تُحفظ بعض النسخ بينهما.</string>

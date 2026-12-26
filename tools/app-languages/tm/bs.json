@@ -3033,6 +3033,11 @@
    "one": "{1} nepročitana privatna",
    "other": "{1} nepročitanih privatnih"
   },
+  "{1} reactions": {
+   "few": "{1} reakcije",
+   "one": "{1} reakcija",
+   "other": "{1} reakcija"
+  },
   "{1} removed the group photo": "{1} uklanja fotografiju grupe",
   "{1} renamed the group to {2}": "{1}: novi naziv grupe je „{2}“",
   "{1} set messages to auto-delete after {2}.": "{1}: automatsko brisanje poruka je uključeno ({2}).",

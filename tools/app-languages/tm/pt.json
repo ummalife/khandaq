@@ -3046,6 +3046,11 @@
    "one": "{1} mensagem privada não lida",
    "other": "{1} mensagens privadas não lidas"
   },
+  "{1} reactions": {
+   "many": "{1} reações",
+   "one": "{1} reação",
+   "other": "{1} reações"
+  },
   "{1} removed the group photo": "{1} removeu a foto do grupo",
   "{1} renamed the group to {2}": "{1} renomeou o grupo para {2}",
   "{1} set messages to auto-delete after {2}.": "{1} definiu a exclusão automática das mensagens após {2}.",

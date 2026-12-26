@@ -2908,6 +2908,9 @@
    "other": "{1} mesej peribadi belum dibaca"
   },
   "{1} px": "{1} piksel",
+  "{1} reactions": {
+   "other": "{1} reaksi"
+  },
   "{1} removed the group photo": "{1} mengalih keluar foto kumpulan",
   "{1} renamed the group to {2}": "{1} menamakan semula kumpulan kepada {2}",
   "{1} set messages to auto-delete after {2}.": "{1} menetapkan mesej dipadam secara automatik selepas {2}.",

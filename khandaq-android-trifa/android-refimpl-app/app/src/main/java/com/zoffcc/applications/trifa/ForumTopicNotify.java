@@ -8,13 +8,14 @@ import org.khandaq.messenger.R;
 import androidx.annotation.Nullable;
 
 /**
- * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 61 to 67): the notification of each place of a group with
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 61 to 68): the notification of each place of a group with
  * topics. A message notifies under the key of the place its row stands in (ForumTopicPlace.chatIdOfRow): a topic's,
  * the group's id and the topic's joined; General's, the group's id, as the notification of the group before topics. The
  * chat of a topic's key is its group: the sound, the member who wrote, the photo, the channel and whether the chat is
  * on screen are the group's (HelperMsgNotification.show_msg_notification). The title names the place after the group,
  * and a tap opens the place over the list of the topics. A topic's own mute holds back its messages, as the group's
- * holds back the group's. Pure but for the topics held, their mutes and the screens it opens.
+ * holds back the group's. A push preview of a place goes in the same notification (PushPreviewReceiver). Pure but for
+ * the topics held, their mutes and the screens it opens.
  */
 final class ForumTopicNotify
 {
@@ -97,6 +98,27 @@ final class ForumTopicNotify
             return ForumTopicScreens.title(context, ForumTopicScreens.held(chatOf(key)).get(topic));
         }
         return ForumTopicPlaces.knowsTopicsOf(key) ? context.getString(R.string.forum_topic_general) : null;
+    }
+
+    /**
+     * Rule 68: the title of the place of a push preview (rule 40). Of the topic {@code topic}: the title this device
+     * holds for it ({@code held}, null for none), else the one the preview carries ({@code carried}, tt), shown as rule
+     * 34 says, Unnamed topic for none and for one that comes out empty; of none, General's word or null as
+     * {@link #placeTitle} says for the group. A process the push started, with no profile open, holds no topic and
+     * knows no group to have topics.
+     */
+    @Nullable
+    static String previewPlaceTitle(final Context context, @Nullable final String groupId,
+                                    @Nullable final String topic, @Nullable final String held,
+                                    @Nullable final String carried)
+    {
+        if (!ForumTopicRules.isTopicId(topic))
+        {
+            return placeTitle(context, groupId);
+        }
+        final String text = (held != null) ? held : carried;
+        final String shown = (text == null) ? "" : HelperGroup.group_display_text(text);
+        return shown.isEmpty() ? context.getString(R.string.forum_topic_unnamed) : shown;
     }
 
     /** The group, GROUP_AND_PLACE, the place (rule 63), each isolated; {@code chat} itself without a place or chat. */

@@ -640,7 +640,7 @@ public class NotificationGroupTest
         final String previews = code("PushPreviewReceiver.java");
         assertEquals(1, count(previews, "NotificationGroup.builder("));
         assertEquals(1, count(previews,
-                              "HelperMsgNotification.post_msg_notification(context, nm, chatKey, notification);"));
+                              "HelperMsgNotification.post_msg_notification(context, nm, placeKey, notification);"));
         final String wakes = code("WakePush.java");
         assertEquals(1, count(wakes, "NotificationGroup.builder("));
         assertEquals(1, count(wakes, "NotificationGroup.post("));

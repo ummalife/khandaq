@@ -737,4 +737,6 @@ and the desktop.
 68. **The push preview** (rule 40) is posted in the notification of its place, by its `tid`, under the title of rule 63;
     one without `tid` is General's, titled as General's while this device knows the group to have topics. The mute of a
     topic holds back a preview of the topic as the group's mute holds back every preview of the group
-    (docs/PUSH_PREVIEWS.md, group message wakes); a mention gets through when its message comes (rule 67).
+    (docs/PUSH_PREVIEWS.md, group message wakes); a mention gets through when its message comes (rule 67). A process
+    the push started, with no profile open, holds no topic and knows no group to have topics: there a topic is titled
+    by `tt`, else Unnamed topic, and a preview without `tid` names its group alone.

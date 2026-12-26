@@ -99,7 +99,7 @@ public class MessageLockScreenTest
         assertTrue(bare(body(helper, "static void post_msg_notification(")).startsWith(
                 "{with_lock_screen_version(context,n);"));
         assertTrue(bare(read(JAVA + "PushPreviewReceiver.java")).contains(
-                "HelperMsgNotification.post_msg_notification(context,nm,chatKey,notification);"));
+                "HelperMsgNotification.post_msg_notification(context,nm,placeKey,notification);"));
         // Calls and requests keep what they had.
         assertFalse(bare(body(helper, "static void notify_incoming_request(")).contains("with_lock_screen_version"));
         assertFalse(bare(body(helper, "static void notify_group_invite(")).contains("with_lock_screen_version"));

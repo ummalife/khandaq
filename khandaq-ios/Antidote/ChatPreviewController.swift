@@ -358,8 +358,9 @@ extension ChatPreviewController {
         -> (text: String, reply: MessageReplyHelper.ReplyMeta?, media: ChatPreviewEntry.Media?) {
         if let messageText = message.messageText {
             let reply = markReply(MessageReplyHelper.parse(messageText.text).reply, message)
-            // KHANDAQ (#109): clean visible body in the peek bubbles, not the reply/mention wire markup.
-            let body = MessageReplyHelper.plainBody(for: message) ?? messageText.text ?? ""
+            // KHANDAQ (#109): clean visible body in the peek bubbles, not the reply/mention wire markup. KHANDAQ (task
+            // 50, MSG-44): the first part of a whole with the words of the whole, as the conversation shows it.
+            let body = GroupWholeShown.plainBody(of: message) ?? messageText.text ?? ""
             // A place as the conversation writes it: its coordinates under its map (populateTextModel).
             if let place = LocationMessage.parse(body) {
                 return (String(format: "%.5f, %.5f", place.latitude, place.longitude),

@@ -1117,11 +1117,14 @@ enum GlobalChatSearch {
 
     /// The messages `trimmed` looks for: by text or file name, not the notices of a group. KHANDAQ (GRP-09): not the
     /// messages of the members hidden here. KHANDAQ (task 31): nor those past their end. Made on the main thread, which
-    /// knows the members hidden.
+    /// knows the members hidden. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole of a group at its first
+    /// part alone, by its words too: a word of a later part, or one a cut went through, finds it there once.
     static func messagesPredicate(_ trimmed: String) -> NSPredicate {
-        return AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(
-            format: "groupSystemMessage == NO AND ((messageText.text CONTAINS[cd] %@) OR (messageFile.fileName CONTAINS[cd] %@))",
-            trimmed, trimmed)))
+        let found = NSCompoundPredicate(orPredicateWithSubpredicates: [
+            GroupWholeShown.matching(trimmed), NSPredicate(format: "messageFile.fileName CONTAINS[cd] %@", trimmed),
+        ])
+        return GroupWholeShown.shown(AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSCompoundPredicate(
+            andPredicateWithSubpredicates: [NSPredicate(format: "groupSystemMessage == NO"), found]))))
     }
 
     /// The rows of `messages` that `trimmed` finds, the newest first, from the first messageResultLimit of them; nil once
@@ -1142,7 +1145,8 @@ enum GlobalChatSearch {
             guard let message = msgs.object(at: UInt(index)) as? OCTMessageAbstract else {
                 continue
             }
-            let snippet = (MessageReplyHelper.plainBody(for: message) ?? "")
+            // KHANDAQ (task 50, MSG-44): a whole with its words, as the log shows it.
+            let snippet = (GroupWholeShown.plainBody(of: message) ?? "")
                 .replacingOccurrences(of: "\n", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             // KHANDAQ (#63): the Realm pre-filter matched the RAW text, which embeds a reply's hidden

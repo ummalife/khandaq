@@ -166,7 +166,7 @@ enum ChatListContent {
         }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a part of a whole after its first counts for nothing: the
         // whole is unread when its first part is.
-        if message.groupWholeIndex > 1 {
+        if GroupWholeShown.isHidden(message) {
             return false
         }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): a message past its end counts for nothing, whether it went yet or not.
@@ -189,13 +189,13 @@ enum ChatListContent {
     /// isOutgoing), not a line of the group, not a part of a whole after its first, not past its end, not a synced row
     /// nobody can be named for. The two say the same.
     static func countsAsUnreadPredicate(now: Date) -> NSPredicate {
-        let theirs = NSPredicate(format: "groupSystemMessage == NO AND groupWholeIndex <= 1"
+        let theirs = NSPredicate(format: "groupSystemMessage == NO"
                                  + " AND (groupHistorySync == YES OR groupSenderPeerId > 0"
                                  + " OR senderUniqueIdentifier != nil)"
                                  + " AND NOT (groupHistorySync == YES AND groupSenderPeerId == 0"
                                  + " AND (messageText == nil OR messageText.groupSenderPubkey == nil)"
                                  + " AND (messageFile == nil OR messageFile.groupSenderPubkey == nil))")
-        return AutoDeleteSweeper.shown(theirs, now: now)
+        return AutoDeleteSweeper.shown(GroupWholeShown.shown(theirs), now: now)
     }
 
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
@@ -629,9 +629,10 @@ enum ChatListContent {
             ? "chatUniqueIdentifier == %@"
             : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
         // KHANDAQ (GRP-09): and not the messages of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4;
-        // the audit of MSG-34, 2k): nor a message past its end, as the conversation leaves it out.
-        let allMessages = submanagerObjects.messages(predicate: AutoDeleteSweeper.shown(
-            AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier))))
+        // the audit of MSG-34, 2k): nor a message past its end, as the conversation leaves it out. KHANDAQ (task 50,
+        // MSG-44, docs/LONG-TEXTS.md 7.4): nor the parts of a whole after its first, which shows its words.
+        let allMessages = submanagerObjects.messages(predicate: GroupWholeShown.shown(AutoDeleteSweeper.shown(
+            AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier)))))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
 
         var recent = [OCTMessageAbstract]()

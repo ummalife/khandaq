@@ -4662,6 +4662,170 @@
     ]
    },
    {
+    "name": "j25",
+    "why": "a delete for everyone of a text a map took, before its last part: no whole, and the texts there notify each as a message of its own when the last part comes",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 3,
+      "kind": "delete",
+      "from": "A",
+      "id": "00000001"
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 4,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "j26",
+    "why": "a map that ends after a text it took is deleted: that text notifies nothing",
+    "known": [
+     "A"
+    ],
+    "events": [
+     {
+      "at": 0,
+      "kind": "map",
+      "from": "A",
+      "packet": "667788113435026E0003000900090003C848E945C6B0E2CC8273198102CDDCB228404EABABA5EDFEC2949185DEE28154D0F1F95CF277D134B5B72601B417ADB7EB863F2A3240E1C8E187CE118920ADA2C3CFB5393DC142D221D937B574EDB1AF846C0A90119F524D56312968E9BA0204"
+     },
+     {
+      "at": 1,
+      "kind": "text",
+      "from": "A",
+      "id": "00000001",
+      "words": "Peace be "
+     },
+     {
+      "at": 2,
+      "kind": "delete",
+      "from": "A",
+      "id": "00000001"
+     },
+     {
+      "at": 3,
+      "kind": "text",
+      "from": "A",
+      "id": "00000009",
+      "words": "ok"
+     },
+     {
+      "at": 4,
+      "kind": "text",
+      "from": "A",
+      "id": "00000002",
+      "words": "upon you "
+     },
+     {
+      "at": 5,
+      "kind": "text",
+      "from": "A",
+      "id": "00000003",
+      "words": "all"
+     }
+    ],
+    "shown": [
+     {
+      "from": "A",
+      "ids": [
+       "00000009"
+      ],
+      "words": "ok"
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000002"
+      ],
+      "words": "upon you "
+     },
+     {
+      "from": "A",
+      "ids": [
+       "00000003"
+      ],
+      "words": "all"
+     }
+    ],
+    "notified": [
+     {
+      "at": 3,
+      "ids": [
+       "00000009"
+      ]
+     },
+     {
+      "at": 4,
+      "ids": [
+       "00000002"
+      ]
+     },
+     {
+      "at": 5,
+      "ids": [
+       "00000003"
+      ]
+     }
+    ]
+   },
+   {
     "name": "h01",
     "why": "a map of the history, then its rows with another's between: one whole, no notification",
     "known": [

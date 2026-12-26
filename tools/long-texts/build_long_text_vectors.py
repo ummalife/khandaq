@@ -706,11 +706,17 @@ class Receiver:
         self.relayed = [r for r in self.relayed if r["at"] + MAP_WAIT_MS > now]
 
     def end(self, waits, at):
-        """A map that ends: the texts it took are messages of their own, each notified now."""
+        """A map that ends: the texts it took are messages of their own, each notified now; one deleted by then
+        notifies nothing (7.4)."""
         self.waiting.remove(waits)
         for row in waits["taken"]:
             row["held"] = False
-            self.notify([row], at)
+            if self.here(row):
+                self.notify([row], at)
+
+    def here(self, row):
+        """Whether a text is a row here still: one deleted for everyone is not (on_delete)."""
+        return any(r is row for r in self.rows)
 
     def link(self, rows):
         for row in rows:
@@ -765,10 +771,15 @@ class Receiver:
         self.notify([row], at)
 
     def finish(self, rows, sha, at):
-        if hashlib.sha256(b"".join(row["part"] for row in rows)).digest() != sha:
+        """The last part of a map came: its texts make a whole when each is a row here still and their bytes hash to
+        the map's; else they are messages of their own, each notified now, but for one deleted, which notifies
+        nothing (7.4, 7.6 rule 3)."""
+        there = all(self.here(row) for row in rows)
+        if not there or hashlib.sha256(b"".join(row["part"] for row in rows)).digest() != sha:
             for row in rows:
                 row["held"] = False
-                self.notify([row], at)
+                if self.here(row):
+                    self.notify([row], at)
             return
         self.link(rows)
         self.notify(rows, at)
@@ -811,7 +822,8 @@ class Receiver:
             self.link(rows)
 
     def on_delete(self, member, id_):
-        """A delete for everyone (0x42) of a text: a part of a whole takes the whole (rule 6.3)."""
+        """A delete for everyone (0x42) of a text: a part of a whole takes the whole; a text a map took goes alone, and
+        the map makes no whole of the others (7.6 rule 3)."""
         for row in [r for r in self.rows if r["member"] == member and r["id"] == id_]:
             gone = row["whole"] or [row]
             self.rows = [r for r in self.rows if all(r is not g for g in gone)]

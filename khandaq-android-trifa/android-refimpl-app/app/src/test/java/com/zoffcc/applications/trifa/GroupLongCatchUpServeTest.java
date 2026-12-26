@@ -370,6 +370,48 @@ public class GroupLongCatchUpServeTest
         }
     }
 
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): an entry takes effect when it is taken, in the
+     * middle of a serve too. The long part is chosen before the 130 minutes go, and it asks of each row again as it
+     * goes, as they do: a ban of the author taken as the first text of the long part goes, dated before the author's
+     * rows that follow, stops those texts and the records of those files. What went stays, and the texts of another
+     * member go.
+     */
+    @Test
+    public void a_ban_taken_during_the_long_part_stops_the_rows_and_records_of_its_member_that_follow()
+            throws Exception
+    {
+        final String other = key("C7");
+        final int first = 0x0C000010;
+        final int others = 0x0C000011;
+        final int later = 0x0C000012;
+        final int othersOlder = 0x0C000013;
+        seen(now - 2L * DAY_MS);
+        db.insertIntoGroupMessage(text(first, AUTHOR_KEY, 2L * HOUR_MS + 20L * MINUTE_MS, true));
+        db.insertIntoGroupMessage(text(others, other, 2L * HOUR_MS + 40L * MINUTE_MS, true));
+        db.insertIntoGroupMessage(text(later, AUTHOR_KEY, 3L * HOUR_MS + 45L * MINUTE_MS, true));
+        db.insertIntoGroupMessage(file(0x35, 3L * HOUR_MS + 50L * MINUTE_MS, true));
+        db.insertIntoGroupMessage(text(othersOlder, other, 4L * HOUR_MS + 10L * MINUTE_MS, true));
+        // Nothing is held as the serve chooses its rows.
+        moderated();
+        takenAs("01 02 " + id(first), GroupModerationRules.Entry.ban(raw(AUTHOR_KEY), (now - 5L * HOUR_MS) / 1000L));
+        try
+        {
+            askLong();
+            // Without a check as each row goes, the author's texts THREE_HOURS and later and the records of the files
+            // 33 and 35 go after the ban too.
+            assertEquals(Arrays.asList("01 02 " + id(RECENT),
+                                       "02 02 " + id(first), "01 02 " + id(first),
+                                       "02 02 " + id(others), "01 02 " + id(others),
+                                       "02 02 " + id(othersOlder), "01 02 " + id(othersOlder)),
+                         served(7));
+        }
+        finally
+        {
+            GroupModeration.use(null);
+        }
+    }
+
     // ---- the paths ----
 
     /** The long request of a member whose newest row is more than a day old: since is a day back. */
@@ -401,6 +443,35 @@ public class GroupLongCatchUpServeTest
         final GroupModerationTest.World world = new GroupModerationTest.World();
         world.now = now;
         GroupModerationAdmitsTest.hold(world, group, entries);
+    }
+
+    /**
+     * These entries taken as the packet {@code said} goes to the asker, as {@link #history} names it: on the serve's
+     * thread, before it asks of the next row.
+     */
+    private void takenAs(final String said, final GroupModerationRules.Entry... entries)
+    {
+        GroupHistoryPrivacyTest.Tox.onNextSent = new Runnable()
+        {
+            /** How many packets of the history had gone at the last packet. */
+            private int named = 0;
+
+            @Override
+            public void run()
+            {
+                final List<String> h = history();
+                final boolean it = h.size() > named && said.equals(h.get(h.size() - 1));
+                named = h.size();
+                if (it)
+                {
+                    moderated(entries);
+                }
+                else
+                {
+                    GroupHistoryPrivacyTest.Tox.onNextSent = this;
+                }
+            }
+        };
     }
 
     private static byte[] raw(final String keyHex)

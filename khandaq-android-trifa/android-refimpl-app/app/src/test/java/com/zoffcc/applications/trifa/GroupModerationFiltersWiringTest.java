@@ -119,7 +119,9 @@ public class GroupModerationFiltersWiringTest
     @Test
     public void every_way_of_the_history_serves_nothing_that_the_entries_keep_out()
     {
-        // The 130 minutes, row by row; the long part and the records of files where they choose their rows.
+        // The 130 minutes and their long part, row by row as each goes, a record of a file in its row's place: an
+        // entry taken during a serve keeps out what follows. The long part and the records of files are asked of
+        // where they choose their rows too.
         assertInOrder(bare(body(read(JAVA + "HelperGroup.java"), "static void sync_group_message_history(final long "
                                                                  + "group_number, final long peer_id, final long "
                                                                  + "long_since)")),
@@ -127,7 +129,12 @@ public class GroupModerationFiltersWiringTest
                       "GroupMessagegm=(GroupMessage)i1.next();if(!GroupModeration.serves(gm)){continue;}"
                       + "if(!NgcHistoryServePolicy.isServable(gm)){continue;}",
                       "send_ngch_syncfile(group_identifier,peer_pubkey,gm);",
-                      "send_ngch_syncmsg(group_identifier,peer_pubkey,gm)");
+                      "send_ngch_syncmsg(group_identifier,peer_pubkey,gm)",
+                      "for(finalGroupMessagegm:long_part.rows){try{"
+                      + "if(!AutoDeleteGroup.serves(gm)){file_records.drop(gm);continue;}"
+                      + "if(!GroupModeration.serves(gm)){file_records.drop(gm);continue;}",
+                      "file_records.send(gm);",
+                      "NgcSignedHistory.sendSignedTextTo(group_identifier,peer_pubkey,gm)");
         for (final String chooser : new String[]{"NgcHistoryCatchUp.java", "GroupFileRecordServer.java"})
         {
             assertTrue(chooser, bare(body(read(JAVA + chooser), "public boolean serves(final GroupMessage gm)")).equals(

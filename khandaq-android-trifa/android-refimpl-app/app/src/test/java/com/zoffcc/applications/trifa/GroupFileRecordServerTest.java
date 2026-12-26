@@ -579,9 +579,11 @@ public class GroupFileRecordServerTest
                       + "continue;}",
                       "AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);file_records.send(gm);"
                       + "send_ngch_syncfile(group_identifier,peer_pubkey,gm);",
-                      // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part after it, each file as its record alone.
+                      // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part after it, each file as its record alone,
+                      // asked of the group's moderation as it goes (GRP-33).
                       "for(finalGroupMessagegm:long_part.rows){try{if(!AutoDeleteGroup.serves(gm)){"
-                      + "file_records.drop(gm);continue;}if(gm.TRIFA_MESSAGE_TYPE==TRIFA_MSG_FILE.value){"
+                      + "file_records.drop(gm);continue;}if(!GroupModeration.serves(gm)){file_records.drop(gm);"
+                      + "continue;}if(gm.TRIFA_MESSAGE_TYPE==TRIFA_MSG_FILE.value){"
                       + "if(file_records.has(gm)){AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);"
                       + "file_records.send(gm);}continue;}");
 

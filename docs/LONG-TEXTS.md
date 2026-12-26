@@ -486,7 +486,10 @@ has it.
    or by the edit opened on its picture; so a text of ours dated 1 ms after the last row of a caption is one too.
 3. **Delete for everyone** sends 0x42 for each part, which a client before this version takes part by part. A client
    of this version takes any delete of a part of a whole, 0x42, a moderator's or the end of its timer, as the delete of
-   the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too.
+   the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too. A delete of a
+   text a map took, while the map waits for the rest, takes that text alone: the map makes no whole with a text gone
+   (7.4), and the texts it took that are there notify each as a message of its own when its last part comes or when
+   it ends (`j25`, `j26` of `wholeRuns`).
 4. A reaction (0x43), a reply and a forward of a whole name its first part; a forward and a copy take its whole words.
    A reaction or a reply that names another part, as a client before this version may send one, stands on the whole.
 5. An edit 0x41 of a part of a whole, which a client of this version never sends, makes its parts messages of their
@@ -564,7 +567,7 @@ and that key's public `hsk`).
   where it reads one, whether it `verifies` with the history-signing key of member A.
 - `relayedWrites` (1) and `relayedReads` (5): the private `02 6E` of the history (7.5), its `map`, `author`, `ids`
   and `packet`; what a receiver `reads` of one (`lengths`, `author`, `ids`), or null.
-- `wholeRuns` (32): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
+- `wholeRuns` (34): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
   `events`, each its time `at` in ms, the member it comes `from` and its `kind`: `map` and `relayed` with their
   `packet`, `text` and `history` with the `id` and `words` of a text (the block of a topic opening them where it is
   in one), `delete` of an `id` and `edit` of an `id` to its `words`; the messages it shows, `shown`, in the order of

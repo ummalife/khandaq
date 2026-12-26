@@ -67,9 +67,9 @@ import static org.junit.Assert.assertTrue;
  * Delete for me and Delete for everyone (MainActivity.delete_selected_group_messages_asynchtask) take each part of a
  * whole chosen, the latter with a 0x42 for each part of ours. On a real SQLite file with the tables of a profile,
  * through the live path of the wholes (GroupWholeReceive), toxcore being GroupPrivateMessageEditTest.Tox; the runs of
- * the reference with a delete (tools/long-texts/long_text_vectors.json, wholeRuns: j15) play through them. The keys of
- * the members of the reference are known, so their maps are checked; no key of the members B and C here is, so theirs
- * are taken unchecked (7.3). The helpers of the rows and of the reference are GroupWholeEditInTest's.
+ * the reference with a delete (tools/long-texts/long_text_vectors.json, wholeRuns: j15, j25, j26) play through them.
+ * The keys of the members of the reference are known, so their maps are checked; no key of the members B and C here
+ * is, so theirs are taken unchecked (7.3). The helpers of the rows and of the reference are GroupWholeEditInTest's.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, application = Application.class, shadows = {GroupPrivateMessageEditTest.Tox.class})
@@ -439,9 +439,9 @@ public class GroupWholeDeleteInTest
     }
 
     /**
-     * The runs of the reference with a delete (wholeRuns: j15), through these paths: their texts stored as the receive
-     * path stores them and handed to the live path, the delete as toxcore hands it over. The log shows what each run
-     * shows, and each notification given is one the run gives, at its moment, naming its texts.
+     * The runs of the reference with a delete (wholeRuns: j15, j25, j26), through these paths: their texts stored as
+     * the receive path stores them and handed to the live path, the delete as toxcore hands it over. The log shows what
+     * each run shows, and each notification given is one the run gives, at its moment, naming its texts.
      */
     @Test
     public void the_runs_of_the_reference_with_a_delete_show_and_notify_as_it_does()
@@ -548,7 +548,7 @@ public class GroupWholeDeleteInTest
             }
             assertEquals(name + " notifies", wantNotified, notified);
         }
-        assertEquals("the runs of a delete", Collections.singletonList("j15"), played);
+        assertEquals("the runs of a delete", Arrays.asList("j15", "j25", "j26"), played);
     }
 
     // ---- helpers ----

@@ -1445,6 +1445,16 @@ def run_cases():
          "events": [ev("map", "A", parts=[["Salam ", 1], ["alaykum wa", 1]]), ev("map", "A", parts=salam)]
                    + live(*salam_texts),
          "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": [[3, [1]], [3, [2]], [4, [3]]]},
+        {"name": "j25", "why": "a delete for everyone of a text a map took, before its last part: no whole, and the "
+                               "texts there notify each as a message of its own when the last part comes",
+         "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2)) + [ev("delete", "A", id=1)] + live((3, P3)),
+         "shown": [["A", [2]], ["A", [3]]], "notified": [[4, [2]], [4, [3]]]},
+        {"name": "j26", "why": "a map that ends after a text it took is deleted: that text notifies nothing",
+         "known": ["A"],
+         "events": [ev("map", "A", parts=whole)] + live((1, P1)) + [ev("delete", "A", id=1)]
+                   + live((9, "ok"), (2, P2), (3, P3)),
+         "shown": [["A", [9]], ["A", [2]], ["A", [3]]], "notified": [[3, [9]], [4, [2]], [5, [3]]]},
         {"name": "h01", "why": "a map of the history, then its rows with another's between: one whole, no notification",
          "known": ["A"], "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
                                    + history((1, P1)) + history((21, "x"), member="B") + history((2, P2), (3, P3)),

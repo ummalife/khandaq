@@ -718,16 +718,16 @@ tries to connect to it again every 36 s.
 
     A public group is as it was, and so are the packets. toxcore still loses what a member missed when it was away
     for more than 15 minutes, when it was a 13th member timed out within them, and when the sender is gone as it comes
-    back; rule 74 brings that from the history the clients keep. Android's toxcore is the next step: it takes the
-    change with a patch that `circle_scripts/deps.sh` runs and the next slices of `libjni-c-toxcore.so`.
+    back; rule 74 brings that from the history the clients keep. Android's toxcore has the same change, from a patch
+    that `circle_scripts/deps.sh` runs on it for each ABI, in the slices of `libjni-c-toxcore.so` built with it.
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/group_chats.c` and `group_common.h`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/group_away_texts_test.c` and `auto_test(group_away_texts)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/group_chats.m` and `group_common.h`, the same text as the desktop's |
-    | toxcore, Android | the next step: a patch script that `circle_scripts/deps.sh` runs, and the next slices of `libjni-c-toxcore.so`, pinned in `SHA256SUMS.txt`; until then Android's toxcore is as it was |
+    | toxcore, Android | `khandaq-android-trifa/patches/apply_khandaq_gc_away_texts.py`, the same text as the desktop's, run by `circle_scripts/deps.sh` for each of the 4 ABIs after the gc join sync patch; the slices of `libjni-c-toxcore.so` built with it, pinned in `SHA256SUMS.txt`; `.github/workflows/android-native-so.yml` counts the runs and looks for the change in `group_common.h` and `group_chats.c` of every patched tree |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `gc-away-texts` |
-    | Checks | `scripts/check-gc-away-texts.py`: the same text in the desktop's copy, both amalgamations and the iOS pod, the test in the build list, with `--self-test`, and `--binary` for a built library |
+    | Checks | `scripts/check-gc-away-texts.py`: the same text in the desktop's copy, both amalgamations, the iOS pod and the Android script, which it runs on the desktop's `group_common.h` and `group_chats.c` without the change; the script's run in `deps.sh` for each ABI and the native workflow's lines; the test in the build list, with `--self-test`, and `--binary` for a built library or slice |
 
     **Tests:** `group_away_texts` (toxcore): a member away across its timeout and back with its clock run on or stood
     still, with the packets sent meanwhile; a copy whose acknowledgement was lost; a ban by the founder, one by a

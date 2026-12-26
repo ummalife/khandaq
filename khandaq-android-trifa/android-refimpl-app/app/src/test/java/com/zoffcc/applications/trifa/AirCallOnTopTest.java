@@ -69,6 +69,33 @@ public class AirCallOnTopTest
         assertFalse("the screen closes", AirCallOnTop.backMinimises(true, CALL, false, true));
     }
 
+    @Test
+    public void the_close_of_the_picture_leaves_a_screen_that_is_neither_in_it_nor_started()
+    {
+        assertTrue(AirCallOnTop.pictureClosed(false, false));
+        assertFalse("the picture tapped back into the call screen", AirCallOnTop.pictureClosed(false, true));
+        assertFalse("still in the picture, the screen off", AirCallOnTop.pictureClosed(true, false));
+        assertFalse("still in the picture", AirCallOnTop.pictureClosed(true, true));
+    }
+
+    @Test
+    public void our_video_pauses_once_as_the_screen_goes_for_a_camera_of_ours_that_is_on_in_an_answered_call()
+    {
+        assertTrue(AirCallOnTop.pausesOurVideo(true, true, false));
+        assertFalse("a call not answered yet", AirCallOnTop.pausesOurVideo(false, true, false));
+        assertFalse("our side goes with sound alone", AirCallOnTop.pausesOurVideo(true, false, false));
+        // A second rate of 0 would turn toxav's video capability back on (AirCallStage.givesVideoRate).
+        assertFalse("paused already", AirCallOnTop.pausesOurVideo(true, true, true));
+    }
+
+    @Test
+    public void our_video_goes_on_as_our_camera_opens_again_only_where_the_screen_paused_it()
+    {
+        assertTrue(AirCallOnTop.resumesOurVideo(true, true));
+        assertFalse("not paused", AirCallOnTop.resumesOurVideo(false, true));
+        assertFalse("our side goes with sound alone", AirCallOnTop.resumesOurVideo(true, false));
+    }
+
     private static void neither(final String why, final int sdk, final boolean systemCan, final int callState,
                                 final boolean explainingEnd, final boolean finishing)
     {

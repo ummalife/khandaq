@@ -2564,6 +2564,12 @@ public class HelperGeneric
             {
                 return;
             }
+            // KHANDAQ (CALL-04, task 53): and while our video is paused (CallingActivity.pause_our_video): a rate given
+            // onto its rate of 0 would turn toxav's video capability on again; our camera's return gives the rate.
+            if (Callstate.our_video_paused)
+            {
+                return;
+            }
             long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
             if (fn >= 0)
             {
@@ -2607,6 +2613,12 @@ public class HelperGeneric
         Callstate.video_bitrate = target;
         // KHANDAQ (task 33): kept for the camera, given to toxav only while it is on (AirCallStage.givesVideoRate).
         if (!AirCallStage.givesVideoRate(!Callstate.audio_call))
+        {
+            return;
+        }
+        // KHANDAQ (CALL-04, task 53): and kept while our video is paused (CallingActivity.pause_our_video): given onto
+        // its rate of 0, it would turn toxav's video capability on again; our camera's return gives it.
+        if (Callstate.our_video_paused)
         {
             return;
         }

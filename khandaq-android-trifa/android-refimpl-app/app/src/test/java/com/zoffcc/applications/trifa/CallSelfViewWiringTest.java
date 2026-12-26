@@ -56,8 +56,11 @@ public class CallSelfViewWiringTest
                    onPause.contains("sensor_manager.unregisterListener(this, proximity_sensor);"));
         final String onStop = between(activity, "protected void onStop()", "\n    }\n");
         final int pip = onStop.indexOf("isInPictureInPictureMode()");
-        final int letGo = onStop.indexOf("sensor_manager.unregisterListener(this);");
-        assertTrue("the screen gone, the accelerometer is kept", pip >= 0 && letGo > pip);
+        final int gone = onStop.indexOf("screen_gone();");
+        assertTrue("the screen gone, the accelerometer is kept", pip >= 0 && gone > pip);
+        // CALL-04 (task 53): the screen goes out of sight in one place, from onStop and from the picture's close.
+        assertTrue(between(activity, "private void screen_gone()", "\n    }\n")
+                           .contains("sensor_manager.unregisterListener(this);"));
     }
 
     @Test
@@ -69,7 +72,8 @@ public class CallSelfViewWiringTest
         final String turned = between(activity, "private void displayTurned()", "\n    }\n");
         assertTrue(turned.contains("CameraWrapper.refreshDisplayOrientation();"));
         assertTrue(between(activity, "protected void onStart()", "\n    }\n").contains("registerDisplayListener(displayListener"));
-        assertTrue(between(activity, "protected void onStop()", "\n    }\n").contains("unregisterDisplayListener(displayListener)"));
+        assertTrue(between(activity, "private void screen_gone()", "\n    }\n")
+                           .contains("unregisterDisplayListener(displayListener)"));
     }
 
     @Test

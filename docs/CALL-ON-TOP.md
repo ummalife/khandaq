@@ -6,7 +6,8 @@ contract of that small window on the desktop, and what each system allows.
 
 **Status:** contract, 13.12.2026; the desktop builds it, iOS since 15.12.2026 (section 8). **Clients:** the desktop
 (`khandaq-desktop`: macOS, Windows, Linux) and iOS. Android has it already (below), how it goes in since 26.12.2026
-(section 9). **PARITY:** CALL-04. Nothing travels: no packet, no file; one setting of this computer or phone.
+and our camera out of sight since 27.12.2026 (section 9). **PARITY:** CALL-04. Nothing travels: no packet, no file;
+one setting of this computer or phone.
 
 Paths are short: the desktop under `khandaq-desktop/src/`, Android under
 `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`. Line numbers are those
@@ -141,7 +142,7 @@ word "Camera" under its circle:
 
 | System | Kept on top | How | Limits |
 |---|---|---|---|
-| Android | yes | the system's picture in picture | as the system draws it: its own buttons, no controls of ours |
+| Android | yes | the system's picture in picture | as the system draws it: its own buttons, no controls of ours; our camera goes on in it, and stops as it is closed (section 9.2) |
 | iOS | yes, for a video call | the system's picture in picture (`AVPictureInPictureVideoCallViewController`, iOS 15), started by itself as Khandaq leaves the screen (section 8); an audio call in the background is the system's call bar (CallKit), not a window of ours | its own buttons, no controls of ours; our camera goes on in it on iOS 18 and later, not on iOS 15 to 17 (section 8.3) |
 | macOS | yes | a floating panel (`Qt::Tool`, `Qt::WindowStaysOnTopHint`, shown while Khandaq is not active: `Qt::WA_MacAlwaysShowToolWindow`); a panel that does not make Khandaq the active program when its controls are pressed, on every desktop (Space) and over a program in full screen (`NSWindowCollectionBehaviorCanJoinAllSpaces`, `FullScreenAuxiliary`) | |
 | Windows | yes | a topmost tool window without a taskbar button (`WS_EX_TOPMOST`, `WS_EX_TOOLWINDOW` through Qt) that a click does not activate (`WS_EX_NOACTIVATE`, set by Khandaq: Qt's `Qt::WindowDoesNotAcceptFocus` does not set it) | a program in exclusive full screen (some games) covers it |
@@ -258,7 +259,8 @@ while you use other apps." A device without picture in picture has no such row.
 
 ## 9. Android: picture in picture of a call
 
-Since 29.06.2026 (`CallingActivity`); how it goes in since 26.12.2026 (`AirCallOnTop.java`, task 53).
+Since 29.06.2026 (`CallingActivity`); how it goes in since 26.12.2026, our camera out of sight since 27.12.2026
+(`AirCallOnTop.java`, task 53).
 
 ### 9.1 When it goes in
 
@@ -279,8 +281,36 @@ video call their picture. It goes in:
 A person who turned off picture in picture for Khandaq in the system's settings keeps it from going in; Khandaq does
 not read that choice. A tap on the picture brings the call screen back (the system).
 
-### 9.2 How it is checked
+### 9.2 Our camera
 
-- The rule (`AirCallOnTopTest`) and its uses on the call screen (`CallOnTopWiringTest`), each red on a mutant of its
-  own.
-- Not checked here: the system's window and its taking the screen in by itself, on an emulator or a phone.
+Our camera keeps sending while the call is in picture in picture: Android keeps the screen started there. It stops as
+the call screen goes out of sight: as the screen stops outside the picture (Home where picture in picture cannot take
+the call, the screen turned off) and as the picture is closed with its close. Android stops the screen while it is
+still in the picture, where the screen keeps our camera, and takes it out of the picture after; the screen notes that
+it left the picture without being started (`AirCallOnTop.pictureClosed`) and does what it does as it stops outside
+the picture (`CallingActivity.screen_gone`): our camera stops, and the accelerometer and the display listener let go.
+
+With our camera stopped there, our video pauses for the other side with one rate of 0, as Camera off gives
+(`CallingActivity.pause_our_video`): toxav tells the other side that we send no video, so they show our tile and not
+our last picture. Only in an answered call whose camera is on, and once (`AirCallOnTop.pausesOurVideo`); the call
+screen's Camera stays as it was. As our camera opens again with the call screen, our video goes on with the rates of
+Camera on (`AirCallOnTop.resumesOurVideo`, `AirCallStage.cameraOnRates`).
+
+toxav flips its video capability with a rate of 0 (an XOR, `AirCallStage.givesVideoRate`) and turns it on with any
+video rate given onto a rate of 0, so the pause is kept with the call's state (`Callstate.our_video_paused`), and
+only where toxav took its rate of 0: it refuses a rate while its call signalling is busy. Camera off gives no second
+rate of 0 to a paused video; the rates of the settings and of toxav's own suggestions wait while it is paused, as
+they wait for a camera that is off (`HelperGeneric.applyActiveCallVideoBitrate`, `adaptVideoBitrateFromSuggestion`),
+and the rate they leave is the one our video goes on with; a call screen made again gives our video back as its
+camera opens; the pause ends with the call.
+
+Where our camera does not open again (another app holds it, its permission was taken back), our video stays paused
+and the other side keeps our tile while the call goes on with sound; Camera off and on gives it back. A rate of 0
+that toxav refuses at the pause is not given again: the other side then keeps our last picture, as before.
+
+### 9.3 How it is checked
+
+- The rule (`AirCallOnTopTest`) and its uses on the call screen (`CallOnTopWiringTest`, `CallOnTopCameraWiringTest`,
+  `CallSelfViewWiringTest`), each red on a mutant of its own.
+- Not checked here, on an emulator or a phone: the system's window and its taking the screen in by itself, our camera
+  as the picture is closed, and what the other side shows while our video is paused.

@@ -58,7 +58,8 @@ enum ForumTopicWriting {
     /// Rule 2: `parts`, cut in the room a part of `topic` has (AirGroupComposeLimit.room(inTopic:)), each opened with
     /// the block of `topic`; as they are in General.
     static func open(_ parts: [String], in topic: String?) -> [String] {
-        return parts
+        let opening = block(of: topic)
+        return opening.isEmpty ? parts : parts.map { opening + $0 }
     }
 
     /// 12.4 rules 12 and 13: the id a file of ours goes under in `topic`, made from the one it would take in General
@@ -66,6 +67,11 @@ enum ForumTopicWriting {
     /// forwarded file and a circle keep their tag with the topic in it, any other id becomes the topic tag. In General,
     /// and for what is no topic id, `id` as it is: nil lets the core make its random id, as before topics.
     static func fileId(_ id: String?, in topic: String?) -> String? {
-        return id
+        guard let topic = topic, OCTForumTopicRules.isTopicId(topic),
+              let general = id ?? MediaAlbum.randomBytes(fileIdBytes).map({ MediaAlbum.hex($0, uppercase: true) })
+        else {
+            return id
+        }
+        return OCTForumTopicRules.fileIdIn(general, topic: topic)
     }
 }

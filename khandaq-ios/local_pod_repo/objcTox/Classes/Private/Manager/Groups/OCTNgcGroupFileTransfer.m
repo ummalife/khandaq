@@ -9,6 +9,7 @@
 #import "OCTLargeFileRules.h"
 #import "OCTTox+Private.h"
 #import "OCTFileTools.h"
+#import "OCTForumTopicRules.h"
 #import "OCTLogging.h"
 #import <Security/Security.h>
 #import <time.h>
@@ -1045,8 +1046,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSData *fileSha256 = nil;
     NSData *noticeHash = nil;
     if (version == kOCTLargeFileVersionV2) {
-        NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeTextBlock;
-        noticeText = words ? words(fileName, fileSize) : nil;
+        noticeText = [self largeFileNoticeTextOfFileName:fileName fileSize:fileSize msgIdHex:msgIdHex];
         if (noticeText.length == 0) {
             [self fillError:error code:OCTNgcGroupFileTransferErrorSendFailed reason:@"No words for the notice"];
             return NO;
@@ -3621,8 +3621,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         if (! self) {
             return;
         }
-        NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeTextBlock;
-        NSString *noticeText = words ? words(fileName, fileSize) : nil;
+        NSString *noticeText = [self largeFileNoticeTextOfFileName:fileName fileSize:fileSize msgIdHex:msgIdHex];
         NSData *fileSha256 = noticeText.length == 0 ? nil : [OCTLargeFileRules sha256OfFileAtPath:filePath stop:^BOOL {
             __strong typeof(weakSelf) self = weakSelf;
             return ! self || [self isSendCancelledForMsgIdHex:msgIdHex];
@@ -3639,6 +3638,23 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                               noticeHash:[OCTLargeFileRules noticeHashOfText:noticeText]];
         });
     });
+}
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 56): the notice for old members of our file `msgIdHex` as the
+/// app words it (largeFileNoticeTextBlock), opening with the block of the topic that the id names (12.4 rule 14), as a
+/// text of ours in a topic does: its BEGIN names the hash of that, as it goes and as it is made again after a restart.
+/// A file of General has the words alone; nil for none.
+- (nullable NSString *)largeFileNoticeTextOfFileName:(NSString *)fileName
+                                            fileSize:(uint64_t)fileSize
+                                            msgIdHex:(NSString *)msgIdHex
+{
+    NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeTextBlock;
+    NSString *text = words ? words(fileName, fileSize) : nil;
+    NSString *topic = [OCTForumTopicRules fileTopicOfId:msgIdHex inGroup:YES];
+    if (text.length == 0 || topic == nil) {
+        return text;
+    }
+    return [OCTForumTopicRules writeBlockOfTopic:topic text:text] ?: text;
 }
 
 /// On sendQueue: a file of ours from the app kept again, as when it went, and the requests that waited for it answered.

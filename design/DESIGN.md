@@ -2569,7 +2569,8 @@ Done in the Android client on 12.11.2026.
 - **About, drawn as the rest of Settings.** About (Aboutpage) is an Air screen in the order of
   SettingsAboutController on iOS: Version and Build, the site khandaq.org and the owner's credit 1sa.me
   on one plate, toxcore's version on the next, then "Legal & info" with the open source licences and
-  "What is Tox?", the licence line under them. Version, Build and the toxcore version only say a value:
+  the licence line under them (What is Tox? is gone since 26.12.2026, as iOS never had it: G-21). Version,
+  Build and the toxcore version only say a value:
   no chevron, not a button to TalkBack, the title and the value read as one. The build string breaks
   only after its own hyphens (AirAboutText, AirAboutTextTest), so at font 2.0 it wraps between its parts
   and never inside one. After them, on Android only, Support as before: Send crash report and Send

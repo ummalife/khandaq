@@ -148,6 +148,10 @@ jobs:
           gc_join_sync_sites=$(grep -c apply_khandaq_gc_join_sync.py /root/work/circle_scripts/deps.sh)
           echo "wired at $gc_join_sync_sites site(s)"
           [ "$gc_join_sync_sites" -eq 4 ]
+          echo "=== confirm the gc away texts patch is wired into deps.sh (4 ABIs) ==="
+          gc_away_texts_sites=$(grep -c apply_khandaq_gc_away_texts.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $gc_away_texts_sites site(s)"
+          [ "$gc_away_texts_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -337,6 +341,14 @@ jobs:
               echo "ERROR: gc join sync MISSING in $tree/toxcore/group_chats.c: a member back from its save would stay connecting"
               rc=1
             fi
+            for g in toxcore/group_common.h toxcore/group_chats.c; do
+              if grep -q 'KHANDAQ (gc away texts' "$tree/$g"; then
+                echo "gc away texts present in $tree/$g"
+              else
+                echo "ERROR: gc away texts MISSING in $tree/$g: a member back in a private group would miss what was sent while it was away"
+                rc=1
+              fi
+            done
           done
           echo "checked $trees patched toxcore tree(s)"
           if [ "$trees" -eq 0 ]; then

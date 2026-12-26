@@ -665,6 +665,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1387,6 +1395,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2110,6 +2126,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2679,6 +2703,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

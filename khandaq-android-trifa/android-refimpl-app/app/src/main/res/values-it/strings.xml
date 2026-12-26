@@ -330,7 +330,6 @@
     <string name="tab_profile">Profilo</string>
     <string name="theme_toggle_accessibility">Attiva o disattiva il tema scuro</string>
     <string name="group_actions_menu_title">Azioni sui gruppi</string>
-    <string name="MainActivity_about">Informazioni</string>
     <string name="MainActivity_available">Disponibile</string>
     <string name="MainActivity_away">Assente</string>
     <string name="MainActivity_busy">Occupato</string>
@@ -470,7 +469,6 @@
     <string name="Aboutpage_2">Invia i registri via email</string>
     <string name="Aboutpage_4">Lettura del rapporto sull’arresto anomalo</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Che cos’è Tox?</string>
     <string name="Aboutpage_protocol">Protocollo: Tox</string>
     <string name="Aboutpage_license">Licenza: GNU GPL v2+</string>
     <string name="Aboutpage_website">Sito web</string>

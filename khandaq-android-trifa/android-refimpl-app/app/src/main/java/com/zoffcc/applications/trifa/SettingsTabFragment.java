@@ -420,17 +420,24 @@ public class SettingsTabFragment extends Fragment
     {
         if (section == SettingsSection.ABOUT)
         {
-            return navigationRow(context, section.title, () -> {
-                final Activity activity = getActivity();
-                if (activity != null)
-                {
-                    activity.startActivity(new Intent(activity, Aboutpage.class));
-                }
-            }).icon(section.icon);
+            return navigationRow(context, section.title, this::openAbout).icon(section.icon);
         }
         final AirSettingRow row = new AirSettingRow(context, getString(section.title), true).icon(section.icon);
         row.setOnClickListener(v -> openSection(section));
         return row;
+    }
+
+    /**
+     * About is a screen of its own, and this is the one place that starts it, as on iOS (G-21): its row of the
+     * list, and a section that asks for About.
+     */
+    private void openAbout()
+    {
+        final Activity activity = getActivity();
+        if (activity != null)
+        {
+            activity.startActivity(new Intent(activity, Aboutpage.class));
+        }
     }
 
     /** The title over Settings: the section on screen, or Settings over the list of sections. */
@@ -459,7 +466,7 @@ public class SettingsTabFragment extends Fragment
         }
         if (section == SettingsSection.ABOUT)
         {
-            startActivity(new Intent(requireContext(), Aboutpage.class));
+            openAbout();
             return;
         }
         final Context context = requireContext();

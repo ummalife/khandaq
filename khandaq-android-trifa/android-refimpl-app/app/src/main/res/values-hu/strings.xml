@@ -109,7 +109,6 @@
     
     
     
-    <string name="MainActivity_about">Ról ről</string>
     <string name="MainActivity_available">Elérhető</string>
     <string name="MainActivity_away">El</string>
     <string name="MainActivity_busy">Elfoglalt</string>
@@ -126,7 +125,6 @@
     <string name="Aboutpage_2">Küldjön összeomlási jelentést e-mailben</string>
     <string name="Aboutpage_4">összeomlás információ olvasása ...</string>
     <string name="Aboutpage_5a">TRIfA egy Tox kliens Androidra</string>
-    <string name="Aboutpage_6">Mi a Tox?</string>
 
 
     <string name="CallingActivity_0">Video késleltetés:</string>

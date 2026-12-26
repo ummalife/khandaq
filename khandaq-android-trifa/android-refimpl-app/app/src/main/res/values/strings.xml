@@ -469,7 +469,6 @@
     <string name="tab_profile">Profile</string>
     <string name="theme_toggle_accessibility">Toggle dark mode</string>
     <string name="group_actions_menu_title">Group actions</string>
-    <string name="MainActivity_about">About</string>
     <string name="MainActivity_available">Available</string>
     <string name="MainActivity_away">Away</string>
     <string name="MainActivity_busy">Busy</string>
@@ -620,7 +619,6 @@
     <string name="Aboutpage_2">Send logs by mail</string>
     <string name="Aboutpage_4">Reading the crash report</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">What is Tox?</string>
     <string name="Aboutpage_protocol">Protocol: Tox</string>
     <string name="Aboutpage_license">License: GNU GPL v2+</string>
     <string name="Aboutpage_website">Website</string>

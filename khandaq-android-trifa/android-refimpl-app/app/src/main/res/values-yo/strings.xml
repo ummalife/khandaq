@@ -330,7 +330,6 @@
     <string name="tab_profile">Profáìlì</string>
     <string name="theme_toggle_accessibility">Tan tàbí pa àkòrí òkùnkùn</string>
     <string name="group_actions_menu_title">Àwọn ìgbésẹ̀ ẹgbẹ́</string>
-    <string name="MainActivity_about">Nípa</string>
     <string name="MainActivity_available">Ó wà</string>
     <string name="MainActivity_away">Kò sí nítòsí</string>
     <string name="MainActivity_busy">Ọwọ́ dí</string>
@@ -458,7 +457,6 @@
     <string name="Aboutpage_2">Fi àkọsílẹ̀ ránṣẹ́ nípasẹ̀ ímeèlì</string>
     <string name="Aboutpage_4">Kíka ìròyìn jàǹbá</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Kí ni Tox?</string>
     <string name="Aboutpage_protocol">Ìlànà: Tox</string>
     <string name="Aboutpage_license">Ìwé àṣẹ: GNU GPL v2+</string>
     <string name="Aboutpage_website">Ojú òpó wẹ́ẹ̀bù</string>

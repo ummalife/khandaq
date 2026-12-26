@@ -330,7 +330,6 @@
     <string name="tab_profile">Profîl</string>
     <string name="theme_toggle_accessibility">Tema tarî vêxin an vemirînin</string>
     <string name="group_actions_menu_title">Kiryarên komê</string>
-    <string name="MainActivity_about">Derbarê sepanê</string>
     <string name="MainActivity_available">Amade</string>
     <string name="MainActivity_away">Ne li vir</string>
     <string name="MainActivity_busy">Mijûl</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Qeydan bi e-nameyê bişînin</string>
     <string name="Aboutpage_4">Rapora têkçûnê tê xwendin</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox çi ye?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Lîsans: GNU GPL v2+</string>
     <string name="Aboutpage_website">Malper</string>

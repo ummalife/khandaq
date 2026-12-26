@@ -66,7 +66,6 @@
     <!-- Java Source texts -->
     <!-- Java Source texts -->
     <!-- Java Source texts -->
-    <string name="MainActivity_about">ನಮ್ಮ ಬಗ್ಗೆ</string>
     <string name="MainActivity_available">ಇರುವೆ</string>
     <string name="MainActivity_away">ದೂರವಿರುವೆ</string>
     <string name="MainActivity_busy">ನಿರತನಾಗಿರುವೆ</string>
@@ -82,7 +81,6 @@
     <string name="Aboutpage_2">send Crash report via Email</string>
     <string name="Aboutpage_4">reading crash info ...</string>
     <string name="Aboutpage_5a">TRIfA a Tox Client for Android</string>
-    <string name="Aboutpage_6">What is Tox?</string>
     <string name="CallingActivity_0">Video Delay:</string>
     <string name="CallingActivity_23">Video Delay:</string>
     <string name="ConferenceAudioActivity_17">Push to Talk</string>

@@ -15,7 +15,6 @@
     <string name="empty_state_contacts_action">‏ID نى كۆچۈرۈش</string>
     <string name="MainActivity_setup_push_tip_title">‏Push ئۇقتۇرۇشىنى تەڭشەش</string>
     <string name="pin_set_title">‏PIN كود بەلگىلەڭ</string>
-    <string name="Aboutpage_6">‏Tox دېگەن نېمە؟</string>
     <string name="about_crash_report_subtitle">‏logcat ۋە ئاخىرقى توختاپ قېلىش ئىزىنى (stack trace) قوشۇش</string>
     <string name="about_jni_commit">‏JNI تاپشۇرۇشى</string>
     <string name="about_toxcore_commit">‏c-toxcore تاپشۇرۇشى</string>

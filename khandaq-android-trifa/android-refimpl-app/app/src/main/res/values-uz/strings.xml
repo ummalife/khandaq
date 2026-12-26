@@ -330,7 +330,6 @@
     <string name="tab_profile">Profil</string>
     <string name="theme_toggle_accessibility">Qorong‘i mavzuni yoqish yoki o‘chirish</string>
     <string name="group_actions_menu_title">Guruh amallari</string>
-    <string name="MainActivity_about">Dastur haqida</string>
     <string name="MainActivity_available">Onlayn</string>
     <string name="MainActivity_away">Joyida yo‘q</string>
     <string name="MainActivity_busy">Band</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Jurnallarni pochta orqali yuborish</string>
     <string name="Aboutpage_4">Nosozlik hisoboti o‘qilmoqda</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox nima?</string>
     <string name="Aboutpage_protocol">Protokol: Tox</string>
     <string name="Aboutpage_license">Litsenziya: GNU GPL v2+</string>
     <string name="Aboutpage_website">Veb-sayt</string>

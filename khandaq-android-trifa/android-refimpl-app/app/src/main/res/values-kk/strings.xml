@@ -330,7 +330,6 @@
     <string name="tab_profile">Профиль</string>
     <string name="theme_toggle_accessibility">Қараңғы тақырыпты ауыстыру</string>
     <string name="group_actions_menu_title">Топ әрекеттері</string>
-    <string name="MainActivity_about">Қолданба туралы</string>
     <string name="MainActivity_available">Желіде</string>
     <string name="MainActivity_away">Орнында жоқ</string>
     <string name="MainActivity_busy">Бос емес</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Журналдарды пошта арқылы жіберу</string>
     <string name="Aboutpage_4">Ақау туралы есеп оқылуда</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox деген не?</string>
     <string name="Aboutpage_protocol">Хаттама: Tox</string>
     <string name="Aboutpage_license">Лицензия: GNU GPL v2+</string>
     <string name="Aboutpage_website">Сайт</string>

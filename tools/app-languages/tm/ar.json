@@ -3,7 +3,6 @@
  "from": {},
  "generated": false,
  "keys": {
-  "android:MainActivity_about": "حول",
   "android:MainActivity_available": "متاح",
   "android:MainActivity_away": "بعيدا",
   "android:air_autodelete_off": "متوقف",
@@ -2607,7 +2606,6 @@
   "Was unable to bind to a port.": "لم يتمكن لربط المنفذ.",
   "Wayland does not let a program keep its window over others.": "لا يسمح Wayland لأي برنامج بإبقاء نافذته فوق النوافذ الأخرى.",
   "Website": "الموقع الإلكتروني",
-  "What is Tox?": "ما هو التوكس؟",
   "What is this bot?": "ما هذا البوت؟",
   "What is this group?": "ما هذه المجموعة؟",
   "What should we call you": "بماذا نناديك",

@@ -40,7 +40,6 @@
 \nDodaj Przycisk na Ekranie Połączenia, aby wysłać wiadomość</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">NIE synchronizuj A/V</string>
     <string name="pref_title_X_eac_delay_ms">Opóźnienie AEC</string>
-    <string name="MainActivity_about">O programie</string>
     <string name="pref_title_X_battery_saving_mode">Tryb oszczędzania baterii</string>
     <string name="pref_description_X_tox_set_do_not_sync_av">!! Eksperymentalne !!!
 \nNie synchronizuj obrazu ani dźwięku. Użyj tego ustawienia, jeśli masz problemy z połączeniem video, jako ostateczność.</string>
@@ -66,7 +65,6 @@
     <string name="join_group_activity_join">Dołącz do Grupy</string>
     <string name="GroupActivityActive">Aktywni:</string>
     <string name="Aboutpage_4">odczyt danych o awarii ...</string>
-    <string name="Aboutpage_6">Co to jest Tox\?</string>
     <string name="CallingActivity_0">Opóźnienie Wideo:</string>
     <string name="layout___pubkey">Klucz publiczny:</string>
     <string name="layout___capabilities">Możliwości:</string>

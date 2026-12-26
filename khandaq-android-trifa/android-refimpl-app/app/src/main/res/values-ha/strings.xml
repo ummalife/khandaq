@@ -330,7 +330,6 @@
     <string name="tab_profile">Bayanan martaba</string>
     <string name="theme_toggle_accessibility">Sauya yanayin duhu</string>
     <string name="group_actions_menu_title">Ayyukan rukuni</string>
-    <string name="MainActivity_about">Game da manhaja</string>
     <string name="MainActivity_available">Kan layi</string>
     <string name="MainActivity_away">Ba a nan</string>
     <string name="MainActivity_busy">A shagalce</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Aika rajista ta imel</string>
     <string name="Aboutpage_4">Ana karanta rahoton faɗuwa</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Menene Tox?</string>
     <string name="Aboutpage_protocol">Ƙaʼida: Tox</string>
     <string name="Aboutpage_license">Lasisi: GNU GPL v2+</string>
     <string name="Aboutpage_website">Shafin intanet</string>

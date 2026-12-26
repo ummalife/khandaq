@@ -330,7 +330,6 @@
     <string name="tab_profile">Profili</string>
     <string name="theme_toggle_accessibility">Ndërro temën e errët</string>
     <string name="group_actions_menu_title">Veprimet e grupit</string>
-    <string name="MainActivity_about">Rreth</string>
     <string name="MainActivity_available">Në linjë</string>
     <string name="MainActivity_away">Larg</string>
     <string name="MainActivity_busy">Mos shqetëso</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">Dërgo regjistrat me email</string>
     <string name="Aboutpage_4">Po lexohet raporti i mbylljes së papritur</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Çfarë është Tox?</string>
     <string name="Aboutpage_protocol">Protokolli: Tox</string>
     <string name="Aboutpage_license">Licenca: GNU GPL v2+</string>
     <string name="Aboutpage_website">Uebfaqja</string>

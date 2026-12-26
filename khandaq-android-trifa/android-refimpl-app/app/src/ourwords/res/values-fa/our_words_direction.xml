@@ -10,7 +10,6 @@
     <string name="join_public_group_error_length">‏ID گروه باید 64 کاراکتر hex باشد.</string>
     <string name="add_friend_failed_invalid_id">‏ID مخاطب نامعتبر است. Tox ID را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="add_friend_failed_use_full_id">‏Tox ID کامل مخاطب خود را به کار ببرید، نه فقط کلید عمومی را.</string>
-    <string name="Aboutpage_6">‏Tox چیست؟</string>
     <string name="id_copied_to_clipboard">‏ID در کلیپ‌بورد کپی شد</string>
     <string name="layout___group_id">‏ID گروه</string>
     <string name="layout___conf_id">‏ID کنفرانس:</string>

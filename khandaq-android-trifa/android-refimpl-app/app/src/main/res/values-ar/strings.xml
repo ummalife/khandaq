@@ -56,7 +56,6 @@
     </string-array>
     <string name="pref_ringtone_silent">صامتة</string>
     <string name="cancel">إلغاء</string>
-    <string name="MainActivity_about">حول</string>
     <string name="MainActivity_available">متاح</string>
     <string name="MainActivity_away">بعيدا</string>
     <string name="MainActivity_busy">مشغول</string>
@@ -72,7 +71,6 @@
     <string name="Aboutpage_2">إرسال السجل بالبريد</string>
     <string name="Aboutpage_4">جاري قراءة تقرير العطل</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">ما هو التوكس؟</string>
     <string name="CallingActivity_0">تأخير الفيديو:</string>
     <string name="CallingActivity_23">تأخير الفيديو:</string>
     <string name="ConferenceAudioActivity_17">اضغط للتحدث</string>

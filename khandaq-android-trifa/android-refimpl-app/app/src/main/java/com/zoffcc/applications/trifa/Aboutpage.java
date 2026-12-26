@@ -35,8 +35,9 @@ import static com.zoffcc.applications.trifa.HelperGeneric.get_trifa_build_str;
  * toxcore's version, then the licences; in a debug build the build details after them. The support rows
  * went to Settings > Help in task 19C (SupportActions). Rows that only say a value are read as text, not
  * as buttons. KHANDAQ (redesign v2, C11 About; DIFFS.md W1): the kit's block of the app, its icon and its
- * name, on top, then the kit's card of glyph rows with the links the app has (What is Tox, Check for
- * updates); the kit's Source code has no address in the app and is not drawn.
+ * name, on top, then the kit's card of glyph rows with the links the app has (Check for updates, where the
+ * copy checks); the kit's Source code has no address in the app and is not drawn. What is Tox? went in
+ * G-21 (26.12.2026), as iOS never had it.
  */
 public class Aboutpage extends AirScreenActivity
 {
@@ -84,17 +85,17 @@ public class Aboutpage extends AirScreenActivity
     }
 
     /**
-     * The kit's card of the links of the app, each with its glyph: what Tox is, then Check for updates with the
-     * switch of the automatic checks where this copy checks (addUpdateRows).
+     * The kit's card of the links of the app, each with its glyph: Check for updates with the switch of the
+     * automatic checks where this copy checks (addUpdateRows). Where it does not, no card, as on iOS.
      */
     private void addLinkSection()
     {
-        final AirSettingRow tox = new AirSettingRow(this, getString(R.string.Aboutpage_6), true)
-                .icon(R.drawable.kq_ic_network);
-        tox.setOnClickListener(v -> openUrl(KhandaqSupport.TOX_INFO_URL));
-        final LinearLayout plate = AirScreenKit.plateOf(this, tox);
+        final LinearLayout plate = AirScreenKit.plate(this);
         addUpdateRows(plate);
-        AirScreenKit.addSection(column, null, null, plate);
+        if (plate.getChildCount() > 0)
+        {
+            AirScreenKit.addSection(column, null, null, plate);
+        }
     }
 
     /** The version, the build, the site and the owner; then toxcore's version, as on iOS. */
@@ -208,7 +209,7 @@ public class Aboutpage extends AirScreenActivity
         updateRow.setEnabled(!check.checking());
     }
 
-    /** The licences, with the licence of Khandaq itself under them; what Tox is stands in the card of links. */
+    /** The licences, with the licence of Khandaq itself under them. */
     private void addLegalSection()
     {
         final AirSettingRow licences = new AirSettingRow(this, getString(R.string.Aboutpage_opensource), true)

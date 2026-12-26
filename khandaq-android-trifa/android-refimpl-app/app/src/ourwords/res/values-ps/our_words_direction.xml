@@ -10,7 +10,6 @@
     <string name="empty_state_contacts_action">‏ID کاپي کړئ</string>
     <string name="MainActivity_setup_push_tip_title">‏Push خبرتیاوې تنظیم کړئ</string>
     <string name="pin_set_title">‏PIN وټاکئ</string>
-    <string name="Aboutpage_6">‏Tox څه دی؟</string>
     <string name="about_crash_report_subtitle">‏logcat او د وروستي ناڅاپي بندېدو stack trace ضمیمه کړئ</string>
     <string name="id_copied_to_clipboard">‏ID کلیپ بورډ ته کاپي شو</string>
     <string name="layout___ipaddress">‏IP:</string>

@@ -330,7 +330,6 @@
     <string name="tab_profile">پروفائل</string>
     <string name="theme_toggle_accessibility">اونداهي ٿيم چالو يا بند ڪريو</string>
     <string name="group_actions_menu_title">گروپ جا عمل</string>
-    <string name="MainActivity_about">ايپ بابت</string>
     <string name="MainActivity_available">موجود</string>
     <string name="MainActivity_away">غير حاضر</string>
     <string name="MainActivity_busy">مصروف</string>
@@ -464,7 +463,6 @@
     <string name="Aboutpage_2">لاگ اي ميل ذريعي موڪليو</string>
     <string name="Aboutpage_4">ڪريش رپورٽ پڙهجي رهي آهي</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
-    <string name="Aboutpage_6">Tox ڇا آهي؟</string>
     <string name="Aboutpage_protocol">پروٽوڪول: Tox</string>
     <string name="Aboutpage_license">لائسنس: GNU GPL v2+</string>
     <string name="Aboutpage_website">ويب سائيٽ</string>

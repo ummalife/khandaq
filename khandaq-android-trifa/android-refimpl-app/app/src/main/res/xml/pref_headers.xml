@@ -5,13 +5,4 @@
         android:icon="@drawable/ic_info_black_24dp"
         android:title="@string/pref_header_general"/>
 
-    <header
-        android:icon="@drawable/ic_info_black_24dp"
-        android:title="@string/MainActivity_about">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetClass="com.zoffcc.applications.trifa.Aboutpage"
-            android:targetPackage="com.khandaq.messenger" />
-    </header>
-
 </preference-headers>

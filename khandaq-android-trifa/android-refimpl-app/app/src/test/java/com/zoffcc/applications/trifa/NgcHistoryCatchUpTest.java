@@ -309,6 +309,63 @@ public class NgcHistoryCatchUpTest
     }
 
     @Test
+    public void a_look_after_ones_that_found_nobody_to_ask_starts_from_the_oldest_row_they_read()
+    {
+        final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        requestAndRun(phone);
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+        // The serves of the 130 minutes bring a row 10 minutes old; a minute on, a look finds nobody to ask again.
+        phone.newestMs = phone.nowMs - 10L * MINUTE * 1000L;
+        phone.runUntil(phone.nowMs + 60_000L);
+        requestAndRun(phone);
+        assertEquals(Arrays.asList("no one left", "no one left"), phone.ended);
+        // A member whose key is known comes online: the look starts from the row the first look read.
+        phone.online.add("m2");
+        phone.runUntil(phone.nowMs + 60_000L);
+        requestAndRun(phone);
+        assertEquals("m2", phone.pairs());
+        assertEquals((NOW_MS - 5L * HOUR * 1000L) / 1000L - 5L * MINUTE, (long) phone.asked.get(0)[2]);
+    }
+
+    @Test
+    public void a_look_that_asked_nothing_as_its_row_was_of_the_130_minutes_keeps_nothing()
+    {
+        final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
+        phone.newestMs = NOW_MS - 100L * MINUTE * 1000L;
+        requestAndRun(phone);
+        assertTrue(phone.ended.isEmpty());
+        // 40 minutes on, the row of then is more than 130 minutes old, and the newest row 10 minutes old.
+        phone.online.add("m2");
+        phone.runUntil(phone.nowMs + 40L * MINUTE * 1000L);
+        phone.newestMs = phone.nowMs - 10L * MINUTE * 1000L;
+        requestAndRun(phone);
+        assertEquals("", phone.pairs());
+        assertTrue(phone.ended.isEmpty());
+    }
+
+    @Test
+    public void the_row_kept_is_forgotten_once_a_catch_up_starts_from_it()
+    {
+        final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
+        phone.newestMs = NOW_MS - 30L * HOUR * 1000L;
+        requestAndRun(phone);
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+        // A member whose key is known comes online, and the serves brought a row 10 minutes old: asked from a day back.
+        phone.online.add("m2");
+        phone.newestMs = phone.nowMs - 10L * MINUTE * 1000L;
+        phone.runUntil(phone.nowMs + 60_000L);
+        final long started = requestAndRun(phone);
+        assertEquals("m2", phone.pairs());
+        assertEquals(started / 1000L - NgcHistoryCatchUp.DAY_SECONDS, (long) phone.asked.get(0)[2]);
+        // Past its 30 minutes, a look from a newest row 10 minutes old asks nothing: the row kept went with it.
+        phone.runUntil(started + 31L * MINUTE * 1000L);
+        phone.newestMs = phone.nowMs - 10L * MINUTE * 1000L;
+        requestAndRun(phone);
+        assertEquals("m2", phone.pairs());
+    }
+
+    @Test
     public void the_answer_is_a_proved_row_older_than_130_minutes_from_a_member_it_asked()
     {
         final Phone phone = phone(members(SIX, 4));

@@ -20,7 +20,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * group for its history (HelperGroup) and its newest row there as it asks is more than 130 minutes old, it asks two
  * members online whose history-signing key it knows with the long request, and the next two 60 s on while no answer
  * came, three pairs at most; once in 30 minutes for a group, and once a run for one since. A catch-up that finds nobody
- * to ask has not started. The members it asks got the plain request with the others: within the 20 s of that serve,
+ * to ask has not started, and its look keeps the row it read: a later look starts from the older of that row and its
+ * own, as the rows the serves of the 130 minutes brought in between are newer than the absence; the row kept goes
+ * once a catch-up starts. The members it asks got the plain request with the others: within the 20 s of that serve,
  * theirs sends the long part alone (rule 36). The rules are NgcHistoryCatchUp's; here are the state, the one thread
  * that changes it, and the ways to toxcore and the database ({@link Device}).
  */
@@ -181,6 +183,8 @@ final class NgcHistoryCatchUpClient
         final Set<Long> sinces = new HashSet<>();
         /** When it started the last one, null for none. */
         Long lastStartMs;
+        /** The newest row as a look that found nobody to ask read it, 0 for none: the next looks start from it. */
+        long keptNewestMs;
         /** The one going on, null for none: the thread of toxcore gives it its answer (rowCame). */
         volatile NgcHistoryCatchUp.Asking asking;
     }
@@ -257,7 +261,9 @@ final class NgcHistoryCatchUpClient
             return;
         }
         final long nowMs = d.nowMs();
-        final long since = NgcHistoryCatchUp.since(newestMs, nowMs);
+        // A look that found nobody to ask kept the row it read: the rows that came after it are newer than the absence.
+        final long fromMs = (g.keptNewestMs > 0L && newestMs > 0L) ? Math.min(newestMs, g.keptNewestMs) : newestMs;
+        final long since = NgcHistoryCatchUp.since(fromMs, nowMs);
         final Long sinceLastMs = (g.lastStartMs == null) ? null : nowMs - g.lastStartMs;
         if (since == NgcHistoryCatchUp.PLAIN || !NgcHistoryCatchUp.mayStart(sinceLastMs, since, g.sinces))
         {
@@ -269,9 +275,11 @@ final class NgcHistoryCatchUpClient
         if (!askNext(d, groupId, a))
         {
             g.asking = null;
+            g.keptNewestMs = fromMs;
             d.ended(groupId, a.end(), a.pairs());
             return;
         }
+        g.keptNewestMs = 0L;
         g.lastStartMs = nowMs;
         g.sinces.add(since);
     }

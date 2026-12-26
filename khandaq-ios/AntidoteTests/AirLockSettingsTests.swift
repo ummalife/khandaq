@@ -10,10 +10,11 @@ import XCTest
  KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1, 13.2, 14, 9.7): Settings > Privacy > Lock, as Android's
  AirLockSettingsTest. The intervals are the list of every client, and the two iOS had that the list lacks are read as
  the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock,
- which You > Password and PIN opens too; Lock by hand raises the lock only when there is one; during a call the app
- switcher sees the cover and the PIN waits for the call's end; a new recovery key whose write was refused is tried
- again by the PIN in force, and a new lock comes with its key in one write or not at all (11). The lock runs on a
- folder of its own with a profile in a Realm of its own, never the app's.
+ which You > Password and PIN opens too, and My profile reads the lock for what Log out means; Lock by hand raises
+ the lock only when there is one; during a call the app switcher sees the cover and the PIN waits for the call's end;
+ a new recovery key whose write was refused is tried again by the PIN in force, and a new lock comes with its key in
+ one write or not at all (11). The lock runs on a folder of its own with a profile in a Realm of its own, never the
+ app's.
  */
 final class AirLockSettingsTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -340,6 +341,25 @@ final class AirLockSettingsTests: XCTestCase {
         let screen = try XCTUnwrap(navigation.viewControllers.last as? AirLockSettingsController,
                                    "the row Lock opened no Lock screen")
         XCTAssertTrue(screen.delegate is AirLockSettingsFlow, "the rows of the Lock screen answer nobody")
+        withExtendedLifetime((manager, profile)) {}
+    }
+
+    /// KHANDAQ (Password and PIN, 26.12.2026; DESIGN-spaces.md 13.1): My profile, as the coordinator makes it, reads
+    /// what Log out means from the lock of this phone with the PIN record of the profile open now: none without a
+    /// lock, and 4 digits for the record of the builds before the vault. The lock is one of the test's own.
+    func testMyProfileReadsTheLockWithThePinRecordOfTheProfileOpenNow() throws {
+        let navigation = UINavigationController()
+        let manager = DetailsManager(objects: objects)
+        let profile = ProfileTabCoordinator(theme: ThemeAppearance.resolvedTheme(), toxManager: manager,
+                                            navigationController: navigation)
+        let lockOfTheTest: (OCTSubmanagerObjects?) -> LockSession = { [unowned self] in self.session($0) }
+        profile.makeLockSession = lockOfTheTest
+        profile.startWithOptions(nil)
+        let you = try XCTUnwrap(navigation.viewControllers.first as? ProfileMainController)
+        let lockFormat = you.lockFormat
+        XCTAssertNil(lockFormat(), "a format without a lock")
+        setPin("1357")
+        XCTAssertEqual(lockFormat(), LockVault.formatFour, "My profile does not read the PIN record of the profile")
         withExtendedLifetime((manager, profile)) {}
     }
 

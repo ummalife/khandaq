@@ -13,6 +13,14 @@ taken off the list. A closure kept in a property counts as the property. Each en
 under a lock, and each of its types is named in section 6. A closure whose callers ask the gate first (CALLER) is called
 only from what SpokenGate.later says (`Type.member(` or `Self.member(` in a closure given to SpokenGate.later).
 
+The second list, MOVES (APP-13 i15; the twin of Android's SpokenFocusSitesTest): what the person moved takes the
+focus, and a new screen or panel is said as it comes (docs/SPOKEN.md section 4). Each place of the same code that moves
+VoiceOver's focus or tells it of a new screen (a post of UIAccessibilityLayoutChangedNotification or
+UIAccessibilityScreenChangedNotification, by any of their names) or moves the keyboard's (a call of
+becomeFirstResponder()) is counted the same way, with the row of section 5 it says or a reason of section 4's list,
+which must be there: a new one fails here with a pointer to section 4. A call in a function named becomeFirstResponder
+passes on the call of its caller, which is the place, as Android's AirFocusKeep is its callers'.
+
     python3 -I scripts/check-ios-announcements.py              check the app's code
     python3 -I scripts/check-ios-announcements.py --self-test  the rules on made-up sources
 
@@ -30,6 +38,11 @@ LEAST_FILES = 100
 
 ANNOUNCEMENT = re.compile(r"\bUIAccessibilityAnnouncementNotification\b|\bUIAccessibility\.Notification\.announcement\b"
                           r"|\bpost\(\s*notification:\s*\.announcement\b")
+MOVE = re.compile(r"\bUIAccessibility(?:LayoutChanged|ScreenChanged)Notification\b"
+                  r"|\bUIAccessibility\.Notification\.(?:layoutChanged|screenChanged)\b"
+                  r"|\bpost\(\s*notification:\s*\.(?:layoutChanged|screenChanged)\b|\bbecomeFirstResponder\(\)")
+# The keyboard's move declared, not made: `func becomeFirstResponder()` of a view's own.
+DECLARED = re.compile(r"\bfunc\s+$")
 # What the reading of code stops at: a comment, a literal (plain or raw), a parenthesis.
 CODE_STOP = re.compile(r'//|/\*|#*"|[()]')
 COMMENT_STOP = re.compile(r"/\*|\*/")
@@ -83,6 +96,98 @@ KEPT = {
     ("AirLockRecovery.swift", "AirEraseController.pressedWithoutHold"): (1, LOCK),
     ("CallBaseController.swift", "CallBaseController.prepareForRemoval"): (1, CALL),
     ("AirChatSpeech.swift", "AirChatSpeech.tellNow"): (1, QUIET),
+}
+
+# Why a place moves a focus or tells of a new screen: the row of section 5 it says (ROW and the start of the row), or
+# one of the reasons of section 4, each its bold words there.
+ROW = "section 5: "
+STEP = "The step of a page"
+PANEL = "A panel the person opened"
+BACK = "Back where the person was"
+REDRAWN = "A screen drawn anew"
+OPENS = "The field a page opens on"
+ASKED = "The field the person asked for"
+REFUSED = "A field refused"
+KEYS = "Next and Done of the keyboard"
+WENT = "The message the person went to"
+CIRCLE = ROW + "A video message records: its overlay comes over the conversation"
+VOICE_BAR = ROW + "A voice note records: its bar comes over the row"
+
+# Every place kept that moves VoiceOver's focus or the keyboard's, or tells VoiceOver of a new screen: the file,
+# the type and the function (or the property its closure is kept in), how many it has, and the row of section 5
+# it says or its reason of section 4.
+MOVES = {
+    ("AirBackupScreens.swift", "AirBackupController.viewDidLoad"): (1, KEYS),
+    ("AirConversationViews.swift", "AirDossierView.open"): (1, PANEL),
+    ("AirConversationViews.swift", "AirRetryFocus.cameTo"): (1, ROW + "Retry on a text of ours not sent"),
+    ("AirConversationViews.swift", "AirTrayView.setExpanded"): (1, PANEL),
+    ("AirFirstLaunch.swift", "AirPasswordChoiceController.updateChoice"): (1, REDRAWN),
+    ("AirFirstLaunch.swift", "AirPasswordChoiceController.viewDidLoad"): (1, KEYS),
+    ("AirGroupViews.swift", "AirSearchField.clearTapped"): (1, ASKED),
+    ("AirListDataSource.swift", "AirListDataSource.focus"):
+        (1, ROW + "Accept on a request's card in the list of chats"),
+    ("AirNewContactScreen.swift", "AirNewContactController.clearTapped"): (1, ASKED),
+    ("AirNewContactScreen.swift", "AirNewContactController.showSent"): (1, ROW + "New contact: \"Request on its way\""),
+    ("AirNewContactScreen.swift", "AirNewContactController.viewDidAppear"): (1, OPENS),
+    ("AirNewGroup.swift", "AirGroupPasswordSheet.viewDidAppear"): (1, OPENS),
+    ("AirNewGroup.swift", "AirJoinGroupController.viewDidAppear"): (1, OPENS),
+    ("AirNewGroup.swift", "AirNewGroupController.viewDidAppear"): (1, OPENS),
+    ("AirOwnNodesScreen.swift", "AirOwnNodeController.show"): (2, REFUSED),
+    ("AirOwnNodesScreen.swift", "AirOwnNodeController.viewDidLoad"): (1, KEYS),
+    ("AirOwnNodesScreen.swift", "AirOwnNodesController.focusVoiceOver"): (1, BACK),
+    ("AirSignIn.swift", "AirImportPasswordController.showFailure"): (1, REFUSED),
+    ("AirSignIn.swift", "AirSignInController.showFailure"): (1, REFUSED),
+    ("AirSignIn.swift", "AirSignInController.showKeyMissing"): (1, STEP),
+    ("AirSignIn.swift", "AirSignInController.viewDidAppear"): (1, STEP),
+    ("BubbleView.swift", "ChatReactionPopup.showFullList"): (1, PANEL),
+    ("CallActiveController.swift", "CallActiveController.swapForVoiceOver"):
+        (1, ROW + "The two pictures of a call swapped by a tap"),
+    ("ChangePasswordController.swift", "ChangePasswordController.showWrongOld"): (1, REFUSED),
+    ("ChangePasswordController.swift", "ChangePasswordController.viewDidLoad"): (2, KEYS),
+    ("ChatGroupController+Air.swift", "ChatGroupController.communityHintDismissed"): (1, BACK),
+    ("ChatGroupController+MessageTools.swift", "ChatGroupController.groupSearchButtonPressed"): (1, ASKED),
+    ("ChatGroupController+MessageTools.swift", "ChatGroupController.searchListShown"): (1, PANEL),
+    ("ChatGroupController+MessageTools.swift", "ChatGroupController.startReply"): (1, ASKED),
+    ("ChatInputView.swift", "ChatInputView.emojiButtonPressed"): (1, ASKED),
+    ("ChatInputView.swift", "ChatInputView.hideRecordingBar"): (1, VOICE_BAR),
+    ("ChatInputView.swift", "ChatInputView.lockRecording"): (2, ROW + "The recording locks: the slide up, Lock"),
+    ("ChatInputView.swift", "ChatInputView.showRecordingBar"): (1, VOICE_BAR),
+    ("ChatInputView.swift", "ChatInputView.showSystemKeyboard"): (1, ASKED),
+    ("ChatListController.swift", "ChatListController.viewDidAppear"): (1, OPENS),
+    ("ChatMessageEditor.swift", "ChatMessageEditor.begin"): (1, ASKED),
+    ("ChatPrivateController.swift", "ChatPrivateController.chatMovableDateCellReplyPressed"): (1, ASKED),
+    ("ChatPrivateController.swift", "ChatPrivateController.closeDossier"): (1, BACK),
+    ("ChatPrivateController.swift", "ChatPrivateController.presentFailedSendActions"): (1, ASKED),
+    ("ChatPrivateController.swift", "ChatPrivateController.searchButtonPressed"): (1, ASKED),
+    ("ChatPrivateController.swift", "ChatPrivateController.searchListShown"): (1, PANEL),
+    ("ChatPrivateController.swift", "ChatPrivateController.viewDidAppear"): (1, OPENS),
+    ("ChatReplyController.swift", "ChatReplyController.bringUp"): (1, WENT),
+    ("ChatSearchStepper.swift", "ChatSearchStepper.escapeList"): (1, BACK),
+    ("ChatVoiceMessageView.swift", "ChatVoiceMessageView.relabel"): (1, ROW + "Listen and Pause"),
+    ("ChatVoiceMessageView.swift", "ChatVoiceMessageView.showSpeed"): (2, ROW + "Listen and Pause"),
+    ("CopyLabel.swift", "CopyLabel.tapGesture"): (1, PANEL),
+    ("EnterPinController.swift", "EnterPinController.receiveHardwareKeys"): (1, OPENS),
+    ("EnterPinController.swift", "EnterPinController.sayTitle"): (1, ROW + "Each step of the PIN and the recovery key"),
+    ("FullscreenPicker.swift", "FullscreenPicker.show"): (1, PANEL),
+    ("GroupCreateNameController.swift", "GroupCreateNameController.textFieldShouldReturn"): (1, KEYS),
+    ("GroupCreateNameController.swift", "GroupCreateNameController.viewDidAppear"): (1, OPENS),
+    ("GroupInfoController.swift", "AirGroupFieldController.viewDidAppear"): (1, OPENS),
+    ("GroupPeerPrivateController.swift", "GroupPeerPrivateController.menuActions"): (1, ASKED),
+    ("GroupPeerPrivateController.swift", "GroupPeerPrivateController.viewDidAppear"): (1, OPENS),
+    ("KhandaqLinkCard.swift", "AirLinkCardController.idTapped"):
+        (1, ROW + "The card of a link: Add to contacts sends the request"),
+    ("KhandaqLinkCard.swift", "AirLinkCardController.sayWhatChanged"):
+        (1, ROW + "The card of a link: Add to contacts sends the request"),
+    ("KhandaqLinkPaste.swift", "AirInvitePasteView.openTapped"): (1, ASKED),
+    ("MediaSendPreviewController.swift", "MediaSendPreviewController.moveThumbnail"):
+        (1, ROW + "A thumbnail of the preview's strip moved by its action"),
+    ("OwnNameCheck.swift", "AirOwnNameFixController.viewDidAppear"): (1, OPENS),
+    ("PinInputView.swift", "PinInputView.focusPassword"): (1, OPENS),
+    ("ProfileMainController.swift", "AirYouTextArea.beginEditing"): (1, ASKED),
+    ("ProfileMainController.swift", "ProfileMainController.detailsTapped"): (1, PANEL),
+    ("SettingsAdvancedController.swift", "SettingsAdvancedController.proxySwitched"): (1, ASKED),
+    ("TextEditController.swift", "TextEditController.viewWillAppear"): (1, OPENS),
+    ("VideoMessageSession.swift", "VideoMessageSession.show"): (1, CIRCLE),
 }
 
 
@@ -220,6 +325,16 @@ def scopes(code):
     return opened
 
 
+def around(changes, offset):
+    """The names of the types and of the members whose bodies hold `offset`, by the braces `changes` (scopes)."""
+    stack = []
+    for at, now in changes:
+        if at > offset:
+            break
+        stack = now
+    return [name for kind, name in stack if kind == "type"], [name for kind, name in stack if kind == "member"]
+
+
 def announcements(code):
     """The announcements of Swift `code`, each as (the type and function around it, its line)."""
     if not ANNOUNCEMENT.search(code):
@@ -228,13 +343,27 @@ def announcements(code):
     changes = scopes(clean)
     found = []
     for hit in ANNOUNCEMENT.finditer(clean):
-        stack = []
-        for offset, now in changes:
-            if offset > hit.start():
-                break
-            stack = now
-        types = [name for kind, name in stack if kind == "type"]
-        members = [name for kind, name in stack if kind == "member"]
+        types, members = around(changes, hit.start())
+        where = ".".join(types[-1:] + members[-1:]) or "(the file)"
+        found.append((where, code.count("\n", 0, hit.start()) + 1))
+    return found
+
+
+def moves(code):
+    """The places of Swift `code` that move VoiceOver's focus or the keyboard's, or tell VoiceOver of a new screen, each
+    as (the type and function around it, its line); not a declaration of becomeFirstResponder, nor a call in a function
+    of that name, which passes on its caller's."""
+    if not MOVE.search(code):
+        return []
+    clean = blank(code)
+    changes = scopes(clean)
+    found = []
+    for hit in MOVE.finditer(clean):
+        types, members = around(changes, hit.start())
+        if hit.group(0).startswith("become"):
+            line_start = clean.rfind("\n", 0, hit.start()) + 1
+            if DECLARED.search(clean, line_start, hit.start()) or members[-1:] == ["becomeFirstResponder"]:
+                continue
         where = ".".join(types[-1:] + members[-1:]) or "(the file)"
         found.append((where, code.count("\n", 0, hit.start()) + 1))
     return found
@@ -299,8 +428,17 @@ def ungated(code, member):
     return lines
 
 
-def compare(found, kept):
-    """What differs between the counts `found` ({(file, where): [lines]}) and `kept`: one problem each."""
+ANNOUNCES = ("announces", "KEPT", "a change is said by the element that shows it (docs/SPOKEN.md section 4): put it "
+             "on KEPT with what it does under a lock, and in section 6")
+MOVES_FOCUS = ("moves a focus or tells of a new screen", "MOVES", "what the person moved takes the focus, and a new "
+               "screen or panel is said as it comes (docs/SPOKEN.md section 4): put it on MOVES with the row of "
+               "section 5 it says or its reason of section 4")
+
+
+def compare(found, kept, what=ANNOUNCES):
+    """What differs between the counts `found` ({(file, where): [lines]}) and `kept`: one problem each. `what` names
+    what the places do, their list and what to do with a new one."""
+    does, name, fix = what
     problems = []
     for key in sorted(set(found) | set(kept)):
         lines = found.get(key, [])
@@ -310,11 +448,28 @@ def compare(found, kept):
         file, where = key
         at = ", ".join(f"{file}:{line}" for line in lines) or "none left"
         if count == 0:
-            problems.append(f"{file}: {where} announces ({at}), and is not on the list; a change is said by the "
-                            f"element that shows it (docs/SPOKEN.md section 4): put it on KEPT with what it does under "
-                            f"a lock, and in section 6")
+            problems.append(f"{file}: {where} {does} ({at}), and is not on the list; {fix}")
         else:
-            problems.append(f"{file}: {where} announces {len(lines)} times ({at}), and KEPT says {count}")
+            problems.append(f"{file}: {where} {does} {len(lines)} times ({at}), and {name} says {count}")
+    return problems
+
+
+def reasons(kept, contract):
+    """The entries of `kept` (MOVES) whose row is not in section 5 of `contract` (docs/SPOKEN.md) or whose reason is not
+    in section 4: one problem each."""
+    four = contract.find("## 4. When something changes")
+    five = contract.find("## 5. What is said", four)
+    six = contract.find("## 6.", five)
+    if not 0 <= four < five < six:
+        return ["docs/SPOKEN.md: no sections 4, 5 and 6 to find the rows and the reasons in"]
+    rows, why_list = contract[five:six], contract[four:five]
+    problems = []
+    for (file, where), (_, why) in sorted(kept.items()):
+        if why.startswith(ROW):
+            if "\n| " + why[len(ROW):] not in rows:
+                problems.append(f"{file}: {where}: no row of docs/SPOKEN.md section 5 starts \"{why[len(ROW):]}\"")
+        elif "**" + why + "**" not in why_list:
+            problems.append(f"{file}: {where}: \"{why}\" is no reason of docs/SPOKEN.md section 4")
     return problems
 
 
@@ -384,12 +539,57 @@ def self_test():
     found = compare({("Kit.swift", "Kit.new"): [4]}, {})
     if len(found) != 1 or "not on the list" not in found[0] or "section 6" not in found[0]:
         problems.append(f"an announcement not on the list: expected it found with section 6, got {found}")
+    layout = "UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, row)"
+    move_cases = (
+        ("a layout change in a function", "class Kit {\n    func go() {\n        " + layout + "\n    }\n}\n",
+         [("Kit.go", 3)]),
+        ("a screen change through a seam", "class Kit {\n    func go() {\n"
+         "        Kit.post(UIAccessibilityScreenChangedNotification, view)\n    }\n}\n", [("Kit.go", 3)]),
+        ("the Swift names", "class Kit {\n    func go() {\n"
+         "        UIAccessibility.post(notification: .layoutChanged, argument: a)\n"
+         "        UIAccessibility.post(notification: UIAccessibility.Notification.screenChanged, argument: b)\n"
+         "    }\n}\n", [("Kit.go", 3), ("Kit.go", 4)]),
+        ("in a closure kept in a property", "class Kit {\n    var focus: (UIView) -> Void = { row in\n        "
+         + layout + "\n    }\n}\n", [("Kit.focus", 3)]),
+        ("the keyboard's focus in a closure", "class Kit {\n    override func viewDidLoad() {\n"
+         "        field.onReturn = { [weak self] in\n            self?.next.field.becomeFirstResponder()\n"
+         "        }\n    }\n}\n", [("Kit.viewDidLoad", 4)]),
+        ("the keyboard's focus as a condition", "class Kit {\n    func edit() {\n"
+         "        guard text.becomeFirstResponder() else {\n            return\n        }\n    }\n}\n",
+         [("Kit.edit", 3)]),
+        ("a view's own, declared and passed on", "class Field: UIView {\n"
+         "    override func becomeFirstResponder() -> Bool {\n        return text.becomeFirstResponder()\n    }\n"
+         "    @discardableResult override func becomeFirstResponder() -> Bool {\n"
+         "        return super.becomeFirstResponder()\n    }\n}\n", []),
+        ("no move", "class Kit {\n    // field.becomeFirstResponder()\n    /* " + layout + " */\n"
+         "    let s = \"UIAccessibilityScreenChangedNotification\"\n    func go() {\n"
+         "        if canBecomeFirstResponder {\n            field.resignFirstResponder()\n        }\n        " + post
+         + "\n    }\n}\n", []),
+    )
+    for what, code, expected in move_cases:
+        got = moves(code)
+        if got != expected:
+            problems.append(f"a move, {what}: expected {expected}, got {got}")
+    found = compare({("Kit.swift", "Kit.new"): [4]}, {}, MOVES_FOCUS)
+    if len(found) != 1 or "not on the list" not in found[0] or "MOVES" not in found[0] or "section 4" not in found[0]:
+        problems.append(f"a move not on the list: expected it found with MOVES and section 4, got {found}")
+    contract = ("## 4. When something changes\n\n- **A panel the person opened** gives the focus to its heading.\n\n"
+                "## 5. What is said\n\n| Where | What | How |\n|---|---|---|\n| Listen and Pause of a voice note | a "
+                "| b |\n\n## 6. Where the announcement stays\n")
+    kept = {("Kit.swift", "Kit.a"): (1, PANEL), ("Kit.swift", "Kit.b"): (1, ROW + "Listen and Pause"),
+            ("Kit.swift", "Kit.c"): (1, ROW + "Each step"), ("Kit.swift", "Kit.d"): (1, BACK)}
+    found = reasons(kept, contract)
+    if len(found) != 2 or "Kit.c: no row" not in found[0] or "Kit.d: \"" + BACK + "\" is no reason" not in found[1]:
+        problems.append(f"the rows and the reasons: expected Kit.c's row and Kit.d's reason missing, got {found}")
+    if reasons(kept, contract.replace("## 5.", "## 5 ")) != ["docs/SPOKEN.md: no sections 4, 5 and 6 to find the rows "
+                                                            "and the reasons in"]:
+        problems.append("the rows and the reasons: a contract with no section 5 not found wanting")
     if problems:
         print("check-ios-announcements: self-test FAILED")
         for problem in problems:
             print("  - " + problem)
         return 1
-    print(f"check-ios-announcements: self-test ok ({len(cases) + len(callers) + 2} made-up sources)")
+    print(f"check-ios-announcements: self-test ok ({len(cases) + len(callers) + len(move_cases) + 5} made-up sources)")
     return 0
 
 
@@ -404,19 +604,24 @@ def main():
     for path in paths:
         names.setdefault(path.name, []).append(path)
     for name, same in sorted(names.items()):
-        if len(same) > 1 and any(file == name for file, _ in KEPT):
-            failures.append(f"{name}: {len(same)} files of this name, KEPT cannot tell them apart")
+        if len(same) > 1 and any(file == name for file, _ in list(KEPT) + list(MOVES)):
+            failures.append(f"{name}: {len(same)} files of this name, KEPT and MOVES cannot tell them apart")
     found = {}
+    moved = {}
     callers = sorted(where for (_, where), (_, kind) in KEPT.items() if kind == CALLER)
     for path in paths:
         code = path.read_text(encoding="utf-8")
         for where, line in announcements(code):
             found.setdefault((path.name, where), []).append(line)
+        for where, line in moves(code):
+            moved.setdefault((path.name, where), []).append(line)
         for member in callers:
             failures.extend(f"{path.name}:{line}: {member} is called past the gate; give it to SpokenGate.later "
                             f"(docs/DESIGN-spaces.md 7.1)" for line in ungated(code, member))
     failures.extend(compare(found, KEPT))
+    failures.extend(compare(moved, MOVES, MOVES_FOCUS))
     contract = CONTRACT.read_text(encoding="utf-8")
+    failures.extend(reasons(MOVES, contract))
     start = contract.find("## 6. Where the announcement stays")
     end = contract.find("## 7.", start)
     section = contract[start:end] if 0 <= start < end else ""
@@ -431,7 +636,8 @@ def main():
             print("  - " + failure)
         return 1
     print(f"check-ios-announcements: ok ({len(paths)} files, {sum(count for count, _ in KEPT.values())} announcements"
-          f" in {len(KEPT)} places)")
+          f" in {len(KEPT)} places, {sum(count for count, _ in MOVES.values())} moves of a focus or new screens in "
+          f"{len(MOVES)} places)")
     return 0
 
 

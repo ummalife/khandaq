@@ -78,13 +78,30 @@ enum SpaceNotifications {
         return delivered.filter { $0.userInfo[tagKey] != nil }.map { $0.identifier }
     }
 
-    /// The second space's delivered notifications removed (its close; a start after the app ended with it open).
-    static func removeDelivered(center: UNUserNotificationCenter = .current()) {
-        center.getDeliveredNotifications { delivered in
-            let identifiers = taggedIdentifiers(delivered.map { ($0.request.identifier, $0.request.content.userInfo) })
+    /// The second space's delivered notifications removed (its close; a start after the app ended with it open), from
+    /// the app's notification center, or from a test's own.
+    static func removeDelivered(center: DeliveredCenter = UNUserNotificationCenter.current()) {
+        center.listDelivered { delivered in
+            let identifiers = taggedIdentifiers(delivered)
             if !identifiers.isEmpty {
                 center.removeDeliveredNotifications(withIdentifiers: identifiers)
             }
+        }
+    }
+}
+
+/// KHANDAQ (SEC-05, I5, 26.12.2026): what SpaceNotifications.removeDelivered asks of a notification center: the
+/// delivered notifications, each by its identifier and userInfo, and their removal. The app's center gives them as it
+/// did; a test hands one of its own, as the simulator delivers nothing to an app the test gave no permission.
+protocol DeliveredCenter {
+    func listDelivered(_ done: @escaping ([(identifier: String, userInfo: [AnyHashable: Any])]) -> Void)
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: DeliveredCenter {
+    func listDelivered(_ done: @escaping ([(identifier: String, userInfo: [AnyHashable: Any])]) -> Void) {
+        getDeliveredNotifications { delivered in
+            done(delivered.map { ($0.request.identifier, $0.request.content.userInfo) })
         }
     }
 }

@@ -22,6 +22,18 @@ final class SpaceNotifyTests: XCTestCase {
         }
     }
 
+    /// A notification center of the test's own: the delivered notifications it lists, and the removals asked of it.
+    private final class CenterOfTheTest: DeliveredCenter {
+        var delivered: [(identifier: String, userInfo: [AnyHashable: Any])] = []
+        var removed: [[String]] = []
+        func listDelivered(_ done: @escaping ([(identifier: String, userInfo: [AnyHashable: Any])]) -> Void) {
+            done(delivered)
+        }
+        func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
+            removed.append(identifiers)
+        }
+    }
+
     private var folder: URL!
     private var spacesBefore = LockSession.spacesOn
 
@@ -114,6 +126,50 @@ final class SpaceNotifyTests: XCTestCase {
         XCTAssertEqual(SpaceNotifications.taggedIdentifiers(delivered), ["second", "push"])
     }
 
+    /// SEC-05 (I5; DESIGN-spaces.md 5.7, 9.2): the second space's close and a start after the app ended with it open
+    /// remove its delivered notifications, the tagged ones only, and ask for no removal when none is tagged; the app's
+    /// center lists them by identifier and userInfo. The center here is the test's own, as the simulator delivers
+    /// nothing to an app with no permission and the test gives none; the close and the start are read from the source.
+    func testTheSecondSpacesNotificationsGoAtItsCloseAndAtTheNextStart() throws {
+        let center = CenterOfTheTest()
+        center.delivered = [("main", ["chat": "c1"]), ("second", [SpaceNotifications.tagKey: "t1", "chat": "c2"]),
+                            ("push", [SpaceNotifications.tagKey: SpaceNotifications.pushTag])]
+        SpaceNotifications.removeDelivered(center: center)
+        XCTAssertEqual(center.removed, [["second", "push"]], "not the second space's notifications alone")
+        center.delivered = [("main", ["chat": "c1"])]
+        center.removed = []
+        SpaceNotifications.removeDelivered(center: center)
+        XCTAssertEqual(center.removed, [], "a removal asked with nothing of the second space delivered")
+
+        let close = try Self.declaration("func closeSecondSpace(deleted: Bool) {", in: "Antidote/AppCoordinator.swift")
+        XCTAssertTrue(close.contains(Self.bare("SpaceNotifications.removeDelivered()")), "the close leaves them")
+        let start = try Self.declaration("private func finishApplicationLaunch(", in: "Antidote/AppDelegate.swift")
+        XCTAssertTrue(start.contains(Self.bare("if LockSession.spacesOn { SpaceFolders.app.cleanAtStart()"
+                                                   + " SpaceNotifications.removeDelivered()")),
+                      "a start with the switch on leaves those of an app that ended with the second space open")
+        let list = try Self.declaration("extension UNUserNotificationCenter: DeliveredCenter {",
+                                        in: "Antidote/SpaceNotify.swift")
+        XCTAssertTrue(list.contains(Self.bare("getDeliveredNotifications { delivered in done(delivered.map {"
+                                                  + " ($0.request.identifier, $0.request.content.userInfo) }) }")),
+                      "the app's center lists them otherwise")
+    }
+
+    /// SEC-05 (I5; DESIGN-spaces.md 9.3): the icon's badge counts the main space only: the app sets it in one place,
+    /// and there only with no second space open. Read from the source, as the simulator sets no badge for an app with
+    /// no permission.
+    func testTheIconsBadgeStaysTheMainSpaces() throws {
+        let badges = try Self.declaration("func updateBadges() {", in: "Antidote/NotificationCoordinator.swift")
+        let guarded = "if badgeNumber != appIconBadgeNumber && OpenSpace.current == nil {"
+            + " appIconBadgeNumber = badgeNumber UIApplication.shared.applicationIconBadgeNumber = badgeNumber }"
+        XCTAssertTrue(badges.contains(Self.bare(guarded)), "the badge is set while the second space is open")
+        let sets = try GroupPhotoScreensTests.appCode().values.map { file -> Int in
+            let writes = file.replacingOccurrences(of: "applicationIconBadgeNumber==", with: "")
+            return writes.components(separatedBy: "applicationIconBadgeNumber=").count - 1
+                + file.components(separatedBy: "setBadgeCount(").count - 1
+        }
+        XCTAssertEqual(sets.reduce(0, +), 1, "the badge is set in another place too")
+    }
+
     // MARK: - Calls
 
     /// A call of the second space: no ring at Off, the name at No text and Normal, "Incoming call" at No sender name;
@@ -174,6 +230,18 @@ final class SpaceNotifyTests: XCTestCase {
                      "name: .khandaqLockCoverDidChange, object: nil)"] {
             XCTAssertTrue(coordinator.contains(Self.bare(line)), line)
         }
+    }
+
+    /// SEC-05 (I5; DESIGN-spaces.md 9.4): the person the call screen shows for a call that keeps who calls to itself,
+    /// made of no name and no contact, has no photo and the tone of no one; a name gives the tone of that name.
+    func testTheCallScreenOfACallThatKeepsWhoCallsShowsNoPhotoAndNoOnesTone() {
+        let kept = AirCallPerson(name: "", friend: nil)
+        XCTAssertNil(kept.photo, "a photo on the call screen of a call that keeps who calls")
+        XCTAssertEqual(kept.tile, .person(initials: AirInitials.from(""), tone: AirTone.index(for: "")),
+                       "the tone of someone on the call screen of a call that keeps who calls")
+        let named = AirCallPerson(name: "Yusuf", friend: nil)
+        XCTAssertEqual(named.tile, .person(initials: AirInitials.from("Yusuf"), tone: AirTone.index(for: "Yusuf")))
+        XCTAssertNotEqual(AirTone.index(for: "Yusuf"), AirTone.index(for: ""), "the test's two tones are one")
     }
 
     // MARK: - Push
@@ -278,6 +346,16 @@ final class SpaceNotifyTests: XCTestCase {
     /// `text` without its spaces and line ends.
     private static func bare(_ text: String) -> String {
         return text.filter { !$0.isWhitespace }
+    }
+
+    /// A declaration of a file of the app, from the line that holds `first` to its closing brace at the same indent,
+    /// without comments and white space, as GroupPhotoScreensTests.appCode gives the app's files.
+    private static func declaration(_ first: String, in path: String) throws -> String {
+        let lines = try source(path).components(separatedBy: "\n")
+        let start = try XCTUnwrap(lines.firstIndex { $0.contains(first) }, "no \(first) in \(path)")
+        let indent = String(lines[start].prefix { $0 == " " })
+        let end = try XCTUnwrap(lines[start...].firstIndex { $0 == indent + "}" }, "no end of \(first) in \(path)")
+        return GroupPhotoScreensTests.bare(lines[start...end].joined(separator: "\n"))
     }
 
     /// A preview as a contact's client seals it for this device (PushPreviewTests' seal, with another M).

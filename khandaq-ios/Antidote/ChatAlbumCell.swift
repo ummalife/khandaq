@@ -164,14 +164,47 @@ enum MediaAlbumProgress: Equatable {
 /// top start corner; the bar while it moves; the arrow while it waits for Accept, the eye while a file of Khandaq
 /// Community that is here already waits for the tap; Send again or Download again after it stopped.
 final class MediaAlbumTileView: UIControl {
-    private static let thumbnails: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
+    /// KHANDAQ (MED-28b, DESIGN-media-albums.md 4.2): the picture of a file as the cells read it, with the box in
+    /// pixels it covers: a photo is read for a box, as Android's Glide reads one for the view of its cell (centerCrop);
+    /// a video's frame, read at the size of every video's preview, covers any box. A cell no larger than its box takes
+    /// the picture as it is.
+    private final class Thumbnail {
+        let image: UIImage
+        let box: CGSize
+
+        init(_ image: UIImage, box: CGSize) {
+            self.image = image
+            self.box = box
+        }
+    }
+
+    /// One picture of each file: the picture a cell larger than its box reads takes its place (readThumbnail).
+    private static let thumbnails: NSCache<NSString, Thumbnail> = {
+        let cache = NSCache<NSString, Thumbnail>()
         cache.countLimit = 120
         return cache
     }()
     private static let durations = NSCache<NSString, NSString>()
-    /// The longer side of a thumbnail, in pixels: a cell is at most 160 pt.
-    private static let thumbnailSide: CGFloat = 160 * UIScreen.main.scale
+    /// The box of a video's frame: any cell's.
+    private static let anyBox = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+
+    /// KHANDAQ (MED-28b): reads the photo at a path down so that it covers a box in pixels, off the main thread; the
+    /// tests put their own and count the reads.
+    static var readPhoto: (String, CGSize) -> UIImage? = { path, box in
+        let side = ChatFileMediaLoader.longerSide(ofPhotoAt: path, covering: box)
+        return ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: side)
+    }
+
+    /// KHANDAQ (MED-28b): the pixels of a cell `size` points large on a screen of `scale`, each side rounded up: the
+    /// box its photo is read to cover.
+    static func pixelBox(of size: CGSize, scale: CGFloat) -> CGSize {
+        return CGSize(width: (size.width * scale).rounded(.up), height: (size.height * scale).rounded(.up))
+    }
+
+    /// Whether a picture read to cover `box` covers `other` too.
+    private static func box(_ box: CGSize, covers other: CGSize) -> Bool {
+        return box.width >= other.width && box.height >= other.height
+    }
 
     /// KHANDAQ (task 18, I9): another space opens: the thumbnails and lengths of its files go.
     static func forgetPictures() {
@@ -188,7 +221,15 @@ final class MediaAlbumTileView: UIControl {
         return badge.words
     }
     private(set) var model = MediaAlbumTileModel.empty
-    private var loadingPath: String?
+    /// KHANDAQ (MED-28b): the file of the read the cell asked for last and the box it asked it to cover, while the cell
+    /// shows that file: a layout asks again only for a box this one does not cover, so no layout reads again what a
+    /// read on its way or ended, a picture or none, was asked for.
+    private var asked: (path: String, box: CGSize)?
+    /// How many reads the cell asked for: a read ends shown only while it is the last of them and the cell still shows
+    /// its file, so a cell given another file never shows a picture of the one before.
+    private var reads = 0
+    /// Whether the last read asked for is still on its way.
+    private var isReading = false
     /// KHANDAQ (MSG-45, task 52): the tap a finger opens the tile with, which can wait for the double tap.
     private let waitingTap = UITapGestureRecognizer()
 
@@ -329,7 +370,7 @@ final class MediaAlbumTileView: UIControl {
         refreshMarks()
         progressView.progress = CGFloat(max(0, min(1, model.progress)))
 
-        loadThumbnail()
+        takeFile()
         refreshSpokenText()
         setNeedsLayout()
     }
@@ -471,6 +512,7 @@ final class MediaAlbumTileView: UIControl {
         glyphView.frame = Self.markFrame(side: side, in: bounds.size, plates: plates)
             ?? CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
         refreshMarks()
+        readThumbnail()
     }
 
     @objc private func tapped() {
@@ -495,35 +537,82 @@ final class MediaAlbumTileView: UIControl {
         onMarks?()
     }
 
-    private func loadThumbnail() {
+    /// KHANDAQ (MED-28b): the cell takes the file of its model. Another file shows the picture kept of it at once,
+    /// whatever its size, or none, and is read for the cell at its next layout (readThumbnail); a read of the file
+    /// before that ends later is not shown. The same file whose read gave nothing is read again then, as before.
+    private func takeFile() {
         guard let path = model.path else {
-            loadingPath = nil
+            asked = nil
+            reads += 1
+            isReading = false
             setThumbnail(nil, duration: nil)
             return
         }
+        if asked?.path == path {
+            if !isReading && imageView.image == nil {
+                asked = nil
+            }
+            return
+        }
+        asked = nil
+        reads += 1
+        isReading = false
         let key = path as NSString
-        if let cached = Self.thumbnails.object(forKey: key) {
-            loadingPath = nil
-            setThumbnail(cached, duration: Self.durations.object(forKey: key) as String?)
+        let kept = Self.thumbnails.object(forKey: key)
+        setThumbnail(kept?.image, duration: Self.durations.object(forKey: key) as String?)
+    }
+
+    /// KHANDAQ (MED-28b, DESIGN-media-albums.md 4.2): the picture of the cell's file for the cell as it is drawn now,
+    /// as Android's Glide reads one for the view of its cell: the picture kept when its box covers the cell's pixels,
+    /// otherwise a read of the photo, off the main thread, for those pixels and the box kept together, so that one
+    /// picture of the file serves both. A layout only starts the read, and only for a box neither the picture kept nor
+    /// the read asked for last covers.
+    private func readThumbnail() {
+        guard let path = model.path, !isHidden else {
             return
         }
-        guard loadingPath != path else {
+        let box = model.isVideo ? Self.anyBox : Self.pixelBox(of: bounds.size, scale: UIScreen.main.scale)
+        guard box.width > 0, box.height > 0 else {
             return
         }
-        loadingPath = path
-        setThumbnail(nil, duration: nil)
+        let key = path as NSString
+        let kept = Self.thumbnails.object(forKey: key)
+        if let kept = kept, Self.box(kept.box, covers: box) {
+            // Taken as asked for: a layout after the cache let it go reads nothing again for a box it covers.
+            if asked?.path != path {
+                asked = (path, kept.box)
+            }
+            if imageView.image !== kept.image {
+                setThumbnail(kept.image, duration: Self.durations.object(forKey: key) as String?)
+            }
+            return
+        }
+        if let asked = asked, asked.path == path, Self.box(asked.box, covers: box) {
+            return
+        }
+        let wanted = CGSize(width: max(box.width, kept?.box.width ?? 0), height: max(box.height, kept?.box.height ?? 0))
+        asked = (path, wanted)
+        reads += 1
+        isReading = true
+        let number = reads
         let done: (UIImage?, String?) -> Void = { [weak self] image, duration in
-            if let image = image {
-                Self.thumbnails.setObject(image, forKey: key)
+            let before = Self.thumbnails.object(forKey: key)
+            let keeps = before.map { Self.box($0.box, covers: wanted) } ?? false
+            if let image = image, !keeps {
+                Self.thumbnails.setObject(Thumbnail(image, box: wanted), forKey: key)
             }
             if let duration = duration {
                 Self.durations.setObject(duration as NSString, forKey: key)
             }
-            guard let self = self, self.loadingPath == path else {
+            guard let self = self, self.model.path == path, number == self.reads else {
                 return
             }
-            self.loadingPath = nil
-            self.setThumbnail(image, duration: duration)
+            self.isReading = false
+            // The picture kept when it covers as much: no second picture of the file.
+            guard let shown = keeps ? before?.image : image else {
+                return
+            }
+            self.setThumbnail(shown, duration: duration)
         }
         if model.isVideo {
             ChatFileMediaLoader.loadPreview(at: path) { preview in
@@ -531,8 +620,9 @@ final class MediaAlbumTileView: UIControl {
             }
             return
         }
+        let read = Self.readPhoto
         DispatchQueue.global(qos: .userInitiated).async {
-            let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: Self.thumbnailSide)
+            let image = read(path, wanted)
             DispatchQueue.main.async {
                 done(image, nil)
             }

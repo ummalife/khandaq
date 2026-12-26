@@ -530,6 +530,23 @@ holds (§4.3).
   draw nothing, since others may have written between them in a group. Today a caption is a line of its
   own in its photo's run (`model/air/airmedia.h:86-92`); in an album its reply and copy are the album's
   (§1.4).
+- **The picture of a cell on the phones** (MED-28b, 26.12.2026): each cell reads its picture for
+  itself, at the size it is drawn at, never at one size for every cell. A photo is read down so that
+  it covers the cell's width and height in pixels, and the cell shows its middle. Android does it
+  through Glide's centerCrop on the cell's own view (`MediaAlbumUi.CellView`), which decodes the
+  photo to cover the view and cuts it to the view. iOS takes the cell's points times the screen's
+  scale, each side rounded up, and reads the photo with ImageIO down to the longer side that covers
+  that box, at most three times the box's longer side for a panorama, as the gallery reads its tiles
+  (`ChatFileMediaLoader.longerSide`); off the main thread, a layout only starting a read, and none
+  reading again what a read on its way or ended was asked for. iOS read every photo 160 points on
+  its longer side before: on a screen of scale 3 a photo of 4:3 in a cell of an album of 20, about
+  67 points, is now 268 by 201 pixels instead of 480 by 360, and in the large cell of three, about
+  200 points in an album 300 wide, 800 by 600, as sharp as the cell. iOS keeps one picture of each
+  file with the box it covers (`MediaAlbumTileView`): a cell no larger takes it as it is, a larger
+  one reads the photo again for both boxes together and its picture takes the place of the one
+  kept, and a cell given another file never shows the picture of a read of the one before. A video's
+  frame is read at one size for every video's preview: on Android the largest box of a preview,
+  400 dp; on iOS 360 pixels.
 
 ### 4.3 Proportions (task 14, part 2)
 

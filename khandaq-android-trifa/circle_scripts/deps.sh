@@ -655,6 +655,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
+# tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
+# dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
+# toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -678,6 +683,9 @@ cd "$_BLD_";$_s_/c-toxcore/configure \
 
 cd "$_BLD_";export V=1 VERBOSE=1;make -j $_CPUS_ || exit 1
 cd "$_BLD_";make install
+# KHANDAQ (NET-09): the JNI library gives toxcore a clock that counts the sleep through Tox_System
+# (docs/NETWORK.md rule 65), which toxcore declares in a header its make install leaves out.
+cp -av "$_s_"/c-toxcore/toxcore/tox_private.h "$_toolchain_"/arm-linux-androideabi/sysroot/usr/include/tox/ || exit 1
 
 
 
@@ -1364,6 +1372,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
+# tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
+# dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
+# toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1387,6 +1400,9 @@ cd "$_BLD_";$_s_/c-toxcore/configure \
 
 cd "$_BLD_";export V=1 VERBOSE=1;make -j $_CPUS_ || exit 1
 cd "$_BLD_";make install
+# KHANDAQ (NET-09): the JNI library gives toxcore a clock that counts the sleep through Tox_System
+# (docs/NETWORK.md rule 65), which toxcore declares in a header its make install leaves out.
+cp -av "$_s_"/c-toxcore/toxcore/tox_private.h "$_toolchain_"/"$AND_TOOLCHAIN_ARCH"/sysroot/usr/include/tox/ || exit 1
 
 
 
@@ -2074,6 +2090,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
+# tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
+# dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
+# toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2097,6 +2118,9 @@ cd "$_BLD_";$_s_/c-toxcore/configure \
 
 cd "$_BLD_";export V=1 VERBOSE=1;make -j $_CPUS_ || exit 1
 cd "$_BLD_";make install
+# KHANDAQ (NET-09): the JNI library gives toxcore a clock that counts the sleep through Tox_System
+# (docs/NETWORK.md rule 65), which toxcore declares in a header its make install leaves out.
+cp -av "$_s_"/c-toxcore/toxcore/tox_private.h "$_toolchain_"/x86/sysroot/usr/include/tox/ || exit 1
 
 
 
@@ -2630,6 +2654,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
+# tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
+# dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
+# toxcore carry the same change. Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2653,6 +2682,9 @@ cd "$_BLD_";$_s_/c-toxcore/configure \
 
 cd "$_BLD_";export V=1 VERBOSE=1;make -j $_CPUS_ || exit 1
 cd "$_BLD_";make install
+# KHANDAQ (NET-09): the JNI library gives toxcore a clock that counts the sleep through Tox_System
+# (docs/NETWORK.md rule 65), which toxcore declares in a header its make install leaves out.
+cp -av "$_s_"/c-toxcore/toxcore/tox_private.h "$_toolchain_"/"$AND_TOOLCHAIN_ARCH"/sysroot/usr/include/tox/ || exit 1
 
 
 

@@ -136,6 +136,14 @@ jobs:
           onion_self_sites=$(grep -c apply_khandaq_onion_self.py /root/work/circle_scripts/deps.sh)
           echo "wired at $onion_self_sites site(s)"
           [ "$onion_self_sites" -eq 4 ]
+          echo "=== confirm the quiet links patch is wired into deps.sh (4 ABIs) ==="
+          quiet_links_sites=$(grep -c apply_khandaq_quiet_links.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $quiet_links_sites site(s)"
+          [ "$quiet_links_sites" -eq 4 ]
+          echo "=== confirm the header of Tox_System is installed for the JNI library (4 ABIs) ==="
+          system_header_sites=$(grep -c 'c-toxcore/toxcore/tox_private.h' /root/work/circle_scripts/deps.sh)
+          echo "installed at $system_header_sites site(s)"
+          [ "$system_header_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -311,6 +319,14 @@ jobs:
               echo "ERROR: onion self MISSING in $tree/toxcore/onion_client.c: the node would announce to itself"
               rc=1
             fi
+            for g in friend_connection.h friend_connection.c tox.h tox.c; do
+              if grep -q 'drop_quiet' "$tree/toxcore/$g"; then
+                echo "quiet links present in $tree/toxcore/$g"
+              else
+                echo "ERROR: quiet links MISSING in $tree/toxcore/$g: a link a friend dropped would hold up after a pause"
+                rc=1
+              fi
+            done
           done
           echo "checked $trees patched toxcore tree(s)"
           if [ "$trees" -eq 0 ]; then

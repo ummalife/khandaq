@@ -4233,9 +4233,9 @@ public class MainActivity extends KqActivity
      * KHANDAQ (Android NET-09; docs/NETWORK.md rule 70): drops each friend's link that is up and that no alive packet
      * of ours went to for toxcore's timeout of a quiet link (FRIEND_CONNECTION_TIMEOUT), with the packet that ends it
      * and the friend offline through the callbacks. Called only through LoopPause (TrifaToxService.loop_pause), right
-     * before the first tox_iterate after a pause of the loop, on the tox thread, after its load check: the native
-     * libraries of now do not have it yet, and the first call turns it off instead of throwing UnsatisfiedLinkError
-     * into the loop.
+     * before the first tox_iterate after a pause of the loop, on the tox thread, after its load check: a native
+     * library built before the change does not have it, and the first call turns it off instead of throwing
+     * UnsatisfiedLinkError into the loop. The JNI library calls toxcore with no user data, as for tox_iterate.
      *
      * @return how many links went; -1 without a Tox
      */

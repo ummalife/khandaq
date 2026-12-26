@@ -15148,7 +15148,9 @@ public class HelperGroup
                                             == NgcSignedHistory.SIGNED_COPY_NOT_SENT;
                                     if (send_ngch_syncmsg(group_identifier, peer_pubkey, gm))
                                     {
-                                        // The monotonic clock: toxcore's peer timeout stops in deep sleep too.
+                                        // The time the device was awake: a row queued right before a sleep had
+                                        // no time to go, though toxcore, whose clock counts the sleep
+                                        // (docs/NETWORK.md rule 65), times the peer out at the wake.
                                         NgcHistoryServeLedger.markQueued(ledger_serve, gm.message_id_tox,
                                                                          SystemClock.uptimeMillis(),
                                                                          !signed_copy_not_sent);

@@ -374,7 +374,7 @@ final class GroupHiddenMembersTests: XCTestCase {
         let bilal = String(repeating: "B2", count: 32)
         for (peerId, key) in [(Int32(3), bilal.lowercased()), (Int32(5), String(repeating: "c4", count: 32))] {
             let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-            peer.uniqueIdentifier = "\(chat.uniqueIdentifier):\(peerId)"
+            peer.uniqueIdentifier = "\(chat.uniqueIdentifier ?? ""):\(peerId)"
             peer.chatUniqueIdentifier = chat.uniqueIdentifier
             peer.peerId = peerId
             peer.peerPublicKeyHex = key
@@ -510,7 +510,7 @@ final class GroupHiddenMembersTests: XCTestCase {
         realmManager.add(chat)
         let bilal = String(repeating: "B2", count: 32)
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.uniqueIdentifier = "\(chat.uniqueIdentifier):3"
+        peer.uniqueIdentifier = "\(chat.uniqueIdentifier ?? ""):3"
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
         peer.peerId = 3
         peer.peerName = "Bilal"

@@ -1591,7 +1591,10 @@ private extension NotificationCoordinator {
         }
         facts.isCommunity = KhandaqCommunity.isCommunity(chat)
         if message.groupSenderPeerId > 0 {
-            let peerKey = "\(chat.uniqueIdentifier):\(message.groupSenderPeerId)"
+            // KHANDAQ (GRP-02, 26.12.2026): the member's row is under "<chat>:<peer>", as objcTox writes it ("%@:%u").
+            // The chat's id is an implicitly unwrapped String: put into a string as it is, it reads "Optional(...)",
+            // no row has that id, and a muted member's messages notified.
+            let peerKey = "\(chat.uniqueIdentifier ?? ""):\(message.groupSenderPeerId)"
 
             if let peer = submanagerObjects.object(withUniqueIdentifier: peerKey, for: .groupPeer) as? OCTGroupPeer,
                peer.peerNotificationsSilent {

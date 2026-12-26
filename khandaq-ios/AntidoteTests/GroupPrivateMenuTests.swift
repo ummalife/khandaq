@@ -147,7 +147,7 @@ final class GroupPrivateMenuTests: XCTestCase {
                                                                    groupName: "Book club", privacyState: .public))
         let realm = try XCTUnwrap(realmManager.realm)
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.uniqueIdentifier = "\(chat.uniqueIdentifier):4"
+        peer.uniqueIdentifier = "\(chat.uniqueIdentifier ?? ""):4"
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
         peer.peerId = 4
         peer.peerName = member

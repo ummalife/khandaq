@@ -45,6 +45,9 @@ public class Callstate
     // KHANDAQ (task 33): their video is on as the last state of the call said (AirCallStage.theySendVideo); on until a
     // state says otherwise, as a call answered with Answer gets none until they change something.
     static boolean their_video_on = true;
+    // KHANDAQ (CALL-04, task 53): our video paused with one rate of 0 as the call screen went out of sight
+    // (CallingActivity.pause_our_video), until our camera opens again; kept here, so a screen made again resumes it.
+    static boolean our_video_paused = false;
     static int my_audio_enabled = 1;
     static int my_video_enabled = 1;
     static long frame_width_px = -1;
@@ -95,6 +98,7 @@ public class Callstate
         Callstate.other_audio_enabled = 1;
         Callstate.other_video_enabled = 1;
         Callstate.their_video_on = true;
+        Callstate.our_video_paused = false;
         Callstate.my_audio_enabled = 1;
         Callstate.my_video_enabled = 1;
         Callstate.audio_bitrate = GLOBAL_AUDIO_BITRATE;

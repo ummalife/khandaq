@@ -53,21 +53,30 @@ final class AirCallOnTop
         return pictureInPicture(systemCan, callState, explainingEnd, finishing);
     }
 
-    /** As before: the screen does nothing more as its picture in picture goes. */
+    /**
+     * The picture in picture was closed with its close: the screen is out of it and not started. The system stops the
+     * screen while it is still in the picture (onStop keeps our camera then) and takes it out of the picture after;
+     * a tap on the picture takes it out with the screen started, back in sight.
+     */
     static boolean pictureClosed(final boolean inPicture, final boolean started)
     {
-        return false;
+        return !inPicture && !started;
     }
 
-    /** As before: our video keeps its rate as our camera stops with the screen out of sight. */
+    /**
+     * Our video pauses as our camera stops with the screen out of sight: in a call that is answered, a camera of ours
+     * that is on (our side does not go with sound alone), once. One rate of 0 takes toxav's video capability off, so
+     * the other side shows our tile, not our last picture; a second could turn it on again (an XOR, as
+     * AirCallStage.givesVideoRate says).
+     */
     static boolean pausesOurVideo(final boolean answered, final boolean ourCameraOn, final boolean paused)
     {
-        return false;
+        return answered && ourCameraOn && !paused;
     }
 
-    /** As before: nothing of our video's rate to give back as our camera opens again. */
+    /** Our video goes on as our camera opens again: where the screen paused it, our camera still on. */
     static boolean resumesOurVideo(final boolean paused, final boolean ourCameraOn)
     {
-        return false;
+        return paused && ourCameraOn;
     }
 }

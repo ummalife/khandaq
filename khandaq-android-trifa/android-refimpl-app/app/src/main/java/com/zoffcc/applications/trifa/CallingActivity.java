@@ -84,6 +84,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.lifecycle.Lifecycle;
 
 import static android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM;
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_aec_active;
@@ -422,6 +423,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (call_stage != null)
         {
             call_stage.setPictureInPicture(isInPictureInPictureMode);
+        }
+        // KHANDAQ (CALL-04, task 53): the picture's close: the screen was stopped in the picture, so onStop kept our
+        // camera; it is out of sight now.
+        if (AirCallOnTop.pictureClosed(isInPictureInPictureMode,
+                                       getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)))
+        {
+            screen_gone();
         }
     }
 
@@ -1747,11 +1755,14 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     private void own_camera_off()
     {
         final long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
-        if (fn >= 0)
+        if ((fn >= 0) && !Callstate.our_video_paused)
         {
-            // A rate of 0 takes the video capability off a call whose camera was on (cameraOnRates left it on).
+            // A rate of 0 takes the video capability off a call whose camera was on (cameraOnRates left it on). A
+            // video the screen out of sight paused had its rate of 0 then (pause_our_video), and a second one could
+            // turn the capability on again, as toxav flips it (AirCallStage.givesVideoRate).
             toxav_bit_rate_set(fn, -1, 0);
         }
+        Callstate.our_video_paused = false;
         Callstate.audio_call = true;
         pendingCameraOpen = false;
         try
@@ -3118,7 +3129,16 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         {
             return;
         }
-        // KHANDAQ (task 23): the screen is gone, picture in picture too: nothing is sent, nothing is followed.
+        screen_gone();
+    }
+
+    /**
+     * KHANDAQ (task 23; CALL-04, task 53): the screen is gone, picture in picture too, as it stops outside the picture
+     * (onStop) or as the picture is closed (onPictureInPictureModeChanged): nothing is sent, nothing is followed, and
+     * the other side is told that our video pauses, so they show our tile and not our last picture.
+     */
+    private void screen_gone()
+    {
         sensor_manager.unregisterListener(this);
         final DisplayManager displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
         if (displays != null)
@@ -3131,11 +3151,63 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         }
         catch (Exception e)
         {
-            HelperGeneric.logI(TAG, "onStop:doStopCamera:EE:" + e.getMessage());
+            HelperGeneric.logI(TAG, "screen_gone:doStopCamera:EE:" + e.getMessage());
         }
         if (call_stage != null)
         {
             call_stage.onCameraGone();
+        }
+        pause_our_video();
+    }
+
+    /**
+     * KHANDAQ (CALL-04, task 53): one rate of 0, as Camera off gives (own_camera_off), takes our video off the call
+     * for the other side while our camera is stopped with the screen out of sight. The call screen's Camera stays on.
+     */
+    private void pause_our_video()
+    {
+        if (!AirCallOnTop.pausesOurVideo(Callstate.accepted_call == 1, !Callstate.audio_call,
+                                         Callstate.our_video_paused))
+        {
+            return;
+        }
+        final long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
+        if (fn < 0)
+        {
+            return;
+        }
+        // toxav refuses a rate while its call signalling is busy (msi_change_capabilities takes its lock only when
+        // free): our video counts as paused only where the rate of 0 took, so Camera off still takes it off otherwise.
+        if (toxav_bit_rate_set(fn, -1, 0) == 1)
+        {
+            Callstate.our_video_paused = true;
+        }
+        else
+        {
+            HelperGeneric.logI(TAG, "pause_our_video:toxav refused the rate of 0");
+        }
+    }
+
+    /**
+     * KHANDAQ (CALL-04, task 53): our camera opened again after the screen paused our video: the rates of Camera on
+     * (AirCallStage.cameraOnRates) give it back at the call's rate.
+     */
+    private void resume_our_video()
+    {
+        final boolean resumes = AirCallOnTop.resumesOurVideo(Callstate.our_video_paused, !Callstate.audio_call);
+        Callstate.our_video_paused = false;
+        if (!resumes)
+        {
+            return;
+        }
+        final long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
+        if (fn < 0)
+        {
+            return;
+        }
+        for (final long rate : AirCallStage.cameraOnRates(Callstate.video_bitrate))
+        {
+            toxav_bit_rate_set(fn, -1, rate);
         }
     }
 
@@ -3246,6 +3318,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             {
                 HelperGeneric.logI(TAG, "cameraHasOpened:**************** CAMERA OPEN ****************");
                 Callstate.camera_opened = true;
+                // KHANDAQ (CALL-04, task 53): our video goes on where the screen out of sight paused it.
+                resume_our_video();
                 // KHANDAQ (#247): the self-preview starts hidden (it would be an empty frame in an audio
                 // call) — reveal it now that there is a camera feeding it.
                 try

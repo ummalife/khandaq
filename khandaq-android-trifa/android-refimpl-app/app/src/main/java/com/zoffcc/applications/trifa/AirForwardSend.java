@@ -1071,6 +1071,15 @@ final class AirForwardSend
             {
                 return new AirForwardTargets.Outcome(chat.id, chat.title, false, refusal);
             }
+            // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into the topic chosen for it, General writing
+            // none (docs/DESIGN-group-topics.md 12.2 rule 2); a topic closed to us since it was chosen takes nothing,
+            // as its own field would not.
+            final String topic = chat.topic();
+            if (ForumTopicScreens.closedToUs(groupId, topic))
+            {
+                return new AirForwardTargets.Outcome(chat.id, chat.title, false,
+                                                     app.getString(R.string.forum_topic_closed));
+            }
             final List<String> refusals = new ArrayList<>();
             final List<GroupSend> sends = new ArrayList<>();
             for (final Piece piece : pieces)
@@ -1089,27 +1098,34 @@ final class AirForwardSend
             // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): one after another, a file's line before what
             // follows it; the next ones on the main thread, as this one runs.
             final Handler main = new Handler(Looper.getMainLooper());
-            toGroupInOrder(sends, new AppGroupWire(app, groupId), main::post);
+            toGroupInOrder(sends, new AppGroupWire(app, groupId, topic), main::post);
             return new AirForwardTargets.Outcome(chat.id, chat.title, !sends.isEmpty(), joined(refusals));
         }
 
-        /** The app's way to a group: a text after the files handed to the group before it, files through its queue. */
+        /**
+         * The app's way to a group: a text after the files handed to the group before it, files through its queue;
+         * each into the topic {@code topic}, null for General (GRP-16).
+         */
         private static final class AppGroupWire implements GroupWire
         {
             private final Context app;
             private final String groupId;
+            @Nullable
+            private final String topic;
 
-            AppGroupWire(final Context app, final String groupId)
+            AppGroupWire(final Context app, final String groupId, @Nullable final String topic)
             {
                 this.app = app;
                 this.groupId = groupId;
+                this.topic = topic;
             }
 
             @Override
             public void text(final String text)
             {
                 // After the files handed to the group before it: the same queue, in order.
-                OutgoingAttachmentQueue.inGroupOrder(() -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, text));
+                OutgoingAttachmentQueue.inGroupOrder(
+                        () -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, text, 0L, topic));
             }
 
             @Override
@@ -1120,7 +1136,7 @@ final class AirForwardSend
                 OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
                         () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, going.text,
                                                                         MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                                        groupId, going.plan, null, released));
+                                                                        groupId, going.plan, null, released, topic));
             }
         }
 

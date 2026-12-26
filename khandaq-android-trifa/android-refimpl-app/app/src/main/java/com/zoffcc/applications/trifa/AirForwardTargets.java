@@ -269,6 +269,15 @@ final class AirForwardTargets
     /** A tap on the row of {@code chat}: its mark taken away, or given when it may have one (section 5). */
     static Tap tap(final List<String> chosen, final Chat chat)
     {
+        return tap(chosen, chat, false);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, section 8): a tap on {@code chat}; {@code asksPlace}, a group with topics: unmarked, dimmed or
+     * past twenty as any chat, else nothing is marked until its place is chosen ({@link #markIn}).
+     */
+    static Tap tap(final List<String> chosen, final Chat chat, final boolean asksPlace)
+    {
         if (chosen.remove(chat.id))
         {
             return Tap.UNMARKED;
@@ -281,8 +290,21 @@ final class AirForwardTargets
         {
             return Tap.FULL;
         }
+        if (asksPlace)
+        {
+            return Tap.PLACE;
+        }
         chosen.add(chat.id);
         return Tap.MARKED;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, section 8): the place of the group {@code chat} chosen: it is marked, where it stands among the
+     * marks when it was marked already; dimmed and past twenty as a tap.
+     */
+    static Tap markIn(final List<String> chosen, final Chat chat)
+    {
+        return chosen.contains(chat.id) ? Tap.MARKED : tap(chosen, chat, false);
     }
 
     // ---- the plan ----

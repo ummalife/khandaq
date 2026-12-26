@@ -116,6 +116,17 @@ public final class OutgoingAttachmentQueue
                                  final boolean activityPeer, final String caption, final MediaAlbum.Plan album,
                                  @Nullable final Runnable whenCaptionWent)
     {
+        enqueueGroupUris(context, uris, groupId, activityPeer, caption, album, whenCaptionWent, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): as above; a batch that is not the screen's goes into
+     * the topic {@code topic} (null for General), as a forward chose it; the screen's into the place on screen.
+     */
+    static void enqueueGroupUris(final Context context, final List<Uri> uris, final String groupId,
+                                 final boolean activityPeer, final String caption, final MediaAlbum.Plan album,
+                                 @Nullable final Runnable whenCaptionWent, @Nullable final String topic)
+    {
         final Runnable released = once(whenCaptionWent);
         if (context == null || uris == null || uris.isEmpty() || groupId == null || groupId.isEmpty())
         {
@@ -130,7 +141,7 @@ public final class OutgoingAttachmentQueue
         // the staging thread, it went to a text sent during the copy, or to nothing once the chat was left.
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic every file of the batch goes into.
         final HelperFileReply.SendReply reply =
-                activityPeer ? HelperFileReply.forGroupFile(groupId) : new HelperFileReply.SendReply(null);
+                activityPeer ? HelperFileReply.forGroupFile(groupId) : new HelperFileReply.SendReply(null, topic);
         // KHANDAQ (MED-25): the files the person chose go as files on the staging thread too (OutgoingMedia).
         final java.util.Set<String> asFiles = OutgoingMedia.asFilesNow();
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).

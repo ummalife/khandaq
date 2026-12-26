@@ -122,10 +122,18 @@ final class ForumTopicScreens
         return (!TextUtils.isEmpty(shared) && ForumTopicPlaces.knowsTopicsOf(groupId)) ? ForumTopicRules.GENERAL : null;
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): as above, with {@code place} chosen for the group in
+     * the picker of the share: that place in a group with topics; without one, as above.
+     */
     @Nullable
     static String sharedPlace(@Nullable final String groupId, @Nullable final String shared,
                               @Nullable final ForumTopicPlace place)
     {
+        if ((place != null) && ForumTopicPlaces.knowsTopicsOf(groupId))
+        {
+            return place.extra();
+        }
         return sharedPlace(groupId, shared);
     }
 

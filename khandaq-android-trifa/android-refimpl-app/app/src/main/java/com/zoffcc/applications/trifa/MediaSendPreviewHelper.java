@@ -532,6 +532,18 @@ public final class MediaSendPreviewHelper
                                    @Nullable final MediaAlbum.Plan album, @Nullable final String publicKey,
                                    @Nullable final Runnable released)
     {
+        sendForwardedMedia(context, uris, caption, target, friendnum, groupId, album, publicKey, released, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): as above; to a group, into the topic {@code topic}:
+     * the id of each file and its caption carry it (docs/DESIGN-group-topics.md 12.2, 12.4); null for General.
+     */
+    static void sendForwardedMedia(final Context context, final List<Uri> uris, @Nullable final String caption,
+                                   final String target, final long friendnum, @Nullable final String groupId,
+                                   @Nullable final MediaAlbum.Plan album, @Nullable final String publicKey,
+                                   @Nullable final Runnable released, @Nullable final String topic)
+    {
         if ((context == null) || (uris == null) || uris.isEmpty())
         {
             if (released != null)
@@ -543,7 +555,7 @@ public final class MediaSendPreviewHelper
         if (TARGET_GROUP.equals(target))
         {
             // The group's queue stages them in order, and sends the caption with its last file.
-            OutgoingAttachmentQueue.enqueueGroupUris(context, uris, groupId, false, caption, album, released);
+            OutgoingAttachmentQueue.enqueueGroupUris(context, uris, groupId, false, caption, album, released, topic);
             return;
         }
         final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();

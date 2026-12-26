@@ -5206,6 +5206,8 @@ static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString
             row.groupWholeIndex = 0;
         }
         updateBlock(message);
+        // KHANDAQ (GRP-16, task 48): the row keeps its times as they stand after the change, as every change of a row.
+        [OCTForumTopicPlaces keepTimesOfRow:message realm:self.realm];
         [self.realm commitWriteTransaction];
     });
 }

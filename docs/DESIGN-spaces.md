@@ -957,15 +957,13 @@ Known edges, not closed: what is typed in the second or two before the app leave
 typed by someone still there. The PIN opens the lock (Android) or the profile at the start (iOS), and the return
 asks nothing for it. On iOS, at the lock of the open profile, a leave in the moment the new key's page is still coming
 up may leave it up after the return (by reading): its way on opens nothing, and the key stays kept for the PIN of its
-space. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap, and its
-session starts without the PIN; one with a password asks the password, which stands for the PIN. The new PIN after
-Forgot PIN, with a second space kept, stays under the header in force (every client): a binding key that was lost
-(iOS, Android) or a pepper DPAPI no longer gives back (the desktop, 5.5) is not made again there, so that PIN is not
-written, while the recovery key still opens. On iOS a binding key whose Keychain item is still there but no longer
-opens in the Secure Enclave is not made again at all (by reading; assumed after a phone is erased and restored from its
-own backup): a new key cannot be added beside the item, so the new PIN after Forgot PIN is never written ("Nothing was
-written. Try again."). With no second space, Android makes a new binding key beside the one in use and lets it take
-over only once the vault is written (5.1).
+space. The new PIN after Forgot PIN, with a second space kept, stays under the header in force (every client): a
+binding key that was lost (iOS, Android) or a pepper DPAPI no longer gives back (the desktop, 5.5) is not made again
+there, so that PIN is not written, while the recovery key still opens. On iOS a binding key whose Keychain item is
+still there but no longer opens in the Secure Enclave is not made again at all (by reading; assumed after a phone is
+erased and restored from its own backup): a new key cannot be added beside the item, so the new PIN after Forgot PIN
+is never written ("Nothing was written. Try again."). With no second space, Android makes a new binding key beside
+the one in use and lets it take over only once the vault is written (5.1).
 
 ## 12. Moving chats between spaces
 
@@ -1015,9 +1013,12 @@ no such gap.
 Log out on You, the one way out of a profile after which the Android process goes on, counts for its lock as the end
 of the process (26.12.2026, `LockAfterLogOutTest`): a profile opened again at the sign-in by its key on this phone
 asks for the PIN first, whatever the interval, and its password typed there stands for the PIN, as at a start of the
-app; before, the profile opened at Log in without the PIN. With a lock on, My profile says under Log out and in its
-question, for a profile without a password, that only someone who knows the PIN, or the lock password, can get back
-into it (`LogOutWordsWithLockTest`). On iOS it is a known edge of section 11.
+app; before, the profile opened at Log in without the PIN. iOS does the same at every sign-in by the key (26.12.2026,
+`LockQuietTests`): `LoginCoordinator.signIn` owes the session of a profile opened by its key a lock of long ago,
+which the session puts up first, as it does for a lock that asked at a restart of the network (7.1); before, that
+session started without the PIN at level 1. With a lock on, My profile says under Log out and in its question, for a
+profile without a password, that only someone who knows the PIN, or the lock password, can get back into it
+(`LogOutWordsWithLockTest`, iOS `YouScreenSnapshotTest`).
 
 The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
 system has them (9.1). The profile password stays what it is: it encrypts the profile's file and is asked at sign-in,
@@ -1046,6 +1047,9 @@ password stays in You > Password and PIN.
   message preview" in `AirSettingsScreens`. Done in I4 (`AirLockSettingsController`, Lock timeout with the list, a note
   on the app switcher), with Change the PIN of I3; Lock by hand in the chat list header beside Settings, shown while a
   lock is on; during a call the PIN waits for the call's end, and the app switcher still sees the cover (9.7).
+  Password and PIN (26.12.2026) has a row Lock, in the words of the row of Privacy and with the lock's glyph, on a
+  plate of its own under the profile password, which opens the same Lock screen (`AirLockSettingsTests`); in the
+  second space You has no Password and PIN, as before.
 - Desktop: Settings > Privacy > Lock; the password stays on the "You" page (`airyou.cpp`). The level in the notification
   settings. "Open the profile only with the PIN" (level 2, 5.6) is a row of a lock that is set. Until the contract of
   10.12.2026 the rows stood in Privacy itself, after Hidden in groups, with no screen of their own.

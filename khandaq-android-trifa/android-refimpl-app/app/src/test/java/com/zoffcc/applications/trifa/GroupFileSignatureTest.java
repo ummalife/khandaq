@@ -517,6 +517,38 @@ public class GroupFileSignatureTest
         assertNotNull(row.file_sig);
     }
 
+    /**
+     * KHANDAQ (GRP-28, rule 5): the tail of a BEGIN as kept for its 02 52, which the author's own BEGIN that names a
+     * row nobody's gives it (GroupFileRecordClient.namedByItsBegin): only that of the BEGIN of the file and the size
+     * from that peer, while its offer is kept, as a copy; none of a 01 11, which carries none.
+     */
+    @Test
+    public void the_tail_of_a_begin_kept_for_its_02_52_is_that_of_its_file_size_and_peer_while_it_is_kept()
+    {
+        final String fileIdHex = hex(FILE_ID);
+        final long size = 9_000_000L;
+        final byte[] beginPkt = begin(FILE_ID, FILE_TS, utf8("clip.mp4"), size, VIDEO_TAIL);
+        GroupFileSignature.onOffer(GROUP, AUTHOR, GroupFileSignature.ofBegin(beginPkt, beginPkt.length), NOW);
+        assertArrayEquals(VIDEO_TAIL, GroupFileSignature.tailOfBegin(GROUP.toUpperCase(Locale.ROOT), fileIdHex,
+                                                                     AUTHOR.toLowerCase(Locale.ROOT), size, NOW));
+        // Another size, another member, another file: none.
+        assertNull(GroupFileSignature.tailOfBegin(GROUP, fileIdHex, AUTHOR, size + 1L, NOW));
+        assertNull(GroupFileSignature.tailOfBegin(GROUP, fileIdHex, OTHER, size, NOW));
+        assertNull(GroupFileSignature.tailOfBegin(GROUP, hex(range(1, 33)), AUTHOR, size, NOW));
+        assertNull(GroupFileSignature.tailOfBegin(null, fileIdHex, AUTHOR, size, NOW));
+        // A copy: what is done with it changes nothing kept.
+        GroupFileSignature.tailOfBegin(GROUP, fileIdHex, AUTHOR, size, NOW)[0] ^= 1;
+        assertArrayEquals(VIDEO_TAIL, GroupFileSignature.tailOfBegin(GROUP, fileIdHex, AUTHOR, size, NOW));
+        // Past the time an offer is kept: none.
+        assertNull(GroupFileSignature.tailOfBegin(GROUP, fileIdHex, AUTHOR, size,
+                                                  NOW + GroupFileSignature.OFFER_KEPT_MS + 1L));
+        // A 01 11 of the file: none, while its offer is kept.
+        final byte[] single = single(FILE_ID, FILE_TS, utf8("voice_20261222.file.m4a"), VOICE);
+        GroupFileSignature.onOffer(GROUP, AUTHOR, GroupFileSignature.ofSingle(single, single.length), NOW);
+        assertEquals(1, GroupFileSignature.offers());
+        assertNull(GroupFileSignature.tailOfBegin(GROUP, fileIdHex, AUTHOR, VOICE.length, NOW));
+    }
+
     @Test
     public void the_bytes_of_a_01_11_have_to_have_the_signed_hash()
     {

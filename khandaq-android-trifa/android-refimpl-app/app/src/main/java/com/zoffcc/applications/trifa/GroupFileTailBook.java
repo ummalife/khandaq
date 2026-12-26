@@ -35,6 +35,12 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * <p>
  * GroupFileTails is another store: the tail that a record this device serves carries, kept 25 hours. Nothing is drawn
  * from it.
+ * <p>
+ * A row of the history whose record proved nothing keeps a tail here the same way (GroupFileRecordClient.rowOf): the
+ * tail its record brought, or a BEGIN of the file brought, whose SHA-256 is the hash that record said. That hash is
+ * the record's word, not a proof: such a row keeps no signature, so it is no source of its file
+ * (GroupFileSources.sourced), no holder serves it (GroupFileHolderServe), and no record of it goes from this device
+ * (F-6). Its tail is for its drawing alone.
  */
 final class GroupFileTailBook
 {
@@ -94,9 +100,9 @@ final class GroupFileTailBook
     }
 
     /**
-     * Rules 5 and 11: {@code row}, a member's file that keeps its author's signature, keeps {@code tail}, a tail of a
-     * BEGIN of its file, when its SHA-256 is the one the signature covers. An empty tail, any other tail, a row of ours
-     * or one without a signature keeps nothing.
+     * Rules 5 and 11: {@code row}, a member's file that keeps a hash of its tail (the one its author's signature
+     * covers, or the one a record that proved nothing said), keeps {@code tail}, a tail of a BEGIN of its file, when
+     * its SHA-256 is that hash. An empty tail, any other tail, a row of ours or one without such a hash keeps nothing.
      */
     static void keep(@Nullable final GroupMessage row, @Nullable final byte[] tail)
     {
@@ -108,8 +114,8 @@ final class GroupFileTailBook
     }
 
     /**
-     * Rule 5: as {@link #keep}, but nothing is written while the row keeps a tail with its signed hash already: what a
-     * BEGIN of the file brings, whoever sends it and whether or not the file comes, to a row whose record withheld it.
+     * Rule 5: as {@link #keep}, but nothing is written while the row keeps a tail of its hash already: what a BEGIN of
+     * the file brings, whoever sends it and whether or not the file comes, to a row whose record withheld it.
      * Whether its entry is to be drawn again: the row kept no such tail, or this run had none of that hash for it.
      */
     static boolean keepUnlessKept(@Nullable final GroupMessage row, @Nullable final byte[] tail)
@@ -128,9 +134,9 @@ final class GroupFileTailBook
     }
 
     /**
-     * Rule 5: the entry of {@code row}, a member's file that keeps a signed hash of its tail, is drawn with
-     * {@code tail} from now on in this run when its SHA-256 is that hash (BeginTail.keepSigned), also before the row
-     * is stored. Whether this run had no tail of that hash for it before.
+     * Rule 5: the entry of {@code row}, a member's file that keeps a hash of its tail, is drawn with {@code tail}
+     * from now on in this run when its SHA-256 is that hash (BeginTail.keepSigned), also before the row is stored.
+     * Whether this run had no tail of that hash for it before.
      */
     static boolean forDrawing(@Nullable final GroupMessage row, @Nullable final byte[] tail)
     {
@@ -149,7 +155,7 @@ final class GroupFileTailBook
         return !drawnBefore;
     }
 
-    /** The row keeps no signature any more: its tail goes. */
+    /** The row keeps no signature any more, or its author's BEGIN says it has no tail: its tail goes. */
     static void forget(@Nullable final GroupMessage row)
     {
         if (row != null && row.id > 0)
@@ -167,10 +173,10 @@ final class GroupFileTailBook
 
     /**
      * Rule 5, on the worker that reads a chat's log, before its entries are drawn: each member's row of a photo or a
-     * video in {@code rows} (the log, the oldest first) that keeps a signed hash of its tail and has no tail of that
-     * hash for this run yet gets the tail it keeps, read as its record's would be (forDrawing). At most
+     * video in {@code rows} (the log, the oldest first) that keeps a hash of its tail and has no tail of that hash
+     * for this run yet gets the tail it keeps, read as its record's would be (forDrawing). At most
      * {@link #MOST_A_READ}, the newest first, in one read. The tails of BEGINs of this run (BeginTail.theirs) stay as
-     * they are, for the rows without a signature.
+     * they are, for the rows without such a hash.
      */
     static void forRun(@Nullable final List<GroupMessage> rows)
     {
@@ -251,7 +257,7 @@ final class GroupFileTailBook
 
     // =============================================================================================
 
-    /** Whether the row is a stored member's file that keeps a signed hash of a tail, and {@code tail} has that hash. */
+    /** Whether the row is a stored member's file that keeps a hash of a tail, and {@code tail} has that hash. */
     private static boolean signedTail(@Nullable final GroupMessage row, @Nullable final byte[] tail)
     {
         return row != null && row.id > 0 && signsTail(row, tail);
@@ -265,7 +271,7 @@ final class GroupFileTailBook
                && row.file_tail_sha256.equalsIgnoreCase(NgcHskStore.toHex(NgcHistSig.sha256Public(tail)));
     }
 
-    /** A member's photo or video that keeps a signed hash of a tail, with no tail of that hash for this run. */
+    /** A member's photo or video that keeps a hash of a tail, with no tail of that hash for this run. */
     private static boolean wantsTail(final GroupMessage row)
     {
         return row != null && row.id > 0 && row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value

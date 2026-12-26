@@ -360,6 +360,35 @@ public class GroupFileTailBookTest
         assertNull(GroupFileTailBook.tailOf(other.id));
     }
 
+    /**
+     * KHANDAQ (GRP-28, section 12 rules 4 and 7): the tail a BEGIN gave a row whose record withheld it is the tail its
+     * holder's serve and its records carry: read with the row (GroupFileTailBook) when the store of the records this
+     * device serves (GroupFileTails, 25 hours) has none, and only with the hash the row keeps.
+     */
+    @Test
+    public void the_tail_a_begin_gave_a_row_whose_record_withheld_it_is_the_one_its_serves_carry()
+    {
+        step();
+        useRows();
+        final GroupMessage withheld = row("clip.mp4", 0, VIDEO_TAIL);
+        final byte[] fileId = NgcHskStore.fromHex(withheld.msg_id_hash);
+        assertNull(GroupFileRecordServer.keptTail(GROUP, withheld));
+        assertNull(GroupFileHolderServe.APP.tail(GROUP, withheld));
+        // A BEGIN with the tail of its hash, from a member that is not its author.
+        GroupFileSignature.onOffer(GROUP, OTHER, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
+        assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(withheld.id));
+        assertTrue(served.toString(), served.isEmpty());
+        assertArrayEquals(VIDEO_TAIL, GroupFileRecordServer.keptTail(GROUP, withheld));
+        assertArrayEquals(VIDEO_TAIL, GroupFileHolderServe.APP.tail(GROUP, withheld));
+        // Only with the hash the row keeps: none for another hash; for a file without a tail, none to send.
+        withheld.file_tail_sha256 = hex(sha256(PHOTO_TAIL));
+        assertNull(GroupFileRecordServer.keptTail(GROUP, withheld));
+        assertNull(GroupFileHolderServe.APP.tail(GROUP, withheld));
+        withheld.file_tail_sha256 = hex(sha256(new byte[0]));
+        assertNull(GroupFileRecordServer.keptTail(GROUP, withheld));
+        assertArrayEquals(new byte[0], GroupFileHolderServe.APP.tail(GROUP, withheld));
+    }
+
     @Test
     public void the_read_of_a_log_gives_its_signed_rows_their_own_tails_and_leaves_the_runs_as_they_are()
             throws Exception

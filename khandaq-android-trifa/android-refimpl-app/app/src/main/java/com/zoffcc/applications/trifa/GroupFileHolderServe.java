@@ -378,6 +378,23 @@ final class GroupFileHolderServe
         }
     }
 
+    /**
+     * KHANDAQ (GRP-28, rule 4): whether all the bytes of the row's file are here, at the path its serve reads them from
+     * (Device.whole); for a file of ours, the path its 01 14 sends them from.
+     */
+    static boolean whole(@Nullable final GroupMessage row)
+    {
+        try
+        {
+            return row != null && device.whole(row);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "whole:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
     /** The bytes of a member's file had the hash its row's signature says, in this run (GroupFileSignature). */
     static void checked(@Nullable final GroupMessage row)
     {

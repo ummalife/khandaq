@@ -12,6 +12,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -79,6 +80,8 @@ public class GroupFileRecordClientTest
     private FakeDevice device;
     /** File ids no other test had: what a BEGIN or a record says of a file's tail is kept for the run (BeginTail). */
     private final SecureRandom random = new SecureRandom();
+    /** The rows the signature had drawn again, in order. */
+    private final List<GroupMessage> redrawn = new ArrayList<>();
 
     @Before
     public void setUp() throws Exception
@@ -91,7 +94,16 @@ public class GroupFileRecordClientTest
             @Override
             public List<GroupMessage> theirFiles(final String groupId, final String senderKey, final String fileIdHex)
             {
-                return Collections.emptyList();
+                // The members' rows of the file here, of the member of senderKey or of any.
+                final List<GroupMessage> out = new ArrayList<>();
+                for (final GroupMessage m : device.rowsOf(groupId, fileIdHex))
+                {
+                    if (m.direction == 0 && (senderKey == null || senderKey.equalsIgnoreCase(m.tox_group_peer_pubkey)))
+                    {
+                        out.add(m);
+                    }
+                }
+                return out;
             }
 
             @Override
@@ -104,6 +116,12 @@ public class GroupFileRecordClientTest
             public String completePath(final GroupMessage row)
             {
                 return null;
+            }
+
+            @Override
+            public void redraw(final GroupMessage row)
+            {
+                redrawn.add(row);
             }
         }, new GroupFileSignature.Keys()
         {
@@ -189,6 +207,8 @@ public class GroupFileRecordClientTest
         GroupFileTails.useForTest(null);
         GroupFileRecordClient.useForTest(null);
         GroupFileSources.clearForTest();
+        GroupFileHolderServe.useForTest(null);
+        GroupFileRecordServer.useForTest(null);
     }
 
     // =============================================================================================
@@ -816,6 +836,273 @@ public class GroupFileRecordClientTest
         }
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a record that proves nothing gives its row
+     * the hash of the tail it says, withheld or not. That hash is the record's word, not a proof: the row keeps no
+     * signature. The row is drawn only with a tail of that hash: one its record withheld, once a BEGIN of the file
+     * brings a tail with that hash, whoever sends it; a BEGIN with another tail changes nothing.
+     */
+    @Test
+    public void a_record_that_proves_nothing_gives_its_row_the_hash_of_its_tail_and_only_that_tail_is_drawn()
+    {
+        withTailBook(() -> {
+            // Unsigned, withheld, relayed by another member: as a new member's session sends it.
+            final Made relayed = unsignedOf(AUTHOR, "clip.mp4", CHUNKED, TS, VIDEO_TAIL, GroupFileRecord.FLAG_WITHHELD);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, relayed.record));
+            final GroupMessage row = device.rows.get(0);
+            assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, row.TRIFA_SYNC_TYPE);
+            assertEquals(hex(sha256(VIDEO_TAIL)), row.file_tail_sha256);
+            assertNull(row.file_sig);
+            assertNull(row.file_sha256);
+            assertEquals(0L, row.file_sig_ts);
+            assertNull(device.drawnAtStore.get(0));
+
+            // A BEGIN of its file with another tail, from a member that is not its author: drawn with none still.
+            final byte[] another = BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, 640, 360, 15_000L, null);
+            assertNotNull(another);
+            begins(OTHER, relayed.fileId, "clip.mp4", CHUNKED, another);
+            assertNull(BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256));
+            assertNull(GroupFileTailBook.tailOf(row.id));
+            assertTrue(redrawn.isEmpty());
+
+            // A BEGIN with the tail of that hash: kept with the row, which is drawn again with it at once.
+            begins(OTHER, relayed.fileId, "clip.mp4", CHUNKED, VIDEO_TAIL);
+            assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(row.id));
+            assertEquals(Collections.singletonList(row), redrawn);
+            final BeginTail.Tail drawn = BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256);
+            assertNotNull(drawn);
+            assertEquals(1920, drawn.width);
+            // Another tail after it changes nothing.
+            begins(OTHER, relayed.fileId, "clip.mp4", CHUNKED, another);
+            assertEquals(1920, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
+            assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(row.id));
+            // Nobody's still, and nothing proves it: no signature, no tail for the records this device serves.
+            assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, row.TRIFA_SYNC_TYPE);
+            assertNull(row.file_sig);
+            assertNull(GroupFileTails.get(GROUP, relayed.fileIdHex));
+        });
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 5): the tail that a record which proves nothing brought stays with its row, under the hash
+     * the record said, so the row is drawn with it after the app starts again too. It is not kept for the records this
+     * device serves (GroupFileTails): no record goes of a row of the history (F-6).
+     */
+    @Test
+    public void the_tail_a_record_that_proves_nothing_brought_stays_with_its_row_after_a_restart()
+    {
+        withTailBook(() -> {
+            // Signed by a member whose key this device has not learned, and signed by nobody: neither proves anything.
+            known.remove(AUTHOR);
+            final Made unknownKey = signed(AUTHOR, authorPair, "c.jpg", CHUNKED, PHOTO_TAIL, TS);
+            final Made unsigned = unsignedOf(AUTHOR, "lesson.mp4", CHUNKED, TS, VIDEO_TAIL, 0);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, unknownKey.record));
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, unsigned.record));
+            final GroupMessage photo = device.rows.get(0);
+            final GroupMessage video = device.rows.get(1);
+            assertNull(photo.file_sig);
+            assertNull(video.file_sig);
+            assertEquals(hex(sha256(PHOTO_TAIL)), photo.file_tail_sha256);
+            assertEquals(hex(sha256(VIDEO_TAIL)), video.file_tail_sha256);
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(photo.id));
+            assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(video.id));
+            assertNull(GroupFileTails.get(GROUP, unknownKey.fileIdHex));
+            assertNull(GroupFileTails.get(GROUP, unsigned.fileIdHex));
+            // Drawn with it from the first time; a BEGIN of the file with another tail changes nothing.
+            assertEquals(1200, device.drawnAtStore.get(0).width);
+            assertEquals(1920, device.drawnAtStore.get(1).width);
+            final byte[] another = BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, 640, 360, 15_000L, null);
+            assertNotNull(another);
+            begins(OTHER, unsigned.fileId, "lesson.mp4", CHUNKED, another);
+            assertEquals(1920, BeginTail.drawn(video.msg_id_hash, video.file_tail_sha256).width);
+
+            // The app starts again: the rows are read back, and the tails of the run are gone.
+            BeginTail.forgetAll();
+            final GroupMessage photoAgain = readBack(photo);
+            final GroupMessage videoAgain = readBack(video);
+            assertNull(BeginTail.drawn(photoAgain.msg_id_hash, photoAgain.file_tail_sha256));
+            GroupFileTailBook.forRun(Arrays.asList(photoAgain, videoAgain));
+            final BeginTail.Tail photoDrawn = BeginTail.drawn(photoAgain.msg_id_hash, photoAgain.file_tail_sha256);
+            final BeginTail.Tail videoDrawn = BeginTail.drawn(videoAgain.msg_id_hash, videoAgain.file_tail_sha256);
+            assertNotNull(photoDrawn);
+            assertNotNull(videoDrawn);
+            assertEquals(1200, photoDrawn.width);
+            assertEquals(1920, videoDrawn.width);
+        });
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 5): its author's own BEGIN names a row nobody's with the tail it says, as with the name and
+     * the size it says: the row keeps the hash of that tail, no longer the one the record of another member said,
+     * keeps the tail and is drawn with it, after a restart too, and a BEGIN with the record's tail changes it no more.
+     * The row keeps no signature still. A BEGIN of its author that this device did not keep (its tail did not hold,
+     * rule 3) leaves the hash the record said.
+     */
+    @Test
+    public void its_authors_own_begin_gives_the_row_nobodys_the_tail_it_says_over_the_one_its_record_said()
+    {
+        withTailBook(() -> {
+            final Made relayed = unsignedOf(AUTHOR, "clip.mp4", CHUNKED, TS, VIDEO_TAIL, 0);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, relayed.record));
+            final GroupMessage row = device.rows.get(0);
+            final byte[] own = BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, 640, 360, 15_000L, null);
+            assertNotNull(own);
+            // Its author's BEGIN, as NgcGroupFileTransfer.handleBegin takes it: kept for its 02 52, then the naming.
+            begins(AUTHOR, relayed.fileId, "clip.mp4", CHUNKED, own);
+            assertTrue(GroupFileRecordClient.namedByItsBegin(row, AUTHOR, "clip.mp4", CHUNKED));
+            assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, row.TRIFA_SYNC_TYPE);
+            assertEquals(hex(sha256(own)), row.file_tail_sha256);
+            assertArrayEquals(own, GroupFileTailBook.tailOf(row.id));
+            assertNull(row.file_sig);
+            // Drawn with it as it is named.
+            assertEquals(Collections.singletonList(row), device.updated);
+            assertEquals(640, device.drawnAtUpdate.get(0).width);
+            // The tail the record said, from any member, changes it no more.
+            begins(OTHER, relayed.fileId, "clip.mp4", CHUNKED, VIDEO_TAIL);
+            assertEquals(640, BeginTail.drawn(row.msg_id_hash, row.file_tail_sha256).width);
+            assertArrayEquals(own, GroupFileTailBook.tailOf(row.id));
+            // After a restart.
+            BeginTail.forgetAll();
+            final GroupMessage again = readBack(row);
+            GroupFileTailBook.forRun(Collections.singletonList(again));
+            final BeginTail.Tail drawn = BeginTail.drawn(again.msg_id_hash, again.file_tail_sha256);
+            assertNotNull(drawn);
+            assertEquals(640, drawn.width);
+
+            // A BEGIN of its author that says no tail: the row says none, and is drawn with none.
+            final Made second = unsignedOf(AUTHOR, "talk.mp4", CHUNKED, TS, VIDEO_TAIL, 0);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, second.record));
+            final GroupMessage plain = device.rows.get(1);
+            begins(AUTHOR, second.fileId, "talk.mp4", CHUNKED, new byte[0]);
+            assertTrue(GroupFileRecordClient.namedByItsBegin(plain, AUTHOR, "talk.mp4", CHUNKED));
+            assertEquals(hex(sha256(new byte[0])), plain.file_tail_sha256);
+            assertNull(GroupFileTailBook.tailOf(plain.id));
+            assertNull(BeginTail.drawn(plain.msg_id_hash, plain.file_tail_sha256));
+
+            // Named by its author with no BEGIN of its author kept here: the hash the record said stays.
+            final Made third = unsignedOf(AUTHOR, "film.mp4", CHUNKED, TS, VIDEO_TAIL, 0);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, third.record));
+            final GroupMessage kept = device.rows.get(2);
+            begins(OTHER, third.fileId, "film.mp4", CHUNKED, own);
+            assertTrue(GroupFileRecordClient.namedByItsBegin(kept, AUTHOR, "film.mp4", CHUNKED));
+            assertEquals(hex(sha256(VIDEO_TAIL)), kept.file_tail_sha256);
+            assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(kept.id));
+        });
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rules 4, 6 and 7): the hash that a row whose record proves nothing keeps of its tail, and that
+     * tail, serve its drawing alone. Such a row is no source of its file, no holder serves it, and no record goes of
+     * it, also when its record said that its sender holds the file, and after the app starts again too. Had a signed
+     * record proved it, it would be a source and served: its proof alone keeps it from them.
+     */
+    @Test
+    public void a_row_whose_record_proves_nothing_is_no_source_nor_served_nor_recorded_whatever_tail_it_keeps()
+    {
+        withTailBook(() -> {
+            final Made relayed = unsignedOf(AUTHOR, "c.jpg", CHUNKED, TS, PHOTO_TAIL, GroupFileRecord.FLAG_HOLDS);
+            assertTrue(relayed.record.holds());
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, relayed.record));
+            final GroupMessage row = device.rows.get(0);
+            assertEquals(hex(sha256(PHOTO_TAIL)), row.file_tail_sha256);
+            assertArrayEquals(PHOTO_TAIL, GroupFileTailBook.tailOf(row.id));
+            assertTrue(device.sourced.isEmpty());
+
+            final HoldsAll holder = new HoldsAll();
+            final List<byte[]> records = new ArrayList<>();
+            GroupFileRecordServer.useForTest(new GroupFileRecordServer.Device()
+            {
+                @Override
+                public boolean serves(final GroupMessage gm)
+                {
+                    // The rule of the history that the app's serve applies (GroupFileRecordServer.APP).
+                    return NgcHistoryServePolicy.isServable(gm);
+                }
+
+                @Override
+                public byte[] authorName(final GroupMessage gm)
+                {
+                    return AUTHOR_NAME;
+                }
+
+                @Override
+                public boolean holds(final GroupMessage gm)
+                {
+                    return true;
+                }
+            });
+            final byte[] ask = GroupFileHolderRequest.packet(relayed.fileId, new int[0]);
+            assertNotNull(ask);
+            for (int run = 0; run < 2; run++)
+            {
+                final GroupMessage seen;
+                if (run == 0)
+                {
+                    seen = row;
+                }
+                else
+                {
+                    // The app starts again: the row read back, nothing of the run kept, drawn with its tail.
+                    BeginTail.forgetAll();
+                    GroupFileSources.clearForTest();
+                    seen = readBack(row);
+                    GroupFileTailBook.forRun(Collections.singletonList(seen));
+                    assertEquals(1200, BeginTail.drawn(seen.msg_id_hash, seen.file_tail_sha256).width);
+                }
+                GroupFileHolderServe.useForTest(holder);
+                holder.row = seen;
+                // No source: neither its sender, whose record said that it holds the file, nor anyone.
+                assertFalse(GroupFileRecordServer.keepsSignature(seen));
+                assertFalse(GroupFileSources.sourced(seen));
+                assertFalse(GroupFileSources.hasSource(seen, OTHER::equalsIgnoreCase, NOW_MS));
+                // No holder serves it.
+                assertFalse(GroupFileHolderServe.holds(seen, NOW_MS));
+                GroupFileHolderServe.onPacket(GROUP_NUMBER, 11L, ask, ask.length);
+                assertTrue(holder.done.toString(), holder.done.isEmpty());
+                // No record of it: a row of the history is no row this device got first hand (F-6).
+                assertFalse(NgcHistoryServePolicy.isServable(seen));
+                final GroupFileRecordServer.Plan plan =
+                        GroupFileRecordServer.ofRecent(GROUP, HoldsAll.ASKER, Collections.singletonList(seen),
+                                                       records::add);
+                assertFalse(plan.send(seen));
+                assertTrue(records.isEmpty());
+            }
+
+            // The same row, had a signed record proved it (its signed time, hash and signature): a source, and served.
+            final GroupMessage proved = readBack(row);
+            proved.file_sig_ts = NOW_MS / 1000L - 3600L;
+            proved.file_sha256 = hex(sha256(utf8("the bytes of c.jpg")));
+            proved.file_sig = "6B".repeat(64);
+            holder.row = proved;
+            assertTrue(GroupFileSources.sourced(proved));
+            assertTrue(GroupFileHolderServe.holds(proved, NOW_MS));
+        });
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 5): a row nobody's that keeps its author's signature (as a live 02 52 of its author keeps
+     * it) keeps the tail the signature covers when its author's BEGIN names it: that BEGIN gives it no other hash.
+     */
+    @Test
+    public void a_row_nobodys_that_keeps_its_authors_signature_keeps_its_signed_tail_when_its_authors_begin_names_it()
+    {
+        withTailBook(() -> {
+            final Made relayed = unsignedOf(AUTHOR, "clip.mp4", CHUNKED, TS, VIDEO_TAIL, 0);
+            assertEquals(GroupFileRecordClient.STORED, take(OTHER, relayed.record));
+            final GroupMessage row = device.rows.get(0);
+            row.file_sig_ts = TS;
+            row.file_sha256 = hex(sha256(utf8("the bytes of clip.mp4")));
+            row.file_sig = "6B".repeat(64);
+            assertTrue(GroupFileRecordServer.keepsSignature(row));
+            final byte[] own = BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, 640, 360, 15_000L, null);
+            begins(AUTHOR, relayed.fileId, "clip.mp4", CHUNKED, own);
+            assertTrue(GroupFileRecordClient.namedByItsBegin(row, AUTHOR, "clip.mp4", CHUNKED));
+            assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, row.TRIFA_SYNC_TYPE);
+            assertEquals(hex(sha256(VIDEO_TAIL)), row.file_tail_sha256);
+            assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(row.id));
+        });
+    }
+
     @Test
     public void the_tail_of_a_record_is_read_as_the_tail_of_a_begin_with_its_id_and_name()
     {
@@ -984,6 +1271,67 @@ public class GroupFileRecordClientTest
         return new Made(fileId, null, null, r);
     }
 
+    /** A record nobody signed of a file whose BEGIN has {@code tail}, with the flags given (bit 2: withheld). */
+    private Made unsignedOf(final String author, final String name, final long size, final long ts, final byte[] tail,
+                            final int flags)
+    {
+        final byte[] fileId = newFileId();
+        final boolean withheld = (flags & GroupFileRecord.FLAG_WITHHELD) != 0;
+        final byte[] p = GroupFileRecord.packet(fileId, NgcHskStore.fromHex(author), ts, AUTHOR_NAME, flags, size, null,
+                                                null, utf8(name), sha256(tail), withheld ? new byte[0] : tail);
+        assertNotNull(p);
+        final GroupFileRecord.Record r = GroupFileRecord.read(p, p.length);
+        assertNotNull(r);
+        assertEquals(withheld, r.withheld());
+        return new Made(fileId, null, null, r);
+    }
+
+    /**
+     * A BEGIN of v1 of the file from the member of {@code fromKey}, as NgcGroupFileTransfer.handleBegin takes it
+     * first: its tail kept for the run, and the offer kept for the 02 52 that follows it.
+     */
+    private static void begins(final String fromKey, final byte[] fileId, final String name, final long size,
+                               final byte[] tail)
+    {
+        final byte[] p = GroupFileSignatureTest.begin(fileId, TS, utf8(name), size, tail);
+        BeginTail.keep(hex(fileId).toUpperCase(Locale.ROOT), BeginTail.of(p, p.length));
+        GroupFileSignature.onOffer(GROUP, fromKey, GroupFileSignature.ofBegin(p, p.length), System.currentTimeMillis());
+    }
+
+    /** The row as the database gives it back once the app starts again: each column (GroupMessage.deep_copy). */
+    private static GroupMessage readBack(final GroupMessage m)
+    {
+        try
+        {
+            final Method copy = GroupMessage.class.getDeclaredMethod("deep_copy", GroupMessage.class);
+            copy.setAccessible(true);
+            return (GroupMessage) copy.invoke(null, m);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Runs {@code body} with the table of the tails of rows (GroupFileTailBook) on SQLite, in memory. */
+    private static void withTailBook(final Runnable body)
+    {
+        final Connection saved = OrmaDatabase.sqldb;
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        try
+        {
+            OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+            });
+            db.execSQL(GroupFileTailBook.SCHEMA_SQL);
+            body.run();
+        }
+        finally
+        {
+            OrmaDatabase.sqldb = saved;
+            db.close();
+        }
+    }
+
     /** A member's row of a file here, of the history or live, without its bytes unless a test puts them. */
     private GroupMessage theirRow(final String author, final String fileIdHex, final String name, final long size,
                                   final int syncType)
@@ -1004,6 +1352,101 @@ public class GroupFileRecordClientTest
         m.TRIFA_SYNC_TYPE = syncType;
         device.rows.add(m);
         return m;
+    }
+
+    /** A holder whose device says yes to all of rule 7 but what the row keeps: the file here whole, taken, named. */
+    private static final class HoldsAll implements GroupFileHolderServe.Device
+    {
+        static final String ASKER = "C9".repeat(32);
+        GroupMessage row;
+        /** What it did with a request: hashed, served, or answered as the file's author. */
+        final List<String> done = new ArrayList<>();
+
+        @Override
+        public String groupId(final long groupNumber)
+        {
+            return GROUP;
+        }
+
+        @Override
+        public String memberKey(final long groupNumber, final long peerId)
+        {
+            return ASKER;
+        }
+
+        @Override
+        public String ourKey(final long groupNumber)
+        {
+            return SELF;
+        }
+
+        @Override
+        public GroupMessage row(final String groupId, final String fileIdHex)
+        {
+            return (row != null && fileIdHex.equalsIgnoreCase(row.msg_id_hash)) ? row : null;
+        }
+
+        @Override
+        public boolean whole(final GroupMessage r)
+        {
+            return true;
+        }
+
+        @Override
+        public boolean deleted(final GroupMessage r)
+        {
+            return false;
+        }
+
+        @Override
+        public boolean ends(final GroupMessage r)
+        {
+            return false;
+        }
+
+        @Override
+        public boolean takes(final GroupMessage r)
+        {
+            return true;
+        }
+
+        @Override
+        public byte[] signedName(final String groupId, final GroupMessage r)
+        {
+            return utf8(r.file_name_came);
+        }
+
+        @Override
+        public byte[] tail(final String groupId, final GroupMessage r)
+        {
+            // As the app reads it.
+            return GroupFileHolderServe.APP.tail(groupId, r);
+        }
+
+        @Override
+        public boolean hash(final GroupMessage r, final byte[] sha256, final GroupFileHolderServe.Hashed then)
+        {
+            done.add("hash");
+            return false;
+        }
+
+        @Override
+        public void asAuthor(final long groupNumber, final long peerId, final byte[] request, final int length)
+        {
+            done.add("author");
+        }
+
+        @Override
+        public void serve(final GroupMessage r, final long peerId, final boolean[] wanted)
+        {
+            done.add("serve");
+        }
+
+        @Override
+        public boolean serving(final GroupMessage r, final long peerId)
+        {
+            return false;
+        }
     }
 
     /** What this device does and knows, kept in memory. */

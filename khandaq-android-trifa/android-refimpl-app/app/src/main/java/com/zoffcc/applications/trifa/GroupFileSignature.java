@@ -668,6 +668,28 @@ final class GroupFileSignature
         }
     }
 
+    /**
+     * KHANDAQ (GRP-28, rule 5): the tail of the BEGIN of the file of {@code size} bytes that came last from the peer of
+     * {@code fromKey}, as kept for its 02 52 (at most OFFER_KEPT_MS); null when none is kept.
+     */
+    @Nullable
+    static byte[] tailOfBegin(@Nullable final String groupId, @Nullable final String fileIdHex,
+                              @Nullable final String fromKey, final long size, final long nowMs)
+    {
+        if (groupId == null || fileIdHex == null || fromKey == null)
+        {
+            return null;
+        }
+        synchronized (LOCK)
+        {
+            forget(nowMs);
+            final Came came = OFFERS.get(offerKey(groupId, fileIdHex, fromKey));
+            // A 01 11 carries no tail: it says the hash of its bytes instead.
+            return (came == null || came.offer.dataSha256 != null || came.offer.size != size) ? null
+                                                                                            : came.offer.tail.clone();
+        }
+    }
+
     /** The packet callbacks of a group, both: a file signature from a member. */
     static void onPacket(final long groupNumber, final long peerId, final byte[] data, final long length)
     {

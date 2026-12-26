@@ -509,6 +509,12 @@ final class GroupFileRecordClient
             // KHANDAQ (GRP-28, rule 5): and with its row, which is drawn with it as long as it lives.
             GroupFileTailBook.keep(m, r.tail);
         }
+        else if (r.tail.length > 0)
+        {
+            // KHANDAQ (GRP-28, rule 5): a row the record proves nothing of keeps it too, under the hash the record
+            // said, for its drawing alone: this device serves no record of a row of the history (F-6).
+            GroupFileTailBook.keep(m, r.tail);
+        }
         if (proved)
         {
             // KHANDAQ (task 41, section 12 rule 6): the member whose record made the row is its first source when its
@@ -601,6 +607,14 @@ final class GroupFileRecordClient
         if (proved)
         {
             keepSignature(m, r);
+        }
+        else
+        {
+            // KHANDAQ (GRP-28, section 12 rule 5): the hash of the tail the record says, sent or withheld, so that the
+            // row is drawn only with a tail of that hash (BeginTail.drawn). The record's word, not a proof: the row
+            // keeps no signature, so it is no source of its file (GroupFileSources.sourced), no holder serves it
+            // (GroupFileHolderServe), and as a row of the history it gets no record from this device (F-6).
+            m.file_tail_sha256 = NgcHskStore.toHex(r.tailSha256);
         }
         return m;
     }
@@ -777,8 +791,8 @@ final class GroupFileRecordClient
 
     /**
      * The author's own BEGIN of the file, from the author's peer (rule 5): it names the row of the file that is
-     * nobody's and waits for its bytes, as the author's live copy names a text (section 10), and the row says the name
-     * and the size the BEGIN says. Returns whether it named it.
+     * nobody's and waits for its bytes, as the author's live copy names a text (section 10), and the row says the
+     * name, the size and the tail the BEGIN says. Returns whether it named it.
      */
     static boolean namedByItsBegin(@Nullable final GroupMessage row, @Nullable final String beginFromKey,
                                    @Nullable final String displayName, final long totalSize)
@@ -807,6 +821,24 @@ final class GroupFileRecordClient
             row.file_name_came = displayName;
             row.filesize = totalSize;
             row.text = d.text(displayName, totalSize);
+            // KHANDAQ (GRP-28, rule 5): and the tail it says, as kept for its 02 52, over the one the record of another
+            // member said: the row keeps the hash of that tail and is drawn only with it, kept with the row before it
+            // is drawn again. Still no proof: the row keeps no signature. A BEGIN this device did not keep (its tail
+            // did not hold, rule 3) leaves the hash as it was.
+            final byte[] tail = GroupFileSignature.tailOfBegin(row.group_identifier, row.msg_id_hash, beginFromKey,
+                                                               totalSize, System.currentTimeMillis());
+            if (tail != null && !GroupFileRecordServer.keepsSignature(row))
+            {
+                row.file_tail_sha256 = NgcHskStore.toHex(NgcHistSig.sha256Public(tail));
+                if (tail.length > 0)
+                {
+                    GroupFileTailBook.keep(row, tail);
+                }
+                else
+                {
+                    GroupFileTailBook.forget(row);
+                }
+            }
             d.update(row);
             return true;
         }

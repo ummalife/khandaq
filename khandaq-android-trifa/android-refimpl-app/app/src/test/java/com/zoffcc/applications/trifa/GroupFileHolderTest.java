@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.InMemoryOrma;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
 import org.junit.Before;
@@ -553,6 +555,53 @@ public class GroupFileHolderTest
         ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
         assertTrue(stub.hashing.isEmpty());
         assertEquals(Arrays.asList("11 whole", "12 whole"), stub.served);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 4): the records of a file of ours say that this device holds it (bit 1) only
+     * while all its bytes are here, where its 01 14 reads them (the holder's Device.whole), and its send was not taken
+     * back (HelperGroup.is_ngc_send_cancelled, which reads the database).
+     */
+    @Test
+    public void a_record_of_a_file_of_ours_says_it_holds_it_only_while_it_is_here_whole()
+    {
+        final OrmaDatabase before = TrifaToxService.orma;
+        TrifaToxService.orma = new InMemoryOrma();
+        try
+        {
+            final GroupMessage mine = ours();
+            // An id no other test asks about: what the database said of its send is kept for the run.
+            mine.msg_id_hash = "5C".repeat(31) + "28";
+            stub.whole = true;
+            assertTrue(GroupFileRecordServer.APP.holds(mine));
+            stub.whole = false;
+            assertFalse(GroupFileRecordServer.APP.holds(mine));
+        }
+        finally
+        {
+            TrifaToxService.orma = before;
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): a 01 14 is answered only for a file of ours, the row of our key; one for
+     * another member's file gets nothing, as such a file goes only on a 02 54, under rule 7.
+     */
+    @Test
+    public void a_01_14_is_answered_only_for_a_file_of_ours()
+    {
+        final String request = bare(body(read(JAVA + "NgcGroupFileTransfer.java"),
+                                         "static void handleIncomingFileRequest("));
+        assertInOrder(request,
+                      "finalGroupMessageoutgoing=HelperGroup.find_group_message_by_msg_id_hash(groupId,msgIdHex);",
+                      "if(outgoing==null||outgoing.direction!=1){return;}",
+                      "if(outgoing.tox_group_peer_pubkey==null||!selfPubkey.equalsIgnoreCase("
+                      + "outgoing.tox_group_peer_pubkey)){return;}",
+                      "if(HelperGroup.is_ngc_send_cancelled(groupId,msgIdHex)){",
+                      "sendGroupFileChunkedSelective(outgoing,peerId,wanted);",
+                      "sendGroupFileChunked(outgoing,peerId);");
+        assertEquals(1, count(request, "sendGroupFileChunkedSelective("));
+        assertEquals(1, count(request, "sendGroupFileChunked("));
     }
 
     @Test

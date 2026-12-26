@@ -81,6 +81,9 @@ python3 -I "$ROOT/khandaq-android-trifa/patches/apply_khandaq_bounded_reads.py" 
 rm "$OUT/include/tox/tox.c"
 cp "$TOXCORE/toxav/toxav.h" "$TOXCORE/toxutil/toxutil.h" "$TOXCORE/toxencryptsave/toxencryptsave.h" \
   "$OUT/include/tox/"
+# Tox_System, through which the JNI library gives toxcore its clock (NET-09, docs/NETWORK.md rule 65), as deps.sh
+# installs it for the Android build.
+cp "$TOXCORE/toxcore/tox_private.h" "$OUT/include/tox/"
 # The headers of the other libraries, each the stand-in of this folder.
 for header in sodium.h sodium/utils.h vpx/vpx_image.h vpx/vpx_codec.h libavcodec/jni.h libavutil/avutil.h x264.h \
   opus/opus.h; do
@@ -90,8 +93,8 @@ done
 printf '#include "jni_stand_in.h"\n' >"$OUT/include/jni.h"
 python3 -I "$HERE/gen_tox_use.py" stubs "$OUT/tox_use_stubs.c" \
   --skip tox_kill,tox_utils_kill,toxav_kill,toxav_ngc_video_kill,toxav_ngc_audio_kill,tox_self_get_connection_status \
-  "$OUT/include/tox/tox.h" "$OUT/include/tox/toxav.h" "$OUT/include/tox/toxutil.h" \
-  "$OUT/include/tox/toxencryptsave.h"
+  "$OUT/include/tox/tox.h" "$OUT/include/tox/tox_private.h" "$OUT/include/tox/toxav.h" \
+  "$OUT/include/tox/toxutil.h" "$OUT/include/tox/toxencryptsave.h"
 python3 -I "$HERE/gen_tox_use.py" calls "$HERE/../jni-c-toxcore.c" "$HERE/tox_use_wrappers.txt" \
   "$OUT/tox_use_calls.c"
 # jni-c-toxcore.c is found as a system header: the Android build checks its warnings with its own flags (deps.sh), and

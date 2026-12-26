@@ -227,6 +227,60 @@ public class GroupPacketCopiesTest
         }
     }
 
+    /**
+     * KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): a reaction is given only when it shows anew. A newer packet of
+     * the same reaction, which only puts its member after those who followed under its emoji, and an emoji the message
+     * has no room for, a 13th, which takes the member's reaction away, leave when it was given.
+     */
+    @Test
+    public void a_newer_packet_of_the_same_reaction_and_a_13th_emoji_leave_when_it_was_given() throws Exception
+    {
+        final long[] now = {T + 100};
+        WhoReactedApi.clock(() -> now[0]);
+        try
+        {
+            // Eleven emoji of others on the text, then hers and Hafsa's under a twelfth.
+            final String[] others = {"❤️", "👎", "😂", "😮", "😢", "🔥", "🙏", "👏", "🎉", "💯", "🤝"};
+            String eleven = null;
+            for (int i = 0; i < others.length; i++)
+            {
+                eleven = HelperMessageReaction.applyActor(eleven, key(String.format(Locale.ROOT, "%02X", 0xD0 + i)),
+                                                          others[i], true);
+            }
+            db.insertIntoGroupMessage(textOfYusuf(eleven));
+            react(MARYAM, "👍", true, T);
+            react(HAFSA, "👍", true, T + 10);
+            assertEquals(T, givenOf(MARYAM_KEY));
+            assertEquals(T + 10, givenOf(HAFSA_KEY));
+
+            // A newer packet of hers, the same reaction: she follows Hafsa under it now, and gave it at T still.
+            now[0] = T + 500;
+            react(MARYAM, "👍", true, T + 50);
+            assertEquals("👍", reactionOf(MARYAM_KEY));
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
+            assertEquals(T, givenOf(MARYAM_KEY));
+            assertEquals(T, WhoReactedApi.at(personOf(MARYAM_KEY)));
+
+            // A 13th emoji of hers finds no room: her reaction goes and nothing of hers is given. The time of her
+            // packet is kept, so that its copies change nothing.
+            now[0] = T + 600;
+            react(MARYAM, "🌙", true, T + 60);
+            assertNull(reactionOf(MARYAM_KEY));
+            assertEquals(12, chips());
+            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
+            assertEquals(T, givenOf(MARYAM_KEY));
+
+            // Her next reaction that shows is given anew.
+            react(MARYAM, "👍", true, T + 70);
+            assertEquals(T + 70, givenOf(MARYAM_KEY));
+            assertEquals(T + 70, WhoReactedApi.at(personOf(MARYAM_KEY)));
+        }
+        finally
+        {
+            WhoReactedApi.clock(null);
+        }
+    }
+
     // ---- 0x61: an offer of a contact ----
 
     @Test
@@ -413,6 +467,19 @@ public class GroupPacketCopiesTest
     private long givenOf(final String memberKey)
     {
         return WhoReactedApi.groupReactionShownTime(row().reactions, memberKey);
+    }
+
+    /** KHANDAQ (MSG-46): the member's row of the list Who reacted as it shows now. */
+    private AirReactionWho.Person personOf(final String memberKey)
+    {
+        for (final AirReactionWho.Person person : WhoReactedApi.people(row().reactions, T + 700, null))
+        {
+            if (memberKey.equals(person.key))
+            {
+                return person;
+            }
+        }
+        throw new AssertionError(memberKey + " is not on the list");
     }
 
     /** The chips under the text: ChatReactionsUiHelper.bind_reactions_row shows an entry with members only. */

@@ -34,6 +34,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -444,21 +445,32 @@ public class GroupWholeSendTest
 
     /**
      * Which way a text with no file goes: a forwarded text, the location pin and a caption whose files were all refused
-     * go by the three arguments (MediaSendPreviewHelper.sendGroupCaption), which is a text with no file (0): a text,
-     * as one from the field goes, by GroupWholeSend. A caption with its file goes as before, in the lane
-     * (AirGroupModel.textParts, R7). GroupWholeSendToxTest sends each.
+     * go to MediaSendPreviewHelper.sendGroupCaption with no file (0): a text, as one from the field goes, by
+     * GroupWholeSend. A caption with its file goes as before, in the lane (AirGroupModel.textParts, R7).
+     * GroupWholeSendToxTest sends each.
      */
     @Test
     public void a_text_with_no_file_goes_as_a_text_and_a_caption_with_its_file_as_before()
     {
+        // KHANDAQ (GRP-16, decision 6, docs/DESIGN-forward-multi.md section 8): a forwarded text goes with no file (0)
+        // into the place chosen for its group in the picker, never the topic it came from; General, and a group without
+        // topics, write no block.
+        assertInOrder(bare(body(read(JAVA + "AirForwardSend.java"), "private AirForwardTargets.Outcome toGroup(")),
+                      "finalStringtopic=chat.topic();", "newAppGroupWire(app,groupId,topic)");
         assertTrue(bare(body(read(JAVA + "AirForwardSend.java"), "public void text(final String text)")).contains(
-                "OutgoingAttachmentQueue.inGroupOrder(()->MediaSendPreviewHelper.sendGroupCaption(app,groupId,"
-                + "text));"));
+                "OutgoingAttachmentQueue.inGroupOrder(()->MediaSendPreviewHelper.sendGroupCaption(app,groupId,text,"
+                + "0L,topic));"));
+        final AirForwardTargets.Chat group = new AirForwardTargets.Chat(
+                AirRepository.GROUP_PREFIX + "5717d1e0", AirForwardTargets.Kind.GROUP, "Lessons", false, -1, 0L, "",
+                AirForwardTargets.Gone.NONE, null);
+        assertNull(group.topic());
+        assertNull(group.in(ForumTopicPlace.GENERAL, "General").topic());
+        assertEquals("91afa260d5159acd", group.in(ForumTopicPlace.ofTopic("91afa260d5159acd"), "Fiqh").topic());
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
                 "finalStringpin=HelperLocationMessage.encode(latitude,longitude);"));
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the pin goes into the place on screen, with the
         // block of its topic; a caption whose files were all refused into the topic the files would have gone into; a
-        // caption with its file into the topic its file stands in; a forwarded text into General (decision 6).
+        // caption with its file into the topic its file stands in; a forwarded text as above (decision 6).
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
                 "finalStringtopic=forum_place.sendsInto(null);"));
         assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(

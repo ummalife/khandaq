@@ -314,13 +314,15 @@ public class GroupCaptionAfterOfferTest
         assertTrue(stage.substring(watched, stage.indexOf("released.run();", watched)).contains("else"));
         assertEquals(3, count(stage, "released.run();"));
 
-        assertTrue(flat(body(code("MediaSendPreviewHelper.java"), "static void sendForwardedMedia("))
+        // KHANDAQ (GRP-16): into the topic chosen for the group, null for General.
+        assertTrue(flat(body(code("MediaSendPreviewHelper.java"),
+                             "@Nullable final Runnable released, @Nullable final String topic)"))
                            .contains("OutgoingAttachmentQueue.enqueueGroupUris(context, uris, groupId, false, caption, "
-                                     + "album, released)"));
+                                     + "album, released, topic)"));
         final String forward = code("AirForwardSend.java");
         assertTrue(flat(body(forward, "private static final class AppGroupWire"))
-                           .contains("groupId, going.plan, null, released)"));
-        assertTrue(forward.contains("toGroupInOrder(sends, new AppGroupWire(app, groupId), main::post)"));
+                           .contains("groupId, going.plan, null, released, topic)"));
+        assertTrue(forward.contains("toGroupInOrder(sends, new AppGroupWire(app, groupId, topic), main::post)"));
     }
 
     private static String flat(final String text)

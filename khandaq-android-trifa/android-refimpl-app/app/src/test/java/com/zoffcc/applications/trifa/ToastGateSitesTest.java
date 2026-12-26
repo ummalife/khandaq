@@ -66,7 +66,7 @@ public class ToastGateSitesTest
             {"ToastGate.java", "1", "the gate's own toast"},
             {"TrifaToxService.java", "1", "the profile did not open, the process ends four seconds later"},
             {"AirChatPanel.java", "1", "a copy or a tray's problem, to a tap on the chat in front"},
-            {"AirForwardPicker.java", "2", "a chat the forward cannot go to, to its tap in the picker"},
+            {"AirForwardPicker.java", "3", "a chat the forward cannot go to, to its tap in the picker"},
             {"AirMessagePopup.java", "1", "Copy, to its tap in a message's menu"},
             {"AirRowActions.java", "1", "the group's key copied, to its tap"},
             {"ChangePasswordActivity.java", "1", "the password changed, on its page, as the process ends"},

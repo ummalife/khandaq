@@ -36,13 +36,15 @@ public class ForumTopicScreenWiringTest
     @Test
     public void a_group_with_topics_opens_on_its_list_and_a_text_shared_to_it_on_general()
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): a place chosen in the share opens instead.
         final String open = ChatPinsTest.body(source("GroupMessageListActivity.java"),
-                                              "static void show_messagelist_for_id(Context c, String id,");
-        ChatPinsTest.assertInOrder(open, "if (ForumTopicScreens.opensOnList(c, id, fill_out_text))",
+                                              "static void show_messagelist_for_id(Context c, String id, "
+                                              + "String fill_out_text, @Nullable ForumTopicPlace place)");
+        ChatPinsTest.assertInOrder(open, "if ((place == null) && ForumTopicScreens.opensOnList(c, id, fill_out_text))",
                                    "ForumTopicScreens.openList(c, id);", "return;",
                                    "new Intent(c, GroupMessageListActivity.class)",
                                    "intent.putExtra(ForumTopicPlace.EXTRA, ForumTopicScreens.sharedPlace(id, "
-                                   + "fill_out_text));", "c.startActivity(intent);");
+                                   + "fill_out_text, place));", "c.startActivity(intent);");
         final String row = ChatPinsTest.body(source("GroupListHolder.java"),
                                              "static void open_group_chat(final Context c, final String "
                                              + "group_identifier)");

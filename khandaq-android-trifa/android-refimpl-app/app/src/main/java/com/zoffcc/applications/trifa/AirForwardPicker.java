@@ -515,6 +515,11 @@ final class AirForwardPicker
         /** {@code privateOf}: the group of a private message forwarded ("g:" + id), which is not listed; or null. */
         Choice(@Nullable final String privateOf)
         {
+            this(privateOf, null);
+        }
+
+        Choice(@Nullable final String privateOf, @Nullable final Predicate<AirForwardTargets.Chat> asksPlace)
+        {
             this.privateOf = privateOf;
             this.privateRow = privateOf;
         }
@@ -545,11 +550,29 @@ final class AirForwardPicker
             return AirForwardTargets.tap(chosen, chat);
         }
 
+        AirForwardTargets.Tap markIn(final AirForwardTargets.Chat chat, final ForumTopicPlace place,
+                                     final String placeTitle)
+        {
+            return AirForwardTargets.tap(chosen, chat);
+        }
+
+        @Nullable
+        String placeTitleOf(final String id)
+        {
+            return null;
+        }
+
         /** The chats marked, in the order they were marked: what the bar names and Send sends to. */
         List<AirForwardTargets.Chat> marked()
         {
             return chatsIn(all, chosen);
         }
+    }
+
+    static List<AirForwardTargets.Chat> placesOf(final List<AirModel.Entry> entries, final Predicate<String> closedToUs,
+                                                 final String closedWords)
+    {
+        return new ArrayList<>();
     }
 
     /** What Send says on its button, and what a screen reader says of it, for {@code count} chats marked. */

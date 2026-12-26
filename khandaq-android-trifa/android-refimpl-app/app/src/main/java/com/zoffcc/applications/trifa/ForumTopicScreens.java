@@ -122,6 +122,13 @@ final class ForumTopicScreens
         return (!TextUtils.isEmpty(shared) && ForumTopicPlaces.knowsTopicsOf(groupId)) ? ForumTopicRules.GENERAL : null;
     }
 
+    @Nullable
+    static String sharedPlace(@Nullable final String groupId, @Nullable final String shared,
+                              @Nullable final ForumTopicPlace place)
+    {
+        return sharedPlace(groupId, shared);
+    }
+
     static void openList(final Context context, final String groupId)
     {
         context.startActivity(listIntent(context, groupId));

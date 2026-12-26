@@ -108,9 +108,9 @@ public class SharedSourcesWiringTest
         ChatPinsTest.assertInOrder(
                 body(share, "private void shareTo(final Intent shared, final List<AirForwardTargets.Chat> chats,"),
                 "final ArrayList<Uri> uris = sharedStreams(shared);",
-                "if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty()) && ((chats.get(0).kind =="
-                + " AirForwardTargets.Kind.SAVED) || \"text/plain\".equals(type) || (uris.size() <="
-                + " SharedSources.MAX_HELD))) {",
+                "if ((chats.size() == 1) && !intoPlace && ((comment == null) || comment.trim().isEmpty())"
+                + " && ((chats.get(0).kind == AirForwardTargets.Kind.SAVED) || \"text/plain\".equals(type) ||"
+                + " (uris.size() <= SharedSources.MAX_HELD))) {",
                 "for (final Uri uri : uris) {", "AirForwardSend.sharedFiles(app, safe);");
     }
 

@@ -67,9 +67,25 @@ final class AirForwardTargets
         /** The row of the list of chats it stands for (its tile), or null in a test of the rule. */
         @Nullable
         final AirModel.Entry entry;
+        /**
+         * KHANDAQ (GRP-16, section 8): the place chosen for a group with topics, General or a topic; null for none, a
+         * chat without topics.
+         */
+        @Nullable
+        final ForumTopicPlace place;
+        /** The title of {@link #place} as the picker named it; null for none. */
+        @Nullable
+        final String placeTitle;
 
         Chat(final String id, final Kind kind, final String title, final boolean pinned, final int pinIndex,
              final long latestMs, final String refusal, final Gone gone, @Nullable final AirModel.Entry entry)
+        {
+            this(id, kind, title, pinned, pinIndex, latestMs, refusal, gone, entry, null, null);
+        }
+
+        private Chat(final String id, final Kind kind, final String title, final boolean pinned, final int pinIndex,
+                     final long latestMs, final String refusal, final Gone gone, @Nullable final AirModel.Entry entry,
+                     @Nullable final ForumTopicPlace place, @Nullable final String placeTitle)
         {
             this.id = id;
             this.kind = kind;
@@ -80,11 +96,27 @@ final class AirForwardTargets
             this.refusal = (refusal == null) ? "" : refusal;
             this.gone = (gone == null) ? Gone.NONE : gone;
             this.entry = entry;
+            this.place = place;
+            this.placeTitle = placeTitle;
         }
 
         boolean dimmed()
         {
             return !refusal.isEmpty();
+        }
+
+        /** This chat with the place {@code place} chosen for it, named {@code named}; none for null. */
+        Chat in(@Nullable final ForumTopicPlace place, @Nullable final String named)
+        {
+            return new Chat(id, kind, this.title, pinned, pinIndex, latestMs, refusal, gone, entry, place,
+                            (place == null) ? null : named);
+        }
+
+        /** The topic a send to it goes into: that of its place; null for General and for none (12.2 rule 2). */
+        @Nullable
+        String topic()
+        {
+            return (place == null) ? null : place.topic;
         }
 
         /**
@@ -226,7 +258,12 @@ final class AirForwardTargets
         /** {@link #MAX_CHATS} are marked already: nothing changed, and the picker says so. */
         FULL,
         /** The row takes no forward now: nothing changed. */
-        DIMMED
+        DIMMED,
+        /**
+         * KHANDAQ (GRP-16, section 8): a group with topics: nothing changed yet, its places are asked for, and the
+         * place chosen marks it.
+         */
+        PLACE
     }
 
     /** A tap on the row of {@code chat}: its mark taken away, or given when it may have one (section 5). */

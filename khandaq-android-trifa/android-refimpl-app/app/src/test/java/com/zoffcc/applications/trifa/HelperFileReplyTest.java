@@ -399,10 +399,12 @@ public class HelperFileReplyTest
         // A group: where the send is confirmed, on the thread that confirms it, before the staging thread copies the
         // files; the first file of the batch that writes its row takes it from there.
         final String queue = bare(code("trifa/OutgoingAttachmentQueue.java"));
-        // The batch's body sits in the overload that also takes a media album's plan (owner task 4).
+        // The batch's body sits in the overload that also takes a media album's plan (owner task 4) and the topic a
+        // forward goes into (GRP-16).
         final String enqueue = body(queue, "staticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
                                            + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption,"
-                                           + "finalMediaAlbum.Planalbum,@NullablefinalRunnablewhenCaptionWent)");
+                                           + "finalMediaAlbum.Planalbum,@NullablefinalRunnablewhenCaptionWent,"
+                                           + "@NullablefinalStringtopic)");
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): with the topic the send goes into (forGroupFile).
         final int taken = enqueue.indexOf("activityPeer?HelperFileReply.forGroupFile(groupId)");
         assertTrue(taken >= 0);

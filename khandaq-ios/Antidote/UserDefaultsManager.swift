@@ -231,6 +231,15 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (docs/PARITY-settings.md, Differences that stay; 26.12.2026): whether the rows of Settings that only a
+    /// debug build shows are read: Debug Mode and Always show date on Messages of Debugging, and Longer Background Mode
+    /// of Network. The build gives its value; the tests change it, through @testable, and nothing else does.
+    #if DEBUG
+    static var readsDeveloperRows = true
+    #else
+    static var readsDeveloperRows = false
+    #endif
+
     var DebugMode: Bool {
         get {
             // KHANDAQ (call-screen report, 17 Aug): Android shipped its call-screen debug telemetry to

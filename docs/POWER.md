@@ -1085,6 +1085,58 @@ drop drops every packet between the phone and the stand in the emulator's firewa
 away, with the phone's network up, so the phone sees losses and not its network going away. Its rules and its
 forecast are written before it runs.
 
+**The second pair** (26.12.2026), on that stand: the builds, the scenarios and the reading of the pair above, one
+window in each order. A drop put two rules first in the emulator's firewall, one that drops every UDP packet of the
+phone to the ports of the stand and one that drops every UDP packet from them, and took the relay's forwarding away;
+after its 20 s each rule went by a delete of its own and the forwarding came back, the phone's network up throughout.
+The rules of the pair and its forecast were written before either window took its lock; two of their sentences were
+corrected in wording while the first window measured its first build, before anything of the pair was read. The app
+was stopped 65 s before the install of the second build, longer than the 58 s after which the test peer drops a
+member it hears nothing from, so the second start joined the group anew with either build and the race above had no
+part in the pair.
+
+- Checked before any number counted: neither window under load by the rule of section 2, the 8 runs whole, and in
+  each run the phone announced itself to its own DHT node 0 times and was a hop of its own paths 0 times. Before it
+  measured, each window put a drop on and took it off and found the emulator's firewall as it was. Each of the 8
+  drops held: from the insert of its rules to just before their delete, 20.1 to 20.2 s, the phone sent the stand no
+  UDP packet; the rules dropped 1423 to 1608 packets of the phone in a drop at the first positions and 790 to 919 at
+  the second, and 119 to 255 of the stand's. After each bad network run the firewall was as before and the
+  forwarding back. The emulator's NAT moved no flow: the phone was at one port in each window, the same in its 4
+  runs, so no node had it at a second address, and nothing the phone or a node sent was refused. In both windows
+  the second start joined as a fresh join does, the phone's own join 34 and 21 ms before the peer's.
+- B (D) of the UDP, an hour: packets in +1301 (-1278) in the bad network and -239 (-413) in the conversation, bytes
+  in +697 KB (-727 KB) and -35 KB (-200 KB), packets out +1286 (-1386) and -127 (-314), bytes out +609 KB (-694 KB)
+  and -110 KB (-177 KB). Nothing over in both scenarios; the UDP packets in over in the bad network alone, by 23 an
+  hour.
+- That excess, by the rule written before the windows for the UDP in over in one scenario alone: it holds nothing
+  where the UDP out is over in neither scenario (it was not), every point of LAT passes (they did), and its parts put
+  it on events of the stand and not on the kinds of packet the change touches. They did. The excess is in packets of
+  other nodes' onion paths through the phone, which came only in the bad network runs at the second positions, so
+  for them B = -D by construction and they cannot speak for a set: +1427 an hour in all, as the second hop of such
+  paths +2429 requests and +2170 answers, as the third -1075 and -821, as the first -470 and -806; and in the
+  announce requests of other nodes into the phone, +631 (D -759); every other kind of packet together -755. The
+  phone's own announces and their answers did not change (+10 and -60 an hour), nor the group's packets into the
+  phone (-20 lossless and -30 lossy). Recorded beside it, against it: the answers among those packets come to +543 of
+  B, and the phone took more requests as a hop with the set after (12720 an hour, against 10954 with the set before),
+  which a change of the close list could do; one pair cannot tell the two apart.
+- The CPU of the process: B +3.3 s an hour in the bad network (D -0.3), over there alone, and +2.8 in the
+  conversation (D +3.2). Its user part was over in both: +3.6 (D -0.5) and +3.3 (D +1.6), about 9 %, more with the
+  set after at each position (+3.1 and +4.9 at the first, +4.0 and +1.7 at the second, the bad network first); its
+  system part -0.6 and -0.5. No rule of the pair reads the user part apart, it was not over in the first pair (+0.5
+  and -1.3), and one pair of windows gives no measure of its noise, so it is not counted as a regression. The next
+  pair of PWR-01, the one of the fix of the race in Android's set, reads it and how often the phone is a hop, by
+  build and by position, by rules written before its windows.
+- LAT passed in both tables, first position against first and second against second: 36 texts to the phone and 35
+  into the group for each build at each position, nothing lost or delivered twice, the median receipt 56 to 58.5 ms,
+  the longest 12.5 and 11.5 s at the first positions and 118 and 212 ms at the second, no friend seen offline, no
+  packet that sets up a crypto connection, the onion sends 2622 to 2627 in 8 minutes.
+
+By its rules, every one written before either window ran, a release of Android with the set no longer waits for
+PWR-01: the UDP out over in neither scenario and every point of LAT passed at both positions, while the UDP packets
+in and the CPU of the process were over in one scenario alone each, which holds nothing by itself. Named beside the
+verdict: the UDP packets in over in the bad network alone (its parts above), the CPU of the process over in the bad
+network alone, within the 4 s an hour of its forecast, and its user part over in both scenarios.
+
 **What it does not show.** A phone, the real network, the radio and the battery; iOS and the desktop with the set; media
 and the long run of section 2; runs of 30 minutes.
 

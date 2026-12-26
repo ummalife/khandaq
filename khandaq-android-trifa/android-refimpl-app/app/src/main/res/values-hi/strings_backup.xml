@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">प्रोफ़ाइल रिस्टोर हो गई।</string>
     <string name="restore_lock_level_one">रिस्टोर के बाद “प्रोफ़ाइल सिर्फ़ PIN से खोलें” बंद है। इसे “सेटिंग्स”, “निजता”, “ऐप लॉक” में फिर से चालू करें।</string>
+    <string name="restore_profile_unchanged">बैकअप रिस्टोर नहीं हुआ; इस डिवाइस की प्रोफ़ाइल पहले जैसी ही है।</string>
+    <string name="restore_finishes_next_start">Khandaq के अगली बार शुरू होने पर रिस्टोर पूरा होगा।</string>
     <string name="backup_include_files">फ़ाइलें शामिल करें (%1$s)</string>
     <string name="backup_include_files_line">इस डिवाइस पर मौजूद हर चैट की फ़ोटो, वीडियो, वॉइस मैसेज और फ़ाइलें।</string>
     <string name="backup_include_photos">मेरी फ़ोटो शामिल करें (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">काफ़ी जगह नहीं है: बैकअप को %1$s चाहिए, ख़ाली %2$s है।</string>
     <string name="restore_look_newer">आपकी दिखावट रिस्टोर नहीं हुई: वह Khandaq के नए वर्शन से बनी है।</string>
     <string name="restore_no_files">कुछ फ़ाइलें बैकअप में नहीं थीं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</string>
+    <string name="restore_files_damaged">बैकअप की फ़ाइलें ख़राब थीं और रिस्टोर नहीं की गईं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</string>
     <plurals name="restore_skipped">
         <item quantity="one">नए तरह का %d मैसेज छोड़ दिया गया।</item>
         <item quantity="other">नए तरह के %d मैसेज छोड़ दिए गए।</item>

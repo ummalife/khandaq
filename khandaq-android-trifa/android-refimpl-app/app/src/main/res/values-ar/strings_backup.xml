@@ -2,6 +2,8 @@
 <resources>
     <string name="restore_done">تمت استعادة الملف الشخصي.</string>
     <string name="restore_lock_level_one">بعد الاستعادة صار خيار «فتح الملف الشخصي برمز PIN فقط» متوقفًا. شغّله مجددًا من الإعدادات، الخصوصية، القفل.</string>
+    <string name="restore_profile_unchanged">لم تتم استعادة النسخة الاحتياطية؛ الملف الشخصي على هذا الجهاز كما كان.</string>
+    <string name="restore_finishes_next_start">تكتمل الاستعادة عند تشغيل Khandaq في المرة القادمة.</string>
     <string name="backup_include_files">تضمين الملفات (%1$s)</string>
     <string name="backup_include_files_line">صور ومقاطع فيديو ورسائل صوتية وملفات كل محادثة موجودة على هذا الجهاز.</string>
     <string name="backup_include_photos">تضمين صوري (%1$s)</string>
@@ -33,6 +35,7 @@
     <string name="restore_no_space">لا توجد مساحة كافية: تحتاج النسخة الاحتياطية إلى %1$s، والمتاح %2$s.</string>
     <string name="restore_look_newer">لم يُستعد مظهرك: أُنشئ بإصدار أحدث من Khandaq.</string>
     <string name="restore_no_files">بعض الملفات لم تكن في النسخة الاحتياطية؛ تظهر على أنها غير موجودة على هذا الجهاز.</string>
+    <string name="restore_files_damaged">كانت الملفات في النسخة الاحتياطية تالفة ولم تتم استعادتها؛ تظهر على أنها غير موجودة على هذا الجهاز.</string>
     <plurals name="restore_skipped">
         <item quantity="zero">لم تُترك أي رسالة من نوع أحدث.</item>
         <item quantity="one">تُركت رسالة واحدة من نوع أحدث.</item>

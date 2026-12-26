@@ -618,7 +618,6 @@
     <string name="restore_password_enter">كلمة مرور النسخة الاحتياطية</string>
     <string name="restore_confirm">سيحل محتوى النسخة الاحتياطية محل ملفك الشخصي الحالي: الرسائل والوسائط والهوية. هل تريد المتابعة؟</string>
     <string name="restore_in_progress">جاري استعادة النسخة الاحتياطية</string>
-    <string name="restore_failed">فشلت الاستعادة:</string>
     <string name="chat_filter_spinner_description">تصفية الرسائل في هذه المحادثة</string>
     <string name="chat_filter_all_messages">كل الرسائل</string>
     <string name="chat_filter_files_only">الملفات فقط</string>

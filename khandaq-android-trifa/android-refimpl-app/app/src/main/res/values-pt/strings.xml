@@ -538,7 +538,6 @@
     <string name="restore_password_enter">Senha do backup</string>
     <string name="restore_confirm">Isto substitui o seu perfil atual (mensagens, mídia e identidade) pelo backup. Continuar?</string>
     <string name="restore_in_progress">Restaurando o backup</string>
-    <string name="restore_failed">Falha na restauração:</string>
     <string name="files_exported_to">Arquivos exportados para:\n%1$s</string>
     <string name="CallingActivity_0">Atraso do vídeo:</string>
     <string name="CallingActivity_23">Atraso do vídeo:</string>

@@ -8,6 +8,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.khandaq.messenger.R;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -46,6 +47,10 @@ public class ProfileRestoreTest
     private static final byte[] OLD_STORE = "the media store of the profile here".getBytes(StandardCharsets.UTF_8);
     private static final byte[] OLD_SAVE = save("the identity of the profile here");
     private static final byte[] OLD_LOCK_KEY = "key.bin of the profile here".getBytes(StandardCharsets.UTF_8);
+    /** What the end of a restore of version 1 says when its media store did not come (W27), and that alone. */
+    private static final String FILES_DAMAGED = "{\"notesOnly\":true,\"notes\":{\"filesDamaged\":true}}";
+    /** IOCipher's pages (DbRekeyHelper.IOCIPHER_PAGE_SIZE). */
+    private static final int PAGE = 8192;
 
     private File root;
     private ProfileRestore.Places places;
@@ -120,7 +125,7 @@ public class ProfileRestoreTest
     }
 
     @Test
-    public void every_refusal_of_the_v1_vectors_leaves_the_profile_here_as_it_was() throws IOException
+    public void every_android_case_of_the_v1_vectors_comes_as_it_says() throws IOException
     {
         int cases = 0;
         for (final JsonElement element : v1.getAsJsonArray("cases"))
@@ -138,24 +143,30 @@ public class ProfileRestoreTest
             {
                 stage(bytes, c.get("password").getAsString(), c.get("runningVersionCode").getAsInt());
                 assertNull(name, code);
+                // Since 26.12.2026 (docs/PROFILE-BACKUP.md 2.6): what comes of its media store, and the note of the
+                // end of the restore when none does.
+                final boolean kept = "kept".equals(c.get("store").getAsString());
+                assertEquals(name, kept, ProfileRestore.staged(places.store).isFile());
+                assertEquals(name, !kept, new File(places.folder, ProfileRestore.AFTER).isFile());
                 ProfileRestore.discard(places);
             }
             catch (IOException e)
             {
-                assertEquals(name, code, ProfileRestore.codeOf(e));
+                assertEquals(name + ": " + e.getMessage(), code, ProfileRestore.codeOf(e));
                 assertFalse(name, ProfileRestore.pending(places));
                 assertNothingStaged();
             }
             assertProfileHereUntouched();
             cases++;
         }
-        assertEquals(5, cases);
+        assertEquals(7, cases);
     }
 
     @Test
-    public void a_file_cut_anywhere_is_refused_and_stages_nothing() throws IOException
+    public void a_file_cut_before_its_media_store_is_refused_and_stages_nothing() throws IOException
     {
-        for (final int cut : new int[]{8, 60, v1File.length / 2, v1File.length - 1})
+        final int media = mediaStart(v1File, password("Android restores it"));
+        for (final int cut : new int[]{8, 60, media / 2, media - 1})
         {
             final byte[] part = java.util.Arrays.copyOf(v1File, cut);
             try
@@ -172,6 +183,37 @@ public class ProfileRestoreTest
             assertEquals(ProfileRestore.Outcome.NONE, finish().outcome);
             assertProfileHereUntouched();
         }
+    }
+
+    @Test
+    public void a_file_cut_in_its_media_store_comes_without_its_files() throws IOException
+    {
+        // Since 26.12.2026 (docs/PROFILE-BACKUP.md 2.6): the manifest opened and the database matched.
+        final int media = mediaStart(v1File, password("Android restores it"));
+        for (final int cut : new int[]{media, media + 4, media + 8, v1File.length - 1})
+        {
+            try
+            {
+                stage(java.util.Arrays.copyOf(v1File, cut), password("Android restores it"), 109000);
+            }
+            catch (IOException e)
+            {
+                fail("a file cut at " + cut + " in its media store was not staged: " + e.getMessage());
+            }
+            assertTrue(ProfileRestore.pending(places));
+            assertFalse("no store staged at " + cut, ProfileRestore.staged(places.store).exists());
+            assertProfileHereUntouched();
+            if (cut < v1File.length - 1)
+            {
+                ProfileRestore.discard(places);
+                assertNothingStaged();
+            }
+        }
+        assertEquals(ProfileRestore.Outcome.RESTORED, finish().outcome);
+        assertEquals(v1.get("dbSha256").getAsString(), sha256(Files.readAllBytes(places.database.toPath())));
+        assertFalse("the first start makes a new store", places.store.exists());
+        assertEquals(FILES_DAMAGED, device.after);
+        assertNothingLeft();
     }
 
     @Test
@@ -193,19 +235,126 @@ public class ProfileRestoreTest
     }
 
     @Test
-    public void a_media_store_its_key_does_not_open_is_refused_too() throws IOException
+    public void a_media_store_its_key_does_not_open_comes_as_none_and_the_end_says_so() throws IOException
     {
+        // Since 26.12.2026: the identity and the database are whole, and a refusal of all of it helps nobody.
         probe.digests.remove(v1.get("vfsSha256").getAsString());
         try
         {
             stage(v1File, password("Android restores it"), 109000);
-            fail("staged a media store that does not open");
         }
         catch (IOException e)
         {
-            assertEquals("damaged: media store", e.getMessage());
+            fail("not staged: " + e.getMessage());
+        }
+        assertFalse(ProfileRestore.staged(places.store).exists());
+        assertProfileHereUntouched();
+        assertEquals(ProfileRestore.Outcome.RESTORED, finish().outcome);
+        assertFalse(places.store.exists());
+        assertEquals(v1Key, device.installed);
+        assertEquals(FILES_DAMAGED, device.after);
+        assertNothingLeft();
+    }
+
+    @Test
+    public void a_manifest_of_another_version_is_newer_as_the_contract_says() throws IOException
+    {
+        // docs/PROFILE-BACKUP.md 2.6 and the vector of the contract: Android said "damaged" of it before 26.12.2026.
+        final JsonObject c = v1Case("a manifest of another version");
+        final byte[] file = hex(c.get("file").getAsString());
+        final String pass = c.get("password").getAsString();
+        try
+        {
+            stage(file, pass, 109000);
+            fail("staged a manifest of another version");
+        }
+        catch (IOException e)
+        {
+            assertEquals(e.getMessage(), "newer", ProfileRestore.codeOf(e));
         }
         assertNothingStaged();
+        assertProfileHereUntouched();
+        // The sheet of the password reads the header alone and takes its code the same way (askRestorePassword).
+        try
+        {
+            BackupHelper.readHeader(new ByteArrayInputStream(file), pass.toCharArray());
+            fail("read a manifest of another version");
+        }
+        catch (IOException e)
+        {
+            assertEquals(e.getMessage(), "newer", ProfileRestore.codeOf(e));
+        }
+    }
+
+    // ---- a version 1 file whose media store changed between the writer's hash and its copy (26.12.2026) ----
+
+    @Test
+    public void a_media_store_that_changed_after_its_digest_comes_as_none_and_the_end_says_so() throws IOException
+    {
+        final Race race = race();
+        probe.opens(race.db, race.key);
+        try
+        {
+            stage(race.file, race.password, 109000);
+        }
+        catch (IOException e)
+        {
+            fail("not staged: " + e.getMessage());
+        }
+        assertTrue(ProfileRestore.pending(places));
+        assertFalse("no store staged", ProfileRestore.staged(places.store).exists());
+        assertProfileHereUntouched();
+
+        assertEquals(ProfileRestore.Outcome.RESTORED, finish().outcome);
+        assertArrayEquals(race.db, Files.readAllBytes(places.database.toPath()));
+        assertArrayEquals(save("the identity of the backup"), Files.readAllBytes(places.save.toPath()));
+        assertFalse("the first start makes a new store", places.store.exists());
+        assertEquals(race.key, device.installed);
+        assertEquals(FILES_DAMAGED, device.after);
+        assertNothingLeft();
+    }
+
+    @Test
+    public void a_media_store_that_changed_comes_as_copied_when_it_opens_and_checks_whole() throws IOException
+    {
+        final Race race = race();
+        probe.opens(race.db, race.key);
+        probe.opensWhole(race.copied, race.key);
+        try
+        {
+            stage(race.file, race.password, 109000);
+        }
+        catch (IOException e)
+        {
+            fail("not staged: " + e.getMessage());
+        }
+        // Exactly its length as copied: the page the store grew by after its length was taken is never read.
+        assertArrayEquals(race.copied, Files.readAllBytes(ProfileRestore.staged(places.store).toPath()));
+        assertFalse(new File(places.folder, ProfileRestore.AFTER).exists());
+
+        assertEquals(ProfileRestore.Outcome.RESTORED, finish().outcome);
+        assertArrayEquals(race.copied, Files.readAllBytes(places.store.toPath()));
+        assertNull("nothing to say", device.after);
+        assertNothingLeft();
+    }
+
+    @Test
+    public void a_media_store_that_changed_is_never_kept_for_opening_alone() throws IOException
+    {
+        // IOCipher opens it with the key, its integrity check does not pass: a torn store comes as none.
+        final Race race = race();
+        probe.opens(race.db, race.key);
+        probe.opens(race.copied, race.key);
+        try
+        {
+            stage(race.file, race.password, 109000);
+        }
+        catch (IOException e)
+        {
+            fail("not staged: " + e.getMessage());
+        }
+        assertFalse(ProfileRestore.staged(places.store).exists());
+        assertTrue(new File(places.folder, ProfileRestore.AFTER).isFile());
         assertProfileHereUntouched();
     }
 
@@ -349,6 +498,45 @@ public class ProfileRestoreTest
         assertEquals(v1.getAsJsonObject("manifest").get("toxSha256").getAsString(),
                      sha256(Files.readAllBytes(places.save.toPath())));
         assertNothingLeft();
+    }
+
+    @Test
+    public void a_last_step_that_fails_leaves_the_restore_waiting_for_the_next_start() throws IOException
+    {
+        // The start says W29's second line then (StartMainActivityWrapper, 26.12.2026): the restore still waits and
+        // the next start finishes it. Every other failure leaves nothing waiting (assertNothingLeft): the first line.
+        stage(v1File, password("Android restores it"), 109000);
+        device.replacedWorks = false;
+        final ProfileRestore.Result result = finish();
+        assertEquals(ProfileRestore.Outcome.FAILED, result.outcome);
+        assertEquals("finishing", result.step);
+        assertTrue(ProfileRestore.pending(places));
+        assertEquals(v1.get("dbSha256").getAsString(), sha256(Files.readAllBytes(places.database.toPath())));
+        assertEquals(v1Key, device.installed);
+        device.replacedWorks = true;
+        assertEquals(ProfileRestore.Outcome.RESTORED, finish().outcome);
+        assertEquals(1, device.replaced.size());
+        assertNothingLeft();
+    }
+
+    @Test
+    public void a_restore_being_finished_is_said_as_no_fault_of_the_file() throws Exception
+    {
+        // A staging over a restore that a start is finishing is refused (26.12.2026: in the words of the device's
+        // failure, PasswordBackupHelper.stagingWords, not as a damaged file).
+        stage(v1File, password("Android restores it"), 109000);
+        Files.write(new File(places.folder, ProfileRestore.STATE).toPath(),
+                    ProfileRestore.SWAPPING_STATE.getBytes(StandardCharsets.US_ASCII));
+        try
+        {
+            stage(v1File, password("Android restores it"), 109000);
+            fail("staged over a restore being finished");
+        }
+        catch (IOException e)
+        {
+            assertEquals(R.string.settings_import_tox_profile_failed, BackupRestoreWiringTest.words(e));
+        }
+        assertTrue(ProfileRestore.pending(places));
     }
 
     @Test
@@ -708,15 +896,101 @@ public class ProfileRestoreTest
 
     private String password(final String caseName)
     {
+        return v1Case(caseName).get("password").getAsString();
+    }
+
+    private JsonObject v1Case(final String caseName)
+    {
         for (final JsonElement element : v1.getAsJsonArray("cases"))
         {
             final JsonObject c = element.getAsJsonObject();
             if (caseName.equals(c.get("case").getAsString()))
             {
-                return c.get("password").getAsString();
+                return c;
             }
         }
         throw new AssertionError(caseName);
+    }
+
+    /** Where the length of the media store of a version 1 file begins: after its header and its database. */
+    private static int mediaStart(final byte[] file, final String pass) throws IOException
+    {
+        final ByteArrayInputStream in = new ByteArrayInputStream(file);
+        final BackupHelper.Manifest m = BackupHelper.readHeader(in, pass.toCharArray());
+        return (int) (file.length - in.available() + m.dbLen);
+    }
+
+    /** A version 1 file the writer made while its media store changed and grew between its hash and its copy. */
+    private static final class Race
+    {
+        final String key = "the-key-of-the-backup";
+        final String password = "the password of the backup";
+        byte[] db;
+        /** The first bytes of the store as it was copied, as many as its length written before it. */
+        byte[] copied;
+        byte[] file;
+    }
+
+    /**
+     * BackupHelper.writeBackup of 0.2.108 and before (unchanged since) on a store that a checkpoint rewrites and
+     * grows by a page while the database is copied: after the store was hashed and its length taken, before its
+     * copy, which goes to its end.
+     */
+    private Race race() throws IOException
+    {
+        final File folder = new File(root, "writer");
+        assertTrue(folder.mkdirs());
+        final File db = new File(folder, "main.db");
+        final File store = new File(folder, "files.db");
+        final Race race = new Race();
+        race.db = filled("the database of the backup ", 3 * PAGE + 100);
+        final byte[] before = filled("the media store of the backup ", 4 * PAGE);
+        write(db, race.db);
+        write(store, before);
+        final boolean[] changed = {false};
+        final java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        BackupHelper.writeBackup(out, race.password.toCharArray(), 1_765_000_000_000L, 108000, race.key,
+                                 save("the identity of the backup"), db, store, (done, total) ->
+                {
+                    if (!changed[0])
+                    {
+                        changed[0] = true;
+                        try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(store, "rw"))
+                        {
+                            f.seek(100);
+                            f.write('#');
+                            f.seek(f.length());
+                            f.write(filled("a page the checkpoint added ", PAGE));
+                        }
+                        catch (IOException e)
+                        {
+                            throw new AssertionError(e);
+                        }
+                    }
+                    return true;
+                });
+        assertTrue(changed[0]);
+        race.file = out.toByteArray();
+        final byte[] after = Files.readAllBytes(store.toPath());
+        race.copied = java.util.Arrays.copyOf(after, before.length);
+        // What lies in the file: the store copied to its end, a page longer than the length written before it.
+        assertArrayEquals(after, java.util.Arrays.copyOfRange(race.file, race.file.length - after.length,
+                                                              race.file.length));
+        assertEquals(before.length, java.nio.ByteBuffer.wrap(race.file, race.file.length - after.length - 8, 8)
+                                                       .getLong());
+        assertFalse(java.util.Arrays.equals(before, race.copied));
+        return race;
+    }
+
+    private static byte[] filled(final String text, final int size)
+    {
+        final byte[] unit = text.getBytes(StandardCharsets.UTF_8);
+        final byte[] out = new byte[size];
+        for (int i = 0; i < size; i++)
+        {
+            out[i] = unit[i % unit.length];
+        }
+        return out;
     }
 
     private byte[] identityOfVector() throws IOException
@@ -899,12 +1173,33 @@ public class ProfileRestoreTest
     final class FakeProbe implements ProfileRestore.Probe
     {
         final Map<String, String> digests = new HashMap<>();
+        /** Of the files that open: those whose integrity check passes too. */
+        final java.util.Set<String> whole = new java.util.HashSet<>();
         boolean failAfterMoveIn = false;
         boolean dieOnCheck = false;
 
         void opens(final byte[] bytes, final String key)
         {
             digests.put(sha256(bytes), key);
+        }
+
+        void opensWhole(final byte[] bytes, final String key)
+        {
+            opens(bytes, key);
+            whole.add(sha256(bytes));
+        }
+
+        /** IOCipher's store: it opens with the key and SQLite's integrity check passes. */
+        public boolean storeWhole(final File file, final String key)
+        {
+            try
+            {
+                return opensWith(file, key) && whole.contains(sha256(Files.readAllBytes(file.toPath())));
+            }
+            catch (IOException e)
+            {
+                return false;
+            }
         }
 
         void opensDigest(final String digest, final String key)
@@ -959,6 +1254,8 @@ public class ProfileRestoreTest
         boolean dieOnInstall = false;
         boolean dieAfterInstall = false;
         boolean dieOnReplaced = false;
+        /** PasswordBackupHelper.markProfileReplaced returns false when the preferences were not written. */
+        boolean replacedWorks = true;
         String after;
         final List<String> replaced = new ArrayList<>();
 
@@ -994,6 +1291,10 @@ public class ProfileRestoreTest
             if (dieOnReplaced)
             {
                 throw new Death();
+            }
+            if (!replacedWorks)
+            {
+                return false;
             }
             this.after = after == null ? null : new String(after, StandardCharsets.UTF_8);
             replaced.add("sameKey=" + sameKey + " levelOne=" + lockLevelOne);

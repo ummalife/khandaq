@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">プロファイルを復元しました。</string>
     <string name="restore_lock_level_one">復元後は「PINでのみプロファイルを開く」がオフになっています。「設定」の「プライバシー」の「アプリのロック」でもう一度オンにしてください。</string>
+    <string name="restore_profile_unchanged">バックアップは復元されませんでした。このデバイスのプロファイルは元のままです。</string>
+    <string name="restore_finishes_next_start">復元は次回Khandaqを起動したときに完了します。</string>
     <string name="backup_include_files">ファイルを含める（%1$s）</string>
     <string name="backup_include_files_line">このデバイスにある、すべてのチャットの写真、動画、ボイスメッセージ、ファイル。</string>
     <string name="backup_include_photos">自分の写真を含める（%1$s）</string>
@@ -26,6 +28,7 @@
     <string name="restore_no_space">空き容量が足りません：バックアップには%1$sが必要ですが、空きは%2$sです。</string>
     <string name="restore_look_newer">外観は復元されませんでした：新しいバージョンのKhandaqで作成されています。</string>
     <string name="restore_no_files">一部のファイルはバックアップに含まれていませんでした。それらはこのデバイスにないものとして表示されます。</string>
+    <string name="restore_files_damaged">バックアップ内のファイルは破損していたため、復元されませんでした。それらはこのデバイスにないものとして表示されます。</string>
     <plurals name="restore_skipped">
         <item quantity="other">新しい種類のメッセージ%d件を省きました。</item>
     </plurals>

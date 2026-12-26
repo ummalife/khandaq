@@ -532,7 +532,6 @@
     <string name="restore_password_enter">د بېک اپ پاسورډ</string>
     <string name="restore_confirm">دا ستاسو اوسنی پروفایل (پیغامونه، میډیا او هویت) په بېک اپ بدلوي. دوام ورکوئ؟</string>
     <string name="restore_in_progress">بېک اپ بېرته راوړل کېږي</string>
-    <string name="restore_failed">بېرته راوړل ناکام شول:</string>
     <string name="files_exported_to">فایلونه دې ځای ته صادر شول:\n%1$s</string>
     <string name="CallingActivity_0">د ویډیو ځنډ:</string>
     <string name="CallingActivity_23">د ویډیو ځنډ:</string>

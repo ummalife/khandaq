@@ -526,7 +526,6 @@
     <string name="restore_password_enter">Kata sandi cadangan</string>
     <string name="restore_confirm">Ini akan mengganti profil Anda saat ini (pesan, media, dan identitas) dengan cadangan. Lanjutkan?</string>
     <string name="restore_in_progress">Memulihkan cadangan</string>
-    <string name="restore_failed">Pemulihan gagal:</string>
     <string name="files_exported_to">File diekspor ke:\n%1$s</string>
     <string name="CallingActivity_0">Jeda video:</string>
     <string name="CallingActivity_23">Jeda video:</string>

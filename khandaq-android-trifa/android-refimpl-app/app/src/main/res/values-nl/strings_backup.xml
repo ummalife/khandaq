@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profiel hersteld.</string>
     <string name="restore_lock_level_one">‘Profiel alleen met de pincode openen’ staat uit na het herstellen. Zet het weer aan via Instellingen, Privacy, App-vergrendeling.</string>
+    <string name="restore_profile_unchanged">De back-up is niet hersteld; het profiel op dit apparaat is zoals het was.</string>
+    <string name="restore_finishes_next_start">Het herstel wordt voltooid de volgende keer dat Khandaq start.</string>
     <string name="backup_include_files">Bestanden meenemen (%1$s)</string>
     <string name="backup_include_files_line">Foto’s, video’s, spraakberichten en bestanden van elke chat die op dit apparaat staan.</string>
     <string name="backup_include_photos">Mijn foto’s meenemen (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Niet genoeg ruimte: de back-up heeft %1$s nodig, %2$s vrij.</string>
     <string name="restore_look_newer">Je weergave is niet hersteld: die is gemaakt met een nieuwere versie van Khandaq.</string>
     <string name="restore_no_files">Sommige bestanden zaten niet in de back-up; ze worden getoond als niet op dit apparaat.</string>
+    <string name="restore_files_damaged">De bestanden in de back-up waren beschadigd en zijn niet hersteld; ze worden getoond als niet op dit apparaat.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d bericht van een nieuwer soort is weggelaten.</item>
         <item quantity="other">%d berichten van een nieuwer soort zijn weggelaten.</item>

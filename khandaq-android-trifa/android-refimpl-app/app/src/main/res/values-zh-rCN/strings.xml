@@ -606,7 +606,6 @@
     <string name="restore_password_enter">备份密码</string>
     <string name="restore_confirm">这会用备份替换你当前的资料（消息、媒体和身份）。要继续吗？</string>
     <string name="restore_in_progress">正在恢复备份</string>
-    <string name="restore_failed">恢复失败：</string>
     <string name="chat_filter_spinner_description">筛选此聊天中的消息</string>
     <string name="chat_filter_all_messages">全部消息</string>
     <string name="chat_filter_files_only">仅文件</string>

@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil je vraćen.</string>
     <string name="restore_lock_level_one">Nakon vraćanja „Otvaraj profil samo PIN-om“ je isključeno. Ponovo to uključite u „Postavke, Privatnost, Zaključavanje aplikacije“.</string>
+    <string name="restore_profile_unchanged">Rezervna kopija nije vraćena; profil na ovom uređaju je kakav je i bio.</string>
+    <string name="restore_finishes_next_start">Vraćanje se završava pri sljedećem pokretanju Khandaqa.</string>
     <string name="backup_include_files">Uključi datoteke (%1$s)</string>
     <string name="backup_include_files_line">Fotografije, videozapisi, glasovne poruke i datoteke svih chatova koji su na ovom uređaju.</string>
     <string name="backup_include_photos">Uključi moje fotografije (%1$s)</string>
@@ -30,6 +32,7 @@
     <string name="restore_no_space">Nema dovoljno prostora: rezervnoj kopiji je potrebno %1$s, slobodno je %2$s.</string>
     <string name="restore_look_newer">Vaš izgled nije vraćen: napravljen je novijom verzijom aplikacije Khandaq.</string>
     <string name="restore_no_files">Neke datoteke nisu bile u rezervnoj kopiji; prikazuju se kao da nisu na ovom uređaju.</string>
+    <string name="restore_files_damaged">Datoteke u rezervnoj kopiji bile su oštećene i nisu vraćene; prikazuju se kao da nisu na ovom uređaju.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Izostavljena je %d poruka novije vrste.</item>
         <item quantity="few">Izostavljene su %d poruke novije vrste.</item>

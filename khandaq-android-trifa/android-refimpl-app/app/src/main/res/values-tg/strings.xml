@@ -526,7 +526,6 @@
     <string name="restore_password_enter">Пароли нусхаи эҳтиётӣ</string>
     <string name="restore_confirm">Ин профили ҷории шуморо (паёмҳо, медиа ва шахсият) бо нусхаи эҳтиётӣ иваз мекунад. Идома медиҳед?</string>
     <string name="restore_in_progress">Нусхаи эҳтиётӣ барқарор мешавад</string>
-    <string name="restore_failed">Барқарор нашуд:</string>
     <string name="files_exported_to">Файлҳо ба ин ҷо содир шуданд:\n%1$s</string>
     <string name="CallingActivity_0">Таъхири видео:</string>
     <string name="CallingActivity_23">Таъхири видео:</string>

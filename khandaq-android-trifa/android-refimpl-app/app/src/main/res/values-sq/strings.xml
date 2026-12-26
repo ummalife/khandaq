@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Fjalëkalimi i kopjes rezervë</string>
     <string name="restore_confirm">Kjo e zëvendëson profilin tuaj aktual (mesazhet, mediat dhe identitetin) me kopjen rezervë. Të vazhdohet?</string>
     <string name="restore_in_progress">Po rikthehet kopja rezervë</string>
-    <string name="restore_failed">Rikthimi dështoi:</string>
     <string name="files_exported_to">Skedarët u eksportuan në:\n%1$s</string>
     <string name="CallingActivity_0">Vonesa e videos:</string>
     <string name="CallingActivity_23">Vonesa e videos:</string>

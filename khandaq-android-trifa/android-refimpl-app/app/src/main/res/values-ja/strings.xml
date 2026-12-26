@@ -526,7 +526,6 @@
     <string name="restore_password_enter">バックアップのパスワード</string>
     <string name="restore_confirm">現在のプロファイル（メッセージ、メディア、秘密鍵）がバックアップで置き換えられます。続けますか？</string>
     <string name="restore_in_progress">バックアップを復元中</string>
-    <string name="restore_failed">復元に失敗しました：</string>
     <string name="files_exported_to">ファイルのエクスポート先：\n%1$s</string>
     <string name="CallingActivity_0">映像の遅延：</string>
     <string name="CallingActivity_23">映像の遅延：</string>

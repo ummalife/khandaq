@@ -12,7 +12,7 @@ store, carried as they are on disk) is replaced by content every client reads.
 | `docs/PROFILE-BACKUP.md` | this document |
 | `tools/profile-backup/profile_backup.py` | the reference (Python, standard library): version 2 written and read, every refusal, and version 1 as Android writes and reads it |
 | `tools/profile-backup/build_profile_backup_vectors.py` | the cases; `python3 -I tools/profile-backup/build_profile_backup_vectors.py --check` checks the file below (`--slow` also runs the pure-Python Argon2id on the parameters a client writes) |
-| `tools/profile-backup/profile_backup_vectors.json` | the vectors every client runs in its unit tests: 5 key derivations, 7 chunk streams, 5 whole backups with what a restore reads from them, 49 refusals, 4 edits of a stream of three chunks, Android's version 1 file with 7 cases |
+| `tools/profile-backup/profile_backup_vectors.json` | the vectors every client runs in its unit tests: 5 key derivations, 7 chunk streams, 5 whole backups with what a restore reads from them, 49 refusals, 4 edits of a stream of three chunks, Android's version 1 file with 9 cases |
 | `tools/profile-backup/made_by_clients.json` | backups the clients' own writers made, with what the reference reads from them; every client restores or reads them in its unit tests; `python3 -I tools/profile-backup/made_by_clients.py --check` checks it, `--add` adds one |
 
 The words MUST, SHOULD and MAY are used as usual. Where this document and the vectors disagree, the vectors win and
@@ -177,7 +177,17 @@ The manifest: version (2 bytes, 1), the time it was made (8, ms), Android's vers
 UTF-8), the plain Tox save (4 + n, at most 64 MiB), SHA-256 of the database (32), SHA-256 of the media store (32),
 every number big endian. A manifest that does not open is `wrong_password` (version 1 cannot tell a damaged header
 from a wrong password); a manifest version other than 1, or a versionCode above the running app's, is `newer`; a
-digest that does not match is `damaged`. Bytes after the media store are not read.
+database that does not match its digest, or does not open with its key, is `damaged`. Bytes after the media store
+are not read.
+
+The media store (since 26.12.2026). Android wrote version 1 while the app ran: it hashed the database and the media
+store in a pass of their own, then copied each to its end, so a store written to between the two (its journal
+checkpointed as a file came in) never matched its digest, and one that grew went on past its length. Once the
+manifest opened and the database matched, such a file is restored: a media store that does not match its digest,
+is cut short or has a length that does not read comes as copied (exactly its length) only when IOCipher opens it
+with the database key and SQLite's `integrity_check` says `ok`, and nothing else of it is ever read; otherwise, and
+when a store that matches does not open with the key, the profile comes without its files: the first start makes
+a new store, as for a new profile, and W27 says that the files were damaged. Only Android reads version 1 (B4).
 
 ## 3. Protection
 
@@ -510,8 +520,9 @@ the string a client has today.
 | W24 | the same ID here (iOS, desktop) | This profile is already on this device. Replace it with the backup? | new; verb Replace (danger) |
 | W25 | while it runs | Restoring the backup | Android `restore_in_progress` |
 | W26 | done | Profile restored. | new (Android "Profile imported" / "Import complete. The app will restart now.") |
-| W27 | done, what did not come | Your appearance was not restored: it was made by a newer version of Khandaq. / Some files were not in the backup; they show as not on this device. / %1 messages of a newer kind were left out. | new |
+| W27 | done, what did not come | Your appearance was not restored: it was made by a newer version of Khandaq. / Some files were not in the backup; they show as not on this device. / %1 messages of a newer kind were left out. / The files in the backup were damaged and were not restored; they show as not on this device. | new; the last one Android's alone (a version 1 file, section 2.6) |
 | W28 | the lock (Android, level 2) | Open the profile only with the PIN is off after the restore. Turn it on again in Settings, Privacy, Lock. | new; the row's words are `LockLevelTwo` of every client |
+| W29 | the start after a restore that did not finish (Android) | The backup was not restored; the profile on this device is as it was. / The restore finishes the next time Khandaq starts. | new; Android's alone (its restore is finished by the next start); the second while the restore still waits, its last step failed after the swap (section 10.1); the step it stopped at goes to the log |
 
 **Refusals** (section 9) under Import profile, each with Details (the code) where a client has it.
 
@@ -568,6 +579,19 @@ What changes:
 - `SettingsTabFragment.java:1578-1611`: W2, W4; strings `strings.xml:40`, `:158-159`, `:667-683`.
 
 What stays readable: every version 1 file Android wrote (restored as now, through the new swap).
+
+On 26.12.2026 (a version 1 file of 0.2.108 or earlier was refused as "media (VFS) integrity check failed", the
+exception's text shown as it was): its media store had changed between the writer's hash and its copy, the
+database had not. Such a file is now restored as section 2.6 says (`ProfileRestore.stageV1`): the store as copied
+only when `Probe.storeWhole` (IOCipher's page size, the database key, `PRAGMA integrity_check`) passes, at the
+staging alone, never at the start; otherwise none, and the end of the restore says W27. Every refusal and failure
+of a restore says its words of section 9, or W29 at the start after it, never an exception's text; the code and
+the step go to the log. A manifest of another version is `newer`, as section 2.6 says (it was `damaged`). W29
+says the second line when the restore still waits (`PasswordBackupHelper.restorePending`): the swap passed its
+point of no return and the marks of the replaced profile were not written (the step `finishing`). The next start
+of Khandaq finishes it: the start screen in a new process (`StartMainActivityWrapper.openProfile` calls
+`finishPendingRestore`; in a process that has the profile open it waits for a cold start, and a start by itself
+does not open the profile while a restore waits, `StartGate` row `WAITS`).
 
 Done (12.12.2026): `BackupV2.java` (2.1 to 2.4: the header, the keys, the chunks written and read as a stream) and
 `BackupContent.java` (2.5, 4: every section read with every rule, written as the reference lays it out) pass every
@@ -738,7 +762,8 @@ labels, a Tox save made from a secret key here):
   cut, a byte after the end, every rule of sections 2.5, 4.1 to 4.8, a lone surrogate in a text); `multiChunk`: drop, swap, cut after and mark last on a file of three chunks.
 - `kindOfFile`: the first bytes and what Import profile does with them.
 - `v1`: Android's version 1 file (a password with a decomposed letter, read without NFC), its key, manifest and
-  digests, and how each client takes it.
+  digests, and how each client takes it; when Android restores it, what comes of its media store (`store`: `kept`
+  or `empty`, section 2.6).
 - `autoDelete` (since 14.12.2026): `lines`, 34 lines of the profile section, chat lines and message lines with the
   keys of auto-delete and what a reader keeps of each (a default, a person's timer and our own timer of 0 and of
   periods; values under a minute, not whole minutes, above a year, of another type; 16 and 17 changes, none, a change
@@ -804,4 +829,4 @@ version 1, a file's hash) each make `--check` fail.
    iPhone or a computer and an old `.kbk` should be served.
 2. **Include files on by default** (B7) makes large backups on phones full of media; the alternative is off by
    default with the size shown.
-3. **The words** W2, W4, W10 to W12, W16, W19, W21 to W28 and the refusals are new and go through the TM.
+3. **The words** W2, W4, W10 to W12, W16, W19, W21 to W29 and the refusals are new and go through the TM.

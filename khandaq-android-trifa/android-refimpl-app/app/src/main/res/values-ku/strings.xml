@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Şîfreya paşkopiyê</string>
     <string name="restore_confirm">Ev profîla we ya niha (peyam, medya û nasname) bi paşkopiyê diguherîne. Berdewam bikin?</string>
     <string name="restore_in_progress">Paşkopî tê vegerandin</string>
-    <string name="restore_failed">Vegerandin bi ser neket:</string>
     <string name="files_exported_to">Pel hatin derxistin bo:\n%1$s</string>
     <string name="CallingActivity_0">Derengiya vîdyoyê:</string>
     <string name="CallingActivity_23">Derengiya vîdyoyê:</string>

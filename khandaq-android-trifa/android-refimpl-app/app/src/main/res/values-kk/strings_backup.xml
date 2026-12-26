@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Профиль қалпына келтірілді.</string>
     <string name="restore_lock_level_one">Қалпына келтіргеннен кейін «Профильді тек PIN-кодпен ашу» өшірулі. Оны «Баптаулар», «Құпиялылық», «Қолданба құлпы» бөлімінде қайта қосыңыз.</string>
+    <string name="restore_profile_unchanged">Сақтық көшірме қалпына келтірілмеді; осы құрылғыдағы профиль бұрынғыдай қалды.</string>
+    <string name="restore_finishes_next_start">Қалпына келтіру Khandaq келесі рет іске қосылғанда аяқталады.</string>
     <string name="backup_include_files">Файлдарды қосу (%1$s)</string>
     <string name="backup_include_files_line">Осы құрылғыдағы әр чаттың фотолары, бейнелері, дауыстық хабарлары мен файлдары.</string>
     <string name="backup_include_photos">Өз фотоларымды қосу (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Орын жеткіліксіз: сақтық көшірмеге %1$s керек, бос орын %2$s.</string>
     <string name="restore_look_newer">Сыртқы түріңіз қалпына келтірілмеді: ол Khandaq-тың жаңа нұсқасымен жасалған.</string>
     <string name="restore_no_files">Кейбір файлдар сақтық көшірмеде болмады; олар осы құрылғыда жоқ болып көрсетіледі.</string>
+    <string name="restore_files_damaged">Сақтық көшірмедегі файлдар бүлінген еді, сондықтан қалпына келтірілмеді; олар осы құрылғыда жоқ болып көрсетіледі.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>
         <item quantity="other">Жаңа түрдегі %d хабар өткізіп жіберілді.</item>

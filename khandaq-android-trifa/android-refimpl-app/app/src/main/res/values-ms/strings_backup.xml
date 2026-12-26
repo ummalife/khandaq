@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil dipulihkan.</string>
     <string name="restore_lock_level_one">“Buka profil hanya dengan PIN” dimatikan selepas pemulihan. Hidupkan semula dalam Tetapan, Privasi, Kunci aplikasi.</string>
+    <string name="restore_profile_unchanged">Sandaran tidak dipulihkan; profil pada peranti ini kekal seperti sebelumnya.</string>
+    <string name="restore_finishes_next_start">Pemulihan selesai apabila Khandaq dimulakan seterusnya.</string>
     <string name="backup_include_files">Sertakan fail (%1$s)</string>
     <string name="backup_include_files_line">Foto, video, mesej suara dan fail setiap sembang yang ada pada peranti ini.</string>
     <string name="backup_include_photos">Sertakan foto saya (%1$s)</string>
@@ -26,6 +28,7 @@
     <string name="restore_no_space">Ruang tidak mencukupi: sandaran memerlukan %1$s, %2$s kosong.</string>
     <string name="restore_look_newer">Penampilan anda tidak dipulihkan: ia dibuat oleh versi Khandaq yang lebih baharu.</string>
     <string name="restore_no_files">Sesetengah fail tiada dalam sandaran; ia ditunjukkan sebagai tiada pada peranti ini.</string>
+    <string name="restore_files_damaged">Fail dalam sandaran telah rosak dan tidak dipulihkan; ia ditunjukkan sebagai tiada pada peranti ini.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d mesej jenis yang lebih baharu ditinggalkan.</item>
     </plurals>

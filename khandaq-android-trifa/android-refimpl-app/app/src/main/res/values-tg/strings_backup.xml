@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Профил барқарор шуд.</string>
     <string name="restore_lock_level_one">Пас аз барқарорсозӣ «Кушодани профил танҳо бо PIN» хомӯш аст. Онро дар «Танзимот», «Махфият», «Қулфи барнома» аз нав фаъол кунед.</string>
+    <string name="restore_profile_unchanged">Нусхаи эҳтиётӣ барқарор карда нашуд; профили ин дастгоҳ ҳамон тавре ки буд, боқӣ мондааст.</string>
+    <string name="restore_finishes_next_start">Барқароркунӣ дафъаи дигар, ки Khandaq оғоз мешавад, анҷом меёбад.</string>
     <string name="backup_include_files">Илова кардани файлҳо (%1$s)</string>
     <string name="backup_include_files_line">Аксҳо, видеоҳо, паёмҳои овозӣ ва файлҳои ҳар чате, ки дар ин дастгоҳ ҳастанд.</string>
     <string name="backup_include_photos">Илова кардани аксҳои ман (%1$s)</string>
@@ -26,6 +28,7 @@
     <string name="restore_no_space">Ҷой кифоя нест: нусхаи эҳтиётӣ %1$s талаб мекунад, %2$s холӣ аст.</string>
     <string name="restore_look_newer">Намуди зоҳирии шумо барқарор нашуд: он бо версияи навтари Khandaq сохта шудааст.</string>
     <string name="restore_no_files">Баъзе файлҳо дар нусхаи эҳтиётӣ набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.</string>
+    <string name="restore_files_damaged">Файлҳои нусхаи эҳтиётӣ вайрон шуда буданд ва барқарор карда нашуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d паёми навъи навтар партофта шуд.</item>
     </plurals>

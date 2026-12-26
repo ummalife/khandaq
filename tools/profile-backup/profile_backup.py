@@ -876,27 +876,35 @@ def v1_associated(iters: int, salt: bytes, iv: bytes) -> bytes:
     return MAGIC + bytes([SCHEME_V1]) + struct.pack(">iH", iters, len(salt)) + salt + struct.pack(">H", len(iv)) + iv
 
 
-def v1_manifest(created_ms: int, version_code: int, db_key: str, tox: bytes, db: bytes, vfs: bytes) -> bytes:
+def v1_manifest(created_ms: int, version_code: int, db_key: str, tox: bytes, db: bytes, vfs: bytes,
+                version: int = 1) -> bytes:
     key = db_key.encode("utf-8")
-    return (struct.pack(">Hqi", 1, created_ms, version_code) + struct.pack(">H", len(key)) + key
+    return (struct.pack(">Hqi", version, created_ms, version_code) + struct.pack(">H", len(key)) + key
             + struct.pack(">i", len(tox)) + tox + hashlib.sha256(db).digest() + hashlib.sha256(vfs).digest())
 
 
 def v1_seal(password: str, salt: bytes, iv: bytes, created_ms: int, version_code: int, db_key: str, tox: bytes,
-            db: bytes, vfs: bytes, iters: int = V1_ITERS_WRITE) -> bytes:
+            db: bytes, vfs: bytes, iters: int = V1_ITERS_WRITE, version: int = 1) -> bytes:
     """BackupHelper.writeBackup: the header (its bytes before the length of the sealed manifest are the associated
-    data), the sealed manifest, then the database and the media store as they are on disk, each after its length."""
+    data), the sealed manifest, then the database and the media store as they are on disk, each after its length.
+    version is the manifest's (1; another one only for the vectors of section 2.6)."""
     head = v1_associated(iters, salt, iv)
     sealed = aes_gcm_seal(v1_key(password, salt, iters), iv,
-                          v1_manifest(created_ms, version_code, db_key, tox, db, vfs), head)
+                          v1_manifest(created_ms, version_code, db_key, tox, db, vfs, version), head)
     return (head + struct.pack(">i", len(sealed)) + sealed + struct.pack(">q", len(db)) + db
             + struct.pack(">q", len(vfs)) + vfs)
 
 
 def v1_open(data: bytes, password: str, running_version_code: int) -> dict:
-    """BackupHelper.readHeader and extractBlobs, with PasswordBackupHelper.performRestore's check of the version, as
-    Android reads a version 1 file: {"ok": True, "manifest", "db", "vfs"} or {"ok": False, "code", "detail"}. Bytes
-    after the media store are not read (Android does not look past it)."""
+    """BackupHelper.readHeader and ProfileRestore.stageV1 as Android reads a version 1 file: {"ok": True, "manifest",
+    "db", "vfs", "store"} or {"ok": False, "code", "detail"}.
+
+    Once the manifest opened and the database matched its digest, the profile comes (section 2.6, since 26.12.2026):
+    "store" says what comes of the media store. "kept": it matched its digest ("vfs" its bytes; Android also opens
+    it with the database key, else it is empty there). "empty" ("vfs" None): it did not match, or was cut short, or
+    its length did not read. Android keeps such a store as copied only when IOCipher opens it with the database key
+    and its integrity check passes, which the reference cannot do: a store of the vectors is no IOCipher database.
+    Bytes after the media store are not read (Android does not look past it)."""
     try:
         at = len(MAGIC) + 1
         if scheme_of(data) != SCHEME_V1:
@@ -940,12 +948,18 @@ def v1_open(data: bytes, password: str, running_version_code: int) -> dict:
         db = take(db_len)
         if hashlib.sha256(db).digest() != digests[:32]:
             raise Refused("damaged", "database")
-        (vfs_len,) = struct.unpack(">q", take(8))
-        vfs = take(vfs_len)
-        if hashlib.sha256(vfs).digest() != digests[32:]:
-            raise Refused("damaged", "media")
+        # Android hashed the media store in a pass of its own while the app ran, then copied it to its end: a store
+        # written to between the two never matched, and one that grew went on past its length.
+        vfs = None
+        if len(data) - at >= 8:
+            (vfs_len,) = struct.unpack(">q", data[at:at + 8])
+            if 0 <= vfs_len <= len(data) - at - 8:
+                copied = data[at + 8:at + 8 + vfs_len]
+                if hashlib.sha256(copied).digest() == digests[32:]:
+                    vfs = copied
         return {"ok": True, "manifest": {"version": version, "created": created, "versionCode": version_code,
-                                         "dbKey": db_key, "tox": tox}, "db": db, "vfs": vfs}
+                                         "dbKey": db_key, "tox": tox}, "db": db, "vfs": vfs,
+                "store": "kept" if vfs is not None else "empty"}
     except Refused as refused:
         return {"ok": False, "code": refused.code, "detail": refused.detail}
 

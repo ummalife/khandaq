@@ -262,6 +262,11 @@ public class StartMainActivityWrapper extends KqActivity
             {
                 out.append(getString(R.string.restore_no_files)).append('\n');
             }
+            // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): a version 1 file whose media store did not come
+            if (notes.optBoolean("filesDamaged"))
+            {
+                out.append(getString(R.string.restore_files_damaged)).append('\n');
+            }
             final int skipped = notes.optInt("skipped");
             if (skipped > 0)
             {
@@ -304,7 +309,11 @@ public class StartMainActivityWrapper extends KqActivity
             if (failed)
             {
                 title.setText(R.string.restore_password_title);
-                note.setText(getString(R.string.restore_failed) + " " + restored.step);
+                // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 8 and 10.1, 26.12.2026): W29, never the step, which the log
+                // has (finishPendingRestore). A restore that still waits passed its point of no return: the next start
+                // finishes it. Any other failure put the profile here back as it was.
+                note.setText(PasswordBackupHelper.restorePending(this) ? R.string.restore_finishes_next_start
+                                                                       : R.string.restore_profile_unchanged);
                 note.setVisibility(View.VISIBLE);
             }
             else

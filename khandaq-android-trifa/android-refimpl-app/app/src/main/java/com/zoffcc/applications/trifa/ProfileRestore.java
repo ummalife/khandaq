@@ -47,8 +47,16 @@ final class ProfileRestore
     static final String BACKUP = "backup.kbk";
     /** In the restore folder: the key of the chunks of {@link #BACKUP}, sealed for this device. */
     static final String DATA_KEY = "data.sealed";
-    /** In the restore folder: what a build left for the end of the swap (Built.after), sealed for this device. */
+    /**
+     * In the restore folder: what a build left for the end of the swap (Built.after), or the note of a version 1
+     * restore whose media store did not come ({@link #FILES_DAMAGED}), sealed for this device.
+     */
     static final String AFTER = "after.sealed";
+    /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): the end of a version 1 restore whose media store did
+     * not come says so (W27), and writes nothing else of the device (Device.profileReplaced).
+     */
+    private static final String FILES_DAMAGED = "{\"notesOnly\":true,\"notes\":{\"filesDamaged\":true}}";
 
     static final String STAGED_STATE = "staged";
     static final String SWAPPING_STATE = "swapping";
@@ -77,6 +85,13 @@ final class ProfileRestore
         boolean database(File file, String key);
 
         boolean store(File file, String key);
+
+        /**
+         * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): the media store opens with the key and SQLite's
+         * integrity check of all its pages passes. It takes as long as the file is big: only at the staging of a store
+         * that does not match its digest, never at the start.
+         */
+        boolean storeWhole(File file, String key);
     }
 
     /**
@@ -184,8 +199,14 @@ final class ProfileRestore
     /**
      * Reads a version 1 backup to its end and stages it: the database and the media store beside the live ones, the
      * key and the identity sealed in the restore folder, then the state that says the restore waits for the next
-     * start. Throws on a wrong password, a backup of a newer app, a cut or changed file, a database that does not
-     * open with its key; whatever was staged is removed then, and the profile on this device is never touched.
+     * start. Throws on a wrong password, a backup of a newer app, a file cut or changed before its media store, a
+     * database that does not open with its key; whatever was staged is removed then, and the profile on this device
+     * is never touched.
+     * <p>
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): the media store, which the writer of 0.2.108 and
+     * before copied while the app ran, comes as copied only when it is known whole: it matches its digest and opens
+     * with the key, or it does not match and still opens and passes SQLite's integrity check (Probe.storeWhole).
+     * Otherwise none is staged, the first start makes a new one, and the end of the restore says so (W27).
      */
     static BackupHelper.Manifest stageV1(final InputStream in, final char[] passphrase, final int runningVersionCode,
                                          final Places places, final Seal seal, final Probe probe,
@@ -194,8 +215,9 @@ final class ProfileRestore
         final String state = readState(places);
         if (SWAPPING_STATE.equals(state) || COMMITTED_STATE.equals(state))
         {
-            // A restore being finished is never thrown away for another: the next start finishes it first.
-            throw new BackupHelper.BackupException("a restore is being finished");
+            // A restore being finished is never thrown away for another: the next start finishes it first. No fault of
+            // the file (PasswordBackupHelper.stagingWords).
+            throw new IOException("a restore is being finished");
         }
         discard(places);
         final BackupHelper.Manifest manifest = BackupHelper.readHeader(in, passphrase);
@@ -210,14 +232,24 @@ final class ProfileRestore
                 throw new Refusal(Refusal.DAMAGED, "identity");
             }
             mkdirs(places.folder);
-            BackupHelper.extractBlobs(in, manifest, staged(places.database), staged(places.store), progress);
+            final long[] done = {0};
+            BackupHelper.extractDatabase(in, manifest, staged(places.database), done, progress);
+            final BackupHelper.Store store = BackupHelper.extractStore(in, manifest, staged(places.store), done,
+                                                                       progress);
             if (!probe.database(staged(places.database), manifest.dbKey))
             {
                 throw new Refusal(Refusal.DAMAGED, "database");
             }
-            if (staged(places.store).length() > 0 && !probe.store(staged(places.store), manifest.dbKey))
+            final File stagedStore = staged(places.store);
+            if (!knownWhole(store, stagedStore, manifest.dbKey, probe))
             {
-                throw new Refusal(Refusal.DAMAGED, "media store");
+                deleteWithSidecars(stagedStore);
+                if (stagedStore.exists())
+                {
+                    throw new IOException("media store");
+                }
+                writeSynced(new File(places.folder, AFTER),
+                            seal.seal(FILES_DAMAGED.getBytes(StandardCharsets.UTF_8)));
             }
             writeSynced(new File(places.folder, KEY), seal.seal(manifest.dbKey.getBytes(StandardCharsets.UTF_8)));
             writeSynced(new File(places.folder, SAVE), seal.seal(manifest.toxSavedata));
@@ -233,6 +265,23 @@ final class ProfileRestore
         finally
         {
             Arrays.fill(manifest.toxSavedata, (byte) 0);
+        }
+    }
+
+    /** Whether the media store a version 1 file brought is known whole (docs/PROFILE-BACKUP.md 2.6, 26.12.2026). */
+    private static boolean knownWhole(final BackupHelper.Store store, final File staged, final String key,
+                                      final Probe probe)
+    {
+        switch (store)
+        {
+            case MATCHED:
+                // As it was hashed: it opens with its key (an empty one stays, as it always did).
+                return staged.length() == 0 || probe.store(staged, key);
+            case CHANGED:
+                // Copied while the app ran, after its hash: only when every page checks.
+                return probe.storeWhole(staged, key);
+            default:
+                return false;
         }
     }
 
@@ -258,6 +307,11 @@ final class ProfileRestore
         {
             return ((Refusal) e).code;
         }
+        // KHANDAQ (26.12.2026): a manifest of another version is a newer app's (2.6, the contract's vector).
+        if (e instanceof BackupHelper.NewerManifest)
+        {
+            return Refusal.NEWER;
+        }
         if (e instanceof BackupHelper.BackupException && BackupHelper.WRONG_PASSWORD.equals(e.getMessage()))
         {
             return "wrong_password";
@@ -279,7 +333,7 @@ final class ProfileRestore
         final String state = readState(places);
         if (SWAPPING_STATE.equals(state) || COMMITTED_STATE.equals(state))
         {
-            throw new BackupHelper.BackupException("a restore is being finished");
+            throw new IOException("a restore is being finished");
         }
         discard(places);
         mkdirs(places.folder);

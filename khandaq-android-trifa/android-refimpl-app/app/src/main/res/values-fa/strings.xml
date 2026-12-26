@@ -532,7 +532,6 @@
     <string name="restore_password_enter">رمز عبور پشتیبان</string>
     <string name="restore_confirm">این کار پروفایل فعلی شما (پیام‌ها، رسانه‌ها و هویت) را با نسخهٔ پشتیبان جایگزین می‌کند. ادامه می‌دهید؟</string>
     <string name="restore_in_progress">در حال بازیابی نسخهٔ پشتیبان</string>
-    <string name="restore_failed">بازیابی ناموفق بود:</string>
     <string name="files_exported_to">فایل‌ها در این مسیر خروجی گرفته شدند:\n%1$s</string>
     <string name="CallingActivity_0">تأخیر ویدیو:</string>
     <string name="CallingActivity_23">تأخیر ویدیو:</string>

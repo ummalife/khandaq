@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Nenosiri la nakala rudufu</string>
     <string name="restore_confirm">Hii itabadilisha wasifu wako wa sasa (jumbe, picha na video, na utambulisho) kwa nakala rudufu. Ungependa kuendelea?</string>
     <string name="restore_in_progress">Inarejesha nakala rudufu</string>
-    <string name="restore_failed">Urejeshaji umeshindwa:</string>
     <string name="files_exported_to">Faili zimehamishwa kwenda:\n%1$s</string>
     <string name="CallingActivity_0">Ucheleweshaji wa video:</string>
     <string name="CallingActivity_23">Ucheleweshaji wa video:</string>

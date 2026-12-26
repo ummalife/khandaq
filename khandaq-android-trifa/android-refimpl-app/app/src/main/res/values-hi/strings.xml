@@ -532,7 +532,6 @@
     <string name="restore_password_enter">बैकअप का पासवर्ड</string>
     <string name="restore_confirm">इससे आपकी मौजूदा प्रोफ़ाइल (मैसेज, मीडिया और पहचान) की जगह बैकअप आ जाएगा। जारी रखें?</string>
     <string name="restore_in_progress">बैकअप रिस्टोर हो रहा है</string>
-    <string name="restore_failed">रिस्टोर नहीं हो सका:</string>
     <string name="files_exported_to">फ़ाइलें यहाँ एक्सपोर्ट हुईं:\n%1$s</string>
     <string name="CallingActivity_0">वीडियो देरी:</string>
     <string name="CallingActivity_23">वीडियो देरी:</string>

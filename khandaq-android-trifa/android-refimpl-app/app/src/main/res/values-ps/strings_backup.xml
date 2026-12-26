@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">پروفایل بېرته راوړل شو.</string>
     <string name="restore_lock_level_one">د بېرته راوړلو وروسته «پروفایل یوازې په PIN خلاصول» بند دی. دا بیا په «ترتیبات، محرمیت، د اپلیکېشن قلف» کې فعال کړئ.</string>
+    <string name="restore_profile_unchanged">بېک اپ بېرته رانه وړل شو؛ د دې وسیلې پروفایل لکه پخوا غوندې دی.</string>
+    <string name="restore_finishes_next_start">بېرته راوړل به هغه وخت بشپړ شي چې Khandaq بل ځل پیل شي.</string>
     <string name="backup_include_files">فایلونه شامل کړئ (%1$s)</string>
     <string name="backup_include_files_line">د هرې چټ انځورونه، ویډیوګانې، غږیز پیغامونه او فایلونه چې په دې وسیله کې دي.</string>
     <string name="backup_include_photos">زما انځورونه شامل کړئ (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">کافي ځای نشته: بېک اپ ته %1$s پکار دي، %2$s خالي دي.</string>
     <string name="restore_look_newer">ستاسو ښکارېدنه بېرته رانه وړل شوه: د Khandaq په نوې نسخې جوړه شوې.</string>
     <string name="restore_no_files">ځینې فایلونه په بېک اپ کې نه وو؛ هغوی داسې ښکاري لکه په دې وسیله کې چې نه وي.</string>
+    <string name="restore_files_damaged">په بېک اپ کې فایلونه خراب شوي وو او بېرته رانه وړل شول؛ هغوی داسې ښکاري لکه په دې وسیله کې چې نه وي.</string>
     <plurals name="restore_skipped">
         <item quantity="one">د نوي ډول %d پیغام پرېښودل شو.</item>
         <item quantity="other">د نوي ډول %d پیغامونه پرېښودل شول.</item>

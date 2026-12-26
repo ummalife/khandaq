@@ -959,6 +959,48 @@ public class OrmaDatabase
         }
     }
 
+    /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.6, 26.12.2026): as probeEncryptedDatabaseWithPageSize, then SQLite's
+     * integrity_check of the whole file: true only when it answers "ok" and nothing else. It reads every page, so it
+     * takes as long as the file is big: only for a copy not known to be whole (a media store of a version 1 backup
+     * that does not match its digest), never at the start.
+     */
+    public static boolean checkEncryptedDatabaseWithPageSize(final String db_file_path, final String secrect_key,
+                                                             final int cipher_page_size)
+    {
+        if ((db_file_path == null) || (secrect_key == null) || secrect_key.isEmpty())
+        {
+            return false;
+        }
+        final java.io.File f = new java.io.File(db_file_path);
+        if (!f.isFile() || f.length() == 0)
+        {
+            return false;
+        }
+        try
+        {
+            Class.forName("org.sqlite.JDBC");
+        }
+        catch (ClassNotFoundException e)
+        {
+            return false;
+        }
+        try (Connection check = DriverManager.getConnection("jdbc:sqlite:" + db_file_path);
+             Statement statement = check.createStatement())
+        {
+            statement.execute("PRAGMA key = '" + escapeKeyLiteral(secrect_key) + "';");
+            statement.execute("PRAGMA cipher_page_size = " + cipher_page_size + ";");
+            try (ResultSet rs = statement.executeQuery("PRAGMA integrity_check"))
+            {
+                return rs.next() && "ok".equals(rs.getString(1)) && !rs.next();
+            }
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
     public static boolean rekeyEncryptedDatabaseWithPageSize(final String db_file_path, final String old_key,
                                                              final String new_key, final int cipher_page_size)
     {

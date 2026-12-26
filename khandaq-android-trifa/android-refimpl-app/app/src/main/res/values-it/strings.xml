@@ -538,7 +538,6 @@
     <string name="restore_password_enter">Password del backup</string>
     <string name="restore_confirm">Questa operazione sostituisce il profilo attuale (messaggi, contenuti multimediali e identità) con il backup. Continuare?</string>
     <string name="restore_in_progress">Ripristino del backup in corso</string>
-    <string name="restore_failed">Ripristino non riuscito:</string>
     <string name="files_exported_to">File esportati in:\n%1$s</string>
     <string name="CallingActivity_0">Ritardo video:</string>
     <string name="CallingActivity_23">Ritardo video:</string>

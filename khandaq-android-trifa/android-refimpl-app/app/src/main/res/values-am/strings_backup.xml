@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">መገለጫው ተመልሷል።</string>
     <string name="restore_lock_level_one">ከመመለሱ በኋላ «መገለጫውን በPIN ብቻ ክፈት» ጠፍቷል። በ«ቅንብሮች»፣ «ግላዊነት»፣ «የመተግበሪያ መቆለፊያ» ውስጥ እንደገና ያብሩት።</string>
+    <string name="restore_profile_unchanged">ምትኬው አልተመለሰም፤ በዚህ መሣሪያ ላይ ያለው መገለጫ እንደነበረ ነው።</string>
+    <string name="restore_finishes_next_start">መመለሱ Khandaq በሚቀጥለው ጊዜ ሲጀምር ይጠናቀቃል።</string>
     <string name="backup_include_files">ፋይሎችን አካትት (%1$s)</string>
     <string name="backup_include_files_line">በዚህ መሣሪያ ላይ ያሉ የእያንዳንዱ ውይይት ፎቶዎች፣ ቪዲዮዎች፣ የድምፅ መልእክቶች እና ፋይሎች።</string>
     <string name="backup_include_photos">የእኔን ፎቶዎች አካትት (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">በቂ ቦታ የለም፦ ምትኬው %1$s ያስፈልገዋል፣ %2$s ነፃ ነው።</string>
     <string name="restore_look_newer">መልክዎ አልተመለሰም፦ የተሠራው በአዲስ የKhandaq ስሪት ነው።</string>
     <string name="restore_no_files">አንዳንድ ፋይሎች በምትኬው ውስጥ አልነበሩም፤ በዚህ መሣሪያ ላይ እንደሌሉ ይታያሉ።</string>
+    <string name="restore_files_damaged">በምትኬው ውስጥ ያሉት ፋይሎች ተበላሽተው ስለነበር አልተመለሱም፤ በዚህ መሣሪያ ላይ እንደሌሉ ይታያሉ።</string>
     <plurals name="restore_skipped">
         <item quantity="one">የአዲስ ዓይነት %d መልእክት ቀርቷል።</item>
         <item quantity="other">የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።</item>

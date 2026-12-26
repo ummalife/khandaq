@@ -538,7 +538,6 @@
     <string name="restore_password_enter">Contraseña de la copia de seguridad</string>
     <string name="restore_confirm">Esto sustituye tu perfil actual (mensajes, multimedia e identidad) por la copia de seguridad. ¿Continuar?</string>
     <string name="restore_in_progress">Restaurando la copia de seguridad</string>
-    <string name="restore_failed">Error en la restauración:</string>
     <string name="files_exported_to">Archivos exportados a:\n%1$s</string>
     <string name="CallingActivity_0">Retraso del video:</string>
     <string name="CallingActivity_23">Retraso del video:</string>

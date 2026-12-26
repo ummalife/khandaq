@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">پروفائل بحال ہو گئی۔</string>
     <string name="restore_lock_level_one">بحالی کے بعد “پروفائل صرف PIN سے کھولیں” بند ہے۔ اسے “ترتیبات، پرائیویسی، ایپ لاک” میں دوبارہ آن کریں۔</string>
+    <string name="restore_profile_unchanged">بیک اپ بحال نہیں ہوا؛ اس ڈیوائس کی پروفائل پہلے جیسی ہی ہے۔</string>
+    <string name="restore_finishes_next_start">بحالی Khandaq کے اگلی بار شروع ہونے پر مکمل ہو گی۔</string>
     <string name="backup_include_files">فائلیں شامل کریں (%1$s)</string>
     <string name="backup_include_files_line">اس ڈیوائس پر موجود ہر چیٹ کی تصاویر، ویڈیوز، وائس میسجز اور فائلیں۔</string>
     <string name="backup_include_photos">میری تصاویر شامل کریں (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">جگہ ناکافی: بیک اپ کو %1$s چاہیے، %2$s خالی ہے۔</string>
     <string name="restore_look_newer">آپ کی ظاہری شکل بحال نہیں ہوئی: یہ Khandaq کے نئے ورژن سے بنی تھی۔</string>
     <string name="restore_no_files">کچھ فائلیں بیک اپ میں شامل نہیں تھیں؛ وہ اس ڈیوائس پر موجود نہ ہونے کے طور پر دکھائی دیں گی۔</string>
+    <string name="restore_files_damaged">بیک اپ کی فائلیں خراب تھیں اور بحال نہیں کی گئیں؛ وہ اس ڈیوائس پر موجود نہ ہونے کے طور پر دکھائی دیں گی۔</string>
     <plurals name="restore_skipped">
         <item quantity="one">نئی قسم کا %d میسج چھوڑ دیا گیا۔</item>
         <item quantity="other">نئی قسم کے %d میسجز چھوڑ دیے گئے۔</item>

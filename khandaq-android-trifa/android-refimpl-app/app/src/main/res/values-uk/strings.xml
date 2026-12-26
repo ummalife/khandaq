@@ -544,7 +544,6 @@
     <string name="restore_password_enter">Пароль резервної копії</string>
     <string name="restore_confirm">Резервна копія замінить ваш поточний профіль (повідомлення, медіафайли й цифрову особу). Продовжити?</string>
     <string name="restore_in_progress">Відновлюємо резервну копію</string>
-    <string name="restore_failed">Помилка відновлення:</string>
     <string name="files_exported_to">Файли експортовано до:\n%1$s</string>
     <string name="CallingActivity_0">Затримка відео:</string>
     <string name="CallingActivity_23">Затримка відео:</string>

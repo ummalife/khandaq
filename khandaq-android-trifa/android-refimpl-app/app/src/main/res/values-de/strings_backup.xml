@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">Profil wiederhergestellt.</string>
     <string name="restore_lock_level_one">„Profil nur mit der PIN öffnen“ ist nach der Wiederherstellung aus. Schalten Sie es unter „Einstellungen › Datenschutz › App-Sperre“ wieder ein.</string>
+    <string name="restore_profile_unchanged">Die Sicherung wurde nicht wiederhergestellt; das Profil auf diesem Gerät ist unverändert.</string>
+    <string name="restore_finishes_next_start">Die Wiederherstellung wird beim nächsten Start von Khandaq abgeschlossen.</string>
     <string name="backup_include_files">Dateien einschließen (%1$s)</string>
     <string name="backup_include_files_line">Fotos, Videos, Sprachnachrichten und Dateien aller Chats, die auf diesem Gerät sind.</string>
     <string name="backup_include_photos">Meine Fotos einschließen (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">Nicht genug Speicherplatz: Die Sicherung braucht %1$s, frei sind %2$s.</string>
     <string name="restore_look_newer">Ihre Darstellung wurde nicht wiederhergestellt: Sie stammt aus einer neueren Version von Khandaq.</string>
     <string name="restore_no_files">Einige Dateien waren nicht in der Sicherung; sie werden als nicht auf diesem Gerät angezeigt.</string>
+    <string name="restore_files_damaged">Die Dateien in der Sicherung waren beschädigt und wurden nicht wiederhergestellt; sie werden als nicht auf diesem Gerät angezeigt.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d Nachricht einer neueren Art wurde ausgelassen.</item>
         <item quantity="other">%d Nachrichten einer neueren Art wurden ausgelassen.</item>

@@ -3,6 +3,8 @@
 <resources>
     <string name="restore_done">پروفایل بازیابی شد.</string>
     <string name="restore_lock_level_one">پس از بازیابی، «باز کردن پروفایل فقط با PIN» خاموش است. آن را دوباره در «تنظیمات»، «حریم خصوصی»، «قفل برنامه» روشن کنید.</string>
+    <string name="restore_profile_unchanged">نسخهٔ پشتیبان بازیابی نشد؛ پروفایل این دستگاه همان‌طور که بود مانده است.</string>
+    <string name="restore_finishes_next_start">بازیابی دفعهٔ بعد که Khandaq اجرا شود تمام می‌شود.</string>
     <string name="backup_include_files">افزودن فایل‌ها (%1$s)</string>
     <string name="backup_include_files_line">عکس‌ها، ویدیوها، پیام‌های صوتی و فایل‌های همهٔ گفت‌وگوهایی که روی این دستگاه هستند.</string>
     <string name="backup_include_photos">افزودن عکس‌های من (%1$s)</string>
@@ -28,6 +30,7 @@
     <string name="restore_no_space">فضای کافی نیست: نسخهٔ پشتیبان به %1$s نیاز دارد، %2$s آزاد است.</string>
     <string name="restore_look_newer">ظاهر شما بازیابی نشد: با نسخهٔ جدیدتری از Khandaq ساخته شده است.</string>
     <string name="restore_no_files">برخی فایل‌ها در نسخهٔ پشتیبان نبودند؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.</string>
+    <string name="restore_files_damaged">فایل‌های نسخهٔ پشتیبان آسیب دیده بودند و بازیابی نشدند؛ آن‌ها به‌صورت «روی این دستگاه نیست» نشان داده می‌شوند.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
         <item quantity="other">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>

@@ -538,7 +538,6 @@
     <string name="restore_password_enter">Mot de passe de la sauvegarde</string>
     <string name="restore_confirm">Cela remplace votre profil actuel (messages, médias et identité) par la sauvegarde. Continuer ?</string>
     <string name="restore_in_progress">Restauration de la sauvegarde</string>
-    <string name="restore_failed">Échec de la restauration :</string>
     <string name="files_exported_to">Fichiers exportés vers :\n%1$s</string>
     <string name="CallingActivity_0">Délai vidéo :</string>
     <string name="CallingActivity_23">Délai vidéo :</string>

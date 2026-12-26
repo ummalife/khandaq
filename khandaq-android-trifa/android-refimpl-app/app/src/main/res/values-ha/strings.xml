@@ -532,7 +532,6 @@
     <string name="restore_password_enter">Kalmar sirrin kwafin ajiya</string>
     <string name="restore_confirm">Wannan zai maye gurbin bayanan martabarku na yanzu (saƙonni, hotuna da bidiyo da shaida) da kwafin ajiya. A ci gaba?</string>
     <string name="restore_in_progress">Ana maido da kwafin ajiya</string>
-    <string name="restore_failed">Maidowa ta gaza:</string>
     <string name="files_exported_to">An fitar da fayiloli zuwa:\n%1$s</string>
     <string name="CallingActivity_0">Jinkirin bidiyo:</string>
     <string name="CallingActivity_23">Jinkirin bidiyo:</string>

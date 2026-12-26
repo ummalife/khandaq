@@ -532,7 +532,6 @@
     <string name="restore_password_enter">بیک اپ کا پاس ورڈ</string>
     <string name="restore_confirm">اس سے آپ کا موجودہ پروفائل (پیغامات، میڈیا اور شناخت) بیک اپ سے بدل جائے گا۔ جاری رکھیں؟</string>
     <string name="restore_in_progress">بیک اپ بحال ہو رہا ہے</string>
-    <string name="restore_failed">بحالی ناکام ہو گئی:</string>
     <string name="files_exported_to">فائلیں یہاں ایکسپورٹ ہو گئیں:\n%1$s</string>
     <string name="CallingActivity_0">ویڈیو کی تاخیر:</string>
     <string name="CallingActivity_23">ویڈیو کی تاخیر:</string>

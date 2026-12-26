@@ -532,7 +532,6 @@
     <string name="restore_password_enter">بیک اپ دا پاس ورڈ</string>
     <string name="restore_confirm">ایہہ تہاڈے ہݨ والے پروفائل (سنیہے، میڈیا تے پچھاݨ) نوں بیک اپ نال بدل دیندا اے۔ اگے ودھو؟</string>
     <string name="restore_in_progress">بیک اپ بحال ہو رہیا اے</string>
-    <string name="restore_failed">بحالی ناکام:</string>
     <string name="files_exported_to">فائلاں ایتھے ایکسپورٹ ہوئیاں:\n%1$s</string>
     <string name="CallingActivity_0">ویڈیو دی دیر:</string>
     <string name="CallingActivity_23">ویڈیو دی دیر:</string>

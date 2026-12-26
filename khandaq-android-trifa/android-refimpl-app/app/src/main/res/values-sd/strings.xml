@@ -532,7 +532,6 @@
     <string name="restore_password_enter">بيڪ اپ جو پاسورڊ</string>
     <string name="restore_confirm">هي اوهان جي هاڻوڪي پروفائل (پيغام، ميڊيا ۽ سڃاڻپ) کي بيڪ اپ سان بدلائي ٿو. جاري رکو؟</string>
     <string name="restore_in_progress">بيڪ اپ بحال ٿي رهيو آهي</string>
-    <string name="restore_failed">بحالي ناڪام ٿي:</string>
     <string name="files_exported_to">فائلون هتي ايڪسپورٽ ٿيون:\n%1$s</string>
     <string name="CallingActivity_0">وڊيو جي دير:</string>
     <string name="CallingActivity_23">وڊيو جي دير:</string>

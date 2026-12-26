@@ -107,9 +107,11 @@ final class LongTextVectorsTests: XCTestCase {
 
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.2): every text to a group goes as the messages the
     /// reference cuts it into, each in the parts it cuts, in bytes of the message's UTF-8; in a topic a part holds the
-    /// bytes of its block less. It fails once, with every case it differs on and both cuts.
+    /// bytes of its block less, the room the field passes there (AirGroupComposeLimit.room(inTopic:), GRP-16). It fails
+    /// once, with every case it differs on and both cuts.
     func testEveryGroupTextIsCutWhereTheReferenceCutsIt() throws {
         let room = try LongTextVectors.int(try LongTextVectors.object(try LongTextVectors.load()["group"])["partBytes"])
+        XCTAssertEqual(room, AirGroupComposeLimit.room(inTopic: nil))
         let cases = try LongTextVectors.cases("groupTexts")
         XCTAssertEqual(cases.count, 23)
         var differ: [String] = []
@@ -117,9 +119,9 @@ final class LongTextVectorsTests: XCTestCase {
             let head = c["head"] as? String ?? ""
             let text = head + (try LongTextVectors.textOf(c))
             // The block of a topic opens every part (docs/DESIGN-group-topics.md 12.2): "[KQ|t|", its id and "]\n".
-            let block = (c["topic"] as? String).map { "[KQ|t|\($0)]\n".utf8.count } ?? 0
+            let partRoom = AirGroupComposeLimit.room(inTopic: c["topic"] as? String)
             let got = Self.groupCut(of: text, AirTextLimit.groupMessages(of: text, headUnits: head.utf16.count,
-                                                                         room: room - block))
+                                                                         room: partRoom))
             var expected: [String] = []
             for message in try XCTUnwrap(c["messages"] as? [[String: Any]], LongTextVectors.name(c)) {
                 let range = try XCTUnwrap(message["range"] as? [Int], LongTextVectors.name(c))
@@ -315,13 +317,15 @@ final class LongTextVectorsTests: XCTestCase {
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what opens a text of ours to a group before its words is its
     /// head (AirTextLimit.groupHead): the header of a reply and the block of the members it mentions, else the header
     /// lines of a forward; and a text that waited whole goes in the parts of one message the reference cuts
-    /// (groupParts(ofWaiting:)), that head whole in the first. It fails once, with every case it differs on.
+    /// (groupParts(ofWaiting:)), that head whole in the first. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2
+    /// rules 2 and 3): a text of a topic waits with its block, and each of its parts opens with the block, the parts
+    /// cut from the words after it. It fails once, with every case it differs on.
     func testATextThatWaitedGoesInThePartsTheReferenceCuts() throws {
         let cases = try LongTextVectors.cases("groupTexts")
         XCTAssertEqual(cases.count, 23)
         var differ: [String] = []
         var waited = 0
-        for c in cases where c["topic"] == nil {
+        for c in cases {
             let head = c["head"] as? String ?? ""
             let text = head + (try LongTextVectors.textOf(c))
             if AirTextLimit.groupHead(of: text) != head.utf16.count {
@@ -334,10 +338,15 @@ final class LongTextVectorsTests: XCTestCase {
                 continue
             }
             waited += 1
+            let block = (c["topic"] as? String).map { "[KQ|t|\($0)]\n" } ?? ""
             var at = 0
             var got: [[Int]] = []
-            for part in AirTextLimit.groupParts(ofWaiting: text) {
-                let bytes = part.utf8.count
+            for part in AirTextLimit.groupParts(ofWaiting: block + text) {
+                guard part.hasPrefix(block) else {
+                    differ.append("\(LongTextVectors.name(c)): a part does not open with the block of its topic")
+                    break
+                }
+                let bytes = part.utf8.count - block.utf8.count
                 got.append([at, at + bytes])
                 at += bytes
             }
@@ -352,7 +361,7 @@ final class LongTextVectorsTests: XCTestCase {
             differ.append("a forward: a head of \(AirTextLimit.groupHead(of: forward)) units, its header lines "
                           + "\(header.utf16.count)")
         }
-        XCTAssertEqual(waited, 19)
+        XCTAssertEqual(waited, 22)
         XCTAssertTrue(differ.isEmpty, "\(differ.count) differ:\n" + differ.joined(separator: "\n"))
     }
 

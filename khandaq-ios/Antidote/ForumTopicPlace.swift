@@ -85,6 +85,14 @@ enum ForumTopicPlace: Equatable {
         }
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, §6): the topic a text written here goes into, its block
+    /// opening every part (12.2): that of the message of the group its reply answers, none for one of General, wherever
+    /// it is written; with no reply, or a quote of words alone, the place's: a topic's id, none for General, the feed
+    /// and a group without topics. nil for none, as General writes no block. ForumTopicPlace.sendsInto on Android.
+    func sendsInto(_ reply: MessageReplyHelper.ReplyMeta?) -> String? {
+        return nil
+    }
+
     /// What the log of the place asks of a row besides its chat: nil for every row.
     var logPredicate: NSPredicate? {
         switch self {

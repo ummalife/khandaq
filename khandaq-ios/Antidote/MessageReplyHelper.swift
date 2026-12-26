@@ -40,6 +40,11 @@ enum MessageReplyHelper {
         /// words now of the message it quotes, edited since, or the label of a picture whose caption was saved empty;
         /// nil for the words it carries. Not on the wire either; set where the reply is shown (namedHere).
         var wordsNow: String?
+        /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the topic of the message of a group the reply
+        /// answers, 16 small hex digits; nil for one of General, of no group, or a quote of words alone. A text with
+        /// the reply goes into that topic, from the feed too (ForumTopicPlace.sendsInto). Never on the wire; kept with
+        /// a reply begun, so that its draft keeps the topic too, and a reply kept before this version names none.
+        var quotedTopic: String?
 
         /// The words the quote shows: those of the message now, or those it carries.
         var shownWords: String {

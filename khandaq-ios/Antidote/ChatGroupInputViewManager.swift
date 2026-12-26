@@ -66,6 +66,14 @@ class ChatGroupInputViewManager: NSObject {
     /// written in it until writing comes: Send and the paperclip return before anything, whatever calls them, and the
     /// field neither shows nor writes the draft, which is General's.
     let takesText: Bool
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.2 rules 2 and 3): the topic the text of the field goes
+    /// into, asked as Send is pressed, before the reply is taken into the text (outgoingTextComposer): that of the
+    /// message its reply answers, else the place's (ForumTopicPlace.sendsInto); nil, or none set, for General. Its
+    /// block opens every part, which holds the 1348 bytes left after it.
+    var outgoingTopic: (() -> String?)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the topic of the place on screen, which the location
+    /// pin goes into, as it takes no reply; nil, or none set, for General.
+    var placeTopic: (() -> String?)?
 
     init(inputView: ChatInputView,
          chat: OCTChat,

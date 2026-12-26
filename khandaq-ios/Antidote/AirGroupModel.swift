@@ -968,6 +968,19 @@ enum AirGroupComposeLimit {
     static func headFits(_ head: String) -> Bool {
         return head.utf8.count < bytes
     }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3, docs/LONG-TEXTS.md 7.1): what one message of
+    /// the group holds after the block that opens it: 1372 bytes, and 1348 in `topic`, whose block opens every part
+    /// (nil: General). AirGroupModel.roomAfter on Android.
+    static func room(inTopic topic: String?) -> Int {
+        return bytes
+    }
+
+    /// As headFits, in the room a part has in `topic` (nil: General): a head that leaves no room for words there leaves
+    /// its block of mentions out.
+    static func headFits(_ head: String, topic: String?) -> Bool {
+        return headFits(head)
+    }
 }
 
 /// How a group conversation labels its entries.

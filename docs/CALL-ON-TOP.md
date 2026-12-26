@@ -5,8 +5,8 @@ picture in picture; on a computer a small window of the call stays over the othe
 contract of that small window on the desktop, and what each system allows.
 
 **Status:** contract, 13.12.2026; the desktop builds it, iOS since 15.12.2026 (section 8). **Clients:** the desktop
-(`khandaq-desktop`: macOS, Windows, Linux) and iOS. Android has it already (below). **PARITY:** CALL-04. Nothing
-travels: no packet, no file; one setting of this computer or phone.
+(`khandaq-desktop`: macOS, Windows, Linux) and iOS. Android has it already (below), how it goes in since 26.12.2026
+(section 9). **PARITY:** CALL-04. Nothing travels: no packet, no file; one setting of this computer or phone.
 
 Paths are short: the desktop under `khandaq-desktop/src/`, Android under
 `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`. Line numbers are those
@@ -18,7 +18,7 @@ The rule of section 2 has cases. iOS took the rule second, so they are vectors: 
 
 | | Android | iOS | Desktop |
 |---|---|---|---|
-| Leaving the call | picture in picture when the person leaves the call screen during a call (`CallingActivity.onUserLeaveHint`, `enterPipIfPossible`, 9:16), the controls of the screen hidden in it; a tap brings the call screen back (the system) | the call screen goes with the app; CallKit keeps the call in the system's bar | the call stays in its conversation, in the band under the name (`widget/air/airmediaparts.h` `AirCallBand`) and, for video, the stage (`video/netcamview.h`); nothing of it shows once the window is minimised, hidden or behind another program |
+| Leaving the call | picture in picture when the person leaves the call screen during a call, from the minimise and from Back (section 9; 9:16), the controls of the screen hidden in it; a tap brings the call screen back (the system) | the call screen goes with the app; CallKit keeps the call in the system's bar | the call stays in its conversation, in the band under the name (`widget/air/airmediaparts.h` `AirCallBand`) and, for video, the stage (`video/netcamview.h`); nothing of it shows once the window is minimised, hidden or behind another program |
 | A window over other programs | the system's picture in picture | none until 15.12.2026; now the system's picture in picture of a video call (section 8) | none: no `Qt::WindowStaysOnTopHint` anywhere |
 | The camera in a call | a switch on the call screen | Camera on the call screen | none: a call that is on takes no change of its video (`widget/form/chatform.cpp:1341`) |
 
@@ -255,3 +255,32 @@ while you use other apps." A device without picture in picture has no such row.
   `isPictureInPictureSupported` is false there), our real camera in it, iOS 15 to 17, the system's call bar with a
   call of ours (the simulator's CallKit activates no session for it). The owner checks them on a phone, in
   TestFlight.
+
+## 9. Android: picture in picture of a call
+
+Since 29.06.2026 (`CallingActivity`); how it goes in since 26.12.2026 (`AirCallOnTop.java`, task 53).
+
+### 9.1 When it goes in
+
+A call that rings or is on goes into the system's picture in picture on a device that has it (Android 8 and later
+with `PackageManager.FEATURE_PICTURE_IN_PICTURE`), never a call that is over, a call screen that closes or one that
+says why a call could not go on (`AirCallOnTop.pictureInPicture`). An audio call shows the person's tile there, a
+video call their picture. It goes in:
+
+- As the person leaves the call screen for Home, Recents or another app. Android 12 and later take the screen in
+  themselves (`PictureInPictureParams.Builder.setAutoEnterEnabled`, `AirCallOnTop.autoEnter`): the screen tells them
+  so as it comes back, and no more as it starts to say why a call could not go on and as the call ends; each request
+  for picture in picture carries the same answer, so the minimise does not take it back. Android 8 to 11 are asked
+  as the person leaves (`onUserLeaveHint`, `AirCallOnTop.enterAsLeaving`).
+- From the minimise at the start of the call's top bar, which a device without picture in picture does not show.
+- From Back on the call screen, as from the minimise (`AirCallOnTop.backMinimises`). Where picture in picture cannot
+  take the call, Back does nothing: the call screen never closes on Back.
+
+A person who turned off picture in picture for Khandaq in the system's settings keeps it from going in; Khandaq does
+not read that choice. A tap on the picture brings the call screen back (the system).
+
+### 9.2 How it is checked
+
+- The rule (`AirCallOnTopTest`) and its uses on the call screen (`CallOnTopWiringTest`), each red on a mutant of its
+  own.
+- Not checked here: the system's window and its taking the screen in by itself, on an emulator or a phone.

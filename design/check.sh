@@ -78,6 +78,14 @@ bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_reads_test.sh"
 # error value once tox_kill has run, without calling toxcore. Without a C compiler that runs threads and processes of
 # its own, or without python3, it passes with a SKIPPED line on stderr.
 bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_tox_use_test.sh"
+# toxcore's clock on Android (NET-09, docs/NETWORK.md rule 65): CLOCK_BOOTTIME, which goes on while the device
+# sleeps, and CLOCK_MONOTONIC on a kernel without it, on clocks of the test. Without a C compiler it passes with a
+# SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_boot_clock_test.sh"
+# A link the friend dropped goes before the first pass after a pause (NET-09, rule 70): the desktop's toxcore test
+# on the toxcore of deps.sh, which it fetches. Without a C compiler or libsodium, looked for before anything is
+# fetched, or without git or the network, it does not run: a SKIPPED line on stderr, and the checks go on.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_quiet_links_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

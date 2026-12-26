@@ -26,7 +26,7 @@ import java.util.Set;
  *   <li>a row the peer served to us: it holds what it serves;</li>
  *   <li>a row already queued to the peer, unless the peer dropped out or joined again within
  *       {@link #DELIVERY_GRACE_MS} of it: toxcore queues a lossless packet and loses it when the peer
- *       times out, 58 s after its last ping by toxcore's monotonic clock;</li>
+ *       times out, 58 s after its last ping by toxcore's clock;</li>
  *   <li>a row queued to the peer {@link #MAX_SENDS_PER_FULL_INTERVAL} times since the last full serve,
  *       so a peer whose link carries nothing is not fed the same rows at every rejoin.</li>
  * </ul>
@@ -57,10 +57,11 @@ final class NgcHistoryServeLedger
     static final long REQUESTED_FULL_SERVE_INTERVAL_MS = 5L * 60L * 1000L;
     /**
      * A row queued this long before the peer's exit or join may have been lost with its connection. On the
-     * monotonic clock (SystemClock.uptimeMillis(), CLOCK_MONOTONIC), the one toxcore times a peer out by: it
-     * stops in deep sleep, and the Tox service holds no wake lock. On the wall clock, a phone that slept for
-     * more than half a minute after a serve saw the exit past the grace, and the rows lost with the
-     * connection waited for the next full serve.
+     * time the device was awake (SystemClock.uptimeMillis(), CLOCK_MONOTONIC), which stops in deep sleep, and
+     * the Tox service holds no wake lock: a row queued right before a sleep had no time to go, while toxcore,
+     * whose clock counts the sleep (docs/NETWORK.md rule 65), times the peer out at the wake. On the wall clock,
+     * or on toxcore's, a phone that slept for more than half a minute after a serve saw the exit past the
+     * grace, and the rows lost with the connection waited for the next full serve.
      */
     static final long DELIVERY_GRACE_MS = 90_000L;
     /** A peer away this long may come back with a new database: its next serve is full. */

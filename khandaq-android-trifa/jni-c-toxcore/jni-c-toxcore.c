@@ -45,6 +45,8 @@
 
 #include <tox/toxav.h>
 #include <tox/toxencryptsave.h>
+// KHANDAQ (NET-09, docs/NETWORK.md rule 65): Tox_System, through which toxcore takes its clock (boot_clock.h).
+#include <tox/tox_private.h>
 
 #include <sodium/utils.h>
 
@@ -88,6 +90,8 @@
 // KHANDAQ (task 48, docs/NETWORK.md rule 64): the instance each call takes once, and tox_kill frees only once no call
 // that took it is under way.
 #include "tox_use.h"
+// KHANDAQ (NET-09, docs/NETWORK.md rule 65): the clock toxcore runs on, which counts the time the device sleeps.
+#include "boot_clock.h"
 
 
 // ----------- version -----------
@@ -702,6 +706,14 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
     CLEAR(options);
     dbg(9, "create_tox:1006");
     tox_options_default(&options);
+    // KHANDAQ (NET-09, docs/NETWORK.md rule 65): toxcore runs on CLOCK_BOOTTIME (boot_clock.h), which counts the
+    // time the device sleeps, as its friends' clocks do; by itself it reads CLOCK_MONOTONIC, which stops then, so
+    // that its timeouts missed a sleep. Before each tox_new below, which copies what it needs of it.
+    Tox_System khandaq_system = tox_default_system();
+    khandaq_system.mono_time_callback = khandaq_boot_clock_ms;
+    khandaq_system.mono_time_user_data = NULL;
+    options.operating_system = &khandaq_system;
+    dbg(2, "create_tox:toxcore clock counts the sleep=%d", khandaq_boot_clock_counts_sleep());
     // uint16_t tcp_port = 33776;
     if (enable_ipv6 == 1)
     {
@@ -3834,6 +3846,28 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1forget_1tcp_1relay
     }
 
     tox_khandaq_forget_tcp_relay_stalls(tox);
+}
+
+/*
+ * KHANDAQ (NET-09, docs/NETWORK.md rule 70): toxcore drops each friend's link that is up and that no alive packet
+ * of ours went to for FRIEND_CONNECTION_TIMEOUT, as the friend has dropped it by then, with the packet that ends
+ * it and the friend offline through the callbacks, called with no user data, as tox_iterate is. Call it only on
+ * the thread that calls tox_iterate, right before the first tox_iterate after a pause of the loop.
+ *
+ * @return how many links were dropped; -1 without a Tox.
+ */
+JNIEXPORT jlong JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1drop_1quiet_1friend_1links(JNIEnv *env, jobject thiz)
+{
+    TRACE_LOGGER();
+
+    TOX_TAKE(tox);
+    if(tox == NULL)
+    {
+        return (jlong) - 1;
+    }
+
+    return (jlong)tox_khandaq_drop_quiet_friend_links(tox, NULL);
 }
 
 

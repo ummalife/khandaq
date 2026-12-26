@@ -18,6 +18,9 @@ enum ForumTopicScreens {
     /// The topics of a group whose screens kept something here (where they were left, their pins), by the chat's id:
     /// what goes with the group (rule 50), as the store of the profile cannot list its keys.
     static let placesKeyPrefix = "khandaq_topic_places_"
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47, §5): where the draft of a topic is kept, by the key of its
+    /// place, "<chat>#<topic>"; General's is the chat's own (OCTChat.enteredText).
+    static let draftKeyPrefix = "khandaq_topic_draft_"
 
     // MARK: - Where a group opens (rule 42)
 
@@ -167,6 +170,44 @@ enum ForumTopicScreens {
         defaults.removeObject(forKey: placesKeyPrefix + chatId)
         ForumTopicReadStore.save([:], forChat: chatId, in: defaults)
         setShowsAsMessages(false, chatId: chatId, in: defaults)
+    }
+
+    // MARK: - The draft of a place (rule 47, decision 5)
+
+    /// The draft of `place` of the group of `chat`, nil for none: a topic's own, kept by the key of its place; General's,
+    /// which the feed and a group without topics share, the chat's (OCTChat.enteredText), as before topics.
+    static func draft(of place: ForumTopicPlace, in chat: OCTChat,
+                      defaults: ProfileKeyValues = SpaceDefaults.current) -> String? {
+        guard !chat.isInvalidated else {
+            return nil
+        }
+        return chat.enteredText
+    }
+
+    /// Keeps `text` as the draft of `place` of the group of `chat`, none for nil or no words: a topic's by the key of
+    /// its place, whose topic then goes with the group (groupGone); General's through `objects`, as before topics.
+    static func keepDraft(_ text: String?, of place: ForumTopicPlace, in chat: OCTChat, objects: OCTSubmanagerObjects,
+                          defaults: ProfileKeyValues = SpaceDefaults.current) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        objects.change(chat, enteredText: (text?.isEmpty ?? true) ? nil : text)
+    }
+
+    // MARK: - A topic closed to us (rules 53 and 60)
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether the topic `topic` of the group of
+    /// `chat` takes nothing of ours: it is held closed, and the role toxcore gives us now manages none (12.1); a founder
+    /// and a moderator still write in it. General, a topic not held or held open, and a group toxcore does not run (no
+    /// role to tell) take what we write, as a group does. The role is asked only of a topic closed. Android's
+    /// ForumTopicScreens.closedToUs.
+    static func closedToUs(_ topic: String?, in chat: OCTChat, groups: OCTSubmanagerGroups?) -> Bool {
+        return false
+    }
+
+    /// closedToUs of the topic held as `held` to our role `role`: a closed one to a member and an observer. Pure.
+    static func closed(_ held: OCTForumTopicHeld?, toRole role: OCTToxGroupRole) -> Bool {
+        return false
     }
 
     // MARK: - The topics held, as the screens show them

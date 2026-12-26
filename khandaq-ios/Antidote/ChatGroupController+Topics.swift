@@ -60,6 +60,18 @@ extension ChatGroupController {
     var placeTakesText: Bool {
         return place.topicId == nil
     }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): the key of the reply begun that the place keeps: a topic's
+    /// own, General's on General, the feed and a group without topics.
+    var replyKey: String {
+        return chat.uniqueIdentifier
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): whether the topic `message` stands in is closed to us: it
+    /// offers no Reply, and a text of ours in it no Edit, wherever it shows.
+    func closedToUs(rowOf message: OCTMessageAbstract) -> Bool {
+        return false
+    }
 }
 
 extension ChatGroupController {

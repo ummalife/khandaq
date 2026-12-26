@@ -91,6 +91,29 @@ final class ForumTopicListTests: ForumTopicTestCase {
         XCTAssertEqual(rows.entries[1].previewStyle, .message)
     }
 
+    /// Decision 5: a topic's row shows the topic's own draft in place of its last message; General's row and another
+    /// topic's take none of it.
+    func testATopicsRowShowsItsOwnDraft() throws {
+        let (bed, groups, objects) = try listBed("topic-draft")
+        try hold(in: bed.chat, groups)
+        try bed.store(try bed.text(Bed.memberB, Bed.t, Bed.topic(Bed.lessons, "Of Lessons")))
+        try bed.store(try bed.text(Bed.memberA, Bed.t + 1_000, Bed.topic(Bed.news, "Of News")))
+        ForumTopicScreens.keepDraft("Lesson begun", of: .topic(Bed.lessons), in: bed.chat, objects: objects)
+
+        let rows = ForumTopicListController.rows(of: bed.chat, groups: groups, objects: objects,
+                                                 timeFormatter: timeFormatter, dateFormatter: dateFormatter)
+
+        let lessons = try XCTUnwrap(rows.places.firstIndex(of: .topic(Bed.lessons)))
+        let news = try XCTUnwrap(rows.places.firstIndex(of: .topic(Bed.news)))
+        let draft = try XCTUnwrap(ChatListContent.draftPreview(of: "Lesson begun"))
+        XCTAssertEqual(rows.entries[lessons].preview, draft.text)
+        XCTAssertEqual(rows.entries[lessons].previewStyle, .draft)
+        XCTAssertEqual(rows.entries[news].preview, "Of News")
+        XCTAssertEqual(rows.entries[news].previewStyle, .message)
+        XCTAssertEqual(rows.places.first, .general)
+        XCTAssertEqual(rows.entries.first?.previewStyle, .message, "General's row took the draft of a topic")
+    }
+
     /// Rule 10: an event taken is the service line of its op in the row of its topic, under no author.
     func testAnEventTakenIsItsServiceLineInTheRowOfItsTopic() throws {
         let (bed, groups, objects) = try listBed("event")

@@ -323,7 +323,7 @@ final class ForumTopicScreensTests: ForumTopicTestCase {
 /// of a group with topics, made on mocks of the managers over a profile of the test's own: General shows the rows that
 /// stand in no topic, a topic its own, the feed every row; the feed titles each run of one place at its oldest message,
 /// an event taken standing in no run; a row of the feed keeps its pins with its own place; a message not on the screen
-/// stands elsewhere; a topic takes nothing written.
+/// stands elsewhere; each place keeps the reply begun by a key of its own.
 final class ForumTopicPlaceScreenTests: ForumTopicTestCase {
     private typealias Bed = ForumTopicBed
 
@@ -403,8 +403,8 @@ final class ForumTopicPlaceScreenTests: ForumTopicTestCase {
         XCTAssertNil(feed.placeElsewhere(ofMessage: lesson.uniqueIdentifier), "the feed shows every row")
         XCTAssertNil(general.placeElsewhere(ofMessage: "no message"))
 
-        // 12.15: a topic takes nothing written until writing comes; General and the feed write as the group did.
-        XCTAssertEqual([general.placeTakesText, topic.placeTakesText, feed.placeTakesText], [true, false, true])
+        // Rule 47: the reply begun is kept by the key of the place: a topic's own, the group's on General and the feed.
+        XCTAssertEqual([general.replyKey, topic.replyKey, feed.replyKey], [chatId, chatId + "#" + Bed.lessons, chatId])
     }
 
     // MARK: - Helpers

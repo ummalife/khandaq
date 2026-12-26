@@ -80,10 +80,11 @@ class ChatGroupInputViewManager: NSObject {
          submanagerGroups: OCTSubmanagerGroups,
          submanagerObjects: OCTSubmanagerObjects,
          presentingViewController: UIViewController,
-         takesText: Bool = true) {
+         takesText: Bool = true,
+         place: ForumTopicPlace = .group) {
 
         self.chat = chat
-        self.takesText = takesText
+        self.takesText = takesText && place.topicId == nil
         self.inputView = inputView
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects

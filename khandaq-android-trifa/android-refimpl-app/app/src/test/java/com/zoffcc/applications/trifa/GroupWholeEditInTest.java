@@ -463,7 +463,7 @@ public class GroupWholeEditInTest
         assertEquals("the runs of an edit", Collections.singletonList("j16"), played);
     }
 
-    // ---- helpers ----
+    // ---- helpers (those not private serve GroupWholeDeleteInTest too) ----
 
     /** The open log of the group: each read of the whole log it is asked for, as a read then would show it. */
     private static final class OpenLog extends GroupMessageListFragment
@@ -484,13 +484,13 @@ public class GroupWholeEditInTest
     }
 
     /** The id toxcore gave the text stored at row, in the tests: one for each row. */
-    private static long id(final long row)
+    static long id(final long row)
     {
         return 0x100L + row;
     }
 
     /** That id as the rows and an edit name it. */
-    private static String idOf(final long row)
+    static String idOf(final long row)
     {
         return String.format(Locale.ROOT, "%08x", id(row));
     }
@@ -503,7 +503,7 @@ public class GroupWholeEditInTest
     }
 
     /** The map of these parts, its signature none: taken unchecked, since no key of its author is known. */
-    private static byte[] packet(final String... parts)
+    static byte[] packet(final String... parts)
     {
         final List<byte[]> bytes = new ArrayList<>();
         for (final String part : parts)
@@ -538,8 +538,8 @@ public class GroupWholeEditInTest
     }
 
     /** A text of member in groupId stored as the receive path stores it: theirs, new, its time sentAt. Its row. */
-    private static long text(final String groupId, final String member, final String words, final long sentAt,
-                             final String messageId)
+    static long text(final String groupId, final String member, final String words, final long sentAt,
+                     final String messageId)
     {
         final GroupMessage m = new GroupMessage();
         m.group_identifier = groupId;
@@ -564,7 +564,7 @@ public class GroupWholeEditInTest
         HelperMessageEdit.handleIncomingGroupEdit(GROUP_NUMBER, peer, packet, packet.length);
     }
 
-    private static GroupMessage read(final long id)
+    static GroupMessage read(final long id)
     {
         final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage().idEq(id).toList();
         assertEquals(1, rows.size());
@@ -582,7 +582,7 @@ public class GroupWholeEditInTest
     }
 
     /** The rows of a group in the order they were stored. */
-    private static List<GroupMessage> rowsOfGroup(final String groupId)
+    static List<GroupMessage> rowsOfGroup(final String groupId)
     {
         return TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId).orderByIdAsc().toList();
     }
@@ -591,7 +591,7 @@ public class GroupWholeEditInTest
      * The ids of the texts a message names by toxcore's id of its first: those of its whole in their order, or its
      * own alone.
      */
-    private static List<String> idsOf(final String groupId, final long messageId)
+    static List<String> idsOf(final String groupId, final long messageId)
     {
         final String id = String.format(Locale.ROOT, "%08x", messageId);
         final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId)
@@ -614,7 +614,7 @@ public class GroupWholeEditInTest
         return ids;
     }
 
-    private static List<String> texts(final List<GroupMessage> rows)
+    static List<String> texts(final List<GroupMessage> rows)
     {
         final List<String> out = new ArrayList<>();
         for (final GroupMessage m : rows)
@@ -624,7 +624,7 @@ public class GroupWholeEditInTest
         return out;
     }
 
-    private static List<String> strings(final JsonArray array)
+    static List<String> strings(final JsonArray array)
     {
         final List<String> out = new ArrayList<>();
         for (final JsonElement e : array)
@@ -645,12 +645,12 @@ public class GroupWholeEditInTest
         return out;
     }
 
-    private static void assertWhole(final long id, final long wholeFirst, final int wholeIndex)
+    static void assertWhole(final long id, final long wholeFirst, final int wholeIndex)
     {
         assertWhole("", id, wholeFirst, wholeIndex);
     }
 
-    private static void assertWhole(final String what, final long id, final long wholeFirst, final int wholeIndex)
+    static void assertWhole(final String what, final long id, final long wholeFirst, final int wholeIndex)
     {
         final GroupMessage m = read(id);
         assertEquals(what + "the whole of row " + id, wholeFirst, m.whole_first);
@@ -712,7 +712,7 @@ public class GroupWholeEditInTest
         return out;
     }
 
-    private static byte[] hexBytes(final String hex)
+    static byte[] hexBytes(final String hex)
     {
         final byte[] out = new byte[hex.length() / 2];
         for (int i = 0; i < out.length; i++)

@@ -331,8 +331,8 @@ public class LongTextVectorsTest
      * (7.5) goes to GroupWholeRelayed, which looks for its texts among the rows of the run, and a row of the history is
      * a row as the receive path keeps it, a copy of one here the one here, and then goes to GroupWholeRelayed, which
      * notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The run
-     * of a delete (j15) is for the level that takes it; that of an edit (j16) plays through the path of an edit
-     * (GroupWholeEditInTest). Every run is played before the test says anything.
+     * of a delete (j15) plays through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the
+     * path of an edit (GroupWholeEditInTest). Every run is played before the test says anything.
      */
     @Test
     public void aReceiverShowsAndNotifiesTheRunsOfTheReference()
@@ -360,8 +360,8 @@ public class LongTextVectorsTest
         }
         assertTrue(differ.size() + " of " + (cases.size() - notPlayed.size()) + " runs differ: "
                    + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the run of a delete is for a later level, that of an edit plays in GroupWholeEditInTest", later,
-                     notPlayed);
+        assertEquals("the run of a delete plays in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
+                     later, notPlayed);
     }
 
     /** Each run of cases but those of later, as aReceiverShowsAndNotifiesTheRunsOfTheReference says. */

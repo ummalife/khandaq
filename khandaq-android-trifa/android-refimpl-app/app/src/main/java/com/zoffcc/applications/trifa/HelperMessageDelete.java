@@ -387,6 +387,13 @@ public class HelperMessageDelete
         // KHANDAQ (task 31, section 7 rule 6): the choice, the player and the circle of it let it go first.
         AutoDeleteOpen.groupMessageGone(gm);
         dropFilesAndNotification(gm);
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 3): a part that went with its whole goes no second time, as
+        // where the moderation read the messages of a member before the first of them went. The two lines above run
+        // for it all the same: for a text not read yet, the notification of its chat is withdrawn once more.
+        if (GroupWholeBook.wentWithItsWhole(gm))
+        {
+            return;
+        }
         try
         {
             GROUP_TOMBSTONES.record(gm, GroupMessageTombstones.Origin.LOCAL, System.currentTimeMillis());
@@ -427,6 +434,12 @@ public class HelperMessageDelete
         }
         catch (Exception ignored)
         {
+        }
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 3): a delete of any part of a whole, a moderator's or the end
+        // of its timer, is the delete of the whole: each other part, a message of its own from now on, goes so too.
+        for (final GroupMessage part : GroupWholeBook.takeApart(gm))
+        {
+            deleteGroupMessageHere(part);
         }
     }
 
@@ -833,6 +846,16 @@ public class HelperMessageDelete
             }
             catch (Exception ignored)
             {
+            }
+            // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 3): a delete of any part of a whole is the delete of the
+            // whole. Each other part, a message of its own from now on, goes as a delete of its author naming it goes.
+            for (final GroupMessage part : GroupWholeBook.takeApart(gm))
+            {
+                final byte[] naming = buildGroupDeletePacket(part.message_id_tox, System.currentTimeMillis() / 1000L);
+                if (naming != null)
+                {
+                    handleIncomingGroupDelete(group_number, peer_id, naming, naming.length);
+                }
             }
         }
         catch (Exception e)

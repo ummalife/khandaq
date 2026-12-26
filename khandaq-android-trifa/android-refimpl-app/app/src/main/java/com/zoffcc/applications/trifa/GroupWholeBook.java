@@ -191,8 +191,9 @@ final class GroupWholeBook
     /**
      * The whole whose first part's row is firstId is no whole any more (docs/LONG-TEXTS.md 7.1, a part of a text sent
      * now refused, GroupWholeSend.sendText): the rows of its parts are messages of their own, and the book forgets it.
-     * Its parts were stored after its first, so their rows are read from it on. A whole that waited, refused as the
-     * queue sends it, stays one (GroupRefusedRows).
+     * Its rows are read by their first wherever they were stored: the later parts of a whole the history put together
+     * may stand before it, as the long part of a serve goes newest first (docs/LONG-TEXTS.md 7.5). A whole that
+     * waited, refused as the queue sends it, stays one (GroupRefusedRows).
      */
     static void unbind(@Nullable final String groupId, final long firstId)
     {
@@ -200,7 +201,7 @@ final class GroupWholeBook
         {
             return;
         }
-        TrifaToxService.orma.updateGroupMessage().idGe(firstId).group_identifierEq(groupId.toLowerCase(Locale.ROOT))
+        TrifaToxService.orma.updateGroupMessage().group_identifierEq(groupId.toLowerCase(Locale.ROOT))
                             .whole_firstEq(firstId).whole_first(0).whole_index(0).execute();
         OrmaDatabase.run_update_with_args(FORGET_SQL, firstId);
         GroupWholeShown.changed(groupId, firstId, false);

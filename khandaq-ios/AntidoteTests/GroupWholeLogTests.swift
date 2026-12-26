@@ -86,7 +86,7 @@ final class GroupWholeLogTests: XCTestCase {
         let screen = try open(bed)
         XCTAssertEqual(try rows(of: screen), bed.ids(of: [before, parts[0], after]),
                        "the screen does not show the whole as one message")
-        XCTAssertTrue(try words(of: parts[0], in: screen).contains { $0.contains("Peace be upon you all") },
+        XCTAssertTrue(words(of: parts[0], in: screen).contains { $0.contains("Peace be upon you all") },
                       "the bubble of the first part does not show the words of the whole")
     }
 
@@ -108,7 +108,7 @@ final class GroupWholeLogTests: XCTestCase {
         let photoRow = try XCTUnwrap(displayed.firstIndex { $0.uniqueIdentifier == photo.uniqueIdentifier })
         XCTAssertEqual(screen.captionMessage(forFileAtRow: photoRow)?.uniqueIdentifier, parts[0].uniqueIdentifier,
                        "the first part is not the caption of the photo")
-        XCTAssertTrue(try words(of: photo, in: screen).contains { $0.contains("Peace be upon you all") },
+        XCTAssertTrue(words(of: photo, in: screen).contains { $0.contains("Peace be upon you all") },
                       "the caption does not say all the words of the whole")
     }
 
@@ -176,12 +176,17 @@ final class GroupWholeLogTests: XCTestCase {
             .map { $0.uniqueIdentifier ?? "" }
     }
 
-    /// The words of the labels the row of `message` is drawn with.
-    private func words(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> [String] {
-        let table = try XCTUnwrap(screen.tableView)
-        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
-            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
-        }, "the screen has no row of the message")
+    /// The words of the labels the row of `message` is drawn with; none, and one failure, when the screen has no row of
+    /// it (a failure of its own, not a throw inside the assertion that reads the words, which may count twice).
+    private func words(of message: OCTMessageAbstract, in screen: ChatGroupController,
+                       file: StaticString = #filePath, line: UInt = #line) -> [String] {
+        guard let table = screen.tableView,
+              let row = (0..<table.numberOfRows(inSection: 0)).first(where: {
+                  screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+              }) else {
+            XCTFail("the screen has no row of the message", file: file, line: line)
+            return []
+        }
         let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
         func words(_ view: UIView) -> [String] {
             let own = [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 }

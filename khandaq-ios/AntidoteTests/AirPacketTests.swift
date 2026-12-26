@@ -471,7 +471,7 @@ class AirPacketTests: XCTestCase {
     /// A member as toxcore lists them now: the group's peers objcTox keeps.
     private func list(peerId: Int32, name: String, key: String, in world: ReactionWorld) throws {
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.uniqueIdentifier = "\(world.bed.chat.uniqueIdentifier):\(peerId)"
+        peer.uniqueIdentifier = "\(world.bed.chat.uniqueIdentifier ?? ""):\(peerId)"
         peer.chatUniqueIdentifier = world.bed.chat.uniqueIdentifier
         peer.peerId = peerId
         peer.peerName = name

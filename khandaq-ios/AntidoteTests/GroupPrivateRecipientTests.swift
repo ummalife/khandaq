@@ -376,7 +376,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
 
     private func addMember(peerId: Int32, key: String, name: String, to chat: OCTChat, _ realm: RLMRealm) throws -> OCTGroupPeer {
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.uniqueIdentifier = "\(chat.uniqueIdentifier):\(peerId)"
+        peer.uniqueIdentifier = "\(chat.uniqueIdentifier ?? ""):\(peerId)"
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
         peer.peerId = peerId
         peer.peerName = name
@@ -822,7 +822,7 @@ final class GroupMemberByKeyTests: XCTestCase {
 
     private func addMember(peerId: UInt32, key: String, name: String, to chat: OCTChat, _ realm: RLMRealm) throws {
         let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        peer.uniqueIdentifier = "\(chat.uniqueIdentifier):\(peerId)"
+        peer.uniqueIdentifier = "\(chat.uniqueIdentifier ?? ""):\(peerId)"
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
         peer.peerId = Int32(bitPattern: peerId)
         peer.peerName = name

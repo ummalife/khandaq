@@ -216,7 +216,7 @@ final class NamePacketTests: XCTestCase {
     /// The members list of the bed's group names `key` `name`, as objcTox keeps a member toxcore listed.
     private func listMember(_ key: String, name: String, peerId: Int32, in bed: GroupTestBed) throws {
         let row = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
-        row.uniqueIdentifier = "\(bed.chat.uniqueIdentifier):\(peerId)"
+        row.uniqueIdentifier = "\(bed.chat.uniqueIdentifier ?? ""):\(peerId)"
         row.chatUniqueIdentifier = bed.chat.uniqueIdentifier
         row.peerId = peerId
         row.peerPublicKeyHex = key.lowercased()

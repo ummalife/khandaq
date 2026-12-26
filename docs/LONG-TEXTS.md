@@ -396,7 +396,8 @@ the group (a private message is none, and neither is a copy of a text here, whic
 
 A map that ends, pushed out, past its 60 s or by 3, gives the texts it took back as messages of their own. When a map
 has all its parts they are a **whole** when the SHA-256 of them put together, without their blocks, is the map's, and
-messages of their own otherwise.
+messages of their own otherwise. They are the texts as they are when the last part comes: one that an edit (0x41)
+changed after the map took it counts with its new words (7.6, rule 5).
 
 A map names the bytes of each part and the hash of them all, not a hash of each, so a text is taken for a part by its
 length: one of the length of a waiting map's first part that is no part of it waits for its notification until the next
@@ -489,7 +490,9 @@ has it.
 4. A reaction (0x43), a reply and a forward of a whole name its first part; a forward and a copy take its whole words.
    A reaction or a reply that names another part, as a client before this version may send one, stands on the whole.
 5. An edit 0x41 of a part of a whole, which a client of this version never sends, makes its parts messages of their
-   own again, and then changes its part.
+   own again, and then changes its part. An edit of a text a map took, while the map waits for the rest, changes the
+   text where it stands: the whole is made of the texts as they are when its last part comes (7.4), so new words make
+   none, and its texts are messages of their own.
 
 ### 7.7 The counter of a group
 

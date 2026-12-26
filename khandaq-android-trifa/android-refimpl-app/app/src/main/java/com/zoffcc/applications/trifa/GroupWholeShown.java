@@ -110,6 +110,23 @@ final class GroupWholeShown
         return shown.isEmpty() ? null : shown.get(0);
     }
 
+    /**
+     * The message the row stands in, as the log shows it (docs/LONG-TEXTS.md 7.6 rule 4): for any part of a whole made,
+     * the row of its first part with the whole's words, which a reply, a forward and a copy of it take; every other row
+     * as it is, and the row itself where the first of its whole cannot be read.
+     */
+    @Nullable
+    static GroupMessage whole(@Nullable final GroupMessage row)
+    {
+        final GroupMessage shown = one(row);
+        if ((shown != null) || (row == null))
+        {
+            return shown;
+        }
+        final GroupMessage first = one(rowOf(row.whole_first));
+        return (first == null) ? row : first;
+    }
+
     /** Whether the row is a part of a whole of ours that waits, for the group or refused (7.1). */
     static boolean waits(@Nullable final GroupMessage row)
     {

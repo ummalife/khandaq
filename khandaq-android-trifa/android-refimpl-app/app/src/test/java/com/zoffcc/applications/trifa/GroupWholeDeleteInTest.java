@@ -408,7 +408,7 @@ public class GroupWholeDeleteInTest
     public void delete_for_me_takes_each_part_of_a_whole_chosen()
     {
         final long[] theirs = whole(B_KEY, "ab", "cd", "ef");
-        final long[] ours = ourWhole(0x0A000001L, "gh", "ij");
+        final long[] ours = ourWhole(group, probe.now, 0x0A000001L, "gh", "ij");
         final List<String> stones = new ArrayList<>(stones(GroupMessageTombstones.Origin.LOCAL, theirs));
         stones.addAll(stones(GroupMessageTombstones.Origin.LOCAL, ours));
 
@@ -428,7 +428,7 @@ public class GroupWholeDeleteInTest
     @Test
     public void delete_for_everyone_of_a_whole_of_ours_sends_a_delete_for_each_part()
     {
-        final long[] ours = ourWhole(0x0A000001L, "gh", "ij", "kl");
+        final long[] ours = ourWhole(group, probe.now, 0x0A000001L, "gh", "ij", "kl");
         final List<String> stones = stones(GroupMessageTombstones.Origin.OWN, ours);
 
         deleteChosen(true, ours[0]);
@@ -634,20 +634,20 @@ public class GroupWholeDeleteInTest
     }
 
     /**
-     * A whole of ours as it went, its parts sent with toxcore's ids from firstId on: the row of its first part bound
-     * as the first of the whole (GroupWholeBook.ourFirst), each part after it bound before it is stored (partOf). The
-     * rows of its parts, in their order.
+     * A whole of ours in group as it went at now, its parts sent with toxcore's ids from firstId on: the row of its
+     * first part bound as the first of the whole (GroupWholeBook.ourFirst), each part after it bound before it is
+     * stored (partOf). The rows of its parts, in their order.
      */
-    private long[] ourWhole(final long firstId, final String... parts)
+    static long[] ourWhole(final String group, final long now, final long firstId, final String... parts)
     {
         final long[] rows = new long[parts.length];
-        final GroupMessage first = ours(parts[0], firstId);
+        final GroupMessage first = ours(group, now, parts[0], firstId);
         first.id = TrifaToxService.orma.insertIntoGroupMessage(first);
         GroupWholeBook.ourFirst(first, String.join("", parts), OUR_MAP);
         rows[0] = first.id;
         for (int k = 1; k < parts.length; k++)
         {
-            final GroupMessage part = ours(parts[k], firstId + k);
+            final GroupMessage part = ours(group, now, parts[k], firstId + k);
             GroupWholeBook.partOf(part, first.id, k);
             rows[k] = TrifaToxService.orma.insertIntoGroupMessage(part);
         }
@@ -658,8 +658,8 @@ public class GroupWholeDeleteInTest
         return rows;
     }
 
-    /** A text of ours to the group that went, under toxcore's id messageId, not stored yet. */
-    private GroupMessage ours(final String words, final long messageId)
+    /** A text of ours to group that went at now, under toxcore's id messageId, not stored yet. */
+    private static GroupMessage ours(final String group, final long now, final String words, final long messageId)
     {
         final GroupMessage m = new GroupMessage();
         m.group_identifier = group;
@@ -667,8 +667,8 @@ public class GroupWholeDeleteInTest
         m.direction = 1;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = words;
-        m.sent_timestamp = probe.now;
-        m.rcvd_timestamp = probe.now;
+        m.sent_timestamp = now;
+        m.rcvd_timestamp = now;
         m.message_id_tox = String.format(Locale.ROOT, "%08x", messageId);
         m.is_new = false;
         return m;

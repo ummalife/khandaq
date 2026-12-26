@@ -99,7 +99,7 @@ public class GroupWholeShownWiringTest
                       "OrmaDatabase.run_update_with_args(KEEP_SQL,first.id,words,",
                       "GroupWholeShown.changed(first.group_identifier,first.id,true);");
         assertTrue(bare(body(book, "static boolean theirs(")).endsWith(
-                "oneMention(parts);GroupWholeShown.changed(group,rows[0],true);returntrue;}"));
+                "oneMention(parts);oneReactions(parts);GroupWholeShown.changed(group,rows[0],true);returntrue;}"));
         assertTrue(bare(body(book, "static void unbind(")).endsWith(
                 "OrmaDatabase.run_update_with_args(FORGET_SQL,firstId);"
                 + "GroupWholeShown.changed(groupId,firstId,false);}"));

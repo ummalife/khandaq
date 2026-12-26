@@ -547,6 +547,9 @@ final class HelperReply
             final java.util.List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(messageId).toList();
             if (!rows.isEmpty())
             {
+                // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 4): a reply to a whole names its first part and quotes
+                // its whole words, by any of its parts.
+                rows.set(0, GroupWholeShown.whole(rows.get(0)));
                 ChatReplyPreviewController.startReplyToGroupMessage(context, rows.get(0));
             }
         }

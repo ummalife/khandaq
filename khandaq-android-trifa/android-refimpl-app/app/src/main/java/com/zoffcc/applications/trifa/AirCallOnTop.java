@@ -52,4 +52,22 @@ final class AirCallOnTop
     {
         return pictureInPicture(systemCan, callState, explainingEnd, finishing);
     }
+
+    /** As before: the screen does nothing more as its picture in picture goes. */
+    static boolean pictureClosed(final boolean inPicture, final boolean started)
+    {
+        return false;
+    }
+
+    /** As before: our video keeps its rate as our camera stops with the screen out of sight. */
+    static boolean pausesOurVideo(final boolean answered, final boolean ourCameraOn, final boolean paused)
+    {
+        return false;
+    }
+
+    /** As before: nothing of our video's rate to give back as our camera opens again. */
+    static boolean resumesOurVideo(final boolean paused, final boolean ourCameraOn)
+    {
+        return false;
+    }
 }

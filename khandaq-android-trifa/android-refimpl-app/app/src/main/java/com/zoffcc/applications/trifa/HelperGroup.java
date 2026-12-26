@@ -12921,6 +12921,10 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (docs/NETWORK.md C6 rule 35): after an absence, two of them get the long request as well. Told
+            // before the requests go (GRP-32): the newest row is read then, as a member's serve can come while this
+            // loop still goes.
+            NgcHistoryCatchUpClient.requested(group_identifier);
             for (final long peer_id : peers)
             {
                 if (peer_id < 0 || peer_id == self_peer_id)
@@ -12943,8 +12947,6 @@ public class HelperGroup
                 send_ngch_keepalive_packet(group_num, peer_id);
                 sync_group_message_history(group_num, peer_id);
             }
-            // KHANDAQ (docs/NETWORK.md C6 rule 35): after an absence, two of them get the long request as well.
-            NgcHistoryCatchUpClient.requested(group_identifier);
         }
         catch (Exception e)
         {

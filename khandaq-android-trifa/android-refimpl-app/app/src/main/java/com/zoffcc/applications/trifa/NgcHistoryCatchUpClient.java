@@ -17,12 +17,12 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 35): the client side of the long catch-up. When this device asks members of a public
- * group for its history (HelperGroup) and its newest row there is more than 130 minutes old, it asks two members online
- * whose history-signing key it knows with the long request, and the next two 60 s on while no answer came, three pairs
- * at most; once in 30 minutes for a group, and once a run for one since. A catch-up that finds nobody to ask has not
- * started. The members it asks got the plain request with the others: within the 20 s of that serve, theirs sends the
- * long part alone (rule 36). The rules are NgcHistoryCatchUp's; here are the state, the one thread that changes it, and
- * the ways to toxcore and the database ({@link Device}).
+ * group for its history (HelperGroup) and its newest row there as it asks is more than 130 minutes old, it asks two
+ * members online whose history-signing key it knows with the long request, and the next two 60 s on while no answer
+ * came, three pairs at most; once in 30 minutes for a group, and once a run for one since. A catch-up that finds nobody
+ * to ask has not started. The members it asks got the plain request with the others: within the 20 s of that serve,
+ * theirs sends the long part alone (rule 36). The rules are NgcHistoryCatchUp's; here are the state, the one thread
+ * that changes it, and the ways to toxcore and the database ({@link Device}).
  */
 final class NgcHistoryCatchUpClient
 {
@@ -202,7 +202,11 @@ final class NgcHistoryCatchUpClient
         DUE.clear();
     }
 
-    /** A request for the history goes to members of the group: whether to start a catch-up is looked at 10 s on. */
+    /**
+     * A request for the history goes to members of the group: the group's newest row is read now, before a member can
+     * answer, and whether to start a catch-up from it is looked at 10 s on (GRP-32). The rows their serves of the 130
+     * minutes bring meanwhile are newer than the absence; the requests that come meanwhile read nothing.
+     */
     static void requested(final String groupId)
     {
         if (groupId == null || groupId.isEmpty())
@@ -213,9 +217,10 @@ final class NgcHistoryCatchUpClient
         final Device d = device;
         if (DUE.add(key))
         {
+            final long newestMs = d.newestMs(groupId);
             d.schedule(() -> {
                 DUE.remove(key);
-                start(d, groupId);
+                start(d, groupId, newestMs);
             }, START_DELAY_MS);
         }
     }
@@ -240,8 +245,11 @@ final class NgcHistoryCatchUpClient
         }
     }
 
-    /** Each step of a catch-up runs with the device its request came with. */
-    private static void start(final Device d, final String groupId)
+    /**
+     * Each step of a catch-up runs with the device its request came with; {@code newestMs} is the newest row as that
+     * request went.
+     */
+    private static void start(final Device d, final String groupId, final long newestMs)
     {
         final Group g = GROUPS.computeIfAbsent(groupId.toLowerCase(Locale.ROOT), k -> new Group());
         if (g.asking != null || !d.isPublic(groupId))
@@ -249,7 +257,7 @@ final class NgcHistoryCatchUpClient
             return;
         }
         final long nowMs = d.nowMs();
-        final long since = NgcHistoryCatchUp.since(d.newestMs(groupId), nowMs);
+        final long since = NgcHistoryCatchUp.since(newestMs, nowMs);
         final Long sinceLastMs = (g.lastStartMs == null) ? null : nowMs - g.lastStartMs;
         if (since == NgcHistoryCatchUp.PLAIN || !NgcHistoryCatchUp.mayStart(sinceLastMs, since, g.sinces))
         {

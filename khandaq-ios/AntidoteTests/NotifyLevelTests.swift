@@ -19,6 +19,8 @@ import XCTest
 final class NotifyLevelTests: XCTestCase {
     private static let levelKey = "user-info/notification-level"
     private static let previewKey = "user-info/snow-notification-preview"
+    private static let livingKey = "user-info/hide-living-emoji"
+    private static let mentionsKey = "user-info/group-mentions-only"
     /// The values the keys had, and the keys that had none (a nil put into the dictionary would take its key away).
     private var kept: [String: Any] = [:]
     private var absent: Set<String> = []
@@ -34,7 +36,8 @@ final class NotifyLevelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        for key in [NotifyLevelTests.levelKey, NotifyLevelTests.previewKey, KhandaqPushManager.appliedTokenKey] {
+        for key in [NotifyLevelTests.levelKey, NotifyLevelTests.previewKey, NotifyLevelTests.livingKey,
+                    NotifyLevelTests.mentionsKey, KhandaqPushManager.appliedTokenKey] {
             if let value = UserDefaults.standard.object(forKey: key) {
                 kept[key] = value
             } else {
@@ -442,6 +445,74 @@ final class NotifyLevelTests: XCTestCase {
         XCTAssertEqual(PushPreviewStore.level(), .normal)
         PushPreviewStore.mirror(showContent: false, language: "en")
         XCTAssertEqual(PushPreviewStore.level(), .noText)
+    }
+
+    /// SEC-05: the extension's items are the main space's. A language picked in the main space goes into them with
+    /// the main space's level, preview setting, Hide emoji of living beings and Only when someone mentions you; one
+    /// picked while the second space is open goes in alone, as the language is the device's, and the second space's
+    /// settings stay in it. The space, the language, the settings and the items are put back as they were.
+    func testALanguagePickedInTheSecondSpaceLeavesTheMainSpacesItems() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        let accounts = ["show", "lang", "level", "living", "mentions"]
+        let keptItems = NotifyLevelTests.previewItems(accounts)
+        let languageBefore = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        let systemBefore = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+        let spacesBefore = LockSession.spacesOn
+        let preview = try NotifyLevelTests.appClass("OCTPushPreview", as: OCTPushPreview.Type.self)
+        if self.preview == nil {
+            pushRegisteredBefore = preview.ownPushRegistered
+            pushOffBefore = preview.ownPushOff
+        }
+        self.preview = preview
+        let secondBefore = preview.secondPushRegistered
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("notify-level-\(UUID().uuidString)",
+                                                                                 isDirectory: true)
+        defer {
+            OpenSpace.current?.close()
+            preview.secondPushRegistered = secondBefore
+            LockSession.spacesOn = spacesBefore
+            try? FileManager.default.removeItem(at: root)
+            UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(systemBefore, forKey: AppLanguage.systemLanguagesKey)
+            AppLanguage.applyAtLaunch()
+            NotifyLevelTests.putBack(keptItems, of: accounts)
+        }
+
+        // The main space at No sender name with every switch off; the items hold the other values before the pick.
+        keep(level: .noSender)
+        for key in [NotifyLevelTests.previewKey, NotifyLevelTests.livingKey, NotifyLevelTests.mentionsKey] {
+            UserDefaults.standard.set(false, forKey: key)
+        }
+        PushPreviewStore.mirror(showContent: true, language: "ru")
+        PushPreviewStore.mirror(level: .normal)
+        PushPreviewStore.mirror(hidesLivingBeings: true)
+        PushPreviewStore.mirror(groupMentionsOnly: true)
+        AppLanguage.set("en")
+        XCTAssertEqual(PushPreviewStore.language(), "en", "the main space's pick")
+        XCTAssertFalse(PushPreviewStore.showsContent(), "the main space's preview setting")
+        XCTAssertEqual(PushPreviewStore.level(), .noSender, "the main space's level")
+        XCTAssertFalse(PushPreviewStore.hidesLivingBeings(), "the main space's Hide emoji of living beings")
+        XCTAssertFalse(PushPreviewStore.groupMentionsOnly(), "the main space's Only when someone mentions you")
+
+        // The second space open, each of its settings the other way.
+        LockSession.spacesOn = true
+        let folders = SpaceFolders(support: root.appendingPathComponent("support"),
+                                   temporary: root.appendingPathComponent("tmp"))
+        let space = try XCTUnwrap(OpenSpace.open(id: Data(repeating: 3, count: 16), sk: Data(repeating: 8, count: 32),
+                                                 folders: folders))
+        space.settings.set(NotifyLevel.normal.rawValue, forKey: NotifyLevelTests.levelKey)
+        for key in [NotifyLevelTests.previewKey, NotifyLevelTests.livingKey, NotifyLevelTests.mentionsKey] {
+            space.settings.set(true, forKey: key)
+        }
+        XCTAssertEqual(UserDefaultsManager().notificationLevel, .normal, "the second space's own level")
+        AppLanguage.set("ru")
+        XCTAssertEqual(PushPreviewStore.language(), "ru", "the language picked in the second space")
+        XCTAssertFalse(PushPreviewStore.showsContent(), "the second space's preview setting went into the main's item")
+        XCTAssertEqual(PushPreviewStore.level(), .noSender, "the second space's level went into the main's item")
+        XCTAssertFalse(PushPreviewStore.hidesLivingBeings(), "the second space's Hide emoji went into the main's item")
+        XCTAssertFalse(PushPreviewStore.groupMentionsOnly(), "the second space's mentions went into the main's item")
     }
 
     /// A call's notification says "Incoming call" at every level but Off: under who calls, with their picture, at No

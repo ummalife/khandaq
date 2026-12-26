@@ -174,6 +174,9 @@ public class AirFragment extends Fragment
     private View choiceBar;
     private View choiceLine;
     private TextView choiceCount;
+    /** KHANDAQ (G-36): the header over the list, quiet while chats are chosen, and the controls it turned off. */
+    private View headerArea;
+    private final List<View> quietedHeader = new ArrayList<>();
     /** Cards declined while their toast still offers Undo: hidden, not yet removed (E12). */
     private final Set<String> declining = new HashSet<>();
     /** KHANDAQ (accessibility A-19): a card answered by Accept, until the list shows it gone; null for none. */
@@ -255,6 +258,7 @@ public class AirFragment extends Fragment
         choiceBar = root.findViewById(R.id.air_choice_bar);
         choiceLine = root.findViewById(R.id.air_choice_line);
         choiceCount = root.findViewById(R.id.air_choice_count);
+        headerArea = root.findViewById(R.id.air_header);
         // A live region of its layout: it tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1).
         SpokenOnce.quietUnderLock(choiceCount);
         final View choiceCancel = root.findViewById(R.id.air_choice_cancel);
@@ -396,6 +400,8 @@ public class AirFragment extends Fragment
         choiceBar = null;
         choiceLine = null;
         choiceCount = null;
+        quietedHeader.clear();
+        headerArea = null;
         list = null;
         skeleton = null;
         adapter = null;
@@ -1714,7 +1720,7 @@ public class AirFragment extends Fragment
 
     /**
      * A sideways swipe on the list moves to the neighbouring filter, as on iOS. Never while
-     * searching, never past either end, and only when the gesture is clearly horizontal.
+     * searching or choosing chats, never past either end, and only when the gesture is clearly horizontal.
      * KHANDAQ (0.2.56, QA 15.11): it also opened the chat it started on. The listener only watched, so the row under
      * the finger had the whole gesture, and a row as wide as the list keeps its tap through a sideways move. Once a
      * move is clearly sideways the listener now takes the gesture: the row gets a cancel (no tap, no long press) and
@@ -1767,7 +1773,7 @@ public class AirFragment extends Fragment
                         tracker.addMovement(event);
                     }
                     // a list already scrolling keeps the gesture
-                    if (!claimed && !searching && view.getScrollState() != RecyclerView.SCROLL_STATE_DRAGGING
+                    if (!claimed && swipesFilters() && view.getScrollState() != RecyclerView.SCROLL_STATE_DRAGGING
                         && AirModel.isSidewaysSwipe(event.getX() - downX, event.getY() - downY, touchSlop))
                     {
                         claimed = true;
@@ -1791,9 +1797,19 @@ public class AirFragment extends Fragment
             }
         }
 
+        /**
+         * KHANDAQ (G-36): not while searching, and not while chats are chosen, as iOS's list in its editing mode: a
+         * chat a swipe took out of the list left the choice (docs/MESSAGE-MENU.md 5.1), so a stray swipe dropped the
+         * chats chosen. The rows keep the whole gesture then, a sideways move as well.
+         */
+        private boolean swipesFilters()
+        {
+            return !searching && !choice.isActive();
+        }
+
         private void finish(final float dx, final float dy, final float vx)
         {
-            if (searching || !AirModel.isSidewaysSwipe(dx, dy, touchSlop))
+            if (!swipesFilters() || !AirModel.isSidewaysSwipe(dx, dy, touchSlop))
             {
                 return;
             }
@@ -2050,7 +2066,10 @@ public class AirFragment extends Fragment
         showChoice();
     }
 
-    /** The head over the rows says how many are chosen, the rows their marks; Back ends a choice going on. */
+    /**
+     * The head over the rows says how many are chosen, the rows their marks, and the header over the list takes nothing
+     * meanwhile (G-36); Back ends a choice going on.
+     */
     private void showChoice()
     {
         final boolean active = choice.isActive();
@@ -2060,11 +2079,61 @@ public class AirFragment extends Fragment
             choiceLine.setVisibility(active ? View.VISIBLE : View.GONE);
             choiceCount.setText(active ? getString(R.string.air_chats_selected_format, choice.count()) : "");
         }
+        quietHeader(headerArea, active, quietedHeader);
         if (adapter != null)
         {
             adapter.choiceChanged();
         }
         updateBackCallback();
+    }
+
+    /**
+     * KHANDAQ (G-36): while chats are chosen the header over the list takes nothing, as iOS's in its editing mode
+     * (ChatListController.setEditing): dimmed to its 0.4, and every control in it off (the command line and what stands
+     * in it, Cancel of a search, the pills, the profile, the lock, New), so neither a touch nor TalkBack reaches one. A
+     * search or another filter took chats chosen out of the list, and so out of the choice (docs/MESSAGE-MENU.md 5.1).
+     * At once, as the head of the choice comes. Afterwards only the controls this turned off, which {@code quieted}
+     * keeps meanwhile, come back: one that was off already stays off.
+     */
+    static void quietHeader(@Nullable final View header, final boolean quiet, final List<View> quieted)
+    {
+        if (header == null)
+        {
+            return;
+        }
+        header.setAlpha(quiet ? 0.4f : 1f);
+        if (!quiet)
+        {
+            for (final View control : quieted)
+            {
+                control.setEnabled(true);
+            }
+            quieted.clear();
+        }
+        else if (quieted.isEmpty())
+        {
+            turnOff(header, quieted);
+        }
+    }
+
+    /** The controls under {@code view} that are on, turned off and kept in {@code quieted}. */
+    private static void turnOff(final View view, final List<View> quieted)
+    {
+        if (!(view instanceof ViewGroup))
+        {
+            return;
+        }
+        final ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++)
+        {
+            final View child = group.getChildAt(i);
+            if (child.isEnabled() && (child.isClickable() || child.isLongClickable() || child instanceof EditText))
+            {
+                child.setEnabled(false);
+                quieted.add(child);
+            }
+            turnOff(child, quieted);
+        }
     }
 
     /** Delete over the list: iOS's question with the count; Cancel of it keeps the choice. */

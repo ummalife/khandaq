@@ -929,6 +929,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             tile.setPresence(tile.presenceShown(), rowGround(context, chosen), false);
             markable = choosable;
             marked = chosen;
+            // KHANDAQ (G-36): no long press while chats are chosen. It opens the menu, which a row has not then
+            // (AirFragment.onMenu), and TalkBack offered it all the same, with nothing coming of it.
+            itemView.setLongClickable(!choosing);
         }
     }
 

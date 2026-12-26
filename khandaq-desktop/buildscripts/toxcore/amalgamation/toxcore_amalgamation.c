@@ -50558,7 +50558,9 @@ static bool should_ignore_recv_error(int err)
 {
     // We ignore WSAECONNRESET as Windows helpfully* sends that error if a
     // previously sent UDP packet wasn't delivered.
-    return err == WSAEWOULDBLOCK || err == WSAECONNRESET;
+    // KHANDAQ (udp connreset): and WSAENETRESET, which it sends if the time to live of such a packet ran out on
+    // the way; neither is an unexpected error, and receivepacket() reads past both.
+    return err == WSAEWOULDBLOCK || err == WSAECONNRESET || err == WSAENETRESET;
 }
 
 static bool should_ignore_connect_error(int err)
@@ -51402,6 +51404,63 @@ int sendpacket(const Networking_Core *net, const IP_Port *ip_port, const uint8_t
     return send_packet(net, ip_port, packet);
 }
 
+#ifdef OS_WIN32
+// KHANDAQ (udp connreset): Windows reports an ICMP message that came back for a datagram the socket sent, port
+// unreachable or time to live exceeded, as an error of the socket's next read, WSAECONNRESET or WSAENETRESET,
+// and the datagrams that came after it stay queued. receivepacket() took either for the end of what had come, so
+// each datagram sent to a port nobody holds left the rest for the next turn of networking_poll().
+// new_networking_ex() sets the socket not to report either; a read that still ends in one is made again, at most
+// MAX_ICMP_ERROR_REREADS times in a row. Would block still ends the turn, and every other error is as it was.
+#ifndef SIO_UDP_CONNRESET
+#define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR,12)
+#endif
+#ifndef SIO_UDP_NETRESET
+#define SIO_UDP_NETRESET _WSAIOW(IOC_VENDOR,15)
+#endif
+
+#define MAX_ICMP_ERROR_REREADS 64
+
+non_null()
+static void set_socket_no_icmp_errors(const Logger *log, Socket sock)
+{
+    // The text does nothing at run time: scripts/check-udp-connreset.py --binary tells a library built with the
+    // change by it, and it is read so that no linker drops it.
+    __attribute__((used)) static const char kq_udp_connreset_marker[] = "khandaq-udp-connreset-1";
+    (void)*(const volatile char *)kq_udp_connreset_marker;
+
+    BOOL off = FALSE;
+    DWORD bytes = 0;
+    const int connreset = WSAIoctl((SOCKET)sock.sock, SIO_UDP_CONNRESET, &off, (DWORD)sizeof(off), nullptr, 0,
+                                   &bytes, nullptr, nullptr) == 0 ? 0 : WSAGetLastError();
+    const int netreset = WSAIoctl((SOCKET)sock.sock, SIO_UDP_NETRESET, &off, (DWORD)sizeof(off), nullptr, 0,
+                                  &bytes, nullptr, nullptr) == 0 ? 0 : WSAGetLastError();
+
+    if (connreset != 0 || netreset != 0) {
+        LOGGER_WARNING(log, "the UDP socket still reports ICMP messages as read errors (SIO_UDP_CONNRESET: %d, "
+                       "SIO_UDP_NETRESET: %d); its reads go past them", connreset, netreset);
+    }
+}
+
+non_null()
+static int recvfrom_past_icmp_errors(const Network *ns, Socket sock, uint8_t *data, Network_Addr *addr)
+{
+    int fail_or_len = net_recvfrom(ns, sock, data, MAX_UDP_PACKET_SIZE, addr);
+
+    for (int rereads = 0; fail_or_len < 0 && rereads < MAX_ICMP_ERROR_REREADS; ++rereads) {
+        const int error = net_error();
+
+        if (error != WSAECONNRESET && error != WSAENETRESET) {
+            break;
+        }
+
+        addr->size = sizeof(addr->addr);
+        fail_or_len = net_recvfrom(ns, sock, data, MAX_UDP_PACKET_SIZE, addr);
+    }
+
+    return fail_or_len;
+}
+#endif /* OS_WIN32 */
+
 /** @brief Function to receive data
  * ip and port of sender is put into ip_port.
  * Packet data is put into data.
@@ -51415,7 +51474,12 @@ static int receivepacket(const Network *ns, const Logger *log, Socket sock, IP_P
     addr.size = sizeof(addr.addr);
     *length = 0;
 
+#ifdef OS_WIN32
+    // KHANDAQ (udp connreset): past a report of a datagram that went nowhere, to what is queued behind it.
+    const int fail_or_len = recvfrom_past_icmp_errors(ns, sock, data, &addr);
+#else
     const int fail_or_len = net_recvfrom(ns, sock, data, MAX_UDP_PACKET_SIZE, &addr);
+#endif
 
     if (fail_or_len < 0) {
         const int error = net_error();
@@ -51618,6 +51682,12 @@ Networking_Core *new_networking_ex(
 
         return nullptr;
     }
+
+#ifdef OS_WIN32
+    // KHANDAQ (udp connreset): no ICMP message that comes back for a datagram we send ends a read of the
+    // socket. A system that refuses is logged once, and the socket works as before.
+    set_socket_no_icmp_errors(log, temp->sock);
+#endif
 
     /* Bind our socket to port PORT and the given IP address (usually 0.0.0.0 or ::) */
     uint16_t *portptr = nullptr;

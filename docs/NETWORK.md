@@ -618,6 +618,34 @@ response ends the join (`handle_gc_sync_response`), and only a sync request that
     **Tests:** `group_join_sync` (toxcore): a member and the peer that holds it, and the two with a third member that
     joins as the member comes back.
 
+## Reading the UDP socket on Windows (toxcore)
+
+Added 26.12.2026. toxcore reads its UDP socket in turns: each `tox_iterate` reads the datagrams that have come until
+the socket has none left (`networking_poll`), then goes on with the rest of the iteration.
+
+72. **On Windows, the report of a datagram that went nowhere no longer ends a turn of reading.** Windows reports an
+    ICMP message that came back for a datagram the socket sent, port unreachable or time to live exceeded, as an
+    error of the socket's next read: WSAECONNRESET or WSAENETRESET. toxcore took either for the end of what had come
+    (`receivepacket` returned -1 and `networking_poll` stopped there), so each datagram sent to a port nobody holds,
+    such as that of a node gone or the old port of a member, held up every datagram behind it until the next turn: in
+    a probe of that loop on Windows, 20 of them spread 200 datagrams that had come over 21 turns. WSAENETRESET was
+    also logged as an unexpected error. Now, in the desktop's copy of toxcore and both of its amalgamations, only
+    where it is built for Windows (`OS_WIN32`): the UDP socket is set not to report either (`WSAIoctl` with
+    `SIO_UDP_CONNRESET` and `SIO_UDP_NETRESET` off); a system that refuses logs one warning for the socket, which
+    works as before; and a read that still ends in either error is made again, at most 64 times in a row in one read,
+    so what is queued behind it is read in the same turn, and neither error is logged as an unexpected one. A socket
+    with nothing left still ends the turn (would block), and every other error is as it was. Elsewhere nothing
+    changes: the iOS pod and Android's toxcore are never built for Windows and keep their text.
+
+    | Where | Files |
+    |-------|-------|
+    | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/network.c` (`new_networking_ex`, `receivepacket`, `should_ignore_recv_error`), within `OS_WIN32`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/udp_connreset_test.c` and `auto_test(udp_connreset)` in `auto_tests/CMakeLists.txt` |
+    | Checks | `scripts/check-udp-connreset.py`: the same text in the desktop's copy and both amalgamations, each line of it within `OS_WIN32`, the test in the build list, with `--self-test`, and `--binary` for `libtoxcore.dll` |
+
+    **Tests:** `udp_connreset` (toxcore; it has nothing to test where it is not built for Windows): the datagrams
+    queued behind the reports of ports nobody holds, behind a WSAECONNRESET and behind a WSAENETRESET put into a
+    read, a read that only ever fails, and a socket that refuses the setting.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

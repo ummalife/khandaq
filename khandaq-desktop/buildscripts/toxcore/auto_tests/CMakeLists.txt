@@ -123,6 +123,9 @@ auto_test(tox_many)
 auto_test(tox_many_tcp)
 auto_test(tox_strncasecmp)
 auto_test(typing)
+# KHANDAQ (docs/NETWORK.md rule 72): on Windows, the datagrams queued behind the report of a datagram that
+# went nowhere are read in the same turn; elsewhere the test has nothing to check.
+auto_test(udp_connreset)
 auto_test(version)
 auto_test(save_compatibility)
 

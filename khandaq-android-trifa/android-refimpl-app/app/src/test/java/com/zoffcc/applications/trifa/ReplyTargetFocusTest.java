@@ -29,7 +29,6 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.GraphicsMode;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -54,9 +53,10 @@ import static org.robolectric.Shadows.shadowOf;
  * resources, which the unit tests do not load: they are wired in their sources (ReplyTargetFocusWiringTest).
  */
 @RunWith(RobolectricTestRunner.class)
-// Each Android from 11 to 14 the suite runs (12 as 12L): where a focus goes is the framework's.
+// Each Android from 11 to 14 the suite runs (12 as 12L): where a focus goes is the framework's. The graphics are
+// Robolectric's default (LEGACY), as those of RetryFocusTest on the same four: the one JVM of the suite has these
+// sandboxes already, while NATIVE ones on 11 and 12L were this class's alone, each an Android of its own in the heap.
 @Config(sdk = {30, 32, 33, 34})
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ReplyTargetFocusTest
 {
     private static final int WIDTH = 400;

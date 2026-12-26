@@ -5876,9 +5876,18 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     static void show_messagelist_for_id(Context c, String id, String fill_out_text)
     {
+        show_messagelist_for_id(c, id, fill_out_text, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): as above; {@code place}, the place chosen for a group
+     * with topics a text is shared to, which it opens on, the text under its field; null for none.
+     */
+    static void show_messagelist_for_id(Context c, String id, String fill_out_text, @Nullable ForumTopicPlace place)
+    {
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, T4): a group with topics opens on its list, unless Show as
         // messages is on for it; a text shared to it opens General (decision 6), where it goes.
-        if (ForumTopicScreens.opensOnList(c, id, fill_out_text))
+        if ((place == null) && ForumTopicScreens.opensOnList(c, id, fill_out_text))
         {
             ForumTopicScreens.openList(c, id);
             return;
@@ -5890,7 +5899,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             intent.putExtra("fillouttext", fill_out_text);
         }
         intent.putExtra("group_id", id);
-        intent.putExtra(ForumTopicPlace.EXTRA, ForumTopicScreens.sharedPlace(id, fill_out_text));
+        intent.putExtra(ForumTopicPlace.EXTRA, ForumTopicScreens.sharedPlace(id, fill_out_text, place));
         c.startActivity(intent);
     }
 

@@ -66,6 +66,12 @@ public class ShareActivity extends KqActivity
     /** KHANDAQ (SYS-01): the opening of the files of the share to one chat (holdThen) while it runs, else null. */
     @Nullable
     private SharedSources.Preparation preparing = null;
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): the place chosen for the one group with topics a text
+     * is shared to, which opens with it; null for none.
+     */
+    @Nullable
+    private ForumTopicPlace sharePlace = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -97,6 +103,7 @@ public class ShareActivity extends KqActivity
         // KHANDAQ (SYS-01): the files of the share before it, still being opened, go nowhere.
         stopPreparing();
         intent = incoming;
+        sharePlace = null;
         action = intent.getAction();
         type = intent.getType();
 
@@ -195,10 +202,16 @@ public class ShareActivity extends KqActivity
         action = shared.getAction();
         type = shared.getType();
         final ArrayList<Uri> uris = sharedStreams(shared);
+        final String text = collect_shared_text_from_intent(shared);
+        final boolean words = "text/plain".equals(type) && (text != null);
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): files shared into a place of a group with topics
+        // go there at once, as to several chats, and that place opens; a text opens there with it under the field.
+        final boolean intoPlace = (chats.size() == 1) && (chats.get(0).kind == AirForwardTargets.Kind.GROUP)
+                                  && (chats.get(0).place != null) && !words && !uris.isEmpty();
         // KHANDAQ (SYS-01): to a person or a group, the files of a share are held open until they are copied
         // (holdThen); more than are held at once (SharedSources.MAX_HELD) go as to several chats, copied while this
         // screen stays.
-        if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty())
+        if ((chats.size() == 1) && !intoPlace && ((comment == null) || comment.trim().isEmpty())
             && ((chats.get(0).kind == AirForwardTargets.Kind.SAVED) || "text/plain".equals(type)
                 || (uris.size() <= SharedSources.MAX_HELD)))
         {
@@ -209,6 +222,7 @@ public class ShareActivity extends KqActivity
                     deliverTo(FriendSelectSingle.TYPE_FAVORITES, FavoritesChatHelper.CHAT_ID);
                     break;
                 case GROUP:
+                    sharePlace = chat.place;
                     deliverTo(2, chat.id.substring(AirRepository.GROUP_PREFIX.length()));
                     break;
                 case PERSON:
@@ -218,8 +232,6 @@ public class ShareActivity extends KqActivity
             }
             return;
         }
-        final String text = collect_shared_text_from_intent(shared);
-        final boolean words = "text/plain".equals(type) && (text != null);
         if (words)
         {
             final List<AirForwardSend.Ready> ready = Collections.singletonList(
@@ -473,7 +485,7 @@ public class ShareActivity extends KqActivity
         final String sharedText = collect_shared_text_from_intent(intent);
         if (sharedText != null)
         {
-            GroupMessageListActivity.show_messagelist_for_id(this, group_id, sharedText);
+            GroupMessageListActivity.show_messagelist_for_id(this, group_id, sharedText, sharePlace);
             this.finish();
         }
     }
@@ -493,7 +505,7 @@ public class ShareActivity extends KqActivity
         final String sharedText = collect_shared_text_from_intent(intent);
         if (sharedText != null)
         {
-            GroupMessageListActivity.show_messagelist_for_id(this, group_id, sharedText);
+            GroupMessageListActivity.show_messagelist_for_id(this, group_id, sharedText, sharePlace);
             this.finish();
         }
     }

@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Resources;
 import android.icu.text.ListFormatter;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -297,9 +299,13 @@ final class AirForwardPicker
         none.setVisibility(View.GONE);
         sheet.add(none, R.dimen.kq_space_12);
 
-        final Choice choice = new Choice(privateOf);
+        // KHANDAQ (GRP-16, section 8): a group with topics asks for its place first; the picker of another verb
+        // (task 31) chooses chats alone.
+        final Choice choice = new Choice(privateOf, ((kind == null) && (verb == null)) ? AirForwardPicker::asksPlace
+                                                                                        : null);
         final boolean[] loaded = {false};
         final Rows rows = new Rows(true, choice.chosen);
+        rows.placeOf = choice::placeTitleOf;
         final RecyclerView list = list(themed, rows);
         sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams(themed, 0.5f));
 
@@ -362,6 +368,22 @@ final class AirForwardPicker
                     return;
                 case DIMMED:
                     Toast.makeText(themed, chat.refusal, Toast.LENGTH_SHORT).show();
+                    return;
+                case PLACE:
+                    choosePlace(context, chat, (place, placeTitle) -> {
+                        if (!sheet.dialog.isShowing())
+                        {
+                            return;
+                        }
+                        if (choice.markIn(chat, place, placeTitle) == AirForwardTargets.Tap.FULL)
+                        {
+                            // After the read of the list and the sheet that closed, not as the answer to a tap on
+                            // the screen in front: through the gate, as a lock may have come since.
+                            ToastGate.show(themed.getApplicationContext(), themed.getText(R.string.air_forward_full),
+                                           Toast.LENGTH_SHORT, ToastGate.Keep.UNTIL_UNLOCK);
+                        }
+                        refresh.run();
+                    });
                     return;
                 case MARKED:
                 case UNMARKED:
@@ -511,12 +533,25 @@ final class AirForwardPicker
         @Nullable
         private String privateRow;
         private String query = "";
+        /** KHANDAQ (GRP-16, section 8): whether a tap on a chat asks for its place first; null for never. */
+        @Nullable
+        private final Predicate<AirForwardTargets.Chat> asksPlace;
+        /** The place chosen for each group marked that asked for one, and its title, by the id of the group's row. */
+        private final Map<String, ForumTopicPlace> places = new HashMap<>();
+        private final Map<String, String> placeTitles = new HashMap<>();
 
         /** {@code privateOf}: the group of a private message forwarded ("g:" + id), which is not listed; or null. */
         Choice(@Nullable final String privateOf)
         {
+            this(privateOf, null);
+        }
+
+        /** As above; {@code asksPlace}: the chats a tap asks the place of before it marks them (section 8). */
+        Choice(@Nullable final String privateOf, @Nullable final Predicate<AirForwardTargets.Chat> asksPlace)
+        {
             this.privateOf = privateOf;
             this.privateRow = privateOf;
+            this.asksPlace = asksPlace;
         }
 
         void fill(final List<AirForwardTargets.Chat> chats)
@@ -527,6 +562,8 @@ final class AirForwardPicker
             final List<String> kept = AirForwardTargets.marked(chosen, all, privateRow);
             chosen.clear();
             chosen.addAll(kept);
+            places.keySet().retainAll(kept);
+            placeTitles.keySet().retainAll(kept);
         }
 
         void search(final String words)
@@ -542,14 +579,160 @@ final class AirForwardPicker
 
         AirForwardTargets.Tap tap(final AirForwardTargets.Chat chat)
         {
-            return AirForwardTargets.tap(chosen, chat);
+            final AirForwardTargets.Tap tap = AirForwardTargets.tap(chosen, chat,
+                                                                    (asksPlace != null) && asksPlace.test(chat));
+            if (tap == AirForwardTargets.Tap.UNMARKED)
+            {
+                places.remove(chat.id);
+                placeTitles.remove(chat.id);
+            }
+            return tap;
         }
 
-        /** The chats marked, in the order they were marked: what the bar names and Send sends to. */
+        /** KHANDAQ (GRP-16, section 8): the place {@code place}, named {@code placeTitle}, chosen for {@code chat}. */
+        AirForwardTargets.Tap markIn(final AirForwardTargets.Chat chat, final ForumTopicPlace place,
+                                     final String placeTitle)
+        {
+            final AirForwardTargets.Tap tap = AirForwardTargets.markIn(chosen, chat);
+            if (tap == AirForwardTargets.Tap.MARKED)
+            {
+                places.put(chat.id, place);
+                placeTitles.put(chat.id, placeTitle);
+            }
+            return tap;
+        }
+
+        /** The title of the place chosen for the chat {@code id}, which its row says; null for none. */
+        @Nullable
+        String placeTitleOf(final String id)
+        {
+            return placeTitles.get(id);
+        }
+
+        /** The chats marked, in the order they were marked: what the bar names and Send sends to, each in its place. */
         List<AirForwardTargets.Chat> marked()
         {
-            return chatsIn(all, chosen);
+            final List<AirForwardTargets.Chat> marked = chatsIn(all, chosen);
+            for (int i = 0; i < marked.size(); i++)
+            {
+                final AirForwardTargets.Chat chat = marked.get(i);
+                final ForumTopicPlace place = places.get(chat.id);
+                if (place != null)
+                {
+                    marked.set(i, chat.in(place, placeTitles.get(chat.id)));
+                }
+            }
+            return marked;
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, section 8): the places of a group with topics as its list shows them ({@code entries},
+     * ForumTopicScreens.readList: General first, then its topics), each a row of the picker; a topic that
+     * {@code closedToUs} says takes nothing of ours is dimmed with {@code closedWords}. A row of no place is left out.
+     */
+    static List<AirForwardTargets.Chat> placesOf(final List<AirModel.Entry> entries, final Predicate<String> closedToUs,
+                                                 final String closedWords)
+    {
+        final List<AirForwardTargets.Chat> places = new ArrayList<>();
+        for (final AirModel.Entry entry : entries)
+        {
+            final ForumTopicPlace place = ((entry == null) || (entry.id == null)) ? null
+                                          : ForumTopicScreens.placeOfEntry(entry.id);
+            if (place == null)
+            {
+                continue;
+            }
+            final boolean closed = (place.topic != null) && closedToUs.test(place.topic);
+            places.add(AirForwardTargets.Chat.of(entry, closed ? closedWords : "", AirForwardTargets.Gone.NONE));
+        }
+        return places;
+    }
+
+    /** What the choice of a place of a group gets: the place, and its title as its row shows it. Main thread. */
+    interface PlaceChosen
+    {
+        void chosen(ForumTopicPlace place, String placeTitle);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): whether a tap on {@code chat} in the picker asks for
+     * its place first: a group this device knows to have topics.
+     */
+    static boolean asksPlace(final AirForwardTargets.Chat chat)
+    {
+        return (chat.kind == AirForwardTargets.Kind.GROUP) && chat.id.startsWith(AirRepository.GROUP_PREFIX)
+               && ForumTopicPlaces.knowsTopicsOf(chat.id.substring(AirRepository.GROUP_PREFIX.length()));
+    }
+
+    /**
+     * KHANDAQ (GRP-16, section 8): the places of the group {@code group}, read off the main thread as its list of
+     * topics reads them, in a sheet under its name; {@code then} gets the one tapped once the sheet closed. A group
+     * whose list reads nothing goes into General. Main thread.
+     */
+    static void choosePlace(final Context context, final AirForwardTargets.Chat group, final PlaceChosen then)
+    {
+        final Context app = context.getApplicationContext();
+        final String groupId = group.id.substring(AirRepository.GROUP_PREFIX.length());
+        final String closed = context.getString(R.string.forum_topic_closed);
+        final String general = context.getString(R.string.forum_topic_general);
+        final Handler main = new Handler(Looper.getMainLooper());
+        ForumTopicScreens.READS.execute(() -> {
+            ForumTopicScreens.ListRead tried;
+            try
+            {
+                tried = ForumTopicScreens.readList(app, groupId, group.title);
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "choosePlace:EE:" + e.getClass().getSimpleName());
+                tried = ForumTopicScreens.ListRead.EMPTY;
+            }
+            final ForumTopicScreens.ListRead read = tried;
+            final List<AirForwardTargets.Chat> places = placesOf(read.entries,
+                                                                 topic -> ForumTopicScreens.closedToUs(groupId, topic),
+                                                                 closed);
+            main.post(() -> {
+                if (places.isEmpty())
+                {
+                    then.chosen(ForumTopicPlace.GENERAL, general);
+                    return;
+                }
+                showPlaces(context, group, places, read.tiles, then);
+            });
+        });
+    }
+
+    /** The sheet of the places of {@code group}: a tap on one closes it and hands it to {@code then}. Main thread. */
+    private static void showPlaces(final Context context, final AirForwardTargets.Chat group,
+                                   final List<AirForwardTargets.Chat> places,
+                                   final Map<String, ForumTopicScreens.Tile> tiles, final PlaceChosen then)
+    {
+        final AirSheet sheet = AirSheet.create(context, group.title, null);
+        if (sheet == null)
+        {
+            return;
+        }
+        final Context themed = sheet.context;
+        final Rows rows = new Rows(false, new ArrayList<>());
+        rows.tiles = tiles;
+        rows.onTap = place -> {
+            if (place.dimmed())
+            {
+                Toast.makeText(themed, place.refusal, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final ForumTopicPlace chosen = ForumTopicScreens.placeOfEntry(place.id);
+            if (chosen != null)
+            {
+                sheet.dismissThen(() -> then.chosen(chosen, place.title));
+            }
+        };
+        final RecyclerView list = list(themed, rows);
+        sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams(themed, 0.5f));
+        sheet.cancel(null);
+        rows.set(places);
+        sheet.show();
     }
 
     /** What Send says on its button, and what a screen reader says of it, for {@code count} chats marked. */
@@ -641,6 +824,13 @@ final class AirForwardPicker
                     FavoritesChatHelper.openChat(context);
                     break;
                 case GROUP:
+                    // KHANDAQ (GRP-16, section 8): a group with topics on the place chosen for it.
+                    if (chat.place != null)
+                    {
+                        ForumTopicScreens.openPlace(context, chat.id.substring(AirRepository.GROUP_PREFIX.length()),
+                                                    chat.place, chat.placeTitle);
+                        break;
+                    }
                     GroupMessageListActivity.show_messagelist_for_id(
                             context, chat.id.substring(AirRepository.GROUP_PREFIX.length()), null);
                     break;
@@ -842,6 +1032,10 @@ final class AirForwardPicker
         Consumer<AirForwardTargets.Chat> onTap = chat -> {
         };
         Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();
+        /** KHANDAQ (GRP-16, section 8): the tiles of the places of a group with topics, by the id of their row. */
+        Map<String, ForumTopicScreens.Tile> tiles = Collections.emptyMap();
+        /** The title of the place chosen for a chat marked, by its id, which its line says; null for none. */
+        Function<String, String> placeOf = id -> null;
 
         Rows(final boolean marks, final List<String> chosen)
         {
@@ -943,7 +1137,17 @@ final class AirForwardPicker
             final Context context = holder.itemView.getContext();
             final boolean marked = chosen.contains(chat.id);
             final boolean dimmed = chat.dimmed() && !marked;
-            bindTile(holder.tile, chat.entry);
+            final ForumTopicScreens.Tile topic = tiles.get(chat.id);
+            if (topic != null)
+            {
+                holder.tile.bind(AirTileView.Kind.TOPIC, topic.glyph, topic.tone);
+                holder.tile.photoView().setImageDrawable(null);
+                holder.tile.showPhoto(false);
+            }
+            else
+            {
+                bindTile(holder.tile, chat.entry);
+            }
             holder.tile.setAlpha(dimmed ? 0.5f : 1f);
             holder.name.setText(chat.title);
             holder.name.setTextColor(AirUi.color(context, dimmed ? R.color.kq_ink_3 : R.color.kq_ink));
@@ -979,11 +1183,16 @@ final class AirForwardPicker
             final boolean dot = entry != null && entry.presenceDot();
             holder.tile.setPresence(dot, AirUi.color(context, R.color.kq_raised), animate);
             final String line;
+            final String place = placeOf.apply(chat.id);
             if (chat.dimmed())
             {
                 line = chat.refusal;
             }
-            else if ((entry == null) || (chat.kind == AirForwardTargets.Kind.SAVED))
+            else if (place != null)
+            {
+                line = place;
+            }
+            else if ((entry == null) || (chat.kind == AirForwardTargets.Kind.SAVED) || tiles.containsKey(chat.id))
             {
                 line = "";
             }

@@ -425,9 +425,8 @@ Android, added 26.12.2026. Its service holds a wake lock only for a start by its
 push or an alarm, so while the device sleeps otherwise, the loop of toxcore stands, and it goes on when the device
 wakes. That is an assumption from the code, not measured on a phone; rule 66 records how often and how long. In the
 battery saving of its debug builds (a release reads it off) the loop also sleeps 5 to 120 minutes on purpose, with no
-`tox_iterate`. What Android's Java can do on the toxcore it has, it does: the Android part of rules 66, 67, 69 and 70.
-Its toxcore's clock does not count the sleep (rule 65 is not on Android), and its toxcore has no drop of quiet links
-yet (rule 70).
+`tox_iterate`. Its Java does the Android part of rules 66, 67, 69 and 70, and its native library gives its toxcore
+a clock that counts the sleep (rule 65) and the drop of quiet links (rule 70).
 
 65. **toxcore's clock counts the sleep.** objcTox gives toxcore its time (`Tox_System`'s `mono_time_callback`, set by
     `OCTTox` from `OCTToxCoreTimeMs`): `CLOCK_MONOTONIC`, which goes on while the device sleeps. By itself toxcore
@@ -440,8 +439,18 @@ yet (rule 70).
     10 s later. A sleep shorter than toxcore's timeouts drops nothing, and what waited in the socket through the sleep
     counts as heard at the wake: an alive packet of a contact that waited there held a link the contact had dropped up
     for 32 s more, until rule 70. The bootstrap planner's handshakes and rests (rule 12) run on the same clock. ToxAV
-    keeps a clock of its own, toxcore's default. Android and the desktop are unchanged (C11 for the desktop's wake).
-    **Tests:** `OCTToxSleepClockTests` (a phone and its friend on 127.0.0.1, on clocks of the test).
+    keeps a clock of its own, toxcore's default. **Android**'s toxcore read `CLOCK_MONOTONIC` by itself, which stops
+    while a Linux device sleeps, with the same effect. Now its JNI gives it `CLOCK_BOOTTIME`, the clock of
+    `SystemClock.elapsedRealtime`, which goes on while the device sleeps (`Tox_System`'s `mono_time_callback`, set by
+    `create_tox` before each of its `tox_new`, `jni-c-toxcore/boot_clock.h`). A kernel without it gives
+    `CLOCK_MONOTONIC`, as toxcore read by itself; a kernel has it or not for as long as it runs, so a running toxcore
+    never changes its clock, and in a debug build `create_tox` logs which (`toxcore clock counts the sleep=1`). Its
+    bootstrap planner ran on `elapsedRealtime` already, and its ToxAV keeps toxcore's default clock. The grace of the
+    rows of history queued to a member just before it went (`NgcHistoryServeLedger`, 90 s) stays on the time the
+    device was awake (`SystemClock.uptimeMillis`): a row queued right before a sleep had no time to go, and toxcore
+    now times the member out at the wake. The desktop is unchanged (C11 for the desktop's wake).
+    **Tests:** `OCTToxSleepClockTests` (a phone and its friend on 127.0.0.1, on clocks of the test); Android:
+    `boot_clock_test.c` (`run_boot_clock_test.sh`), `ToxClockWiringTest`.
 66. **A return to the screen is recorded.** How fast the app comes back is seen only on the phones it runs on, so the
     app records each return to the screen on the device, and Copy diagnostics ends with the last of them, for a user to
     send if support asks. Each time the app comes to the screen, the first time of a run too, `ReturnMeter` notes
@@ -530,7 +539,8 @@ yet (rule 70).
     connects, since after a sleep of 5 minutes or more the friends have dropped our links on their side. The bootstrap
     of the return counts as done (`check_if_still_bootstrapping`: the reconnect attempts end, the delivery is restored)
     only once the check is over and toxcore says online. Its friends read as toxcore says: Android's toxcore counts no
-    alive packets and has no drop of rule 70 yet.
+    alive packets, and a friend who dropped the link while the loop stood has it dropped on our side before the first
+    `tox_iterate` after the pause (rule 70).
     **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
     friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
     toxcore, the same bytes:
@@ -564,20 +574,24 @@ yet (rule 70).
     The log says how many links went, with no key or number of a friend. **Android** calls it from its Java right
     before the first `tox_iterate` after a pause of its loop of 1 s or more (`LoopPause`, in the one gate of
     `tox_iterate`, rule 48), and at the return of battery saving before the friends and our node are read from toxcore
-    again; but its toxcore does not have it yet. The first call finds the library without it and turns the drop off,
-    with one line in the network log, and a link a friend dropped meanwhile holds up as before. A later change brings it
-    to Android's toxcore and its JNI, together with the clock of rule 65: on the clock its toxcore has now, which stops
-    while the device sleeps, the drop would not see the sleep. The desktop's copy of toxcore has it and nothing calls
-    it (the desktop's wake: C11).
+    again. Its toxcore has the same text (`patches/apply_khandaq_quiet_links.py`), and its JNI calls it with no user
+    data, as `tox_iterate` is called, so that a friend goes offline through the same callback; the 32 s count on
+    toxcore's clock, which counts the sleep since rule 65. A native library built before it has the first call turn
+    the drop off, with one line in the network log, and a link a friend dropped meanwhile holds up as before. The
+    desktop's `khandaq_quiet_links` runs on Android's toxcore too, as `deps.sh` patches it, with the count of alive
+    packets the test reads added to its copy alone (`jni-c-toxcore/test/run_quiet_links_test.sh`), and
+    `scripts/check-quiet-links.py` holds the Android script and every copy to the same text and, with `--binary`,
+    tells a library built with it. The desktop's copy of toxcore has it and nothing calls it (the desktop's wake:
+    C11).
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `friend_connection.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_quiet_links_test.c` and `auto_test(khandaq_quiet_links)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
-    | toxcore, Android | none yet: its patches do not add it, so the call of `LoopPause` turns itself off |
+    | toxcore, Android | `khandaq-android-trifa/patches/apply_khandaq_quiet_links.py`, run by `circle_scripts/deps.sh` for each of the 4 ABIs after the onion self patch, counted and looked for in each patched tree by `.github/workflows/android-native-so.yml` |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `quiet-links` |
     | iOS | `objcTox/Classes/Private/Wrapper/OCTTox.m` (the drop after a pause of the loop) |
-    | Android | `LoopPause` and `TrifaToxService` (`tox_iterate_unless_held`, the return of battery saving); the declaration of the native in `MainActivity` |
+    | Android | `LoopPause` and `TrifaToxService` (`tox_iterate_unless_held`, the return of battery saving); the native in `MainActivity` and its wrapper in `jni-c-toxcore/jni-c-toxcore.c` (`test/tox_use_wrappers.txt`) |
 
     **Tests:** `khandaq_quiet_links` (toxcore), `OCTToxSleepClockTests`; Android: `LoopPauseTest`,
     `LoopPauseWiringTest`.

@@ -1140,6 +1140,59 @@ network alone, within the 4 s an hour of its forecast, and its user part over in
 **What it does not show.** A phone, the real network, the radio and the battery; iOS and the desktop with the set; media
 and the long run of section 2; runs of 30 minutes.
 
+### Android: the native set of NET-09 and GRP-34 against the set before, on the emulator (PWR-01, 27.12.2026)
+
+**Two windows.** The native set of #2372 (the set of #2315 with the clock that counts the sleep, the drop of quiet
+links and gc join sync) against the set of #2315: two debug builds of one app code that differ only in the four
+slices of libjni-c-toxcore.so (the other 2162 entries of the two packages are the same); the stand of the section
+above, the background and Doze, about 2.4 minutes each, one window in each order, read across the two as there. The
+rule was written before the windows, with its forecast: nothing over. Both windows counted, the 8 runs were whole,
+and the emulator's Wi-Fi stayed up without a cycle and without a change of its network in either window. In each
+start of Tox the set after logged once that toxcore's clock counts the sleep, and the set before did not. The set
+before logged no pause of the loop of 1 s or more, the first of which would have turned the drop off with a line, and
+no run of either set logged a drop. The phone's group had connected at least 58 s before the first run of each start.
+
+- The CPU of the process: B +3.5 and +2.2 s an hour in the background and in Doze (D +0.3 and -2.2), 7.4 and 4.9 % of
+  the mean: over in both, against the forecast. Its user part, which the pair before left to this one, +3.4 s an hour
+  in the background (D -1.3), 10.4 % of the mean; in Doze the user and system CPU of one run came to half of its
+  process CPU, where in the other seven they agreed within 10 ms, so that row was not read. The system part +0.1 and
+  -2.4.
+- UDP packets into the phone, an hour, in the background and in Doze: B +2765 and +454 (D -1661 and -1071); UDP out
+  +3183 and +525 packets; bytes in +1.13 and +0.35 MB, out +1.13 and +0.32 MB: over in the background alone. By kind,
+  the announce requests into the phone (0x83) +2919 and +1198, every one of them of another node about a key not the
+  phone's, and its onion answers out (0x8c) +2550 and +1001; the get nodes, the ping requests and the onion sends
+  (0x80) within 140 either way.
+- The second position again took 45000 to 47000 UDP packets an hour more than the first with either set (P), ten
+  times the get nodes and 5400 ping requests an hour where the first had none: the stand's save, as in the section
+  above.
+- LAT passed, first position against first and second against second: 6 texts and 2 calls to each build in each
+  window, nothing lost or delivered twice, the median receipt 52 to 58.5 ms, the longest at most 170 ms, no friend
+  seen offline, no packet that sets up a crypto connection, every call reached the app, the median delay of its
+  signal at most 33 ms, the onion sends within 1 %.
+- The verdict, by the rule written before the windows: over in both scenarios in the CPU of the process. A release of
+  Android with this set waits, and the cause is looked for in the code first.
+
+**The cause, looked for in the code** (27.12.2026). The two slices of the emulator's ABI were built by the same
+compiler. Besides four new functions (the clock, the drop of quiet links and its two wrappers), their code differs in
+three functions alone: create_tox, which sets the clock once for each start of Tox; the handler of a group's lossy
+packets, into which the compiler put the branch of a ping that is taken only while a group connects; and the handler
+of a group's handshake, one store for each request that starts a new session. In 22 more functions only the line
+numbers that their log calls pass differ. In the runs the drop was not called, no group connected and no group
+handshake was taken. The clock is called through the same pointer as toxcore's own clock and reads CLOCK_BOOTTIME
+where toxcore read CLOCK_MONOTONIC: the C library of Android 13 hands either to the vDSO, and the arm64 vDSO of Linux
+5.15, the kernel of the emulator's image, reads both by the same path. So no code of the set accounts for the CPU
+over. The announce requests that the phone answered more, at about 0.06 ms each (the section above), come to about
+0.2 s an hour.
+
+On a loopback network of 6 toxes with a clock in memory, the toxcore of both sets built for x86-64 with GCC (the
+phone a friend of three of them and a member of a group of two or three, 4 minutes of idle passes after the setup, 9
+and 8 runs in turn), the CPU of the phone's passes differed between neighbouring runs by -14 to +9 %, median -7 %,
+within the drift of the computer over the series; the phone read its clock 5.2 times a pass. On 25.12.2026 the same
+reading of B for one change gave the CPU of the process -3.1 and -1.2 s an hour in one pair and +6.6 and +3.9 in the
+next: the spread of this stand's CPU between two pairs is of the size of this B.
+
+A release of Android with this set waits for a second pair of windows, by rules written before it.
+
 ### toxcore: a node's announces to its own DHT node (PWR-01, onion self, every client, 25.12.2026)
 
 **Why.** A response to an announce request lists the nodes closest to the key that its node knows, up to four, and the

@@ -95,6 +95,9 @@ auto_test(khandaq_tcp_stall)
 # KHANDAQ (docs/NETWORK.md rule 69): toxcore counts the alive packets of each friend, one every 8 to 9 s from a
 # friend that sends nothing of its own, and none that were lost on the way.
 auto_test(khandaq_alive_received)
+# KHANDAQ (docs/NETWORK.md rule 70): after a time without a pass, the call drops the link of each friend that no
+# alive packet went to for 32 s or more, and keeps the others and the links being made.
+auto_test(khandaq_quiet_links)
 auto_test(lan_discovery)
 auto_test(lossless_packet)
 auto_test(lossy_packet)

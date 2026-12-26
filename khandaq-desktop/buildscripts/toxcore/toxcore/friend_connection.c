@@ -813,6 +813,38 @@ uint32_t friend_con_alive_received(const Friend_Connections *fr_c, int friendcon
     return friend_con->alive_received;
 }
 
+/** KHANDAQ (docs/NETWORK.md rule 70): drops the link of each friend that is up while no alive packet went to the
+ * friend over it for FRIEND_CONNECTION_TIMEOUT seconds or more, at the time of the last mono_time_update(), as the
+ * friend's own timeout has dropped it by then. After a time without a pass, an alive packet of the friend that
+ * waited in the socket would keep such a link up here for FRIEND_CONNECTION_TIMEOUT seconds more, and the friend's
+ * new handshake is turned away while it is up. A link that is being made is left as it is.
+ *
+ * @return how many links were dropped.
+ */
+uint32_t friend_connections_drop_quiet(Friend_Connections *fr_c, void *userdata)
+{
+    const uint64_t temp_time = mono_time_get(fr_c->mono_time);
+    uint32_t dropped = 0;
+
+    for (uint32_t i = 0; i < fr_c->num_cons; ++i) {
+        Friend_Conn *const friend_con = get_conn(fr_c, i);
+
+        if (friend_con == nullptr || friend_con->status != FRIENDCONN_STATUS_CONNECTED
+                || friend_con->crypt_connection_id == -1) {
+            continue;
+        }
+
+        if (friend_con->ping_lastsent + FRIEND_CONNECTION_TIMEOUT <= temp_time) {
+            crypto_kill(fr_c->net_crypto, friend_con->crypt_connection_id);
+            friend_con->crypt_connection_id = -1;
+            handle_status(fr_c, i, false, userdata); /* Going offline. */
+            ++dropped;
+        }
+    }
+
+    return dropped;
+}
+
 /** @brief Create a new friend connection.
  * If one to that real public key already exists, increase lock count and return it.
  *

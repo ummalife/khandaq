@@ -5794,6 +5794,20 @@ void tox_get_all_udp_connections(const Tox *tox, char *report);
 uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_number,
         Tox_Err_Friend_Query *error);
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 70). Drops the link of each friend that is up while no alive packet
+ * went to the friend for FRIEND_CONNECTION_TIMEOUT (32) seconds or more, by the clock of the tox as
+ * it reads now, as the friend has dropped the link on its side by then; a link that is being made is
+ * left as it is. Call it on the thread that calls tox_iterate, before the first tox_iterate after a
+ * time without one: an alive packet of the friend that waited in the socket would keep such a link
+ * up for 32 seconds more, and the friend's new handshake is turned away while it is up. For each link
+ * so dropped the friend connection status callback is called with TOX_CONNECTION_NONE and user_data,
+ * as from tox_iterate.
+ *
+ * @return How many links were dropped.
+ */
+uint32_t tox_khandaq_drop_quiet_friend_links(Tox *tox, void *user_data);
+
 #ifdef __cplusplus
 }
 #endif

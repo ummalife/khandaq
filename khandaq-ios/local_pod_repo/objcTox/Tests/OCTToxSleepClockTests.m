@@ -56,16 +56,18 @@ static const uint64_t kOCTSleepTestStepMs = 50;
 @end
 
 /// The friend's way to the phone: while it is cut, what the friend sends is lost on the way, so that nothing sent to
-/// the phone while it sleeps waits for it in its socket.
+/// the phone while it sleeps waits for it in its socket. KHANDAQ (docs/NETWORK.md rule 70): while only the link is cut
+/// (`cutLink`), what the friend sends over a link of friends (NET_PACKET_CRYPTO_DATA) is lost, and the rest waits.
 typedef struct {
     bool cut;
+    bool cutLink;
 } OCTSleepTestWay;
 
 static int OCTSleepTestSendTo(void *obj, int sock, const uint8_t *buf, size_t len, const Network_Addr *addr)
 {
     const OCTSleepTestWay *way = (const OCTSleepTestWay *)obj;
 
-    if (way->cut) {
+    if (way->cut || (way->cutLink && len > 0 && buf[0] == NET_PACKET_CRYPTO_DATA)) {
         return (int)len;
     }
 
@@ -100,9 +102,16 @@ static uint64_t OCTSleepTestFriendTimeMs(void *userData)
  * phone again, but nothing it sends reaches the phone meanwhile, not even the packet that ends the link. As the phone
  * wakes, its first tox_iterate drops the link that went quiet for longer than toxcore gives it, and the two meet again
  * at once: a link the phone still held would turn the friend's new handshakes away until its own 32 s were up.
+ *
+ * KHANDAQ (docs/NETWORK.md rule 70): the phone runs as the app runs it (iterateOnce) and sleeps right after its friend
+ * sent toxcore's alive packet, which waits in the phone's socket, while all else the friend sends over the link is
+ * lost on the way. After a minute the link goes before the first tox_iterate, which takes that alive packet; after
+ * 20 s it stays.
  */
 @interface OCTToxSleepClockTests : XCTestCase {
     OCTSleepTestWay _friendWay;
+    /// The phone iterates as the app does (iterateOnce), not by tox_iterate alone.
+    BOOL _phoneAsTheApp;
 }
 
 @property (strong, nonatomic) OCTSleepTestDevice *phoneDevice;
@@ -121,6 +130,8 @@ static uint64_t OCTSleepTestFriendTimeMs(void *userData)
     self.continueAfterFailure = NO;
 
     _friendWay.cut = false;
+    _friendWay.cutLink = false;
+    _phoneAsTheApp = NO;
     self.phoneDevice = [OCTSleepTestDevice new];
     self.friendDevice = [OCTSleepTestDevice new];
     self.phone = [self phoneOnDevice:self.phoneDevice firstPort:38445];
@@ -179,6 +190,46 @@ static uint64_t OCTSleepTestFriendTimeMs(void *userData)
     }];
 
     XCTAssertFalse(dropped, @"a sleep of 10 s, shorter than toxcore gives a quiet link, dropped the link");
+}
+
+/**
+ * KHANDAQ (docs/NETWORK.md rule 70): the friend drops the link in the minute the phone sleeps, and nothing of the drop
+ * reaches the phone, but the friend's alive packet that waited in its socket would hold the link up on the phone's side
+ * for 32 s more, while the phone turned the friend's new handshakes away. As the phone wakes, the link no alive packet
+ * of the phone went to for a minute goes before the first tox_iterate, and the two meet again at once.
+ */
+- (void)testAnAlivePacketThatWaitedThroughASleepOfAMinuteHoldsNoLinkUp
+{
+    _phoneAsTheApp = YES;
+    [self meet];
+    [self phoneSleepsRightAfterTheFriendsAlivePacketFor:60000];
+    XCTAssertFalse([self friendSeesPhone], @"the friend kept a link that heard nothing for a minute");
+
+    [self.phone iterateOnce];
+    XCTAssertFalse([self phoneSeesFriend], @"the phone held up a link that its friend dropped while it slept");
+
+    const uint64_t back = [self runWithPhoneAwake:YES for:40000 until:^BOOL {
+        return [self phoneSeesFriend] && [self friendSeesPhone];
+    }];
+    XCTAssertLessThan(back, (uint64_t)3000, @"the two met again only %llu ms after the phone woke", back);
+}
+
+/// KHANDAQ (docs/NETWORK.md rule 70): a sleep of 20 s right after the friend's alive packet: an alive packet of the
+/// phone went to the friend less than toxcore's 32 s before the wake, and the link stays on both sides.
+- (void)testAPhoneThatSleptTwentySecondsRightAfterItsFriendsAlivePacketKeepsItsLink
+{
+    _phoneAsTheApp = YES;
+    [self meet];
+    [self phoneSleepsRightAfterTheFriendsAlivePacketFor:20000];
+    XCTAssertTrue([self friendSeesPhone], @"the friend dropped a link that was quiet for 20 s");
+
+    __block BOOL dropped = NO;
+    [self runWithPhoneAwake:YES for:20000 until:^BOOL {
+        dropped = ! [self phoneSeesFriend] || ! [self friendSeesPhone];
+        return dropped;
+    }];
+
+    XCTAssertFalse(dropped, @"a sleep of 20 s right after the friend's alive packet dropped the link");
 }
 
 #pragma mark - The phone and its friend
@@ -276,6 +327,16 @@ static uint64_t OCTSleepTestFriendTimeMs(void *userData)
     return tox_friend_get_connection_status(self.friendTox, 0, NULL) != TOX_CONNECTION_NONE;
 }
 
+/// How many of toxcore's alive packets of the friend came to the phone.
+- (uint32_t)aliveOfFriend
+{
+    Tox_Err_Friend_Query error;
+    const uint32_t alive = tox_khandaq_friend_get_alive_received(self.phone.tox, 0, &error);
+    XCTAssertEqual(error, TOX_ERR_FRIEND_QUERY_OK);
+
+    return alive;
+}
+
 #pragma mark - Time
 
 /// The phone sleeps `ms`: it does not iterate, and of its clocks only the one that counts the sleep goes on. Its
@@ -294,16 +355,54 @@ static uint64_t OCTSleepTestFriendTimeMs(void *userData)
 }
 
 /**
- * The friend, and the phone when it is awake, run for `ms` of their clocks: on each turn the phone iterates, then the
- * friend, then their clocks go on kOCTSleepTestStepMs. The run stops early once `until` says so, right after the
- * iterations of a turn; returns the time of their clocks that went by before that turn.
+ * KHANDAQ (docs/NETWORK.md rule 70): the phone sleeps `ms` right after the turn in which its friend sent toxcore's
+ * alive packet, which waits in the phone's socket; meanwhile what the friend sends over the link is lost on the way,
+ * the packet that ends the link too, and the rest waits. The friend sends it every 9 s, at the first turn of a whole
+ * second of its clock (FRIEND_PING_INTERVAL): the phone counts one at the turn after it went, and a run stops right
+ * after that turn, before the clocks go on. Two such runs 9000 ms apart say when the next goes: at the last turn of
+ * 9000 ms more.
+ */
+- (void)phoneSleepsRightAfterTheFriendsAlivePacketFor:(uint64_t)ms
+{
+    [self runUntilTheFriendsAlivePacketComes];
+    const uint64_t apart = [self runUntilTheFriendsAlivePacketComes];
+    XCTAssertEqual(apart, (uint64_t)9000, @"toxcore's alive packets of the friend did not come 9 s apart");
+    [self runWithPhoneAwake:YES for:9000 until:nil];
+
+    _friendWay.cutLink = true;
+    [self runWithPhoneAwake:NO for:ms until:nil];
+    _friendWay.cutLink = false;
+
+    self.phoneDevice.asleepMs += ms;
+}
+
+/// The phone awake, both run until toxcore's alive packet of the friend comes to the phone; returns how long it took.
+- (uint64_t)runUntilTheFriendsAlivePacketComes
+{
+    const uint32_t alive = [self aliveOfFriend];
+    const uint64_t took = [self runWithPhoneAwake:YES for:12000 until:^BOOL {
+        return [self aliveOfFriend] != alive;
+    }];
+    XCTAssertLessThan(took, (uint64_t)12000, @"no alive packet of the friend came within 12 s");
+
+    return took;
+}
+
+/**
+ * The friend, and the phone when it is awake, run for `ms` of their clocks: on each turn the phone iterates, as the app
+ * does when the test says so (iterateOnce), then the friend, then their clocks go on kOCTSleepTestStepMs. The run stops
+ * early once `until` says so, right after the iterations of a turn; returns the time of their clocks that went by
+ * before that turn.
  */
 - (uint64_t)runWithPhoneAwake:(BOOL)phoneAwake for:(uint64_t)ms until:(BOOL (^)(void))until
 {
     uint64_t elapsed = 0;
 
     while (elapsed < ms) {
-        if (phoneAwake) {
+        if (phoneAwake && _phoneAsTheApp) {
+            [self.phone iterateOnce];
+        }
+        else if (phoneAwake) {
             tox_iterate(self.phone.tox, (__bridge void *)self.phone);
         }
 

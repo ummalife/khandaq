@@ -5530,3 +5530,17 @@ uint32_t tox_khandaq_friend_get_alive_received(const Tox *tox, uint32_t friend_n
     SET_ERROR_PARAMETER(error, TOX_ERR_FRIEND_QUERY_OK);
     return received;
 }
+
+uint32_t tox_khandaq_drop_quiet_friend_links(Tox *tox, void *user_data)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+
+    mono_time_update(tox->mono_time);
+
+    struct Tox_Userdata tox_data = { tox, user_data };
+    const uint32_t dropped = friend_connections_drop_quiet(tox->m->fr_c, &tox_data);
+
+    tox_unlock(tox);
+    return dropped;
+}

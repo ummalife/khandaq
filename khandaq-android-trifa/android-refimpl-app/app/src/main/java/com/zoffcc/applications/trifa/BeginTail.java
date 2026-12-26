@@ -290,8 +290,9 @@ final class BeginTail
     }
 
     /**
-     * KHANDAQ (GRP-28, rule 5): keeps the tail of a member's row that keeps its author's signature, whose SHA-256 is
-     * {@code tailSha256Hex}, the hash the signature covers (GroupFileTailBook checked it).
+     * KHANDAQ (GRP-28, rule 5): keeps the tail of a member's row whose SHA-256 is {@code tailSha256Hex}, the hash of
+     * its tail the row keeps: the one its author's signature covers, or the one a record that proved nothing said
+     * (GroupFileTailBook checked it).
      */
     static void keepSigned(@Nullable final String fileId, @Nullable final String tailSha256Hex,
                            @Nullable final Tail tail)
@@ -324,9 +325,10 @@ final class BeginTail
 
     /**
      * KHANDAQ (GRP-28, rule 5): the tail the entry of a member's file is drawn with before its bytes. A row that
-     * keeps a signed hash of its tail ({@code signedTailSha256Hex}) only with a tail of that hash (signed), never
-     * with the tail of a BEGIN of this run, whoever sent it; none while it keeps none. Any other row with the tail
-     * the BEGIN or the record of its file brought (theirs).
+     * keeps a hash of its tail ({@code signedTailSha256Hex}: the one its author's signature covers, or the one a
+     * record that proved nothing said) only with a tail of that hash (signed), never with the tail of a BEGIN of this
+     * run, whoever sent it; none while it keeps none. Any other row with the tail the BEGIN or the record of its file
+     * brought (theirs).
      */
     @Nullable
     static Tail drawn(@Nullable final String fileId, @Nullable final String signedTailSha256Hex)

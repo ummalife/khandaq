@@ -102,7 +102,9 @@ final class GroupFileRecordServer
             {
                 return GroupFileHolderServe.holds(gm, System.currentTimeMillis());
             }
-            return !HelperGroup.is_ngc_send_cancelled(gm.group_identifier, gm.msg_id_hash);
+            // KHANDAQ (GRP-28, rule 4): and only while all its bytes are here, where that serve reads them.
+            return !HelperGroup.is_ngc_send_cancelled(gm.group_identifier, gm.msg_id_hash)
+                   && GroupFileHolderServe.whole(gm);
         }
     };
 
@@ -520,7 +522,11 @@ final class GroupFileRecordServer
                && !Arrays.equals(tailSha, NO_BYTES_SHA256);
     }
 
-    /** The tail of the file as this device keeps it, when it has the hash its row says (GroupFileTails); else null. */
+    /**
+     * The tail of the file as this device keeps it, when it has the hash its row says: the one kept for the records
+     * this device serves (GroupFileTails), else the one kept with the row (GroupFileTailBook), as a BEGIN gives it to a
+     * row whose record withheld it (rule 5); else null.
+     */
     @Nullable
     static byte[] keptTail(final String groupId, final GroupMessage gm)
     {
@@ -528,9 +534,14 @@ final class GroupFileRecordServer
         {
             return null;
         }
-        final byte[] tail = GroupFileTails.get(groupId, gm.msg_id_hash);
-        return (tail != null && Arrays.equals(NgcHistSig.sha256Public(tail), NgcHskStore.fromHex(gm.file_tail_sha256)))
-               ? tail : null;
+        final byte[] hash = NgcHskStore.fromHex(gm.file_tail_sha256);
+        final byte[] served = GroupFileTails.get(groupId, gm.msg_id_hash);
+        if (served != null && Arrays.equals(NgcHistSig.sha256Public(served), hash))
+        {
+            return served;
+        }
+        final byte[] kept = (gm.id > 0L) ? GroupFileTailBook.tailOf(gm.id) : null;
+        return (kept != null && Arrays.equals(NgcHistSig.sha256Public(kept), hash)) ? kept : null;
     }
 
     /** The order of a session's rows: by the time of the row, in seconds, then as stored. */

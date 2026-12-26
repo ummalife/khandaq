@@ -951,9 +951,9 @@ public class GroupMessageListFragment extends Fragment
         }
         try
         {
-            // Its parts were stored after its first (GroupWholeBook.unbind).
+            // Its rows wherever they were stored: the later parts of a whole of the history may stand before its
+            // first (GroupWholeBook.unbind).
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    idGe(firstId).
                     group_identifierEq(group.toLowerCase()).
                     whole_firstEq(firstId).
                     toList();

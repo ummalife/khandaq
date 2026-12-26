@@ -206,8 +206,9 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 /**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a text of ours that waited for the group whole, in the parts it
  * goes as now, as the app cuts a message of a text to a group (AirTextLimit.groupParts(ofWaiting:)). Asked on the main
- * thread, where the queue of a group is sent. nil, or parts that are not the text, each of at most one message of the
- * group and 16 at the most: the text is cut after the last whole character that fits.
+ * thread, where the queue of a group is sent. nil, or parts that do not make the text as the app puts them together
+ * (textOfGroupParts), each of at most one message of the group and 16 at the most: the text is cut after the last whole
+ * character that fits.
  */
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^partsOfGroupText)(NSString *_Nonnull text);
 

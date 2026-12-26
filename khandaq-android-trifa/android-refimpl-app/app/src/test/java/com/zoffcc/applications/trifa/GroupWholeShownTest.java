@@ -130,8 +130,8 @@ public class GroupWholeShownTest
      * says its author, the ids of its rows and its words. A map of the history goes to GroupWholeRelayed, which looks
      * for its texts in the rows of the group and binds them; a row of the history is stored as the receive path stores
      * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5). The run of a delete
-     * (j15) is for the level that takes it; that of an edit (j16) plays through the path of an edit
-     * (GroupWholeEditInTest).
+     * (j15) plays through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the path of an
+     * edit (GroupWholeEditInTest).
      */
     @Test
     public void the_log_shows_each_run_of_the_reference_one_message_where_its_first_part_stands() throws Exception
@@ -264,8 +264,8 @@ public class GroupWholeShownTest
             WholeRelayedProbe.reset();
         }
         assertTrue(differ.size() + " runs differ: " + String.join(" ", differ) + how, differ.isEmpty());
-        assertEquals("the run of a delete is for a later level, that of an edit plays in GroupWholeEditInTest", LATER,
-                     notPlayed);
+        assertEquals("the run of a delete plays in GroupWholeDeleteInTest, that of an edit in GroupWholeEditInTest",
+                     LATER, notPlayed);
     }
 
     /**

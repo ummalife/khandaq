@@ -29377,6 +29377,20 @@ static bool do_gc_peer_state_sync(GC_Chat *chat, GC_Connection *gconn, const uin
     const uint16_t sync_flags = get_sync_flags(chat, peers_checksum, peer_count, sstate_version, screds_version,
                                 roles_checksum, topic_version, topic_checksum);
 
+    // KHANDAQ (gc join sync): while we connect, a ping of a confirmed peer asks for everything the answer to our
+    // invite request asks for. Only a sync response ends our join (handle_gc_sync_response()), and only a
+    // request with the member list among its flags gets one. A ping that came before that answer asked for
+    // the state alone (after a start from our save, which keeps no list of sanctions, a ping shows a newer
+    // one); the answer's request then fell within GC_SYNC_REQUEST_LIMIT and was not sent, nothing asked
+    // again, and we stayed connecting. The text in the block does nothing at run time:
+    // scripts/check-gc-join-sync.py --binary tells a library built with the change by it, and it is read so
+    // that no linker drops it.
+    if (chat->connection_state == CS_CONNECTING) {
+        __attribute__((used)) static const char kq_gc_join_sync_marker[] = "khandaq-gc-join-sync-1";
+        (void)*(const volatile char *)kq_gc_join_sync_marker;
+        return send_gc_sync_request(chat, gconn, GF_PEERS | GF_TOPIC | GF_STATE);
+    }
+
     if (sync_flags > 0) {
         return send_gc_sync_request(chat, gconn, sync_flags);
     }
@@ -33490,6 +33504,13 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
 
     gconn->is_pending_handshake_response = true;
     gconn->pending_handshake_type = request_type;
+
+    // KHANDAQ (gc join sync): a request taken here starts a new session of the peer, and the first sync request of
+    // a session is answered as a first sync: with the member list, which ends the peer's join, whatever we sent
+    // anybody in the last GC_SYNC_RESPONSE_PEER_LIST_LIMIT seconds (sync_response_send_peers()), and however soon
+    // after our last answer to its earlier session (handle_gc_sync_request()). Neither a late copy of a request of
+    // the session the peer has (handshake_request_is_current()) nor a request refused above gets here.
+    gconn->last_sync_response = 0;
 
     return peer_number;
 }

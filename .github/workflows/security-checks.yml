@@ -684,6 +684,16 @@ jobs:
           set -euo pipefail
           python3 scripts/check-onion-self.py
           python3 scripts/check-onion-self.py --self-test
+      # KHANDAQ (gc join sync): the desktop's copies of toxcore and the iOS pod must, while a group connects, ask
+      # for everything on a ping of a confirmed peer, and answer the first sync request of a peer's new session as a
+      # first sync, so that a member back from its save connects at once; the toxcore test must be in the build list
+      # and the macOS stamp must name the change. Android's toxcore is not looked at until its slices take the
+      # change. Each check must catch the mutant made for it.
+      - name: The toxcore copies of the desktop and iOS must connect a member back from its save at once
+        run: |
+          set -euo pipefail
+          python3 scripts/check-gc-join-sync.py
+          python3 scripts/check-gc-join-sync.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

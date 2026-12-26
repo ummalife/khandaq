@@ -277,12 +277,14 @@ public class NgcHistoryCatchUpTest
     {
         final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
         phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
-        // It looks 10 s after the first request, once for those that came meanwhile.
+        // It reads the newest row as the first request goes and looks 10 s on, once for those that came meanwhile.
         NgcHistoryCatchUpClient.requested(GROUP);
+        assertEquals(1, phone.newestReads);
         NgcHistoryCatchUpClient.requested(GROUP);
         phone.runUntil(NOW_MS + 9_999L);
-        assertEquals(0, phone.newestReads);
         NgcHistoryCatchUpClient.requested(GROUP);
+        assertEquals(1, phone.newestReads);
+        assertTrue(phone.ended.isEmpty());
         phone.runUntil(NOW_MS + 10_000L);
         assertEquals(1, phone.newestReads);
         assertEquals(Collections.singletonList("no one left"), phone.ended);
@@ -291,6 +293,19 @@ public class NgcHistoryCatchUpTest
         phone.runUntil(phone.nowMs + 60_000L);
         requestAndRun(phone);
         assertEquals("m2", phone.pairs());
+    }
+
+    @Test
+    public void the_newest_row_is_the_one_as_the_request_goes_not_one_that_came_before_the_client_looks()
+    {
+        final Phone phone = phone(members(SIX, 4));
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        NgcHistoryCatchUpClient.requested(GROUP);
+        // The serves of the 130 minutes brought a row 10 minutes old before it looks.
+        phone.newestMs = NOW_MS - 10L * MINUTE * 1000L;
+        phone.runUntil(NOW_MS + NgcHistoryCatchUpClient.START_DELAY_MS);
+        assertEquals("m1 m2", phone.pairs());
+        assertEquals((NOW_MS - 5L * HOUR * 1000L) / 1000L - 5L * MINUTE, (long) phone.asked.get(0)[2]);
     }
 
     @Test

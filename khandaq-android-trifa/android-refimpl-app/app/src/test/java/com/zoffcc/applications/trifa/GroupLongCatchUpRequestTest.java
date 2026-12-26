@@ -167,6 +167,42 @@ public class GroupLongCatchUpRequestTest
     }
 
     @Test
+    public void rows_of_the_130_minutes_that_come_before_the_client_looks_do_not_hide_its_absence()
+    {
+        // Its newest row 5 hours old as it asks. Within the 10 s before the client looks, a member's serve of the 130
+        // minutes brings a row 10 minutes old, which the path of every row of the history stores with its own time.
+        db.insertIntoGroupMessage(text(5L * HOUR));
+        HelperGroup.request_history_sync_from_transport_peers(GroupHistoryPrivacyTest.Tox.group, group);
+        GroupHistoryPrivacyTest.handOver(SECOND, UNKNOWN_KEY, 0x0E000001, now / 1000L - 10L * MINUTE, "Unknown",
+                                         "Within the 130 minutes");
+        assertEquals(now - 10L * MINUTE * 1000L, NgcHistoryCatchUpClient.APP.newestMs(group));
+
+        phone.runUntil(now + NgcHistoryCatchUpClient.START_DELAY_MS);
+        assertEquals(Arrays.asList(8, 16), requests(FIRST));
+        assertEquals(Arrays.asList(8, 16), requests(SECOND));
+        assertArrayEquals(NgcHistoryCatchUp.longRequest((now - 5L * HOUR * 1000L) / 1000L - 5L * MINUTE),
+                          lastRequest(FIRST));
+    }
+
+    @Test
+    public void a_row_served_as_the_requests_still_go_out_does_not_hide_the_absence_either()
+    {
+        // The first member asked serves a row 10 minutes old at once, as its request goes and before the others get
+        // theirs: the newest row is the one before the requests.
+        db.insertIntoGroupMessage(text(5L * HOUR));
+        GroupHistoryPrivacyTest.Tox.onNextSent = () -> GroupHistoryPrivacyTest.handOver(
+                UNKNOWN, UNKNOWN_KEY, 0x0E000002, now / 1000L - 10L * MINUTE, "Unknown", "Served at once");
+        HelperGroup.request_history_sync_from_transport_peers(GroupHistoryPrivacyTest.Tox.group, group);
+        assertEquals(now - 10L * MINUTE * 1000L, NgcHistoryCatchUpClient.APP.newestMs(group));
+
+        phone.runUntil(now + NgcHistoryCatchUpClient.START_DELAY_MS);
+        assertEquals(Arrays.asList(8, 16), requests(FIRST));
+        assertEquals(Arrays.asList(8, 16), requests(SECOND));
+        assertArrayEquals(NgcHistoryCatchUp.longRequest((now - 5L * HOUR * 1000L) / 1000L - 5L * MINUTE),
+                          lastRequest(FIRST));
+    }
+
+    @Test
     public void a_group_that_is_not_public_or_a_newest_row_of_the_130_minutes_gets_no_long_request()
     {
         db.insertIntoGroupMessage(text(5L * HOUR));

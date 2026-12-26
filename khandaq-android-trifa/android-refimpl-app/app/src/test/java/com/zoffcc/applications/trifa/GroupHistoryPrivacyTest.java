@@ -402,9 +402,12 @@ public class GroupHistoryPrivacyTest
         return m;
     }
 
-    /** A text of the history, unsigned (0x01 0x02), as HelperGroup.send_ngch_syncmsg puts it together. */
-    private static void handOver(final long fromPeer, final String authorKey, final int msgId, final long tsSeconds,
-                                 final String name, final String text)
+    /**
+     * A text of the history, unsigned (0x01 0x02), as HelperGroup.send_ngch_syncmsg puts it together.
+     * GroupLongCatchUpRequestTest hands one over too.
+     */
+    static void handOver(final long fromPeer, final String authorKey, final int msgId, final long tsSeconds,
+                         final String name, final String text)
     {
         final byte[] body = text.getBytes(StandardCharsets.UTF_8);
         final byte[] packet = new byte[73 + body.length];
@@ -543,6 +546,8 @@ public class GroupHistoryPrivacyTest
         private static final List<byte[]> HISTORY = new CopyOnWriteArrayList<>();
         /** Every packet that went to a member alone, with that member: GroupLongCatchUpServeTest reads them. */
         private static final List<Object[]> SENT = new CopyOnWriteArrayList<>();
+        /** Runs once, as the next packet to a member alone goes: GroupLongCatchUpRequestTest answers with it. */
+        static volatile Runnable onNextSent;
 
         static void reset(final long groupNumber, final byte[] id)
         {
@@ -556,6 +561,7 @@ public class GroupHistoryPrivacyTest
             OFFLINE.clear();
             HISTORY.clear();
             SENT.clear();
+            onNextSent = null;
         }
 
         static void member(final long peer, final String publicKey, final String name)
@@ -728,6 +734,12 @@ public class GroupHistoryPrivacyTest
             if (group_number == group)
             {
                 SENT.add(new Object[]{peer_id, Arrays.copyOf(data, data_length)});
+                final Runnable then = onNextSent;
+                onNextSent = null;
+                if (then != null)
+                {
+                    then.run();
+                }
             }
             return 1;
         }

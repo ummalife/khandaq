@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profil tetap ada di perangkat ini dan bisa dibuka lagi tanpa kata sandi, hanya di sini.";
 
+"air_you_logout_message_pin" = "Profil tetap ada di perangkat ini. Hanya orang yang mengetahui PIN yang bisa masuk kembali ke dalamnya.";
+
+"air_you_logout_message_lock_password" = "Profil tetap ada di perangkat ini. Hanya orang yang mengetahui kata sandi kunci aplikasi yang bisa masuk kembali ke dalamnya.";
+
 "air_pin_set_note" = "Pilih PIN %1$ld digit. Nanti Anda bisa mengubahnya menjadi %2$ld digit atau kata sandi.";
 
 "air_pin_entered_format" = "%1$ld dari %2$ld dimasukkan";

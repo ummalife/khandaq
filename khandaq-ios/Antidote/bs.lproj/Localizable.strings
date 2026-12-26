@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profil ostaje na ovom uređaju i ponovo se otvara bez lozinke, samo ovdje.";
 
+"air_you_logout_message_pin" = "Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna PIN.";
+
+"air_you_logout_message_lock_password" = "Profil ostaje na ovom uređaju. Ponovo u njega može ući samo onaj ko zna lozinku zaključavanja.";
+
 "air_pin_set_note" = "Izaberite PIN od %1$ld cifara. Kasnije ga možete promijeniti na %2$ld cifre ili lozinku.";
 
 "air_pin_entered_format" = "Uneseno %1$ld od %2$ld";

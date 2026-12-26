@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profil shu qurilmada qoladi va yana parolsiz, faqat shu yerda ochiladi.";
 
+"air_you_logout_message_pin" = "Profil shu qurilmada qoladi. Unga faqat PIN-kodni biladigan kishi qayta kira oladi.";
+
+"air_you_logout_message_lock_password" = "Profil shu qurilmada qoladi. Unga faqat qulf parolini biladigan kishi qayta kira oladi.";
+
 "air_pin_set_note" = "%1$ld ta raqamli PIN-kod tanlang. Keyinroq uni %2$ld ta raqamli qilishingiz yoki parolga almashtirishingiz mumkin.";
 
 "air_pin_entered_format" = "%2$ld tadan %1$ld tasi kiritildi";

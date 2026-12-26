@@ -83,6 +83,11 @@ class ProfileMainController: AirScrollController {
     /// Whether the profile open now was made without a password (the note under Log out): the profile this device
     /// opened last; the tests give their own, so they never read the profile of the device they run on.
     var profileHasDeviceKey: () -> Bool = { ProfileDeviceKey.activeProfileHasKey }
+    /// KHANDAQ (Password and PIN, 26.12.2026; docs/DESIGN-spaces.md 13.1): the format of the lock the profile opens
+    /// behind after Log out, LockVault.formatPassword, formatFour or formatSix, or nil without a lock; what Log out
+    /// means follows it. The coordinator reads the lock of this phone with the PIN record of the profile open now;
+    /// the tests give their own.
+    var lockFormat: () -> UInt8? = { nil }
 
     fileprivate weak var submanagerUser: OCTSubmanagerUser!
     fileprivate let theme: Theme
@@ -563,10 +568,18 @@ private extension ProfileMainController {
         delegate?.profileMainControllerShowProfileDetails(self)
     }
 
-    /// What logging out means for this profile: one made without a password opens again without one
-    /// (its key stays in this iPhone's keychain, stage 4).
+    /// What logging out means for this profile: one with a password opens again with it, which stands for the PIN of
+    /// a lock; one made without a password opens again without one (its key stays in this iPhone's keychain, stage 4),
+    /// and with a lock on only after its PIN or its password (KHANDAQ, Password and PIN, 26.12.2026).
     private var logoutMessage: String {
-        return String(localized: profileHasDeviceKey() ? "air_you_logout_message_device" : "air_you_logout_message")
+        guard profileHasDeviceKey() else {
+            return String(localized: "air_you_logout_message")
+        }
+        guard let format = lockFormat() else {
+            return String(localized: "air_you_logout_message_device")
+        }
+        return String(localized: format == LockVault.formatPassword ? "air_you_logout_message_lock_password"
+                                                                     : "air_you_logout_message_pin")
     }
 
     @objc func logoutTapped() {

@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Bayanan martaba za su zauna a wannan naʼura kuma su sake buɗewa ba tare da kalmar sirri ba, a nan kaɗai.";
 
+"air_you_logout_message_pin" = "Bayanan martaba za su zauna a wannan naʼura. Wanda ya san PIN ne kaɗai zai iya sake shiga cikinsu.";
+
+"air_you_logout_message_lock_password" = "Bayanan martaba za su zauna a wannan naʼura. Wanda ya san kalmar sirrin kulle ne kaɗai zai iya sake shiga cikinsu.";
+
 "air_pin_set_note" = "Ku zaɓi PIN mai lambobi %1$ld. Daga baya kuna iya mayar da shi lambobi %2$ld ko kalmar sirri.";
 
 "air_pin_entered_format" = "An shigar da %1$ld cikin %2$ld";

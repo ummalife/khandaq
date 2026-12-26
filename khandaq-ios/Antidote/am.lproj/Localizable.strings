@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "መገለጫው በዚህ መሣሪያ ላይ ይቆያል፣ እዚህ ብቻ ያለ የይለፍ ቃል እንደገና ይከፈታል።";
 
+"air_you_logout_message_pin" = "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው PIN የሚያውቅ ሰው ብቻ ነው።";
+
+"air_you_logout_message_lock_password" = "መገለጫው በዚህ መሣሪያ ላይ ይቆያል። ተመልሶ ሊገባበት የሚችለው የመቆለፊያ የይለፍ ቃሉን የሚያውቅ ሰው ብቻ ነው።";
+
 "air_pin_set_note" = "ባለ %1$ld አሃዝ PIN ይምረጡ። በኋላ ባለ %2$ld አሃዝ ወይም የይለፍ ቃል ማድረግ ይችላሉ።";
 
 "air_pin_entered_format" = "%1$ld ከ%2$ld ገብቷል";

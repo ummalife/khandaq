@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Le profil reste sur cet appareil et se rouvrira sans mot de passe, ici uniquement.";
 
+"air_you_logout_message_pin" = "Le profil reste sur cet appareil. Seule une personne qui connaît le code PIN peut y accéder de nouveau.";
+
+"air_you_logout_message_lock_password" = "Le profil reste sur cet appareil. Seule une personne qui connaît le mot de passe de verrouillage peut y accéder de nouveau.";
+
 "air_pin_set_note" = "Choisissez un code PIN de %1$ld chiffres. Vous pourrez ensuite passer à %2$ld chiffres ou à un mot de passe.";
 
 "air_pin_entered_format" = "%1$ld sur %2$ld saisis";

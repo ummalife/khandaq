@@ -18,6 +18,11 @@ class ProfileTabCoordinator: ActiveSessionNavigationCoordinator {
     fileprivate weak var toxManager: OCTManager!
     /// KHANDAQ (Password and PIN, 26.12.2026): the sheets behind the Lock screen of the row Lock, while it is open.
     fileprivate var lockFlow: AirLockSettingsFlow?
+    /// KHANDAQ (Password and PIN, 26.12.2026): the lock of this phone with the PIN record of the profile, whose format
+    /// says on My profile what Log out means; a test gives one on folders of its own.
+    var makeLockSession: (OCTSubmanagerObjects?) -> LockSession = { objects in
+        LockSession.app(oldPin: ProfileOldPin(objects: objects))
+    }
 
     /// `navigationController`: on the phone the stack is shared with the Air screen at its root.
     init(theme: Theme, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
@@ -44,6 +49,12 @@ class ProfileTabCoordinator: ActiveSessionNavigationCoordinator {
     private func makeMainController() -> ProfileMainController {
         let controller = ProfileMainController(theme: theme, submanagerUser: toxManager.user)
         controller.delegate = self
+        controller.lockFormat = { [weak self] in
+            guard let self = self else {
+                return nil
+            }
+            return self.makeLockSession(self.toxManager?.objects).format
+        }
         return controller
     }
 }

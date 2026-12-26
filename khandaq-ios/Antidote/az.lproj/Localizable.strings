@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profil bu cihazda qalır və yalnız burada yenidən parolsuz açılır.";
 
+"air_you_logout_message_pin" = "Profil bu cihazda qalır. Ona yenidən yalnız PIN-i bilən şəxs daxil ola bilər.";
+
+"air_you_logout_message_lock_password" = "Profil bu cihazda qalır. Ona yenidən yalnız kilid parolunu bilən şəxs daxil ola bilər.";
+
 "air_pin_set_note" = "%1$ld rəqəmli PIN seçin. Sonra onu %2$ld rəqəmli və ya parol edə bilərsiniz.";
 
 "air_pin_entered_format" = "Daxil edilib: %1$ld / %2$ld";

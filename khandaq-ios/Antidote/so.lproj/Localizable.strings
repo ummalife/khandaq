@@ -3110,6 +3110,10 @@
 
 "air_you_logout_message_device" = "Profile-ku qalabkan ayuu ku jirayaa, wuxuuna mar kale furmayaa eray sir ah la'aan, halkan oo keliya.";
 
+"air_you_logout_message_pin" = "Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan PIN-ka oo keliya ayaa dib u geli kara.";
+
+"air_you_logout_message_lock_password" = "Profile-ku qalabkan ayuu ku jirayaa. Qofka yaqaan erayga sirta ah ee qufulka oo keliya ayaa dib u geli kara.";
+
 "air_pin_set_note" = "Dooro PIN %1$ld tiro ah. Mar dambe waad ka dhigi kartaa %2$ld tiro ama eray sir ah.";
 
 "air_pin_entered_format" = "%1$ld ka mid ah %2$ld ayaa la geliyay";

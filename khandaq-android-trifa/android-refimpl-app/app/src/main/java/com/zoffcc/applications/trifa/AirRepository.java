@@ -837,13 +837,10 @@ final class AirRepository
         // others' presence is known: a row says nothing of it (head-and-field, "Our own node is off or connecting"),
         // and what waits for a person counts in transit, with the mark of waiting. KHANDAQ (PRS-03, the owner's task
         // 36): as the list shows it, as it was in the first seconds after it came online, until the contacts' reports
-        // settle (AirPresenceSettling); then every dot of that moment comes in one build.
-        final AirModel.NetworkState network = OWN_NODE_SHOWN.ownNode(
-                AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
-                                           TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                           NetworkConnectivityMonitor.defaultNetworkLost(),
-                                           RestrictedNetworkMode.MODE.restricted()), latest.loaded,
-                SystemClock.elapsedRealtime());
+        // settle (AirPresenceSettling); then every dot of that moment comes in one build. KHANDAQ (Android NET-09): as
+        // the app reads it everywhere, with the check of a return of battery saving (ReturnCheck).
+        final AirModel.NetworkState network = OWN_NODE_SHOWN.ownNode(AirNetworkActivity.stateNow(), latest.loaded,
+                                                                     SystemClock.elapsedRealtime());
         settleLaterOnWorker();
         final OnlineSeenBy seenBy = OnlineAsks.setting();
 

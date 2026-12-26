@@ -74,6 +74,10 @@ final class BootstrapPlanner
     static final int FALLBACK_FAST_NODES = 8;
     /** Rule 13: the app in front and a push wake start over at most this often ({@link #wake}). */
     static final long WAKE_START_OVER_MS = 5L * 60L * 1000L;
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): after a return of battery saving with the screen on, this long
+     * a pass plans as offline whatever our node's status ({@link #doubtConnectedRelays}).
+     */
     static final long RETURN_CHECK_MS = 15_000L;
     static final double JITTER = 0.30;
 
@@ -269,6 +273,8 @@ final class BootstrapPlanner
     private final Runnable onStartOver;
     /** C2: how many times the passes started over, so that a drop from before the last one rests nothing. */
     private long startOvers;
+    /** Rule 67: until then a pass plans as offline whatever our node's status; nothing before the first return. */
+    private long doubtUntilMs = Long.MIN_VALUE;
 
     BootstrapPlanner()
     {
@@ -587,7 +593,8 @@ final class BootstrapPlanner
      * @param nowMs    a clock that only goes forward
      * @param fastOnly restricted mode: the user's own nodes and the fast set only
      * @param relays   false when relays are off ("Direct connections only"): UDP bootstrap only
-     * @param online   the node's own connection status is not none (rules 10 and 11)
+     * @param online   the node's own connection status is not none (rules 10 and 11); taken as offline for
+     *                 RETURN_CHECK_MS after a return ({@link #doubtConnectedRelays})
      */
     synchronized Pass plan(final List<Node> nodes, final String report, final long nowMs, final boolean fastOnly,
                            final boolean relays, final boolean online)
@@ -650,11 +657,14 @@ final class BootstrapPlanner
                 increment(perAsn, n.asnKey());
             }
         }
+        // KHANDAQ (Android NET-09, rule 67): right after a return, our node's status proves nothing of the relays
+        // toxcore lists connected; rules 10 and 11 take it as offline.
+        final boolean confirmed = online && nowMs >= doubtUntilMs;
         // Rule 10: "enough relays" holds only while the node itself is online. Offline, a relay toxcore counts as
         // connected may have frozen after its handshake (toxcore reconnects it to the same address), so new ones still
         // come, from ASNs that none of the connected relays is in.
         final int budget;
-        if (!relays || (online && connectedCount >= ENOUGH_RELAYS))
+        if (!relays || (confirmed && connectedCount >= ENOUGH_RELAYS))
         {
             budget = 0;
         }
@@ -670,7 +680,7 @@ final class BootstrapPlanner
         // rests: such passes take the list in turn, each starting after the last relay the one before it took.
         final boolean spare = connectedCount >= ENOUGH_RELAYS;
         final int first = spare ? after(nodes, spareTurnKey) : 0;
-        final Set<String> avoidAsns = online ? Collections.<String>emptySet() : connectedAsns;
+        final Set<String> avoidAsns = confirmed ? Collections.<String>emptySet() : connectedAsns;
         final List<Endpoint> added = new ArrayList<>();
         for (int i = 0; i < nodes.size(); i++)
         {
@@ -698,7 +708,7 @@ final class BootstrapPlanner
         // Rule 11: offline, a pass never ends with no relay to try. When every one rests, the ones whose rest ends
         // first, under the same caps. They keep their rest while in their handshake, one that ends without connecting
         // rests again from then (RelayState#fallback), and they leave the spare relays' turn where it was.
-        if (relays && !online && settling == 0 && added.isEmpty())
+        if (relays && !confirmed && settling == 0 && added.isEmpty())
         {
             final List<Node> waiting = new ArrayList<>();
             for (final Node n : nodes)
@@ -853,8 +863,17 @@ final class BootstrapPlanner
         return true;
     }
 
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): the return of battery saving with the screen on, at nowMs. The
+     * relays toxcore lists connected may have died with their connections in the sleep, and toxcore's word that our
+     * node is online is as old as it: for RETURN_CHECK_MS a pass plans as offline (rules 10 and 11), so 3 connected
+     * relays let it add up to OFFLINE_RELAYS, of ASNs none of them is in, while toxcore takes a connected one that does
+     * not answer for dead. Then online counts again. A later return keeps its own end; an earlier one never shortens
+     * it. The drop of the relays that stall goes by our node's status as it is (rule 16).
+     */
     synchronized void doubtConnectedRelays(final long nowMs)
     {
+        doubtUntilMs = Math.max(doubtUntilMs, nowMs + RETURN_CHECK_MS);
     }
 
     /** KHANDAQ (wave 2, C2): how many times the passes started over so far; a drop names it ({@link #dropped}). */

@@ -4231,6 +4231,18 @@ public class MainActivity extends KqActivity
      */
     public static native void tox_khandaq_forget_tcp_relay_stalls();
 
+    /**
+     * KHANDAQ (Android NET-09; docs/NETWORK.md rule 70): drops each friend's link that is up and that no alive packet
+     * of ours went to for toxcore's timeout of a quiet link (FRIEND_CONNECTION_TIMEOUT), with the packet that ends it
+     * and the friend offline through the callbacks. Called only through LoopPause (TrifaToxService.loop_pause), right
+     * before the first tox_iterate after a pause of the loop, on the tox thread, after its load check: the native
+     * libraries of now do not have it yet, and the first call turns it off instead of throwing UnsatisfiedLinkError
+     * into the loop.
+     *
+     * @return how many links went; -1 without a Tox
+     */
+    public static native long tox_khandaq_drop_quiet_friend_links();
+
     // *UNUSED* public static native void bootstrap();
 
     public static native int add_tcp_relay_single(String ip, String key_hex, long port);
@@ -5959,6 +5971,9 @@ public class MainActivity extends KqActivity
         final int connection_status_prev = global_self_connection_status;
         HelperGeneric.logI(TAG, "self_connection_status:" + a_TOX_CONNECTION);
         global_self_connection_status = a_TOX_CONNECTION;
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rules 66 and 69): toxcore's word may end the check of a return,
+        // before anything reads our node.
+        TrifaToxService.own_node_said(a_TOX_CONNECTION);
         // KHANDAQ (NOT-03, docs/WAKE.md W2): no wake while our node is offline; a check once it is online.
         WakeService.get().poke();
         TrifaToxService.write_debug_file("CB_SELF_CONN_STATUS__cstatus:" + a_TOX_CONNECTION + "_b:" + bootstrapping);
@@ -6120,6 +6135,9 @@ public class MainActivity extends KqActivity
         // KHANDAQ (NOT-03, docs/WAKE.md W2 and W6): online, their wakes end; offline, what waits may wake them.
         WakeService.get().poke();
         FriendList f = main_get_friend(friend_number);
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rules 66 and 69): with the link as the app last had it from toxcore.
+        TrifaToxService.friend_link_said(f == null ? TOX_CONNECTION_NONE.value : f.TOX_CONNECTION_real,
+                                         a_TOX_CONNECTION);
         // HelperGeneric.logI(TAG, "friend_connection_status:pubkey=" + f.tox_public_key_string + " friend:" +
         //           get_friend_name_from_pubkey(f.tox_public_key_string) + " connection status:" + a_TOX_CONNECTION);
 

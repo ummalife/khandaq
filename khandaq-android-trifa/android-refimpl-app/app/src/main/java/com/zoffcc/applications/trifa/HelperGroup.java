@@ -15179,6 +15179,14 @@ public class HelperGroup
                                 file_records.drop(gm);
                                 continue;
                             }
+                            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): nor one that an entry taken since
+                            // keeps out, nor the record of such a file: the part was chosen before the 130 minutes
+                            // went, and they ask of each row as it goes too.
+                            if (!GroupModeration.serves(gm))
+                            {
+                                file_records.drop(gm);
+                                continue;
+                            }
                             if (gm.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                             {
                                 if (file_records.has(gm))

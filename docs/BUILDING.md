@@ -123,6 +123,16 @@ open Antidote.xcworkspace
 
 Build with scheme **Antidote**, configuration **Release**.
 
+**The app builds in Swift 4.** Every target of `Antidote.xcodeproj` (the app, its two extensions, its unit tests and
+its UI tests) has `SWIFT_VERSION = 4.0`, where a name Swift 4.2 gave the SDK is an error. Write what the code around
+it writes: `bringSubview(toFront:)` for `bringSubviewToFront(_:)`, `.UIApplicationDidBecomeActive` for
+`UIApplication.didBecomeActiveNotification`, `UIAccessibilityPostNotification(_:_:)` for `UIAccessibility.post`,
+`accessibilityTraits & UIAccessibilityTraitSelected != 0` for `accessibilityTraits.contains(.selected)`. A type keeps
+its new name (`NSAttributedString.Key`), and a name the SDK took after Swift 4.2 has only that one
+(`UIAccessibility.isVideoAutoplayEnabled`). `scripts/check-ios-swift4-names.py`, one of the checks of the workflow,
+finds those names on any system, each with what Swift 4 writes and a place in the code that writes it so, and leaves
+the Swift of the pods and of the builds (`Pods`, `build`, `DerivedData`, `.build`); `--list` prints all it knows.
+
 TestFlight upload (maintainers only): `khandaq-ios/scripts/upload-testflight.sh` — requires App Store Connect API key in `~/.appstoreconnect/config` (not in repo).
 
 ## Verify Linux portable bundle

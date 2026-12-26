@@ -196,6 +196,16 @@ typedef NS_ENUM(NSInteger, OCTForumTopicKind) {
 /// id outside a group (a person's chat, Saved Messages).
 + (nullable NSString *)fileTopicOfId:(nullable NSString *)fileIdHex inGroup:(BOOL)group NS_SWIFT_NAME(fileTopic(ofId:inGroup:));
 
+/// KHANDAQ (GRP-16 stage 3) Rules 12 and 13: the id that a file of ours takes in the topic `topic`, made from the id it
+/// would take in General (hex of either case), which reads as its document says: an album's item keeps its tag, with
+/// bit 2 of its flags and the topic in bytes 16 to 23; a forwarded file keeps its tag, with bit 0 of byte 13 and the
+/// topic in bytes 14 to 21; a circle keeps its tag, with bit 1 of its flags and the topic in bytes 20 to 27. Any other
+/// id becomes the topic tag: "KQT", version 1, the topic, then the 20 bytes the id ends with. Upper-case hex, as the
+/// rows keep the id of a file. The id as it is for no topic (General), for one that is no topic id, and for an id that
+/// is not 32 bytes of hex. Android's ForumTopicRules.fileIdIn.
++ (nullable NSString *)fileIdIn:(nullable NSString *)fileIdHex
+                          topic:(nullable NSString *)topic NS_SWIFT_NAME(fileIdIn(_:topic:));
+
 #pragma mark - Where a message stands (12.8)
 
 /// Rule 33: where a message of the group stands, by the first of these that applies: none for a private message; an

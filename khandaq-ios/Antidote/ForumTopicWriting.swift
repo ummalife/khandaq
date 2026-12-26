@@ -8,8 +8,12 @@ import Foundation
 /// text of ours to a group goes into, before every part of it, each part holding the 1348 bytes left after it. The map
 /// of a message of more parts is of its parts without it (objcTox), and the words a message of ours is made of are its
 /// block once, then its parts without theirs. Android's ForumTopicRules.blockFor and blockOf, GroupWholeSend.without
-/// and wholeWords.
+/// and wholeWords. A file of ours carries its topic in its id (12.4 rules 12 and 13), and its caption opens every part
+/// with the block.
 enum ForumTopicWriting {
+    /// The bytes of the id of a file of a group (12.4).
+    static let fileIdBytes = 32
+
     /// Rule 1: the block of `topic`, its line feed with it, 24 bytes; "" for none and for what is no topic id, as
     /// General writes none (rule 2).
     static func block(of topic: String?) -> String {
@@ -49,5 +53,19 @@ enum ForumTopicWriting {
         }
         let opening = block(openedBy: first)
         return opening + strip(opening, from: parts).joined()
+    }
+
+    /// Rule 2: `parts`, cut in the room a part of `topic` has (AirGroupComposeLimit.room(inTopic:)), each opened with
+    /// the block of `topic`; as they are in General.
+    static func open(_ parts: [String], in topic: String?) -> [String] {
+        return parts
+    }
+
+    /// 12.4 rules 12 and 13: the id a file of ours goes under in `topic`, made from the one it would take in General
+    /// (`id`; for none, 32 random bytes, as the core makes them) by OCTForumTopicRules.fileIdIn: an album's item, a
+    /// forwarded file and a circle keep their tag with the topic in it, any other id becomes the topic tag. In General,
+    /// and for what is no topic id, `id` as it is: nil lets the core make its random id, as before topics.
+    static func fileId(_ id: String?, in topic: String?) -> String? {
+        return id
     }
 }

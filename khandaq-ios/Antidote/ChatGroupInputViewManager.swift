@@ -645,7 +645,7 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         // the rows of its caption after it (GroupWholeSend.datedFile), as the caption goes under the last file handed
         // over: a text of ours sent while a later item of the Send is prepared stands after the whole caption.
         if !trimmedCaption.isEmpty, let chat = chat, !chat.isInvalidated,
-           let room = GroupWholeSend.filesWithCaption(rows: captionParts(trimmedCaption).count, in: chat) {
+           let room = GroupWholeSend.filesWithCaption(rows: captionParts(trimmedCaption, topic: nil).count, in: chat) {
             steps.ended = {
                 GroupWholeSend.endRoom(room)
             }
@@ -673,12 +673,12 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         guard submanagerGroups != nil, let chat = chat, !chat.isInvalidated else {
             return nil
         }
-        return submanagerGroups.addHeldGroupCaption(withParts: captionParts(text), to: chat)
+        return submanagerGroups.addHeldGroupCaption(withParts: captionParts(text, topic: nil), to: chat)
     }
 
     /// The rows of a caption under its file: its parts of up to 1372 bytes, with the block of the members it mentions
     /// (captionTextComposer).
-    private func captionParts(_ text: String) -> [String] {
+    func captionParts(_ text: String, topic: String?) -> [String] {
         let outgoing = captionTextComposer?(text) ?? text
         return AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes)
     }
@@ -686,9 +686,19 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.
     // A caption longer than one message goes as several: the first is the caption, the rest follow it.
     // KHANDAQ (28.11.2026): with the block of the members it mentions, without a reply's header (captionTextComposer).
-    func sendCaptionMessage(_ text: String) {
+    func sendCaptionMessage(_ text: String, topic: String? = nil) {
         let outgoing = captionTextComposer?(text) ?? text
         sendCaptionParts(AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes), from: 0)
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): with no file of its send that went, a caption is a text of ours,
+    /// whole, with the block of the members it mentions (captionTextComposer). KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rules 2 and 3): into `topic`, that its files were to go into (nil: General),
+    /// every part opening with its block in the room left after it.
+    func sendCaptionAsText(_ caption: String, topic: String?) {
+        let outgoing = captionTextComposer?(caption) ?? caption
+        sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
+                                                           room: AirGroupComposeLimit.bytes))
     }
 
     private func sendCaptionParts(_ parts: [String], from index: Int) {

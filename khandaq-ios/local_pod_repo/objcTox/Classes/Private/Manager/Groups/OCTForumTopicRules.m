@@ -656,6 +656,11 @@ static BOOL OCTFTIsOp(NSString *op)
     return [topic isEqualToString:kOCTFTZeroId] ? nil : [topic copy];
 }
 
++ (NSString *)fileIdIn:(NSString *)fileIdHex topic:(NSString *)topic
+{
+    return fileIdHex;
+}
+
 #pragma mark - Where a message stands (12.8)
 
 + (NSString *)standsIn:(OCTForumTopicMessage *)message

@@ -1007,6 +1007,12 @@ by its key on this phone, moved in, restored or made answers none. A lock that l
 more (`LockQuietTests`). Before, that session started open however long the app was away. Android keeps the moment
 the app left for its whole process, and its network settings apply at the next start, which asks for the PIN: it has
 no such gap.
+Log out on You, the one way out of a profile after which the Android process goes on, counts for its lock as the end
+of the process (26.12.2026, `LockAfterLogOutTest`): a profile opened again at the sign-in by its key on this phone
+asks for the PIN first, whatever the interval, and its password typed there stands for the PIN, as at a start of the
+app; before, the profile opened at Log in without the PIN. With a lock on, My profile says under Log out and in its
+question, for a profile without a password, that only someone who knows the PIN, or the lock password, can get back
+into it (`LogOutWordsWithLockTest`). On iOS it is a known edge of section 11.
 
 The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
 system has them (9.1). The profile password stays what it is: it encrypts the profile's file and is asked at sign-in,
@@ -1027,6 +1033,9 @@ password stays in You > Password and PIN.
   Redesign v2 (C11, 17.12.2026): the rows that open something carry the kit's glyphs, and Lock now (the lock by hand
   of the header of Chats) stands as the screen's main button under the first group while a lock with its PIN is on;
   the rows, their order, their groups and their words stay as the table has them.
+  Password and PIN (26.12.2026) has a row Lock, in the words of the row of Privacy and with the lock's glyph, on a
+  plate of its own under the profile password, which opens the same Lock screen (`PasswordAndPinLockRowTest`); in the
+  second space Password and PIN opens the Lock screen itself, as before.
 - iOS: the PIN, Lock and Face ID rows of `ProfileDetailsController` move to the Lock screen; the password stays, and
   Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
   message preview" in `AirSettingsScreens`. Done in I4 (`AirLockSettingsController`, Lock timeout with the list, a note

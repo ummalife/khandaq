@@ -127,6 +127,8 @@ MOVES = {
     ("AirListDataSource.swift", "AirListDataSource.focus"):
         (1, ROW + "Accept on a request's card in the list of chats"),
     ("AirNewContactScreen.swift", "AirNewContactController.clearTapped"): (1, ASKED),
+    ("AirNewContactScreen.swift", "AirNewContactController.refresh"):
+        (1, ROW + "New contact: the offer to a member of a group waits for them"),
     ("AirNewContactScreen.swift", "AirNewContactController.showSent"): (1, ROW + "New contact: \"Request on its way\""),
     ("AirNewContactScreen.swift", "AirNewContactController.viewDidAppear"): (1, OPENS),
     ("AirNewGroup.swift", "AirGroupPasswordSheet.viewDidAppear"): (1, OPENS),

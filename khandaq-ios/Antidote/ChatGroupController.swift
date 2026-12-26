@@ -23,6 +23,9 @@ protocol ChatGroupControllerDelegate: class {
 
 class ChatGroupController: PortraitChatController {
     let chat: OCTChat
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 44 to 47): the place of the group the screen shows: the
+    /// whole group as before (.group), General, a topic, or the feed of a group with topics (Show as messages).
+    let place: ForumTopicPlace
     /// KHANDAQ (task 24, D1): the tail objcTox kept for a file id as its BEGIN came. A test gives its own: the test
     /// bundle links a copy of objcTox of its own, whose store this app's code does not read.
     var beginTailOf: (String?) -> OCTBeginTail? = { OCTBeginTail.theirs(fileId: $0) }
@@ -301,10 +304,12 @@ class ChatGroupController: PortraitChatController {
          submanagerFriends: OCTSubmanagerFriends,
          submanagerChats: OCTSubmanagerChats,
          submanagerUser: OCTSubmanagerUser,
-         delegate: ChatGroupControllerDelegate) {
+         delegate: ChatGroupControllerDelegate,
+         place: ForumTopicPlace = .group) {
 
         self.theme = theme
         self.chat = chat
+        self.place = place
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
         self.submanagerFriends = submanagerFriends
@@ -315,7 +320,7 @@ class ChatGroupController: PortraitChatController {
         self.showsSystemMessages = UserDefaultsManager().groupShowSystemMessages
         self.hiddenKeys = AirHiddenMembers.keys()
         self.messages = Self.makeMessagesResults(for: chat, submanagerObjects: submanagerObjects, showSystemMessages: self.showsSystemMessages,
-                                                 hiddenKeys: self.hiddenKeys)
+                                                 hiddenKeys: self.hiddenKeys, place: place)
         self.visibleMessages = Constants.MessagesPortionSize
         self.timeFormatter = DateFormatter(type: .time)
 
@@ -3540,12 +3545,15 @@ extension ChatGroupController: PlayNextScreen {
     }
 }
 
+// KHANDAQ (GRP-16 stage 3): not private, so that the test of the cost of the places (ForumTopicListCostTests) reads the
+// log of General and of a topic as the screen reads it.
 /// KHANDAQ (task 50, MSG-44): the query of the log, which the tests read as the screen does.
 extension ChatGroupController {
     static func makeMessagesResults(for chat: OCTChat,
                                     submanagerObjects: OCTSubmanagerObjects,
                                     showSystemMessages: Bool,
-                                    hiddenKeys: [String]) -> Results<OCTMessageAbstract> {
+                                    hiddenKeys: [String],
+                                    place: ForumTopicPlace = .group) -> Results<OCTMessageAbstract> {
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a private message stands in the feed too, in
         // its place among the others, for the two who have it: toxcore gives it to nobody else.
         // KHANDAQ (GRP-16, task 48): Realm runs this query again at each message stored anywhere in the profile while

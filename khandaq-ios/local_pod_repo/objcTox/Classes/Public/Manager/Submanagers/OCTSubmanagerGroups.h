@@ -12,6 +12,7 @@
 #import "OCTGroupModeration.h"
 
 @class OCTChat;
+@class OCTForumTopicHeld;
 @class OCTMessageAbstract;
 @class OCTOnlineSeenMember;
 @class RLMResults;
@@ -39,6 +40,15 @@ FOUNDATION_EXPORT NSString *const kOCTGroupSelfNameChangedNameKey;
 FOUNDATION_EXPORT NSNotificationName const kOCTGroupWholeNoticeNotification;
 FOUNDATION_EXPORT NSString *const kOCTGroupWholeNoticeRowsKey;
 FOUNDATION_EXPORT NSString *const kOCTGroupWholeNoticeWholeKey;
+/**
+ * KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 34, 35 and 54): what the profile holds of the topics of a
+ * group changed: a topic taken (made, renamed, closed or reopened, by an event or a packet of the list), or every one
+ * forgotten as we left the group. Posted on the main thread, a turn after the write: the group's chat id in upper case
+ * (kOCTGroupForumTopicsChangedGroupIdKey). The list of topics and the screens of the group read what is held again
+ * (forumTopicsHeldInChat:).
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTGroupForumTopicsChangedNotification;
+FOUNDATION_EXPORT NSString *const kOCTGroupForumTopicsChangedGroupIdKey;
 
 typedef NS_ENUM(NSInteger, OCTGroupLiveVideoIconState) {
     OCTGroupLiveVideoIconStateInactive = 0,
@@ -1025,5 +1035,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                            inChat:(nonnull OCTChat *)chat
                            answer:(nonnull void (^)(OCTGroupFounderWordOutcome outcome))answer
     NS_SWIFT_NAME(groupAskFounder(toGive:member:in:answer:));
+
+/**
+ * KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 34 and 35): the topics the profile holds for the group of
+ * `chat`, by their ids (16 small hex digits); none for a chat that is no group or whose chat id is not known yet. A read
+ * of the profile on the realm manager's queue, never in one of its writes: the list of topics reads it as it opens and
+ * at kOCTGroupForumTopicsChangedNotification.
+ */
+- (nonnull NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldInChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(forumTopicsHeld(in:));
 
 @end

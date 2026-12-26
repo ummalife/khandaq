@@ -19,6 +19,11 @@ enum ChatListContent {
         let kind: Kind
     }
 
+    /// KHANDAQ (GRP-16 stage 3, decision 5): the line of an unsent draft, nil for none. Red first: none.
+    static func draftPreview(of enteredText: String?) -> Preview? {
+        return nil
+    }
+
     /// The line under a conversation's name: "typing" while the friend types, then an unsent draft,
     /// then the last message as the person sees it (reply and mention markup removed).
     static func preview(in chat: OCTChat, friend: OCTFriend?) -> Preview {

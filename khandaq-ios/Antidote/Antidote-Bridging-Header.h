@@ -54,6 +54,8 @@
 // group stands as it is stored, by the rules of the chat that the app gives (ForumTopicPlacer).
 #import <objcTox/OCTForumTopicRules.h>
 #import <objcTox/OCTForumTopicPlaces.h>
+// KHANDAQ (GRP-16 stage 3, rules 34 and 35): what the profile holds of a topic, and the limit of the list of topics.
+#import <objcTox/OCTForumTopicListRules.h>
 
 #undef LOG_INFO
 #undef LOG_DEBUG

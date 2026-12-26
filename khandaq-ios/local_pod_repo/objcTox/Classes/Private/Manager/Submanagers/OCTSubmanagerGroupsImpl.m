@@ -172,6 +172,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 NSNotificationName const kOCTGroupSelfNameChangedNotification = @"kOCTGroupSelfNameChangedNotification";
 NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueIdentifier";
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
+NSNotificationName const kOCTGroupForumTopicsChangedNotification = @"kOCTGroupForumTopicsChangedNotification";
+NSString *const kOCTGroupForumTopicsChangedGroupIdKey = @"groupId";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
                                        OCTForumTopicsPlatform, OCTGroupModerationsPlatform, OCTGroupFounderWordPlatform>
@@ -15139,6 +15141,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                            chatId:(NSString *)chatId
 {
     return [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
+}
+
+#pragma mark - KHANDAQ (GRP-16 stage 3) what the app reads of the topics held
+
+/// Red first: none.
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldInChat:(OCTChat *)chat
+{
+    return @{};
 }
 
 #pragma mark - KHANDAQ (GRP-25) the photo of a group (docs/GROUP-PHOTO.md)

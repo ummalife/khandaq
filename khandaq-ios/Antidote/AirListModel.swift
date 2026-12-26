@@ -597,6 +597,11 @@ struct AirEntry: Equatable {
     /// member's message and not ours: the row puts the name, strong, before a middle dot and the preview. Empty
     /// otherwise.
     var previewAuthor = ""
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 43): the glyph of the tile of a row of the list of
+    /// topics, General's `#` or a topic's emoji or first letter, in `tone` on the sunken ground; nil for any other row.
+    var topicGlyph: String?
+    /// KHANDAQ (GRP-16 stage 3, rule 43): the topic of the row is closed: a lock after its preview, and so it is said.
+    var isClosedTopic = false
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {

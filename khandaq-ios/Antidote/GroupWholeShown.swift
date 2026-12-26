@@ -61,3 +61,14 @@ enum GroupWholeShown {
         return words
     }
 }
+
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): a reaction, a reply, a forward and a copy take a whole by
+/// its first part, where the log shows it.
+extension GroupWholeShown {
+    /// The message `message` stands in: the first part of its whole for any part of one, else `message` itself, a part
+    /// whose first is gone too.
+    /// RED: the body changes nothing yet.
+    static func whole(of message: OCTMessageAbstract) -> OCTMessageAbstract {
+        return message
+    }
+}

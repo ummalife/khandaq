@@ -414,7 +414,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         world.groups.setupHistSyncIfNeeded()
         let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
 
-        let packets = historyServe(world.bed.group, Self.otherPeer)
+        let packets = historyServe(world.bed.group, Self.otherPeer).map { $0.packet }
 
         let names = try served.names()
         XCTAssertEqual(packets.compactMap { Self.said($0, texts: ["Before the film", "After the film"], names: names) },
@@ -451,7 +451,8 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         api.groupFileWouldComeByItself = { _, _, _ in takes }
         // The flags of the record of the file named `name` in the serve of the 130 minutes to the other member.
         func flags(of name: String) throws -> UInt8 {
-            let records = historyServe(world.bed.group, Self.otherPeer).compactMap { OCTGroupFileRecord.read($0) }
+            let records = historyServe(world.bed.group, Self.otherPeer)
+                .compactMap { OCTGroupFileRecord.read($0.packet) }
             return try XCTUnwrap(records.first { $0.name == Data(name.utf8) }, "\(name) has no record").flags
         }
 
@@ -503,6 +504,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
 
         let longPart = serve(world.bed.group, false, Self.otherKey, now - 24 * hour, TimeInterval(now))
+            .map { $0.packet }
 
         XCTAssertEqual(longPart.compactMap { Self.said($0, texts: texts, names: names) },
                        ["01 02 Three hours ago", "02 53 note.txt", "01 02 Four hours ago", "02 53 film.mp4",
@@ -516,7 +518,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertEqual(noteRecord.flags, kOCTGroupFileRecordFlagSigned)
         XCTAssertTrue(try verifies(noteRecord, with: authorSigner.publicKey, in: world.bed))
 
-        let whole = serve(world.bed.group, true, Self.otherKey, now - 24 * hour, TimeInterval(now))
+        let whole = serve(world.bed.group, true, Self.otherKey, now - 24 * hour, TimeInterval(now)).map { $0.packet }
 
         XCTAssertEqual(whole.compactMap { Self.said($0, texts: texts, names: names) },
                        ["01 02 Ten minutes ago", "02 53 fresh.pdf", "01 02 Three hours ago", "02 53 note.txt",
@@ -552,7 +554,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
         func records(recent: Bool) -> [String] {
             return serve(world.bed.group, recent, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
-                .compactMap { Self.said($0, texts: [], names: names) }
+                .compactMap { Self.said($0.packet, texts: [], names: names) }
         }
 
         XCTAssertEqual(records(recent: true), (1 ... 63).map { "02 53 r\($0).pdf" } + ["02 53 older.jpg"])
@@ -585,6 +587,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
 
         let packets = serve(world.bed.group, false, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
+            .map { $0.packet }
 
         XCTAssertEqual(packets.compactMap { Self.said($0, texts: heads, names: names) },
                        heads.prefix(7).map { "01 02 " + $0 } + ["02 53 film.mp4"])

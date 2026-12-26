@@ -612,7 +612,7 @@ final class GroupLiveSignatureTests: XCTestCase {
 
         world.groups.setupHistSyncIfNeeded()
         let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
-        let packets = historyServe(world.bed.group, Self.otherPeer)
+        let packets = historyServe(world.bed.group, Self.otherPeer).map { $0.packet }
         XCTAssertEqual(keptCount(world), 0, "the serve did not write the signature kept before it")
         XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts))
         XCTAssertEqual(packets.filter { Self.signedCopy($0) != nil }.count, 1)
@@ -781,6 +781,7 @@ final class GroupLiveSignatureTests: XCTestCase {
         world.groups.setupHistSyncIfNeeded()
         let longPart = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
         let packets = longPart(world.bed.group, false, Self.relayKey, now - 24 * 3600, TimeInterval(now))
+            .map { $0.packet }
         XCTAssertEqual(packets.compactMap { Self.historyRow($0)?.words },
                        ["Three hours ago 30", "Four hours ago 30", "Five hours ago 30", "Ours 30"])
         XCTAssertEqual(packets.count, 8, "a row went without its signed copy, or something else went")
@@ -805,9 +806,9 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertEqual(times, [3, 4, 5, 6].map { UInt32(now - $0 * 3600) })
 
         XCTAssertEqual(longPart(world.bed.group, false, Self.relayKey, now - 4 * 3600 - 300, TimeInterval(now))
-                        .compactMap { Self.historyRow($0)?.words }, ["Three hours ago 30", "Four hours ago 30"],
+                        .compactMap { Self.historyRow($0.packet)?.words }, ["Three hours ago 30", "Four hours ago 30"],
                        "since did not bound the long part")
-        XCTAssertEqual(longPart(world.bed.group, false, Self.writerKey, now - 24 * 3600, TimeInterval(now)), [],
+        XCTAssertEqual(longPart(world.bed.group, false, Self.writerKey, now - 24 * 3600, TimeInterval(now)).count, 0,
                        "a member never seen got a long part")
     }
 
@@ -855,6 +856,7 @@ final class GroupLiveSignatureTests: XCTestCase {
         world.groups.setupHistSyncIfNeeded()
         let longPart = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
         let packets = longPart(world.bed.group, false, Self.relayKey, now - 24 * 3600, TimeInterval(now))
+            .map { $0.packet }
         XCTAssertEqual(packets.compactMap { Self.historyRow($0)?.words }, ["Before the ban 33"],
                        "the long part served a text its author signed after their ban")
         XCTAssertEqual(packets.count, 2, "a row went without its signed copy, or something else went")

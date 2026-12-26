@@ -287,6 +287,16 @@
     NS_SWIFT_NAME(sessionWindowTakesRecord(inGroupNumber:peerId:));
 @end
 
+// 26.12.2026 (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): a packet of a serve of the history with the row
+// the moderation asks of right before it goes.
+@interface OCTNgcHistoryServePacket : NSObject
+@property (nonatomic, copy, readonly, nonnull) NSData *packet;
+@property (nonatomic, copy, readonly, nullable) NSString *author;
+@property (nonatomic, copy, readonly, nullable) NSString *what;
+@property (nonatomic, copy, readonly, nullable) NSData *anchor;
+@property (nonatomic, assign, readonly) int64_t timeMs;
+@end
+
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
 // refuses a private message as the queries above do. objcTox is unchanged by these declarations.
 @interface OCTNgcGroupHistSync : NSObject
@@ -325,11 +335,13 @@
 // 05.12.2026 (task 19A, PWR-02): a member's join as the groups submanager hands it on, and the list of history the sync
 // builds for each member it serves.
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
-@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber, uint32_t peerId);
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *_Nonnull (^historySyncPacketsForGroupBlock)
+    (uint32_t groupNumber, uint32_t peerId);
 // 23.12.2026 (docs/NETWORK.md C6 rule 36): the long part of a serve to a member that asked with the long request, and
 // (GRP-28) the 130 minutes before it when `recent`, the records of the files of both under one cap.
-@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historyLongPartPacketsForGroupBlock)
-    (uint32_t groupNumber, BOOL recent, NSString *_Nonnull askerPubHex, uint64_t since, NSTimeInterval now);
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *_Nonnull
+    (^historyLongPartPacketsForGroupBlock)(uint32_t groupNumber, BOOL recent, NSString *_Nonnull askerPubHex,
+                                           uint64_t since, NSTimeInterval now);
 // 05.12.2026 (inbox #137): a file of a serve put together by the new member's side (a preview, 02 62, or a voice note,
 // 02 63 and 02 64), stored as its storeFileBlock stores it.
 - (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber

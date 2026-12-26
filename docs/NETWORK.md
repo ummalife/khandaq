@@ -582,6 +582,42 @@ yet (rule 70).
     **Tests:** `khandaq_quiet_links` (toxcore), `OCTToxSleepClockTests`; Android: `LoopPauseTest`,
     `LoopPauseWiringTest`.
 
+## A group member back from its save (toxcore)
+
+Added 26.12.2026. A member of a group that starts again from its save, while a peer still holds it as confirmed,
+comes back through that peer: a handshake, its invite request and the peer's answer, then a sync. Only a sync
+response ends the join (`handle_gc_sync_response`), and only a sync request that asks for the member list gets one.
+
+71. **A member that comes back from its save connects at once.** A peer holds a member it hears nothing from for 58 s
+    (`GC_CONFIRMED_PEER_TIMEOUT`). Within that time it takes the member's new handshake on the connection it has,
+    sends its own peer info at once and pings the member on its old schedule. A ping that came before the member's
+    invite request reached the peer made the member ask for the group's state alone: a save keeps no list of
+    sanctions, so the ping showed a newer one. The answer to the invite request then came within the 13 s in which a
+    member sends one sync request (`GC_SYNC_REQUEST_LIMIT`), so its request for everything was not sent, and nothing
+    asked again: the member stayed connecting, with no join callback and no ping of its own. And a peer sends no
+    member list to a member that is not on its first sync within 3 s after it sent one to anybody
+    (`GC_SYNC_RESPONSE_PEER_LIST_LIMIT`). The request of a member that came back was not a first sync, as the peer
+    counted the syncs of the member's earlier session, so a list the peer had just sent another member left it
+    unanswered. Now, in the desktop's copy of toxcore, with both of its amalgamations, and in the iOS pod: while a
+    group connects, a ping of a confirmed peer makes it ask for everything the answer to an invite request asks for
+    (the member list, the topic and the state), within the same 13 s, so a member still connecting asks again at the
+    first ping after them; and the handshake request by which a handshaked peer starts a new session makes the peer's
+    next sync request a first one, answered with the member list whatever was sent to anybody in the 3 s before, and
+    taken however soon after the last answer to the peer's earlier session. A connected group asks as before, and the
+    packets are as they were. Android's toxcore is the next step: it takes the change with a patch that
+    `circle_scripts/deps.sh` runs and the next slices of `libjni-c-toxcore.so`.
+
+    | Where | Files |
+    |-------|-------|
+    | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/group_chats.c`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/group_join_sync_test.c` and `auto_test(group_join_sync)` in `auto_tests/CMakeLists.txt` |
+    | toxcore, iOS copy | `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/group_chats.m`, the same text as the desktop's |
+    | toxcore, Android | the next step: a patch script that `circle_scripts/deps.sh` runs, and the next slices of `libjni-c-toxcore.so`, pinned in `SHA256SUMS.txt`; until then Android's toxcore is as it was |
+    | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `gc-join-sync` |
+    | Checks | `scripts/check-gc-join-sync.py`: the same text in the desktop's copy, both amalgamations and the iOS pod, with `--self-test`, and `--binary` for a built library; Android's copy once its slices take the change |
+
+    **Tests:** `group_join_sync` (toxcore): a member and the peer that holds it, and the two with a third member that
+    joins as the member comes back.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

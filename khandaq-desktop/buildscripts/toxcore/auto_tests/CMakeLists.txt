@@ -45,6 +45,9 @@ auto_test(group_general)
 auto_test(group_invite)
 # KHANDAQ (gc IPv6 MTU): every group packet we send fits the IPv6 minimum MTU; older chunks are still accepted.
 auto_test(group_ipv6_mtu)
+# KHANDAQ (gc join sync): a member that comes back from its save while a peer still holds it
+# connects at once, with two members and with three.
+auto_test(group_join_sync)
 # KHANDAQ (gc held broadcasts, inbox #78): late copies of handshake datagrams no longer hold up a member that joins.
 auto_test(group_late_handshake)
 auto_test(group_message)

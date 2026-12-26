@@ -340,7 +340,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     public void onUserLeaveHint()
     {
         super.onUserLeaveHint();
-        enterPipIfPossible();
+        // KHANDAQ (CALL-04, task 53): Android 8 to 11 are asked here; Android 12 and later take the screen in
+        // themselves (update_call_picture).
+        if (AirCallOnTop.enterAsLeaving(Build.VERSION.SDK_INT, canEnterPip(), Callstate.state, explaining_call_end,
+                                        isFinishing()))
+        {
+            enterPipIfPossible();
+        }
     }
 
     /** Picture in picture is there: Android 8 and later on a device that has it. */
@@ -352,31 +358,58 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
 
     private void enterPipIfPossible()
     {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O)
-        {
-            return;
-        }
         // KHANDAQ (redesign, stage 3b): no picture in picture for a call that is over (Open Settings in the
-        // access dialog leaves the screen as well).
-        if (explaining_call_end || isFinishing() || (Callstate.state == 0))
+        // access dialog leaves the screen as well). CALL-04 (task 53): the rule is AirCallOnTop's.
+        if (!AirCallOnTop.pictureInPicture(canEnterPip(), Callstate.state, explaining_call_end, isFinishing()))
         {
             return;
         }
         try
         {
-            if (!getPackageManager().hasSystemFeature(
-                    android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE))
-            {
-                return;
-            }
-            final android.app.PictureInPictureParams params = new android.app.PictureInPictureParams.Builder()
-                    .setAspectRatio(new android.util.Rational(9, 16))
-                    .build();
-            enterPictureInPictureMode(params);
+            enterPictureInPictureMode(call_picture_params());
         }
         catch (Exception e)
         {
             Log.w(TAG, "enterPipIfPossible:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (CALL-04, task 53): the call's picture in picture, upright at 9:16 as the call screen stands, and on
+     * Android 12 and later whether the system takes the screen in by itself as the person leaves it. Each request
+     * carries that, as one without it would leave the system's last answer standing after the screen came back.
+     */
+    private android.app.PictureInPictureParams call_picture_params()
+    {
+        final android.app.PictureInPictureParams.Builder builder = new android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(new android.util.Rational(9, 16));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        {
+            builder.setAutoEnterEnabled(AirCallOnTop.autoEnter(Build.VERSION.SDK_INT, canEnterPip(), Callstate.state,
+                                                               explaining_call_end, isFinishing()));
+        }
+        return builder.build();
+    }
+
+    /**
+     * KHANDAQ (CALL-04, task 53): Android 12 and later take the call screen into picture in picture as the person
+     * leaves it, before the screen hears of it, so they are told whenever the rule's answer can change: as the screen
+     * comes back, as it starts to say why a call could not go on, and as the call ends. A device without picture in
+     * picture is told nothing (the system refuses the request there).
+     */
+    private void update_call_picture()
+    {
+        if ((Build.VERSION.SDK_INT < Build.VERSION_CODES.S) || !canEnterPip())
+        {
+            return;
+        }
+        try
+        {
+            setPictureInPictureParams(call_picture_params());
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "update_call_picture:EE:" + e.getMessage());
         }
     }
 
@@ -494,6 +527,12 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             @Override
             public void handleOnBackPressed()
             {
+                // KHANDAQ (CALL-04, task 53): Back minimises a call that picture in picture can take, as the
+                // minimise does; otherwise it still does nothing.
+                if (AirCallOnTop.backMinimises(canEnterPip(), Callstate.state, explaining_call_end, isFinishing()))
+                {
+                    enterPipIfPossible();
+                }
             }
         });
 
@@ -1921,6 +1960,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         final boolean explain = !explaining_call_end;
         // Set before the call ends, so close_calling_activity leaves the screen to the dialog.
         explaining_call_end = true;
+        // KHANDAQ (CALL-04, task 53): the explanation stays on this screen, never in picture in picture.
+        update_call_picture();
         try
         {
             CallAudioService.stop_me(true);
@@ -2494,6 +2535,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (activity != null && !activity.isFinishing())
         {
             activity.runOnUiThread(activity::show_call_ended);
+            // KHANDAQ (CALL-04, task 53): a call that is over goes into picture in picture no more.
+            activity.runOnUiThread(activity::update_call_picture);
             if (!activity.explaining_call_end)
             {
                 activity.finish();
@@ -2644,6 +2687,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         super.onResume();
         // KHANDAQ (SEC-05): a lock may have come or gone while the screen was away.
         show_person();
+        // KHANDAQ (CALL-04, task 53): the call goes on as the screen comes back, or the screen says why it ended.
+        update_call_picture();
 
         // KHANDAQ (redesign, stage 3b): the call is over and the dialog says why; coming back to it must
         // not start the audio, the sensors, the timer or the call's network mode again.

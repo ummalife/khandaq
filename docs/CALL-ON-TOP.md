@@ -182,9 +182,13 @@ Since 15.12.2026 (`khandaq-ios/Antidote/AirCallOnTop.swift`).
 
 The rule of section 2 with the scene of a phone (`AirCallOnTop.pictureInPicture`, the vectors' `ios`): a call that is
 on or ours that rings; a video call (their video comes or our camera is on; for ours that rings, it started with
-video); Khandaq out of the screen; the lock not up (its screen does not show; during a call the lock waits for the
-call's end, DESIGN-spaces.md 13.1); Keep the call on top on (8.4); the device has picture in picture
-(`AVPictureInPictureController.isPictureInPictureSupported`). The phone takes the cases of section 2 so:
+video); Khandaq out of the screen; the lock not up (it asks for the PIN or reads biometrics; during a call the lock
+waits for the call's end, DESIGN-spaces.md 13.1); Keep the call on top on (8.4); the device has picture in picture
+(`AVPictureInPictureController.isPictureInPictureSupported`). The cover of a call, which hides the app in the app
+switcher while a lock is on (DESIGN-spaces.md 9.7), is a window of the lock with nothing locked, not the lock up: the
+call stays in picture in picture under it (`PinAuthorizationCoordinator.isLockUp`, task 53, 26.12.2026; before, the
+cover kept the picture from starting by itself and took one that showed at the next second of the call). The phone
+takes the cases of section 2 so:
 
 - 3 and 5, a call with sound alone in the background: no picture. Apple's picture in picture of a call is for a video
   call (`AVPictureInPictureController_VideoCallSupport.h`); the system's call bar (CallKit: the green bar, the Dynamic
@@ -245,6 +249,10 @@ while you use other apps." A device without picture in picture has no such row.
   the call screen where the device has picture in picture; started by itself only as the rule says; none while the
   lock is up or the setting is off, and the one that shows goes; the end of the call takes it and its content; their
   video lent and given back. A mutant on each. What it shows: `AirCallPictureTests`.
+- The lock and the picture, with the lock of the tests and the made-up controller (`AirLockSettingsTests`, task 53):
+  under the cover of a call the picture starts by itself and stays through the seconds of the call, the return of the
+  app and a second leave; the lock up, raised before the call, takes the one that shows and keeps any from starting,
+  and past the PIN it starts again; a lock that left keeps nothing away. A mutant on each.
 - Our calls through CallKit, with stand-ins for the system's CXCallController and CXProvider
   (`OurCallKitTests`): the start under the opaque key, what the call bar is told and when, the ringback waiting for
   CallKit's session, that session ours and not an answer, their call answered in CallKit, the system's End and

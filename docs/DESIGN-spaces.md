@@ -774,7 +774,8 @@ setting of SEC-02, which this task owns since 4 December 2026.
 With the lock on, the system's app switcher never shows a chat:
 - Android: `setRecentsScreenshotEnabled(false)` on API 33+, `FLAG_SECURE` on every window below that (which also stops
   screenshots, and says so in the setting); `PinActivity` always.
-- iOS: the cover on `willResignActive` (as now), also during a call.
+- iOS: the cover on `willResignActive` (as now), also during a call. The cover of a call is not the lock up: the
+  call's picture in picture stays over other apps under it (CALL-ON-TOP.md 8.1, task 53).
 - Desktop: a locked window draws only the lock screen, so Alt-Tab, Mission Control and the taskbar preview show it.
 
 **Block screenshots** (SEC-02) keeps Khandaq's windows out of screenshots and screen recordings where the system lets a

@@ -48,9 +48,19 @@ class PinAuthorizationCoordinator: NSObject {
     /// receipt leaves only for a conversation the person can see, never from behind this screen.
     private static let lockWindows = NSHashTable<UIWindow>.weakObjects()
 
+    /// KHANDAQ (task 53, I1): the coordinators alive, beside their windows (lockWindows), for whether a lock is up.
+    private static let locks = NSHashTable<PinAuthorizationCoordinator>.weakObjects()
+
     /// KHANDAQ (0.2.57): whether the PIN lock screen covers the app right now.
     static var isLockScreenShown: Bool {
         return lockWindows.allObjects.contains { !$0.isHidden }
+    }
+
+    /// KHANDAQ (task 53, I1; CALL-ON-TOP.md 8.1): whether a lock is up: its window shows while it is locked, asks for
+    /// the PIN or reads biometrics. The cover of a call (DESIGN-spaces.md 9.7) is a lock's window with nothing locked
+    /// (showsCallCover): isLockScreenShown counts it, this does not, and the call stays in picture in picture under it.
+    static var isLockUp: Bool {
+        return locks.allObjects.contains { $0.isUp }
     }
 
     /// KHANDAQ (DESIGN-spaces.md 7.1): whether `view` is under a lock that is up, in a window that is not a lock's:
@@ -232,6 +242,7 @@ class PinAuthorizationCoordinator: NSObject {
         // Showing window on top of all other windows.
         window.windowLevel = CGFloat(2000 + 1000)
         PinAuthorizationCoordinator.lockWindows.add(window)
+        PinAuthorizationCoordinator.locks.add(self)
         PinAuthorizationCoordinator.followSystem(window)
         // KHANDAQ (DESIGN-spaces.md 13.1): from the first lock on, the app leaving the screen between sessions is owed.
         _ = PinAuthorizationCoordinator.leavingWatch
@@ -385,6 +396,11 @@ class PinAuthorizationCoordinator: NSObject {
             return !window.isHidden
         }
         return false
+    }
+
+    /// KHANDAQ (task 53, I1): whether this lock is up (isLockUp): its window shows, and not as the cover of a call.
+    private var isUp: Bool {
+        return !window.isHidden && !showsCallCover
     }
 }
 

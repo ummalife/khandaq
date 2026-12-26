@@ -218,8 +218,7 @@ public class SoundChannelsTest
     @Test
     public void a_sound_picked_in_the_app_is_kept()
     {
-        prefs.edit().putString(NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_RINGTONE, PICKED.toString())
-             .commit();
+        prefs.edit().putString(SoundChannels.KEY_LEGACY_PICK, PICKED.toString()).commit();
         // Picked before the channels were made, so the old ones have it; or picked after, so they had the default.
         legacy(LEGACY[0], NotificationManager.IMPORTANCE_HIGH, PICKED);
         legacy(LEGACY[1], NotificationManager.IMPORTANCE_HIGH, phoneDefault);
@@ -250,7 +249,7 @@ public class SoundChannelsTest
     public void a_silent_pick_keeps_the_sound_the_old_channel_rang_with()
     {
         // The old picker saved Silent for being opened, and the channels it found rang on.
-        prefs.edit().putString(NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_RINGTONE, "").commit();
+        prefs.edit().putString(SoundChannels.KEY_LEGACY_PICK, "").commit();
         legacy(LEGACY[0], NotificationManager.IMPORTANCE_HIGH, phoneDefault);
 
         makeChannels();
@@ -293,32 +292,17 @@ public class SoundChannelsTest
         assertNull(nm.getNotificationChannel(LEGACY[0]));
     }
 
-    // ---- the picker ----
+    // ---- the old pick (its picker went with the old notification screen, OldNotificationScreenGoneTest) ----
 
     @Test
-    public void the_picker_lists_khandaq_first_and_shows_what_was_saved()
+    public void a_message_sounds_the_old_pick_none_for_silent_and_khandaq_with_no_pick()
     {
-        final java.util.List<String> rows = Arrays.asList(khandaq.toString(), null, PICKED.toString(),
-                                                          SET_IN_PHONE.toString());
-        assertEquals(0, NotificationRingtoneSettingsActivity.KHANDAQ_ROW);
-        assertEquals(1, NotificationRingtoneSettingsActivity.SILENT_ROW);
-        assertEquals(NotificationRingtoneSettingsActivity.KHANDAQ_ROW,
-                     NotificationRingtoneSettingsActivity.savedRow(null, rows));
-        assertEquals(NotificationRingtoneSettingsActivity.SILENT_ROW,
-                     NotificationRingtoneSettingsActivity.savedRow("", rows));
-        assertEquals(3, NotificationRingtoneSettingsActivity.savedRow(SET_IN_PHONE.toString(), rows));
-        // A sound the phone no longer has: no row is checked, and nothing is saved over it.
-        assertEquals(-1, NotificationRingtoneSettingsActivity.savedRow("content://media/internal/audio/media/9",
-                                                                      rows));
-    }
-
-    @Test
-    public void the_summary_says_khandaq_when_nothing_was_picked_and_silent_for_silent()
-    {
-        assertEquals("Khandaq", NotificationRingtoneSettingsActivity.ringtoneSummary(context, prefs));
-        prefs.edit().putString(NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_RINGTONE, "").commit();
-        assertEquals("Silent", NotificationRingtoneSettingsActivity.ringtoneSummary(context, prefs));
-        prefs.edit().remove(NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_RINGTONE).commit();
+        assertEquals(khandaq, HelperMsgNotification.get_message_notification_sound_uri(context));
+        prefs.edit().putString(SoundChannels.KEY_LEGACY_PICK, PICKED.toString()).commit();
+        assertEquals(PICKED, HelperMsgNotification.get_message_notification_sound_uri(context));
+        prefs.edit().putString(SoundChannels.KEY_LEGACY_PICK, "").commit();
+        assertNull(HelperMsgNotification.get_message_notification_sound_uri(context));
+        prefs.edit().remove(SoundChannels.KEY_LEGACY_PICK).commit();
         assertEquals(khandaq, HelperMsgNotification.get_message_notification_sound_uri(context));
     }
     // ---- version 2, rule 13: a channel per set and variant ----

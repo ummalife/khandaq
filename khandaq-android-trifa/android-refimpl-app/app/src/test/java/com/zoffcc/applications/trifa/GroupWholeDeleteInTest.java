@@ -352,39 +352,46 @@ public class GroupWholeDeleteInTest
 
     /**
      * A part that went with its whole and is deleted here again, as the moderation deletes the messages of a member
-     * it read before the first of them went, withdraws the notification of its chat once more, as its files and its
-     * notification go before the check: nothing else. No row, no read of the log, no tombstone written again, the
-     * notification of another chat kept and none more, nothing sent.
+     * it read before the first of them went, lets its files and its notification go before the check, and nothing
+     * else happens: no row, no read of the log, no tombstone written again, nothing sent. A later part, counted as read
+     * with its first, has no notification to withdraw. The first part of a whole stored newest first, which the purge
+     * comes to after the others, withdraws the notification of its chat once more, that of another chat kept and none
+     * more. The purge withdrew it already as that part went with the part it took first, not when it came to the
+     * first: a deletion or the timer that takes a later part alone never comes to the first.
      */
     @Test
     public void a_part_gone_with_its_whole_deleted_here_again_only_withdraws_the_notification_of_its_chat_again()
     {
         final OpenLog log = openLog();
-        final long[] rows = whole(B_KEY, "ab", "cd", "ef");
-        final GroupMessage readBefore = read(rows[1]);
-        new GroupModeration.AppPlatform().apply(group, Entry.purge(keyOf(B_KEY), WRITTEN), true);
-        assertGone("the purge", rows);
         final Set<String> shown = new HashSet<>(HelperMsgNotification.global_active_notifications);
         try
         {
+            final long[] rows = whole(B_KEY, "ab", "cd", "ef");
+            final GroupMessage later = read(rows[1]);
+            new GroupModeration.AppPlatform().apply(group, Entry.purge(keyOf(B_KEY), WRITTEN), true);
+            assertGone("the purge", rows);
+            againHere(log, later, new HashSet<>(Arrays.asList(ForumTopicPlace.chatIdOfRow(later), OTHER_CHAT)),
+                      "a later part");
+
+            final long third = stored(B_KEY, "kl", 0x0E000003L);
+            final long second = stored(B_KEY, "ij", 0x0E000002L);
+            final long first = stored(B_KEY, "gh", 0x0E000001L);
+            assertTrue(WholeReceiveProbe.theirs(group, B_KEY, new long[]{first, second, third}, "ghijkl",
+                                                packet("gh", "ij", "kl")));
+            final GroupMessage firstBefore = read(first);
             HelperMsgNotification.global_active_notifications.clear();
-            HelperMsgNotification.global_active_notifications.add(ForumTopicPlace.chatIdOfRow(readBefore));
+            HelperMsgNotification.global_active_notifications.add(ForumTopicPlace.chatIdOfRow(firstBefore));
             HelperMsgNotification.global_active_notifications.add(OTHER_CHAT);
-            final int stored = count("SELECT COUNT(*) FROM GroupMessage");
-            final List<String> stones = tombstones();
-            final int writes = tombstoneWrites;
-            final int sent = GroupPrivateMessageEditTest.Tox.sent().size();
             log.reads.clear();
-
-            HelperMessageDelete.deleteGroupMessageHere(readBefore);
-
-            assertEquals("no row", stored, count("SELECT COUNT(*) FROM GroupMessage"));
-            assertEquals("no read of the log", Collections.emptyList(), log.reads);
-            assertEquals("no tombstone written again", writes, tombstoneWrites);
-            assertEquals("the same tombstones", stones, tombstones());
-            assertEquals("the notification of its chat withdrawn once more, that of another kept, none more",
+            log.notified.clear();
+            new GroupModeration.AppPlatform().apply(group, Entry.purge(keyOf(B_KEY), WRITTEN), true);
+            assertGone("the purge of a whole stored newest first", first, second, third);
+            assertEquals("the notification of its chat at each read of the log: as its last part went, as the whole"
+                         + " came apart, as its first part went, as its second part went",
+                         Arrays.asList(true, true, false, false), log.notified);
+            assertEquals("the notification of its chat withdrawn by the purge, that of another kept",
                          Collections.singleton(OTHER_CHAT), HelperMsgNotification.global_active_notifications);
-            assertEquals("nothing sent", sent, GroupPrivateMessageEditTest.Tox.sent().size());
+            againHere(log, firstBefore, Collections.singleton(OTHER_CHAT), "its first part");
         }
         finally
         {
@@ -548,12 +555,13 @@ public class GroupWholeDeleteInTest
 
     /**
      * The open log of the group, its screen on: each read of the whole log it is asked for, as a read then would show
-     * it. It draws nothing, its pinned bar neither.
+     * it, and whether the notification of its chat was shown then. It draws nothing, its pinned bar neither.
      */
     private static final class OpenLog extends GroupMessageListFragment
     {
         final String groupId;
         final List<List<String>> reads = new ArrayList<>();
+        final List<Boolean> notified = new ArrayList<>();
 
         OpenLog(final String groupId)
         {
@@ -564,6 +572,7 @@ public class GroupWholeDeleteInTest
         void update_all_messages_async()
         {
             reads.add(texts(GroupWholeShown.shown(rowsOfGroup(groupId))));
+            notified.add(HelperMsgNotification.global_active_notifications.contains(groupId));
         }
 
         /** A whole bound here is not drawn again in a list of its own. */
@@ -751,6 +760,32 @@ public class GroupWholeDeleteInTest
                 tombstoneRows.remove(key);
             }
         });
+    }
+
+    /**
+     * The row of a part that went with its whole, deleted here again with the notifications of its chat and of
+     * another chat shown: no row, no read of the log, no tombstone written again, the notifications of kept shown
+     * after it, nothing sent.
+     */
+    private void againHere(final OpenLog log, final GroupMessage row, final Set<String> kept, final String what)
+    {
+        HelperMsgNotification.global_active_notifications.clear();
+        HelperMsgNotification.global_active_notifications.add(ForumTopicPlace.chatIdOfRow(row));
+        HelperMsgNotification.global_active_notifications.add(OTHER_CHAT);
+        final int stored = count("SELECT COUNT(*) FROM GroupMessage");
+        final List<String> stones = tombstones();
+        final int writes = tombstoneWrites;
+        final int sent = GroupPrivateMessageEditTest.Tox.sent().size();
+        log.reads.clear();
+
+        HelperMessageDelete.deleteGroupMessageHere(row);
+
+        assertEquals(what + ": no row", stored, count("SELECT COUNT(*) FROM GroupMessage"));
+        assertEquals(what + ": no read of the log", Collections.emptyList(), log.reads);
+        assertEquals(what + ": no tombstone written again", writes, tombstoneWrites);
+        assertEquals(what + ": the same tombstones", stones, tombstones());
+        assertEquals(what + ": the notifications shown", kept, HelperMsgNotification.global_active_notifications);
+        assertEquals(what + ": nothing sent", sent, GroupPrivateMessageEditTest.Tox.sent().size());
     }
 
     /** The tombstones of the group, each its origin and the id it names, in the order they were kept. */

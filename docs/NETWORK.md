@@ -1011,8 +1011,12 @@ signed:
     one `since`: in a group nobody wrote in, the newest row stays, and `since` with it. It reads that
     row as it sends the plain request, before a member can answer, and looks 10 s on, once for the
     requests that come meanwhile, whether the row is more than 130 minutes old by then: the rows the
-    serves of 130 minutes bring within the 10 s do not count (Android from 26.12.2026, GRP-32). iOS
-    still reads it as it looks, so a member's serve that comes before then holds its long form back.
+    serves of 130 minutes bring within the 10 s do not count (Android from 26.12.2026, GRP-32). A
+    look that finds no such member to ask keeps the row it read, and a later look starts from the
+    older of that row and its own, so the rows that came in between do not count either; the row
+    kept goes once a catch-up starts (Android from 26.12.2026). iOS still reads the row as it looks
+    and keeps none, so a member's serve that comes before then, or before a later look, holds its
+    long form back.
 36. To the long form a server sends what it serves today and then, of its rows between `since` and
     130 minutes ago, newest first: only rows it can send signed (rule 37); only to a member it saw in
     the group before the row's time (Android `GroupPeerDB.first_join_timestamp`, iOS a first-seen

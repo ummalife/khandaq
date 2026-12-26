@@ -631,17 +631,25 @@ final class LongTextReceiveTests: XCTestCase {
         XCTAssertNil(keepalive.live(friendNumber: 5), "a friend no longer among the friends")
     }
 
-    /// Ours goes from the timer of the loop right after its tox_iterate, and from nothing else: only while toxcore runs.
+    /// Ours goes from the timer of the loop, after its tox_iterate and in the same block, not in a block inside it, and
+    /// from nothing else: only while toxcore runs. What else the loop does between the two does not matter here.
     func testOurKeepaliveGoesFromTheLoopOfToxcoreAndFromNothingElse() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios
             .appendingPathComponent("local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m")
         let source = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(source.contains("            tox_iterate(strongSelf.tox, (__bridge void *)self);\n"
-                                      + "            // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.2): from the loop that runs "
-                                      + "toxcore, and from nothing else.\n"
-                                      + "            [strongSelf passKeepalives];\n"))
+        let timer = try XCTUnwrap(source.range(of: "\n        dispatch_source_set_event_handler(self.timer, ^{\n"),
+                                  "the timer of the loop")
+        let end = try XCTUnwrap(source.range(of: "\n        });\n", range: timer.upperBound..<source.endIndex),
+                                "the end of its block")
+        // The lines of the timer's block at its own depth; those of a block inside it are further in.
+        let lines = source[timer.upperBound..<end.lowerBound].components(separatedBy: "\n")
+        let iterate = "            tox_iterate(strongSelf.tox, (__bridge void *)self);"
+        let ours = "            [strongSelf passKeepalives];"
+        let iterated = try XCTUnwrap(lines.firstIndex(of: iterate), "tox_iterate in the block of the timer")
+        let sent = try XCTUnwrap(lines.firstIndex(of: ours), "ours in the block of the timer, not in a block inside it")
+        XCTAssertLessThan(iterated, sent, "ours goes after tox_iterate")
         XCTAssertEqual(source.components(separatedBy: " passKeepalives]").count, 2, "called once")
     }
 

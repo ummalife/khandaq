@@ -157,7 +157,14 @@ static const char kDomain[] = "KQ-WHOLE-1";
      authorKey:(nullable NSData *)authorKey
     signingKey:(nullable NSData *)signingKey
 {
-    return NO;
+    if (map == nil) {
+        return NO;
+    }
+    if (signingKey == nil) {
+        return YES;
+    }
+    return groupId != nil && authorKey != nil
+           && [self map:map verifiesWithGroupId:groupId authorKey:authorKey signingKey:signingKey];
 }
 
 @end

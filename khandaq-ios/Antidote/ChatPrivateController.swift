@@ -103,6 +103,9 @@ class ChatPrivateController: PortraitChatController {
     fileprivate lazy var speech = AirChatSpeech { [weak self] in
         return self?.speechInFront ?? false
     }
+    /// KHANDAQ (APP-13 i17): VoiceOver's focus on Retry of a text not sent, waiting for the text to show again
+    /// (followRetryFocus).
+    fileprivate let retryFocus = AirRetryFocus()
     // KHANDAQ: message search in 1:1 chats (parity with groups) — filters the list to matches.
     fileprivate var messageSearchQuery = "" {
         didSet {
@@ -1792,6 +1795,7 @@ extension ChatPrivateController: UITableViewDataSource {
         cell.replySwipeDelegate = self
         cell.setupWithTheme(theme, model: model)
         cell.transform = tableView.transform;
+        retryFocusMayCome(to: message)
         // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
         noteDrawn(cell, as: message.uniqueIdentifier)
         quickReactionRowDrawn(cell, drawn: message)
@@ -4902,8 +4906,8 @@ extension ChatPrivateController {
         view.addSubview(topStack)
 
         failedList = AirFailedListView()
-        failedList.onRetry = { [weak self] id in
-            self?.retryFailedSend(id: id)
+        failedList.onRetry = { [weak self] id, retry in
+            self?.retryFailedSend(id: id, from: retry)
         }
         failedList.onItemTap = { [weak self] id, source in
             self?.presentFailedSendActions(id: id, source: source)
@@ -5408,6 +5412,7 @@ extension ChatPrivateController {
             }, completion: nil)
         }
         updateTableHeaderView()
+        followRetryFocus()
         return changed
     }
 
@@ -5595,6 +5600,7 @@ extension ChatPrivateController {
                 self.view.layoutIfNeeded()
             }, completion: nil)
         }
+        followRetryFocus()
     }
 
     /**
@@ -5638,20 +5644,69 @@ extension ChatPrivateController {
         }
     }
 
-    /// "Retry": the same text through the same call as the send button.
-    fileprivate func retryFailedSend(id: String) {
+    /// "Retry": the same text through the same call as the send button. KHANDAQ (APP-13 i17): VoiceOver's focus on
+    /// `retry`, the button pressed, follows the text to where it shows again (AirRetryFocus).
+    fileprivate func retryFailedSend(id: String, from retry: UIView? = nil) {
         let chatId: String = chat.uniqueIdentifier
         guard let item = AirFailedSends.shared.items(forChat: chatId).first(where: { $0.id == id }) else {
             return
         }
+        let press = retryFocus.pressed(retry)
         AirFailedSends.shared.remove(id: id, fromChat: chatId)
-        chatInputViewManager.resend(item.text) { [weak self] sent in
+        chatInputViewManager.resend(item.text, completion: { [weak self] sent in
             guard !sent else {
                 return
             }
-            AirFailedSends.shared.add(text: item.text, date: item.date, toChat: chatId)
+            let back = AirFailedSends.shared.add(text: item.text, date: item.date, toChat: chatId)
+            // KHANDAQ (APP-13 i17): its bubble shows first, then the focus goes to its Retry, then "not sent" is said.
+            self?.refreshFailedSends(animated: true)
+            self?.retryFocus.became(back.id, press: press)
+            self?.followRetryFocus()
             // KHANDAQ (APP-13 i3): the answer comes later than the tap, so a lock can be up by then (SpokenGate).
-            SpokenGate.say(String(localized: "air_delivery_failed"), from: self?.view)
+            // KHANDAQ (APP-13 i17): after what VoiceOver says of the Retry its focus came to; it was said over it.
+            SpokenGate.say(String(localized: "air_delivery_failed"), from: self?.view, queued: true)
+        }, taken: { [weak self] messageId in
+            self?.retryFocus.became(messageId, press: press)
+            self?.followRetryFocus()
+        })
+    }
+
+    /**
+     KHANDAQ (APP-13 i17, docs/SPOKEN.md section 4, the third way; Android's AirChatPanel.followRetry, APP-13 a9):
+     the text VoiceOver's focus on Retry waits for, where it shows now, takes the focus, once (AirRetryFocus): Retry
+     of the bubble it came back as refused; its entry in the tray, or the tray's heading while the tray is folded;
+     its row in the log. Asked as the refused texts, the tray or a row of the log change, and as the send tells where
+     the text went; the log by the rows it drew, not the table, which would lay its rows out before it heard of a
+     change.
+     */
+    fileprivate func followRetryFocus() {
+        guard let id = retryFocus.awaited() else {
+            return
+        }
+        var place: UIView? = failedList?.retry(of: id)
+        if place == nil, trayView != nil,
+           let entry = trayMembers.first(where: { $0.key == id || $0.value.contains(id) })?.key {
+            place = trayView.place(of: entry)
+        }
+        if place == nil {
+            place = cellOnScreen(drawing: id)
+        }
+        guard let shown = place else {
+            return
+        }
+        retryFocus.cameTo(id, place: shown) { [weak self] place in
+            return self?.speech.isOpen(place) ?? false
+        }
+    }
+
+    /// KHANDAQ (APP-13 i17): the row of `message` is drawn in the log; if VoiceOver's focus on Retry waits for it, the
+    /// focus comes once the row stands in the table.
+    fileprivate func retryFocusMayCome(to message: OCTMessageAbstract) {
+        guard let id = message.uniqueIdentifier, retryFocus.awaited() == id else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.followRetryFocus()
         }
     }
 

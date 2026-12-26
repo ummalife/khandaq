@@ -910,6 +910,16 @@ final class AirTrayView: UIView {
         header.accessibilityHint = String(localized: isExpanded ? "air_tray_collapse_hint" : "air_tray_expand_hint")
     }
 
+    /// KHANDAQ (APP-13 i17, docs/SPOKEN.md section 4, the third way): where the entry `id` shows: its row while the
+    /// tray is open, the heading while it is folded, which says how many wait and why; nil when the tray has no such
+    /// entry.
+    func place(of id: String) -> UIView? {
+        guard let row = rows[id] else {
+            return nil
+        }
+        return isExpanded ? row : header
+    }
+
     private func makeRow(id: String) -> AirEntryRowView {
         let row = AirEntryRowView()
         row.accessibilityIdentifier = id
@@ -969,12 +979,21 @@ enum AirTrayAction {
 /// mockup delivery-light): each on the kit's refused bubble, the failure fill (danger-soft) in the shape of a bubble
 /// of ours, the tail corner at its author's end, 12 from the sides as the log's bubbles.
 final class AirFailedListView: UIView {
-    var onRetry: ((String) -> Void)?
+    /// Retry of the text with the id, pressed: its button.
+    var onRetry: ((String, UIView) -> Void)?
     var onItemTap: ((String, UIView) -> Void)?
 
     private let scroll = UIScrollView()
     private let stack = UIStackView()
-    private var rowIds: [ObjectIdentifier: String] = [:]
+    /// The bubble of a refused text: its entry and its Retry on the failure fill.
+    private struct Refused {
+        let bubble: UIView
+        let fill: AirBubbleFillView
+        let row: AirEntryRowView
+        let retry: AirQuietButton
+    }
+    /// KHANDAQ (APP-13 i17): the bubbles by the id of their text, kept while the text waits here.
+    private var shown: [String: Refused] = [:]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1014,80 +1033,196 @@ final class AirFailedListView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (APP-13 i17, docs/SPOKEN.md section 4, the third way; as the tray keeps its entries): the bubble of a
+    /// text that stays is kept by its id, VoiceOver's focus in it with it, as another comes or goes; its time, words
+    /// and the words of the language are set anew. Every bubble was made again at each change, and a focus in one that
+    /// stayed was lost with it.
     func configure(items: [AirQueueItem]) {
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        rowIds = [:]
+        let ids = Set(items.map { $0.id })
+        for (id, gone) in shown where !ids.contains(id) {
+            gone.bubble.removeFromSuperview()
+        }
+        shown = shown.filter { ids.contains($0.key) }
         let join = SpokenJoin.current
-        for item in items {
-            let row = AirEntryRowView()
-            row.timeLabel.text = item.time
-            row.textLabel.text = item.text
-            row.mark.set(.failed, animated: false)
-            row.isAccessibilityElement = true
-            row.accessibilityTraits = UIAccessibilityTraitButton
-            row.accessibilityLabel = item.text
-            row.accessibilityValue = [item.time, AirEntryStatus.failed.spokenText].compactMap { $0 }
+        for (index, item) in items.enumerated() {
+            let refused = shown[item.id] ?? makeRefused()
+            shown[item.id] = refused
+            refused.row.timeLabel.text = item.time
+            refused.row.textLabel.text = item.text
+            refused.row.accessibilityLabel = item.text
+            refused.row.accessibilityValue = [item.time, AirEntryStatus.failed.spokenText].compactMap { $0 }
                 .joined(separator: join.parts)
-            row.accessibilityHint = String(localized: "air_failed_item_hint")
-            row.accessibilityIdentifier = "air.chat.failed.item"
-            row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
-            rowIds[ObjectIdentifier(row)] = item.id
-
-            let retry = AirQuietButton(title: String(localized: "air_failed_retry"), color: KQColor.danger)
-            retry.accessibilityHint = String(localized: "air_failed_retry_hint")
-            retry.accessibilityIdentifier = "air.chat.failed.retry"
-            retry.addTarget(self, action: #selector(retryTapped(_:)), for: .touchUpInside)
-            rowIds[ObjectIdentifier(retry)] = item.id
-            let retryRow = UIView()
-            retryRow.addSubview(retry)
-            // The words on the failure fill: ink, the second ink and danger have their contrast on it (tokens.json).
-            row.timeLabel.textColor = KQColor.ink2
-
-            // The refused bubble under the entry and its Retry.
-            let bubble = UIView()
-            bubble.accessibilityIdentifier = "air.chat.failed.bubble"
-            let fill = AirBubbleFillView()
-            fill.show(KQColor.dangerSoft, corners: AirFailedListView.refusedCorners(
+            refused.row.accessibilityHint = String(localized: "air_failed_item_hint")
+            refused.retry.setTitle(String(localized: "air_failed_retry"))
+            refused.retry.accessibilityHint = String(localized: "air_failed_retry_hint")
+            refused.fill.show(KQColor.dangerSoft, corners: AirFailedListView.refusedCorners(
                 rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft))
-            bubble.addSubview(fill)
-            bubble.addSubview(row)
-            bubble.addSubview(retryRow)
-            fill.snp.makeConstraints {
-                $0.edges.equalToSuperview()
+            // A bubble kept moves to its place among the arranged ones and stays a subview all along.
+            if let at = stack.arrangedSubviews.firstIndex(of: refused.bubble) {
+                if at != index {
+                    stack.removeArrangedSubview(refused.bubble)
+                    stack.insertArrangedSubview(refused.bubble, at: index)
+                }
             }
-            row.snp.makeConstraints {
-                $0.top.equalToSuperview().offset(AirBubbleMetrics.paddingY)
-                $0.leading.equalToSuperview().offset(AirBubbleMetrics.paddingX)
-                $0.trailing.equalToSuperview().offset(-AirBubbleMetrics.paddingX)
+            else {
+                stack.insertArrangedSubview(refused.bubble, at: index)
             }
-            retryRow.snp.makeConstraints {
-                $0.top.equalTo(row.snp.bottom)
-                $0.leading.trailing.equalTo(row)
-                $0.bottom.equalToSuperview().offset(-KQSpace.x4)
-            }
-            // Retry under the words, the quiet button's own inset before them.
-            retry.snp.makeConstraints {
-                $0.top.bottom.equalToSuperview()
-                $0.leading.equalTo(row.textLabel).offset(-KQSpace.x4)
-                $0.trailing.lessThanOrEqualToSuperview()
-            }
-            stack.addArrangedSubview(bubble)
         }
         isHidden = items.isEmpty
     }
 
+    /// KHANDAQ (APP-13 i17): Retry of the text `id`, nil when it does not wait here.
+    func retry(of id: String) -> UIView? {
+        return shown[id]?.retry
+    }
+
+    /// A refused bubble: the entry, its Retry under the words, on the failure fill.
+    private func makeRefused() -> Refused {
+        let row = AirEntryRowView()
+        row.mark.set(.failed, animated: false)
+        row.isAccessibilityElement = true
+        row.accessibilityTraits = UIAccessibilityTraitButton
+        row.accessibilityIdentifier = "air.chat.failed.item"
+        row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+
+        let retry = AirQuietButton(title: String(localized: "air_failed_retry"), color: KQColor.danger)
+        retry.accessibilityIdentifier = "air.chat.failed.retry"
+        retry.addTarget(self, action: #selector(retryTapped(_:)), for: .touchUpInside)
+        let retryRow = UIView()
+        retryRow.addSubview(retry)
+        // The words on the failure fill: ink, the second ink and danger have their contrast on it (tokens.json).
+        row.timeLabel.textColor = KQColor.ink2
+
+        // The refused bubble under the entry and its Retry.
+        let bubble = UIView()
+        bubble.accessibilityIdentifier = "air.chat.failed.bubble"
+        let fill = AirBubbleFillView()
+        bubble.addSubview(fill)
+        bubble.addSubview(row)
+        bubble.addSubview(retryRow)
+        fill.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        row.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(AirBubbleMetrics.paddingY)
+            $0.leading.equalToSuperview().offset(AirBubbleMetrics.paddingX)
+            $0.trailing.equalToSuperview().offset(-AirBubbleMetrics.paddingX)
+        }
+        retryRow.snp.makeConstraints {
+            $0.top.equalTo(row.snp.bottom)
+            $0.leading.trailing.equalTo(row)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+        }
+        // Retry under the words, the quiet button's own inset before them.
+        retry.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview()
+            $0.leading.equalTo(row.textLabel).offset(-KQSpace.x4)
+            $0.trailing.lessThanOrEqualToSuperview()
+        }
+        return Refused(bubble: bubble, fill: fill, row: row, retry: retry)
+    }
+
     @objc private func rowTapped(_ sender: UIView) {
-        guard let id = rowIds[ObjectIdentifier(sender)] else {
+        guard let id = shown.first(where: { $0.value.row === sender })?.key else {
             return
         }
         onItemTap?(id, sender)
     }
 
     @objc private func retryTapped(_ sender: UIView) {
-        guard let id = rowIds[ObjectIdentifier(sender)] else {
+        guard let id = shown.first(where: { $0.value.retry === sender })?.key else {
             return
         }
-        onRetry?(id)
+        onRetry?(id, sender)
+    }
+}
+
+// MARK: - Retry's focus
+
+/**
+ KHANDAQ (APP-13 i17, docs/SPOKEN.md section 4, the third way; Android's AirRetryFocus, APP-13 a9): Retry of a text of
+ ours not sent sends it again, and its bubble over the field goes at the press: VoiceOver's focus that stood on Retry
+ went with it, to wherever VoiceOver put it then. It follows the text to where the text shows again, as the person stays
+ with the message the choice was about: refused again, to Retry of the bubble it comes back as; waiting for the person,
+ to its entry in the tray, or to the tray's heading while the tray is folded, which says how many wait and why; gone to
+ the person, to its entry in the log. Once, within `follow` of the press, and with the conversation in front (its
+ `open`, AirChatSpeech.isOpen): later, or under a lock or another screen, the focus moves nowhere. A press with no focus
+ of VoiceOver on Retry, a finger's, moves none. Main thread.
+ */
+final class AirRetryFocus {
+    /// How long a press of Retry waits for its text to show again: past it, no focus moves (Android's FOLLOW_MS).
+    static let follow: TimeInterval = 2
+
+    /// Whether VoiceOver's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
+    /// What gives VoiceOver's focus to an element; the tests listen here.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// The clock of the wait, in seconds; the tests put their own.
+    static var now: () -> TimeInterval = {
+        return ProcessInfo.processInfo.systemUptime
+    }
+
+    /// Counts the presses: what an earlier one told moves nothing.
+    private var presses = 0
+    /// The press whose focus waits, nil when none waits.
+    private var waiting: Int?
+    /// When the wait of that press ends.
+    private var until: TimeInterval = 0
+    /// What the focus waits for, once the send told it: the message toxcore took, or the bubble the text came back as.
+    private var followed: String?
+
+    /// Retry `retry` is pressed: VoiceOver's focus on it, if it stands there, waits for the text. Returns the press, by
+    /// which its send tells where the text shows (`became`).
+    func pressed(_ retry: UIView?) -> Int {
+        presses += 1
+        let focused = retry.map { AirRetryFocus.isFocused($0) } ?? false
+        waiting = focused ? presses : nil
+        until = AirRetryFocus.now() + AirRetryFocus.follow
+        followed = nil
+        return presses
+    }
+
+    /// The text of `press` shows again as `id`: the message toxcore took, or the bubble of its refusal.
+    func became(_ id: String, press: Int) {
+        guard waiting == press else {
+            return
+        }
+        followed = id
+    }
+
+    /// What the focus waits for now: nil when nothing does, or once `follow` went by.
+    func awaited() -> String? {
+        guard waiting != nil, let id = followed else {
+            return nil
+        }
+        guard AirRetryFocus.now() <= until else {
+            stop()
+            return nil
+        }
+        return id
+    }
+
+    /// `id` shows at `place`: the focus that waits for it goes there, if `open` says the conversation is in front with
+    /// `place` on its screen; then nothing waits, whether it went or not.
+    func cameTo(_ id: String, place: UIView, open: (UIView) -> Bool) {
+        guard awaited() == id else {
+            return
+        }
+        stop()
+        guard open(place) else {
+            return
+        }
+        AirRetryFocus.post(UIAccessibilityLayoutChangedNotification, place)
+    }
+
+    /// Nothing waits any more.
+    func stop() {
+        waiting = nil
+        followed = nil
     }
 }
 

@@ -300,13 +300,17 @@ extension ChatInputViewManager: ChatInputViewDelegate {
 
     /// KHANDAQ (redesign stage 2): "Retry" for a refused text: the same call as the send button, with
     /// the same wake-up signal ten seconds later. `completion` runs on the main queue with true once the
-    /// core has taken the message.
-    func resend(_ outgoing: String, completion: @escaping (Bool) -> Void) {
+    /// core has taken the message. KHANDAQ (APP-13 i17): `taken` is told the id of the message the core took, as it
+    /// takes it, before the log hears of it; last, so that a trailing closure is still `completion`.
+    func resend(_ outgoing: String, completion: @escaping (Bool) -> Void, taken: ((String) -> Void)? = nil) {
         guard !chat.isSavedMessages else {
             completion(false)
             return
         }
-        submanagerChats.sendMessage(to: chat, text: outgoing, type: .normal, successBlock: { _ in
+        submanagerChats.sendMessage(to: chat, text: outgoing, type: .normal, successBlock: { message in
+            if let taken = taken, let message = message, !message.isInvalidated, let id = message.uniqueIdentifier {
+                taken(id)
+            }
             DispatchQueue.main.async {
                 completion(true)
             }

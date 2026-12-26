@@ -105,6 +105,13 @@ class PortraitChatController: KeyboardNotificationController {
         return drawnMessageIds.object(forKey: cell) as String?
     }
 
+    /// KHANDAQ (APP-13 i17): the cell on the screen that draws the message with `messageId` now, nil when none does;
+    /// found among the cells drawn, the table not asked, which would lay out its rows before it heard of a change.
+    func cellOnScreen(drawing messageId: String) -> UITableViewCell? {
+        let cells = drawnMessageIds.keyEnumerator().allObjects.compactMap { $0 as? UITableViewCell }
+        return cells.first { drawnMessageId(of: $0) == messageId && SpokenGate.shows($0) }
+    }
+
     /// The entry `cell` was drawn with, found again by the id of its message, wherever it stands now; nil once the
     /// message is gone. An action on a row reads its message here, not at the row the table gives the cell: the
     /// messages are live Realm results, and a write of the profile on the main thread (a message deleted here, a

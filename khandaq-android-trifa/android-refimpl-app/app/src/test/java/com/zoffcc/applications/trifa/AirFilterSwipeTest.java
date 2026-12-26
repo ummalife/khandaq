@@ -49,14 +49,24 @@ public class AirFilterSwipeTest
                                   + "@NonNull final MotionEvent event) { track(view, event); return claimed; }"));
         assertTrue(swipe.contains("public void onTouchEvent(@NonNull final RecyclerView view, "
                                   + "@NonNull final MotionEvent event) { track(view, event); }"));
-        // When: clearly sideways past the slop, not while searching, not once the list scrolls.
-        assertTrue(swipe.contains("if (!claimed && !searching && view.getScrollState() != "
+        // When: clearly sideways past the slop, not while searching or choosing chats, not once the list scrolls.
+        assertTrue(swipe.contains("if (!claimed && swipesFilters() && view.getScrollState() != "
                                   + "RecyclerView.SCROLL_STATE_DRAGGING && AirModel.isSidewaysSwipe(event.getX() "
                                   + "- downX, event.getY() - downY, touchSlop)) { claimed = true; }"));
         // Every gesture starts untaken, and only a taken one changes the filter, by the rule it always had.
         assertTrue(swipe.contains("case MotionEvent.ACTION_DOWN: claimed = false;"));
         assertTrue(swipe.contains("if (tracker != null && claimed) {"));
-        assertTrue(swipe.contains("if (searching || !AirModel.isSidewaysSwipe(dx, dy, touchSlop)) { return; }"));
+        assertTrue(swipe.contains("if (!swipesFilters() || !AirModel.isSidewaysSwipe(dx, dy, touchSlop)) { return; }"));
+    }
+
+    @Test
+    public void the_swipe_between_filters_waits_while_chats_are_chosen()
+    {
+        // KHANDAQ (G-36): as iOS's list in its editing mode (ChatListController). A chat a swipe took out of the list
+        // left the choice (docs/MESSAGE-MENU.md 5.1), so a stray swipe while choosing dropped the chats chosen; the
+        // rows keep the whole gesture instead, a sideways move as well.
+        final String swipe = squeeze(classBody(source("AirFragment.java"), "private final class FilterSwipe"));
+        assertTrue(swipe.contains("private boolean swipesFilters() { return !searching && !choice.isActive(); }"));
     }
 
     // ---- reading the sources ----

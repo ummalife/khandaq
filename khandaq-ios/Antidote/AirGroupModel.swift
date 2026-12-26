@@ -973,13 +973,13 @@ enum AirGroupComposeLimit {
     /// the group holds after the block that opens it: 1372 bytes, and 1348 in `topic`, whose block opens every part
     /// (nil: General). AirGroupModel.roomAfter on Android.
     static func room(inTopic topic: String?) -> Int {
-        return bytes
+        return bytes - ForumTopicWriting.block(of: topic).utf8.count
     }
 
     /// As headFits, in the room a part has in `topic` (nil: General): a head that leaves no room for words there leaves
     /// its block of mentions out.
     static func headFits(_ head: String, topic: String?) -> Bool {
-        return headFits(head)
+        return head.utf8.count < room(inTopic: topic)
     }
 }
 

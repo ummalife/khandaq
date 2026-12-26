@@ -102,8 +102,9 @@ enum GroupWholeSend {
             return
         }
         let whole = text as NSString
+        let opening = ForumTopicWriting.block(of: topic)
         let words = messages.map { message in
-            message.parts.map { whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+            message.parts.map { opening + whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
         }
         groups.sendText(to: chat, messages: words, writtenMs: dated(chat, messages: words.count), successBlock: { _ in
             taken?()
@@ -125,7 +126,7 @@ enum GroupWholeSend {
                      taken: (() -> Void)? = nil,
                      refused: ((_ part: Int, _ error: Error?) -> Void)? = nil) {
         let messages = AirTextLimit.groupMessages(of: text, headUnits: headUnits ?? AirTextLimit.groupHead(of: text),
-                                                  room: AirGroupComposeLimit.bytes)
+                                                  room: AirGroupComposeLimit.room(inTopic: topic))
         send(text, as: messages, to: chat, with: groups, topic: topic, taken: taken, refused: refused)
     }
 

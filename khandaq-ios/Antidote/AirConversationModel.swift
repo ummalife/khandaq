@@ -819,11 +819,19 @@ enum AirTextLimit {
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the parts a text of ours that waited for the group whole goes as when
     /// it goes: one message, cut as 7.2 cuts it (groupPartRanges), its head (groupHead) whole in the first part while
     /// it holds fewer than 1372 bytes; none for an empty text. objcTox asks it as it sends the queue
-    /// (OCTSubmanagerGroups.partsOfGroupText); GroupWholeSend.partsOf on Android.
+    /// (OCTSubmanagerGroups.partsOfGroupText); GroupWholeSend.partsOf on Android. KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rules 2 to 4): a text of a topic is cut without its block, in the 1348 bytes a
+    /// part has after it, and every part opens with the block as the text holds it; a block alone goes as it is.
     static func groupParts(ofWaiting text: String) -> [String] {
-        let whole = text as NSString
-        return groupPartRanges(of: text, headUnits: groupHead(of: text), room: AirGroupComposeLimit.bytes).map {
-            whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count))
+        let opening = ForumTopicWriting.block(openedBy: text)
+        let words = (text as NSString).substring(from: (opening as NSString).length)
+        guard !words.isEmpty else {
+            return text.isEmpty ? [] : [text]
+        }
+        let whole = words as NSString
+        let room = AirGroupComposeLimit.bytes - opening.utf8.count
+        return groupPartRanges(of: words, headUnits: groupHead(of: words), room: room).map {
+            opening + whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count))
         }
     }
 

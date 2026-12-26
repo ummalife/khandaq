@@ -2313,9 +2313,18 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     if (parts.count < kOCTGroupWholeMapCountMin || (int32_t)groupNumber < 0) {
         return nil;
     }
+    // KHANDAQ (GRP-16, docs/LONG-TEXTS.md 7.1, docs/DESIGN-group-topics.md 12.2 rule 2): the block of a topic opens
+    // every part of a text of it, and the map is of the parts without it, its lengths and its hash those of the words
+    // alone: the block the first part opens with, as the part holds it (rule 4), off each part that opens with it unit
+    // for unit.
+    NSString *first = parts.firstObject;
+    OCTForumTopicBlock *opening = [OCTForumTopicRules readBlock:first];
+    NSString *block = opening.topic ? [first substringToIndex:first.length - opening.rest.length] : @"";
     NSMutableArray<NSData *> *bytes = [NSMutableArray arrayWithCapacity:parts.count];
     for (NSString *part in parts) {
-        NSData *data = [part dataUsingEncoding:NSUTF8StringEncoding];
+        const BOOL opens = block.length > 0
+            && [part rangeOfString:block options:NSAnchoredSearch | NSLiteralSearch].location == 0;
+        NSData *data = [(opens ? [part substringFromIndex:block.length] : part) dataUsingEncoding:NSUTF8StringEncoding];
         if (! data) {
             return nil;
         }

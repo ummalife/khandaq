@@ -53,6 +53,7 @@ enum MessageReplyHelper {
 
         private enum CodingKeys: String, CodingKey {
             case localMessageId, senderPubkeyTail, sortTimestampMs, senderName, previewText, legacyQuote, localSenderName
+            case quotedTopic
         }
     }
 

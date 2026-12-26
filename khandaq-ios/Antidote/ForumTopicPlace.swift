@@ -90,7 +90,10 @@ enum ForumTopicPlace: Equatable {
     /// it is written; with no reply, or a quote of words alone, the place's: a topic's id, none for General, the feed
     /// and a group without topics. nil for none, as General writes no block. ForumTopicPlace.sendsInto on Android.
     func sendsInto(_ reply: MessageReplyHelper.ReplyMeta?) -> String? {
-        return nil
+        if let reply = reply, reply.localMessageId > 0 {
+            return reply.quotedTopic.flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }
+        }
+        return topicId
     }
 
     /// What the log of the place asks of a row besides its chat: nil for every row.

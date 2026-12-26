@@ -561,6 +561,17 @@ class ChatGroupController: PortraitChatController {
                                                      submanagerObjects: submanagerObjects,
                                                      presentingViewController: self,
                                                      takesText: placeTakesText)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): a text goes into the topic of the message its reply
+        // answers, else into the place's; the location pin into the place's.
+        inputViewManager?.outgoingTopic = { [weak self] in
+            guard let self = self else {
+                return nil
+            }
+            return self.place.sendsInto(self.replyController.pendingMeta)
+        }
+        inputViewManager?.placeTopic = { [weak self] in
+            return self?.place.topicId
+        }
         inputViewManager?.outgoingTextComposer = { [weak self] text in
             guard let self = self else {
                 return text

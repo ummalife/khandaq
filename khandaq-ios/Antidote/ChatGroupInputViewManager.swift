@@ -273,6 +273,8 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             return
         }
 
+        // KHANDAQ (GRP-16, rule 53): read before the composer takes the reply into the text.
+        let topic: String? = outgoingTopic?() ?? nil
         let outgoing = outgoingTextComposer?(text) ?? text
 
         // KHANDAQ (long texts): toxcore refuses a group message longer than 1372 bytes, so a longer text
@@ -280,22 +282,26 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as the messages of section 2, of up to 4096 characters each, the
         // header of a reply and the block of the members it mentions in the first and counted in none, each in parts of
         // up to 1372 bytes cut as 7.2 says, handed to the group whole with the time it was written (GroupWholeSend).
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): in a topic each part holds 1348 bytes, its
+        // block opening it.
         sendWhole(outgoing,
-                  as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text, room: AirGroupComposeLimit.bytes),
+                  as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text,
+                                                 room: AirGroupComposeLimit.room(inTopic: topic)),
+                  topic: topic,
                   clearing: view)
     }
 
-    /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend). With `view`, the field it was typed in: the
-    /// field is cleared once the text was taken, and a part refused after the first puts the words from that part on
-    /// back into it (docs/LONG-TEXTS.md 7.1).
-    private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut],
+    /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend), into `topic` (nil: General). With `view`,
+    /// the field it was typed in: the field is cleared once the text was taken, and a part refused after the first puts
+    /// the words from that part on back into it (docs/LONG-TEXTS.md 7.1).
+    private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut], topic: String? = nil,
                            clearing view: ChatInputView? = nil) {
         guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
         let whole = outgoing as NSString
         let rows = messages.flatMap { $0.parts }
-        GroupWholeSend.send(outgoing, as: messages, to: chat, with: groups, taken: {
+        GroupWholeSend.send(outgoing, as: messages, to: chat, with: groups, topic: topic, taken: {
             guard let view = view else {
                 return
             }
@@ -1102,7 +1108,9 @@ extension ChatGroupInputViewManager: LocationSharingChat {
         guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
-        GroupWholeSend.send(payload, to: chat, with: groups, refused: { _, error in
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): into the place on screen, with the block of its
+        // topic.
+        GroupWholeSend.send(payload, to: chat, with: groups, topic: placeTopic?() ?? nil, refused: { _, error in
             DispatchQueue.main.async {
                 if let error = error as NSError? {
                     handleErrorWithType(.sendMessageToFriend, error: error)

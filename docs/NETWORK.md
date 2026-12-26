@@ -646,6 +646,71 @@ the socket has none left (`networking_poll`), then goes on with the rest of the 
     queued behind the reports of ports nobody holds, behind a WSAECONNRESET and behind a WSAENETRESET put into a
     read, a read that only ever fails, and a socket that refuses the setting.
 
+## A member away from a private group (toxcore)
+
+Added 26.12.2026. A member of a group sends a text, an edit or a reaction only to the members it holds at that
+moment, and keeps each of these packets for each of them until they acknowledge it. It deletes a confirmed member it
+hears nothing from for 58 s (`GC_CONFIRMED_PEER_TIMEOUT`); in a private group it then keeps that member in its list
+of members timed out, at most 12 (`MAX_GC_SAVED_TIMEOUTS`), each for 15 minutes (`GC_TIMED_OUT_STALE_TIMEOUT`), and
+tries to connect to it again every 36 s.
+
+73. **A member back in a private group within 15 minutes gets what it missed there.** What a member had not
+    acknowledged went with it when it was deleted (`gcc_peer_cleanup`), and what was sent while it was away never
+    went to it. The clients make up for both only in a public group, from its history (rule 38 of
+    DESIGN-history-new-members.md, and C6 below); so in a private group a text sent to a member whose network went or
+    whose phone slept for a minute was lost for that member, on every client. Now, in the desktop's copy of toxcore,
+    with both of its amalgamations, and in the iOS pod, in a private group only:
+    - **At the timeout** the member's place in the list keeps what the member had not acknowledged, chosen as a new
+      handshake chooses it (`keep_unsent_broadcasts`, `unsent_packet_goes_again`): texts, actions, private messages
+      to it, and the custom packets of which a copy does no harm. The member may hold some of these already, so a
+      reaction (`01 43`) or the map of a long text (`02 6E`) on its way then is not kept, as at a new handshake.
+    - **While it is away** each packet of ours to the whole group that the member would have taken is added there: a
+      text or an action, and the custom packets `01 41` (an edit), `01 42` (a delete), `01 43` (a reaction), `02 50`,
+      `02 51`, `02 68`, `02 69`, `02 6E` (the map of a long text, LONG-TEXTS.md 7.3) and `02 6F` (moderation,
+      GROUP-MODERATION.md section 4). The member never had any of these. The packets of a file and every other packet
+      are not added.
+    - **Limits.** A place takes at most 200 packets and 128 KiB, and the places of a Tox instance, over all its
+      groups, 2 MiB. The first packet that does not fit ends what that place takes, so the member never gets a packet
+      without the ones sent before it.
+    - **The return.** When the member with that key connects again, what its place holds goes to it right after our
+      peer info and in the order it was sent, as what a new handshake kept goes (`send_unsent_broadcasts`): the
+      member has confirmed us when it comes to it, so it hands the texts on at once and in their order. What is added
+      before we confirm the member goes when we do; if we confirm it before our peer info went to it, our peer info
+      goes at once, with all of it after it, before anything else we send it. The place lets go of it only once we
+      confirmed the member and our peer info went, so a connection that ends or starts again before that sends all of
+      it again on the next one.
+    - **Copies.** In a private group a member keeps the first 8 bytes of the author's key and the message id of the
+      last 256 texts it handed on, and a text that comes again with both, a copy whose acknowledgement was lost, is
+      acknowledged and not handed on. The clients dropped such a copy by its id and its words, so on Android and
+      iOS one whose words were edited in between came back as a new message with the old words.
+    - **A ban.** A `02 6F` (group-wide or private) from a member whose role is founder or moderator, or one we send
+      as one, is read as rule 20 there reads it: one whose length is not that of its count of entries is dropped,
+      and an entry that is not a whole ban by rule 18 is passed over. A ban drops what the place of that key holds
+      and ends what it takes, so a member banned while away gets none of it; a member banned while we hold it, or
+      while we try to reach it again, keeps nothing at its next timeout. An unban brings nothing back, and does not
+      undo that.
+    - What a place holds is freed when it is handed on, when it goes stale, when its place in the list is taken, when
+      the group is no longer private, and with the group; so is the table of the 256 texts. All of it is kept in
+      memory alone: a restart of the sender loses it.
+
+    A public group is as it was, and so are the packets. A member away for more than 15 minutes, a 13th member timed
+    out within them, and a sender gone when the member comes back still lose what the member missed. Android's
+    toxcore is the next step: it takes the change with a patch that `circle_scripts/deps.sh` runs and the next slices
+    of `libjni-c-toxcore.so`.
+
+    | Where | Files |
+    |-------|-------|
+    | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/group_chats.c` and `group_common.h`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/group_away_texts_test.c` and `auto_test(group_away_texts)` in `auto_tests/CMakeLists.txt` |
+    | toxcore, iOS copy | `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/group_chats.m` and `group_common.h`, the same text as the desktop's |
+    | toxcore, Android | the next step: a patch script that `circle_scripts/deps.sh` runs, and the next slices of `libjni-c-toxcore.so`, pinned in `SHA256SUMS.txt`; until then Android's toxcore is as it was |
+    | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `gc-away-texts` |
+    | Checks | `scripts/check-gc-away-texts.py`: the same text in the desktop's copy, both amalgamations and the iOS pod, the test in the build list, with `--self-test`, and `--binary` for a built library |
+
+    **Tests:** `group_away_texts` (toxcore): a member away across its timeout and back with its clock run on or stood
+    still, with the packets sent meanwhile; a copy whose acknowledgement was lost; a ban by the founder, one by a
+    member, and broken `02 6F` packets; the limit of an instance over two groups; 205 texts while away; and a leave
+    with texts kept.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

@@ -317,7 +317,8 @@ All numbers are big-endian. `magic` is `66 77 88 11 34 35`. These are lossless g
     is not removed at a join: only the founder removes a moderator, and the founder's ban of a moderator made them a
     member when it removed them (rule 8).
 29. toxcore's resend after a new handshake is not changed for these packets. What a broken connection lost
-    comes again at the next join.
+    comes again at the next join. In a private group toxcore reads the bans among them, to keep nothing more for
+    a member banned while it is away (NETWORK.md rule 73).
 
 ## 6. What a device does with an entry
 

@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -24,7 +26,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (inbox #172, 21.12.2026; design/DESIGN.md, "Who reacted"): a long press on a chip of a group's message lists
  * who reacted with what: you on top, then the others in the order of the chips and, under each emoji, in the order
  * they reacted; a row is the member's face, the name and the emoji. An emoji the rules hide is on neither the chips
- * nor the list, and nor are the members hidden here.
+ * nor the list, and nor are the members hidden here. KHANDAQ (MSG-46, 26.12.2026): under the name, when the reaction
+ * was given, where this device kept it.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -109,6 +112,42 @@ public class AirReactionWhoTest
     }
 
     @Test
+    public void each_is_listed_with_when_it_was_given_the_time_kept_else_the_packets_never_later_than_now()
+    {
+        final long now = 1_766_750_400L;
+        final String json = "[{\"e\":\"" + THUMB + "\",\"p\":[\"" + A + "\",\"" + OWN + "\",\"" + B + "\",\""
+                            + C + "\"]},{\"e\":\"\",\"p\":[],\"t\":{\"" + A + "\":" + (now - 50) + ",\"" + B
+                            + "\":" + (now + 900) + "},\"s\":{\"" + A + "\":" + (now - 60) + ",\"" + OWN + "\":"
+                            + (now - 5) + "}}]";
+        final List<String> emoji = new ArrayList<>();
+        final List<AirReactionWho.Person> people = WhoReactedApi.people(json, now, emoji);
+        assertEquals(4, people.size());
+        // Ours when it was picked; hers when it came here (before the time her packet says); his never later than
+        // now (a record from before this device kept when it came); theirs with none kept.
+        assertEquals(OWN, people.get(0).key);
+        assertEquals(now - 5, WhoReactedApi.at(people.get(0)));
+        assertEquals(now - 60, WhoReactedApi.at(people.get(1)));
+        assertEquals(now, WhoReactedApi.at(people.get(2)));
+        assertEquals(0L, WhoReactedApi.at(people.get(3)));
+        final List<String> once = new ArrayList<>();
+        once.add(THUMB);
+        assertEquals(once, emoji);
+    }
+
+    @Test
+    public void the_time_is_written_as_the_line_under_the_menu_writes_a_moment()
+    {
+        final Locale locale = Locale.ENGLISH;
+        final AirMessageMenu.Words words = AirMessagePopup.momentWords(context, locale);
+        final TimeZone zone = TimeZone.getDefault();
+        final long now = System.currentTimeMillis();
+        assertEquals("", WhoReactedApi.when(context, 0L, now, locale, words));
+        assertEquals(AirUi.localDigits(context, AirMessageMenu.momentText(now - 60_000L, now, zone, locale, words)),
+                     WhoReactedApi.when(context, (now - 60_000L) / 1000L, now, locale, words));
+        assertTrue(WhoReactedApi.when(context, (now - 60_000L) / 1000L, now, locale, words).startsWith("today at "));
+    }
+
+    @Test
     public void a_row_is_the_face_the_name_and_the_emoji_and_talkback_hears_name_and_emoji()
     {
         final AirReactionWho.Person you = new AirReactionWho.Person(OWN, THUMB);
@@ -119,10 +158,17 @@ public class AirReactionWhoTest
         assertEquals(AirTileView.Kind.ME, tile.kind());
         assertEquals(44, tile.getLayoutParams().width);
         assertEquals(44, tile.getLayoutParams().height);
-        final TextView name = (TextView) line.getChildAt(1);
+        // KHANDAQ (MSG-46): the name stands in a column, with when it was given under it where that was kept.
+        final View column = line.getChildAt(1);
+        assertTrue("the name stands in a column", column instanceof LinearLayout);
+        final LinearLayout words = (LinearLayout) column;
+        assertEquals(LinearLayout.VERTICAL, words.getOrientation());
+        assertEquals(1, words.getChildCount());
+        final TextView name = (TextView) words.getChildAt(0);
         assertEquals("You", name.getText().toString());
-        assertEquals(12, ((LinearLayout.LayoutParams) name.getLayoutParams()).getMarginStart());
-        assertEquals(1f, ((LinearLayout.LayoutParams) name.getLayoutParams()).weight, 0f);
+        assertEquals(1, name.getMaxLines());
+        assertEquals(12, ((LinearLayout.LayoutParams) words.getLayoutParams()).getMarginStart());
+        assertEquals(1f, ((LinearLayout.LayoutParams) words.getLayoutParams()).weight, 0f);
         final TextView emoji = (TextView) line.getChildAt(2);
         assertEquals(THUMB, emoji.getText().toString());
         assertEquals(AirTranscript.spokenName("You") + ", " + THUMB, yours.getContentDescription().toString());
@@ -139,12 +185,32 @@ public class AirReactionWhoTest
     }
 
     @Test
+    public void a_row_says_when_under_the_name_quietly_and_talkback_hears_it_after_the_emoji()
+    {
+        final AirReactionWho.Person omar = WhoReactedApi.person(A, HEART, 1_766_750_000L);
+        final ViewGroup row = (ViewGroup) AirReactionWho.row(context, WhoReactedApi.row(omar, "Omar", "Omar",
+                                                                                         "today at 20:34"));
+        final LinearLayout words = (LinearLayout) row.getChildAt(1);
+        assertEquals(2, words.getChildCount());
+        final TextView when = (TextView) words.getChildAt(1);
+        assertEquals("today at 20:34", when.getText().toString());
+        assertEquals(1, when.getMaxLines());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, when.getImportantForAccessibility());
+        assertEquals(context.getColor(R.color.kq_ink_3), when.getCurrentTextColor());
+        assertEquals(AirTranscript.spokenName("Omar") + ", " + HEART + ", today at 20:34",
+                     row.getContentDescription().toString());
+    }
+
+    @Test
     public void the_sheet_reads_off_the_main_thread_and_opens_on_it_titled_who_reacted()
     {
         final String who = ChatPinsTest.read(JAVA + "AirReactionWho.java");
         final String show = ChatPinsTest.bare(ChatPinsTest.body(who, "static void show(final View anchor"));
         ChatPinsTest.assertInOrder(show, "finalList<Person>people=people(reactionsJson);",
-                                   "READER.execute(()->{", "memberName(groupId,person.key)",
+                                   "finalAirMessageMenu.Wordsmoments=AirMessagePopup.momentWords(context,locale);",
+                                   "READER.execute(()->{",
+                                   "finalStringwhen=when(context,person.at,nowMs,locale,moments);",
+                                   "memberName(groupId,person.key)",
                                    "AirMemberContacts.photoOf(groupId,person.key)",
                                    "newHandler(Looper.getMainLooper()).post(()->open(context,rows));");
         final String open = ChatPinsTest.bare(ChatPinsTest.body(who, "static AirSheet open("));

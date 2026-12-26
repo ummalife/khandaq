@@ -177,6 +177,56 @@ public class GroupPacketCopiesTest
         assertEquals("❤️", reactionOf(MARYAM_KEY));
     }
 
+    /**
+     * KHANDAQ (MSG-46, docs/MESSAGE-MENU.md section 3.6): a reaction keeps when it was given, as the list Who reacted
+     * shows it: the time its packet carried, never later than it came here, and the time it came for a packet without
+     * one. A copy of it and a newer packet of the same reaction leave it; another reaction takes its own.
+     */
+    @Test
+    public void a_reaction_keeps_when_it_was_given_and_its_copies_leave_it() throws Exception
+    {
+        final long[] now = {T + 100};
+        WhoReactedApi.clock(() -> now[0]);
+        try
+        {
+            db.insertIntoGroupMessage(textOfYusuf(null));
+            react(MARYAM, "👍", true, T);
+            assertEquals(T, givenOf(MARYAM_KEY));
+            // Its copy, later, and a newer packet of the same reaction: the time it was given stays.
+            now[0] = T + 500;
+            react(MARYAM, "👍", true, T);
+            assertEquals(T, givenOf(MARYAM_KEY));
+            react(MARYAM, "👍", true, T + 50);
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
+            assertEquals(T, givenOf(MARYAM_KEY));
+            // Another reaction of hers: when it was sent.
+            react(MARYAM, "❤️", true, T + 400);
+            assertEquals(T + 400, givenOf(MARYAM_KEY));
+            // A clock ahead: when it came here.
+            react(HAFSA, "🔥", true, T + 9000);
+            assertEquals(T + 500, givenOf(HAFSA_KEY));
+            // A build before 01.12.2026 sends no time: when it came here.
+            now[0] = T + 600;
+            react(YUSUF, "👍", true, 0L);
+            assertEquals(T + 600, givenOf(YUSUF_KEY));
+            // Taken back, it is on the list no more.
+            react(MARYAM, "❤️", false, T + 450);
+            assertNull(reactionOf(MARYAM_KEY));
+
+            // The list, in the order of the chips: hers came before his.
+            final List<AirReactionWho.Person> people = WhoReactedApi.people(row().reactions, T + 700, null);
+            assertEquals(2, people.size());
+            assertEquals(HAFSA_KEY, people.get(0).key);
+            assertEquals(T + 500, WhoReactedApi.at(people.get(0)));
+            assertEquals(YUSUF_KEY, people.get(1).key);
+            assertEquals(T + 600, WhoReactedApi.at(people.get(1)));
+        }
+        finally
+        {
+            WhoReactedApi.clock(null);
+        }
+    }
+
     // ---- 0x61: an offer of a contact ----
 
     @Test
@@ -357,6 +407,12 @@ public class GroupPacketCopiesTest
     private String reactionOf(final String memberKey)
     {
         return HelperMessageReaction.actorEmoji(row().reactions, memberKey);
+    }
+
+    /** KHANDAQ (MSG-46): when the member's reaction was given, as the list Who reacted shows it. */
+    private long givenOf(final String memberKey)
+    {
+        return WhoReactedApi.groupReactionShownTime(row().reactions, memberKey);
     }
 
     /** The chips under the text: ChatReactionsUiHelper.bind_reactions_row shows an entry with members only. */

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The shared cases of docs/MESSAGE-MENU.md: the menu of a message, the line under it, the attach menu and the menu of a
-chat's row, as a reference implementation, the cases, and message_menu_vectors.json, which the tests of the clients
-read.
+"""The shared cases of docs/MESSAGE-MENU.md: the menu of a message, the line under it, the attach menu, the menu of a
+chat's row and the line of reactions of a group's message, as a reference implementation, the cases, and
+message_menu_vectors.json, which the tests of the clients read.
 
     python3 -I build_message_menu_vectors.py [--check] [FILE]     FILE: message_menu_vectors.json next to this script
 
@@ -9,7 +9,8 @@ read.
 menu offers, in their order, and whether the quick reactions stand over it. "footer" cases take the mark a message of
 ours wears in the log and the times this device kept, and say what the line under the menu shows. "attach" cases take
 what a device has and say which items the attach menu offers. "row" cases take a row of the chat list and say which
-items its menu offers.
+items its menu offers. "reactions" cases take the reactions a message of a chat keeps and say what the list Who
+reacted shows and what the line of reactions at the bottom of its menu says.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -59,6 +60,16 @@ ROW_KINDS = ("person", "contact", "group", "community", "saved")
 ROW_ITEMS = ("pin", "unpin", "mute", "favorite", "unfavorite", "wallpaper", "info", "select", "inviteToGroup",
              "copyGroupId", "rename", "leaveGroup", "delete", "removeContact")
 ROW_FACTS = {"kind", "pinned", "favorite", "joined", "renames", "sharesKey"}
+
+# The line of reactions (section 3.6, version 5, MSG-46). Our own reaction's actor in the stored reactions.
+OWN = "-OWN-"
+# The emoji, and the faces, a line of reactions shows at most.
+LINE_MOST = 3
+# The clients whose menu has no line of reactions yet, by a decision section 7 writes down: their tests leave the
+# "reactions" cases alone, and the commit that brings the line takes the name out. The desktop shows who reacted with
+# MSG-39, after the phones (the owner's rule).
+REACTIONS_PENDING = ["desktop"]
+REACTION_FACTS = {"chat", "kind", "privateMessage", "rows", "nowSec"}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -204,6 +215,60 @@ def row(facts):
 
 # ---------------------------------------------------------------------------------------------------------------
 # The cases.
+
+
+def chips(rows):
+    """What the chips of a message show (section 3.6): the reactions of its row, or of all the rows of an album and its
+    caption, one entry per emoji in the order first seen, each member once per emoji; and the times the rows keep, each
+    member's from the first row that keeps one: "t", the time of their newest packet, and "s", when their reaction as
+    it stands was given, as this device dates it."""
+    entries, sent, given = [], {}, {}
+    for one in rows:
+        for entry in one:
+            if isinstance(entry.get("t"), dict):
+                for actor, time in entry["t"].items():
+                    sent.setdefault(actor, time)
+                for actor, time in (entry.get("s") or {}).items():
+                    given.setdefault(actor, time)
+                continue
+            people = next((them for emoji, them in entries if emoji == entry["e"]), None)
+            if people is None:
+                people = []
+                entries.append((entry["e"], people))
+            for actor in entry["p"]:
+                if actor and actor not in people:
+                    people.append(actor)
+    return [(emoji, them) for emoji, them in entries if them], sent, given
+
+
+def shown_at(sent, given, actor, now_sec):
+    """When a reaction was given, as the list writes it (section 3.6): the time this device kept for it ("s"), else the
+    time of its packet ("t") never later than now; 0 when neither was kept."""
+    if given.get(actor, 0) > 0:
+        return given[actor]
+    time = sent.get(actor, 0)
+    return min(time, now_sec) if time > 0 else 0
+
+
+def reactions(facts):
+    """The rows of Who reacted, top to bottom, each [member, emoji, when given], and the line of reactions at the bottom
+    of the menu, or None for none (section 3.6). Only in a group, and never for a private message of one."""
+    if facts["chat"] != "group" or facts.get("privateMessage", False):
+        return {"rows": [], "line": None}
+    entries, sent, given = chips(facts["rows"])
+    yours, theirs = [], []
+    for emoji, people in entries:
+        for actor in people:
+            (yours if actor == OWN else theirs).append([actor, emoji, shown_at(sent, given, actor, facts["nowSec"])])
+    rows = yours + theirs
+    if not rows:
+        return {"rows": [], "line": None}
+    faces = []
+    for actor, _, _ in rows:
+        if len(faces) < LINE_MOST and actor not in faces:
+            faces.append(actor)
+    return {"rows": rows, "line": {"count": len(rows), "emoji": [emoji for emoji, _ in entries][:LINE_MOST],
+                                   "faces": faces}}
 
 
 def at(year, month, day, hour, minute, zone):
@@ -466,6 +531,57 @@ def row_cases():
                kind="group", joined=True, renames=True, sharesKey=False)
 
 
+def reaction_cases():
+    now = 1766750400  # 26.12.2026 12:00 UTC
+    thumb, heart, down, fire = "\U0001F44D", "\u2764\uFE0F", "\U0001F44E", "\U0001F525"
+    a, b, c, d, e = ("%s" % letter * 64 for letter in "ABCDE")
+
+    def case(name, rows_expected, line, **facts):
+        facts.setdefault("chat", "group")
+        facts.setdefault("kind", "text")
+        facts.setdefault("nowSec", now)
+        return {"name": name, "facts": facts, "expect": {"rows": rows_expected, "line": line}}
+
+    def times(sent=None, given=None):
+        entry = {"e": "", "p": [], "t": sent or {}}
+        if given:
+            entry["s"] = given
+        return entry
+
+    yield case("x01 a group's text: ours on top, then the others in the order of the chips; each when it was given",
+               [[OWN, thumb, now - 60], [b, heart, now - 600], [a, thumb, now - 7200]],
+               {"count": 3, "emoji": [heart, thumb], "faces": [OWN, b, a]},
+               rows=[[{"e": heart, "p": [b]}, {"e": thumb, "p": [a, OWN]},
+                      times({a: now - 7200, b: now - 600}, {a: now - 7200, OWN: now - 60})]])
+    yield case("x02 a member's clock ahead: the time it came here, and for an older record never later than now",
+               [[a, thumb, now - 30], [b, thumb, now]], {"count": 2, "emoji": [thumb], "faces": [a, b]},
+               rows=[[{"e": thumb, "p": [a, b]}, times({a: now + 3600, b: now + 7200}, {a: now - 30})]])
+    yield case("x03 no time kept (a build before 01.12.2026, a profile copy): the row says none",
+               [[c, fire, 0]], {"count": 1, "emoji": [fire], "faces": [c]},
+               rows=[[{"e": fire, "p": [c]}]])
+    yield case("x04 an album: its rows and caption, a member once per emoji, a time from the first row with one",
+               [[a, thumb, now - 900], [c, thumb, 0], [a, heart, now - 900], [b, heart, now - 200]],
+               {"count": 4, "emoji": [thumb, heart], "faces": [a, c, b]}, kind="album",
+               rows=[[{"e": thumb, "p": [a]}, times({a: now - 900}, {a: now - 900})],
+                     [{"e": heart, "p": [a, b]}, times({b: now - 200}, {b: now - 200})],
+                     [{"e": thumb, "p": [c, a]}]])
+    yield case("x05 more than three emoji and members: three of each on the line, every reaction counted",
+               [[OWN, fire, 0], [a, thumb, 0], [b, thumb, 0], [c, heart, 0], [d, down, 0], [e, fire, 0]],
+               {"count": 6, "emoji": [thumb, heart, down], "faces": [OWN, a, b]},
+               rows=[[{"e": thumb, "p": [a, b]}, {"e": heart, "p": [c]}, {"e": down, "p": [d]},
+                      {"e": fire, "p": [e, OWN]}]])
+    yield case("x06 our reaction alone, its time kept when it was picked", [[OWN, heart, now - 5]],
+               {"count": 1, "emoji": [heart], "faces": [OWN]},
+               rows=[[{"e": heart, "p": [OWN]}, times(None, {OWN: now - 5})]])
+    yield case("x07 every reaction taken back, their times still kept: no line", [], None,
+               rows=[[times({a: now - 100}, {a: now - 100})]])
+    yield case("x08 a chat with a person: no line, its chips say whose a reaction is by their ground", [], None,
+               chat="person", rows=[[{"e": thumb, "p": [OWN, a]}]])
+    yield case("x09 Saved Messages: no line", [], None, chat="saved", rows=[[{"e": thumb, "p": [OWN]}]])
+    yield case("x10 a private message of a group, which takes no reactions: no line", [], None,
+               privateMessage=True, rows=[[{"e": thumb, "p": [a]}]])
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The check.
 
@@ -531,7 +647,23 @@ def wrong_cases(cases):
         got = row(case["facts"])
         if got != case["expect"] or not in_order(got, ROW_ITEMS):
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
-    for kind in ("menu", "footer", "attach", "row"):
+    for case in cases["reactions"]:
+        facts = case["facts"]
+        if set(facts) - REACTION_FACTS or facts["chat"] not in CHATS or facts["kind"] not in KINDS:
+            yield "%s: unknown fact, chat or kind" % case["name"]
+        if facts["kind"] != "album" and len(facts["rows"]) != 1:
+            yield "%s: a message that is no album has one row" % case["name"]
+        got = reactions(facts)
+        if got != case["expect"]:
+            yield "%s: the reference says %s" % (case["name"], json.dumps(got, ensure_ascii=False))
+        line = got["line"]
+        if line is not None and (line["count"] != len(got["rows"]) or len(line["emoji"]) > LINE_MOST
+                                 or len(line["faces"]) > LINE_MOST):
+            yield "%s: the line counts the rows of the list, three emoji and faces at most" % case["name"]
+    for client in REACTIONS_PENDING:
+        if client not in CLIENTS:
+            yield "reactionsPending: unknown client %s" % client
+    for kind in ("menu", "footer", "attach", "row", "reactions"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -542,7 +674,7 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("message_menu_vectors.json"))]
     cases = {"menu": list(menu_cases()), "footer": list(footer_cases()), "attach": list(attach_cases()),
-             "row": list(row_cases())}
+             "row": list(row_cases()), "reactions": list(reaction_cases())}
     wrong = list(wrong_pending()) + list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
@@ -550,7 +682,8 @@ def main(argv):
     text = json.dumps({"rule": RULE, "menuItems": list(MENU_ITEMS), "pending": PENDING,
                        "footerStates": list(FOOTER_STATES),
                        "footerWords": FOOTER_WORDS, "days": list(DAYS), "attachItems": list(ATTACH_ITEMS),
-                       "rowItems": list(ROW_ITEMS), "cases": cases}, ensure_ascii=False, indent=1) + "\n"
+                       "rowItems": list(ROW_ITEMS), "reactionsPending": REACTIONS_PENDING, "cases": cases},
+                      ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:
             try:
@@ -562,10 +695,10 @@ def main(argv):
                 print("%s is missing" % path, file=sys.stderr)
                 return 1
         else:
-            with open(path, "w", encoding="utf-8") as handle:
+            with open(path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
-    print("%d menu, %d footer, %d attach, %d row cases" % tuple(
-        len(cases[k]) for k in ("menu", "footer", "attach", "row")))
+    print("%d menu, %d footer, %d attach, %d row, %d reactions cases" % tuple(
+        len(cases[k]) for k in ("menu", "footer", "attach", "row", "reactions")))
     return 0
 
 

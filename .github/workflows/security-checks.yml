@@ -665,6 +665,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-bounded-reads.py
           python3 scripts/check-bounded-reads.py --self-test
+      # KHANDAQ (udp connreset): where the desktop's copies of toxcore are built for Windows, their UDP socket must
+      # be set not to report an ICMP message that came back for a datagram it sent, and a read must go past such
+      # a report, so that what is queued behind it is read in the same turn; every line of the change within
+      # OS_WIN32, and the toxcore test in the build list. Each check must catch the mutant made for it.
+      - name: On Windows, toxcore must read past the report of a datagram that went nowhere
+        run: |
+          set -euo pipefail
+          python3 scripts/check-udp-connreset.py
+          python3 scripts/check-udp-connreset.py --self-test
       # KHANDAQ (gc sig key): every copy of toxcore (and the Android script) must drop a group handshake whose
       # encryption key is not the one its signature key gives, before its peer is added or looked up, as TokTok
       # c-toxcore does since 76b9029950, and log such handshakes at most once a minute; each check must catch the

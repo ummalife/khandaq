@@ -937,13 +937,9 @@ public class HelperMsgNotification
                         ringtone.setAudioAttributes(notification_sound_attributes());
                     }
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                    {
-                        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context_s);
-                        final int percent = prefs.getInt(
-                                NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_VOLUME_PERCENT, 100);
-                        ringtone.setVolume(Math.max(0f, Math.min(1f, percent / 100f)));
-                    }
+                    // KHANDAQ (docs/PARITY-settings.md, A-163; 26.12.2026): at the ringtone's own volume, under
+                    // the phone's, not at the percent of the old notification screen, which nothing has opened
+                    // since 0.2.10 and which kept the phone's volume of the moment it was opened.
 
                     if (!ringtone.isPlaying())
                     {

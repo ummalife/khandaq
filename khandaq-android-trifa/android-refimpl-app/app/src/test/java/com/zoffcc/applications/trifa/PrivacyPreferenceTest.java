@@ -91,7 +91,7 @@ public class PrivacyPreferenceTest
     {
         assertEquals("pref_send_seen_receipts", PrivacyPreference.KEY_SEEN_RECEIPTS);
         assertEquals("pref_send_typing", PrivacyPreference.KEY_TYPING);
-        // pref_send_read_receipts gates the msgV2 delivery receipt, which the sender's resends wait for.
+        // pref_send_read_receipts held back the msgV2 delivery receipt; nothing reads it since 26.12.2026.
         assertNotEquals("pref_send_read_receipts", PrivacyPreference.KEY_SEEN_RECEIPTS);
         assertTrue(PrivacyPreference.DEFAULT);
         assertTrue(PrivacyPreference.concerns(PrivacyPreference.KEY_SEEN_RECEIPTS));

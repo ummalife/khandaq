@@ -156,7 +156,14 @@ final class GroupWholeLogTests: XCTestCase {
         window.isHidden = false
         window.layoutIfNeeded()
         self.window = window
-        settle(for: 0.4)
+        // The list is heard from after the screen is laid out, under load later than 0.6 s (AirConversationModelTests).
+        settle(for: 0.6)
+        let bound = Date().addingTimeInterval(15)
+        while screen.logApplications == 0, Date() < bound {
+            settle(for: 0.002)
+        }
+        XCTAssertGreaterThan(screen.logApplications, 0, "the list was never heard")
+        settle(for: 0.3)
         return screen
     }
 

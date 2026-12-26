@@ -131,10 +131,7 @@ public class AirPresenceSettlingTest
         assertEquals("{worker().removeCallbacks(SETTLED);OWN_NODE_SHOWN.forget();}",
                      bare(body(repository, "private static void forgetOwnNodeOnWorker()")));
         assertTrue(bare(repository).contains("finalAirModel.NetworkStatenetwork=OWN_NODE_SHOWN.ownNode("
-                                             + "AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,"
-                                             + "TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,"
-                                             + "NetworkConnectivityMonitor.defaultNetworkLost(),"
-                                             + "RestrictedNetworkMode.MODE.restricted()),latest.loaded,"
+                                             + "AirNetworkActivity.stateNow(),latest.loaded,"
                                              + "SystemClock.elapsedRealtime());settleLaterOnWorker();"));
         assertEquals("{finallongends=OWN_NODE_SHOWN.ends();if(ends<0L){return;}worker().removeCallbacks(SETTLED);"
                      + "worker().postDelayed(SETTLED,Math.max(0L,ends-SystemClock.elapsedRealtime()));}",

@@ -1534,6 +1534,10 @@ public class TrifaToxService extends Service
                                 }
                                 append_logger_msg(TAG + "::" + "finish BATTERY SAVINGS MODE, connecting again");
 
+                                // KHANDAQ (Android NET-09, docs/NETWORK.md rules 66, 67 and 70): the pause of the
+                                // sleep ends first: toxcore drops the links the friends dropped meanwhile and forgets
+                                // the stalls of the relays before the friends and our node are read from it again.
+                                final long paused_ms = end_battery_saving_pause();
                                 update_friends_and_groups();
 
                                 need_wakeup_now = false;
@@ -1541,6 +1545,17 @@ public class TrifaToxService extends Service
 
                                 int TOX_CONNECTION_a = tox_self_get_connection_status();
                                 global_self_connection_status = TOX_CONNECTION_a;
+                                // KHANDAQ (Android NET-09, rules 67 and 69): back after more than 30 s with the screen
+                                // on, toxcore's word on its relays and on our node is as old as the sleep: for 15 s
+                                // the passes plan as offline, and our node reads connecting until somebody is heard
+                                // from. With the screen off nobody looks, and each relay more costs a handshake.
+                                if ((paused_ms > LoopPause.CHECK_AFTER_MS) && PowerSignals.pacer.isScreenOn())
+                                {
+                                    final long back_ms = SystemClock.elapsedRealtime();
+                                    bootstrap_planner.doubtConnectedRelays(back_ms);
+                                    ReturnCheck.SHARED.returned(TOX_CONNECTION_a != TOX_CONNECTION_NONE.value,
+                                                                back_ms);
+                                }
 
                                 bootstrapping = true;
                                 global_self_last_went_offline_timestamp = System.currentTimeMillis();
@@ -1549,6 +1564,9 @@ public class TrifaToxService extends Service
                                 // KHANDAQ (audit #20): the battery-wake iterate sits in a try that only
                                 // catches Interrupted/Exception — a native Error escapes and kills the thread.
                                 try { tox_iterate_unless_held(); } catch (Throwable t) { t.printStackTrace(); }
+                                // KHANDAQ (Android NET-09, rule 69): what that tox_iterate took waited in the sockets
+                                // through the sleep; what toxcore says from now on is new.
+                                ReturnCheck.SHARED.socketsRead();
                                 check_if_still_bootstrapping();
                             }
                             else
@@ -1591,6 +1609,13 @@ public class TrifaToxService extends Service
                     ConnectionHealthMonitor.tick();
                     // KHANDAQ (task 48): the save of the profile that waited its window (ToxSaveWindow).
                     HelperGeneric.update_savedata_file_wrapper_if_due();
+                    // KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): the check of a return ended: the bootstrap of
+                    // the return may count as done now, and what reads our node reads it again.
+                    if (ReturnCheck.SHARED.takeEnd(SystemClock.elapsedRealtime()))
+                    {
+                        check_if_still_bootstrapping();
+                        own_node_shown_changed();
+                    }
 
                     // KHANDAQ (power, task 10, P1): the cadence as it was (5 ms in group audio, 10 ms in a call, 20 ms
                     // while a group connects, 5 ms right after file data, else toxcore's), and 250 ms in the
@@ -1779,10 +1804,20 @@ public class TrifaToxService extends Service
         {
             if (tox_self_get_connection_status() != TOX_CONNECTION_NONE.value)
             {
-                bootstrapping = false;
-                append_logger_msg(TAG + "::check_if_still_bootstrapping:false");
-                ReconnectBackoffCoordinator.get().onConnectionRestored();
-                ConnectionQualityMonitor.get().onBootstrapFinished(true);
+                // KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): toxcore's online right after a return of battery
+                // saving is as old as the sleep: the bootstrap of the return counts as done once its check is over,
+                // when the loop asks again.
+                if (ReturnCheck.SHARED.selfChecking(SystemClock.elapsedRealtime()))
+                {
+                    append_logger_msg(TAG + "::check_if_still_bootstrapping:checking");
+                }
+                else
+                {
+                    bootstrapping = false;
+                    append_logger_msg(TAG + "::check_if_still_bootstrapping:false");
+                    ReconnectBackoffCoordinator.get().onConnectionRestored();
+                    ConnectionQualityMonitor.get().onBootstrapFinished(true);
+                }
             }
             else if (bootstrapping)
             {
@@ -1804,6 +1839,43 @@ public class TrifaToxService extends Service
             e.printStackTrace();
             append_logger_msg(TAG + "::check_if_still_bootstrapping:EE:002");
         }
+    }
+
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): our node as the app reads it changed with no word of toxcore,
+     * as the check of a return ended: what reads it reads it again, as after toxcore's own word on it.
+     */
+    private static void own_node_shown_changed()
+    {
+        WakeService.get().poke();
+        HelperGroup.observe_own_node();
+        ProfileTabConnectionIndicator.updateAsync();
+        AirRepository.requestRefresh();
+        AirNoNetworkBand.nodeChanged();
+    }
+
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rules 66 and 69): toxcore said our node's status, from its callback,
+     * right after the app took it and before anything reads it.
+     */
+    static void own_node_said(final int tox_connection)
+    {
+        ReturnCheck.SHARED.ownNodeSaid(tox_connection);
+        pause_meter.ownNode(tox_connection, SystemClock.elapsedRealtime());
+    }
+
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rules 66 and 69): toxcore said a friend's link is
+     * {@code tox_connection}, from its callback; {@code connection_before} is the link as the app last had it. From
+     * none to TCP or UDP it is brought up (FileResume.friendCameBack).
+     */
+    static void friend_link_said(final int connection_before, final int tox_connection)
+    {
+        if (FileResume.friendCameBack(connection_before, tox_connection))
+        {
+            ReturnCheck.SHARED.friendLinkUp();
+        }
+        pause_meter.friendLink(tox_connection != TOX_CONNECTION_NONE.value, SystemClock.elapsedRealtime());
     }
 
     private void send_or_resend_pending_messages()
@@ -2567,7 +2639,9 @@ public class TrifaToxService extends Service
     /**
      * KHANDAQ (NET-02, docs/NETWORK.md rule 48): toxcore's loop, unless this run of Tox holds its network: its first
      * turn would connect to the relays the profile saved, past the proxy that cannot be used, and a group's turn to
-     * the relays of its saved members. Every tox_iterate of the app goes through here.
+     * the relays of its saved members. Every tox_iterate of the app goes through here. KHANDAQ (Android NET-09, rules
+     * 66, 67 and 70): right before it, the pause of the loop since the last one ends (LoopPause); right after it, the
+     * end of this one is kept, whether it threw or not.
      */
     static void tox_iterate_unless_held()
     {
@@ -2575,7 +2649,31 @@ public class TrifaToxService extends Service
         {
             return;
         }
-        MainActivity.tox_iterate();
+        loop_pause.ends(LoopPause.Kind.LOOP, tox_session_number.get(), SystemClock.elapsedRealtime(),
+                        SystemClock.uptimeMillis(), System.currentTimeMillis());
+        try
+        {
+            MainActivity.tox_iterate();
+        }
+        finally
+        {
+            loop_pause.iterated(tox_session_number.get(), SystemClock.elapsedRealtime(), SystemClock.uptimeMillis());
+        }
+    }
+
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rules 66, 67 and 70): the return of battery saving ends the pause of its
+     * sleep before the friends and our node are read from toxcore again: how long it was in ms, -1 for none, as while
+     * this run of Tox holds its network.
+     */
+    static long end_battery_saving_pause()
+    {
+        if (NetworkHold.held())
+        {
+            return -1L;
+        }
+        return loop_pause.ends(LoopPause.Kind.BATTERY, tox_session_number.get(), SystemClock.elapsedRealtime(),
+                               SystemClock.uptimeMillis(), System.currentTimeMillis());
     }
 
     /**
@@ -2646,6 +2744,32 @@ public class TrifaToxService extends Service
     {
         tcp_relay_stalls.forgetSoon();
     }
+
+    // KHANDAQ (Android NET-09, docs/NETWORK.md rule 66): the pauses of the loop of more than 30 s, for diagnostics.
+    static final PauseMeter pause_meter = new PauseMeter();
+    // KHANDAQ (Android NET-09, rules 66, 67 and 70): toxcore's calls at the end of a pause of the loop, on the tox
+    // thread: the drop of the quiet links behind the load check of LoopPause, the forget of the stalls as a start over
+    // of the passes has it made, and our node's status.
+    static final LoopPause loop_pause = new LoopPause(new LoopPause.Natives()
+    {
+        @Override
+        public long dropQuietFriendLinks()
+        {
+            return MainActivity.tox_khandaq_drop_quiet_friend_links();
+        }
+
+        @Override
+        public void forgetRelayStalls()
+        {
+            tcp_relay_stalls.forgetSoon();
+        }
+
+        @Override
+        public int selfConnection()
+        {
+            return MainActivity.tox_self_get_connection_status();
+        }
+    }, pause_meter, what -> NetworkDiagnosticsLog.log("loop_pause", what));
 
     static void bootstrap_me(boolean force)
     {

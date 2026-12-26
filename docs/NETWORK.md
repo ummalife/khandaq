@@ -414,12 +414,20 @@ functions that take an instance once it has gone, each case in a process of its 
     3) are given back by the tox thread itself right before its close, once each, while toxcore still has their group
     and their sender; their 10 s then do nothing.
 
-## Return to the network after the background (iOS)
+## Return to the network after the background (iOS, Android)
 
 Added 25.12.2026. iOS suspends the app soon after it leaves the screen (once its background task ends, rule 68),
 and the device sleeps: no Tox runs, and contacts see us offline once toxcore's 32 s go by without a word
 (`FRIEND_CONNECTION_TIMEOUT`). Android keeps toxcore running in its service, and the desktop while the computer is
 awake. What iOS does is come back to the network fast once the app is in front again.
+
+Android, added 26.12.2026. Its service holds a wake lock only for a start by itself, a file transfer and a wake by a
+push or an alarm, so while the device sleeps otherwise, the loop of toxcore stands, and it goes on when the device
+wakes. That is an assumption from the code, not measured on a phone; rule 66 records how often and how long. In the
+battery saving of its debug builds (a release reads it off) the loop also sleeps 5 to 120 minutes on purpose, with no
+`tox_iterate`. What Android's Java can do on the toxcore it has, it does: the Android part of rules 66, 67, 69 and 70.
+Its toxcore's clock does not count the sleep (rule 65 is not on Android), and its toxcore has no drop of quiet links
+yet (rule 70).
 
 65. **toxcore's clock counts the sleep.** objcTox gives toxcore its time (`Tox_System`'s `mono_time_callback`, set by
     `OCTTox` from `OCTToxCoreTimeMs`): `CLOCK_MONOTONIC`, which goes on while the device sleeps. By itself toxcore
@@ -449,9 +457,21 @@ awake. What iOS does is come back to the network fast once the app is in front a
     device. Copy diagnostics ends with `--- returns, the last N ---` and a line each: `return ago= start=warm|cold away=
     slept= status=udp|tcp|none offline_ms= online_ms= friend_drop_ms= friend_up_ms= friend_packet_ms= udp_read_errors=`
     and, after an error, `udp_read_errno=`, then `watched=`; `-` where there is nothing. Durations, flags and counts
-    only: no key, name or address, and how long ago, not when. Android and the desktop keep their link in the background
-    and record no returns.
-    **Tests:** `OCTToxReturnWatchTests`, `ReturnMeterTests`, `NetworkDiagnosticsReportTests`.
+    only: no key, name or address, and how long ago, not when. The desktop keeps its link in the background and records
+    no returns. **Android** records the pauses of its loop instead. Each time the loop comes back from more than 30 s
+    between the end of a `tox_iterate` and the start of the next (on `SystemClock.elapsedRealtime`, which goes on while
+    the device sleeps; the first `tox_iterate` of a session ends none), `LoopPause` notes how long the pause was, how
+    much of it the device slept (`SystemClock.uptimeMillis` stops then), whether it was the sleep of battery saving,
+    toxcore's status of our node as the loop came back, and how many links rule 70 dropped. `PauseMeter` adds, from
+    toxcore's callbacks, the milliseconds after it at which toxcore first said our node was offline; said it was online,
+    once it was offline then or went offline since; first said the link of a friend was down; and first said one was
+    up. A pause is watched for 3 minutes, or until the next. The last 20 are kept in memory for the run of the app,
+    and the network log has a line `loop_pause` for each. Copy diagnostics ends with `--- pauses, the last N ---` and a
+    line each: `pause ago= kind=loop|battery away= slept= status=udp|tcp|none dropped= offline_ms= online_ms=
+    friend_drop_ms= friend_up_ms= watched=`; `-` where there is nothing, and `dropped=-` while its library has no drop
+    (rule 70).
+    **Tests:** `OCTToxReturnWatchTests`, `ReturnMeterTests`, `NetworkDiagnosticsReportTests`; Android: `LoopPauseTest`,
+    `PauseMeterTest`, `NetworkDiagnosticsReportTest`.
 67. **The relays are checked at a return to the screen.** Back on the screen after more than 30 s, our node online or
     not, the relays toxcore lists connected may have died with their connections while the app was suspended or the
     device slept, and toxcore's word that our node is online is as old as the time away: 3 such relays let no pass add
@@ -462,8 +482,14 @@ awake. What iOS does is come back to the network fast once the app is in front a
     none of them is in, in turn, while toxcore takes a connected one that does not answer within 10 s for dead. Then
     online counts again. No pass drops by it: online, friends ride on those relays. Offline the passes start over as
     before (rule 13); online the pass of the return runs at once, as before. A shorter time away, or one not known,
-    checks nothing. Android and the desktop keep their link in the background and are unchanged.
-    **Tests:** `BootstrapPlannerTests`, `BootstrapStalledRelaysTests`, `AirNetworkTests`.
+    checks nothing. The desktop keeps its link in the background and is unchanged. **Android**, back from a pause of
+    its loop of more than 30 s (rule 66), has toxcore forget the stalls of the relays and ping each connected one right
+    before the first `tox_iterate` after it, and again right after that `tox_iterate` (rule 19). Only the return of
+    battery saving with the screen on (debug builds) also has the passes plan as offline for 15 s, from before the pass
+    of the return (`BootstrapPlanner.doubtConnectedRelays`): a pause the device slept through with the screen off adds
+    no relay, as each would cost a TCP handshake at every wake while nobody looks.
+    **Tests:** `BootstrapPlannerTests`, `BootstrapStalledRelaysTests`, `AirNetworkTests`; Android: `LoopPauseTest`,
+    `BootstrapPlannerTest`, `LoopPauseWiringTest`.
 68. **Each departure keeps a background task of its own.** Leaving the screen, the app begins a background task, and
     iOS lets it run until the task ends, then suspends it. The app kept one task: each departure began it and ended it
     25 s later, whichever task ran then. Away, back and away again within 25 s, the first departure's 25 s ended the
@@ -493,8 +519,18 @@ awake. What iOS does is come back to the network fast once the app is in front a
     has it dropped on our side too before the first `tox_iterate` of the return (rule 70), and reads as toxcore says.
     It changes what shows, the marks of messages and the tray with it; sending, files, calls and the passes go by the
     links as toxcore has them. A shorter time away, or one not known, checks nothing. The iPad's status view, the
-    connection pill and the band of no network read toxcore's status as before. Android and the desktop keep their
-    link in the background and are unchanged.
+    connection pill and the band of no network read toxcore's status as before. The desktop keeps its link in the
+    background and is unchanged. **Android**, on the return of battery saving after more than 30 s with the screen on
+    (debug builds), has our node read connecting until toxcore brings up the link of a friend (from none to TCP or
+    UDP), until the relays' check of the return is over (15 s, rule 67) with toxcore still saying it is online, or
+    until toxcore says anything of our node again (`ReturnCheck`). What the first `tox_iterate` of the return takes
+    waited in the sockets through the sleep: of what it brings, only toxcore saying our node is offline counts. Our
+    node reads so wherever the app reads it (`AirNetworkActivity.stateNow`), and on Android that is also what lets
+    texts and the groups' queues go (NET-01): unlike on iOS, they wait for the check as they wait while our node
+    connects, since after a sleep of 5 minutes or more the friends have dropped our links on their side. The bootstrap
+    of the return counts as done (`check_if_still_bootstrapping`: the reconnect attempts end, the delivery is restored)
+    only once the check is over and toxcore says online. Its friends read as toxcore says: Android's toxcore counts no
+    alive packets and has no drop of rule 70 yet.
     **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
     friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
     toxcore, the same bytes:
@@ -508,7 +544,8 @@ awake. What iOS does is come back to the network fast once the app is in front a
     | iOS | `objcTox/Classes/Public/Wrapper/OCTTox.h` and `Private/Wrapper/OCTTox.m` (the watch) |
 
     **Tests:** `khandaq_alive_received` (toxcore), `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
-    `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`.
+    `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`; Android:
+    `ReturnCheckTest`, `LoopPauseWiringTest`.
 70. **A link the friend dropped goes before the first pass after a pause.** A friend's toxcore drops our link once no
     alive packet of ours came for 32 s (`FRIEND_CONNECTION_TIMEOUT`), and its drop does not always reach us: the
     packet that ends the link goes once, on a way that may be gone. Back from a pause of the loop that long, the app
@@ -524,20 +561,26 @@ awake. What iOS does is come back to the network fast once the app is in front a
     two then link again as fast as the way allows, within 1 s on loopback in the tests; a friend whose own timeout
     comes a moment after ours (each side counts whole seconds) turns our handshake away until then, if the packet that
     ends the link does not reach it. The links of the friends in conferences are the same links and go the same way.
-    The log says how many links went, with no key or number of a friend. Android does not call it, and its toxcore
-    does not get it: its service keeps toxcore running, and in the battery saving of its debug builds (a release
-    reads it off), where its loop sleeps, a link a friend dropped meanwhile holds up as before. The desktop's copy of
-    toxcore has it and nothing calls it (the desktop's wake: C11).
+    The log says how many links went, with no key or number of a friend. **Android** calls it from its Java right
+    before the first `tox_iterate` after a pause of its loop of 1 s or more (`LoopPause`, in the one gate of
+    `tox_iterate`, rule 48), and at the return of battery saving before the friends and our node are read from toxcore
+    again; but its toxcore does not have it yet. The first call finds the library without it and turns the drop off,
+    with one line in the network log, and a link a friend dropped meanwhile holds up as before. A later change brings it
+    to Android's toxcore and its JNI, together with the clock of rule 65: on the clock its toxcore has now, which stops
+    while the device sleeps, the drop would not see the sleep. The desktop's copy of toxcore has it and nothing calls
+    it (the desktop's wake: C11).
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `friend_connection.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_quiet_links_test.c` and `auto_test(khandaq_quiet_links)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
-    | toxcore, Android | none: no Android code calls it, and its patches do not add it |
+    | toxcore, Android | none yet: its patches do not add it, so the call of `LoopPause` turns itself off |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `quiet-links` |
     | iOS | `objcTox/Classes/Private/Wrapper/OCTTox.m` (the drop after a pause of the loop) |
+    | Android | `LoopPause` and `TrifaToxService` (`tox_iterate_unless_held`, the return of battery saving); the declaration of the native in `MainActivity` |
 
-    **Tests:** `khandaq_quiet_links` (toxcore), `OCTToxSleepClockTests`.
+    **Tests:** `khandaq_quiet_links` (toxcore), `OCTToxSleepClockTests`; Android: `LoopPauseTest`,
+    `LoopPauseWiringTest`.
 
 ## Wave 2
 
@@ -586,7 +629,9 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     counted them from before the pause: the stalls the pause brought counted all the same. `OCTTox`
     makes the forget once more right after the next `tox_iterate`, so the 60 s count from toxcore's
     time after the pause, whether the device was awake (as before rule 65) or asleep (since rule 65,
-    toxcore's clock counts the sleep). **Tests:** `OCTToxStallForgetTests`.
+    toxcore's clock counts the sleep). Android makes the forget of a pause of its loop (rule 67) once
+    more in the same way, right after the first `tox_iterate` after it. **Tests:**
+    `OCTToxStallForgetTests`; Android: `LoopPauseTest`.
 20. Every tox call of a pass runs on the thread that calls `tox_iterate`: the desktop core thread
     (under `coreLoopLock`), the iOS tox queue (`performBlockOnToxQueue`), the Android tox thread.
     toxcore locks itself in every client: in zoff99's fork that Android pins and in the copies of it

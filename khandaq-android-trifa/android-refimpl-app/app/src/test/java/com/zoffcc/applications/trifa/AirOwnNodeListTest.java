@@ -64,9 +64,12 @@ public class AirOwnNodeListTest
         // came online, until the contacts' reports settle (AirPresenceSettling, AirPresenceSettlingTest).
         final int network = build.indexOf("final AirModel.NetworkState network = OWN_NODE_SHOWN.ownNode(");
         assertTrue(network > 0);
-        assertEquals(build.indexOf("AirModel.NetworkState.from("), build.lastIndexOf("AirModel.NetworkState.from("));
-        assertTrue(build.indexOf("AirModel.NetworkState.from(") > network);
-        assertTrue(build.indexOf("settleLaterOnWorker();") > build.indexOf("AirModel.NetworkState.from("));
+        // As the app reads it everywhere (AirNetworkActivity.stateNow; the check of a return: LoopPauseWiringTest).
+        assertEquals(build.indexOf("AirNetworkActivity.stateNow()"),
+                     build.lastIndexOf("AirNetworkActivity.stateNow()"));
+        assertTrue(build.indexOf("AirNetworkActivity.stateNow()") > network);
+        assertTrue(build.indexOf("settleLaterOnWorker();") > build.indexOf("AirNetworkActivity.stateNow()"));
+        assertEquals(-1, build.indexOf("AirModel.NetworkState.from("));
         // The log says what the list shows of presence, from the rows as they go to the screen.
         assertTrue(build.trim().endsWith("logPresence(network, entries);"));
         final String load = between(build, "pinEntries(context, entries, sources);", "AirRequestStore.forget(");

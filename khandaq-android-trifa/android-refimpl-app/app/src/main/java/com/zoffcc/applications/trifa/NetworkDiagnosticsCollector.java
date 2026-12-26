@@ -129,6 +129,8 @@ final class NetworkDiagnosticsCollector
         s.relays = NetworkDiagnosticsReport.relays(nativeText(MainActivity::tox_get_all_tcp_relays),
                                                    TrifaToxService.last_bootstrap_nodes);
         s.passes = NetworkDiagnosticsReport.recentPasses();
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rule 66).
+        s.pauses = TrifaToxService.pause_meter.pauses(SystemClock.elapsedRealtime());
         return NetworkDiagnosticsReport.format(s, TimeZone.getDefault());
     }
 

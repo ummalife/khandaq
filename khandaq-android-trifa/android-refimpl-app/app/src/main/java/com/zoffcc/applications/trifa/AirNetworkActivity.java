@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.view.View;
@@ -335,13 +336,18 @@ public final class AirNetworkActivity extends AirScreenActivity
         }
     }
 
-    /** The state now, as this screen and the Connection row of Settings read it. */
+    /**
+     * The state now, as this screen and the Connection row of Settings read it, and with them every reader of our own
+     * node, the sends that wait for it too (NET-01). KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): connecting
+     * while the check of a return of battery saving holds it (ReturnCheck).
+     */
     static AirModel.NetworkState stateNow()
     {
-        return AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
-                                          TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                          NetworkConnectivityMonitor.defaultNetworkLost(),
-                                          RestrictedNetworkMode.MODE.restricted());
+        return ReturnCheck.SHARED.ownNode(AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
+                                                                     TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
+                                                                     NetworkConnectivityMonitor.defaultNetworkLost(),
+                                                                     RestrictedNetworkMode.MODE.restricted()),
+                                          SystemClock.elapsedRealtime());
     }
 
     /**

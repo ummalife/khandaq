@@ -134,9 +134,11 @@ public class NetworkHoldTest
     public void the_loop_and_the_passes_of_a_held_run_do_not_turn() throws IOException
     {
         final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
-        // Every tox_iterate of the app goes through one gate.
-        assertTrue(body(service, "staticvoidtox_iterate_unless_held()").equals(
-                "{if(NetworkHold.held()){return;}MainActivity.tox_iterate();}"));
+        // Every tox_iterate of the app goes through one gate, the hold first (the pause of the loop after it:
+        // LoopPauseWiringTest).
+        final String gate = body(service, "staticvoidtox_iterate_unless_held()");
+        assertTrue(gate, gate.startsWith("{if(NetworkHold.held()){return;}"));
+        assertEquals(gate, 1, count(gate, "MainActivity.tox_iterate();"));
         int natives = 0;
         for (final String file : new String[]{"TrifaToxService.java", "HelperGroup.java", "MainActivity.java",
                                               "HelperGeneric.java", "HelperFriend.java", "HelperConference.java"})

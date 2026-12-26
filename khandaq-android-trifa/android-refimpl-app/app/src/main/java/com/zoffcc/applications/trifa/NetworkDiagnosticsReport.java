@@ -135,6 +135,8 @@ final class NetworkDiagnosticsReport
         int reconnectAttempt;
         List<Relay> relays = new ArrayList<>();
         List<Pass> passes = new ArrayList<>();
+        /** KHANDAQ (Android NET-09, docs/NETWORK.md rule 66): the pauses of the tox loop, the oldest first. */
+        List<PauseMeter.Pause> pauses = new ArrayList<>();
     }
 
     // =============================================================================================
@@ -310,7 +312,34 @@ final class NetworkDiagnosticsReport
                .append('\n');
             previous = p.wallMs;
         }
+
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rule 66): how long ago, not when; durations, states and counts only.
+        if (!s.pauses.isEmpty())
+        {
+            out.append("--- pauses, the last ").append(s.pauses.size()).append(" ---\n");
+            for (final PauseMeter.Pause p : s.pauses)
+            {
+                out.append("pause ago=").append(duration(s.nowWallMs - p.wallMs))
+                   .append(" kind=").append(p.battery ? "battery" : "loop")
+                   .append(" away=").append(duration(p.awayMs))
+                   .append(" slept=").append(duration(p.sleptMs))
+                   .append(" status=").append(p.status < 0 ? "-" : connectionName(p.status))
+                   .append(" dropped=").append(countOrNone(p.dropped))
+                   .append(" offline_ms=").append(countOrNone(p.offlineMs))
+                   .append(" online_ms=").append(countOrNone(p.onlineMs))
+                   .append(" friend_drop_ms=").append(countOrNone(p.friendDropMs))
+                   .append(" friend_up_ms=").append(countOrNone(p.friendUpMs))
+                   .append(" watched=").append(duration(p.watchedMs))
+                   .append('\n');
+            }
+        }
         return out.toString();
+    }
+
+    /** A count or milliseconds, "-" for none (-1). */
+    private static String countOrNone(final long value)
+    {
+        return value < 0L ? "-" : String.valueOf(value);
     }
 
     /**

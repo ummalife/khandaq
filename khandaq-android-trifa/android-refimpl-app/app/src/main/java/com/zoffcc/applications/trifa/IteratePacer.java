@@ -155,6 +155,12 @@ final class IteratePacer
         }
     }
 
+    /** KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): whether the screen is on, as last heard; on until then. */
+    boolean isScreenOn()
+    {
+        return screenOn;
+    }
+
     /** An event that wants full speed now. */
     void wake(final Wake why, final long nowMs)
     {

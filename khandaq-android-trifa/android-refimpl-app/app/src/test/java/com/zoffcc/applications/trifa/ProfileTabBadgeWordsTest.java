@@ -101,13 +101,14 @@ public class ProfileTabBadgeWordsTest
         final String from = "AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,"
                             + "TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,NetworkConnectivityMonitor.defaultNetworkLost(),"
                             + "RestrictedNetworkMode.MODE.restricted());";
+        // KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): connecting while the check of a return holds it.
         assertTrue(bare(ChatPinsTest.body(code("AirNetworkActivity.java"), "static AirModel.NetworkState stateNow("))
-                           .contains("return" + from));
+                           .contains("returnReturnCheck.SHARED.ownNode(" + from.substring(0, from.length() - 1)
+                                     + ",SystemClock.elapsedRealtime());"));
         // KHANDAQ (PRS-03): the list's own node, held in its first seconds online until the contacts' reports settle.
         assertTrue(bare(ChatPinsTest.body(code("AirRepository.java"), "private static Data build("))
                            .contains("finalAirModel.NetworkStatenetwork=OWN_NODE_SHOWN.ownNode("
-                                     + from.substring(0, from.length() - 1)
-                                     + ",latest.loaded,SystemClock.elapsedRealtime());"));
+                                     + "AirNetworkActivity.stateNow(),latest.loaded,SystemClock.elapsedRealtime());"));
         // One word for each state, none of them Material's.
         final String networkText = bare(ChatPinsTest.body(code("AirUi.java"), "static String networkText("));
         for (final String key : NETWORK_WORDS)

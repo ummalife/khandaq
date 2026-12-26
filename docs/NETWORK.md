@@ -425,8 +425,9 @@ Android, added 26.12.2026. Its service holds a wake lock only for a start by its
 push or an alarm, so while the device sleeps otherwise, the loop of toxcore stands, and it goes on when the device
 wakes. That is an assumption from the code, not measured on a phone; rule 66 records how often and how long. In the
 battery saving of its debug builds (a release reads it off) the loop also sleeps 5 to 120 minutes on purpose, with no
-`tox_iterate`. Its Java does the Android part of rules 66, 67, 69 and 70, and its native library gives its toxcore
-a clock that counts the sleep (rule 65) and the drop of quiet links (rule 70).
+`tox_iterate`, and after each sleep it stays online at least 3 minutes before the next. Its Java does the Android
+part of rules 66, 67, 69 and 70, and its native library gives its toxcore a clock that counts the sleep (rule 65)
+and the drop of quiet links (rule 70).
 
 65. **toxcore's clock counts the sleep.** objcTox gives toxcore its time (`Tox_System`'s `mono_time_callback`, set by
     `OCTTox` from `OCTToxCoreTimeMs`): `CLOCK_MONOTONIC`, which goes on while the device sleeps. By itself toxcore

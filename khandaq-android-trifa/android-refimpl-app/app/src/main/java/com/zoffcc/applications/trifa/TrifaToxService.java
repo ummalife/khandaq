@@ -1533,6 +1533,12 @@ public class TrifaToxService extends Service
                                     }
                                 }
                                 append_logger_msg(TAG + "::" + "finish BATTERY SAVINGS MODE, connecting again");
+                                // KHANDAQ (battery saving, which only debug builds have): the end of a sleep counts as
+                                // activity, whatever ended it, as a wake by the alarm, a push or the keepalive does, so
+                                // that the node stays online SECONDS_TO_STAY_ONLINE_IN_BATTERY_SAVINGS_MODE before the
+                                // next sleep. The time our node went online cannot hold it: right after a sleep toxcore
+                                // still says what it said before it, so that time is from before the sleep.
+                                global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
 
                                 // KHANDAQ (Android NET-09, docs/NETWORK.md rules 66, 67 and 70): the pause of the
                                 // sleep ends first: toxcore drops the links the friends dropped meanwhile and forgets

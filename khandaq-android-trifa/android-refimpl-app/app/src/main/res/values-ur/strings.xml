@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">سسٹم کے مطابق، ڈارک یا لائٹ۔ “ترتیبات” سے نکلنے کے بعد لاگو ہوتا ہے۔</string>
     <string name="pref_title_compact_friendlist">کمپیکٹ رابطہ فہرست</string>
     <string name="pref_description_compact_friendlist">اگر آپ کی رابطہ فہرست بڑی ہے تو اسے زیادہ کمپیکٹ بنائیں</string>
-    <string name="pref_title_notification_show_content">نوٹیفکیشن کا مواد دکھائیں</string>
-    <string name="pref_description_notification_show_content">نوٹیفکیشنز میں پیغام کا متن اور بھیجنے والا دکھائیں</string>
     <string name="pref_title_U_keep_nospam">NoSpam برقرار رکھیں</string>
     <string name="pref_description_U_keep_nospam">NoSpam کی قدر برقرار رکھیں۔ یہ محفوظ نہیں، اسے صرف تب فعال کریں جب آپ جانتے ہوں کہ آپ کیا کر رہے ہیں!</string>
     <string name="pref_title_speakerphone_tweak">کالز کے لیے اسپیکر کی درستی</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">نوٹیفکیشنز</string>
-    <string name="pref_title_new_message_notifications">نئے پیغام کے نوٹیفکیشنز</string>
-    <string name="pref_title_ringtone">رنگ ٹون</string>
-    <string name="pref_title_notification_volume">نوٹیفکیشن کی آواز کی سطح</string>
     <string name="pref_ringtone_silent">خاموش</string>
-    <string name="pref_title_send_read_receipts">پڑھنے کی رسیدیں بھیجیں</string>
-    <string name="pref_description_send_read_receipts">رابطوں کو دیکھنے دیں کہ آپ نے ان کے پیغامات کب پڑھے</string>
-    <string name="pref_title_sound">آواز</string>
     <string name="add_group_activity_help">دیے گئے نام کے ساتھ نیا نجی (صرف دعوت سے) گروپ بنائیں۔</string>
     <string name="add_public_group_activity_help">دیے گئے نام کے ساتھ نیا پبلک گروپ بنائیں۔</string>
     <string name="join_public_group_activity_help">دی گئی گروپ ID کے ساتھ پبلک گروپ میں شامل ہوں۔</string>

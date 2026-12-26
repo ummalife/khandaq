@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Як у системі, темна або світла. Застосовується після виходу з налаштувань.</string>
     <string name="pref_title_compact_friendlist">Компактний список друзів</string>
     <string name="pref_description_compact_friendlist">Зробити список друзів компактнішим, якщо у вас багато друзів</string>
-    <string name="pref_title_notification_show_content">Показувати вміст сповіщень</string>
-    <string name="pref_description_notification_show_content">Показувати текст повідомлення й відправника в сповіщеннях</string>
     <string name="pref_title_U_keep_nospam">зберігати NoSpam</string>
     <string name="pref_description_U_keep_nospam">зберігати значення NoSpam. Це небезпечно, вмикайте, лише якщо знаєте, що робите!</string>
     <string name="pref_title_speakerphone_tweak">Виправлення динаміка для дзвінків</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Сповіщення</string>
-    <string name="pref_title_new_message_notifications">Сповіщення про нові повідомлення</string>
-    <string name="pref_title_ringtone">Мелодія дзвінка</string>
-    <string name="pref_title_notification_volume">Гучність сповіщень</string>
     <string name="pref_ringtone_silent">Без звуку</string>
-    <string name="pref_title_send_read_receipts">Надсилати звіти про прочитання</string>
-    <string name="pref_description_send_read_receipts">Дозволити контактам бачити, що ви прочитали їхні повідомлення</string>
-    <string name="pref_title_sound">Звук</string>
     <string name="add_group_activity_help">Створити нову приватну групу (лише за запрошенням) із вказаною назвою.</string>
     <string name="add_public_group_activity_help">Створити нову публічну групу із вказаною назвою.</string>
     <string name="join_public_group_activity_help">Приєднатися до публічної групи за вказаним ID групи.</string>

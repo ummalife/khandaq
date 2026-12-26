@@ -59,11 +59,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">通知</string>
-    <string name="pref_title_new_message_notifications">新消息通知</string>
-    <string name="pref_title_ringtone">铃声</string>
     <string name="pref_ringtone_silent">静音</string>
-    <string name="pref_title_sound">声音</string>
     <string name="cancel">取消</string>
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
@@ -211,8 +207,6 @@
     <string name="layout___audio_roundtrip_test_start">音频延迟测试</string>
     <string name="layout___conf_message_stats">会议中的消息：</string>
     <string name="layout___friend_message_stats">消息：</string>
-    <string name="pref_title_notification_show_content">显示通知内容</string>
-    <string name="pref_description_notification_show_content">在通知中展示消息文本和发送人</string>
     <string name="layout___ipaddress">IP：</string>
     <string name="title_activity_export">导出</string>
     <string name="layout___reveal_passwords">显示密码并导出</string>
@@ -365,9 +359,6 @@
     <string name="layout___first_launch_import_profile_hint">从.tox文件恢复已有的Khandaq/Tox资料。只会导入你的Tox ID和联系人，不包含聊天记录。</string>
     <string name="pref_title_dark_mode">主题</string>
     <string name="pref_description_dark_mode">跟随系统、深色或浅色。退出设置后生效。</string>
-    <string name="pref_title_notification_volume">通知音量</string>
-    <string name="pref_title_send_read_receipts">发送已读回执</string>
-    <string name="pref_description_send_read_receipts">让联系人知道你已读他们的消息</string>
     <string name="group_send_observer_role">你在该群组中是观察者，无法发送消息。请让管理员将你的角色改为成员。</string>
     <string name="group_send_not_connected">群组尚未连接。正在重新连接，请稍后再试。</string>
     <string name="group_send_group_not_found">该群组在Tox中未激活。请退出后重新加入群组。</string>

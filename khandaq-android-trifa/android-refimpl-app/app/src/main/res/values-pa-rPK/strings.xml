@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">سسٹم دے مطابق، گوڑھی، یا ہلکی۔ سیٹنگاں توں باہر آوݨ مگروں لاگو ہوندا اے۔</string>
     <string name="pref_title_compact_friendlist">رابطیاں دی سنگھݨی لسٹ</string>
     <string name="pref_description_compact_friendlist">جے تہاڈے بہت سارے رابطے نیں، تاں رابطیاں دی لسٹ نوں سنگھݨا کرو</string>
-    <string name="pref_title_notification_show_content">اطلاع دا مواد وکھاؤ</string>
-    <string name="pref_description_notification_show_content">اطلاعاں وچ سنیہے دی لکھت تے گھلݨ والا وکھاؤ</string>
     <string name="pref_title_U_keep_nospam">NoSpam رکھو</string>
     <string name="pref_description_U_keep_nospam">NoSpam دی ویلیو رکھو۔ ایہہ محفوظ نہیں، صرف تاں چالو کرو جے تہانوں پتہ اے کہ تسیں کی کر رہے او!</string>
     <string name="pref_title_speakerphone_tweak">کالاں لئی سپیکر دا حل</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">اطلاعاں</string>
-    <string name="pref_title_new_message_notifications">نویں سنیہیاں دیاں اطلاعاں</string>
-    <string name="pref_title_ringtone">رنگ ٹون</string>
-    <string name="pref_title_notification_volume">اطلاعاں دی آواز</string>
     <string name="pref_ringtone_silent">بغیر آواز</string>
-    <string name="pref_title_send_read_receipts">پڑھن دی رسید گھلو</string>
-    <string name="pref_description_send_read_receipts">رابطیاں نوں ویکھݨ دیو کہ تسیں اوہناں دے سنیہے کدوں پڑھے</string>
-    <string name="pref_title_sound">آواز</string>
     <string name="add_group_activity_help">دتے گئے ناں نال نواں نجی (صرف سدّے نال) گروپ بݨاؤ۔</string>
     <string name="add_public_group_activity_help">دتے گئے ناں نال نواں پبلک گروپ بݨاؤ۔</string>
     <string name="join_public_group_activity_help">دتی گئی گروپ ID نال پبلک گروپ وچ شامل ہووو۔</string>

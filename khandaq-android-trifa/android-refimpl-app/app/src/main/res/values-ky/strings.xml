@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Системадагыдай, караңгы же ачык. Жөндөөлөрдөн чыккандан кийин колдонулат.</string>
     <string name="pref_title_compact_friendlist">Достордун тыгыз тизмеси</string>
     <string name="pref_description_compact_friendlist">Достор көп болсо, достордун тизмесин тыгызыраак кылуу</string>
-    <string name="pref_title_notification_show_content">Эскертменин мазмунун көрсөтүү</string>
-    <string name="pref_description_notification_show_content">Эскертмелерде билдирүүнүн текстин жана жөнөтүүчүнү көрсөтүү</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ды сактоо</string>
     <string name="pref_description_U_keep_nospam">NoSpam маанисин сактоо. Бул коопсуз эмес, эмне кылып жатканыңызды билсеңиз гана күйгүзүңүз!</string>
     <string name="pref_title_speakerphone_tweak">Чалуулар үчүн динамикти оңдоо</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Эскертмелер</string>
-    <string name="pref_title_new_message_notifications">Жаңы билдирүү эскертмелери</string>
-    <string name="pref_title_ringtone">Шыңгыроо обону</string>
-    <string name="pref_title_notification_volume">Эскертмелердин үнүнүн катуулугу</string>
     <string name="pref_ringtone_silent">Үнсүз</string>
-    <string name="pref_title_send_read_receipts">Окулду белгисин жөнөтүү</string>
-    <string name="pref_description_send_read_receipts">Контакттар сиз алардын билдирүүлөрүн окуганыңызды көрө алышсын</string>
-    <string name="pref_title_sound">Үн</string>
     <string name="add_group_activity_help">Көрсөтүлгөн аты менен жаңы жабык (чакыруу менен гана) топ түзүү.</string>
     <string name="add_public_group_activity_help">Көрсөтүлгөн аты менен жаңы ачык топ түзүү.</string>
     <string name="join_public_group_activity_help">Көрсөтүлгөн топ ID’си менен ачык топко кошулуу.</string>

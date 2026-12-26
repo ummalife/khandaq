@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">د سیسټم په څېر، تیاره یا روښانه. له ترتیباتو څخه د وتلو وروسته پلي کېږي.</string>
     <string name="pref_title_compact_friendlist">د اړیکو ګڼ لېست</string>
     <string name="pref_description_compact_friendlist">که د اړیکو لوی لېست لرئ، لېست ګڼ کړئ</string>
-    <string name="pref_title_notification_show_content">د خبرتیا منځپانګه ښودل</string>
-    <string name="pref_description_notification_show_content">په خبرتیاوو کې د پیغام متن او لېږونکی ښودل</string>
     <string name="pref_title_U_keep_nospam">NoSpam ساتل</string>
     <string name="pref_description_U_keep_nospam">د NoSpam ارزښت ساتل. دا خوندي نه دی، یوازې هغه وخت یې فعال کړئ چې پوهېږئ څه کوئ.</string>
     <string name="pref_title_speakerphone_tweak">د زنګونو لپاره د سپیکر اصلاح</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">خبرتیاوې</string>
-    <string name="pref_title_new_message_notifications">د نوي پیغام خبرتیاوې</string>
-    <string name="pref_title_ringtone">د زنګ غږ</string>
-    <string name="pref_title_notification_volume">د خبرتیا د غږ کچه</string>
     <string name="pref_ringtone_silent">بې غږه</string>
-    <string name="pref_title_send_read_receipts">د لوستلو رسید لېږل</string>
-    <string name="pref_description_send_read_receipts">اړیکې دې وویني چې تاسو کله د هغوی پیغامونه لوستي</string>
-    <string name="pref_title_sound">غږ</string>
     <string name="add_group_activity_help">د ټاکل شوي نوم سره نوی خصوصي ګروپ (یوازې د بلنې له لارې) جوړ کړئ.</string>
     <string name="add_public_group_activity_help">د ټاکل شوي نوم سره نوی عامه ګروپ جوړ کړئ.</string>
     <string name="join_public_group_activity_help">د ورکړل شوي ID له لارې عامه ګروپ ته ورګډ شئ.</string>

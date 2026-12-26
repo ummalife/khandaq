@@ -35,9 +35,7 @@
     <string name="pref_description_min_audio_samplingrate_out">Подразбираната стойност е 48 000 Хц</string>
     <string name="pref_title_X_battery_saving_timeout">Време в режим пестене на батерия</string>
     <string name="pref_description_X_battery_saving_timeout">Подразбираната стойност е 15 минути</string>
-    <string name="pref_header_notifications">Известия</string>
     <string name="pref_ringtone_silent">Без звук</string>
-    <string name="pref_title_sound">Звук</string>
     <string name="cancel">Отказ</string>
     <string name="MainActivity_maint">Техническо обслужване</string>
     <string name="MainActivity_about">Относно</string>
@@ -103,7 +101,6 @@
     <string name="layout___export">Изнасяне</string>
     <string name="title_activity_wrong_credentials">Грешни данни за удостоверяване</string>
     <string name="pref_description_X_misc_button_enabled">!!! Експериментална възможност !!!\nДобавяне на бутон на екрана за обаждане, който изпраща определено съобщение</string>
-    <string name="pref_title_ringtone">Мелодия на звънене</string>
     <string name="pref_title_U_keep_nospam">Предпазване на полето АнтиСпам</string>
     <string name="pref_title_X_audio_recording_frame_size">Размер на кадъра при звукозапис</string>
     <string name="pref_description_X_audio_recording_frame_size">Подразбираната стойност е 40 мс</string>
@@ -111,7 +108,6 @@
     <string name="pref_title_X_battery_saving_mode">Режим на пестене на батерията</string>
     <string name="pref_description_X_battery_saving_mode">!!! Експериментална възможност !!!\nПестене на малко повече батерия за сметка на забавено изпращане и получаване на съобщения.\nВъзможни са и други странични ефекти!</string>
     <string name="pref_description_X_tox_set_do_not_sync_av">!!! Експериментална възможност !!!\nБез синхронизиране на звук и картина. Използвайте само в краен случай ако имате проблеми с видеоразговорите.</string>
-    <string name="pref_title_new_message_notifications">Известия за нови съобщения</string>
     <string name="GroupActivityActive">Участващ:</string>
     <string name="layout___conf_id">Идентиф. групов разгвор:</string>
     <string name="layout___friends_relay_pubkey">Явен ключ на контакт-ретранслатор:</string>
@@ -135,8 +131,6 @@
     <string name="layout___reveal_passwords">Показване на паролите и изнасяне</string>
     <string name="title_activity_grouppeerinfo">Сведения за участниците в групата</string>
     <string name="layout___add_friend">Добавяне на контакт</string>
-    <string name="pref_title_notification_show_content">Пиказване съдържанието на известията</string>
-    <string name="pref_description_notification_show_content">Показване на изпращача и съдържанието в известията</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Превключване на известия</string>
     <string name="FriendListHolder_toggle_notification_silent_message">Желаете ли да превключите известията за този контакт?</string>
     <string name="join_public_group_joined">Присъединихте се към отворената група</string>

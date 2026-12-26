@@ -25,16 +25,15 @@ import static org.junit.Assert.assertTrue;
  * which held back the receipt of delivery (msgV2: direct, relay, group confirm), and a percent for the volume of the
  * sound the app plays itself. Neither is read now: whatever a release up to 0.2.8 kept there, the receipt of delivery
  * goes and that sound plays at the ringtone's own volume. The read marks stay the row of Settings > Privacy alone.
+ * The screen and its ringtone screen have gone since (OldNotificationScreenGoneTest).
  */
 public class OldNotificationScreenTest
 {
     /** The Send read receipts of the old screen: the receipt of delivery, not the read marks. */
     static final String RECEIPTS = "pref_send_read_receipts";
-    /** The percent of the old screen's volume, and the constant that names it. */
+    /** The percent of the old screen's volume, and the constant that named it. */
     static final String VOLUME = "notifications_new_message_volume_percent";
     private static final String VOLUME_CONSTANT = "PREF_NOTIFICATION_VOLUME_PERCENT";
-    /** The ringtone screen of the old screen, which keeps the volume: its own code may name it. */
-    private static final String OLD_SCREEN = "NotificationRingtoneSettingsActivity.java";
 
     private boolean seenBefore;
     private boolean typingBefore;
@@ -54,7 +53,7 @@ public class OldNotificationScreenTest
     }
 
     @Test
-    public void no_code_but_the_old_screen_reads_what_it_kept() throws IOException
+    public void no_code_reads_what_the_old_screen_kept() throws IOException
     {
         final List<String> readers = new ArrayList<>();
         final List<File> sources = new ArrayList<>();
@@ -62,10 +61,6 @@ public class OldNotificationScreenTest
         assertTrue("the sources of the app are found", sources.size() > 100);
         for (final File source : sources)
         {
-            if (source.getName().equals(OLD_SCREEN))
-            {
-                continue;
-            }
             final String code = AntispamOnRequestTest.code(
                     new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8));
             if (code.contains("\"" + RECEIPTS + "\"") || code.contains("\"" + VOLUME + "\"")

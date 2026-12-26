@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Ikuti sistem, gelap, atau terang. Berlaku setelah keluar dari Pengaturan.</string>
     <string name="pref_title_compact_friendlist">Daftar teman ringkas</string>
     <string name="pref_description_compact_friendlist">Buat daftar teman lebih ringkas, jika Anda punya banyak teman</string>
-    <string name="pref_title_notification_show_content">Tampilkan isi notifikasi</string>
-    <string name="pref_description_notification_show_content">Tampilkan teks pesan dan pengirim di notifikasi</string>
     <string name="pref_title_U_keep_nospam">pertahankan NoSpam</string>
     <string name="pref_description_U_keep_nospam">pertahankan nilai NoSpam. Ini tidak aman, aktifkan hanya jika Anda tahu apa yang Anda lakukan!</string>
     <string name="pref_title_speakerphone_tweak">Perbaikan speaker untuk panggilan</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Notifikasi</string>
-    <string name="pref_title_new_message_notifications">Notifikasi pesan baru</string>
-    <string name="pref_title_ringtone">Nada dering</string>
-    <string name="pref_title_notification_volume">Volume notifikasi</string>
     <string name="pref_ringtone_silent">Senyap</string>
-    <string name="pref_title_send_read_receipts">Kirim tanda dibaca</string>
-    <string name="pref_description_send_read_receipts">Biarkan kontak melihat saat Anda sudah membaca pesan mereka</string>
-    <string name="pref_title_sound">Suara</string>
     <string name="add_group_activity_help">Buat grup privat baru (hanya dengan undangan) dengan nama grup yang ditentukan.</string>
     <string name="add_public_group_activity_help">Buat grup publik baru dengan nama grup yang ditentukan.</string>
     <string name="join_public_group_activity_help">Gabung ke grup publik dengan ID grup yang ditentukan.</string>

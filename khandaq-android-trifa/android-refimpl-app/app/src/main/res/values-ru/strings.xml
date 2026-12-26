@@ -245,14 +245,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Уведомления</string>
-    <string name="pref_title_new_message_notifications">Уведомления о новых сообщениях</string>
-    <string name="pref_title_ringtone">Мелодия звонка</string>
-    <string name="pref_title_notification_volume">Громкость уведомлений</string>
     <string name="pref_ringtone_silent">Тишина</string>
-    <string name="pref_title_send_read_receipts">Отправлять отчёты о прочтении</string>
-    <string name="pref_description_send_read_receipts">Собеседники видят, когда вы прочитали их сообщения</string>
-    <string name="pref_title_sound">Звук</string>
     <string name="cancel">Отмена</string>
     <string name="tab_contacts">Контакты</string>
     <string name="tab_chats">Чаты</string>
@@ -584,8 +577,6 @@
     <string name="layout___remove_own_pushurl">удалить Push URL</string>
     <string name="layout___own_pushurl">PUSH ссылка:</string>
     <string name="layout___friends_pushurl">Дружественная PUSH ссылка:</string>
-    <string name="pref_title_notification_show_content">Показывать содержимое уведомлений</string>
-    <string name="pref_description_notification_show_content">Отображать текст и отправителя сообщения в уведомлениях</string>
     <string name="title_activity_export">Экспорт</string>
     <string name="join_public_group_activity_warning">Введите 64-символьный ID группы. Подключение может занять несколько секунд.</string>
     <string name="group_send_observer_role">Вы наблюдатель в этой группе и не можете отправлять сообщения. Попросите модератора сменить вашу роль на «Участник».</string>

@@ -44,7 +44,7 @@ final class SoundChannels
     /** The serial number of the last channel made here. */
     static final String KEY_SERIAL = "khandaq_channel_serial";
 
-    /** The sound the old in-app picker kept (NotificationRingtoneSettingsActivity); it counts as one of the phone's. */
+    /** The sound the in-app picker of the old notification screen kept; it counts as one of the phone's. */
     static final String KEY_LEGACY_PICK = "notifications_new_message_ringtone";
 
     /** The kinds of channels that follow the set chosen on this device. */

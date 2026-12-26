@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Comme le système, sombre ou clair. S’applique après avoir quitté les paramètres.</string>
     <string name="pref_title_compact_friendlist">Liste de contacts compacte</string>
     <string name="pref_description_compact_friendlist">Rendre la liste de contacts plus compacte si vous avez beaucoup de contacts</string>
-    <string name="pref_title_notification_show_content">Afficher le contenu des notifications</string>
-    <string name="pref_description_notification_show_content">Afficher le texte du message et l’expéditeur dans les notifications</string>
     <string name="pref_title_U_keep_nospam">Conserver le NoSpam</string>
     <string name="pref_description_U_keep_nospam">Conserver la valeur NoSpam. Ce n’est pas sûr : activez-le uniquement si vous savez ce que vous faites !</string>
     <string name="pref_title_speakerphone_tweak">Correctif du haut-parleur pour les appels</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Notifications</string>
-    <string name="pref_title_new_message_notifications">Notifications de nouveaux messages</string>
-    <string name="pref_title_ringtone">Sonnerie</string>
-    <string name="pref_title_notification_volume">Volume des notifications</string>
     <string name="pref_ringtone_silent">Silencieux</string>
-    <string name="pref_title_send_read_receipts">Envoyer les accusés de lecture</string>
-    <string name="pref_description_send_read_receipts">Permettre aux contacts de voir quand vous avez lu leurs messages</string>
-    <string name="pref_title_sound">Son</string>
     <string name="add_group_activity_help">Créer un nouveau groupe privé (sur invitation uniquement) avec le nom indiqué.</string>
     <string name="add_public_group_activity_help">Créer un nouveau groupe public avec le nom indiqué.</string>
     <string name="join_public_group_activity_help">Rejoindre un groupe public avec l’ID de groupe indiqué.</string>

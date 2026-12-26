@@ -66,11 +66,7 @@
     <string name="MainActivity_about">Apie</string>
     <string name="MainActivity_maint">Palaikymas</string>
     <string name="cancel">Atšaukti</string>
-    <string name="pref_title_sound">Garsas</string>
     <string name="pref_ringtone_silent">Tylus</string>
-    <string name="pref_title_ringtone">Skambėjimo garsas</string>
-    <string name="pref_title_new_message_notifications">Naujų žinučių pranešimai</string>
-    <string name="pref_header_notifications">Pranešimai</string>
     <string name="pref_description_X_battery_saving_timeout">Numatyta reikšmė yra 15 minučių</string>
     <string name="pref_title_X_battery_saving_timeout">Laiko nustatymas, baterijos taupymo režime neprisijungus</string>
     <string name="pref_description_X_audio_recording_frame_size">Numatytas dydis yra 40 ms</string>

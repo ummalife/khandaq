@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Sida nidaamka, mugdi ama iftiin. Waxay dhaqan gelaysaa marka aad ka baxdo Dejinta.</string>
     <string name="pref_title_compact_friendlist">Liiska xiriirrada oo cufan</string>
     <string name="pref_description_compact_friendlist">Liiska xiriirrada ka dhig mid cufan, haddii aad leedahay xiriirro badan</string>
-    <string name="pref_title_notification_show_content">Muuji nuxurka ogeysiiska</string>
-    <string name="pref_description_notification_show_content">Ku muuji qoraalka fariinta iyo soo diraha ogeysiisyada</string>
     <string name="pref_title_U_keep_nospam">hay NoSpam</string>
     <string name="pref_description_U_keep_nospam">hay qiimaha NoSpam. Tani ammaan ma aha, shid oo keliya haddii aad garanayso waxa aad samaynayso!</string>
     <string name="pref_title_speakerphone_tweak">Hagaajinta sameecadda wicitaannada</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Ogeysiisyada</string>
-    <string name="pref_title_new_message_notifications">Ogeysiisyada fariimaha cusub</string>
-    <string name="pref_title_ringtone">Codka ogeysiiska</string>
-    <string name="pref_title_notification_volume">Heerka codka ogeysiiska</string>
     <string name="pref_ringtone_silent">Aamusan</string>
-    <string name="pref_title_send_read_receipts">Dir calaamadaha akhriska</string>
-    <string name="pref_description_send_read_receipts">U oggolow xiriirradu inay arkaan marka aad akhrido fariimahooda</string>
-    <string name="pref_title_sound">Codka</string>
     <string name="add_group_activity_help">Samee koox gaar ah oo cusub (casuumaad keliya) oo leh magaca kooxda aad bixisay.</string>
     <string name="add_public_group_activity_help">Samee koox guud oo cusub oo leh magaca kooxda aad bixisay.</string>
     <string name="join_public_group_activity_help">Ku biir koox guud adigoo isticmaalaya ID-ga kooxda.</string>

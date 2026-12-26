@@ -362,8 +362,9 @@ public class HelperMsgNotification
     }
 
     /**
-     * The sound of a new message: the one picked in NotificationRingtoneSettingsActivity, none for Silent, and the
-     * Khandaq notification sound when nothing was picked (docs/SOUNDS.md, rule 7; it was the phone's default sound).
+     * The sound of a new message: the one the old in-app picker kept (SoundChannels.KEY_LEGACY_PICK), none for
+     * Silent, and the Khandaq notification sound when nothing was picked (docs/SOUNDS.md, rule 7; it was the
+     * phone's default sound).
      */
     static Uri get_message_notification_sound_uri(final Context context)
     {

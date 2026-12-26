@@ -260,8 +260,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
     protected boolean isValidFragment(String fragmentName)
     {
         return PreferenceFragment.class.getName().equals(fragmentName) ||
-               GeneralPreferenceFragment.class.getName().equals(fragmentName) ||
-               NotificationPreferenceFragment.class.getName().equals(fragmentName);
+               GeneralPreferenceFragment.class.getName().equals(fragmentName);
     }
 
     /**
@@ -1699,59 +1698,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             {
                 column.removeCallbacks(airRefresh);
                 column.post(airRefresh);
-            }
-        }
-    }
-
-    @TargetApi(Build.VERSION_CODES.HONEYCOMB)
-    public static class NotificationPreferenceFragment extends PreferenceFragment
-    {
-        @Override
-        public void onCreate(Bundle savedInstanceState)
-        {
-            super.onCreate(savedInstanceState);
-            addPreferencesFromResource(R.xml.pref_notification);
-
-            final Preference ringtonePref = findPreference("notifications_new_message_ringtone");
-            if (ringtonePref != null)
-            {
-                ringtonePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener()
-                {
-                    @Override
-                    public boolean onPreferenceClick(Preference preference)
-                    {
-                        startActivity(new Intent(getActivity(), NotificationRingtoneSettingsActivity.class));
-                        return true;
-                    }
-                });
-                refreshRingtoneSummary();
-            }
-        }
-
-        @Override
-        public void onResume()
-        {
-            super.onResume();
-            refreshRingtoneSummary();
-        }
-
-        private void refreshRingtoneSummary()
-        {
-            final Preference ringtonePref = findPreference("notifications_new_message_ringtone");
-            if (ringtonePref == null)
-            {
-                return;
-            }
-
-            try
-            {
-                final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
-                        ringtonePref.getContext());
-                ringtonePref.setSummary(NotificationRingtoneSettingsActivity.ringtoneSummary(
-                        ringtonePref.getContext(), prefs));
-            }
-            catch (Exception ignored)
-            {
             }
         }
     }

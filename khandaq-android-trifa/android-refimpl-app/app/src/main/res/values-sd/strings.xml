@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">سسٽم مطابق، اونداهي، يا روشن. سيٽنگن مان نڪرڻ کان پوءِ لاڳو ٿيندو.</string>
     <string name="pref_title_compact_friendlist">سوڙهي رابطن جي لسٽ</string>
     <string name="pref_description_compact_friendlist">جيڪڏهن اوهان جي رابطن جي لسٽ وڏي آهي، ته ان کي وڌيڪ سوڙهو ڪريو</string>
-    <string name="pref_title_notification_show_content">نوٽيفڪيشن جو مواد ڏيکاريو</string>
-    <string name="pref_description_notification_show_content">نوٽيفڪيشن ۾ پيغام جي لکت ۽ موڪليندڙ ڏيکاريو</string>
     <string name="pref_title_U_keep_nospam">اسپام کان بچاءُ برقرار رکو</string>
     <string name="pref_description_U_keep_nospam">اسپام کان بچاءُ جي قدر برقرار رکو. هي محفوظ ناهي، صرف تڏهن چالو ڪريو جڏهن اوهان کي خبر هجي ته ڇا ڪري رهيا آهيو!</string>
     <string name="pref_title_speakerphone_tweak">ڪالن لاءِ اسپيڪر جو حل</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">نوٽيفڪيشن</string>
-    <string name="pref_title_new_message_notifications">نون پيغامن جا نوٽيفڪيشن</string>
-    <string name="pref_title_ringtone">رنگ ٽون</string>
-    <string name="pref_title_notification_volume">نوٽيفڪيشن جي آواز جي سطح</string>
     <string name="pref_ringtone_silent">بي آواز</string>
-    <string name="pref_title_send_read_receipts">پڙهڻ جي رسيد موڪليو</string>
-    <string name="pref_description_send_read_receipts">رابطن کي ڏسڻ ڏيو ته اوهان سندن پيغام ڪڏهن پڙهيا</string>
-    <string name="pref_title_sound">آواز</string>
     <string name="add_group_activity_help">ڏنل گروپ جي نالي سان نئون نجي گروپ (صرف دعوت سان) ٺاهيو.</string>
     <string name="add_public_group_activity_help">ڏنل گروپ جي نالي سان نئون عوامي گروپ ٺاهيو.</string>
     <string name="join_public_group_activity_help">ڏنل گروپ ID سان عوامي گروپ ۾ شامل ٿيو.</string>

@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Sistem varsayılanı, koyu ya da açık. “Ayarlar” ekranından çıktıktan sonra uygulanır.</string>
     <string name="pref_title_compact_friendlist">Kompakt kişi listesi</string>
     <string name="pref_description_compact_friendlist">Uzun bir kişi listeniz varsa listeyi daha kompakt yapın</string>
-    <string name="pref_title_notification_show_content">Bildirim içeriğini göster</string>
-    <string name="pref_description_notification_show_content">Bildirimlerde mesaj metnini ve göndereni göster</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ı koru</string>
     <string name="pref_description_U_keep_nospam">NoSpam değerini korur. Bu güvenli değildir, yalnızca ne yaptığınızı biliyorsanız açın!</string>
     <string name="pref_title_speakerphone_tweak">Aramalar için hoparlör düzeltmesi</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Bildirimler</string>
-    <string name="pref_title_new_message_notifications">Yeni mesaj bildirimleri</string>
-    <string name="pref_title_ringtone">Zil sesi</string>
-    <string name="pref_title_notification_volume">Bildirim ses düzeyi</string>
     <string name="pref_ringtone_silent">Sessiz</string>
-    <string name="pref_title_send_read_receipts">Okundu bilgisi gönder</string>
-    <string name="pref_description_send_read_receipts">Kişiler, mesajlarını okuduğunuzu görebilsin</string>
-    <string name="pref_title_sound">Ses</string>
     <string name="add_group_activity_help">Verilen grup adıyla yeni bir özel (yalnızca davetle) grup oluşturun.</string>
     <string name="add_public_group_activity_help">Verilen grup adıyla yeni bir herkese açık grup oluşturun.</string>
     <string name="join_public_group_activity_help">Verilen grup ID’siyle herkese açık bir gruba katılın.</string>

@@ -82,11 +82,7 @@
     <string name="MainActivity_about">Σχετικά</string>
     <string name="MainActivity_maint">Συντήρηση</string>
     <string name="cancel">Άκυρο</string>
-    <string name="pref_title_sound">Ήχος</string>
     <string name="pref_ringtone_silent">Σιωπηλή</string>
-    <string name="pref_title_ringtone">Ήχος κλήσης</string>
-    <string name="pref_title_new_message_notifications">Ειδοποιήσεις νέων μηνυμάτων</string>
-    <string name="pref_header_notifications">Ειδοποιήσεις</string>
     <string name="pref_description_X_battery_saving_timeout">Η προεπιλεγμένη ρύθμιση είναι 15 λεπτά</string>
     <string name="pref_title_X_battery_saving_timeout">Χρόνος εκτός σύνδεσης σε λειτουργία εξοικονόμησης μπαταριών</string>
     <string name="pref_description_X_audio_recording_frame_size">Η προεπιλεγμένη ρύθμιση είναι 40 ms</string>

@@ -164,8 +164,6 @@
     <string name="pref_description_dark_mode">Systeem volgen, donker of licht. Geldt na het verlaten van Instellingen.</string>
     <string name="pref_title_compact_friendlist">Compacte contactenlijst</string>
     <string name="pref_description_compact_friendlist">Maak de contactenlijst compacter als je veel contacten hebt</string>
-    <string name="pref_title_notification_show_content">Inhoud van meldingen tonen</string>
-    <string name="pref_description_notification_show_content">Berichttekst en afzender in meldingen tonen</string>
     <string name="pref_title_U_keep_nospam">NoSpam behouden</string>
     <string name="pref_description_U_keep_nospam">NoSpam-waarde behouden. Dit is niet veilig, zet het alleen aan als je weet wat je doet!</string>
     <string name="pref_title_speakerphone_tweak">Luidsprekerfix voor gesprekken</string>
@@ -209,14 +207,7 @@
         <item>60</item>
         <item>120</item>
     </string-array>
-    <string name="pref_header_notifications">Meldingen</string>
-    <string name="pref_title_new_message_notifications">Meldingen voor nieuwe berichten</string>
-    <string name="pref_title_ringtone">Beltoon</string>
-    <string name="pref_title_notification_volume">Meldingsvolume</string>
     <string name="pref_ringtone_silent">Stil</string>
-    <string name="pref_title_send_read_receipts">Leesbevestigingen versturen</string>
-    <string name="pref_description_send_read_receipts">Laat contacten zien wanneer je hun berichten hebt gelezen</string>
-    <string name="pref_title_sound">Geluid</string>
     <string name="add_group_activity_help">Maak een nieuwe privégroep (alleen op uitnodiging) met de opgegeven groepsnaam.</string>
     <string name="add_public_group_activity_help">Maak een nieuwe openbare groep met de opgegeven groepsnaam.</string>
     <string name="join_public_group_activity_help">Neem deel aan een openbare groep met de opgegeven groeps-ID.</string>

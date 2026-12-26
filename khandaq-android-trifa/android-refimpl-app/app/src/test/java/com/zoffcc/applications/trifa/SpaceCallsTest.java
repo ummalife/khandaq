@@ -11,6 +11,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
@@ -18,6 +19,7 @@ import org.robolectric.util.ReflectionHelpers;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -30,6 +32,8 @@ import static org.robolectric.Shadows.shadowOf;
  * phone's or the app's. Our own calls name who we call as before. KHANDAQ (SEC-05, A4): the notification of a call
  * under way names nobody, nor shows a photo, where the level keeps the person to the call: in the main space a call
  * that came in at No sender name and at Off; in the second space at those levels any call, ours too, and a group's.
+ * KHANDAQ (S2): so does the call screen of the second space, over a lock or not, and it calls the person of our own
+ * call "Khandaq", as that notification does; theirs stays "Incoming call".
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -189,6 +193,46 @@ public class SpaceCallsTest
     }
 
     @Test
+    public void the_call_screen_of_the_second_space_keeps_the_person_of_any_call_to_itself_at_no_sender_name_and_off()
+    {
+        // KHANDAQ (S2; docs/DESIGN-spaces.md 9.4): the second space's level keeps who we call and who calls us to the
+        // call screen alike, over a lock or not, as the notification of a call under way (A4). Off never shows more
+        // than No sender name; there a call that came in does not ring, so the screen is our call's.
+        final String[] names = {"No sender name", "Off"};
+        final int[] levels = {NotifyLevel.NO_SENDER, NotifyLevel.OFF};
+        for (int i = 0; i < levels.length; i++)
+        {
+            secondAt(levels[i], true);
+            callOn(false);
+            assertTrue(names[i] + ", ours", SpaceCalls.screenHidesCaller(space, false));
+            assertTrue(names[i] + ", ours over a lock", SpaceCalls.screenHidesCaller(space, true));
+            callOn(true);
+            assertTrue(names[i] + ", theirs", SpaceCalls.screenHidesCaller(space, false));
+        }
+        secondAt(NotifyLevel.NORMAL, false);
+        callOn(false);
+        assertTrue("its notifications switched off are Off", SpaceCalls.screenHidesCaller(space, false));
+        for (final int level : new int[]{NotifyLevel.NO_TEXT, NotifyLevel.NORMAL})
+        {
+            secondAt(level, true);
+            callOn(false);
+            assertFalse(SpaceCalls.screenHidesCaller(space, false));
+            assertFalse(SpaceCalls.screenHidesCaller(space, true));
+            callOn(true);
+            assertFalse(SpaceCalls.screenHidesCaller(space, true));
+        }
+    }
+
+    @Test
+    public void the_call_screen_says_incoming_call_for_a_person_kept_to_their_call_and_khandaq_for_ours()
+    {
+        // KHANDAQ (S2; docs/DESIGN-spaces.md 9.4): ours as the notification of a call under way says it (A4), and as
+        // CallKit says it on iOS (CALL-04).
+        assertEquals(R.string.notification_incoming_call_title, SpaceCalls.screenWord(true));
+        assertEquals(R.string.notification_app_title, SpaceCalls.screenWord(false));
+    }
+
+    @Test
     public void a_call_that_came_in_is_known_as_theirs_until_it_ends()
     {
         assertFalse("no call", HelperCall.callCameIn());
@@ -215,11 +259,14 @@ public class SpaceCallsTest
         final String calling = bare(read(JAVA + "CallingActivity.java"));
         final String show = body(calling, "privatevoidshow_person()");
         assertTrue(show.contains("person_hidden=SpaceCalls.screenHidesCaller(this,SpaceCalls.overLock(this));"));
+        // KHANDAQ (S2): the top line and the name say the screen's word for a person kept to the call, "Incoming call"
+        // for theirs and "Khandaq" for ours (SpaceCalls.screenWord); the stage shows nobody's tone and no photo.
+        assertTrue(show.contains("top_text_line_str1=person_hidden?call_person_name():"));
         assertTrue(show.contains("call_name.setText(call_person_name());"));
         assertTrue(show.contains("call_stage.setPerson(person_hidden?\"\":call_person_name(),"
                                  + "person_hidden?null:Callstate.friend_pubkey);"));
         assertTrue(body(calling, "privateStringcall_person_name()").startsWith(
-                "{if(person_hidden){returngetString(R.string.notification_incoming_call_title);}"));
+                "{if(person_hidden){returngetString(SpaceCalls.screenWord(HelperCall.callCameIn()));}"));
         // As the screen starts and comes back, as its window has the focus again, and as the phone's lock goes.
         assertTrue(body(calling, "protectedvoidonCreate(BundlesavedInstanceState)").contains(
                 "show_person();show_call_state();"));

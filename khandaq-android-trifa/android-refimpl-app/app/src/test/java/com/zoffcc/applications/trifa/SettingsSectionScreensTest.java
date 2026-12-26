@@ -176,6 +176,34 @@ public class SettingsSectionScreensTest
     }
 
     @Test
+    public void the_second_space_lists_no_profile_transfer()
+    {
+        // KHANDAQ (S2; docs/DESIGN-spaces.md 3.3): the file of its profile would carry the space's contacts out of it,
+        // as on iOS and the desktop; Profile transfer kept as the open section before opens the list there.
+        Spaces.spacesOn = true;
+        Spaces.run(new Spaces.Live("0f1e2d3c4b5a69788796a5b4c3d2e1f0", "secret",
+                                   new SpacePreferencesTest.MemoryStore()));
+        try
+        {
+            final List<SettingsSection> eleven = new ArrayList<>(Arrays.asList(TWELVE));
+            eleven.remove(SettingsSection.PROFILE_TRANSFER);
+            assertEquals(eleven, SettingsSection.listed(false));
+            assertFalse(SettingsSection.listed(true).contains(SettingsSection.PROFILE_TRANSFER));
+            assertEquals(Arrays.asList(SettingsSection.NETWORK, SettingsSection.STARTUP),
+                         SettingsSection.groups(false).get(3));
+            assertNull(SettingsSection.named("PROFILE_TRANSFER"));
+            assertEquals(SettingsSection.NETWORK, SettingsSection.named("NETWORK"));
+        }
+        finally
+        {
+            Spaces.runMain();
+            Spaces.spacesOn = Spaces.SPACES;
+        }
+        assertEquals(Arrays.asList(TWELVE), SettingsSection.listed(false));
+        assertEquals(SettingsSection.PROFILE_TRANSFER, SettingsSection.named("PROFILE_TRANSFER"));
+    }
+
+    @Test
     public void settings_list_the_sections_and_appearance_shows_the_theme()
     {
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");

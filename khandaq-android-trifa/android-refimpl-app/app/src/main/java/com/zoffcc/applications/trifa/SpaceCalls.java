@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
+
+import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (task 18; docs/DESIGN-spaces.md 9.4): a call to the second space while it is open, by its notification
@@ -74,6 +77,17 @@ final class SpaceCalls
             return hidesCaller(context);
         }
         return overLock && HelperCall.callCameIn() && levelKeepsPerson(context);
+    }
+
+    /**
+     * KHANDAQ (S2; docs/DESIGN-spaces.md 9.4): the call screen's word for a person the level keeps to the call
+     * (screenHidesCaller), {@code cameIn} whether the call came in (HelperCall.callCameIn): "Incoming call" for theirs,
+     * the app's name for ours, as the notification of a call under way says it.
+     */
+    @StringRes
+    static int screenWord(final boolean cameIn)
+    {
+        return R.string.notification_incoming_call_title;
     }
 
     /**

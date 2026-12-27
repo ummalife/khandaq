@@ -2939,6 +2939,7 @@
 "error_details_format" = "قوللاش ئۈچۈن كود: %@";
 
 "error_details_copy" = "كۆچۈرۈش";
+"error_details_copied" = "كود كۆچۈرۈلدى";
 
 "error_try_again_support_message" = "قايتا سىناڭ. يەنە مەغلۇپ بولسا، قوللاشقا يېزىپ، تەپسىلاتلارنى قوشۇڭ.";
 

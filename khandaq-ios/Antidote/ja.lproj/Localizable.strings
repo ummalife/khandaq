@@ -2939,6 +2939,7 @@
 "error_details_format" = "サポート用コード：%@";
 
 "error_details_copy" = "コピー";
+"error_details_copied" = "コードをコピーしました";
 
 "error_try_again_support_message" = "もう一度お試しください。再び失敗する場合は、詳細を添えてサポートに連絡してください。";
 

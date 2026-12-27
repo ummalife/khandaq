@@ -2939,6 +2939,7 @@
 "error_details_format" = "کد برای پشتیبانی: %@";
 
 "error_details_copy" = "کپی";
+"error_details_copied" = "کد کپی شد";
 
 "error_try_again_support_message" = "دوباره تلاش کنید. اگر باز هم نشد، به پشتیبانی بنویسید و جزئیات را پیوست کنید.";
 

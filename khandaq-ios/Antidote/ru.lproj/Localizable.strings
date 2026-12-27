@@ -1631,6 +1631,7 @@
 "error_details" = "Подробности";
 "error_details_format" = "Код для поддержки: %@";
 "error_details_copy" = "Скопировать";
+"error_details_copied" = "Код скопирован";
 "error_try_again_support_message" = "Попробуйте ещё раз. Если снова не выйдет, напишите в поддержку и приложите подробности.";
 "air_delete_chat_title" = "Удалить чат?";
 "air_delete_chat_message" = "Переписка удалится с этого устройства, контакт останется.";

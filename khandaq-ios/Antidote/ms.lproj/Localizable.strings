@@ -2939,6 +2939,7 @@
 "error_details_format" = "Kod untuk sokongan: %@";
 
 "error_details_copy" = "Salin";
+"error_details_copied" = "Kod disalin";
 
 "error_try_again_support_message" = "Cuba lagi. Jika gagal lagi, tulis kepada pihak sokongan dan lampirkan butirannya.";
 

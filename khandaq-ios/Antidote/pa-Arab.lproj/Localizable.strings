@@ -2939,6 +2939,7 @@
 "error_details_format" = "مدد لئی کوڈ: %@";
 
 "error_details_copy" = "کاپی کرو";
+"error_details_copied" = "کوڈ کاپی ہو گیا";
 
 "error_try_again_support_message" = "فیر کوشش کرو۔ جے فیر نہ ہووے، تاں مدد والیاں نوں لکھو تے ویروا نال لاؤ۔";
 

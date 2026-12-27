@@ -1615,6 +1615,7 @@
 "error_details" = "التفاصيل";
 "error_details_format" = "الرمز للدعم: %@";
 "error_details_copy" = "نسخ";
+"error_details_copied" = "تم نسخ الرمز";
 "error_try_again_support_message" = "حاول مرة أخرى. وإذا لم ينجح، فاكتب إلى الدعم وأرفق التفاصيل.";
 "air_delete_chat_title" = "حذف المحادثة؟";
 "air_delete_chat_message" = "ستُحذف المحادثة من هذا الجهاز، وتبقى جهة الاتصال.";

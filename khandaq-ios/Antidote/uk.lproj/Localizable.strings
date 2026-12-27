@@ -2939,6 +2939,7 @@
 "error_details_format" = "Код для підтримки: %@";
 
 "error_details_copy" = "Копіювати";
+"error_details_copied" = "Код скопійовано";
 
 "error_try_again_support_message" = "Спробуйте ще раз. Якщо знову не вийде, напишіть у підтримку й додайте подробиці.";
 

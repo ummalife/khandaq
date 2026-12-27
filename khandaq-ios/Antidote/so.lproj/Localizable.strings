@@ -2939,6 +2939,7 @@
 "error_details_format" = "Koodhka taageerada: %@";
 
 "error_details_copy" = "Koobiyee";
+"error_details_copied" = "Koodhka waa la koobiyeeyay";
 
 "error_try_again_support_message" = "Isku day mar kale. Haddii ay mar kale fashilanto, u qor taageerada oo ku lifaaq faahfaahinta.";
 

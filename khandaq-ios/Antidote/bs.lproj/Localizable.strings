@@ -2939,6 +2939,7 @@
 "error_details_format" = "Kod za podršku: %@";
 
 "error_details_copy" = "Kopiraj";
+"error_details_copied" = "Kod je kopiran";
 
 "error_try_again_support_message" = "Pokušajte ponovo. Ako opet ne uspije, pišite podršci i priložite detalje.";
 

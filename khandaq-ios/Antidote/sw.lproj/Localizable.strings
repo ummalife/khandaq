@@ -2939,6 +2939,7 @@
 "error_details_format" = "Msimbo kwa ajili ya msaada: %@";
 
 "error_details_copy" = "Nakili";
+"error_details_copied" = "Msimbo umenakiliwa";
 
 "error_try_again_support_message" = "Jaribu tena. Ikishindwa tena, andikia msaada na uambatishe maelezo.";
 

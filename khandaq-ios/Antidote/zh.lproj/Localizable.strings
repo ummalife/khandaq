@@ -1615,6 +1615,7 @@
 "error_details" = "详情";
 "error_details_format" = "支持代码：%@";
 "error_details_copy" = "复制";
+"error_details_copied" = "代码已复制";
 "error_try_again_support_message" = "请再试一次。如果仍然不行，请联系支持并附上详情。";
 "air_delete_chat_title" = "删除聊天？";
 "air_delete_chat_message" = "对话将从这台设备上删除，联系人会保留。";

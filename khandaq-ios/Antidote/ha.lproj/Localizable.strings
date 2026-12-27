@@ -2939,6 +2939,7 @@
 "error_details_format" = "Lamba don taimako: %@";
 
 "error_details_copy" = "Kwafi";
+"error_details_copied" = "An kwafi lambar";
 
 "error_try_again_support_message" = "Ku sake gwadawa. Idan ya sake kasawa, ku rubuta wa masu taimako kuma ku haɗa cikakken bayanin.";
 

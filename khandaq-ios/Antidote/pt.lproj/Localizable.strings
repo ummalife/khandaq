@@ -2939,6 +2939,7 @@
 "error_details_format" = "Código para o suporte: %@";
 
 "error_details_copy" = "Copiar";
+"error_details_copied" = "Código copiado";
 
 "error_try_again_support_message" = "Tente novamente. Se falhar de novo, escreva para o suporte e anexe os detalhes.";
 

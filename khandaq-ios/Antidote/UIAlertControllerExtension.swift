@@ -50,17 +50,30 @@ extension UIAlertController {
         visible.present(alert, animated: true, completion: nil)
     }
 
-    /// The code under "Details" on its own, with Copy: also for an error that stands under a field.
-    class func showDetails(_ details: String) {
+    /// The code under "Details" on its own, with Copy: also for an error that stands under a field. `root`, for tests:
+    /// what the alert comes over is looked for from it, not from the window of the app.
+    class func showDetails(_ details: String, over root: UIViewController? = nil) {
         let alert = UIAlertController(title: String(localized: "error_details"),
                                       message: String(localized: "error_details_format", details),
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "error_details_copy"), style: .default) { _ in
-            AppPasteboard.current.string = details
+            copyDetails(details, over: root)
         })
         alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .cancel, handler: nil))
 
-        visibleViewController()?.present(alert, animated: true, completion: nil)
+        visibleViewController(root)?.present(alert, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (APP-13 i26, docs/SPOKEN.md section 6, the twins; Android's AirErrorDetails.copy): Copy under Details
+    /// puts the code alone on the pasteboard and says so as the other copies of the app do, by the toast "Code copied"
+    /// over the screen the alert went from, which VoiceOver hears once it has shown (AirToast). The alert closed at
+    /// Copy and nothing said the copy. The alert that goes is passed over (visibleViewController).
+    class func copyDetails(_ details: String, over root: UIViewController? = nil) {
+        AppPasteboard.current.string = details
+        guard let host = visibleViewController(root)?.view else {
+            return
+        }
+        AirToast.show(String(localized: "error_details_copied"), in: host)
     }
 
     /// KHANDAQ (wave 10.12): `controller` over what is on screen, as an error is shown; false when nothing can show it.

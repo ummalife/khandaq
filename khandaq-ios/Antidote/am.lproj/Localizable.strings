@@ -2939,6 +2939,7 @@
 "error_details_format" = "ለድጋፍ የሚሆን ኮድ፦ %@";
 
 "error_details_copy" = "ቅዳ";
+"error_details_copied" = "ኮዱ ተቀድቷል";
 
 "error_try_again_support_message" = "እንደገና ይሞክሩ። እንደገና ካልተሳካ ለድጋፍ ይጻፉ እና ዝርዝሮቹን ያያይዙ።";
 

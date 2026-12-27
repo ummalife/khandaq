@@ -2939,6 +2939,7 @@
 "error_details_format" = "Код барои дастгирӣ: %@";
 
 "error_details_copy" = "Нусха бардоштан";
+"error_details_copied" = "Код нусха бардошта шуд";
 
 "error_try_again_support_message" = "Боз кӯшиш кунед. Агар боз нашавад, ба дастгирӣ нависед ва тафсилотро замима кунед.";
 

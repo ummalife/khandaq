@@ -2939,6 +2939,7 @@
 "error_details_format" = "सहायता के लिए कोड: %@";
 
 "error_details_copy" = "कॉपी करें";
+"error_details_copied" = "कोड कॉपी हो गया";
 
 "error_try_again_support_message" = "फिर से कोशिश करें। अगर फिर से न हो, तो सहायता टीम को लिखें और विवरण साथ भेजें।";
 

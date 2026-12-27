@@ -2939,6 +2939,7 @@
 "error_details_format" = "Koda ji bo piştgiriyê: %@";
 
 "error_details_copy" = "Kopî bikin";
+"error_details_copied" = "Kod hate kopîkirin";
 
 "error_try_again_support_message" = "Dîsa biceribînin. Heke dîsa bi ser nekeve, ji piştgiriyê re binivîsin û hûrgiliyan lê zêde bikin.";
 

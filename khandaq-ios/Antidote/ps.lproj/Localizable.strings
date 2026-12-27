@@ -2939,6 +2939,7 @@
 "error_details_format" = "د ملاتړ لپاره کوډ: %@";
 
 "error_details_copy" = "کاپي";
+"error_details_copied" = "کوډ کاپي شو";
 
 "error_try_again_support_message" = "بیا هڅه وکړئ. که بیا ناکام شو، ملاتړ ته ولیکئ او تفصیلات ورسره ضمیمه کړئ.";
 

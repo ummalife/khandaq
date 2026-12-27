@@ -2939,6 +2939,7 @@
 "error_details_format" = "Codice per l’assistenza: %@";
 
 "error_details_copy" = "Copia";
+"error_details_copied" = "Codice copiato";
 
 "error_try_again_support_message" = "Riprova. Se non funziona di nuovo, scrivi all’assistenza e allega i dettagli.";
 

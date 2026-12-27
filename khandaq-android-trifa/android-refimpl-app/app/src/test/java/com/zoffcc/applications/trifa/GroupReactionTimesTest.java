@@ -138,7 +138,7 @@ public class GroupReactionTimesTest
         assertTrue(own.contains("gm.reactions=kept;"));
         final String comes = bare(body(read(JAVA + "HelperMessageReaction.java"),
                                        "static void handleIncomingGroupReaction("));
-        assertTrue(comes.contains("finalbooleangiven=add&&!emoji.equals(actorEmoji(oldJson,actor))"
+        assertTrue(comes.contains("finalbooleangiven=add&&!emoji.equals(before)"
                                   + "&&emoji.equals(actorEmoji(applied,actor));"
                                   + "finallongsentAt=(time!=0&&!sameSecond)?time:0;"
                                   + "finallongshownAt=given?shownTimeOf(time,nowSeconds()):0;"));

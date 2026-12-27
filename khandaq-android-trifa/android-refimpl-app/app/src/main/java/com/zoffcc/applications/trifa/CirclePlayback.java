@@ -291,6 +291,15 @@ final class CirclePlayback
         return b != null && b.group == group && b.rowId == rowId;
     }
 
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): the circle of this row plays with sound now, not paused, or waits
+     * to be played next (playWhenShown): what the chain says of it is still to the point.
+     */
+    static boolean playsOrWaits(final boolean group, final long rowId)
+    {
+        return ((nextRow == rowId) && (nextGroup == group)) || (soundPlays() && showsRow(playing, group, rowId));
+    }
+
     /** A circle plays with sound now, not paused (PlaybackFocus). */
     static boolean soundPlays()
     {

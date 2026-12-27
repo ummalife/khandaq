@@ -16,6 +16,7 @@ import org.khandaq.messenger.R;
 
 import java.util.AbstractList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
@@ -289,12 +290,15 @@ final class PlayNextChain
             }
             // In the player a tap uses, at the voice notes' speed (VoicePlaybackSpeed); theirs is in the store.
             ChatVoicePlaybackManager.play(path, !row.ours);
-            announce(list, context, R.string.air_play_next_voice);
+            announce(list, context, R.string.air_play_next_voice,
+                     () -> ChatVoicePlaybackManager.isActivePath(path) && ChatVoicePlaybackManager.isPlaying());
         }
         else
         {
-            CirclePlayback.playWhenShown(log.group(), row.id, CIRCLE_SHOW_MS);
-            announce(list, context, R.string.air_play_next_circle);
+            final boolean group = log.group();
+            final long id = row.id;
+            CirclePlayback.playWhenShown(group, id, CIRCLE_SHOW_MS);
+            announce(list, context, R.string.air_play_next_circle, () -> CirclePlayback.playsOrWaits(group, id));
         }
         HelperGeneric.logI(TAG, "next: " + row.kind);
     }
@@ -359,7 +363,14 @@ final class PlayNextChain
         return f.plays;
     }
 
-    private static void announce(@Nullable final View list, @Nullable final Context context, final int words)
+    /**
+     * The screen reader hears the next one start. KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1, docs/SPOKEN.md section
+     * 6; iOS SpokenGate.later): through the lock's gate, at once while no lock holds words; else they wait for the
+     * lock to go, ten minutes at most, and are said then only while the list is on the screen and {@code plays} says
+     * the next one still plays.
+     */
+    private static void announce(@Nullable final View list, @Nullable final Context context, final int words,
+                                 final BooleanSupplier plays)
     {
         final Context source = (wordsForTests != null) ? wordsForTests : context;
         if (source == null)
@@ -367,11 +378,14 @@ final class PlayNextChain
             return;
         }
         final String text = source.getString(words);
-        announcedForTests = text;
-        if (list != null)
-        {
-            list.announceForAccessibility(text);
-        }
+        ToastGate.later(source, text, ToastGate.Keep.untilUnlock(ToastGate.UNTIL_UNLOCK_MS,
+                () -> ((list == null) || ToastGate.onScreen(list)) && plays.getAsBoolean()), () -> {
+            announcedForTests = text;
+            if (list != null)
+            {
+                list.announceForAccessibility(text);
+            }
+        });
     }
 
     // ---- the log on the screen ----
